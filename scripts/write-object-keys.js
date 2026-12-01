@@ -164,6 +164,19 @@ const DRIVERS = {
               rowFields: { lines: { stockId: 'sku-1', quantity: 3 } } },
         ],
     },
+    'inventory-stock-import': {
+        file: 'internal/templates/static/js/ui/inventory_stock_import.js',
+        cases: [
+            { name: '空核对表', endpoint: 'POST /admin/inventory/skus/batch-import/commit', fields: { projectId: 'p1', warehouseId: 'w1' } },
+            { name: '混合匹配与未匹配行', endpoint: 'POST /admin/inventory/skus/batch-import/commit',
+              fields: { projectId: 'p1', warehouseId: 'w1', remark: '盘点' },
+              rowSets: { '[data-import-row]': [
+                  rowStub({ '[name="skuCode"]': 'NEW-1', '[name="name"]': '红茶', '[name="createNew"]': { value: '1', checked: true }, '[name="targetQuantity"]': '3' }),
+                  rowStub({ '[name="stockId"]': 's-2', '[name="targetQuantity"]': '12' }),
+              ] },
+              expect: { rows: 2 } },
+        ],
+    },
     'navigation-translations': {
         file: 'internal/templates/static/js/ui/navigation_translations.js',
         cases: [

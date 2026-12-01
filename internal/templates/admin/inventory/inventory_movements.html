@@ -147,7 +147,7 @@
                     {{if m.SourceRef}}{{m.SourceRef}}{{else}}—{{end}}
                     {{if m.SourceType}}<span class="move-meta">{{m.SourceType}}</span>{{end}}
                     <span class="move-meta">{{if m.OperatorName}}{{m.OperatorName}}{{else if m.OperatorID}}{{m.OperatorID}}{{else}}—{{end}}</span>
-                    {{if m.AttachmentIDs}}<span class="move-meta">{{ t("admin.inventory.movements.voucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>{{end}}
+                    {{if m.AttachmentIDs}}<span class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>{{end}}
                     {{if m.Remark}}<span class="move-meta">{{m.Remark}}</span>{{end}}
                 </td>
             </tr>

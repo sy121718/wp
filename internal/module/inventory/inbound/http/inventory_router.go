@@ -182,8 +182,13 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 
 	// Excel 批量更新库存：预览出核对表（宽抽屉），提交整批同一事务。
 	// 两个端点都是 HTML 片段（HTMX 两步），因此跟本模块其它写端点一样挂在 /admin 下。
-	pages.POST("/inventory/skus/batch-import/preview",
-		builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment,
+	// 第一步：选目标仓 + 从媒体库选表格（抽屉片段）。
+	pages.GET("/inventory/skus/batch-import/new",
+		mw.PageAuthzAs("/api/inventory/stock/change", "POST"), pageview.HTMLFragment,
+		inventoryPages.InventoryStockImportForm)
+	// 预览只读查询（GET + ParseQuery）；提交才写库（POST + ParseJSON）。
+	pages.GET("/inventory/skus/batch-import/preview",
+		mw.PageAuthzAs("/api/inventory/stock/change", "POST"), pageview.HTMLFragment,
 		inventoryPages.InventoryStockImportPreview)
 	pages.POST("/inventory/skus/batch-import/commit",
 		builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment,

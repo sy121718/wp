@@ -40,6 +40,10 @@ type PurchaseOrderResp struct {
 	Lines               []*PurchaseLineResp `json:"lines"`
 	CreatedAt           utils.JSONTime      `json:"createdAt"`
 	UpdatedAt           utils.JSONTime      `json:"updatedAt"`
+	ShippingFee float64 `json:"shippingFee"`
+	TaxFee      float64 `json:"taxFee"`
+	OtherFee    float64 `json:"otherFee"`
+
 }
 
 type ReceiptItemResp struct {

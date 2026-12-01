@@ -20,7 +20,7 @@
         <div class="form-field">
             <label class="form-label" for="tr-to">{{t("admin.inventory.transfers.toWarehouse", "目标仓")}}</label>
             <select class="form-select" id="tr-to" name="toWarehouseId">
-                <option value="">{{t("admin.inventory.transfers.toWhLater", "签收时再定")}}</option>
+                <option value="">{{t("trToWhLater", "签收时再定")}}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                 {{end}}

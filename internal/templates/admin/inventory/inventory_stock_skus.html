@@ -77,11 +77,20 @@
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         data-drawer-title="{{ t("invActAdjust", "盘点调整") }}">{{ t("invActAdjust", "盘点调整") }}</button>
                 {{end}}
+                {{if isset(.Buttons["inventory.transfer_create"])}}
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         data-drawer-title="{{ t("admin.inventory.transfers.create", "发起调拨单") }}">{{ t("admin.inventory.transfers.create", "发起调拨单") }}</button>
+                {{end}}
+                {{if isset(.Buttons["inventory.stock_change"])}}
+                <button type="button" class="btn btn-sm btn-ghost"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/skus/batch-import/new?project={{selectedProject}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("impTitle", "Excel 批量更新库存") }}">{{ t("impTitle", "Excel 批量更新库存") }}</button>
+                {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/skus">
                     <label class="sr-only" for="sk-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>

@@ -91,7 +91,7 @@ const (
 	ErrTransferStatusInvalid    = "ErrTransferStatusInvalid"
 
 	// ErrTransferToWarehouseRequired 签收时必须给出目标仓（发起时可以不预设）。
-	ErrTransferToWarehouseRequired = "ErrTrToWhRequired"
+	ErrTransferToWarehouseRequired = "ErrTrToWhReq"
 
 	ErrTransferRejectReasonRequired = "ErrTransferRejectReasonRequired"
 	ErrTransferRejectReasonTooLong  = "ErrTransferRejectReasonTooLong"
@@ -238,7 +238,7 @@ const (
 	DetailStockBarcodeLimit = "admin.inventory.err.stockBarcodeLimit"
 	DetailStockRemarkLimit  = "admin.inventory.err.stockRemarkLimit"
 	DetailStockImageLimit   = "admin.inventory.err.stockImageLimit"
-	DetailImportReserved    = "admin.inventory.err.importReserved"
+	DetailImportReserved    = "invErrReserved"
 )
 
 var ErrDetailFallbacks = map[string]string{

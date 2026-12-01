@@ -20,6 +20,11 @@ type PurchaseCreateFormReq struct {
 	LineSku       []string `form:"lineSku"`
 	LineQuantity  []string `form:"lineQuantity"`
 	LineUnitPrice []string `form:"lineUnitPrice"`
+
+	// 整单额外费用（元）：收货时按整单订购件数摊进单位到岸成本。
+	ShippingFee string `form:"shippingFee"`
+	TaxFee      string `form:"taxFee"`
+	OtherFee    string `form:"otherFee"`
 }
 
 func (r *PurchaseCreateFormReq) CreateReq(operatorID string) *CreatePurchaseOrderReq {
@@ -50,7 +55,18 @@ func (r *PurchaseCreateFormReq) CreateReq(operatorID string) *CreatePurchaseOrde
 		OperatorID:  operatorID,
 		AsDraft:     r.AsDraft,
 		Lines:       lines,
+		ShippingFee: feePtr(r.ShippingFee),
+		TaxFee:      feePtr(r.TaxFee),
+		OtherFee:    feePtr(r.OtherFee),
 	}
+}
+
+// feePtr 把可选的整单费用文本解析成指针：空串 = 未填（服务端按 0 处理）。
+func feePtr(raw string) *float64 {
+	if v, ok := parseFloatOK(strings.TrimSpace(raw)); ok && v >= 0 {
+		return &v
+	}
+	return nil
 }
 
 func (r *PurchaseCreateFormReq) LineAt(i int) (sku, quantity, unitPrice string) {

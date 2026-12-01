@@ -452,9 +452,13 @@ func purchaseOrderRowView(o *purchasedto.PurchaseOrderResp) purchasedto.Purchase
 		OutstandingQuantity: o.OutstandingQuantity, ProgressPercent: o.ProgressPercent,
 		OutstandingTone: outstandingTone(o.OutstandingQuantity),
 
-		ProgressLabel: strconv.Itoa(o.ProgressPercent) + "%",
-		Lines:         lines,
-		RequestID:     uuid.NewString(),
+		ProgressLabel:   strconv.Itoa(o.ProgressPercent) + "%",
+		Lines:           lines,
+		ShippingFeeText: moneyText(o.ShippingFee),
+		TaxFeeText:      moneyText(o.TaxFee),
+		OtherFeeText:    moneyText(o.OtherFee),
+		HasFees:         o.ShippingFee > 0 || o.TaxFee > 0 || o.OtherFee > 0,
+		RequestID:       uuid.NewString(),
 	}
 }
 
@@ -535,4 +539,9 @@ func purchaseStatusOptions() []purchasedto.OptionResp {
 		out = append(out, purchasedto.OptionResp{Value: status})
 	}
 	return out
+}
+
+// moneyText 把整单费用格式化成两位小数，供详情页直接显示。
+func moneyText(v float64) string {
+	return strconv.FormatFloat(v, 'f', 2, 64)
 }

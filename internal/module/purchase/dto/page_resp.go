@@ -71,6 +71,12 @@ type PurchaseOrderViewResp struct {
 	ProgressLabel string
 	Lines         []PurchaseOrderLineViewResp
 
+	// 整单额外费用（已格式化）：详情页展示，收货时按整单件数摊进单位到岸成本。
+	ShippingFeeText string
+	TaxFeeText      string
+	OtherFeeText    string
+	HasFees         bool
+
 	RequestID string
 }
 

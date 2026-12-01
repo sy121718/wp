@@ -556,6 +556,7 @@ func (s *Service) purchaseOrderResp(ctx context.Context, e *purchasemodel.Purcha
 		SourceID: e.SourceID, WarehouseID: e.WarehouseID,
 		Status: e.Status, OrderedAt: utils.NewJSONTime(e.OrderedAt), ExpectedAt: utils.NewJSONTimePtr(e.ExpectedAt),
 		Remark: e.Remark, OperatorID: e.OperatorID,
+		ShippingFee: e.ShippingFee, TaxFee: e.TaxFee, OtherFee: e.OtherFee,
 		Lines: toPurchaseLineResps(lines), CreatedAt: utils.NewJSONTime(e.CreatedAt), UpdatedAt: utils.NewJSONTime(e.UpdatedAt),
 	}
 	if source != nil {
@@ -776,7 +777,6 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 		items = make([]*purchasemodel.ReceiptItemEntity, 0, len(req.Lines))
 		stockLines = make([]purchasecontract.StockLine, 0, len(req.Lines))
 		seenLineIDs := make(map[string]struct{}, len(req.Lines))
-		totalQty := 0
 		for _, row := range req.Lines {
 			lineID := strings.TrimSpace(row.LineID)
 			if _, exists := seenLineIDs[lineID]; exists {
@@ -825,13 +825,17 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 				SKUCode: skuCode, WarehouseID: wh.ID, Quantity: row.Quantity,
 				CostPrice: &lineCost,
 			})
-			totalQty += row.Quantity
 		}
 
-		// 到岸成本：整单运费 / 税费 / 其他费按本批到货件数平均分摊，得到单位到岸成本。
-		// 件数比例分摊是唯一站得住的规则 —— 按金额分摊会让「贵的行多摊」，
-		// 那是会计假设，不是物流事实；报关 / 运费按件收更接近实际。
-		landedPerUnit := (locked.ShippingFee + locked.TaxFee + locked.OtherFee) / float64(max(totalQty, 1))
+		// 到岸成本：整单运费 / 税费 / 其他费按**整单订购总件数**平均摊到每件，
+		// 而不是按本批到货件数 —— 否则一笔 100 件、运费 100 元的单分两批（20 + 80）收，
+		// 每批都会按 100 元摊，运费被重复计入库存成本 200 元。
+		// 按件分摊（而非按金额）是因为运费/报关按件计更接近物流事实。
+		orderTotalQty := 0
+		for _, line := range lines {
+			orderTotalQty += line.Quantity
+		}
+		landedPerUnit := (locked.ShippingFee + locked.TaxFee + locked.OtherFee) / float64(max(orderTotalQty, 1))
 		// 只把到岸成本算进「库存行成本」（成本真源），不改入库单行的成交单价：
 		// 行单价是供货商报价（账要对得上），运费税费是另外一笔账，两者别混。
 		for i := range stockLines {

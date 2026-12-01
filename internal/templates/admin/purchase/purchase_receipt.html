@@ -24,9 +24,9 @@
     {{else}}
 
     <div class="form-group">
-        <label class="form-label" for="prc-warehouse">{{ t("admin.inventory_purchases.receipt.warehouse", "收货仓") }}</label>
+        <label class="form-label" for="prc-warehouse">{{ t("prWarehouse", "收货仓") }}</label>
         <select class="form-select" id="prc-warehouse" name="warehouseId">
-            <option value="">{{ t("admin.inventory_purchases.receipt.warehouseKeep", "沿用采购单上的仓") }}</option>
+            <option value="">{{ t("prWhKeep", "沿用采购单上的仓") }}</option>
             {{range _, w := .Warehouses}}
             <option value="{{ w.ID }}">{{ w.Name }}（{{ w.Code }}）{{ if w.IsDefault }}· {{ t("admin.inventory.defaultWarehouse", "默认仓") }}{{ end }}</option>
             {{end}}
@@ -37,7 +37,7 @@
         <table class="data-table data-table-wide">
             <thead>
             <tr>
-                <th>{{ t("admin.inventory_purchases.col.sku", "SKU") }}</th>
+                <th>{{ t("poColSku", "SKU") }}</th>
                 <th>{{ t("admin.inventory_purchases.col.qty", "采购数量") }}</th>
                 <th>{{ t("admin.inventory_purchases.col.received", "已入库") }}</th>
                 <th>{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}</th>
@@ -48,7 +48,7 @@
             <tbody>
             {{range _, l := o.Lines}}
             <tr>
-                <td data-label="{{ t("admin.inventory_purchases.col.sku", "SKU") }}"><code>{{ l.SKUCode }}</code></td>
+                <td data-label="{{ t("poColSku", "SKU") }}"><code>{{ l.SKUCode }}</code></td>
                 <td data-label="{{ t("admin.inventory_purchases.col.qty", "采购数量") }}">{{ l.Quantity }}</td>
                 <td data-label="{{ t("admin.inventory_purchases.col.received", "已入库") }}">{{ l.ReceivedQuantity }}</td>
                 <td data-label="{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}">{{ l.OutstandingQuantity }}</td>
@@ -74,7 +74,7 @@
     </div>
 
     <div class="form-group">
-        <label class="form-label">{{ t("admin.inventory_purchases.receipt.voucher", "收货凭证") }}</label>
+        <label class="form-label">{{ t("prVoucher", "收货凭证") }}</label>
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
             <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
@@ -84,7 +84,7 @@
     </div>
 
     <div class="form-group">
-        <label class="form-label" for="prc-remark">{{ t("admin.inventory_purchases.remark", "备注") }}</label>
+        <label class="form-label" for="prc-remark">{{ t("poRemark", "备注") }}</label>
         <input class="form-input" id="prc-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
 

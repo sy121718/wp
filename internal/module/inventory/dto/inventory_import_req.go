@@ -55,8 +55,19 @@ type StockImportCommitResp struct {
 }
 
 // StockImportQuery 是 Excel 批量导入预览的查询参数：媒体库表格附件 id + 目标仓。
+// 媒体库选择控件是多选，第一步只需一张表：多给时取第一个有效 id。
 type StockImportQuery struct {
-	ProjectID    string `form:"projectId"`
-	WarehouseID  string `form:"warehouseId" binding:"required"`
-	AttachmentID int64  `form:"attachmentId" binding:"required"`
+	ProjectID    string  `form:"projectId"`
+	WarehouseID  string  `form:"warehouseId" binding:"required"`
+	AttachmentID []int64 `form:"attachmentId" binding:"required"`
+}
+
+// FirstAttachmentID 取请求里的第一个有效附件 id；没有则返回 0。
+func (q *StockImportQuery) FirstAttachmentID() int64 {
+	for _, id := range q.AttachmentID {
+		if id > 0 {
+			return id
+		}
+	}
+	return 0
 }

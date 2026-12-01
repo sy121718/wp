@@ -1,9 +1,9 @@
 /* 库存 Excel 导入提交表单 → 结构化请求对象（rows 数组）。
-   表格每一行是三个同名控件（stockId / skuCode / name / targetQuantity / createNew），
-   基座按同名多值收集后再按行对齐，输出明确的 rows[i].{...} 结构。
 
-   为什么不用普通表单嵌套下标：Gin 不认任意嵌套下标（与调拨行同因），
-   多值控件按出现顺序对齐才是这里唯一可靠的行边界。 */
+   逐行遍历表格 DOM，而不是用 getAll('stockId') 这类独立游标去配对：
+   匹配行不输出 skuCode/createNew，未匹配行不输出 stockId，三个独立游标会错行
+   （第 1 行未匹配 + 第 2 行已匹配时，第 2 行的 stockId 会错配到第 1 行；
+   取消任意 createNew 也会让后续行整体错位）。行边界只认 <tr>。 */
 (function (global: WBUITemplatesHost) {
     'use strict';
     type Row = import('./application-json.generated.js').StockImportCommitRow;
@@ -12,39 +12,24 @@
     if (!ui || !ui.writeBase || typeof ui.writeBase.registerPayloadBuilder !== 'function') { return; }
 
     ui.writeBase.registerPayloadBuilder('inventory-stock-import', function (form: HTMLFormElement) {
-        var fields = new FormData(form);
-        var raw = function (name: string): string[] {
-            return fields.getAll(name).map(function (v) { return String(v || '').trim(); });
-        };
-        var stockIds = raw('stockId');
-        var skuCodes = raw('skuCode');
-        var names = raw('name');
-        var targets = raw('targetQuantity');
-        var creates = raw('createNew');
-        // 行数以目标数量为准：每一行都有目标输入，未匹配行才有 skuCode/name/createNew。
         var rows: Row[] = [];
-        var stockCursor = 0, newCursor = 0;
-        targets.forEach(function (targetText, i) {
-            var quantity = parseInt(targetText, 10);
-            var stockId = stockIds[stockCursor] || '';
-            var skuCode = '', name = '', createNew = false;
-            if (!stockId) {
-                skuCode = skuCodes[newCursor] || '';
-                name = names[newCursor] || '';
-                createNew = creates[newCursor] === '1';
-                newCursor += 1;
-            } else {
-                stockCursor += 1;
-            }
-            void i;
+        form.querySelectorAll<HTMLElement>('[data-import-row]').forEach(function (tr) {
+            var pick = function (name: string): string {
+                var el = tr.querySelector<HTMLInputElement>('[name="' + name + '"]');
+                return el ? String(el.value || '').trim() : '';
+            };
+            var target = parseInt(pick('targetQuantity'), 10);
+            var stockId = pick('stockId');
+            var createEl = tr.querySelector<HTMLInputElement>('[name="createNew"]');
             rows.push({
                 stockId: stockId,
-                skuCode: skuCode,
-                name: name,
-                targetQuantity: Number.isFinite(quantity) ? quantity : 0,
-                createNew: createNew
+                skuCode: stockId ? '' : pick('skuCode'),
+                name: stockId ? '' : pick('name'),
+                targetQuantity: Number.isFinite(target) ? target : 0,
+                createNew: stockId ? false : !!(createEl && createEl.checked)
             });
         });
+        var fields = new FormData(form);
         return {
             projectId: String(fields.get('projectId') || ''),
             warehouseId: String(fields.get('warehouseId') || ''),

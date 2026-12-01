@@ -15497,8 +15497,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
 	(15803, 'impTitle', 'zh-CN', 'Excel 批量更新库存', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
 	(15804, 'impTitle', 'en-US', 'Batch stock update from spreadsheet', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
-	(15805, 'impWarehouseHint', 'zh-CN', '导入只作用于所选这一个仓；别的仓的库存不受影响。', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
-	(15806, 'impWarehouseHint', 'en-US', 'The import only touches the selected warehouse; other warehouses are unaffected.', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
+	(15805, 'impWhHint', 'zh-CN', '导入只作用于所选这一个仓；别的仓的库存不受影响。', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
+	(15806, 'impWhHint', 'en-US', 'The import only touches the selected warehouse; other warehouses are unaffected.', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
 	(15807, 'impSheet', 'zh-CN', '表格文件', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
 	(15808, 'impSheet', 'en-US', 'Spreadsheet file', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
 	(15809, 'impSheetPick', 'zh-CN', '从媒体库选表格', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory'),
@@ -15562,4 +15562,9 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, 
 	(15864, 'atcopied', 'en-US', 'Copied', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/articletags/article_tags.jet')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15864, true);
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15815, 'trCreate', 'zh-CN', '发起调拨', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'sys_menus 267 title_key'),
+	(15816, 'trCreate', 'en-US', 'New transfer', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'sys_menus 267 title_key')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15816, true);

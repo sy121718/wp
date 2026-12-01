@@ -32,6 +32,9 @@
             <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.warehouse", "收货仓") }}</dt><dd>{{o.WarehouseName}}</dd></div>
             <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.progress", "收货进度") }}</dt><dd>{{ t("admin.inventory_purchases.col.received", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("admin.inventory_purchases.col.outstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressLabel}}</dd></div>
             <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}</dt><dd>{{o.OrderedAt}}</dd></div>
+            {{if o.HasFees}}
+            <div class="kv-item"><dt>{{ t("poFeesTitle", "整单费用") }}</dt><dd>{{ t("poFeeShip", "整单运费") }} {{o.ShippingFeeText}} · {{ t("poFeeTax", "整单税费") }} {{o.TaxFeeText}} · {{ t("poFeeOther", "其他费用") }} {{o.OtherFeeText}}</dd></div>
+            {{end}}
             <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.operator", "操作人") }}</dt><dd>{{if o.OperatorID != ""}}{{o.OperatorID}}{{else}}—{{end}}</dd></div>
             <div class="kv-item kv-item--wide"><dt>{{ t("admin.inventory_purchases.ph.remark", "备注") }}</dt><dd>{{if o.Remark != ""}}{{o.Remark}}{{else}}—{{end}}</dd></div>
         </dl>

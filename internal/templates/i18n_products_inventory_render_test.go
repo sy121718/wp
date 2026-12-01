@@ -363,7 +363,7 @@ func TestGroupDWarehousesPageRenders(t *testing.T) {
 		`action="/admin/inventory/warehouses/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="wh-del-w1"`, `id="wh-del-w1"`,
-		`href="/admin/inventory/warehouses/edit?`,
+		`hx-get="/admin/inventory/warehouses/edit?`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("仓库管理页缺少 %q", want)

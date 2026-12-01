@@ -1,0 +1,38 @@
+{* admin/inventory/inventory_stock_import_form.html — Excel 批量更新库存第一步（宽抽屉）。
+   选目标仓 + 从媒体库选已入库的 .xlsx / .csv 表格 → 交给预览端点出核对表。
+   表格先经媒体库上传（唯一入库通道），本抽屉不带文件输入。 *}
+<form data-drawer-fragment class="perm-drawer" hx-get="/admin/inventory/skus/batch-import/preview"
+      hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
+      hx-disable="findAll button:not(:disabled)" method="get" action="/admin/inventory/skus/batch-import/preview">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+
+    <div class="form-field">
+        <label class="form-label req" for="imp-warehouse">{{ t("admin.inventory.sku.col.warehouse", "仓库") }}</label>
+        <select class="form-select" id="imp-warehouse" name="warehouseId" required>
+            <option value="">{{ t("admin.inventory.create.warehousePh", "选择仓库") }}</option>
+            {{range _, w := .Warehouses}}
+            <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）</option>
+            {{end}}
+        </select>
+        <p class="hint">{{ t("impWhHint", "导入只作用于所选这一个仓；别的仓的库存不受影响。") }}</p>
+    </div>
+
+    <div class="form-field">
+        <label class="form-label req">{{ t("impSheet", "表格文件") }}</label>
+        <div class="attach-pick" data-attach-pick>
+            <div class="attach-grid" data-attach-grid></div>
+            <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
+            <button type="button" class="btn btn-sm" data-attach-add>{{ t("impSheetPick", "从媒体库选表格") }}</button>
+            {* 只接受一张表：attachmentId 单值。 *}
+            <div data-attach-values data-attach-name="attachmentId"></div>
+        </div>
+        <p class="hint">{{ t("impSheetHint", "先到媒体库上传 .xlsx / .csv（列：编码 / 名称 / 数量），再在这里选中它。") }}</p>
+    </div>
+
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("impPreview", "解析并核对") }}</button>
+    </div>
+</form>

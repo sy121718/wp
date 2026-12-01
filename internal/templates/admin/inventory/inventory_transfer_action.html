@@ -81,7 +81,7 @@
             {{if tr.ToCode}}
             <option value="{{tr.ToWarehouseID}}" selected>{{tr.ToName}} ({{tr.ToCode}})</option>
             {{else}}
-            <option value="">{{t("admin.inventory.transfers.receiveToPh", "选一个落货仓")}}</option>
+            <option value="">{{t("trRecvToPh", "选一个落货仓")}}</option>
             {{end}}
             {{range _, w := .Warehouses}}
             {{if w.ID != tr.FromWarehouseID}}
@@ -89,7 +89,7 @@
             {{end}}
             {{end}}
         </select>
-        <p class="hint">{{t("admin.inventory.transfers.receiveToHint", "发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。")}}</p>
+        <p class="hint">{{t("trRecvToHint", "发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。")}}</p>
     </div>
     <div class="form-group">
         <label class="form-label req">{{t("admin.inventory.transfers.attachments", "签收凭证")}}</label>

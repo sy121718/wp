@@ -90,17 +90,18 @@ func TestLandedCostSpreadAcrossPartialReceipts(t *testing.T) {
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 10, 50)},
 		&shipping, nil, nil)
 
-	// 第一批 4 件：分摊 100/4 = 25 → 成本 75。
+	// 整单 10 件、运费 100 元：每件固定摊 10 元，与本批收多少件无关。
+	// 第一批 4 件：单位成本 50+10=60。
 	mustReceiveLine(t, f, order.ID, order.Lines[0].ID, 4, "PO-LANDED-2-R1")
-	if got := stockCostInPurchase(t, f, v.ID, wh.ID); got == nil || *got != 75 {
-		t.Fatalf("首批 4 件成本应为 50+25=75，实际 %v", got)
+	if got := stockCostInPurchase(t, f, v.ID, wh.ID); got == nil || *got != 60 {
+		t.Fatalf("首批 4 件成本应为 50+10=60，实际 %v", got)
 	}
 
-	// 第二批 6 件：分摊 100/6 ≈ 16.67 → 本次价 66.67；
-	// 库存加权 (4×75 + 6×66.67)/10 ≈ 70.00。
+	// 第二批 6 件：仍摊 10 元/件 → 60；两批加权仍是 60。
+	// 关键：整单 100 元运费只被摊一次，不会被每批重复计入。
 	mustReceiveLine(t, f, order.ID, order.Lines[0].ID, 6, "PO-LANDED-2-R2")
-	if got := stockCostInPurchase(t, f, v.ID, wh.ID); got == nil || *got != 70 {
-		t.Fatalf("两批合计后加权成本应约为 70.00，实际 %v", got)
+	if got := stockCostInPurchase(t, f, v.ID, wh.ID); got == nil || *got != 60 {
+		t.Fatalf("分批收货不得重复分摊运费，两批后成本应仍为 60，实际 %v", got)
 	}
 }
 
