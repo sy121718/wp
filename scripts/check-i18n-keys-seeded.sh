@@ -347,9 +347,8 @@ BASE=$(tr -d '[:space:]' < "$BASELINE_FILE")
 if [ "$CURRENT" -gt "$BASE" ]; then
   echo "" >&2
   echo "✗ 新增了未 seed 的 i18n key：$BASE → $CURRENT" >&2
-  echo "  修法：同批补真实迁移 seed（中英成对，保留自定义译文并检查冲突）。" >&2
-  echo "  ConditionSQL 逐条检查本批对象与语言 —— 不要用全库计数，" >&2
-  echo "  存量库永远满足、补词条的那条迁移永远不会执行（迁移 494 的写法可抄）。" >&2
+  echo "  扫描范围：internal/ pkg/builder/ public/（对照 public/schema/tables/sys_i18n.sql）" >&2
+  echo "  修法：在 public/schema/tables/sys_i18n.sql 补齐中英成对词条（保留自定义译文并检查冲突）。" >&2
   echo "  注意：把 key 写进注释或 ConditionSQL 列表**不会**让本门禁变绿（判据只认 INSERT 元组）。" >&2
   echo "  新增的 key（完整清单见 $LIST_FILE）：" >&2
   tail -20 "$LIST_FILE" >&2

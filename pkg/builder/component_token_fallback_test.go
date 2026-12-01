@@ -148,7 +148,8 @@ func TestComponentTokenFallbackConsistency(t *testing.T) {
 	}
 	if len(problems) > 0 {
 		sort.Strings(problems)
-		t.Errorf("组件令牌兜底不一致（%d 处）:\n  %s", len(problems), strings.Join(problems, "\n  "))
+		t.Errorf("组件令牌兜底不一致（%d 处）:\n  %s\n修法：打开上方文件修改对应 var(--sky-*, <兜底值>)，保持同一令牌全仓兜底一致",
+			len(problems), strings.Join(problems, "\n  "))
 	}
 }
 

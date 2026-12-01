@@ -21,7 +21,7 @@ PKGS=(
   ./public/test/architecture/...
 )
 
-echo "== Go 静态扫描（${#PKGS[@]} 组包，无需数据库）=="
+echo "== Go 静态扫描（扫描范围：${PKGS[*]}，无需数据库）=="
 
 FAILED=()
 for pkg in "${PKGS[@]}"; do
@@ -35,6 +35,7 @@ done
 echo
 if (( ${#FAILED[@]} > 0 )); then
   echo "✗ Go 静态扫描未通过（${#FAILED[@]}/${#PKGS[@]}）：${FAILED[*]}" >&2
+  echo "  修法：按上方失败用例输出的文件与行号修复源码或边界，禁止直接跳过或删减测试断言。" >&2
   exit 1
 fi
 echo "✓ Go 静态扫描通过（共 ${#PKGS[@]} 组包）"

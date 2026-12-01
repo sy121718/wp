@@ -187,10 +187,10 @@ func TestJetViewByteEquivalent(t *testing.T) {
 				return
 			}
 			if want := readGolden(t, c.name+".html"); got.HTML != want {
-				t.Errorf("HTML 字节不一致（与切换前产物）:\n--- golden ---\n%s\n--- 新输出 ---\n%s", want, got.HTML)
+				t.Errorf("HTML 字节不一致（与切换前产物）:\n--- golden ---\n%s\n--- 新输出 ---\n%s\n修法：如确属预期变更：go test ./pkg/builder -run TestJetViewByteEquivalent -update-jet-golden，并在提交说明写明变更原因", want, got.HTML)
 			}
 			if want := readGolden(t, c.name+".css"); got.CSS != want {
-				t.Errorf("CSS 字节不一致（与切换前产物）:\n--- golden ---\n%s\n--- 新输出 ---\n%s", want, got.CSS)
+				t.Errorf("CSS 字节不一致（与切换前产物）:\n--- golden ---\n%s\n--- 新输出 ---\n%s\n修法：如确属预期变更：go test ./pkg/builder -run TestJetViewByteEquivalent -update-jet-golden，并在提交说明写明变更原因", want, got.CSS)
 			}
 		})
 	}

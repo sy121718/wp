@@ -8,4 +8,5 @@
 # 与 static checks 其它脚本并列执行：纯文本扫描，不需要数据库。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+echo "扫描范围：pkg/builder/components/*/*.css internal/templates/"
 exec go run ./scripts/multidevice-css-check

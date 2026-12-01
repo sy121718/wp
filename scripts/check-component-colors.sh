@@ -114,7 +114,8 @@ if violations:
     print('', file=sys.stderr)
     print('  正确的写法是「令牌 + 兜底」：var(--sky-c-primary, #2563eb)', file=sys.stderr)
     print('  兜底不能省 —— 无主题页面（纯静态产物）里 --sky-c-* 没有定义。', file=sys.stderr)
+    print('  修法：将上方文件里的裸色值替换为 var(--sky-c-<token>, <原色值>)。', file=sys.stderr)
     sys.exit(1)
 
-print(f'✓ 组件 CSS 无裸色值（扫 {len(css_files)} 个文件，令牌兜底 {total_fallback} 处，均为正确形态）')
+print(f'✓ 组件 CSS 无裸色值（扫描范围：pkg/builder/components/*/*.css · {len(css_files)} 个文件，令牌兜底 {total_fallback} 处）')
 PY

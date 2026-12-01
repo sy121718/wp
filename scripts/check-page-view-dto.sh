@@ -169,6 +169,6 @@ if [ "$fail" -eq 0 ]; then
 fi
 
 if [ "$fail" -eq 0 ]; then
-  echo "✓ 页面视图出口台账精确匹配（gin.H $gin_sum · c.HTML $html_sum）"
+  echo "✓ 页面视图出口台账精确匹配（扫描范围：internal/module/*/inbound/http · gin.H $gin_sum · c.HTML $html_sum）"
 fi
 exit "$fail"
