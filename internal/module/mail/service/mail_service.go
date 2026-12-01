@@ -14,6 +14,7 @@ type Service struct {
 	cipherSecret string
 
 	webhookClient *http.Client
+	resolver      DNSResolver
 }
 
 func NewService(db *gorm.DB, cipherSecret string) *Service {
@@ -21,3 +22,6 @@ func NewService(db *gorm.DB, cipherSecret string) *Service {
 }
 
 func (s *Service) SetWebhookClient(c *http.Client) { s.webhookClient = c }
+
+// SetDNSResolver 注入 DNS 解析器（测试与运维用）。
+func (s *Service) SetDNSResolver(r DNSResolver) { s.resolver = r }

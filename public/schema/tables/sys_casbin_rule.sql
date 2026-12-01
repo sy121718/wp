@@ -482,4 +482,9 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8386, 'p', '1', '/api/mail/contact/erase', 'POST', 'mail:contact_erase', NULL, NULL),
 	(8387, 'p', '1', '/api/mail/segment/preview', 'POST', 'mail:segment_preview', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8387, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(8388, 'p', '1', '/api/mail/dashboard', 'GET', 'mail:dashboard', NULL, NULL),
+	(8389, 'p', '1', '/api/mail/account/health', 'GET', 'mail:account_health', NULL, NULL),
+	(8390, 'p', '1', '/api/mail/account/domain-auth', 'GET', 'mail:domain_auth', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8390, true);

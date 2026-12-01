@@ -181,3 +181,46 @@ type TemplateEditorPageResp struct {
 	MetaJSON string
 	JSVer    string `view:"jsVer"`
 }
+
+// DashboardBucket 是按日一桶的投递与互动事实。
+type DashboardBucket struct {
+	Day       string `json:"day"`
+	Sent      int64  `json:"sent"`
+	Delivered int64  `json:"delivered"`
+	Opened    int64  `json:"opened"`
+	Clicked   int64  `json:"clicked"`
+	Bounced   int64  `json:"bounced"`
+	Complaint int64  `json:"complaint"`
+	Unsub     int64  `json:"unsub"`
+}
+
+// DashboardResp 是仪表盘数据：按日桶 + 是否含机器人。
+type DashboardResp struct {
+	Days       int               `json:"days"`
+	IncludeBot bool              `json:"includeBot"`
+	Buckets    []DashboardBucket `json:"buckets"`
+}
+
+// AccountHealthItem 是单个账号的健康事实。
+type AccountHealthItem struct {
+	ID          uint64  `json:"id"`
+	Name        string  `json:"name"`
+	Purpose     string  `json:"purpose"`
+	Status      int     `json:"status"`
+	Sent7       int64   `json:"sent7"`
+	Bounced7    int64   `json:"bounced7"`
+	BounceRate  float64 `json:"bounceRate"`
+	UsedToday   int64   `json:"usedToday"`
+	DailyLimit  int     `json:"dailyLimit"`
+	RatePerHour int     `json:"ratePerHour"`
+	PauseReason string  `json:"pauseReason"`
+	LastCheckAt string  `json:"lastCheckAt"`
+}
+
+// DomainAuthResult 是逐项 DNS 认证事实（通过/缺失/不合规），不拼成品句。
+type DomainAuthResult struct {
+	Domain      string `json:"domain"`
+	SPFStatus   string `json:"spfStatus"`
+	DKIMStatus  string `json:"dkimStatus"`
+	DMARCStatus string `json:"dmarcStatus"`
+}

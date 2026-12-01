@@ -35,6 +35,10 @@ func setupMailRoutes(g *mw.RouteGroup, svc *mailservice.Service) {
 	mail.GET("/list/list", handle.ListListAPI)
 	mail.POST("/list/save", handle.ListSaveAPI)
 	mail.POST("/list/delete", handle.ListDeleteAPI)
+	mail.GET("/dashboard", handle.DashboardAPI)
+	mail.GET("/account/health", handle.AccountHealthAPI)
+	mail.GET("/account/domain-auth", handle.DomainAuthAPI)
+
 	mail.GET("/contact/export", handle.ContactExport)
 	mail.POST("/contact/erase", handle.ContactErase)
 	mail.GET("/account/list", handle.AccountList)

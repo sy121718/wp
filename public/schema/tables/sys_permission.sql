@@ -510,4 +510,9 @@ INSERT INTO public.sys_permission VALUES
 	(710, 'mail:segment_preview', '预览分群人数', 'mail', '/api/mail/segment/preview', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 710, true);
+INSERT INTO public.sys_permission VALUES
+	(711, 'mail:dashboard', '邮件仪表盘', 'mail', '/api/mail/dashboard', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(712, 'mail:account_health', '发信账号健康', 'mail', '/api/mail/account/health', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(713, 'mail:domain_auth', '域名认证检查', 'mail', '/api/mail/account/domain-auth', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 713, true);

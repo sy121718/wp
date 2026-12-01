@@ -5,6 +5,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"sort"
 	"strings"
 	"time"
 
@@ -152,20 +153,20 @@ type MailContactEntity struct {
 func (MailContactEntity) TableName() string { return "mail_contacts" }
 
 type MailCampaignEntity struct {
-	ID          uint64      `gorm:"column:id;primaryKey"`
-	Name        string      `gorm:"column:name"`
-	AccountID   uint64      `gorm:"column:account_id"`
-	TemplateID  uint64      `gorm:"column:template_id"`
-	SegmentID   *uint64     `gorm:"column:segment_id"`
-	Subject     string      `gorm:"column:subject"`
-	Variables   JSONMap     `gorm:"column:variables;type:jsonb"`
-	Status      string      `gorm:"column:status"`
-	ScheduledAt *time.Time  `gorm:"column:scheduled_at"`
-	StartedAt   *time.Time  `gorm:"column:started_at"`
-	FinishedAt  *time.Time  `gorm:"column:finished_at"`
-	TotalCount  int         `gorm:"column:total_count"`
-	SentCount   int         `gorm:"column:sent_count"`
-	FailedCount int         `gorm:"column:failed_count"`
+	ID           uint64     `gorm:"column:id;primaryKey"`
+	Name         string     `gorm:"column:name"`
+	AccountID    uint64     `gorm:"column:account_id"`
+	TemplateID   uint64     `gorm:"column:template_id"`
+	SegmentID    *uint64    `gorm:"column:segment_id"`
+	Subject      string     `gorm:"column:subject"`
+	Variables    JSONMap    `gorm:"column:variables;type:jsonb"`
+	Status       string     `gorm:"column:status"`
+	ScheduledAt  *time.Time `gorm:"column:scheduled_at"`
+	StartedAt    *time.Time `gorm:"column:started_at"`
+	FinishedAt   *time.Time `gorm:"column:finished_at"`
+	TotalCount   int        `gorm:"column:total_count"`
+	SentCount    int        `gorm:"column:sent_count"`
+	FailedCount  int        `gorm:"column:failed_count"`
 	CreateBy     uint64     `gorm:"column:create_by"`
 	ABEnabled    bool       `gorm:"column:ab_enabled"`
 	ABSamplePct  int        `gorm:"column:ab_sample_pct"`
@@ -173,7 +174,7 @@ type MailCampaignEntity struct {
 	ABMetric     string     `gorm:"column:ab_metric"`
 	ABAutoWinner bool       `gorm:"column:ab_auto_winner"`
 	CreateTime   *time.Time `gorm:"column:create_time;autoCreateTime"`
-	UpdateTime  *time.Time  `gorm:"column:update_time"`
+	UpdateTime   *time.Time `gorm:"column:update_time"`
 }
 
 func (MailCampaignEntity) TableName() string { return "mail_campaigns" }
@@ -427,8 +428,6 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*
 	err = q.Order("id DESC").Offset(f.Offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
-
-
 
 func (m *MailModel) UpdateContactFields(ctx context.Context, id uint64, fields map[string]any) (err error) {
 	return m.UpdateContactFieldsTx(ctx, nil, id, fields)
@@ -769,8 +768,8 @@ func (m *MailModel) ListVariants(ctx context.Context, campaignID uint64) (list [
 
 func (m *MailModel) UpdateVariantCounts(ctx context.Context, id uint64, sent, opens, clicks int) error {
 	return m.tx(ctx).Model(&MailCampaignVariantEntity{}).Where("id = ?", id).Updates(map[string]any{
-		"sent_count": gorm.Expr("sent_count + ?", sent),
-		"open_count": gorm.Expr("open_count + ?", opens),
+		"sent_count":  gorm.Expr("sent_count + ?", sent),
+		"open_count":  gorm.Expr("open_count + ?", opens),
 		"click_count": gorm.Expr("click_count + ?", clicks),
 		"update_time": time.Now(),
 	}).Error
@@ -798,4 +797,101 @@ func (m *MailModel) ListContactAttributeKeys(ctx context.Context, limit int) (ke
 		Order("kv.key ASC").Limit(limit).
 		Pluck("kv.key", &keys).Error
 	return keys, err
+}
+
+// MailStatBucket 是按日聚合的一桶投递事实。
+type MailStatBucket struct {
+	Day       string
+	Sent      int64
+	Delivered int64
+	Opened    int64
+	Clicked   int64
+	Bounced   int64
+	Complaint int64
+	Unsub     int64
+}
+
+// StatsSince 按日（UTC）聚合近 N 天投递与互动事实；桶键用 AT TIME ZONE 'UTC' 统一口径。
+func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot bool) (buckets []MailStatBucket, err error) {
+	// 发送事实：mail_logs.status 与 sent_at。
+	var sent []struct {
+		Day  time.Time
+		N    int64
+		Perm int64
+	}
+	if err = m.tx(ctx).Model(&MailLogEntity{}).
+		Select("date_trunc('day', (sent_at AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n, "+
+			"COUNT(*) FILTER (WHERE status = ?) AS perm", LogStatusFailed).
+		Where("sent_at >= ?", since).
+		Group("day").Order("day").Scan(&sent).Error; err != nil {
+		return nil, err
+	}
+	deliv := map[string]int64{}
+	var dlv []struct {
+		Day time.Time
+		N   int64
+	}
+	if err = m.tx(ctx).Model(&MailLogEntity{}).
+		Select("date_trunc('day', (delivered_at AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n").
+		Where("delivered_at >= ?", since).
+		Group("day").Scan(&dlv).Error; err != nil {
+		return nil, err
+	}
+	for _, d := range dlv {
+		deliv[d.Day.Format("2006-01-02")] = d.N
+	}
+
+	// 互动事实：mail_campaign_events 按事件类型 + 去重联系人。
+	type evRow struct {
+		Day  time.Time
+		Type string
+		N    int64
+	}
+	var evs []evRow
+	q := m.tx(ctx).Model(&MailCampaignEventEntity{}).
+		Select("date_trunc('day', (create_time AT TIME ZONE 'UTC')) AS day, event_type AS type, COUNT(DISTINCT contact_id) AS n").
+		Where("create_time >= ?", since)
+	if !includeBot {
+		q = q.Where("is_bot = false")
+	}
+	if err = q.Group("day, event_type").Scan(&evs).Error; err != nil {
+		return nil, err
+	}
+	evMap := map[string]map[string]int64{}
+	for _, e := range evs {
+		day := e.Day.Format("2006-01-02")
+		if evMap[day] == nil {
+			evMap[day] = map[string]int64{}
+		}
+		evMap[day][e.Type] = e.N
+	}
+
+	byDay := map[string]*MailStatBucket{}
+	order := make([]string, 0, len(sent))
+	for _, s := range sent {
+		day := s.Day.Format("2006-01-02")
+		byDay[day] = &MailStatBucket{
+			Day:       day,
+			Sent:      s.N,
+			Delivered: deliv[day],
+			Bounced:   s.Perm,
+		}
+		order = append(order, day)
+	}
+	for day, types := range evMap {
+		if byDay[day] == nil {
+			byDay[day] = &MailStatBucket{Day: day}
+			order = append(order, day)
+		}
+		b := byDay[day]
+		b.Opened = types[EventTypeOpen]
+		b.Clicked = types[EventTypeClick]
+		b.Complaint = types[EventTypeComplaint]
+		b.Unsub = types[EventTypeUnsubscribe]
+	}
+	sort.Slice(order, func(i, j int) bool { return order[i] < order[j] })
+	for _, d := range order {
+		buckets = append(buckets, *byDay[d])
+	}
+	return buckets, nil
 }

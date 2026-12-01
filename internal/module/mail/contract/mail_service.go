@@ -74,6 +74,10 @@ type MailService interface {
 	ExportContactData(ctx context.Context, contactID uint64) ([]byte, error)
 	EraseContactData(ctx context.Context, contactID uint64) error
 
+	Dashboard(ctx context.Context, days int, includeBot bool) (*maildto.DashboardResp, error)
+	AccountHealth(ctx context.Context) ([]maildto.AccountHealthItem, error)
+	CheckDomainAuth(ctx context.Context, domain, selector string) (*maildto.DomainAuthResult, error)
+
 	SaveAutomation(ctx context.Context, req *maildto.SaveAutomationReq) (*maildto.AutomationItem, error)
 	ListAutomations(ctx context.Context, req *maildto.AutomationListReq) (*maildto.AutomationListResp, error)
 	GetAutomation(ctx context.Context, id uint64) (*maildto.AutomationItem, error)

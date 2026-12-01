@@ -111,3 +111,9 @@ type SegmentsPageResp struct {
 	Pagination any
 	Err        any
 }
+
+// DomainAuthQuery 是域名认证检查请求。
+type DomainAuthQuery struct {
+	Domain   string `form:"domain"`
+	Selector string `form:"selector"`
+}
