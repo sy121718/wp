@@ -1,0 +1,17 @@
+key	zh兜底(来自jet)	jet文件	已登记行数(zh-CN+en-US)
+afterimage	处理后	pkg/builder/components/compareimage/compareimage.jet	0
+announcement	公告	pkg/builder/components/announcementbar/announcementbar.jet	0
+beforeimage	处理前	pkg/builder/components/compareimage/compareimage.jet	0
+comparepos	对比位置	pkg/builder/components/compareimage/compareimage.jet	0
+cookienotice	Cookie 提示	pkg/builder/components/cookiebanner/cookiebanner.jet	0
+dialogclose	关闭	pkg/builder/components/dialog/dialog.jet	0
+dragsortlist	可排序列表	pkg/builder/components/dragsort/dragsort.jet	0
+fabqrclose	关闭二维码	pkg/builder/components/fabmenu/fabmenu.jet	0
+fabqrimage	二维码	pkg/builder/components/fabmenu/fabmenu.jet	0
+lqslidervalue	数值	pkg/builder/components/liquidslider/liquidslider.jet	0
+numstepdecrease	减少	pkg/builder/components/numberstepper/numberstepper.jet	0
+numstepincrease	增加	pkg/builder/components/numberstepper/numberstepper.jet	0
+pagination	分页	pkg/builder/components/pager/pager.jet	0
+rangehigh	上限	pkg/builder/components/rangeslider/rangeslider.jet	0
+rangelow	下限	pkg/builder/components/rangeslider/rangeslider.jet	0
+treemenu	树状菜单	pkg/builder/components/treemenu/treemenu.jet	0

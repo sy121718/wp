@@ -1,0 +1,3671 @@
+{
+ "module_count": 32,
+ "edge_count": 107,
+ "edges_via_contract": 101,
+ "non_contract_violations": [
+  {
+   "from": "cart",
+   "to": "user",
+   "layer": "inbound",
+   "packages": [
+    "cart/inbound/http"
+   ]
+  }
+ ],
+ "dto_enums_only_edges": [
+  {
+   "from": "blueprint",
+   "to": "page",
+   "layer": "enums",
+   "packages": [
+    "blueprint/model"
+   ]
+  },
+  {
+   "from": "content",
+   "to": "block",
+   "layer": "enums",
+   "packages": [
+    "content/inbound/http"
+   ]
+  },
+  {
+   "from": "workbench",
+   "to": "analytics",
+   "layer": "dto",
+   "packages": [
+    "workbench/inbound/http"
+   ]
+  },
+  {
+   "from": "workbench",
+   "to": "navigation",
+   "layer": "dto",
+   "packages": [
+    "workbench/inbound/http",
+    "workbench/service"
+   ]
+  },
+  {
+   "from": "workbench",
+   "to": "order",
+   "layer": "dto",
+   "packages": [
+    "workbench/inbound/http"
+   ]
+  },
+  {
+   "from": "workbench",
+   "to": "sysconfig",
+   "layer": "dto",
+   "packages": [
+    "workbench/inbound/http"
+   ]
+  }
+ ],
+ "cycles_by_source_layer": {
+  "outbound": [
+   [
+    "inventory",
+    "product"
+   ]
+  ],
+  "inbound": [
+   [
+    "block",
+    "build",
+    "content",
+    "contenttemplate",
+    "inventory",
+    "masterdata",
+    "navigation",
+    "page",
+    "presentation",
+    "product",
+    "project"
+   ],
+   [
+    "order",
+    "user"
+   ]
+  ],
+  "service": [
+   [
+    "block",
+    "build",
+    "comment",
+    "content",
+    "contenttemplate",
+    "inventory",
+    "masterdata",
+    "navigation",
+    "page",
+    "presentation",
+    "product",
+    "project",
+    "publication"
+   ]
+  ],
+  "dto": [],
+  "model": [],
+  "contract": []
+ },
+ "edges_by_source_layer": {
+  "outbound": 14,
+  "inbound": 87,
+  "service": 78,
+  "dto": 12,
+  "model": 1,
+  "contract": 7
+ },
+ "mutual_pairs": {
+  "service": [
+   {
+    "a": "block",
+    "b": "contenttemplate",
+    "a_to_b": [
+     "block/service -> contenttemplate/contract"
+    ],
+    "b_to_a": [
+     "contenttemplate/service -> block/contract"
+    ]
+   },
+   {
+    "a": "block",
+    "b": "page",
+    "a_to_b": [
+     "block/service -> page/contract"
+    ],
+    "b_to_a": [
+     "page/service -> block/contract"
+    ]
+   },
+   {
+    "a": "block",
+    "b": "presentation",
+    "a_to_b": [
+     "block/service -> presentation/contract"
+    ],
+    "b_to_a": [
+     "presentation/service -> block/contract"
+    ]
+   },
+   {
+    "a": "comment",
+    "b": "product",
+    "a_to_b": [
+     "comment/service -> product/contract",
+     "comment/service -> product/enums"
+    ],
+    "b_to_a": [
+     "product/service -> comment/contract"
+    ]
+   },
+   {
+    "a": "content",
+    "b": "product",
+    "a_to_b": [
+     "content/service -> product/contract"
+    ],
+    "b_to_a": [
+     "product/service -> content/contract"
+    ]
+   },
+   {
+    "a": "contenttemplate",
+    "b": "page",
+    "a_to_b": [
+     "contenttemplate/service -> page/contract"
+    ],
+    "b_to_a": [
+     "page/service -> contenttemplate/contract"
+    ]
+   },
+   {
+    "a": "contenttemplate",
+    "b": "presentation",
+    "a_to_b": [
+     "contenttemplate/service -> presentation/contract"
+    ],
+    "b_to_a": [
+     "presentation/service -> contenttemplate/contract"
+    ]
+   },
+   {
+    "a": "contenttemplate",
+    "b": "project",
+    "a_to_b": [
+     "contenttemplate/service -> project/contract"
+    ],
+    "b_to_a": [
+     "project/service -> contenttemplate/contract"
+    ]
+   },
+   {
+    "a": "inventory",
+    "b": "product",
+    "a_to_b": [
+     "inventory/service -> product/contract"
+    ],
+    "b_to_a": [
+     "product/service -> inventory/contract",
+     "product/service -> inventory/enums"
+    ]
+   },
+   {
+    "a": "navigation",
+    "b": "page",
+    "a_to_b": [
+     "navigation/service -> page/contract"
+    ],
+    "b_to_a": [
+     "page/service -> navigation/contract"
+    ]
+   },
+   {
+    "a": "navigation",
+    "b": "presentation",
+    "a_to_b": [
+     "navigation/service -> presentation/contract"
+    ],
+    "b_to_a": [
+     "presentation/service -> navigation/contract"
+    ]
+   },
+   {
+    "a": "page",
+    "b": "product",
+    "a_to_b": [
+     "page/service -> product/contract"
+    ],
+    "b_to_a": [
+     "product/service -> page/contract"
+    ]
+   },
+   {
+    "a": "page",
+    "b": "publication",
+    "a_to_b": [
+     "page/service -> publication/contract",
+     "page/service -> publication/enums"
+    ],
+    "b_to_a": [
+     "publication/service -> page/contract"
+    ]
+   },
+   {
+    "a": "presentation",
+    "b": "product",
+    "a_to_b": [
+     "presentation/service -> product/contract"
+    ],
+    "b_to_a": [
+     "product/service -> presentation/contract"
+    ]
+   }
+  ],
+  "inbound": [
+   {
+    "a": "block",
+    "b": "page",
+    "a_to_b": [
+     "block/inbound/http -> page/contract"
+    ],
+    "b_to_a": [
+     "page/inbound/http -> block/contract"
+    ]
+   },
+   {
+    "a": "block",
+    "b": "project",
+    "a_to_b": [
+     "block/inbound/http -> project/contract"
+    ],
+    "b_to_a": [
+     "project/inbound/http -> block/contract"
+    ]
+   },
+   {
+    "a": "content",
+    "b": "contenttemplate",
+    "a_to_b": [
+     "content/inbound/http -> contenttemplate/contract",
+     "content/inbound/http -> contenttemplate/dto"
+    ],
+    "b_to_a": [
+     "contenttemplate/inbound/http -> content/contract",
+     "contenttemplate/inbound/http -> content/dto"
+    ]
+   },
+   {
+    "a": "content",
+    "b": "product",
+    "a_to_b": [
+     "content/inbound/http -> product/contract"
+    ],
+    "b_to_a": [
+     "product/inbound/http -> content/contract"
+    ]
+   },
+   {
+    "a": "contenttemplate",
+    "b": "product",
+    "a_to_b": [
+     "contenttemplate/inbound/http -> product/contract",
+     "contenttemplate/inbound/http -> product/dto"
+    ],
+    "b_to_a": [
+     "product/inbound/http -> contenttemplate/contract"
+    ]
+   },
+   {
+    "a": "inventory",
+    "b": "product",
+    "a_to_b": [
+     "inventory/inbound/http -> product/contract"
+    ],
+    "b_to_a": [
+     "product/inbound/http -> inventory/contract"
+    ]
+   },
+   {
+    "a": "navigation",
+    "b": "page",
+    "a_to_b": [
+     "navigation/inbound/http -> page/contract"
+    ],
+    "b_to_a": [
+     "page/inbound/http -> navigation/contract"
+    ]
+   },
+   {
+    "a": "navigation",
+    "b": "presentation",
+    "a_to_b": [
+     "navigation/inbound/http -> presentation/contract"
+    ],
+    "b_to_a": [
+     "presentation/inbound/http -> navigation/contract"
+    ]
+   },
+   {
+    "a": "order",
+    "b": "user",
+    "a_to_b": [
+     "order/inbound/http -> user/contract",
+     "order/inbound/http -> user/enums"
+    ],
+    "b_to_a": [
+     "user/inbound/http -> order/contract",
+     "user/inbound/http -> order/dto"
+    ]
+   },
+   {
+    "a": "page",
+    "b": "product",
+    "a_to_b": [
+     "page/inbound/http -> product/contract"
+    ],
+    "b_to_a": [
+     "product/inbound/http -> page/contract"
+    ]
+   },
+   {
+    "a": "page",
+    "b": "project",
+    "a_to_b": [
+     "page/inbound/http -> project/contract",
+     "page/inbound/http -> project/dto"
+    ],
+    "b_to_a": [
+     "project/inbound/http -> page/contract"
+    ]
+   },
+   {
+    "a": "presentation",
+    "b": "product",
+    "a_to_b": [
+     "presentation/inbound/http -> product/contract"
+    ],
+    "b_to_a": [
+     "product/inbound/http -> presentation/contract"
+    ]
+   }
+  ]
+ },
+ "feedback_arc_analysis_service": {
+  "layer": "service",
+  "modules": [
+   "block",
+   "build",
+   "comment",
+   "content",
+   "contenttemplate",
+   "inventory",
+   "masterdata",
+   "navigation",
+   "page",
+   "presentation",
+   "product",
+   "project",
+   "publication"
+  ],
+  "edges": 44,
+  "optimum_cut": 14,
+  "must_cut_in_every_optimal_solution": [
+   [
+    "page",
+    "navigation"
+   ],
+   [
+    "presentation",
+    "navigation"
+   ],
+   [
+    "publication",
+    "page"
+   ]
+  ],
+  "cut_in_some_optimal_solutions": [
+   [
+    "block",
+    "contenttemplate"
+   ],
+   [
+    "block",
+    "presentation"
+   ],
+   [
+    "block",
+    "page"
+   ],
+   [
+    "comment",
+    "product"
+   ],
+   [
+    "content",
+    "product"
+   ],
+   [
+    "contenttemplate",
+    "project"
+   ],
+   [
+    "contenttemplate",
+    "presentation"
+   ],
+   [
+    "contenttemplate",
+    "page"
+   ],
+   [
+    "contenttemplate",
+    "block"
+   ],
+   [
+    "inventory",
+    "product"
+   ],
+   [
+    "page",
+    "contenttemplate"
+   ],
+   [
+    "page",
+    "block"
+   ],
+   [
+    "page",
+    "product"
+   ],
+   [
+    "presentation",
+    "contenttemplate"
+   ],
+   [
+    "presentation",
+    "block"
+   ],
+   [
+    "presentation",
+    "product"
+   ],
+   [
+    "product",
+    "page"
+   ],
+   [
+    "product",
+    "inventory"
+   ],
+   [
+    "product",
+    "content"
+   ],
+   [
+    "product",
+    "comment"
+   ],
+   [
+    "product",
+    "presentation"
+   ],
+   [
+    "project",
+    "contenttemplate"
+   ]
+  ],
+  "never_needs_cut": 19
+ },
+ "cycles_all": [
+  [
+   "block",
+   "blueprint",
+   "build",
+   "comment",
+   "content",
+   "contenttemplate",
+   "inventory",
+   "masterdata",
+   "membership",
+   "navigation",
+   "order",
+   "page",
+   "presentation",
+   "product",
+   "project",
+   "publication",
+   "purchase",
+   "user"
+  ]
+ ],
+ "cycles_contract_only": [
+  [
+   "block",
+   "build",
+   "comment",
+   "content",
+   "contenttemplate",
+   "inventory",
+   "masterdata",
+   "membership",
+   "navigation",
+   "order",
+   "page",
+   "presentation",
+   "product",
+   "project",
+   "publication",
+   "purchase",
+   "user"
+  ]
+ ],
+ "fan_in": {
+  "project": 20,
+  "page": 12,
+  "product": 10,
+  "presentation": 8,
+  "contenttemplate": 7,
+  "block": 7,
+  "sysconfig": 5,
+  "content": 5,
+  "order": 4,
+  "membership": 3,
+  "media": 3,
+  "navigation": 3,
+  "ai": 2,
+  "user": 2,
+  "blueprint": 2,
+  "publication": 2,
+  "masterdata": 2,
+  "purchase": 1,
+  "build": 1,
+  "webhook": 1,
+  "artifact": 1,
+  "inventory": 1,
+  "comment": 1,
+  "skill": 1,
+  "knowledge": 1,
+  "mail": 1,
+  "analytics": 1
+ },
+ "fan_out": {
+  "workbench": 12,
+  "page": 10,
+  "presentation": 8,
+  "product": 8,
+  "content": 6,
+  "contenttemplate": 6,
+  "navigation": 6,
+  "order": 6,
+  "cart": 5,
+  "inventory": 5,
+  "block": 4,
+  "project": 4,
+  "user": 4,
+  "comment": 3,
+  "purchase": 3,
+  "build": 2,
+  "i18n": 2,
+  "knowledge": 2,
+  "seo": 2,
+  "skill": 2,
+  "admin": 1,
+  "ai": 1,
+  "analytics": 1,
+  "blueprint": 1,
+  "masterdata": 1,
+  "membership": 1,
+  "publication": 1
+ },
+ "iface_usage": [
+  {
+   "provider": "contenttemplate",
+   "interface": "ContentTemplateService",
+   "consumer": "presentation",
+   "interface_methods": 16,
+   "used_upper_bound": 9,
+   "used": [
+    "Activate",
+    "Create",
+    "Delete",
+    "Get",
+    "GetScoped",
+    "List",
+    "ResolveTemplateByIDScoped",
+    "ResolveTemplateByRoleScoped",
+    "ResolveTemplateScoped"
+   ]
+  },
+  {
+   "provider": "contenttemplate",
+   "interface": "ContentTemplateService",
+   "consumer": "content",
+   "interface_methods": 16,
+   "used_upper_bound": 7,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List",
+    "ResolveTemplateByIDScoped",
+    "ResolveTemplateScoped",
+    "Update"
+   ]
+  },
+  {
+   "provider": "contenttemplate",
+   "interface": "ContentTemplateService",
+   "consumer": "product",
+   "interface_methods": 16,
+   "used_upper_bound": 7,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "GetScoped",
+    "List",
+    "ResolveTemplateScoped",
+    "Update"
+   ]
+  },
+  {
+   "provider": "contenttemplate",
+   "interface": "ContentTemplateService",
+   "consumer": "block",
+   "interface_methods": 16,
+   "used_upper_bound": 6,
+   "used": [
+    "BulkDelete",
+    "Create",
+    "Delete",
+    "List",
+    "ListBlockSourceRefs",
+    "Update"
+   ]
+  },
+  {
+   "provider": "contenttemplate",
+   "interface": "ContentTemplateService",
+   "consumer": "page",
+   "interface_methods": 16,
+   "used_upper_bound": 6,
+   "used": [
+    "Activate",
+    "BulkDelete",
+    "Create",
+    "Delete",
+    "List",
+    "ListBlockSourceRefs"
+   ]
+  },
+  {
+   "provider": "contenttemplate",
+   "interface": "ContentTemplateService",
+   "consumer": "project",
+   "interface_methods": 16,
+   "used_upper_bound": 5,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "contenttemplate",
+   "interface": "ContentTemplateService",
+   "consumer": "workbench",
+   "interface_methods": 16,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Get",
+    "GetScoped",
+    "List"
+   ]
+  },
+  {
+   "provider": "inventory",
+   "interface": "InventoryService",
+   "consumer": "product",
+   "interface_methods": 39,
+   "used_upper_bound": 6,
+   "used": [
+    "GetWarehouseSKU",
+    "ListWarehouseSKUs",
+    "ListWarehouses",
+    "ResolveVariantWarehouseCosts",
+    "VariantHasStockMovement",
+    "WarehouseStocksByProducts"
+   ]
+  },
+  {
+   "provider": "mail",
+   "interface": "MailService",
+   "consumer": "user",
+   "interface_methods": 49,
+   "used_upper_bound": 0,
+   "used": []
+  },
+  {
+   "provider": "media",
+   "interface": "MediaService",
+   "consumer": "page",
+   "interface_methods": 17,
+   "used_upper_bound": 6,
+   "used": [
+    "Delete",
+    "Detail",
+    "List",
+    "Replace",
+    "SyncReferences",
+    "SyncReferencesFromHTML"
+   ]
+  },
+  {
+   "provider": "media",
+   "interface": "MediaService",
+   "consumer": "inventory",
+   "interface_methods": 17,
+   "used_upper_bound": 3,
+   "used": [
+    "Delete",
+    "Detail",
+    "List"
+   ]
+  },
+  {
+   "provider": "media",
+   "interface": "MediaService",
+   "consumer": "presentation",
+   "interface_methods": 17,
+   "used_upper_bound": 3,
+   "used": [
+    "Delete",
+    "Detail",
+    "List"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "project",
+   "interface_methods": 46,
+   "used_upper_bound": 11,
+   "used": [
+    "AttachThemeToUnassigned",
+    "Create",
+    "Delete",
+    "Detail",
+    "List",
+    "MarkStaleForI18n",
+    "MarkStaleForTheme",
+    "RebuildStale",
+    "RefreshStructureForTheme",
+    "RefreshThemeForTheme",
+    "ReskinProjectForTheme"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "presentation",
+   "interface_methods": 46,
+   "used_upper_bound": 9,
+   "used": [
+    "Create",
+    "Delete",
+    "Detail",
+    "List",
+    "MarkStaleByDependency",
+    "MarkStaleByRegistryVersion",
+    "MarkStaleForI18n",
+    "ProjectOfPage",
+    "UpdateURL"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "block",
+   "interface_methods": 46,
+   "used_upper_bound": 8,
+   "used": [
+    "BulkDelete",
+    "CountBlockReference",
+    "Create",
+    "Delete",
+    "Detail",
+    "List",
+    "ListBlockSourceRefs",
+    "ListStalePages"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "product",
+   "interface_methods": 46,
+   "used_upper_bound": 7,
+   "used": [
+    "Create",
+    "Delete",
+    "List",
+    "ListDrafts",
+    "MarkStaleByDependency",
+    "MarkStaleForI18n",
+    "UpdateURL"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "content",
+   "interface_methods": 46,
+   "used_upper_bound": 6,
+   "used": [
+    "Create",
+    "Delete",
+    "List",
+    "ListArticleCopies",
+    "ListStalePages",
+    "UpdateURL"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "navigation",
+   "interface_methods": 46,
+   "used_upper_bound": 6,
+   "used": [
+    "BulkDelete",
+    "Create",
+    "Delete",
+    "Detail",
+    "List",
+    "ListPageTitles"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "contenttemplate",
+   "interface_methods": 46,
+   "used_upper_bound": 5,
+   "used": [
+    "BulkDelete",
+    "Create",
+    "Delete",
+    "List",
+    "ListDrafts"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "workbench",
+   "interface_methods": 46,
+   "used_upper_bound": 5,
+   "used": [
+    "CompilePreview",
+    "Create",
+    "Detail",
+    "List",
+    "ProjectOfPage"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "build",
+   "interface_methods": 46,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "List",
+    "RebuildStaleStrict",
+    "RunPageBuildJob"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "publication",
+   "interface_methods": 46,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "Delete"
+   ]
+  },
+  {
+   "provider": "page",
+   "interface": "PageService",
+   "consumer": "i18n",
+   "interface_methods": 46,
+   "used_upper_bound": 1,
+   "used": [
+    "MarkStaleForI18n"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "product",
+   "interface_methods": 17,
+   "used_upper_bound": 11,
+   "used": [
+    "CreateInstance",
+    "Delete",
+    "EnsureArchiveInstance",
+    "Get",
+    "GetByEntity",
+    "List",
+    "MarkStaleByDependency",
+    "MarkStaleForI18n",
+    "PreviewInstance",
+    "Rebuild",
+    "UpdateURL"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "content",
+   "interface_methods": 17,
+   "used_upper_bound": 8,
+   "used": [
+    "CreateInstance",
+    "Delete",
+    "Get",
+    "GetByEntity",
+    "List",
+    "PreviewInstance",
+    "Rebuild",
+    "UpdateURL"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "page",
+   "interface_methods": 17,
+   "used_upper_bound": 7,
+   "used": [
+    "Delete",
+    "List",
+    "ListBlockSourceRefs",
+    "MarkStaleByDependency",
+    "MarkStaleByRegistryVersion",
+    "MarkStaleForI18n",
+    "UpdateURL"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "block",
+   "interface_methods": 17,
+   "used_upper_bound": 3,
+   "used": [
+    "Delete",
+    "List",
+    "ListBlockSourceRefs"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "contenttemplate",
+   "interface_methods": 17,
+   "used_upper_bound": 3,
+   "used": [
+    "Delete",
+    "Get",
+    "List"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "navigation",
+   "interface_methods": 17,
+   "used_upper_bound": 3,
+   "used": [
+    "Delete",
+    "Get",
+    "List"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "workbench",
+   "interface_methods": 17,
+   "used_upper_bound": 3,
+   "used": [
+    "Get",
+    "List",
+    "PreviewInstance"
+   ]
+  },
+  {
+   "provider": "presentation",
+   "interface": "PresentationService",
+   "consumer": "build",
+   "interface_methods": 17,
+   "used_upper_bound": 1,
+   "used": [
+    "List"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "content",
+   "interface_methods": 61,
+   "used_upper_bound": 6,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List",
+    "RegisterEntityTypes",
+    "Update"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "order",
+   "interface_methods": 61,
+   "used_upper_bound": 6,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List",
+    "ListVariantOptions",
+    "Update"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "contenttemplate",
+   "interface_methods": 61,
+   "used_upper_bound": 5,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "inventory",
+   "interface_methods": 61,
+   "used_upper_bound": 5,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "presentation",
+   "interface_methods": 61,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "purchase",
+   "interface_methods": 61,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Delete",
+    "Get",
+    "List"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "page",
+   "interface_methods": 61,
+   "used_upper_bound": 3,
+   "used": [
+    "Create",
+    "Delete",
+    "List"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "workbench",
+   "interface_methods": 61,
+   "used_upper_bound": 3,
+   "used": [
+    "Create",
+    "Get",
+    "List"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "comment",
+   "interface_methods": 61,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "product",
+   "interface": "ProductService",
+   "consumer": "cart",
+   "interface_methods": 61,
+   "used_upper_bound": 1,
+   "used": [
+    "Get"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "page",
+   "interface_methods": 20,
+   "used_upper_bound": 8,
+   "used": [
+    "Create",
+    "DefaultLocale",
+    "Detail",
+    "EnabledLangs",
+    "Exists",
+    "GetActiveTheme",
+    "List",
+    "ListThemesByBlockID"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "block",
+   "interface_methods": 20,
+   "used_upper_bound": 6,
+   "used": [
+    "Create",
+    "Detail",
+    "Exists",
+    "List",
+    "ListThemesByBlockID",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "presentation",
+   "interface_methods": 20,
+   "used_upper_bound": 5,
+   "used": [
+    "Create",
+    "DefaultLocale",
+    "Detail",
+    "Exists",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "product",
+   "interface_methods": 20,
+   "used_upper_bound": 5,
+   "used": [
+    "Create",
+    "DefaultLocale",
+    "EnabledLangs",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "contenttemplate",
+   "interface_methods": 20,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Exists",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "inventory",
+   "interface_methods": 20,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Detail",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "navigation",
+   "interface_methods": 20,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Detail",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "order",
+   "interface_methods": 20,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Exists",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "workbench",
+   "interface_methods": 20,
+   "used_upper_bound": 4,
+   "used": [
+    "Create",
+    "Detail",
+    "GetTheme",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "content",
+   "interface_methods": 20,
+   "used_upper_bound": 3,
+   "used": [
+    "Create",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "membership",
+   "interface_methods": 20,
+   "used_upper_bound": 3,
+   "used": [
+    "Create",
+    "Exists",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "user",
+   "interface_methods": 20,
+   "used_upper_bound": 3,
+   "used": [
+    "Create",
+    "List",
+    "Update"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "analytics",
+   "interface_methods": 20,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "comment",
+   "interface_methods": 20,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "knowledge",
+   "interface_methods": 20,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "masterdata",
+   "interface_methods": 20,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "purchase",
+   "interface_methods": 20,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "seo",
+   "interface_methods": 20,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "skill",
+   "interface_methods": 20,
+   "used_upper_bound": 2,
+   "used": [
+    "Create",
+    "List"
+   ]
+  },
+  {
+   "provider": "project",
+   "interface": "ProjectService",
+   "consumer": "cart",
+   "interface_methods": 20,
+   "used_upper_bound": 0,
+   "used": []
+  },
+  {
+   "provider": "publication",
+   "interface": "PublicationService",
+   "consumer": "page",
+   "interface_methods": 31,
+   "used_upper_bound": 23,
+   "used": [
+    "AbortPublishReceipt",
+    "Activate",
+    "ActivateTx",
+    "BeginPublishReceipt",
+    "ClaimPendingReceipts",
+    "CompletePublishReceipt",
+    "CountPendingReceipts",
+    "Deactivate",
+    "DeactivateTx",
+    "DeleteRoutesByPageTx",
+    "IsPathOccupied",
+    "ListActivePaths",
+    "ListActivePathsByPageTx",
+    "ListPendingReceipts",
+    "ListReferencedArtifactIDs",
+    "LoadDeactivationReceiptTx",
+    "MarkDeactivationCommittedTx",
+    "Redirect",
+    "RedirectTx",
+    "RefreshSiteFiles",
+    "RenameReservedTx",
+    "ReservePathTx",
+    "RouteOwnerTx"
+   ]
+  },
+  {
+   "provider": "publication",
+   "interface": "PublicationService",
+   "consumer": "presentation",
+   "interface_methods": 31,
+   "used_upper_bound": 18,
+   "used": [
+    "AbortPublishReceipt",
+    "Activate",
+    "ActivateTx",
+    "BeginPublishReceipt",
+    "ClaimPendingReceipts",
+    "CompletePublishReceipt",
+    "CountPendingReceipts",
+    "Deactivate",
+    "DeactivateTx",
+    "DeleteRoutesByPresentationTx",
+    "IsPathOccupied",
+    "ListActivePathsByPresentation",
+    "ListPendingReceipts",
+    "LoadDeactivationReceiptTx",
+    "MarkDeactivationCommittedTx",
+    "ReceiptAttemptVerdictTx",
+    "RedirectTx",
+    "RouteOwnerTx"
+   ]
+  },
+  {
+   "provider": "purchase",
+   "interface": "PurchaseService",
+   "consumer": "inventory",
+   "interface_methods": 21,
+   "used_upper_bound": 0,
+   "used": []
+  }
+ ],
+ "contract_interfaces": [
+  {
+   "module": "product",
+   "name": "ProductService",
+   "methods": 61,
+   "embeds": 8,
+   "file": "internal/module/product/contract/product_service.go"
+  },
+  {
+   "module": "mail",
+   "name": "MailService",
+   "methods": 49,
+   "embeds": 0,
+   "file": "internal/module/mail/contract/mail_service.go"
+  },
+  {
+   "module": "page",
+   "name": "PageService",
+   "methods": 46,
+   "embeds": 2,
+   "file": "internal/module/page/contract/page_service.go"
+  },
+  {
+   "module": "inventory",
+   "name": "InventoryService",
+   "methods": 39,
+   "embeds": 1,
+   "file": "internal/module/inventory/contract/inventory_service.go"
+  },
+  {
+   "module": "publication",
+   "name": "PublicationService",
+   "methods": 31,
+   "embeds": 0,
+   "file": "internal/module/publication/contract/publication_service.go"
+  },
+  {
+   "module": "purchase",
+   "name": "PurchaseService",
+   "methods": 21,
+   "embeds": 0,
+   "file": "internal/module/purchase/contract/purchase_service.go"
+  },
+  {
+   "module": "project",
+   "name": "ProjectService",
+   "methods": 20,
+   "embeds": 0,
+   "file": "internal/module/project/contract/project_service.go"
+  },
+  {
+   "module": "media",
+   "name": "MediaService",
+   "methods": 17,
+   "embeds": 0,
+   "file": "internal/module/media/contract/media_service.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PresentationService",
+   "methods": 17,
+   "embeds": 3,
+   "file": "internal/module/presentation/contract/presentation_service.go"
+  },
+  {
+   "module": "admin",
+   "name": "AdminService",
+   "methods": 16,
+   "embeds": 0,
+   "file": "internal/module/admin/contract/admin_contract.go"
+  },
+  {
+   "module": "contenttemplate",
+   "name": "ContentTemplateService",
+   "methods": 16,
+   "embeds": 0,
+   "file": "internal/module/contenttemplate/contract/contenttemplate_service.go"
+  },
+  {
+   "module": "ai",
+   "name": "AIService",
+   "methods": 12,
+   "embeds": 0,
+   "file": "internal/module/ai/contract/ai_service.go"
+  },
+  {
+   "module": "navigation",
+   "name": "NavigationService",
+   "methods": 12,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_service.go"
+  },
+  {
+   "module": "order",
+   "name": "OrderService",
+   "methods": 12,
+   "embeds": 15,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "build",
+   "name": "BuildService",
+   "methods": 11,
+   "embeds": 0,
+   "file": "internal/module/build/contract/build_service.go"
+  },
+  {
+   "module": "admin",
+   "name": "RoleService",
+   "methods": 10,
+   "embeds": 0,
+   "file": "internal/module/admin/contract/admin_contract.go"
+  },
+  {
+   "module": "inventory",
+   "name": "TransferService",
+   "methods": 10,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/inventory_service.go"
+  },
+  {
+   "module": "order",
+   "name": "CouponService",
+   "methods": 10,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "admin",
+   "name": "AuthzContextService",
+   "methods": 9,
+   "embeds": 0,
+   "file": "internal/module/admin/contract/admin_contract.go"
+  },
+  {
+   "module": "admin",
+   "name": "RuleService",
+   "methods": 9,
+   "embeds": 0,
+   "file": "internal/module/admin/contract/admin_contract.go"
+  },
+  {
+   "module": "artifact",
+   "name": "ArtifactService",
+   "methods": 9,
+   "embeds": 0,
+   "file": "internal/module/artifact/contract/artifact_service.go"
+  },
+  {
+   "module": "content",
+   "name": "ContentService",
+   "methods": 9,
+   "embeds": 1,
+   "file": "internal/module/content/contract/content_service.go"
+  },
+  {
+   "module": "block",
+   "name": "BlockService",
+   "methods": 8,
+   "embeds": 0,
+   "file": "internal/module/block/contract/block_service.go"
+  },
+  {
+   "module": "order",
+   "name": "ReturnService",
+   "methods": 8,
+   "embeds": 1,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "admin",
+   "name": "MenuService",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/admin/contract/admin_contract.go"
+  },
+  {
+   "module": "blueprint",
+   "name": "BlueprintService",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/blueprint/contract/blueprint_service.go"
+  },
+  {
+   "module": "inventory",
+   "name": "ProductStockLookup",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/product_stock.go"
+  },
+  {
+   "module": "inventory",
+   "name": "ProductStockWriter",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/product_stock.go"
+  },
+  {
+   "module": "masterdata",
+   "name": "MasterDataService",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/masterdata/contract/masterdata_service.go"
+  },
+  {
+   "module": "order",
+   "name": "ShipmentService",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_shipment.go"
+  },
+  {
+   "module": "product",
+   "name": "CatalogProductQueries",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/product/contract/catalog_product.go"
+  },
+  {
+   "module": "webhook",
+   "name": "EndpointService",
+   "methods": 7,
+   "embeds": 0,
+   "file": "internal/module/webhook/contract/webhook_service.go"
+  },
+  {
+   "module": "admin",
+   "name": "PermService",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/admin/contract/admin_contract.go"
+  },
+  {
+   "module": "cart",
+   "name": "CartService",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/cart/contract/cart_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "TierAdminPort",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "order",
+   "name": "StockOperator",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "presentation",
+   "name": "DetailTemplateModePort",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/detail_template_mode.go"
+  },
+  {
+   "module": "product",
+   "name": "CatalogTaxonomyQueries",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/product/contract/catalog_taxonomy.go"
+  },
+  {
+   "module": "product",
+   "name": "ProductPageReader",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/product/contract/page_reader.go"
+  },
+  {
+   "module": "product",
+   "name": "VariantWarehouseStockPort",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/product/contract/variant_warehouse_skus.go"
+  },
+  {
+   "module": "user",
+   "name": "CustomerAdminPort",
+   "methods": 6,
+   "embeds": 0,
+   "file": "internal/module/user/contract/customer_admin.go"
+  },
+  {
+   "module": "mail",
+   "name": "MailQueryReader",
+   "methods": 5,
+   "embeds": 0,
+   "file": "internal/module/mail/contract/mail_service.go"
+  },
+  {
+   "module": "mail",
+   "name": "ContactWriter",
+   "methods": 5,
+   "embeds": 0,
+   "file": "internal/module/mail/contract/mail_service.go"
+  },
+  {
+   "module": "navigation",
+   "name": "SourceIndex",
+   "methods": 5,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation_source.go"
+  },
+  {
+   "module": "order",
+   "name": "OrderOverviewReader",
+   "methods": 5,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "user",
+   "name": "UserService",
+   "methods": 5,
+   "embeds": 2,
+   "file": "internal/module/user/contract/user_service.go"
+  },
+  {
+   "module": "artifact",
+   "name": "PageArtifactReader",
+   "methods": 4,
+   "embeds": 0,
+   "file": "internal/module/artifact/contract/artifact_service.go"
+  },
+  {
+   "module": "cart",
+   "name": "PaymentGateway",
+   "methods": 4,
+   "embeds": 0,
+   "file": "internal/module/cart/contract/cart_service.go"
+  },
+  {
+   "module": "comment",
+   "name": "CommentService",
+   "methods": 4,
+   "embeds": 1,
+   "file": "internal/module/comment/contract/comment_service.go"
+  },
+  {
+   "module": "mail",
+   "name": "TrackingService",
+   "methods": 4,
+   "embeds": 0,
+   "file": "internal/module/mail/contract/mail_service.go"
+  },
+  {
+   "module": "product",
+   "name": "DetailTemplatePort",
+   "methods": 4,
+   "embeds": 0,
+   "file": "internal/module/product/contract/detail_template_port.go"
+  },
+  {
+   "module": "purchase",
+   "name": "StockPort",
+   "methods": 4,
+   "embeds": 0,
+   "file": "internal/module/purchase/contract/stock_port.go"
+  },
+  {
+   "module": "sysconfig",
+   "name": "Service",
+   "methods": 4,
+   "embeds": 0,
+   "file": "internal/module/sysconfig/contract/sysconfig_service.go"
+  },
+  {
+   "module": "user",
+   "name": "GuestAccountProvisioner",
+   "methods": 4,
+   "embeds": 0,
+   "file": "internal/module/user/contract/user_service.go"
+  },
+  {
+   "module": "ai",
+   "name": "PermDirectory",
+   "methods": 3,
+   "embeds": 0,
+   "file": "internal/module/ai/contract/perm_directory.go"
+  },
+  {
+   "module": "block",
+   "name": "BlockWriter",
+   "methods": 3,
+   "embeds": 0,
+   "file": "internal/module/block/contract/block_service.go"
+  },
+  {
+   "module": "inventory",
+   "name": "StockReader",
+   "methods": 3,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/inventory_service.go"
+  },
+  {
+   "module": "inventory",
+   "name": "ProductStockReader",
+   "methods": 3,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/product_stock.go"
+  },
+  {
+   "module": "mail",
+   "name": "CampaignWriter",
+   "methods": 3,
+   "embeds": 0,
+   "file": "internal/module/mail/contract/mail_service.go"
+  },
+  {
+   "module": "order",
+   "name": "VisitorReturnPort",
+   "methods": 3,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "sysconfig",
+   "name": "DictReader",
+   "methods": 3,
+   "embeds": 0,
+   "file": "internal/module/sysconfig/contract/sysconfig_service.go"
+  },
+  {
+   "module": "analytics",
+   "name": "AnalyticsService",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/analytics/contract/analytics_service.go"
+  },
+  {
+   "module": "block",
+   "name": "BlockReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/block/contract/block_service.go"
+  },
+  {
+   "module": "comment",
+   "name": "FragmentPort",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/comment/contract/comment_service.go"
+  },
+  {
+   "module": "contenttemplate",
+   "name": "DraftDocumentWriterTx",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/contenttemplate/contract/document_tx.go"
+  },
+  {
+   "module": "contenttemplate",
+   "name": "TemplateExistenceTxReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/contenttemplate/contract/template_refs.go"
+  },
+  {
+   "module": "inventory",
+   "name": "AttachmentResolver",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/attachment_resolver.go"
+  },
+  {
+   "module": "inventory",
+   "name": "ReasonWriter",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/inventory_service.go"
+  },
+  {
+   "module": "media",
+   "name": "StaleMarker",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/media/contract/media_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "Assigner",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "AssignmentAdminPort",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "RecalcPort",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "QueryReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "navigation",
+   "name": "MenuStaleDispatcher",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_service.go"
+  },
+  {
+   "module": "navigation",
+   "name": "SourceResolver",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_service.go"
+  },
+  {
+   "module": "order",
+   "name": "CurrencyService",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/order/contract/currency.go"
+  },
+  {
+   "module": "order",
+   "name": "CustomerRfmReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "OrderQueryReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "VisitorOrderReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PresentationStalePort",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/presentation_service.go"
+  },
+  {
+   "module": "product",
+   "name": "EntityTemplatePort",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/product/contract/entity_templates.go"
+  },
+  {
+   "module": "product",
+   "name": "ProductTranslationsReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/product/contract/translation_reader.go"
+  },
+  {
+   "module": "product",
+   "name": "WarehouseOptionsPort",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/product/contract/warehouse_options.go"
+  },
+  {
+   "module": "project",
+   "name": "LocaleRetirePort",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/project/contract/project_service.go"
+  },
+  {
+   "module": "purchase",
+   "name": "VariantCatalog",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/purchase/contract/stock_port.go"
+  },
+  {
+   "module": "user",
+   "name": "CustomerQueryReader",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/user/contract/customer_admin.go"
+  },
+  {
+   "module": "user",
+   "name": "CustomerWriter",
+   "methods": 2,
+   "embeds": 0,
+   "file": "internal/module/user/contract/customer_admin.go"
+  },
+  {
+   "module": "analytics",
+   "name": "TrafficReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/analytics/contract/analytics_service.go"
+  },
+  {
+   "module": "block",
+   "name": "PresetResolver",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/block/contract/preset.go"
+  },
+  {
+   "module": "comment",
+   "name": "QueryReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/comment/contract/comment_query.go"
+  },
+  {
+   "module": "comment",
+   "name": "ReviewWriter",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/comment/contract/comment_query.go"
+  },
+  {
+   "module": "comment",
+   "name": "EntityPolicy",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/comment/contract/comment_service.go"
+  },
+  {
+   "module": "content",
+   "name": "ArticleOptionPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/content/contract/article_option.go"
+  },
+  {
+   "module": "content",
+   "name": "DependencyInvalidator",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/content/contract/content_service.go"
+  },
+  {
+   "module": "content",
+   "name": "PublicSearchReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/content/contract/public_search.go"
+  },
+  {
+   "module": "content",
+   "name": "SearchPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/content/contract/search.go"
+  },
+  {
+   "module": "contenttemplate",
+   "name": "TemplateReferenceTxReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/contenttemplate/contract/template_refs.go"
+  },
+  {
+   "module": "inventory",
+   "name": "StockWriter",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/inventory_service.go"
+  },
+  {
+   "module": "inventory",
+   "name": "StockAlertReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/inventory_service.go"
+  },
+  {
+   "module": "inventory",
+   "name": "BatchStockWriter",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/stock_change_batch.go"
+  },
+  {
+   "module": "inventory",
+   "name": "StockSKUReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/inventory/contract/stock_sku.go"
+  },
+  {
+   "module": "knowledge",
+   "name": "SearchService",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/knowledge/contract/knowledge_service.go"
+  },
+  {
+   "module": "mail",
+   "name": "TransactionalSender",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/mail/contract/mail_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "Reader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "PurchaseSource",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "navigation",
+   "name": "PageStalePort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation.go"
+  },
+  {
+   "module": "navigation",
+   "name": "PresentationStalePort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation.go"
+  },
+  {
+   "module": "navigation",
+   "name": "MenuItemStalePort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation.go"
+  },
+  {
+   "module": "navigation",
+   "name": "MenuItemPresentationStalePort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation.go"
+  },
+  {
+   "module": "navigation",
+   "name": "MenuStaleEnqueuePort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation.go"
+  },
+  {
+   "module": "navigation",
+   "name": "TranslationWriteService",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation.go"
+  },
+  {
+   "module": "navigation",
+   "name": "SourceIndexNodes",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/navigation/contract/navigation_translation_source.go"
+  },
+  {
+   "module": "order",
+   "name": "CheckoutFieldSource",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/data_source.go"
+  },
+  {
+   "module": "order",
+   "name": "CustomerOrderSummaryReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "CustomerGrowthReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "CustomerSegmentReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "CustomerCohortReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "OrderRangeSummaryReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "OrderSalesOverviewReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "OrderNoReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "StockRowLocator",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "CurrencyLister",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "WarehouseResolver",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "ReturnWarehouseSource",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "order",
+   "name": "ShipStockProbe",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_shipment.go"
+  },
+  {
+   "module": "order",
+   "name": "OrderWriter",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/order/contract/order_write.go"
+  },
+  {
+   "module": "page",
+   "name": "PageDependencyLookup",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/page_service.go"
+  },
+  {
+   "module": "page",
+   "name": "PagePathKindLookup",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/page_service.go"
+  },
+  {
+   "module": "page",
+   "name": "PageMenuStalePort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/page_service.go"
+  },
+  {
+   "module": "page",
+   "name": "BuildQueueEnqueuer",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/page_service.go"
+  },
+  {
+   "module": "page",
+   "name": "PageQueryReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/page_service.go"
+  },
+  {
+   "module": "page",
+   "name": "ArticleCopyReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/page_service.go"
+  },
+  {
+   "module": "page",
+   "name": "PublishedPageLocator",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/published_locator.go"
+  },
+  {
+   "module": "page",
+   "name": "TemplateRefTxReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/page/contract/template_refs.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PageLinkPeer",
+   "methods": 1,
+   "embeds": 2,
+   "file": "internal/module/presentation/contract/page_link.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PublishedFormPages",
+   "methods": 1,
+   "embeds": 1,
+   "file": "internal/module/presentation/contract/presentation_service.go"
+  },
+  {
+   "module": "presentation",
+   "name": "ArchiveInstanceEnsurer",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/presentation_service.go"
+  },
+  {
+   "module": "presentation",
+   "name": "StaleRebuildPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/presentation_service.go"
+  },
+  {
+   "module": "presentation",
+   "name": "BuildQueueEnqueuer",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/presentation_service.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PublishAttemptPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/publish_attempt.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PublishRecordPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/publish_record.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PublishedInstanceLocator",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/published_locator.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PublishedEntityLocator",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/published_locator.go"
+  },
+  {
+   "module": "presentation",
+   "name": "PublishedEntityIndex",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/published_locator.go"
+  },
+  {
+   "module": "presentation",
+   "name": "TemplateImpactReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/template_impact.go"
+  },
+  {
+   "module": "presentation",
+   "name": "TemplateRefTxReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/presentation/contract/template_refs.go"
+  },
+  {
+   "module": "product",
+   "name": "CatalogScopeReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/catalog_scope.go"
+  },
+  {
+   "module": "product",
+   "name": "DependencyInvalidator",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/dependency.go"
+  },
+  {
+   "module": "product",
+   "name": "PurchaseChecker",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/product_purchase.go"
+  },
+  {
+   "module": "product",
+   "name": "PublicCatalogReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/public_catalog.go"
+  },
+  {
+   "module": "product",
+   "name": "PublicProductOptionsReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/public_product_options.go"
+  },
+  {
+   "module": "product",
+   "name": "PublicVariantReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/public_variants.go"
+  },
+  {
+   "module": "product",
+   "name": "PublishAttemptReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/publish_attempt.go"
+  },
+  {
+   "module": "product",
+   "name": "SearchPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/search.go"
+  },
+  {
+   "module": "product",
+   "name": "VariantCostPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/variant_cost.go"
+  },
+  {
+   "module": "product",
+   "name": "VariantOptionsReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/variant_options.go"
+  },
+  {
+   "module": "product",
+   "name": "VariantSnapshotPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/variant_snapshot.go"
+  },
+  {
+   "module": "product",
+   "name": "VariantSnapshotByWarehousePort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/variant_snapshot.go"
+  },
+  {
+   "module": "product",
+   "name": "VariantAvailabilityPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/variant_stock.go"
+  },
+  {
+   "module": "product",
+   "name": "VariantAvailabilityLookupPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/product/contract/variant_stock.go"
+  },
+  {
+   "module": "project",
+   "name": "RetentionPolicyReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/project/contract/project_service.go"
+  },
+  {
+   "module": "project",
+   "name": "StructureTemplateOptionsPort",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/project/contract/project_service.go"
+  },
+  {
+   "module": "project",
+   "name": "ShippingPolicyReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/project/contract/shipping_policy.go"
+  },
+  {
+   "module": "project",
+   "name": "TemplateRefTxReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/project/contract/template_refs.go"
+  },
+  {
+   "module": "skill",
+   "name": "RunService",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/skill/contract/skill_service.go"
+  },
+  {
+   "module": "sysconfig",
+   "name": "ConfigReader",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/sysconfig/contract/sysconfig_service.go"
+  },
+  {
+   "module": "user",
+   "name": "VisitorIdentityResolver",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/user/contract/user_service.go"
+  },
+  {
+   "module": "user",
+   "name": "MailSender",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/user/contract/user_service.go"
+  },
+  {
+   "module": "webhook",
+   "name": "Dispatcher",
+   "methods": 1,
+   "embeds": 0,
+   "file": "internal/module/webhook/contract/webhook_service.go"
+  },
+  {
+   "module": "content",
+   "name": "ContentDataSource",
+   "methods": 0,
+   "embeds": 2,
+   "file": "internal/module/content/contract/data_source.go"
+  },
+  {
+   "module": "inventory",
+   "name": "ProductStockPort",
+   "methods": 0,
+   "embeds": 2,
+   "file": "internal/module/inventory/contract/product_stock.go"
+  },
+  {
+   "module": "membership",
+   "name": "MembershipService",
+   "methods": 0,
+   "embeds": 5,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "membership",
+   "name": "Writer",
+   "methods": 0,
+   "embeds": 2,
+   "file": "internal/module/membership/contract/membership_service.go"
+  },
+  {
+   "module": "order",
+   "name": "VisitorOrderPort",
+   "methods": 0,
+   "embeds": 2,
+   "file": "internal/module/order/contract/order_service.go"
+  },
+  {
+   "module": "product",
+   "name": "ProductDataSource",
+   "methods": 0,
+   "embeds": 3,
+   "file": "internal/module/product/contract/data_source.go"
+  }
+ ],
+ "deps_structs": [
+  {
+   "module": "workbench",
+   "struct": "WorkbenchLinkDeps",
+   "layer": "service",
+   "fields": 2,
+   "file": "internal/module/workbench/service/workbench_service.go"
+  },
+  {
+   "module": "workbench",
+   "struct": "WorkbenchConfig",
+   "layer": "inbound",
+   "fields": 9,
+   "file": "internal/module/workbench/inbound/http/workbench_router.go"
+  },
+  {
+   "module": "workbench",
+   "struct": "WorkbenchSetupDeps",
+   "layer": "inbound",
+   "fields": 4,
+   "file": "internal/module/workbench/inbound/http/workbench_router.go"
+  },
+  {
+   "module": "webhook",
+   "struct": "WebhookConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/webhook/inbound/http/webhook_router.go"
+  },
+  {
+   "module": "page",
+   "struct": "PageLinkDeps",
+   "layer": "service",
+   "fields": 8,
+   "file": "internal/module/page/service/page_service.go"
+  },
+  {
+   "module": "page",
+   "struct": "PageModuleConfig",
+   "layer": "inbound",
+   "fields": 13,
+   "file": "internal/module/page/inbound/http/page_router.go"
+  },
+  {
+   "module": "page",
+   "struct": "PageSetupDeps",
+   "layer": "inbound",
+   "fields": 0,
+   "file": "internal/module/page/inbound/http/page_router.go"
+  },
+  {
+   "module": "i18n",
+   "struct": "Deps",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/i18n/inbound/http/i18n_router.go"
+  },
+  {
+   "module": "product",
+   "struct": "DetailTemplateDeps",
+   "layer": "service",
+   "fields": 4,
+   "file": "internal/module/product/service/product_detail_template_ops.go"
+  },
+  {
+   "module": "product",
+   "struct": "ProductLinkDeps",
+   "layer": "service",
+   "fields": 14,
+   "file": "internal/module/product/service/product_service.go"
+  },
+  {
+   "module": "product",
+   "struct": "ProductConfig",
+   "layer": "inbound",
+   "fields": 4,
+   "file": "internal/module/product/inbound/http/product_router.go"
+  },
+  {
+   "module": "product",
+   "struct": "ProductLinkDeps",
+   "layer": "inbound",
+   "fields": 7,
+   "file": "internal/module/product/inbound/http/product_router.go"
+  },
+  {
+   "module": "product",
+   "struct": "ProductSetupDeps",
+   "layer": "inbound",
+   "fields": 6,
+   "file": "internal/module/product/inbound/http/product_router.go"
+  },
+  {
+   "module": "mail",
+   "struct": "MailConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/mail/inbound/http/mail_router.go"
+  },
+  {
+   "module": "analytics",
+   "struct": "AnalyticsConfig",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/analytics/inbound/http/analytics_router.go"
+  },
+  {
+   "module": "media",
+   "struct": "MediaLinkDeps",
+   "layer": "service",
+   "fields": 2,
+   "file": "internal/module/media/service/media_service.go"
+  },
+  {
+   "module": "media",
+   "struct": "MediaConfig",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/media/inbound/http/media_router.go"
+  },
+  {
+   "module": "presentation",
+   "struct": "PresentationLinkDeps",
+   "layer": "service",
+   "fields": 8,
+   "file": "internal/module/presentation/service/presentation_service.go"
+  },
+  {
+   "module": "presentation",
+   "struct": "PresentationModuleConfig",
+   "layer": "inbound",
+   "fields": 15,
+   "file": "internal/module/presentation/inbound/http/presentation_router.go"
+  },
+  {
+   "module": "presentation",
+   "struct": "PresentationSetupDeps",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/presentation/inbound/http/presentation_router.go"
+  },
+  {
+   "module": "block",
+   "struct": "BlockLinkDeps",
+   "layer": "service",
+   "fields": 4,
+   "file": "internal/module/block/service/block_service.go"
+  },
+  {
+   "module": "block",
+   "struct": "BlockConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/block/inbound/http/block_router.go"
+  },
+  {
+   "module": "purchase",
+   "struct": "PurchaseConfig",
+   "layer": "inbound",
+   "fields": 5,
+   "file": "internal/module/purchase/inbound/http/purchase_router.go"
+  },
+  {
+   "module": "purchase",
+   "struct": "PurchaseSetupDeps",
+   "layer": "inbound",
+   "fields": 4,
+   "file": "internal/module/purchase/inbound/http/purchase_router.go"
+  },
+  {
+   "module": "knowledge",
+   "struct": "KnowledgeConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/knowledge/inbound/http/knowledge_router.go"
+  },
+  {
+   "module": "contenttemplate",
+   "struct": "ContentTemplateLinkDeps",
+   "layer": "service",
+   "fields": 3,
+   "file": "internal/module/contenttemplate/service/contenttemplate_service.go"
+  },
+  {
+   "module": "contenttemplate",
+   "struct": "ContentTemplateConfig",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/contenttemplate/inbound/http/contenttemplate_router.go"
+  },
+  {
+   "module": "contenttemplate",
+   "struct": "ContentTemplateSetupDeps",
+   "layer": "inbound",
+   "fields": 4,
+   "file": "internal/module/contenttemplate/inbound/http/contenttemplate_router.go"
+  },
+  {
+   "module": "ai",
+   "struct": "AIConfig",
+   "layer": "inbound",
+   "fields": 5,
+   "file": "internal/module/ai/inbound/http/ai_router.go"
+  },
+  {
+   "module": "inventory",
+   "struct": "InventoryLinkDeps",
+   "layer": "service",
+   "fields": 1,
+   "file": "internal/module/inventory/service/inventory_service.go"
+  },
+  {
+   "module": "inventory",
+   "struct": "InventoryConfig",
+   "layer": "inbound",
+   "fields": 4,
+   "file": "internal/module/inventory/inbound/http/inventory_router.go"
+  },
+  {
+   "module": "inventory",
+   "struct": "InventorySetupDeps",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/inventory/inbound/http/inventory_router.go"
+  },
+  {
+   "module": "order",
+   "struct": "OrderConfig",
+   "layer": "inbound",
+   "fields": 13,
+   "file": "internal/module/order/inbound/http/order_router.go"
+  },
+  {
+   "module": "order",
+   "struct": "OrderSetupDeps",
+   "layer": "inbound",
+   "fields": 7,
+   "file": "internal/module/order/inbound/http/order_router.go"
+  },
+  {
+   "module": "user",
+   "struct": "UserConfig",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/user/inbound/http/user_router.go"
+  },
+  {
+   "module": "user",
+   "struct": "UserSetupDeps",
+   "layer": "inbound",
+   "fields": 9,
+   "file": "internal/module/user/inbound/http/user_router.go"
+  },
+  {
+   "module": "cart",
+   "struct": "CartConfig",
+   "layer": "inbound",
+   "fields": 5,
+   "file": "internal/module/cart/inbound/http/cart_router.go"
+  },
+  {
+   "module": "cart",
+   "struct": "CartSetupDeps",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/cart/inbound/http/cart_router.go"
+  },
+  {
+   "module": "artifact",
+   "struct": "ArtifactConfig",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/artifact/inbound/http/artifact_router.go"
+  },
+  {
+   "module": "project",
+   "struct": "ProjectLinkDeps",
+   "layer": "service",
+   "fields": 3,
+   "file": "internal/module/project/service/project.go"
+  },
+  {
+   "module": "project",
+   "struct": "ProjectConfig",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/project/inbound/http/project_router.go"
+  },
+  {
+   "module": "project",
+   "struct": "ProjectSetupDeps",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/project/inbound/http/project_router.go"
+  },
+  {
+   "module": "content",
+   "struct": "ContentConfig",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/content/inbound/http/content_router.go"
+  },
+  {
+   "module": "content",
+   "struct": "ContentSetupDeps",
+   "layer": "inbound",
+   "fields": 6,
+   "file": "internal/module/content/inbound/http/content_router.go"
+  },
+  {
+   "module": "admin",
+   "struct": "AdminConfig",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/admin/inbound/http/admin_router.go"
+  },
+  {
+   "module": "skill",
+   "struct": "SkillConfig",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/skill/inbound/http/skill_router.go"
+  },
+  {
+   "module": "blueprint",
+   "struct": "BlueprintConfig",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/blueprint/inbound/http/blueprint_router.go"
+  },
+  {
+   "module": "seo",
+   "struct": "SeoConfig",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/seo/inbound/http/seo_router.go"
+  },
+  {
+   "module": "comment",
+   "struct": "CommentConfig",
+   "layer": "inbound",
+   "fields": 3,
+   "file": "internal/module/comment/inbound/http/comment_router.go"
+  },
+  {
+   "module": "masterdata",
+   "struct": "MasterDataConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/masterdata/inbound/http/masterdata_router.go"
+  },
+  {
+   "module": "publication",
+   "struct": "PublicationConfig",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/publication/inbound/http/publication_router.go"
+  },
+  {
+   "module": "membership",
+   "struct": "LinkDeps",
+   "layer": "service",
+   "fields": 1,
+   "file": "internal/module/membership/service/membership_service.go"
+  },
+  {
+   "module": "membership",
+   "struct": "MembershipConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/membership/inbound/http/membership_router.go"
+  },
+  {
+   "module": "build",
+   "struct": "BuildConfig",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/build/inbound/http/build_router.go"
+  },
+  {
+   "module": "navigation",
+   "struct": "NavigationWriteDeps",
+   "layer": "service",
+   "fields": 5,
+   "file": "internal/module/navigation/service/navigation_service.go"
+  },
+  {
+   "module": "navigation",
+   "struct": "NavigationLinkDeps",
+   "layer": "service",
+   "fields": 3,
+   "file": "internal/module/navigation/service/navigation_service.go"
+  },
+  {
+   "module": "navigation",
+   "struct": "TranslationWriterDeps",
+   "layer": "service",
+   "fields": 9,
+   "file": "internal/module/navigation/service/navigation_translation_write.go"
+  },
+  {
+   "module": "navigation",
+   "struct": "NavigationConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/navigation/inbound/http/navigation_router.go"
+  },
+  {
+   "module": "navigation",
+   "struct": "NavigationLinkDeps",
+   "layer": "inbound",
+   "fields": 6,
+   "file": "internal/module/navigation/inbound/http/navigation_router.go"
+  },
+  {
+   "module": "navigation",
+   "struct": "NavigationSetupDeps",
+   "layer": "inbound",
+   "fields": 1,
+   "file": "internal/module/navigation/inbound/http/navigation_router.go"
+  },
+  {
+   "module": "sysconfig",
+   "struct": "SysConfigConfig",
+   "layer": "inbound",
+   "fields": 2,
+   "file": "internal/module/sysconfig/inbound/http/sysconfig_router.go"
+  }
+ ],
+ "dup_field_across_structs": [
+  {
+   "module": "contenttemplate",
+   "field": "Projects",
+   "structs": [
+    "ContentTemplateConfig",
+    "ContentTemplateSetupDeps"
+   ]
+  },
+  {
+   "module": "inventory",
+   "field": "Projects",
+   "structs": [
+    "InventoryConfig",
+    "InventorySetupDeps"
+   ]
+  },
+  {
+   "module": "navigation",
+   "field": "Blocks",
+   "structs": [
+    "NavigationLinkDeps",
+    "NavigationSetupDeps"
+   ]
+  },
+  {
+   "module": "navigation",
+   "field": "Instances",
+   "structs": [
+    "NavigationLinkDeps",
+    "NavigationWriteDeps",
+    "TranslationWriterDeps"
+   ]
+  },
+  {
+   "module": "navigation",
+   "field": "Pages",
+   "structs": [
+    "NavigationLinkDeps",
+    "NavigationWriteDeps",
+    "TranslationWriterDeps"
+   ]
+  },
+  {
+   "module": "navigation",
+   "field": "Projects",
+   "structs": [
+    "NavigationConfig",
+    "TranslationWriterDeps"
+   ]
+  },
+  {
+   "module": "navigation",
+   "field": "Queue",
+   "structs": [
+    "NavigationWriteDeps",
+    "TranslationWriterDeps"
+   ]
+  },
+  {
+   "module": "order",
+   "field": "Projects",
+   "structs": [
+    "OrderConfig",
+    "OrderSetupDeps"
+   ]
+  },
+  {
+   "module": "order",
+   "field": "Warehouses",
+   "structs": [
+    "OrderConfig",
+    "OrderSetupDeps"
+   ]
+  },
+  {
+   "module": "page",
+   "field": "Blueprints",
+   "structs": [
+    "PageLinkDeps",
+    "PageModuleConfig"
+   ]
+  },
+  {
+   "module": "page",
+   "field": "BuildQueue",
+   "structs": [
+    "PageLinkDeps",
+    "PageModuleConfig"
+   ]
+  },
+  {
+   "module": "page",
+   "field": "CheckoutCountries",
+   "structs": [
+    "PageLinkDeps",
+    "PageModuleConfig"
+   ]
+  },
+  {
+   "module": "page",
+   "field": "Products",
+   "structs": [
+    "PageLinkDeps",
+    "PageModuleConfig"
+   ]
+  },
+  {
+   "module": "page",
+   "field": "StructureTemplate",
+   "structs": [
+    "PageLinkDeps",
+    "PageModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "BuildQueue",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "CheckoutCountries",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "Collections",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "ContentStore",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "MediaProbe",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "Navigation",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "Page",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "presentation",
+   "field": "Products",
+   "structs": [
+    "PresentationLinkDeps",
+    "PresentationModuleConfig"
+   ]
+  },
+  {
+   "module": "product",
+   "field": "Presentations",
+   "structs": [
+    "ProductLinkDeps",
+    "ProductSetupDeps"
+   ]
+  },
+  {
+   "module": "product",
+   "field": "Projects",
+   "structs": [
+    "DetailTemplateDeps",
+    "ProductConfig",
+    "ProductSetupDeps"
+   ]
+  },
+  {
+   "module": "product",
+   "field": "Templates",
+   "structs": [
+    "DetailTemplateDeps",
+    "ProductLinkDeps",
+    "ProductSetupDeps"
+   ]
+  },
+  {
+   "module": "purchase",
+   "field": "Projects",
+   "structs": [
+    "PurchaseConfig",
+    "PurchaseSetupDeps"
+   ]
+  },
+  {
+   "module": "purchase",
+   "field": "Stock",
+   "structs": [
+    "PurchaseConfig",
+    "PurchaseSetupDeps"
+   ]
+  },
+  {
+   "module": "workbench",
+   "field": "Articles",
+   "structs": [
+    "WorkbenchConfig",
+    "WorkbenchLinkDeps"
+   ]
+  }
+ ],
+ "copy_mappings": {
+  "internal/module/presentation/inbound/http/presentation_router.go": 8,
+  "internal/module/page/inbound/http/page_router.go": 5,
+  "internal/module/product/inbound/http/product_router.go": 3,
+  "internal/module/navigation/inbound/http/navigation_router.go": 2
+ },
+ "duplicate_link_types": [
+  "navigation:NavigationLinkDeps",
+  "product:ProductLinkDeps"
+ ],
+ "setters": {
+  "workbench": [
+   "internal/module/workbench/inbound/http/canvas_preview_handle.go:SetInstanceOverrideDeps",
+   "internal/module/workbench/inbound/http/dashboard_handle.go:SetOverviewPorts"
+  ],
+  "webhook": [
+   "internal/module/webhook/service/webhook_endpoint.go:SetEndpointStatus"
+  ],
+  "page": [
+   "internal/module/page/service/page_action_references.go:SetActionTargetReferences",
+   "internal/module/page/service/page_action_references.go:SetActionTargetInvalidator",
+   "internal/module/page/service/page_service.go:SetPageArtifacts",
+   "internal/module/page/service/page_service.go:SetPublicationPathLocker",
+   "internal/module/page/service/page_service.go:SetContentTranslationStore",
+   "internal/module/page/service/page_service.go:SetPublishWindowFault",
+   "internal/module/page/service/page_service.go:SetPostSwitchFault",
+   "internal/module/page/service/page_template_write.go:SetTemplateExistencePort",
+   "internal/module/page/inbound/http/pages_handle.go:SetBlueprints",
+   "internal/module/page/inbound/http/page_translations_handle.go:SetContentTranslationStore"
+  ],
+  "i18n": [
+   "internal/module/i18n/inbound/http/i18n_handle.go:SetPageMarker",
+   "internal/module/i18n/inbound/http/i18n_handle.go:SetDictReader"
+  ],
+  "product": [
+   "internal/module/product/service/product_attribute.go:SetAttributeValues",
+   "internal/module/product/service/product_service.go:SetInventoryService",
+   "internal/module/product/inbound/http/product_attributes_handle.go:SetAttributeValues"
+  ],
+  "mail": [
+   "internal/module/mail/model/mail_marketing_model.go:SetCampaignEventTotalsIfUnset",
+   "internal/module/mail/service/mail_automation.go:SetAutomationStatus",
+   "internal/module/mail/service/mail_service.go:SetWebhookClient",
+   "internal/module/mail/service/mail_account.go:SetDefaultAccount",
+   "internal/module/mail/inbound/http/mail_router.go:SetAssignables"
+  ],
+  "presentation": [
+   "internal/module/presentation/service/presentation_action_references.go:SetActionTargetReferences",
+   "internal/module/presentation/service/presentation_action_references.go:SetActionTargetInvalidator",
+   "internal/module/presentation/service/presentation_service.go:SetPublicationPathLocker"
+  ],
+  "purchase": [
+   "internal/module/purchase/model/purchase_receipt_model.go:SetReceiptMovementTx"
+  ],
+  "knowledge": [
+   "internal/module/knowledge/service/knowledge_service.go:SetAI",
+   "internal/module/knowledge/inbound/http/knowledge_router.go:SetAI"
+  ],
+  "contenttemplate": [
+   "internal/module/contenttemplate/model/contenttemplate_model.go:SetDefaultTx",
+   "internal/module/contenttemplate/service/contenttemplate_delete.go:SetReferencePort"
+  ],
+  "ai": [
+   "internal/module/ai/service/ai_service.go:SetHTTPClient",
+   "internal/module/ai/service/ai_provider.go:SetProviderStatus",
+   "internal/module/ai/service/ai_provider.go:SetMcpEnabled",
+   "internal/module/ai/inbound/http/ai_token_handle.go:SetMcpEnabled",
+   "internal/module/ai/inbound/http/ai_provider_handle.go:SetProviderStatus"
+  ],
+  "inventory": [
+   "internal/module/inventory/model/inventory_model.go:SetExternalSKUByVariantWarehouse",
+   "internal/module/inventory/model/inventory_model.go:SetDefaultWarehouseTx"
+  ],
+  "order": [
+   "internal/module/order/model/order_item_model.go:SetWarehouseIDIfNullTx",
+   "internal/module/order/service/currency_rate.go:SetRate",
+   "internal/module/order/service/coupon_bulk.go:SetCouponsStatus",
+   "internal/module/order/inbound/http/order_shipment_handle.go:SetCurrencyRate"
+  ],
+  "user": [
+   "internal/module/user/model/user_model.go:SetStatus",
+   "internal/module/user/service/customer_admin.go:SetCustomerStatus",
+   "internal/module/user/inbound/http/user_customer_admin_handle.go:SetCustomerStatus"
+  ],
+  "cart": [
+   "internal/module/cart/service/cart.go:SetQuantity",
+   "internal/module/cart/inbound/http/cart_public_handle.go:SetQuantity"
+  ],
+  "artifact": [
+   "internal/module/artifact/service/artifact_record.go:SetExternalContentRefs"
+  ],
+  "admin": [
+   "internal/module/admin/dto/menu_resp.go:SetTreeChildren"
+  ],
+  "skill": [
+   "internal/module/skill/model/skill_model.go:SetBinding"
+  ],
+  "seo": [
+   "internal/module/seo/model/seo_report_model.go:SetReportRunStatus",
+   "internal/module/seo/model/seo_crawl_model.go:SetCrawlRunStatus",
+   "internal/module/seo/service/seo_service.go:SetSkillRunner"
+  ],
+  "publication": [
+   "internal/module/publication/service/publication_service.go:SetPagePathKinds"
+  ],
+  "sysconfig": [
+   "internal/module/sysconfig/service/sysconfig.go:SetGroup",
+   "internal/module/sysconfig/service/sysconfig.go:SetGroups"
+  ]
+ },
+ "init_funcs": [],
+ "routes": {
+  "lines": 636,
+  "imports": 60,
+  "var_pass_count": {
+   "projects": 28,
+   "pageSvc": 19,
+   "products": 16,
+   "inventories": 14,
+   "instances": 11,
+   "templates": 10,
+   "orders": 10,
+   "settings": 8,
+   "blocks": 7,
+   "members": 6,
+   "users": 5,
+   "navigation": 4,
+   "builds": 4,
+   "collections": 4,
+   "admins": 4,
+   "media": 3,
+   "entities": 3,
+   "masterdata": 3,
+   "publications": 3,
+   "blueprints": 3,
+   "mail": 2,
+   "webhooks": 2,
+   "artifacts": 2,
+   "knowledge": 2
+  },
+  "repeat_ctor": {
+   "assignables.New(adminMod.Service)": 5,
+   "purchasestock.New(inventories, inventories, inventories)": 2,
+   "orderstock.NewWarehouseSource(inventories)": 2,
+   "orderstock.New(inventories)": 1
+  }
+ },
+ "adapters": [
+  {
+   "pkg": "admin/outbound/aipermdirectory",
+   "loc": 63
+  },
+  {
+   "pkg": "admin/outbound/assignables",
+   "loc": 83
+  },
+  {
+   "pkg": "cart/outbound/mockpaypal",
+   "loc": 101
+  },
+  {
+   "pkg": "contenttemplate/outbound/ports",
+   "loc": 109
+  },
+  {
+   "pkg": "inventory/outbound/mediaatt",
+   "loc": 79
+  },
+  {
+   "pkg": "inventory/outbound/orderstock",
+   "loc": 337
+  },
+  {
+   "pkg": "inventory/outbound/purchasestock",
+   "loc": 139
+  },
+  {
+   "pkg": "navigation/outbound/source",
+   "loc": 210
+  },
+  {
+   "pkg": "order/outbound/currencydict",
+   "loc": 53
+  },
+  {
+   "pkg": "product/outbound/contenttemplate",
+   "loc": 57
+  },
+  {
+   "pkg": "product/outbound/detailtemplate",
+   "loc": 152
+  },
+  {
+   "pkg": "product/outbound/inventory",
+   "loc": 89
+  },
+  {
+   "pkg": "product/outbound/publishrecord",
+   "loc": 53
+  },
+  {
+   "pkg": "sysconfig/outbound/checkoutcountries",
+   "loc": 63
+  },
+  {
+   "pkg": "sysconfig/outbound/i18nvalues",
+   "loc": 100
+  }
+ ],
+ "big_files": [
+  {
+   "file": "internal/module/page/service/page_publish.go",
+   "lines": 3367
+  },
+  {
+   "file": "internal/module/ai/service/ai_catalog.go",
+   "lines": 2538
+  },
+  {
+   "file": "internal/module/presentation/service/presentation_publish.go",
+   "lines": 2125
+  },
+  {
+   "file": "pkg/view/ui/icons/catalog.go",
+   "lines": 1980
+  },
+  {
+   "file": "internal/module/ai/service/ai_session.go",
+   "lines": 1951
+  },
+  {
+   "file": "internal/module/mail/service/mail_automation.go",
+   "lines": 1949
+  },
+  {
+   "file": "cmd/write-contracts/main.go",
+   "lines": 1916
+  },
+  {
+   "file": "internal/module/product/service/product_variant.go",
+   "lines": 1633
+  },
+  {
+   "file": "internal/module/user/inbound/http/customer_page_handle.go",
+   "lines": 1538
+  },
+  {
+   "file": "internal/module/product/service/product.go",
+   "lines": 1523
+  }
+ ],
+ "tracked": {
+  "heavy": [
+   {
+    "file": "public/schema/tables/sys_i18n.sql",
+    "bytes": 3045308
+   },
+   {
+    "file": "internal/templates/static/js/icons.js",
+    "bytes": 893972
+   },
+   {
+    "file": "internal/templates/src/js/icons/generated-icons.ts",
+    "bytes": 614245
+   },
+   {
+    "file": "internal/templates/static/vendor/trix/trix.umd.js",
+    "bytes": 526142
+   },
+   {
+    "file": "public/artex-wp复刻功能分析-20261009.zip",
+    "bytes": 422736
+   }
+  ],
+  "generated_tracked_count": 310
+ }
+}

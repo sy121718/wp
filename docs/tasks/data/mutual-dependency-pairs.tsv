@@ -1,0 +1,27 @@
+layer	pair	a_to_b	b_to_a
+service	block<->contenttemplate	block/service -> contenttemplate/contract	contenttemplate/service -> block/contract
+service	block<->page	block/service -> page/contract	page/service -> block/contract
+service	block<->presentation	block/service -> presentation/contract	presentation/service -> block/contract
+service	comment<->product	comment/service -> product/contract; comment/service -> product/enums	product/service -> comment/contract
+service	content<->product	content/service -> product/contract	product/service -> content/contract
+service	contenttemplate<->page	contenttemplate/service -> page/contract	page/service -> contenttemplate/contract
+service	contenttemplate<->presentation	contenttemplate/service -> presentation/contract	presentation/service -> contenttemplate/contract
+service	contenttemplate<->project	contenttemplate/service -> project/contract	project/service -> contenttemplate/contract
+service	inventory<->product	inventory/service -> product/contract	product/service -> inventory/contract; product/service -> inventory/enums
+service	navigation<->page	navigation/service -> page/contract	page/service -> navigation/contract
+service	navigation<->presentation	navigation/service -> presentation/contract	presentation/service -> navigation/contract
+service	page<->product	page/service -> product/contract	product/service -> page/contract
+service	page<->publication	page/service -> publication/contract; page/service -> publication/enums	publication/service -> page/contract
+service	presentation<->product	presentation/service -> product/contract	product/service -> presentation/contract
+inbound	block<->page	block/inbound/http -> page/contract	page/inbound/http -> block/contract
+inbound	block<->project	block/inbound/http -> project/contract	project/inbound/http -> block/contract
+inbound	content<->contenttemplate	content/inbound/http -> contenttemplate/contract; content/inbound/http -> contenttemplate/dto	contenttemplate/inbound/http -> content/contract; contenttemplate/inbound/http -> content/dto
+inbound	content<->product	content/inbound/http -> product/contract	product/inbound/http -> content/contract
+inbound	contenttemplate<->product	contenttemplate/inbound/http -> product/contract; contenttemplate/inbound/http -> product/dto	product/inbound/http -> contenttemplate/contract
+inbound	inventory<->product	inventory/inbound/http -> product/contract	product/inbound/http -> inventory/contract
+inbound	navigation<->page	navigation/inbound/http -> page/contract	page/inbound/http -> navigation/contract
+inbound	navigation<->presentation	navigation/inbound/http -> presentation/contract	presentation/inbound/http -> navigation/contract
+inbound	order<->user	order/inbound/http -> user/contract; order/inbound/http -> user/enums	user/inbound/http -> order/contract; user/inbound/http -> order/dto
+inbound	page<->product	page/inbound/http -> product/contract	product/inbound/http -> page/contract
+inbound	page<->project	page/inbound/http -> project/contract; page/inbound/http -> project/dto	project/inbound/http -> page/contract
+inbound	presentation<->product	presentation/inbound/http -> product/contract	product/inbound/http -> presentation/contract

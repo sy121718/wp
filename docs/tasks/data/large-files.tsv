@@ -1,0 +1,11 @@
+file	lines
+internal/module/page/service/page_publish.go	3367
+internal/module/ai/service/ai_catalog.go	2538
+internal/module/presentation/service/presentation_publish.go	2125
+pkg/view/ui/icons/catalog.go	1980
+internal/module/ai/service/ai_session.go	1951
+internal/module/mail/service/mail_automation.go	1949
+cmd/write-contracts/main.go	1916
+internal/module/product/service/product_variant.go	1633
+internal/module/user/inbound/http/customer_page_handle.go	1538
+internal/module/product/service/product.go	1523

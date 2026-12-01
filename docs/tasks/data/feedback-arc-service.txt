@@ -1,0 +1,34 @@
+service 层最大强连通分量（13 个模块）: block, build, comment, content, contenttemplate, inventory, masterdata, navigation, page, presentation, product, project, publication
+边数: 44
+最少需断: 14
+
+每个最优解都必须断:
+  page -> navigation
+  presentation -> navigation
+  publication -> page
+
+部分最优解里会断（可选，方向由业务决定）:
+  block -> contenttemplate
+  block -> presentation
+  block -> page
+  comment -> product
+  content -> product
+  contenttemplate -> project
+  contenttemplate -> presentation
+  contenttemplate -> page
+  contenttemplate -> block
+  inventory -> product
+  page -> contenttemplate
+  page -> block
+  page -> product
+  presentation -> contenttemplate
+  presentation -> block
+  presentation -> product
+  product -> page
+  product -> inventory
+  product -> content
+  product -> comment
+  product -> presentation
+  project -> contenttemplate
+
+从不需要断: 19 条
