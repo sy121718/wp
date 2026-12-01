@@ -271,7 +271,7 @@ func (h *mailPageHandle) automationCanvasView(c *gin.Context, item *maildto.Auto
 		JSVer:        automationJsVer(),
 		KeyframesCSS: core.KeyframeCSS([]string{"sky-fade-in-up"}),
 		Triggers:     triggerOptions(item.TriggerType),
-		NodeTypes:    mapListOf(paletteFromMeta(meta.NodeTypes)),
+		NodeTypes:    paletteFromMeta(meta.NodeTypes),
 		IsNew:        item.ID == 0,
 
 		FrequencyEveryTime: item.TriggerFrequency != mailmodel.TriggerFrequencyOnce,
@@ -330,10 +330,10 @@ func (h *mailPageHandle) automationCanvasMeta(c *gin.Context, item *maildto.Auto
 	}
 }
 
-func paletteFromMeta(list []maildto.AutomationNodeType) []gin.H {
-	out := make([]gin.H, 0, len(list))
+func paletteFromMeta(list []maildto.AutomationNodeType) []map[string]any {
+	out := make([]map[string]any, 0, len(list))
 	for _, t := range list {
-		entry := gin.H{"Value": t.Value, "Hint": t.Hint, "Label": t.Label, "Disabled": t.Disabled, "DisabledReason": nil}
+		entry := map[string]any{"Value": t.Value, "Hint": t.Hint, "Label": t.Label, "Disabled": t.Disabled, "DisabledReason": nil}
 		if t.DisabledReason != nil {
 			entry["DisabledReason"] = *t.DisabledReason
 		}
@@ -348,12 +348,4 @@ func (h *mailPageHandle) emailNodeDisabled(c *gin.Context) (bool, string) {
 		return false, ""
 	}
 	return true, mailLabel(mailTranslate(c), mailenums.AutomationCanvasEmailDisabled)
-}
-
-func mapListOf(in []gin.H) []map[string]any {
-	out := make([]map[string]any, 0, len(in))
-	for _, h := range in {
-		out = append(out, map[string]any(h))
-	}
-	return out
 }
