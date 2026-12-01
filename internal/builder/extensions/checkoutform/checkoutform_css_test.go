@@ -9,10 +9,7 @@ import (
 
 func TestCheckoutFormCSSParsesAndKeepsRules(t *testing.T) {
 	var b core.CSSBuckets
-	const scope = ".sky-c-test"
-	if err := core.ApplyComponentCSS(&b, scope, checkoutformCSS); err != nil {
-		t.Fatalf("解析 checkoutform.css 失败: %v", err)
-	}
+	CompileCSS("test", &Props{}, &b)
 	out := b.String()
 	cases := []struct {
 		desc string
@@ -46,12 +43,27 @@ func TestCheckoutFormCSSParsesAndKeepsRules(t *testing.T) {
 
 func TestCheckoutFormCSSTouchEquivalence(t *testing.T) {
 	var b core.CSSBuckets
-	const scope = ".sky-c-test"
-	if err := core.ApplyComponentCSS(&b, scope, checkoutformCSS); err != nil {
-		t.Fatalf("解析 checkoutform.css 失败: %v", err)
-	}
+	CompileCSS("test", &Props{}, &b)
 	out := b.String()
 	if !strings.Contains(out, ".sky-c-test .sky-checkout-submit:active") {
 		t.Errorf("缺触屏按压反馈（@active 桶）:\n%s", out)
+	}
+}
+
+func TestCheckoutFormCSSOverrides(t *testing.T) {
+	var b core.CSSBuckets
+	CompileCSS("test", &Props{
+		CardBg:      "#fafafa",
+		InputBg:     "#f8fafc",
+		BorderColor: "#94a3b8",
+		Radius:      "12px",
+		BtnBg:       "#0f172a",
+		BtnColor:    "#f8fafc",
+	}, &b)
+	out := b.String()
+	for _, want := range []string{"#fafafa", "#f8fafc", "#94a3b8", "12px", "#0f172a"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("结算表单自定义样式缺少 %q:\n%s", want, out)
+		}
 	}
 }

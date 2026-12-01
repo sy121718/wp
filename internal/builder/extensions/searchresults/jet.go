@@ -11,14 +11,17 @@ import (
 )
 
 type View struct {
+	IsModal         bool
 	Placeholder     string
 	BaseFragmentURL string
 	EmptyQuery      string
 	NoResults       string
 	Notice          string
 
-	LabelSR    string
-	SubmitText string
+	LabelSR     string
+	SubmitText  string
+	TriggerText string
+	CloseText   string
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -26,8 +29,18 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func BuildView(p *Props, projectID, lang string) View {
-
-	view := View{Placeholder: effectivePlaceholder(p), LabelSR: fallbackLabel, SubmitText: fallbackSubmit}
+	trigger := ""
+	if p != nil {
+		trigger = strings.TrimSpace(p.TriggerLabel)
+	}
+	view := View{
+		IsModal:     effectiveMode(p) == ModeModal,
+		Placeholder: effectivePlaceholder(p),
+		LabelSR:     fallbackLabel,
+		SubmitText:  fallbackSubmit,
+		TriggerText: trigger,
+		CloseText:   "关闭",
+	}
 	if strings.TrimSpace(projectID) == "" {
 		view.Notice = "站内搜索暂不可用（未取到站点工程）"
 		return view
@@ -46,7 +59,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Notice != "" {
 		return nil, nil
 	}
-	return []string{"data-site-read", "data-site-view", "data-site-search"}, nil
+	attrs = []string{"data-site-read", "data-site-view", "data-site-search"}
+	if v.IsModal {
+		attrs = append(attrs, "data-search-modal")
+	}
+	return attrs, nil
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

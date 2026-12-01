@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 )
 
 func TestBuildViewIncludesLangAndProject(t *testing.T) {
@@ -60,6 +61,63 @@ func TestSearchWidgetRendersWithoutEvaluatedAttributes(t *testing.T) {
 	for _, forbidden := range []string{"hx-", "load[", "js:", "/_fragments/"} {
 		if strings.Contains(html, forbidden) {
 			t.Fatalf("搜索产物仍需动态求值: %q", forbidden)
+		}
+	}
+}
+
+func TestSearchWidgetModalMode(t *testing.T) {
+	v := BuildView(&Props{Mode: ModeModal, TriggerLabel: "全站检索"}, "proj-1", "zh-CN")
+	v.ApplyI18n(nil)
+	if !v.IsModal {
+		t.Fatal("ModeModal 应开启弹窗形态")
+	}
+	attrs, _ := v.DeclareFeatures()
+	hasModalFeat := false
+	for _, a := range attrs {
+		if a == "data-search-modal" {
+			hasModalFeat = true
+		}
+	}
+	if !hasModalFeat {
+		t.Fatalf("弹窗形态应声明 data-search-modal，实际 %v", attrs)
+	}
+
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpl, err := set.GetTemplate("search_widget")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var output strings.Builder
+	if err := tpl.Execute(&output, nil, struct {
+		Classes  string
+		CustomID string
+		V        View
+	}{V: v}); err != nil {
+		t.Fatal(err)
+	}
+	html := output.String()
+	for _, want := range []string{"data-search-open", "全站检索", "data-search-dialog", `role="dialog"`, `aria-modal="true"`, "data-search-close"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("弹窗模板缺少 %q；实际：\n%s", want, html)
+		}
+	}
+
+	var b core.CSSBuckets
+	CompileCSS("sr", &Props{
+		Mode:        ModeModal,
+		InputBg:     "#f8fafc",
+		BorderColor: "#cbd5e1",
+		Radius:      "14px",
+		BtnBg:       "#0f172a",
+		BtnColor:    "#fef08a",
+	}, &b)
+	css := b.String()
+	for _, want := range []string{".sky-search-modal", "#f8fafc", "#cbd5e1", "14px", "#0f172a", "#fef08a"} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("搜索弹窗样式缺少 %q；实际：\n%s", want, css)
 		}
 	}
 }

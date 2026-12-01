@@ -76,9 +76,16 @@ func TestCompileCSSHoverMediaQuery(t *testing.T) {
 }
 
 func TestCompileCSSColorOverride(t *testing.T) {
-	css := cartIconCSSFor(t, &Props{Color: "#c00"})
-	if !strings.Contains(css, "#c00") {
-		t.Fatalf("自定义颜色未生效：\n%s", css)
+	css := cartIconCSSFor(t, &Props{
+		Color:        "#c00",
+		BadgeBg:      "#0f172a",
+		BadgeColor:   "#fef08a",
+		DrawerAccent: "#1d4ed8",
+	})
+	for _, want := range []string{"#c00", "#0f172a", "#fef08a", "#1d4ed8"} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("自定义颜色 %q 未生效：\n%s", want, css)
+		}
 	}
 }
 

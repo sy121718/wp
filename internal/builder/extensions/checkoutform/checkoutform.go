@@ -38,6 +38,13 @@ type Props struct {
 
 	CollectBilling bool `json:"collectBilling,omitempty" ct:"bool,sec=content,label=收集账单地址"`
 
+	CardBg      string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=容器背景色"`
+	InputBg     string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=控件与按钮圆角"`
+	BtnBg       string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=提交按钮背景色"`
+	BtnColor    string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=提交按钮文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -141,8 +148,41 @@ var checkoutformCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, checkoutformCSS); err != nil {
-
+	cardBg := "transparent"
+	inputBg := "var(--sky-c-surface, #fff)"
+	borderColor := "var(--sky-c-border-strong, #d1d5db)"
+	radius := "var(--sky-radius-md, 6px)"
+	btnBg := "var(--sky-btn-bg, var(--sky-checkout-button-bg, #171717))"
+	btnColor := "var(--sky-btn-color, #fff)"
+	if p != nil {
+		if v := strings.TrimSpace(p.CardBg); v != "" {
+			cardBg = v
+		}
+		if v := strings.TrimSpace(p.InputBg); v != "" {
+			inputBg = v
+		}
+		if v := strings.TrimSpace(p.BorderColor); v != "" {
+			borderColor = v
+		}
+		if v := strings.TrimSpace(p.Radius); v != "" {
+			radius = v
+		}
+		if v := strings.TrimSpace(p.BtnBg); v != "" {
+			btnBg = v
+		}
+		if v := strings.TrimSpace(p.BtnColor); v != "" {
+			btnColor = v
+		}
+	}
+	vars := map[string]string{
+		"cardBg":      cardBg,
+		"inputBg":     inputBg,
+		"borderColor": borderColor,
+		"radius":      radius,
+		"btnBg":       btnBg,
+		"btnColor":    btnColor,
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, checkoutformCSS, vars); err != nil {
 		panic(fmt.Sprintf("checkoutform 组件样式解析失败: %v", err))
 	}
 }

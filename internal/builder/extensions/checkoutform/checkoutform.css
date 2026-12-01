@@ -20,6 +20,7 @@
   flex-direction: column;
   gap: 20px;
   min-width: 0;
+  background: {{cardBg}};
 }
 
 /* 不可用提示（缺站点工程）。 */
@@ -87,9 +88,9 @@
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font: inherit;
   font-size: 15px;
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: {{inputBg}};
   color: var(--sky-c-text, #111827);
   @focus-transition;
 }
@@ -99,9 +100,9 @@
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font: inherit;
   font-size: 15px;
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: {{inputBg}};
   color: var(--sky-c-text, #111827);
   @focus-transition;
   min-height: 96px;
@@ -130,10 +131,10 @@
   padding: var(--sky-space-6, 12px) 28px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--sky-btn-color, #fff);
-  background: var(--sky-btn-bg, var(--sky-checkout-button-bg, #171717));
+  color: {{btnColor}};
+  background: {{btnBg}};
   border: none;
-  border-radius: var(--sky-radius-md, 6px);
+  border-radius: {{radius}};
   cursor: pointer;
   transition: background .15s;
 }

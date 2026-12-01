@@ -467,6 +467,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "carticon-notice", typ: "core.cartIcon", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.ProjectID = "" }, want: []string{"sky-cart-icon-notice", "未取到站点工程"}},
 	{name: "searchresults", typ: "core.searchResults", props: `{}`},
 	{name: "searchresults-placeholder", typ: "core.searchResults", props: `{"placeholder":"搜一下"}`, want: []string{`placeholder="搜一下"`, "data-site-search"}},
+	{name: "searchresults-modal", typ: "core.searchResults", props: `{"mode":"modal","triggerLabel":"点此搜索"}`, want: []string{"data-search-modal", "data-search-open", "点此搜索", "data-search-dialog"}},
 	{name: "searchresults-notice", typ: "core.searchResults", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.ProjectID = "" }, want: []string{"sky-search-notice"}},
 	{name: "orderlist", typ: "core.orderList", props: `{}`},
 	{name: "orderlist-title", typ: "core.orderList", props: `{"title":"订单中心","pageSize":5}`, want: []string{"订单中心", "limit=5", "data-site-orders"}},

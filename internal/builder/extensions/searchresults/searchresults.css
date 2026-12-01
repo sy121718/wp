@@ -1,4 +1,4 @@
-/* searchresults.css — 站内搜索外壳样式 */
+/* searchresults.css — 站内搜索外壳与弹窗形态样式 */
 & {
 	display: flex;
 	flex-direction: column;
@@ -24,8 +24,10 @@
 	width: 100%;
 	min-height: 44px;
 	padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
-	border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-	border-radius: var(--sky-radius-lg, 8px);
+	border: var(--sky-border-width, 1px) solid {{borderColor}};
+	border-radius: {{radius}};
+	background: {{inputBg}};
+	color: var(--sky-c-text, #111827);
 	font: inherit;
 }
 
@@ -33,9 +35,9 @@
 	min-height: 44px;
 	padding: var(--sky-space-4, 8px) var(--sky-space-7, 16px);
 	border: 0;
-	border-radius: var(--sky-radius-lg, 8px);
-	background: var(--sky-c-primary, #2563eb);
-	color: var(--sky-c-surface, #fff);
+	border-radius: {{radius}};
+	background: {{btnBg}};
+	color: {{btnColor}};
 	font: inherit;
 	cursor: pointer;
 }
@@ -46,7 +48,7 @@
 
 & .sky-search-notice {
 	margin: 0;
-	color: var(--sky-c-text-mute, #6b7280);
+	color: var(--sky-c-text-muted, #6b7280);
 }
 
 & .sky-search-sr {
@@ -61,22 +63,122 @@
 	border: 0;
 }
 
-/* 悬停形态必须走 @hover 指令而不是字面 @media (hover: hover)：
-   样式源解析器只认 max-width 断点（桌面优先），字面媒体查询会直接构建期报错；
-   而 @hover 由构建期统一包 hover 媒体查询，触屏上不输出粘滞悬停态。 */
 @hover & .sky-search-submit:hover {
-	background: var(--sky-c-primary-deep, #1d4ed8);
+	filter: brightness(0.92);
 }
 
-/* 触屏等价形态（审计 UI-015 的多端硬规则）：提交是搜索的唯一操作入口，
-   触屏没有悬停 —— 手指按下即触发 @active 的加深反馈（@active 不包媒体查询）。 */
 @active & .sky-search-submit:active {
-	background: var(--sky-c-primary-deep, #1d4ed8);
+	filter: brightness(0.86);
 }
 
 & .sky-search-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sky-space-7, 16px); }
 & .sky-search-list > li { border-bottom: 1px solid var(--sky-c-border, #e5e7eb); padding-bottom: var(--sky-space-7, 16px); }
 & .sky-search-title { color: var(--sky-c-text, #111827); font-size: 1.125rem; font-weight: 600; text-decoration: none; }
 & .sky-search-title:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-& .sky-search-excerpt { margin: 8px 0 0; color: var(--sky-c-text-mute, #6b7280); line-height: 1.65; }
+& .sky-search-excerpt { margin: 8px 0 0; color: var(--sky-c-text-muted, #6b7280); line-height: 1.65; }
 @hover & .sky-search-title:hover { text-decoration: underline; text-underline-offset: 4px; }
+@active & .sky-search-title:active { opacity: 0.78; }
+
+@if modal
+& {
+	display: inline-flex;
+	width: auto;
+}
+
+& .sky-search-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
+	border: var(--sky-border-width, 1px) solid {{borderColor}};
+	border-radius: {{radius}};
+	background: {{inputBg}};
+	color: var(--sky-c-text, #111827);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+@hover & .sky-search-trigger:hover {
+	opacity: 0.88;
+}
+
+@active & .sky-search-trigger:active {
+	opacity: 0.78;
+}
+
+& .sky-search-modal[hidden] {
+	display: none;
+}
+
+& .sky-search-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 70;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding: clamp(24px, 8dvh, 72px) 16px 24px;
+	box-sizing: border-box;
+}
+
+& .sky-search-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(17, 24, 39, 0.45);
+}
+
+& .sky-search-dialog {
+	position: relative;
+	z-index: 1;
+	width: min(100vw - 32px, 640px);
+	max-height: min(82dvh, 680px);
+	overflow-y: auto;
+	box-sizing: border-box;
+	padding: 20px;
+	border: var(--sky-border-width, 1px) solid {{borderColor}};
+	border-radius: {{radius}};
+	background: var(--sky-c-surface, #fff);
+	box-shadow: 0 20px 48px rgba(0, 0, 0, 0.18);
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+& .sky-search-dialog-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+& .sky-search-dialog-title {
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--sky-c-text, #111827);
+}
+
+& .sky-search-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 44px;
+	min-height: 44px;
+	border: 0;
+	border-radius: {{radius}};
+	background: transparent;
+	color: var(--sky-c-text, #111827);
+	font-size: 1.5rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+@hover & .sky-search-close:hover {
+	background: var(--sky-c-surface-muted, #f3f4f6);
+}
+
+@active & .sky-search-close:active {
+	background: var(--sky-c-surface-muted, #f3f4f6);
+}
+@endif

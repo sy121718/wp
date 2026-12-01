@@ -15,6 +15,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  --sky-cart-accent: {{drawerAccent}};
 }
 
 & .sky-cart-icon-trigger {
@@ -63,8 +64,8 @@
   height: 20px;
   padding: 0 var(--sky-space-3, 6px);
   border-radius: var(--sky-radius-pill, 9999px);
-  background: {{color}};
-  color: var(--sky-c-surface, #fff);
+  background: {{badgeBg}};
+  color: {{badgeColor}};
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -271,7 +272,7 @@
 }
 & .sky-cart-checkout {
   border: 0;
-  background: var(--sky-c-text, #111827);
+  background: {{drawerAccent}};
   font: inherit;
   cursor: pointer;
 }

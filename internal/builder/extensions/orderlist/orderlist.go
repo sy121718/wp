@@ -27,6 +27,14 @@ type Props struct {
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=强调色"`
 
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
+
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+
+	BtnRadius string `json:"btnRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -85,8 +93,30 @@ var orderListCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
+	cardBg := "var(--sky-c-surface, #fff)"
+	borderColor := "var(--sky-c-border, #e5e7eb)"
+	radius := "12px"
+	btnRadius := "8px"
+	if p != nil {
+		if v := strings.TrimSpace(p.CardBg); v != "" {
+			cardBg = v
+		}
+		if v := strings.TrimSpace(p.BorderColor); v != "" {
+			borderColor = v
+		}
+		if v := strings.TrimSpace(p.Radius); v != "" {
+			radius = v
+		}
+		if v := strings.TrimSpace(p.BtnRadius); v != "" {
+			btnRadius = v
+		}
+	}
 	vars := map[string]string{
-		"color": effectiveColor(p),
+		"color":       effectiveColor(p),
+		"cardBg":      cardBg,
+		"borderColor": borderColor,
+		"radius":      radius,
+		"btnRadius":   btnRadius,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, orderListCSS, vars); err != nil {
 

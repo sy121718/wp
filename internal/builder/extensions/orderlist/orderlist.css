@@ -7,10 +7,10 @@
 & h3, & h4, & p { margin:0; overflow-wrap:anywhere; }
 & h4 { margin-top:20px; margin-bottom:8px; }
 & .sky-orders-list, & .sky-orders-lines { display:flex; flex-direction:column; gap:12px; min-width:0; }
-& .sky-orders-row, & .sky-orders-line, & .sky-orders-return { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; min-width:0; padding:18px; border:1px solid var(--sky-c-border,#e5e7eb); border-radius:12px; background:var(--sky-c-surface,#fff); }
+& .sky-orders-row, & .sky-orders-line, & .sky-orders-return { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; min-width:0; padding:18px; border:1px solid {{borderColor}}; border-radius:{{radius}}; background:{{cardBg}}; }
 & .sky-orders-row > div, & .sky-orders-line > div, & .sky-orders-return > div { flex:1 1 160px; min-width:0; overflow-wrap:anywhere; }
 & .sky-orders-muted { color:var(--sky-c-text-muted,#6b7280); font-size:.875rem; line-height:1.6; }
-& .sky-orders-button { display:inline-flex; align-items:center; justify-content:center; min-height:42px; max-width:100%; padding:9px 16px; border:1px solid {{color}}; border-radius:8px; background:{{color}}; color:var(--sky-orders-button-color,#fff); font:inherit; font-size:.875rem; line-height:1.4; text-decoration:none; cursor:pointer; }
+& .sky-orders-button { display:inline-flex; align-items:center; justify-content:center; min-height:42px; max-width:100%; padding:9px 16px; border:1px solid {{color}}; border-radius:{{btnRadius}}; background:{{color}}; color:var(--sky-orders-button-color,#fff); font:inherit; font-size:.875rem; line-height:1.4; text-decoration:none; cursor:pointer; }
 & button:disabled { opacity:.5; cursor:default; }
 & .sky-orders-link { min-height:40px; padding:6px 0; border:0; background:transparent; color:inherit; font:inherit; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
 & .sky-orders-badge { display:inline-flex; padding:5px 10px; border-radius:99px; background:var(--sky-c-surface-muted,#f3f4f6); font-size:.8rem; white-space:nowrap; }

@@ -1,5 +1,23 @@
-<div class="{{ .Classes }}" data-sky-search{{ if !.V.Notice }} data-site-search data-site-read="{{ .V.BaseFragmentURL }}" data-site-view="search" data-search-empty="{{ .V.EmptyQuery }}" data-search-no-results="{{ .V.NoResults }}"{{ end }}>
-{{ if .V.Notice }}<p class="sky-search-notice">{{ .V.Notice }}</p>{{ else }}
+<div class="{{ .Classes }}" data-sky-search{{ if !.V.Notice }} data-site-search data-site-read="{{ .V.BaseFragmentURL }}" data-site-view="search" data-search-empty="{{ .V.EmptyQuery }}" data-search-no-results="{{ .V.NoResults }}"{{ if .V.IsModal }} data-search-modal{{ end }}{{ end }}>
+{{ if .V.Notice }}<p class="sky-search-notice">{{ .V.Notice }}</p>{{ else if .V.IsModal }}
+<button type="button" class="sky-search-trigger" data-search-open aria-expanded="false">{{ .V.TriggerText }}</button>
+<div class="sky-search-modal" data-search-dialog hidden role="dialog" aria-modal="true" aria-label="{{ .V.TriggerText }}">
+  <div class="sky-search-backdrop" data-search-close></div>
+  <div class="sky-search-dialog">
+    <div class="sky-search-dialog-head">
+      <span class="sky-search-dialog-title">{{ .V.TriggerText }}</span>
+      <button type="button" class="sky-search-close" data-search-close aria-label="{{ .V.CloseText }}">×</button>
+    </div>
+    <form class="sky-search-form" method="get" action="" role="search" data-site-search-form>
+      <label class="sky-search-label"><span class="sky-search-sr">{{ .V.LabelSR }}</span><input class="sky-search-input" type="search" name="q" placeholder="{{ .V.Placeholder }}" autocomplete="off" enterkeyhint="search" maxlength="64"></label>
+      <button class="sky-search-submit" type="submit">{{ .V.SubmitText }}</button>
+    </form>
+    <p data-site-status role="status" aria-live="polite"></p>
+    <template data-search-hit><li class="sky-search-item"><a class="sky-search-title"></a><p class="sky-search-excerpt"></p></li></template>
+    <div class="sky-search-mount" aria-live="polite" data-search-results></div>
+  </div>
+</div>
+{{ else }}
 <form class="sky-search-form" method="get" action="" role="search" data-site-search-form>
 <label class="sky-search-label"><span class="sky-search-sr">{{ .V.LabelSR }}</span><input class="sky-search-input" type="search" name="q" placeholder="{{ .V.Placeholder }}" autocomplete="off" enterkeyhint="search" maxlength="64"></label>
 <button class="sky-search-submit" type="submit">{{ .V.SubmitText }}</button>

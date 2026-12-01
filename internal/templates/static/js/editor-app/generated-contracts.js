@@ -2057,6 +2057,7 @@ export const paletteSpec = {
             "category": "basic",
             "defaultProps": {
                 "limit": 8,
+                "mode": "inline",
                 "placeholder": "搜索站内内容"
             }
         },

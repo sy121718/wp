@@ -41,7 +41,7 @@ type Props struct {
 
 	DrawerSide string `json:"drawerSide,omitempty" ct:"select,right=右侧,left=左侧,default=right,sec=style,label=抽屉方向"`
 
-	Icon string `json:"icon,omitempty" ct:"string,maxlen=40,sec=style,label=图标名"`
+	Icon string `json:"icon,omitempty" ct:"icon,sec=style,label=图标"`
 
 	Label string `json:"label,omitempty" ct:"string,maxlen=20,sec=content,label=文字"`
 
@@ -50,6 +50,12 @@ type Props struct {
 	ShowCount bool `json:"showCount,omitempty" ct:"bool,sec=content,label=件数角标"`
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
+
+	BadgeBg string `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=角标底色"`
+
+	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标文字色"`
+
+	DrawerAccent string `json:"drawerAccent,omitempty" ct:"color,maxlen=200,sec=style,label=抽屉结算按钮色"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -134,15 +140,31 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if strings.TrimSpace(p.Align) == "left" {
 		alignLeft = "1"
 	}
+	color := effectiveColor(p)
+	badgeBg := color
+	if v := strings.TrimSpace(p.BadgeBg); v != "" {
+		badgeBg = v
+	}
+	badgeColor := "var(--sky-c-surface, #fff)"
+	if v := strings.TrimSpace(p.BadgeColor); v != "" {
+		badgeColor = v
+	}
+	drawerAccent := "var(--sky-c-text, #111827)"
+	if v := strings.TrimSpace(p.DrawerAccent); v != "" {
+		drawerAccent = v
+	}
 	vars := map[string]string{
-		"color":      effectiveColor(p),
-		"dropdown":   "",
-		"drawer":     "",
-		"modal":      "",
-		"hover":      "",
-		"inline":     "",
-		"drawerLeft": drawerLeft,
-		"alignLeft":  alignLeft,
+		"color":        color,
+		"badgeBg":      badgeBg,
+		"badgeColor":   badgeColor,
+		"drawerAccent": drawerAccent,
+		"dropdown":     "",
+		"drawer":       "",
+		"modal":        "",
+		"hover":        "",
+		"inline":       "",
+		"drawerLeft":   drawerLeft,
+		"alignLeft":    alignLeft,
 	}
 	vars[mode] = "1"
 	if err := core.ApplyComponentCSSTmpl(b, sel, cartIconCSS, vars); err != nil {
