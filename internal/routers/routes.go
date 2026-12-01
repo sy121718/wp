@@ -373,7 +373,13 @@ func (a *assembly) installModules() {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 	})
-	cartsMod.Setup(carthttp.CartSetupDeps{Platform: p, Users: users})
+	cartsMod.Setup(carthttp.CartSetupDeps{
+		Platform: p,
+		PublicMiddleware: []gin.HandlerFunc{
+			userhttp.VisitorIdentityMiddleware(users),
+			userhttp.VisitorCSRFMiddleware(),
+		},
+	})
 	contentMod.Setup(contenthttp.ContentSetupDeps{
 		Platform: p,
 		Projects: projects, Templates: templates, Pages: pageSvc,

@@ -67,7 +67,13 @@ func TestPublishedCartBrowser(t *testing.T) {
 				t.Fatal(err)
 			}
 			mod := &carthttp.CartModule{Service: f.cart}
-			mod.Setup(carthttp.CartSetupDeps{Platform: app, Users: users.Service})
+			mod.Setup(carthttp.CartSetupDeps{
+				Platform: app,
+				PublicMiddleware: []gin.HandlerFunc{
+					userhttp.VisitorIdentityMiddleware(users.Service),
+					userhttp.VisitorCSRFMiddleware(),
+				},
+			})
 			engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
 			publishCartBrowserPage(t, f, current.id, other.id, engine)
 			server := httptest.NewServer(engine)

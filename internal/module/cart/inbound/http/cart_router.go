@@ -11,8 +11,6 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	usercontract "go_wp/internal/module/user/contract"
-	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
@@ -77,7 +75,7 @@ func NewCartModule(c CartConfig) *CartModule {
 type CartSetupDeps struct {
 	*platform.Platform
 
-	Users usercontract.UserService
+	PublicMiddleware []gin.HandlerFunc
 }
 
 // Setup 是 cart 模块唯一入口：访客公开面与支付回调都在这里挂。
@@ -85,8 +83,7 @@ func (m *CartModule) Setup(d CartSetupDeps) {
 	if d.Platform == nil || m == nil || m.Service == nil || d.Router == nil {
 		return
 	}
-	g := mw.NewRouteGroupIn(d.Registry, d.Router.Group("/api/site/cart",
-		userhttp.VisitorIdentityMiddleware(d.Users), userhttp.VisitorCSRFMiddleware()))
+	g := mw.NewRouteGroupIn(d.Registry, d.Router.Group("/api/site/cart", d.PublicMiddleware...))
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90
 	g.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)

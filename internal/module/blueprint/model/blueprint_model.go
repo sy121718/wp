@@ -2,10 +2,9 @@ package blueprintmodel
 
 import (
 	"context"
+	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 	"time"
-
-	pageenums "go_wp/internal/module/page/enums"
 
 	"gorm.io/gorm"
 )
@@ -15,16 +14,9 @@ const (
 	tableNameBlueprintVersions = "blueprint_versions"
 )
 
-func IsValidKind(kind string) bool {
-	for _, k := range pageenums.PageKinds() {
-		if k == kind {
-			return true
-		}
-	}
-	return false
-}
+func IsValidKind(kind string) bool { return enums.IsValidPageKind(kind) }
 
-func PageKinds() []string { return pageenums.PageKinds() }
+func PageKinds() []string { return enums.PageKinds() }
 
 type BlueprintEntity struct {
 	ID            string          `gorm:"column:id;primaryKey"`

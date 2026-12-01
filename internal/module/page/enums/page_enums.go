@@ -3,6 +3,7 @@ package pageenums
 import (
 	"strings"
 
+	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 )
@@ -95,26 +96,16 @@ const (
 const MsgInternalError = response.InternalKey
 
 const (
-	PageKindHome     = "home"
-	PageKindPage     = "page"
-	PageKindArticle  = "article"
-	PageKindTag      = "tag"
-	PageKindArchive  = "archive"
-	PageKindSearch   = "search"
-	PageKindNotFound = "notFound"
+	PageKindHome     = enums.PageKindHome
+	PageKindPage     = enums.PageKindPage
+	PageKindArticle  = enums.PageKindArticle
+	PageKindTag      = enums.PageKindTag
+	PageKindArchive  = enums.PageKindArchive
+	PageKindSearch   = enums.PageKindSearch
+	PageKindNotFound = enums.PageKindNotFound
 )
 
-func PageKinds() []string {
-	return []string{
-		PageKindArchive,
-		PageKindArticle,
-		PageKindHome,
-		PageKindNotFound,
-		PageKindPage,
-		PageKindSearch,
-		PageKindTag,
-	}
-}
+func PageKinds() []string { return enums.PageKinds() }
 
 func ValidatePageContentContract(kind, targetType string, targetID *string) bool {
 	if targetID != nil && strings.TrimSpace(*targetID) == "" {
