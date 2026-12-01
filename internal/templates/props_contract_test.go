@@ -270,6 +270,57 @@ func TestBadgePartialDoesNotTranslate(t *testing.T) {
 	}
 }
 
+func TestBadgeShortTagRendersAndEscapes(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("badge_short_tag_test", `{{badge("mute", .)}}`)
+	if err != nil {
+		t.Fatalf("解析短标签失败: %v", err)
+	}
+	var buf strings.Builder
+	if err := tpl.Execute(&buf, jet.VarMap{}, `a & b <c>`); err != nil {
+		t.Fatalf("执行短标签失败: %v", err)
+	}
+	want := `<span class="badge badge-mute">a &amp; b &lt;c&gt;</span>`
+	if got := strings.TrimSpace(buf.String()); got != want {
+		t.Fatalf("badge 短标签输出不符:\ngot:  %q\nwant: %q", got, want)
+	}
+}
+
+func TestTaskBadgeShortTagRendersAllStatuses(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("task_badge_short_tag_test", `{{taskBadge(.Status)}}`)
+	if err != nil {
+		t.Fatalf("解析 taskBadge 短标签失败: %v", err)
+	}
+	cases := []struct {
+		status string
+		tone   string
+		want   string
+	}{
+		{"queued", "mute", "KEY:trfCrawlQueued"},
+		{"running", "info", "KEY:trfRunning"},
+		{"completed", "success", "KEY:trfDone"},
+		{"partial", "warning", "KEY:trfPartial"},
+		{"cancelled", "mute", "KEY:trfCanceled"},
+		{"failed", "danger", "KEY:trfFailed"},
+	}
+	for _, tc := range cases {
+		vars := jet.VarMap{}
+		vars.Set("t", func(key, fallback string) string { return "KEY:" + key })
+		var buf strings.Builder
+		if err := tpl.Execute(&buf, vars, struct{ Status string }{Status: tc.status}); err != nil {
+			t.Fatalf("status=%s 执行失败: %v", tc.status, err)
+		}
+		got := strings.TrimSpace(buf.String())
+		want := `<span class="badge badge-` + tc.tone + `">` + tc.want + `</span>`
+		if got != want {
+			t.Errorf("status=%s:\ngot:  %q\nwant: %q", tc.status, got, want)
+		}
+	}
+}
+
 // TestPaginationBadgeThroughRealPages 走真实后台页面（同一份模板源、同一份全局函数），
 // 证明两个片段在真实调用点（struct props，不是手工 map）下确实渲染出分页条与徽标。
 func TestPaginationBadgeThroughRealPages(t *testing.T) {
@@ -314,27 +365,31 @@ func TestPaginationBadgeThroughRealPages(t *testing.T) {
 }
 
 // TestComponentPropsCallSitesAreExplicit 扫全部真实调用点：
-//   - badge / pagination 的每个 include 都显式传 badge(...) / paginationProps(...)；
+//   - badge / taskBadge 走全局短标签（不再保留 include "...partials/badge.html" / task_status_badge.html）；
+//   - pagination 的每个 include 都显式传 paginationProps(...) / catalogPaginationProps(...)；
 //   - 不允许回流 map("tone"…)、map("t"…) 或裸 include。
 //
-// 数量下限按全仓实测（badge ≥55、pagination ≥33）；只增不减是本轮之后的常态，
+// 数量下限按全仓实测（badge ≥190、pagination ≥33）；只增不减是本轮之后的常态，
 // 因此断言「至少」，并把两种片段各自统计，避免一处改名把另一处带过。
 func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 	files := adminTemplateFiles(t)
 	if len(files) == 0 {
 		t.Fatal("没扫到后台模板 —— 判据成了空转")
 	}
+	badgeShort := regexp.MustCompile(`\bbadge\(`)
+	taskBadgeShort := regexp.MustCompile(`\btaskBadge\(`)
 	var badgeCalls, pagCalls int
 	var bad []string
 	for _, f := range files {
 		src := stripJetComments(readFileString(t, f))
 		for _, tag := range scanTemplateTags(src) {
 			switch {
-			case strings.HasPrefix(tag, `include "../partials/badge.html"`), strings.HasPrefix(tag, `include "partials/badge.html"`):
+			case strings.Contains(tag, "partials/badge.html"), strings.Contains(tag, "partials/task_status_badge.html"):
+				bad = append(bad, f+"（请改用 {{badge(...)}} / {{taskBadge(...)}}）: "+tag)
+			case badgeShort.MatchString(tag):
 				badgeCalls++
-				if !regexp.MustCompile(`include\s+"[^"]*partials/badge\.html"\s+badge\(`).MatchString(tag) {
-					bad = append(bad, f+": "+tag)
-				}
+			case taskBadgeShort.MatchString(tag):
+				badgeCalls++
 			case strings.HasPrefix(tag, `include "../partials/pagination.html"`), strings.HasPrefix(tag, `include "partials/pagination.html"`):
 				pagCalls++
 				if !regexp.MustCompile(`include\s+"[^"]*partials/pagination\.html"\s+(?:paginationProps|catalogPaginationProps)\(`).MatchString(tag) {
@@ -352,8 +407,8 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 	if len(bad) > 0 {
 		t.Fatalf("存在未显式传构造结果的片段调用（%d 处）：\n%s", len(bad), strings.Join(bad, "\n"))
 	}
-	if badgeCalls < 55 {
-		t.Fatalf("badge 显式调用只剩 %d 处（实测下限 55）：是否有人删了徽标调用点，或改了片段路径", badgeCalls)
+	if badgeCalls < 190 {
+		t.Fatalf("badge / taskBadge 短标签只剩 %d 处（实测下限 190）：是否有人删了徽标调用点，或改了片段写法", badgeCalls)
 	}
 	if pagCalls < 33 {
 		t.Fatalf("pagination 显式调用只剩 %d 处（实测下限 33）：是否有人删了分页调用点，或改了片段路径", pagCalls)
@@ -361,21 +416,25 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 }
 
 // TestComponentPropsSingleFragmentOwner 守「只有一套片段、属主不变」：
-//   - 两个片段只在 pkg/view/ui/templates 有一份；
+//   - 公共片段只在 pkg/view/ui/templates 有一份；
 //   - 应用模板目录里没有同名副本被 include 命中（若有副本，复合 FS 会在装配期报冲突，
 //     这里再静态核对一次，避免副本从未被 include 却潜伏在磁盘上）。
 func TestComponentPropsSingleFragmentOwner(t *testing.T) {
 	owner := map[string]string{
-		"admin/partials/badge.html":      "../../pkg/view/ui/templates/admin/partials/badge.html",
-		"admin/partials/pagination.html": "../../pkg/view/ui/templates/admin/partials/pagination.html",
+		"admin/partials/badge.html":             "../../pkg/view/ui/templates/admin/partials/badge.html",
+		"admin/partials/task_status_badge.html": "../../pkg/view/ui/templates/admin/partials/task_status_badge.html",
+		"admin/partials/pagination.html":        "../../pkg/view/ui/templates/admin/partials/pagination.html",
 	}
 	for logical, physical := range owner {
 		if _, err := os.ReadFile(physical); err != nil {
 			t.Fatalf("公共片段属主文件读不到 %s：%v", physical, err)
 		}
 		// 逻辑键经复合 FS 能读到（pkg 层），且应用磁盘目录里没有同名物理副本。
-		if !strings.Contains(layeredTemplateSource(t, logical), "badge-") && strings.Contains(logical, "badge") {
+		if logical == "admin/partials/badge.html" && !strings.Contains(layeredTemplateSource(t, logical), "badge-") {
 			t.Fatalf("%s 经复合 FS 读到的不是徽标片段", logical)
+		}
+		if logical == "admin/partials/task_status_badge.html" && !strings.Contains(layeredTemplateSource(t, logical), "{{badge(") {
+			t.Fatalf("%s 经复合 FS 读到的不是任务状态徽标片段", logical)
 		}
 		if _, err := os.Stat(logical); err == nil {
 			t.Fatalf("%s 在应用目录也有一份：片段的物理属主只能是 pkg/view/ui（逻辑键唯一属主由复合 FS 守）", logical)

@@ -225,7 +225,7 @@
                        服务端只给状态值与「标签 key + 兜底」，未知取值落 mute。 *}
                     {{yield customerStatusBadge(status=r.Status, labelKey=r.StatusLabelKey, labelFallback=r.StatusLabelFallback)}}
                     {{if r.Locked}}
-                    <div class="hint">{{include "../partials/badge.html" badge("warning", t("admin.customers.status.locked", "已锁定"))}}{{t("admin.customers.status.locked_until", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
+                    <div class="hint">{{badge("warning", t("admin.customers.status.locked", "已锁定"))}}{{t("admin.customers.status.locked_until", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
                     {{end}}
                 </td>
                 <td data-label="{{t("admin.customers.col.last_login", "最近登录")}}">

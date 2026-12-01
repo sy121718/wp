@@ -1,11 +1,11 @@
 {* 任务执行状态徽标（排队 / 运行中 / 已完成 / 部分完成 / 已取消 / 失败）。
 
    调用点：
-     {{include "../partials/task_status_badge.html" .Status}}
+     {{taskBadge(.Status)}}
 *}
-{{if . == "queued"}}{{include "badge.html" badge("mute", t("trfCrawlQueued", "排队"))}}
-{{else if . == "running"}}{{include "badge.html" badge("info", t("trfRunning", "运行中"))}}
-{{else if . == "completed"}}{{include "badge.html" badge("success", t("trfDone", "已完成"))}}
-{{else if . == "partial"}}{{include "badge.html" badge("warning", t("trfPartial", "部分完成"))}}
-{{else if . == "cancelled"}}{{include "badge.html" badge("mute", t("trfCanceled", "已取消"))}}
-{{else}}{{include "badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+{{if . == "queued"}}{{badge("mute", t("trfCrawlQueued", "排队"))}}
+{{else if . == "running"}}{{badge("info", t("trfRunning", "运行中"))}}
+{{else if . == "completed"}}{{badge("success", t("trfDone", "已完成"))}}
+{{else if . == "partial"}}{{badge("warning", t("trfPartial", "部分完成"))}}
+{{else if . == "cancelled"}}{{badge("mute", t("trfCanceled", "已取消"))}}
+{{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}

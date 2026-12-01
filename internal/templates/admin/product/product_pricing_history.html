@@ -10,7 +10,7 @@
 {{listTitle := t("prHistTitle", "调价留痕")}}{{if len(history) > 0}}{{listTitle = sprintf("%s（%s）", listTitle, len(history))}}{{end}}
 <div class="stack">
     {{yield listCardOpen(title=listTitle)}}
-        {{include "../partials/badge.html" badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
+        {{badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
         <a class="btn btn-sm btn-ghost" href="/admin/product-pricing?project={{selectedProject}}">← {{ t("tplBackToList", "返回列表") }}</a>
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/product-pricing/history">

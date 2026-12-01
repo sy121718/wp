@@ -74,9 +74,9 @@
         <td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
         <td><a class="row-title-link" href="/admin/mail/campaign?id={{cp.ID}}">{{cp.Name}}</a></td>
         <td>
-          {{if cp.Status == "sending"}}{{include "../partials/badge.html" badge("mute", t("admin.mail.marketing.campaign_status.sending", "发送中"))}}
-          {{else if cp.Status == "sent"}}{{include "../partials/badge.html" badge("success", t("admin.mail.marketing.campaign_status.sent", "已完成"))}}
-          {{else if cp.Status == "failed"}}{{include "../partials/badge.html" badge("warning", t("admin.mail.marketing.campaign_status.failed", "失败"))}}
+          {{if cp.Status == "sending"}}{{badge("mute", t("admin.mail.marketing.campaign_status.sending", "发送中"))}}
+          {{else if cp.Status == "sent"}}{{badge("success", t("admin.mail.marketing.campaign_status.sent", "已完成"))}}
+          {{else if cp.Status == "failed"}}{{badge("warning", t("admin.mail.marketing.campaign_status.failed", "失败"))}}
           {{else}}<span class="badge badge-mute">{{cp.Status}}</span>{{end}}
         </td>
         <td>{{if len(cp.TargetTags) == 0}}{{t("admin.mail.marketing.campaigns.all_subscribed", "全部已订阅")}}{{else}}{{range _, tg := cp.TargetTags}}<span class="badge badge-mute">{{tg}}</span> {{end}}{{end}}</td>

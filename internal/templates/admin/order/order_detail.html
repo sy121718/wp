@@ -1,7 +1,6 @@
 {* admin/order/order_detail.html — 订单详情页：只读事实 / 订单项 / 流转链。
    写动作（流转、取消、退款、备注）各自在独立的动作页，本页只给入口。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge.html"}}
 {{block pageTitle()}}{{t("admin.orders.detail.heading", "订单详情")}}{{end}}
 {{block topbarTitle()}}{{t("admin.orders.heading", "订单管理")}}{{end}}
 {{block body()}}

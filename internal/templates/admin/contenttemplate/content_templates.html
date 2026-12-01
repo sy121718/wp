@@ -110,16 +110,16 @@
                     </td>
                     <td style="max-width:min(100%,280px);word-break:break-all">
                         {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{tpl.EditURL}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
-                        {{if tpl.IsDefault}}{{include "../partials/badge.html" badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}{{end}}
+                        {{if tpl.IsDefault}}{{badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}{{end}}
                     </td>
                     <td>
-                        {{if tpl.IsStructure}}{{include "../partials/badge.html" badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
+                        {{if tpl.IsStructure}}{{badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("admin.content.templates.roleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                     </td>
                     <td>v{{tpl.DraftVersion}}</td>
                     <td>
                         {{if tpl.IsDefault}}
-                        {{include "../partials/badge.html" badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}
+                        {{badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}
                         {{else}}
                         <button type="button" data-requires-js hidden class="btn btn-sm"
                                 data-write hx-post="/api/contenttemplate/activate"

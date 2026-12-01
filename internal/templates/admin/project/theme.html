@@ -100,8 +100,8 @@
                     <td><strong>{{theme.Name}}</strong></td>
                     <td>
                         {{if theme.IsActive}}
-                        {{include "../partials/badge.html" badge("success", t("admin.theme.status.active", "激活中"))}}
-                        {{else}}{{include "../partials/badge.html" badge("mute", t("admin.theme.status.inactive", "未激活"))}}{{end}}
+                        {{badge("success", t("admin.theme.status.active", "激活中"))}}
+                        {{else}}{{badge("mute", t("admin.theme.status.inactive", "未激活"))}}{{end}}
                     </td>
                     <td class="text-mute text-sm">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm">{{theme.UpdatedAt}}</td>

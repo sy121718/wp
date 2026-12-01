@@ -127,9 +127,9 @@
         <td>{{c.Email}}</td>
         <td>{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
         <td>
-          {{if c.Status == "subscribed"}}{{include "../partials/badge.html" badge("success", t("admin.mail.marketing.status.subscribed", "已订阅"))}}
-          {{else if c.Status == "pending"}}{{include "../partials/badge.html" badge("mute", t("admin.mail.marketing.status.pending", "待确认"))}}
-          {{else if c.Status == "unsubscribed"}}{{include "../partials/badge.html" badge("mute", t("admin.mail.marketing.contact_status.unsubscribe", "退订"))}}
+          {{if c.Status == "subscribed"}}{{badge("success", t("admin.mail.marketing.status.subscribed", "已订阅"))}}
+          {{else if c.Status == "pending"}}{{badge("mute", t("admin.mail.marketing.status.pending", "待确认"))}}
+          {{else if c.Status == "unsubscribed"}}{{badge("mute", t("admin.mail.marketing.contact_status.unsubscribe", "退订"))}}
           {{else}}<span class="badge badge-warning">{{c.Status}}</span>{{end}}
         </td>
         <td>{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}<span class="badge badge-mute">{{tg}}</span> {{end}}{{end}}</td>

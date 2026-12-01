@@ -115,11 +115,7 @@
                     <tr>
                         <td>{{r.ID}}</td>
                         <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
-                        <td>
-                            {{if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
-                            {{else if r.Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
-                            {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
-                        </td>
+                        <td>{{taskBadge(r.Status)}}</td>
                         <td>{{if r.CostKnown}}{{r.Cost}} {{r.Currency}}{{else}}—{{end}}</td>
                         <td>{{r.StartedAt}}</td>
                     </tr>

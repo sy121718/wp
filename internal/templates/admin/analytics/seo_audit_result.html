@@ -18,10 +18,10 @@
             {{range _, issue := result.Issues}}
             <tr>
                 <td>
-                    {{if issue.Level == "error"}}{{include "../partials/badge.html" badge("danger", t("seoLevelErr", "严重"))}}
-                    {{else if issue.Level == "warning"}}{{include "../partials/badge.html" badge("warning", t("seoLevelWarn", "警告"))}}
-                    {{else if issue.Level == "info"}}{{include "../partials/badge.html" badge("info", t("seoLevelInfo", "提示"))}}
-                    {{else}}{{include "../partials/badge.html" badge("mute", t("seoLevelNone", "未标注级别"))}}{{end}}
+                    {{if issue.Level == "error"}}{{badge("danger", t("seoLevelErr", "严重"))}}
+                    {{else if issue.Level == "warning"}}{{badge("warning", t("seoLevelWarn", "警告"))}}
+                    {{else if issue.Level == "info"}}{{badge("info", t("seoLevelInfo", "提示"))}}
+                    {{else}}{{badge("mute", t("seoLevelNone", "未标注级别"))}}{{end}}
                 </td>
                 <td><code>{{issue.Path}}</code></td>
                 <td>

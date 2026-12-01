@@ -320,7 +320,7 @@
                                 <td class="text-mute">{{it.Rank}}</td>
                                 <td class="cell-path">
                                     <div class="text-mono">{{it.Path}}</div>
-                                    {{if it.KindKey}}{{kindLabel := t(it.KindKey, it.Kind)}}{{include "partials/badge.html" badge("mute", kindLabel)}}{{end}}
+                                    {{if it.KindKey}}{{kindLabel := t(it.KindKey, it.Kind)}}{{badge("mute", kindLabel)}}{{end}}
                                 </td>
                                 <td class="col-num">{{it.Views}}</td>
                             </tr>

@@ -80,7 +80,7 @@
                     {{range _, verdict := .Verdicts}}
                     <tr>
                         <td><a href="/admin/ai/tasks/detail?project={{sel}}&job_id={{verdict.JobID}}"><code>{{verdict.JobID}}</code></a></td>
-                        <td>{{if verdict.Decision == "pass"}}{{include "../partials/badge.html" badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{include "../partials/badge.html" badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{include "../partials/badge.html" badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td>
+                        <td>{{if verdict.Decision == "pass"}}{{badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td>
                         <td>{{verdict.Writer}} / {{verdict.Reviewer}}</td>
                         <td>{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td>
                         <td>{{verdict.CreatedAt}}</td>

@@ -115,14 +115,14 @@
                 <td data-label="{{ t("admin.inventory_purchases.col.status", "单据状态") }}">
                     {{tone := "mute"}}{{if o.Status == "received"}}{{tone = "success"}}{{else if o.Status == "partial"}}{{tone = "warning"}}{{else if o.Status == "exception"}}{{tone = "danger"}}{{end}}
                     {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = t("admin.inventory_purchases.status.draft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = t("admin.inventory_purchases.status.ordered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = t("admin.inventory_purchases.status.partial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = t("admin.inventory_purchases.status.received", "已到货")}}{{else if o.Status == "exception"}}{{statusText = t("admin.inventory_purchases.status.exception", "异常")}}{{else if o.Status == "finished"}}{{statusText = t("admin.inventory_purchases.status.finished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = t("admin.inventory_purchases.status.cancelled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
-                    {{include "../partials/badge.html" badge(tone, statusText)}}
+                    {{badge(tone, statusText)}}
                 </td>
                 <td data-label="{{ t("admin.inventory_purchases.col.progress", "收货进度") }}">
                     {{receivedText := t("admin.inventory_purchases.col.received", "已入库") + " " + o.ReceivedQuantity + " / " + o.TotalQuantity}}
                     {{outstandingText := t("admin.inventory_purchases.col.outstanding", "未入库") + " " + o.OutstandingQuantity}}
-                    {{include "../partials/badge.html" badge("mute", receivedText)}}
-                    {{include "../partials/badge.html" badge(o.OutstandingTone, outstandingText)}}
-                    {{include "../partials/badge.html" badge("mute", o.ProgressLabel)}}
+                    {{badge("mute", receivedText)}}
+                    {{badge(o.OutstandingTone, outstandingText)}}
+                    {{badge("mute", o.ProgressLabel)}}
                 </td>
                 <td data-label="{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
                 <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">

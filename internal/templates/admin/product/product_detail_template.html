@@ -29,7 +29,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("tplTitle", "商品详情页模板") }}：{{.Product.Name}}</h1>
-                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{include "../partials/badge.html" badge("success", t("pPubActive", "已上线"))}}{{else}}{{include "../partials/badge.html" badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{include "../partials/badge.html" badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
+                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
             </div>
         </div>
         <div class="page-actions">
@@ -60,7 +60,7 @@
         <h2 class="card-title">{{ t("tplPublishTitle", "发布详情") }}</h2>
         <dl class="kv">
             <div class="kv-item"><dt>{{ t("pdPublishStatus", "发布状态") }}</dt><dd>
-                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{include "../partials/badge.html" badge("success", t("pPubActive", "已上线"))}}{{else}}{{include "../partials/badge.html" badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{include "../partials/badge.html" badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
+                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdOnlineURL", "线上地址") }}</dt><dd>
                 {{if boundExists}}{{if boundURL}}<a href="{{boundURL}}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<code>{{detailPath}}</code>{{end}}
@@ -69,7 +69,7 @@
                 {{if boundName != ""}}{{boundName}}{{else if defaultName != ""}}{{t("pdCurTplDefault", "{name}（类型默认）", map("name", defaultName))}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdRenderMode", "渲染方式") }}</dt><dd>
-                {{if boundExists}}{{if boundMode == "document"}}{{include "../partials/badge.html" badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}
+                {{if boundExists}}{{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
         </dl>
         <div class="action-row">

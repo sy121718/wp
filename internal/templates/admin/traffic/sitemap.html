@@ -16,7 +16,7 @@
 </form>
 {{if .HasSync}}
 <p class="form-hint">
-    {{if .Status == "complete"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}{{else if .Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}{{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+    {{if .Status == "complete"}}{{badge("success", t("trfDone", "已完成"))}}{{else if .Status == "partial"}}{{badge("warning", t("trfPartial", "部分完成"))}}{{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}
     · {{.ObservedAt}}
     · {{.URLCount}}
     {{if .Error}} · {{.Error}}{{end}}

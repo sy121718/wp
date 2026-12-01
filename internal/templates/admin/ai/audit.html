@@ -46,7 +46,7 @@
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=listTitle)}}
-        {{include "../partials/badge.html" badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
+        {{badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -79,14 +79,14 @@
                     <td><code>{{row.ToolName}}</code></td>
                     <td class="text-mute">{{row.SessionID}}</td>
                     <td>
-                        {{if row.Status == "ok"}}{{include "../partials/badge.html" badge("success", t("statusOk", "成功"))}}
-                        {{else if row.Status == "args_error"}}{{include "../partials/badge.html" badge("warning", t("statusArgsErr", "参数错误"))}}
-                        {{else if row.Status == "forbidden"}}{{include "../partials/badge.html" badge("danger", t("statusForbidden", "无权限"))}}
-                        {{else}}{{include "../partials/badge.html" badge("mute", t("statusFailed", "失败"))}}{{end}}
+                        {{if row.Status == "ok"}}{{badge("success", t("statusOk", "成功"))}}
+                        {{else if row.Status == "args_error"}}{{badge("warning", t("statusArgsErr", "参数错误"))}}
+                        {{else if row.Status == "forbidden"}}{{badge("danger", t("statusForbidden", "无权限"))}}
+                        {{else}}{{badge("mute", t("statusFailed", "失败"))}}{{end}}
                     </td>
                     <td class="text-mute">{{row.LatencyMs}} ms</td>
                     <td class="text-mute">{{row.ResultLen}}</td>
-                    <td>{{if row.Truncated}}{{include "../partials/badge.html" badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
+                    <td>{{if row.Truncated}}{{badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
                     <td class="cell-wrap text-sm"><code>{{row.ArgumentsSummary}}</code></td>
                     <td class="cell-wrap text-sm"><code>{{row.ResultSummary}}</code></td>
                 </tr>

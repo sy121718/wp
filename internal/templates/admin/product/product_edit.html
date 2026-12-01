@@ -23,7 +23,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("pEditTitle", "编辑商品") }}：{{.Product.Name}}</h1>
-                {{include "../partials/badge.html" badge(statusTone, statusLabel)}}
+                {{badge(statusTone, statusLabel)}}
             </div>
         </div>
         <div class="page-actions">
@@ -124,7 +124,7 @@
             <legend>{{ t("pNewAttrs", "引用的属性组（可多选，可留空）") }}</legend>
             {{range _, a := .Attributes}}
             <label class="var-value">
-                <input type="checkbox" name="attributeIds" value="{{a.ID}}" {{range _, id := p.AttributeIDs}}{{if id == a.ID}}checked{{end}}{{end}}> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}{{if a.IsVariation}} {{include "../partials/badge.html" badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
+                <input type="checkbox" name="attributeIds" value="{{a.ID}}" {{range _, id := p.AttributeIDs}}{{if id == a.ID}}checked{{end}}{{end}}> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}{{if a.IsVariation}} {{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
             </label>
             {{end}}
         </fieldset>
@@ -224,7 +224,7 @@
                         <td>{{amount(v.Price)}}</td>
                         <td>{{amountDash(v.ComparePrice)}}</td>
                         <td>{{amountDash(v.CostPrice)}}</td>
-                        <td>{{if v.Enabled}}{{include "../partials/badge.html" badge("success", t("pVarOn", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
+                        <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                         <td>
                             {{v.StockTotal}}
                             <button type="button" class="btn btn-sm btn-ghost" data-variant-stocks-toggle
@@ -287,7 +287,7 @@
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
-                <td>{{include "../partials/badge.html" badge("mute", t("pVarPendingSave", "保存后生效"))}}</td>
+                <td>{{badge("mute", t("pVarPendingSave", "保存后生效"))}}</td>
                 <td>
                     —
                     <button type="button" class="btn btn-sm btn-ghost" data-variant-stocks-toggle

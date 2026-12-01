@@ -145,7 +145,7 @@
                             <td>{{if r.FieldKey}}{{ t(r.FieldKey, r.FieldFallback) }}{{else}}{{r.FieldFallback}}{{end}} <span class="masterdata-meta">{{r.Field}}</span></td>
                             <td>{{r.OldValue}}</td>
                             <td>{{r.NewValue}}</td>
-                            <td>{{include "../partials/badge.html" badge("mute", r.Origin)}}</td>
+                            <td>{{badge("mute", r.Origin)}}</td>
                             <td>{{r.OperatorID}}</td>
                         </tr>
                         {{end}}

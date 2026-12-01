@@ -17,12 +17,12 @@
     <section class="card card-body">
         <h2>{{job.Goal}}</h2>
         <p class="form-hint">
-            {{if job.State == "ready"}}{{include "../partials/badge.html" badge("info", t("aiJobReady", "待开始"))}}
-            {{else if job.State == "running"}}{{include "../partials/badge.html" badge("info", t("aiJobRunning", "运行中"))}}
-            {{else if job.State == "paused"}}{{include "../partials/badge.html" badge("warning", t("aiJobPaused", "已暂停"))}}
-            {{else if job.State == "succeeded"}}{{include "../partials/badge.html" badge("success", t("aiJobSucceeded", "已完成"))}}
-            {{else if job.State == "failed"}}{{include "../partials/badge.html" badge("danger", t("aiJobFailed", "失败"))}}
-            {{else}}{{include "../partials/badge.html" badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
+            {{if job.State == "ready"}}{{badge("info", t("aiJobReady", "待开始"))}}
+            {{else if job.State == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
+            {{else if job.State == "paused"}}{{badge("warning", t("aiJobPaused", "已暂停"))}}
+            {{else if job.State == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
+            {{else if job.State == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
+            {{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
             · {{t("aiJobProgress", "进度")}} {{job.Succeeded}}/{{job.Total}}
             · {{t("aiJobCost", "费用")}} {{job.CostAmount}} {{job.Currency}}
             {{if job.WaitingReason}} · {{t("aiJobWaiting", "等待原因")}} {{job.WaitingReason}}{{end}}
@@ -60,11 +60,11 @@
                     <tr>
                         <td><code>{{node.Key}}</code>{{if node.DependsOn}}<div class="form-hint">← {{node.DependsOn}}</div>{{end}}</td>
                         <td>{{node.Role}}</td>
-                        <td>{{if node.State == "pending"}}{{include "../partials/badge.html" badge("mute", t("aiNodeWait", "待领取"))}}
-                        {{else if node.State == "running"}}{{include "../partials/badge.html" badge("info", t("aiJobRunning", "运行中"))}}
-                        {{else if node.State == "succeeded"}}{{include "../partials/badge.html" badge("success", t("aiJobSucceeded", "已完成"))}}
-                        {{else if node.State == "failed"}}{{include "../partials/badge.html" badge("danger", t("aiJobFailed", "失败"))}}
-                        {{else}}{{include "../partials/badge.html" badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}</td>
+                        <td>{{if node.State == "pending"}}{{badge("mute", t("aiNodeWait", "待领取"))}}
+                        {{else if node.State == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
+                        {{else if node.State == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
+                        {{else if node.State == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
+                        {{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}</td>
                         <td>{{node.Attempts}}</td>
                         <td><code>{{node.Result}}</code></td>
                         <td><code>{{node.Evidence}}</code></td>

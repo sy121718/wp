@@ -70,7 +70,7 @@
                 <td>{{p.Module}}</td>
                 <td class="text-mute">{{p.APIPath}}</td>
                 <td><span class="badge badge-mute">{{p.APIMethod}}</span></td>
-                <td>{{if p.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.permissions.status.enabled", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.permissions.status.disabled", "禁用"))}}{{end}}</td>
+                <td>{{if p.Status == 1}}{{badge("success", t("admin.permissions.status.enabled", "启用"))}}{{else}}{{badge("mute", t("admin.permissions.status.disabled", "禁用"))}}{{end}}</td>
                 <td class="col-actions">
                     {{if isset(.Buttons["permission.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/permissions/edit?id={{p.ID}}">{{t("admin.permissions.action.edit", "编辑")}}</a>{{end}}
                     {{if isset(.Buttons["permission.delete"])}}<button type="submit" form="perm-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("admin.permissions.action.delete", "删除")}}</button>{{end}}

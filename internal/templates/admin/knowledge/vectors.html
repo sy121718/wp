@@ -75,7 +75,7 @@
                         <td>{{sp.Name}}<br><code>{{sp.SpaceKey}}</code></td>
                         <td>{{sp.ProviderKey}} / {{sp.Model}}<br>{{sp.Dimensions}}</td>
                         <td>{{sp.Embeddings}}</td>
-                        <td>{{if sp.Status == "active"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
+                        <td>{{if sp.Status == "active"}}{{badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{badge("info", t("trfRunning", "运行中"))}}{{else}}{{badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
                         <td>
                             {{if sp.CanBuild}}
                             <form data-write hx-post="/admin/knowledge/spaces/build"

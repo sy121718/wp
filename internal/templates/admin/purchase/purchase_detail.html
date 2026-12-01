@@ -63,7 +63,7 @@
                     <td data-label="SKU"><code>{{l.SKUCode}}</code></td>
                     <td data-label="{{ t("admin.inventory_purchases.col.qty", "采购数量") }}">{{l.Quantity}}</td>
                     <td data-label="{{ t("admin.inventory_purchases.col.received", "已入库") }}">{{l.ReceivedQuantity}}</td>
-                    <td data-label="{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}">{{include "../partials/badge.html" badge(l.OutstandingTone, l.OutstandingQuantity)}}</td>
+                    <td data-label="{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}">{{badge(l.OutstandingTone, l.OutstandingQuantity)}}</td>
                     <td data-label="{{ t("admin.inventory_purchases.col.unitPrice", "单价") }}">{{l.UnitPrice}}</td>
                 </tr>
                 {{end}}

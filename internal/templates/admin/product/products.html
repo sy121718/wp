@@ -118,7 +118,7 @@
                         {{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
                         {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
                         {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
-                        {{include "../partials/badge.html" badge(statusTone, statusLabel)}}
+                        {{badge(statusTone, statusLabel)}}
                     </td>
                     <td>{{p.VariantCount}}</td>
                     <td>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
@@ -126,7 +126,7 @@
                         <details class="stock-cell">
                             {{if p.StockUnknown}}
                             <summary aria-label="{{t("pStockUnknown", "库存读取失败")}}">
-                                {{include "../partials/badge.html" badge("warning", t("pStockUnknown", "库存读取失败"))}}
+                                {{badge("warning", t("pStockUnknown", "库存读取失败"))}}
                             </summary>
                             {{else}}
                             <summary aria-label="{{t("pStockExpand", "展开分仓库存")}}">

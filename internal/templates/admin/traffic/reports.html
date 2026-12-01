@@ -98,14 +98,7 @@
                     <tr>
                         <td>{{r.ID}}</td>
                         <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
-                        <td>
-                            {{if r.Status == "queued"}}{{include "../partials/badge.html" badge("mute", t("trfCrawlQueued", "排队"))}}
-                            {{else if r.Status == "running"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}
-                            {{else if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
-                            {{else if r.Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
-                            {{else if r.Status == "cancelled"}}{{include "../partials/badge.html" badge("mute", t("trfCanceled", "已取消"))}}
-                            {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
-                        </td>
+                        <td>{{taskBadge(r.Status)}}</td>
                         <td>{{r.StartedAt}}</td>
                         <td>{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
                         <td class="action-row">

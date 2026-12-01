@@ -53,7 +53,7 @@
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=listTitle)}}
-        {{include "../partials/badge.html" badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
+        {{badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/products/publish-records">
             <label class="sr-only" for="pub-project">{{t("invFieldProj", "站点工程")}}</label>
@@ -99,20 +99,20 @@
                 <td data-label="{{t("pPubOnline", "发布状态")}}">
                     <div class="cell-stack">
                     {{if !r.HasInstance}}
-                        {{include "../partials/badge.html" badge("mute", t("pPubStatusNone", "未建实例"))}}
+                        {{badge("mute", t("pPubStatusNone", "未建实例"))}}
                     {{else if r.Online}}
-                        {{include "../partials/badge.html" badge("success", t("pPubActive", "已上线"))}}
+                        {{badge("success", t("pPubActive", "已上线"))}}
                     {{else}}
-                        {{include "../partials/badge.html" badge("warning", t("pPubStatusDraft", "有实例未上线"))}}
+                        {{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}
                     {{end}}
-                    {{if r.Stale}}{{include "../partials/badge.html" badge("warning", t("pPubStatusStale", "待重建"))}}{{end}}
+                    {{if r.Stale}}{{badge("warning", t("pPubStatusStale", "待重建"))}}{{end}}
                     </div>
                 </td>
                 <td data-label="{{t("pPubLang", "语言与线上路径")}}">
                     <div class="cell-stack">
                     {{range _, l := r.Langs}}
                         <div>
-                            {{include "../partials/badge.html" badge("mute", l.Lang != "" ? l.Lang : "—")}}
+                            {{badge("mute", l.Lang != "" ? l.Lang : "—")}}
                             {{if l.Online}}
                                 {{if l.OnlinePath}}<a href="{{l.OnlinePath}}" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
                             {{else}}

@@ -7,7 +7,7 @@
 <div class="ph-row" data-row>
     <span class="ph-time">{{formatTime(a.CreatedAt)}}</span>
     <span class="ph-outcome">
-        {{if a.Outcome == "success"}}{{include "../partials/badge.html" badge("success", t("pPubHistOk", "成功"))}}{{else}}{{include "../partials/badge.html" badge("danger", t("pPubHistFail", "失败"))}}{{end}}
+        {{if a.Outcome == "success"}}{{badge("success", t("pPubHistOk", "成功"))}}{{else}}{{badge("danger", t("pPubHistFail", "失败"))}}{{end}}
     </span>
     <span class="ph-trigger">
         {{t("pPubHistTrigger", "触发")}}

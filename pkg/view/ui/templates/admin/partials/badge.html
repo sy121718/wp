@@ -1,9 +1,9 @@
 {* 状态徽标：后台唯一形态（配色 + 文案）。
 
    调用点：
-     {{include "../partials/badge.html" badge(「success」, t(状态 key, 「启用」))}}
+     {{badge("success", t(状态 key, "启用"))}}
 
-   入参是 pkg/view/ui.BadgeProps（模板侧构造入口 badge(tone, label)）。
+   入参是 tone 与 label（内部传给 admin/partials/badge.html 的 pkg/view/ui.BadgeProps）。
 
    · tone 是**展示档位**（success / warning / mute / info / danger，ui.css 另有
      ok / warn 别名），由模板按状态选；服务端不再给 Tone / Class 字段 —— 配色是视图的决定。

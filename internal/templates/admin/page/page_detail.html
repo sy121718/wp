@@ -45,10 +45,10 @@
                 <span class="form-label">{{t("admin.pages.col.status", "状态")}}</span>
                 <p>
                     {{if .Active}}
-                    {{include "../partials/badge.html" badge("success", t("admin.pages.status.published", "已发布"))}}
-                    {{if .Stale}}{{include "../partials/badge.html" badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{end}}
-                    {{else if .Staged}}{{include "../partials/badge.html" badge("info", t("admin.pages.status.staged", "已暂存待发布"))}}
-                    {{else}}{{include "../partials/badge.html" badge("mute", t("admin.pages.status.draft", "草稿"))}}{{end}}
+                    {{badge("success", t("admin.pages.status.published", "已发布"))}}
+                    {{if .Stale}}{{badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{end}}
+                    {{else if .Staged}}{{badge("info", t("admin.pages.status.staged", "已暂存待发布"))}}
+                    {{else}}{{badge("mute", t("admin.pages.status.draft", "草稿"))}}{{end}}
                 </p>
             </div>
             <div class="form-field">
@@ -74,7 +74,7 @@
                     <td class="text-mono">{{r.Lang}}</td>
                     <td>
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
-                        {{include "../partials/badge.html" badge(langTone, t(r.StatusKey, r.StatusFallback))}}
+                        {{badge(langTone, t(r.StatusKey, r.StatusFallback))}}
                     </td>
                     <td class="text-sm">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                 </tr>

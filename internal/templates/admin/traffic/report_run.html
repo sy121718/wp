@@ -4,12 +4,7 @@
      hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{{end}}>
     <h2>{{t(.TitleKey, .TitleFallback)}}</h2>
     <p class="form-hint">
-        {{if .Status == "queued"}}{{include "../partials/badge.html" badge("mute", t("trfCrawlQueued", "排队"))}}
-        {{else if .Status == "running"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}
-        {{else if .Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
-        {{else if .Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
-        {{else if .Status == "cancelled"}}{{include "../partials/badge.html" badge("mute", t("trfCanceled", "已取消"))}}
-        {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+        {{taskBadge(.Status)}}
         · #{{.ID}} · {{.StartedAt}}
         {{if .FinishedAt}} → {{.FinishedAt}}{{end}}
     </p>
@@ -80,7 +75,7 @@
     {{else if .Running}}
     <p class="form-hint">{{t("rptRunning", "报告运行中")}}</p>
     {{else}}
-    {{if .Error}}<p role="alert">{{include "../partials/badge.html" badge("danger", t("rptRunFailed", "报告运行失败"))}}</p>{{end}}
+    {{if .Error}}<p role="alert">{{badge("danger", t("rptRunFailed", "报告运行失败"))}}</p>{{end}}
     {{include "../partials/empty_state.html" map("title", t("rptNoResult", "报告没有结果"))}}
     {{end}}
 </div>

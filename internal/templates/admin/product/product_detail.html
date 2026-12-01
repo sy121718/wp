@@ -32,7 +32,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{p.Name}}</h1>
-                {{include "../partials/badge.html" badge(statusTone, statusLabel)}}
+                {{badge(statusTone, statusLabel)}}
             </div>
         </div>
         <div class="page-actions">
@@ -55,7 +55,7 @@
             <div class="kv-item"><dt>{{ t("pNameCol", "商品") }}</dt><dd>{{p.Name}}</dd></div>
             <div class="kv-item"><dt>{{ t("pSlugCol", "URL 段") }}</dt><dd>{{if p.Slug != ""}}<code>/{{p.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("pSkuLabel", "SKU 编码") }}</dt><dd>{{if p.SKUCode != ""}}<code>{{p.SKUCode}}</code>{{else}}<span class="text-mute">—</span>{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pStatus", "状态") }}</dt><dd>{{include "../partials/badge.html" badge(statusTone, statusLabel)}}</dd></div>
+            <div class="kv-item"><dt>{{ t("pStatus", "状态") }}</dt><dd>{{badge(statusTone, statusLabel)}}</dd></div>
             <div class="kv-item"><dt>{{ t("pVars", "变体数") }}</dt><dd>{{p.VariantCount}}</dd></div>
             <div class="kv-item"><dt>{{ t("pPriceRange", "价格区间") }}</dt><dd>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</dd></div>
             <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}<span class="badge badge-{{if a.IsVariation}}info{{else}}mute{{end}}">{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}</span>{{end}}{{end}}</dd></div>
@@ -69,8 +69,8 @@
         <dl class="kv">
             <div class="kv-item"><dt>{{ t("pdPublishStatus", "发布状态") }}</dt><dd>
                 {{if boundExists}}
-                {{if boundStatus == "published" || boundStatus == "active"}}{{include "../partials/badge.html" badge("success", t("pPubActive", "已上线"))}}{{else}}{{include "../partials/badge.html" badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}
-                {{else}}{{include "../partials/badge.html" badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
+                {{if boundStatus == "published" || boundStatus == "active"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}
+                {{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdOnlineURL", "线上地址") }}</dt><dd>
                 {{if boundExists}}{{if boundURL}}<a href="{{boundURL}}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<span class="text-mute">—</span>{{end}}
@@ -79,7 +79,7 @@
                 {{if boundName != ""}}{{boundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if defaultName != ""}}{{t("pdCurTplDefault", "{name}（类型默认）", map("name", defaultName))}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdRenderMode", "渲染方式") }}</dt><dd>
-                {{if boundExists}}{{if boundMode == "document"}}{{include "../partials/badge.html" badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}
+                {{if boundExists}}{{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
         </dl>
         <div class="action-row">
@@ -131,7 +131,7 @@
                     <td>{{amount(v.Price)}}</td>
                     <td>{{amountDash(v.ComparePrice)}}</td>
                     <td>{{amountDash(v.CostPrice)}}</td>
-                    <td>{{if v.Enabled}}{{include "../partials/badge.html" badge("success", t("pVarOn", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
+                    <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                     <td>{{v.StockTotal}}</td>
                     <td class="col-actions">
                         <a class="btn btn-sm" href="/admin/inventory/stock?project={{selectedProject}}&amp;sku={{v.SKUCode}}">{{ t("pVarStockLink", "各仓库存") }}</a>

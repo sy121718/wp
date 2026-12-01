@@ -38,7 +38,7 @@
                     <td><code>{{p.Path}}</code></td>
                     <td class="text-mute">{{p.ProjectName}}</td>
                     <td>
-                        {{if p.Published}}{{include "../partials/badge.html" badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.pages.impact.never_published", "未上线"))}}{{end}}
+                        {{if p.Published}}{{badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{else}}{{badge("mute", t("admin.pages.impact.never_published", "未上线"))}}{{end}}
                         {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note" role="status">{{t("admin.pages.impact.rebuild_failed", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}
                     </td>
                     <td class="col-actions"><a class="btn btn-sm" href="/workbench?id={{p.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a></td>

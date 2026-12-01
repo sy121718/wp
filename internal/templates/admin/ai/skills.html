@@ -40,7 +40,7 @@
                         <td>{{s.Name}}</td>
                         <td>{{s.Description}}</td>
                         <td>{{s.Version}}</td>
-                        <td>{{if s.Enabled}}{{include "../partials/badge.html" badge("success", t("skEnabled", "已启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
+                        <td>{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
                         <td>
                             <form data-write hx-post="/admin/ai/skills/toggle" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
@@ -106,9 +106,9 @@
                     <tr>
                         <td>{{run.SkillKey}}</td>
                         <td>
-                            {{if run.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
-                            {{else if run.Status == "running"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}
-                            {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+                            {{if run.Status == "completed"}}{{badge("success", t("trfDone", "已完成"))}}
+                            {{else if run.Status == "running"}}{{badge("info", t("trfRunning", "运行中"))}}
+                            {{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}
                         </td>
                         <td>{{run.StartedAt}}</td>
                         <td>{{run.Error}}</td>

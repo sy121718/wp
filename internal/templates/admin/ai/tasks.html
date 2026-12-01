@@ -67,12 +67,12 @@
                     <tr>
                         <td><a href="/admin/ai/tasks/detail?project={{sel}}&job_id={{job.ID}}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
                         <td>
-                            {{if job.State == "ready"}}{{include "../partials/badge.html" badge("info", t("aiJobReady", "待开始"))}}
-                            {{else if job.State == "running"}}{{include "../partials/badge.html" badge("info", t("aiJobRunning", "运行中"))}}
-                            {{else if job.State == "paused"}}{{include "../partials/badge.html" badge("warning", t("aiJobPaused", "已暂停"))}}
-                            {{else if job.State == "succeeded"}}{{include "../partials/badge.html" badge("success", t("aiJobSucceeded", "已完成"))}}
-                            {{else if job.State == "failed"}}{{include "../partials/badge.html" badge("danger", t("aiJobFailed", "失败"))}}
-                            {{else}}{{include "../partials/badge.html" badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
+                            {{if job.State == "ready"}}{{badge("info", t("aiJobReady", "待开始"))}}
+                            {{else if job.State == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
+                            {{else if job.State == "paused"}}{{badge("warning", t("aiJobPaused", "已暂停"))}}
+                            {{else if job.State == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
+                            {{else if job.State == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
+                            {{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
                         </td>
                         <td>{{job.Succeeded}}/{{job.Total}}{{if job.Running}} · {{t("aiJobRunCnt", "运行")}} {{job.Running}}{{end}}{{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}</td>
                         <td>{{job.CostAmount}} {{job.Currency}}</td>
@@ -163,13 +163,13 @@
                     <tr>
                         <td>{{task.Title}}</td>
                         <td>{{task.ReportID}}</td>
-                        <td>{{if task.Severity == "high"}}{{include "../partials/badge.html" badge("danger", t("trfSevHigh", "高"))}}{{else if task.Severity == "medium"}}{{include "../partials/badge.html" badge("warning", t("trfSevMedium", "中"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("trfSevLow", "低"))}}{{end}}</td>
+                        <td>{{if task.Severity == "high"}}{{badge("danger", t("trfSevHigh", "高"))}}{{else if task.Severity == "medium"}}{{badge("warning", t("trfSevMedium", "中"))}}{{else}}{{badge("mute", t("trfSevLow", "低"))}}{{end}}</td>
                         <td>
-                            {{if task.Status == "pending_approval"}}{{include "../partials/badge.html" badge("warning", t("aiTaskPending", "待审核"))}}
-                            {{else if task.Status == "approved"}}{{include "../partials/badge.html" badge("success", t("aiTaskApproved", "已通过"))}}
-                            {{else if task.Status == "rejected"}}{{include "../partials/badge.html" badge("danger", t("aiTaskRejected", "已打回"))}}
-                            {{else if task.Status == "done"}}{{include "../partials/badge.html" badge("mute", t("aiTaskDone", "已完成"))}}
-                            {{else}}{{include "../partials/badge.html" badge("mute", t("aiTaskCancelled", "已取消"))}}{{end}}
+                            {{if task.Status == "pending_approval"}}{{badge("warning", t("aiTaskPending", "待审核"))}}
+                            {{else if task.Status == "approved"}}{{badge("success", t("aiTaskApproved", "已通过"))}}
+                            {{else if task.Status == "rejected"}}{{badge("danger", t("aiTaskRejected", "已打回"))}}
+                            {{else if task.Status == "done"}}{{badge("mute", t("aiTaskDone", "已完成"))}}
+                            {{else}}{{badge("mute", t("aiTaskCancelled", "已取消"))}}{{end}}
                         </td>
                         <td>{{if task.ApprovalNote}}{{task.ApprovalNote}}{{else}}—{{end}}</td>
                         <td>{{if task.URL}}<code>{{task.URL}}</code>{{else}}—{{end}}</td>

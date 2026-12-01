@@ -82,12 +82,12 @@
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
                 </td>
                 <td data-label="{{t("admin.inventory.transfers.col.status", "状态")}}">
-                    {{if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("admin.inventory.transfers.status.completed", "已完成"))}}
-                    {{else if r.Status == "in_transit"}}{{include "../partials/badge.html" badge("info", t("admin.inventory.transfers.status.in_transit", "在途"))}}
-                    {{else if r.Status == "pending"}}{{include "../partials/badge.html" badge("warning", t("admin.inventory.transfers.status.pending", "待出货"))}}
-                    {{else if r.Status == "requested"}}{{include "../partials/badge.html" badge("warning", t("admin.inventory.transfers.status.requested", "待审批"))}}
-                    {{else if r.Status == "rejected"}}{{include "../partials/badge.html" badge("danger", t("admin.inventory.transfers.status.rejected", "已驳回"))}}
-                    {{else}}{{include "../partials/badge.html" badge("mute", t("admin.inventory.transfers.status.cancelled", "已取消"))}}{{end}}
+                    {{if r.Status == "completed"}}{{badge("success", t("admin.inventory.transfers.status.completed", "已完成"))}}
+                    {{else if r.Status == "in_transit"}}{{badge("info", t("admin.inventory.transfers.status.in_transit", "在途"))}}
+                    {{else if r.Status == "pending"}}{{badge("warning", t("admin.inventory.transfers.status.pending", "待出货"))}}
+                    {{else if r.Status == "requested"}}{{badge("warning", t("admin.inventory.transfers.status.requested", "待审批"))}}
+                    {{else if r.Status == "rejected"}}{{badge("danger", t("admin.inventory.transfers.status.rejected", "已驳回"))}}
+                    {{else}}{{badge("mute", t("admin.inventory.transfers.status.cancelled", "已取消"))}}{{end}}
                     {{if r.ApprovedName != ""}}<span class="move-meta">{{r.ApprovedName}}</span>{{end}}
                 </td>
                 <td data-label="{{t("admin.inventory.transfers.col.items", "品类数")}}">{{r.ItemCount}}</td>

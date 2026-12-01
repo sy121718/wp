@@ -112,9 +112,9 @@
                         <td>{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                         <td>
                             {{if a.IsVariation}}
-                            {{include "../partials/badge.html" badge("info", t("attrIsVar", "参与变体"))}}
+                            {{badge("info", t("attrIsVar", "参与变体"))}}
                             {{else}}
-                            {{include "../partials/badge.html" badge("mute", t("attrNoVar", "不参与变体"))}}
+                            {{badge("mute", t("attrNoVar", "不参与变体"))}}
                             {{end}}
                         </td>
                         <td>{{a.ValueCount}}</td>

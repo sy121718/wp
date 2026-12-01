@@ -95,7 +95,7 @@ func TestBadgeMarkupStaysInPartial(t *testing.T) {
 	}
 	if count != badgeBudget {
 		t.Fatalf("手写徽标 %d 处，预算 %d 处：\n"+
-			"· 多出来 = 新写了一处徽标 → 改用 {{include \"../partials/badge.html\" badge(\"tone\", …)}}\n"+
+			"· 多出来 = 新写了一处徽标 → 改用 {{badge(\"tone\", …)}}\n"+
 			"· 变少 = 已经收口 → 把本文件的 badgeBudget 改成 %d（预算只减不增）",
 			count, badgeBudget, count)
 	}

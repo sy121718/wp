@@ -60,10 +60,10 @@
                 <td>{{if a.Email}}{{a.Email}}{{end}}</td>
                 <td>{{if a.Phone}}{{a.Phone}}{{end}}</td>
                 <td>
-                    {{if a.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.admins.status.enabled", "启用"))}}
-                    {{else if a.Status == 2}}{{include "../partials/badge.html" badge("danger", t("admin.admins.status.disabled", "禁用"))}}
-                    {{else if a.Status == 3}}{{include "../partials/badge.html" badge("danger", t("admin.admins.status.banned", "封禁"))}}
-                    {{else}}{{include "../partials/badge.html" badge("mute", t("admin.admins.status.unknown", "未知"))}}{{end}}
+                    {{if a.Status == 1}}{{badge("success", t("admin.admins.status.enabled", "启用"))}}
+                    {{else if a.Status == 2}}{{badge("danger", t("admin.admins.status.disabled", "禁用"))}}
+                    {{else if a.Status == 3}}{{badge("danger", t("admin.admins.status.banned", "封禁"))}}
+                    {{else}}{{badge("mute", t("admin.admins.status.unknown", "未知"))}}{{end}}
                 </td>
                 <td class="col-actions">
                     {{if isset(.Buttons["admin.role_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.admins.role.title", "分配角色：")}}{{a.Username}}">{{t("admin.admins.role.action", "分配角色")}}</button>{{end}}

@@ -215,7 +215,7 @@
                 <td data-label="{{t("admin.orders.col.order_no", "订单号")}}"><a class="row-title-link" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
                 <td data-label="{{t("admin.orders.col.status", "状态")}}"><span class="badge badge-{{o.StatusTone}}">{{statusLabel(o.Status)}}</span></td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}
-                <td data-label="{{t("admin.orders.col.fulfillment", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{include "../partials/badge.html" badge(o.FulfillmentTone, t(ffact.Key, ffact.Fallback))}}</td>
+                <td data-label="{{t("admin.orders.col.fulfillment", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{badge(o.FulfillmentTone, t(ffact.Key, ffact.Fallback))}}</td>
                 <td data-label="{{t("admin.orders.col.created_via", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>
                 <td data-label="{{t("admin.orders.col.customer", "客户")}}">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
                 <td data-label="{{t("admin.orders.col.amount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>

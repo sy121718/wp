@@ -66,7 +66,7 @@
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
                 <td>{{if isset(.Buttons["datarule.update"])}}<a class="row-title-link" href="/admin/datarules/edit?id={{r.ID}}">{{r.RuleName}}</a>{{else}}{{r.RuleName}}{{end}}</td>
                 <td class="text-mute">{{r.Domain}}</td>
-                <td>{{if r.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.datarules.status.enabled", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.datarules.status.disabled", "禁用"))}}{{end}}</td>
+                <td>{{if r.Status == 1}}{{badge("success", t("admin.datarules.status.enabled", "启用"))}}{{else}}{{badge("mute", t("admin.datarules.status.disabled", "禁用"))}}{{end}}</td>
                 <td>{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td class="col-actions">

@@ -29,7 +29,7 @@
             </form>
             <span class="badge badge-mute">{{t("admin.page_translations.page_progress", "本页完成度 ")}}{{.PageDone}} / {{.PageTotal}}</span>
             {{if .SiteNote.Key != "" || .SiteNote.Fallback != ""}}
-            {{include "../partials/badge.html" badge("mute", t(.SiteNote.Key, .SiteNote.Fallback, .SiteNote.Args))}}
+            {{badge("mute", t(.SiteNote.Key, .SiteNote.Fallback, .SiteNote.Args))}}
             {{else}}
             <span class="badge badge-mute">{{t("admin.page_translations.site_progress_lead", "全站完成度 ")}}{{.Lang}}{{t("admin.page_translations.site_progress_mid", "：")}}{{.SiteDone}} / {{.SiteTotal}}{{t("admin.page_translations.site_progress_tail", " 条")}}</span>
             {{end}}
@@ -58,7 +58,7 @@
             <strong id="page-langs-heading">{{t("admin.page.langs.title", "语言产出范围")}}</strong>
                     </div>
         {{if isset(.LangStatesErr) && (.LangStatesErr.Key != "" || .LangStatesErr.Fallback != "")}}
-        <p role="alert">{{include "../partials/badge.html" badge("warn", t(.LangStatesErr.Key, .LangStatesErr.Fallback, .LangStatesErr.Args))}}</p>
+        <p role="alert">{{badge("warn", t(.LangStatesErr.Key, .LangStatesErr.Fallback, .LangStatesErr.Args))}}</p>
         {{end}}
         <div class="table-wrap table-scroll">
             <table class="data-table">
@@ -74,7 +74,7 @@
                     <td class="text-mono">{{r.Lang}}</td>
                     <td>
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
-                        {{include "../partials/badge.html" badge(langTone, t(r.StatusKey, r.StatusFallback))}}
+                        {{badge(langTone, t(r.StatusKey, r.StatusFallback))}}
                     </td>
                     <td class="text-sm">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                     <td class="col-actions">
@@ -174,7 +174,7 @@
                 {{range _, r := g.Rows}}
                 <tr>
                     <td class="tr-component"></td>
-                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{include "../partials/badge.html" badge("mute", t("admin.page_translations.rich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br><span class="badge badge-info" title="{{t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效")}}">{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}</span>{{end}}</td>
+                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{badge("mute", t("admin.page_translations.rich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br><span class="badge badge-info" title="{{t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效")}}">{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}</span>{{end}}</td>
                     <td class="tr-source">{{r.Source}}</td>
                     <td class="tr-target">
                         <textarea class="form-textarea" name="rowTarget" rows="{{if r.Rich}}4{{else}}2{{end}}" maxlength="{{r.Limit}}" placeholder="{{t("admin.page_translations.target_placeholder", "填写译文（留空则不写入）")}}">{{r.Target}}</textarea>
@@ -185,9 +185,9 @@
                     </td>
                     <td>
                         {{if r.Translated}}
-                        {{include "../partials/badge.html" badge("success", t("admin.page_translations.status.translated", "已翻译"))}}
+                        {{badge("success", t("admin.page_translations.status.translated", "已翻译"))}}
                         {{else}}
-                        {{include "../partials/badge.html" badge("warning", t("admin.page_translations.status.missing", "缺失"))}}
+                        {{badge("warning", t("admin.page_translations.status.missing", "缺失"))}}
                         {{end}}
                     </td>
                     <td>

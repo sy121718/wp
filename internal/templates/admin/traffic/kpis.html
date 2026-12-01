@@ -9,16 +9,16 @@
         {{end}}
         {{if h.Known}}
             {{if h.Grade == "excellent"}}
-            {{include "../partials/badge.html" badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGreat", "优秀")))}}
+            {{badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGreat", "优秀")))}}
             {{else if h.Grade == "good"}}
-            {{include "../partials/badge.html" badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGood", "良好")))}}
+            {{badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGood", "良好")))}}
             {{else if h.Grade == "watch"}}
-            {{include "../partials/badge.html" badge("warn", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthWatch", "需关注")))}}
+            {{badge("warn", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthWatch", "需关注")))}}
             {{else}}
-            {{include "../partials/badge.html" badge("danger", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthRisk", "风险")))}}
+            {{badge("danger", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthRisk", "风险")))}}
             {{end}}
         {{else}}
-            {{include "../partials/badge.html" badge("mute", t("trfHlthLack", "健康分待积累"))}}
+            {{badge("mute", t("trfHlthLack", "健康分待积累"))}}
         {{end}}
         {{if cmp.HasSiteVsGA4}}
         <span class="badge">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>

@@ -74,7 +74,7 @@
                 </td>
                 <td data-label="{{ t("admin.inventory.label.name", "仓库名称") }}">
                     {{w.Name}}
-                    {{if w.IsDefault}}{{include "../partials/badge.html" badge("info", t("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}
+                    {{if w.IsDefault}}{{badge("info", t("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}
                 </td>
                 <td data-label="{{ t("admin.inventory.col.type", "类型") }}">{{if w.Type == "self"}}{{ t("admin.inventory.warehouse.type.self", "自营仓") }}{{else if w.Type == "third_party"}}{{ t("admin.inventory.warehouse.type.third_party", "第三方仓") }}{{else if w.Type == "virtual"}}{{ t("admin.inventory.warehouse.type.virtual", "虚拟仓") }}{{else}}{{w.Type}}{{end}}{{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} <span class="move-meta">{{w.ThirdParty.Provider}}</span>{{end}}{{end}}</td>
                 <td data-label="{{ t("admin.inventory.label.code", "短码") }}"><code>{{w.Code}}</code></td>
