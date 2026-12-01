@@ -21,7 +21,7 @@ const i18nComponentDocJSON = `{
     {"id": "cd1", "type": "core.countdown", "props": {"targetDate": "2026-01-01", "showDays": true}},
     {"id": "frm1", "type": "core.form", "props": {"fields": [{"type": "email", "name": "email", "label": "邮箱"}]}},
     {"id": "rat1", "type": "core.rating", "props": {"value": 4.5, "max": 5}},
-    {"id": "ld1", "type": "core.loader", "props": {}}
+    {"id": "cb1", "type": "core.cookiebanner", "props": {"text": "Cookie Notice", "acceptText": "OK", "rejectText": "No"}}
   ]
 }`
 
@@ -69,7 +69,7 @@ func TestCompileComponentTextUsesI18nKey(t *testing.T) {
 		"site.component.countdown.seconds",
 		"site.component.form.submit",
 		"site.component.rating.label",
-		"loaderlabel",
+		"cookienotice",
 	}
 	joined := strings.Join(asked, "\n")
 	for _, key := range wantKeys {
@@ -83,7 +83,7 @@ func TestCompileComponentTextUsesI18nKey(t *testing.T) {
 		}
 	}
 
-	for _, zh := range []string{"站点导航", "上一张", "下一张", "视频", "提交"} {
+	for _, zh := range []string{"站点导航", "上一张", "下一张", "视频", "提交", "Cookie 提示"} {
 		if strings.Contains(html, zh) {
 			t.Fatalf("取词函数已命中，产物仍出现中文原文 %q", zh)
 		}
@@ -103,6 +103,7 @@ func TestCompileComponentTextFallbackChain(t *testing.T) {
 		`>提交<`,
 		`aria-label="第 1 张"`,
 		`aria-label="评分 4.5 / 5"`,
+		`aria-label="Cookie 提示"`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("缺词条时应回退中文原文，产物缺少 %q\nHTML=%s", want, html)

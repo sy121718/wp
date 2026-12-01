@@ -1,4 +1,0 @@
-{* 骨架屏：整块 aria-busy 告诉读屏「正在加载」，内部占位块全部 aria-hidden。
-   不用 role="status"，避免每次进入视口都播报。 *}
-<div class="{{ .Classes }} sky-skel" aria-busy="true" aria-label="{{ .V.Label }}">{{ if .V.Avatar }}<span class="sky-skel-avatar" aria-hidden="true"></span>{{ end }}<div class="sky-skel-lines">{{ range _, i := .V.LineIndexes }}<span class="sky-skel-line" data-i="{{ i }}" aria-hidden="true"></span>
-{{ end }}</div></div>

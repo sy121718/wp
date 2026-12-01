@@ -1,4 +1,0 @@
-{* 滑动删除：每行是 ul/li，行内含删除按钮（默认藏在行后，滑动时露出）。
-   行本身 tabindex=0，键盘 Delete 删除，删除按钮也可直接点。 *}
-<div class="{{ .Classes }} sky-sd" data-swipe-delete aria-label="{{ .V.Label }}"><ul class="sky-sd-list">{{ range _, item := .V.Items }}<li class="sky-sd-item" tabindex="0" data-value="{{ item.Value }}"><button type="button" class="sky-sd-del" aria-label="{{ item.DeleteText }} {{ item.Label }}">{{ item.DeleteText }}</button><span class="sky-sd-content">{{ item.Label }}</span></li>
-{{ end }}</ul></div>

@@ -1,2 +1,0 @@
-{* 空状态：只留标题与可选行动，不写行为说明文案（项目规则：空态只留标题）。 *}
-<div class="{{ .Classes }} sky-empty-state">{{ if .V.HasIcon }}<span class="sky-es-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">{{ unsafe(.V.IconSVG) }}</svg></span>{{ end }}<p class="sky-es-title">{{ .V.Title }}</p>{{ if .V.HasAction }}<a class="sky-es-action" href="{{ .V.ActionURL }}">{{ .V.ActionText }}</a>{{ end }}</div>

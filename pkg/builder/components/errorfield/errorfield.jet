@@ -1,3 +1,0 @@
-{* 错误提示输入：错误态用 aria-invalid + aria-describedby 关联错误文案，
-   震动是纯 CSS 关键帧；无 JS 时错误文案与样式照常可见。 *}
-<div class="{{ .Classes }} sky-ef{{ if .V.ShowError }} is-error{{ end }}"><label class="sky-ef-label" for="sky-ef-{{ .NodeID }}">{{ .V.Label }}</label><input class="sky-ef-input" id="sky-ef-{{ .NodeID }}" type="{{ .V.InputType }}"{{ if .V.Name }} name="{{ .V.Name }}"{{ end }}{{ if .V.Placeholder }} placeholder="{{ .V.Placeholder }}"{{ end }}{{ if .V.ShowError }} aria-invalid="true" aria-describedby="sky-ef-err-{{ .NodeID }}"{{ end }}>{{ if .V.ShowError }}<p class="sky-ef-err" id="sky-ef-err-{{ .NodeID }}" role="alert">{{ .V.Error }}</p>{{ end }}</div>

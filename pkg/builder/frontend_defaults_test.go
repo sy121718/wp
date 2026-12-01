@@ -59,7 +59,7 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	if len(invalid) != 0 {
 		t.Errorf("空 props 普通错误 = %d，期望 0: %v", len(invalid), invalid)
 	}
-	wantIncomplete := []string{"core.accordion", "core.arcgallery", "core.aspectswitch", "core.button", "core.compareimage", "core.flowmenu", "core.gallery", "core.globalref", "core.heading", "core.image", "core.imagecarousel", "core.infoboxcarousel", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
+	wantIncomplete := []string{"core.accordion", "core.arcgallery", "core.button", "core.compareimage", "core.flowmenu", "core.gallery", "core.globalref", "core.heading", "core.image", "core.imagecarousel", "core.infoboxcarousel", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
 	incSet := make(map[string]bool, len(incomplete))
 	for _, tp := range incomplete {
 		incSet[tp] = true
