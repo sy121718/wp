@@ -6,14 +6,18 @@
 {{sel := .Selected}}
 {{days := .Days}}
 {{if days <= 0}}{{days = 28}}{{end}}
+{{googleBound := isset(.GoogleBound) && .GoogleBound}}
+{{gscBound := isset(.GSCBound) && .GSCBound}}
+{{topQueries := .TopQueries}}
+{{showQueriesTab := gscBound || len(topQueries) > 0}}
 {{viewMode := "paths"}}
 {{if isset(.ViewMode) && .ViewMode != ""}}{{viewMode = .ViewMode}}{{end}}
-{{isQueries := viewMode == "queries"}}
+{{if viewMode == "queries" && !showQueriesTab}}{{viewMode = "paths"}}{{end}}
 {{isPaths := viewMode == "paths"}}
 {{isReferrers := viewMode == "referrers"}}
 {{isUA := viewMode == "ua"}}
 {{isLangs := viewMode == "langs"}}
-{{topQueries := .TopQueries}}
+{{isQueries := viewMode == "queries"}}
 {{paths := .Paths}}
 {{referrers := .Referrers}}
 {{uaClasses := .UAClasses}}
@@ -45,6 +49,7 @@
                 </select>
                 <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
+            {{if googleBound}}
             <form data-write hx-post="/admin/traffic/sync"
                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                   hx-sync="this:drop" data-write-reload>
@@ -55,6 +60,9 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-primary">{{t("trfSync", "同步数据")}}</button>
             </form>
+            {{else}}
+            <a class="btn" href="/admin/system/google">{{t("trfCfgGoogle", "配置 Google 数据源")}}</a>
+            {{end}}
         </div>
         {{end}}
     </header>
@@ -79,10 +87,12 @@
         <p class="form-hint">…</p>
     </section>
 
+    {{if googleBound}}
     <section class="card card-body" hx-get="/admin/traffic/pages-compare?project={{sel}}&days={{days}}"
              hx-trigger="load" hx-target="this" hx-swap="innerHTML">
         <p class="form-hint">…</p>
     </section>
+    {{end}}
 
     {{rankEmptyTitle := t("trfEmpty", "暂无数据")}}
     {{if isset(.BreakdownUnavailable) && .BreakdownUnavailable}}
@@ -93,8 +103,6 @@
         <div class="card-header"><span class="card-title">{{t("trfDimTitle", "搜索词与访问维度明细")}}</span></div>
         <div class="tabs" data-tabs>
             <div class="tab-list" role="tablist" aria-label="{{t("trfDimTitle", "搜索词与访问维度明细")}}">
-                <button type="button" class="tab" role="tab" id="trf-tab-queries" aria-controls="trf-panel-queries"
-                        aria-selected="{{if isQueries}}true{{else}}false{{end}}" tabindex="{{if isQueries}}0{{else}}-1{{end}}">{{t("trfTopQ", "热门查询")}}</button>
                 <button type="button" class="tab" role="tab" id="trf-tab-paths" aria-controls="trf-panel-paths"
                         aria-selected="{{if isPaths}}true{{else}}false{{end}}" tabindex="{{if isPaths}}0{{else}}-1{{end}}">{{t("trfTabPaths", "全部路径")}}</button>
                 <button type="button" class="tab" role="tab" id="trf-tab-referrers" aria-controls="trf-panel-referrers"
@@ -103,37 +111,10 @@
                         aria-selected="{{if isUA}}true{{else}}false{{end}}" tabindex="{{if isUA}}0{{else}}-1{{end}}">{{t("trfTabUA", "设备分类")}}</button>
                 <button type="button" class="tab" role="tab" id="trf-tab-langs" aria-controls="trf-panel-langs"
                         aria-selected="{{if isLangs}}true{{else}}false{{end}}" tabindex="{{if isLangs}}0{{else}}-1{{end}}">{{t("trfTabLang", "语言")}}</button>
-            </div>
-
-            <div class="tab-panel" role="tabpanel" id="trf-panel-queries" aria-labelledby="trf-tab-queries" {{if !isQueries}}hidden{{end}}>
-                <div class="table-wrap table-scroll" tabindex="0">
-                    <table class="data-table">
-                        <thead><tr>
-                            <th>{{t("trfColQuery", "搜索词")}}</th>
-                            <th>{{t("trfClicks", "点击")}}</th>
-                            <th>{{t("trfImpr", "曝光")}}</th>
-                            <th>{{t("trfCtr", "点击率")}}</th>
-                            <th>{{t("trfPos", "平均排名")}}</th>
-                        </tr></thead>
-                        <tbody>
-                            {{if len(topQueries) == 0}}
-                            <tr><td colspan="5" class="cell-wrap">
-                                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
-                            </td></tr>
-                            {{else}}
-                            {{range _, q := topQueries}}
-                            <tr>
-                                <td>{{q.Key}}</td>
-                                <td>{{fixed(q.Clicks, 0)}}</td>
-                                <td>{{fixed(q.Impressions, 0)}}</td>
-                                <td>{{percent(q.CTR * 100, 1)}}</td>
-                                <td>{{fixed(q.Position, 1)}}</td>
-                            </tr>
-                            {{end}}
-                            {{end}}
-                        </tbody>
-                    </table>
-                </div>
+                {{if showQueriesTab}}
+                <button type="button" class="tab" role="tab" id="trf-tab-queries" aria-controls="trf-panel-queries"
+                        aria-selected="{{if isQueries}}true{{else}}false{{end}}" tabindex="{{if isQueries}}0{{else}}-1{{end}}">{{t("trfTopQ", "热门查询")}}</button>
+                {{end}}
             </div>
 
             <div class="tab-panel" role="tabpanel" id="trf-panel-paths" aria-labelledby="trf-tab-paths" {{if !isPaths}}hidden{{end}}>
@@ -233,6 +214,39 @@
                     </table>
                 </div>
             </div>
+
+            {{if showQueriesTab}}
+            <div class="tab-panel" role="tabpanel" id="trf-panel-queries" aria-labelledby="trf-tab-queries" {{if !isQueries}}hidden{{end}}>
+                <div class="table-wrap table-scroll" tabindex="0">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>{{t("trfColQuery", "搜索词")}}</th>
+                            <th>{{t("trfClicks", "点击")}}</th>
+                            <th>{{t("trfImpr", "曝光")}}</th>
+                            <th>{{t("trfCtr", "点击率")}}</th>
+                            <th>{{t("trfPos", "平均排名")}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{if len(topQueries) == 0}}
+                            <tr><td colspan="5" class="cell-wrap">
+                                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                            </td></tr>
+                            {{else}}
+                            {{range _, q := topQueries}}
+                            <tr>
+                                <td>{{q.Key}}</td>
+                                <td>{{fixed(q.Clicks, 0)}}</td>
+                                <td>{{fixed(q.Impressions, 0)}}</td>
+                                <td>{{percent(q.CTR * 100, 1)}}</td>
+                                <td>{{fixed(q.Position, 1)}}</td>
+                            </tr>
+                            {{end}}
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {{end}}
         </div>
     </section>
     {{end}}

@@ -50,12 +50,15 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 	return rec.Body.String()
 }
 
-func TestTrafficOverviewSingleVsMultiProjectAndTabs(t *testing.T) {
-	t.Run("单网站自动隐藏工程下拉框并支持路径分页与保留期提示", func(t *testing.T) {
+func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
+	t.Run("未绑定 Google（类 WP 纯本站模式）：不显示同步按钮与空白对照区", func(t *testing.T) {
 		body := renderTrafficTemplate(t, "/admin/traffic?days=28&view=paths&page=2", "admin/traffic/overview.html", true, &seodto.TrafficPageResp{
 			Projects:             []seodto.ProjectOption{{ID: "p-1", Name: "主站"}},
 			Selected:             "p-1",
 			Days:                 28,
+			GoogleBound:          false,
+			GSCBound:             false,
+			GA4Bound             : false,
 			ViewMode:             "paths",
 			Paths:                []seodto.SitePathRow{{Path: "/products/x", Views: 88, Visitors: 41}},
 			PathTotal:            45,
@@ -65,33 +68,80 @@ func TestTrafficOverviewSingleVsMultiProjectAndTabs(t *testing.T) {
 		if strings.Contains(body, `id="traffic-project"`) {
 			t.Fatal("单网站模式下不应渲染工程切换下拉框")
 		}
-		if !strings.Contains(body, `<input type="hidden" name="project" value="p-1">`) {
-			t.Fatal("单网站模式下应保留隐藏的默认工程字段")
+		if strings.Contains(body, `hx-post="/admin/traffic/sync"`) {
+			t.Fatal("未绑定 Google 时不应渲染无意义的同步数据按钮")
+		}
+		if strings.Contains(body, `/admin/traffic/pages-compare`) {
+			t.Fatal("未绑定 Google 时不应重复渲染跨源页面对照卡片")
+		}
+		if strings.Contains(body, `id="trf-tab-queries"`) {
+			t.Fatal("未绑定 GSC 且无查询数据时不应渲染空的热门查询标签")
 		}
 		for _, want := range []string{
+			`href="/admin/system/google"`,
 			`/products/x`, `88`, `41`,
 			`id="trf-tab-paths"`, `aria-selected="true"`,
 			`view=paths`, `保留期`,
-			`/admin/traffic/pages-compare?project=p-1&days=28`,
 		} {
 			if !strings.Contains(body, want) {
-				t.Errorf("响应缺少 %q", want)
+				t.Errorf("纯本站模式响应缺少 %q", want)
 			}
+		}
+
+		// 纯本站 KPI 与趋势表同样不渲染空白的 Google 卡片与列
+		kpiBody := renderTrafficTemplate(t, "/admin/traffic/kpis", "admin/traffic/kpis.html", false, &seodto.TrafficKPIResp{
+			Metrics: seodto.TrafficKPI{
+				RangeStart:     "2026-11-03",
+				RangeEnd:       "2026-11-30",
+				HasSite:        true,
+				SiteViews:      360,
+				SiteVisitors:   210,
+				SitePathTotal:  12,
+				SiteViewsDelta: seodto.DeltaFact{Valid: true, Value: 10.0},
+			},
+			Health: seodto.TrafficHealthFact{
+				Known:   true,
+				Score:   100,
+				Grade:   seoenums.HealthExcellent,
+				Factors: []string{seoenums.FactorHealthy},
+			},
+		})
+		if strings.Contains(kpiBody, "Google 搜索与统计") {
+			t.Fatalf("未绑定 Google 时 KPI 区不应渲染空白 Google 分组：%s", kpiBody)
+		}
+
+		trendBody := renderTrafficTemplate(t, "/admin/traffic/trend", "admin/traffic/trend.html", false, &seodto.TrafficTrendResp{
+			HasSite:  true,
+			GSCBound: false,
+			GA4Bound: false,
+			Points:   []seodto.TrafficTrendPoint{{Day: "2026-11-30", HasSite: true, SiteViews: 32, SiteVisitors: 20}},
+		})
+		if strings.Contains(trendBody, "GSC") || strings.Contains(trendBody, "GA4") {
+			t.Fatalf("未绑定 Google 时趋势表只应渲染本站 3 列，实际包含外部列：%s", trendBody)
 		}
 	})
 
-	t.Run("多工程显示工程切换下拉框", func(t *testing.T) {
+	t.Run("绑定 Google（双源对比模式）与多工程切换", func(t *testing.T) {
 		body := renderTrafficTemplate(t, "/admin/traffic", "admin/traffic/overview.html", true, &seodto.TrafficPageResp{
 			Projects: []seodto.ProjectOption{
 				{ID: "p-1", Name: "主站"},
 				{ID: "p-2", Name: "二站"},
 			},
-			Selected: "p-1",
-			Days:     7,
-			ViewMode: "queries",
+			Selected:    "p-1",
+			Days:        7,
+			GoogleBound: true,
+			GSCBound:    true,
+			ViewMode:    "queries",
 		})
-		if !strings.Contains(body, `id="traffic-project"`) {
-			t.Fatal("多工程模式下应显示工程切换下拉框")
+		for _, want := range []string{
+			`id="traffic-project"`,
+			`hx-post="/admin/traffic/sync"`,
+			`/admin/traffic/pages-compare?project=p-1&days=7`,
+			`id="trf-tab-queries"`,
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("绑定 Google 后应展开双源入口 %q", want)
+			}
 		}
 	})
 }
@@ -167,6 +217,8 @@ func TestTrafficDualSourceFragmentsRender(t *testing.T) {
 	}
 
 	cmpBody := renderTrafficTemplate(t, "/admin/traffic/pages-compare", "admin/traffic/pages_compare.html", false, &seodto.TrafficPageCompareResp{
+		GSCBound: true,
+		GA4Bound: true,
 		Rows: []seodto.TrafficPageCompareRow{
 			{
 				Path: "/products/kit", HasSite: true, SiteViews: 210, SiteVisitors: 140,
@@ -200,20 +252,13 @@ func TestGoogleSettingsPageRendersInlinePropertySelectors(t *testing.T) {
 		},
 	})
 	for _, want := range []string{
-		`action="/admin/system/traffic-bindings/save"`,
+		`hx-post="/admin/system/traffic-bindings/save"`,
 		`<select class="form-select" id="seo-gsc-property"`,
 		`sc-domain:example.com`,
 		`Main Web（987654）`,
 	} {
-		// hx-post form renders without action attribute
-		if strings.HasPrefix(want, "action=") {
-			continue
-		}
 		if !strings.Contains(body, want) {
 			t.Errorf("Google 授权页未内嵌属性下拉选择 %q：%s", want, body)
 		}
-	}
-	if !strings.Contains(body, `hx-post="/admin/system/traffic-bindings/save"`) {
-		t.Fatalf("Google 授权页缺少流量绑定提交端点：%s", body)
 	}
 }

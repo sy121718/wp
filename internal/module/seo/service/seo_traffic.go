@@ -23,7 +23,7 @@ const (
 	trafficViewLangs     = "langs"
 )
 
-func resolveTrafficViewMode(raw string, preferQueries bool) string {
+func resolveTrafficViewMode(raw string) string {
 	switch strings.TrimSpace(raw) {
 	case trafficViewQueries:
 		return trafficViewQueries
@@ -36,9 +36,6 @@ func resolveTrafficViewMode(raw string, preferQueries bool) string {
 	case trafficViewLangs:
 		return trafficViewLangs
 	default:
-		if preferQueries {
-			return trafficViewQueries
-		}
 		return trafficViewPaths
 	}
 }
@@ -93,23 +90,29 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 	}
 	page, limit := pagination.ParsePageParams(rawPage, rawLimit)
 	resp.Pagination = pagination.Page{Page: page, Limit: limit}
+	resp.ViewMode = resolveTrafficViewMode(rawView)
 	if resp.Selected == "" {
-		resp.ViewMode = resolveTrafficViewMode(rawView, false)
 		return resp, nil
 	}
 
-	topQueries, _ := s.TrafficTop(ctx, resp.Selected, "query", 20)
-	resp.TopQueries = topQueries
-
-	gscBound := false
 	if bindings, berr := s.Bindings(ctx, resp.Selected); berr == nil {
 		for _, b := range bindings {
-			if b.Provider == seoenums.ProviderGSC && strings.TrimSpace(b.Property) != "" {
-				gscBound = true
+			prop := strings.TrimSpace(b.Property)
+			if b.Provider == seoenums.ProviderGSC && prop != "" {
+				resp.GSCBound = true
+			}
+			if b.Provider == seoenums.ProviderGA4 && prop != "" {
+				resp.GA4Bound = true
 			}
 		}
 	}
-	resp.ViewMode = resolveTrafficViewMode(rawView, gscBound || len(topQueries) > 0)
+	resp.GoogleBound = resp.GSCBound || resp.GA4Bound
+
+	topQueries, _ := s.TrafficTop(ctx, resp.Selected, "query", 20)
+	resp.TopQueries = topQueries
+	if resp.ViewMode == trafficViewQueries && !resp.GSCBound && len(topQueries) == 0 {
+		resp.ViewMode = trafficViewPaths
+	}
 
 	if s.analytics != nil {
 		toDay := dateOnly(s.now().UTC())
@@ -153,10 +156,37 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	days = clampSyncDays(days)
-	start, end, prevStart, prevEnd := s.googleReportPeriods(days)
-	daily, err := s.dailySeriesRange(ctx, resolved, prevStart, end)
+	bindings, err := s.Bindings(ctx, resolved)
 	if err != nil {
 		return nil, err
+	}
+	var gscBound, ga4Bound bool
+	syncFacts := make([]seodto.TrafficSyncFact, 0, len(bindings))
+	for _, row := range bindings {
+		prop := strings.TrimSpace(row.Property)
+		if row.Provider == seoenums.ProviderGSC && prop != "" {
+			gscBound = true
+		}
+		if row.Provider == seoenums.ProviderGA4 && prop != "" {
+			ga4Bound = true
+		}
+		syncFacts = append(syncFacts, seodto.TrafficSyncFact{
+			Provider: row.Provider, Property: prop, Status: row.Status,
+			LastSyncAt: row.LastSyncAt, SyncError: row.SyncError,
+		})
+	}
+	googleBound := gscBound || ga4Bound
+
+	var start, end, prevStart, prevEnd time.Time
+	todayUTC := dateOnly(s.now().UTC())
+	if googleBound {
+		start, end, prevStart, prevEnd = s.googleReportPeriods(days)
+	} else {
+		// 纯本站模式（未绑定 Google）：直接统计到今天 UTC，无需迁就 Google 滞后窗口。
+		end = todayUTC
+		start = end.AddDate(0, 0, -(days - 1))
+		prevEnd = start.AddDate(0, 0, -1)
+		prevStart = prevEnd.AddDate(0, 0, -(days - 1))
 	}
 
 	kpi := seodto.TrafficKPI{
@@ -164,38 +194,46 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 		RangeEnd:   end.Format("2006-01-02"),
 		PrevStart:  prevStart.Format("2006-01-02"),
 		PrevEnd:    prevEnd.Format("2006-01-02"),
+		GSCBound:   gscBound,
+		GA4Bound:   ga4Bound,
 	}
 
-	currGSC := sumGSCWindow(daily[seoenums.ProviderGSC], start, end)
-	prevGSC := sumGSCWindow(daily[seoenums.ProviderGSC], prevStart, prevEnd)
-	kpi.HasGSC = currGSC.hasData
-	kpi.GSCClicks = currGSC.clicks
-	kpi.PrevGSCClicks = prevGSC.clicks
-	kpi.GSCClicksDelta = pctDelta(currGSC.clicks, prevGSC.clicks, currGSC.hasData && prevGSC.hasData)
-	kpi.GSCImpressions = currGSC.impressions
-	kpi.PrevGSCImpressions = prevGSC.impressions
-	kpi.GSCImprDelta = pctDelta(currGSC.impressions, prevGSC.impressions, currGSC.hasData && prevGSC.hasData)
-	kpi.GSCCTR = currGSC.ctr
-	kpi.PrevGSCCTR = prevGSC.ctr
-	kpi.GSCCTRDelta = pctDelta(currGSC.ctr, prevGSC.ctr, currGSC.hasData && prevGSC.hasData)
-	kpi.GSCPosition = currGSC.position
-	kpi.PrevGSCPosition = prevGSC.position
-	if currGSC.hasData && prevGSC.hasData && prevGSC.position > 0 && currGSC.position > 0 {
-		kpi.GSCPositionDelta = seodto.DeltaFact{Valid: true, Value: prevGSC.position - currGSC.position}
-	}
+	if googleBound {
+		daily, derr := s.dailySeriesRange(ctx, resolved, prevStart, end)
+		if derr != nil {
+			return nil, derr
+		}
+		currGSC := sumGSCWindow(daily[seoenums.ProviderGSC], start, end)
+		prevGSC := sumGSCWindow(daily[seoenums.ProviderGSC], prevStart, prevEnd)
+		kpi.HasGSC = currGSC.hasData
+		kpi.GSCClicks = currGSC.clicks
+		kpi.PrevGSCClicks = prevGSC.clicks
+		kpi.GSCClicksDelta = pctDelta(currGSC.clicks, prevGSC.clicks, currGSC.hasData && prevGSC.hasData)
+		kpi.GSCImpressions = currGSC.impressions
+		kpi.PrevGSCImpressions = prevGSC.impressions
+		kpi.GSCImprDelta = pctDelta(currGSC.impressions, prevGSC.impressions, currGSC.hasData && prevGSC.hasData)
+		kpi.GSCCTR = currGSC.ctr
+		kpi.PrevGSCCTR = prevGSC.ctr
+		kpi.GSCCTRDelta = pctDelta(currGSC.ctr, prevGSC.ctr, currGSC.hasData && prevGSC.hasData)
+		kpi.GSCPosition = currGSC.position
+		kpi.PrevGSCPosition = prevGSC.position
+		if currGSC.hasData && prevGSC.hasData && prevGSC.position > 0 && currGSC.position > 0 {
+			kpi.GSCPositionDelta = seodto.DeltaFact{Valid: true, Value: prevGSC.position - currGSC.position}
+		}
 
-	currGA4 := sumGA4Window(daily[seoenums.ProviderGA4], start, end)
-	prevGA4 := sumGA4Window(daily[seoenums.ProviderGA4], prevStart, prevEnd)
-	kpi.HasGA4 = currGA4.hasData
-	kpi.GA4Sessions = currGA4.sessions
-	kpi.PrevGA4Sessions = prevGA4.sessions
-	kpi.GA4SessionsDelta = pctDelta(currGA4.sessions, prevGA4.sessions, currGA4.hasData && prevGA4.hasData)
-	kpi.GA4Users = currGA4.avgUsers
-	kpi.PrevGA4Users = prevGA4.avgUsers
-	kpi.GA4UsersDelta = pctDelta(currGA4.avgUsers, prevGA4.avgUsers, currGA4.hasData && prevGA4.hasData)
-	kpi.GA4Views = currGA4.views
-	kpi.GA4Engaged = currGA4.engaged
-	kpi.GA4KeyEvents = currGA4.keyEvents
+		currGA4 := sumGA4Window(daily[seoenums.ProviderGA4], start, end)
+		prevGA4 := sumGA4Window(daily[seoenums.ProviderGA4], prevStart, prevEnd)
+		kpi.HasGA4 = currGA4.hasData
+		kpi.GA4Sessions = currGA4.sessions
+		kpi.PrevGA4Sessions = prevGA4.sessions
+		kpi.GA4SessionsDelta = pctDelta(currGA4.sessions, prevGA4.sessions, currGA4.hasData && prevGA4.hasData)
+		kpi.GA4Users = currGA4.avgUsers
+		kpi.PrevGA4Users = prevGA4.avgUsers
+		kpi.GA4UsersDelta = pctDelta(currGA4.avgUsers, prevGA4.avgUsers, currGA4.hasData && prevGA4.hasData)
+		kpi.GA4Views = currGA4.views
+		kpi.GA4Engaged = currGA4.engaged
+		kpi.GA4KeyEvents = currGA4.keyEvents
+	}
 
 	if s.analytics != nil {
 		kpi.HasSite = true
@@ -228,43 +266,25 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 			kpi.SiteVisitorsDelta = pctDelta(float64(kpi.SiteVisitors), float64(kpi.PrevSiteVisitors), true)
 		}
 
-		todayUTC := dateOnly(s.now().UTC())
-		recentStart := end.AddDate(0, 0, 1)
-		if !recentStart.After(todayUTC) {
-			recentSum, rerr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
-				ProjectID: resolved,
-				From:      recentStart.Format("2006-01-02"),
-				To:        todayUTC.Format("2006-01-02"),
-				PathPage:  1,
-				PathLimit: 1,
-			})
-			if rerr == nil && recentSum != nil {
-				kpi.HasRecent = true
-				kpi.RecentStart = recentStart.Format("2006-01-02")
-				kpi.RecentEnd = todayUTC.Format("2006-01-02")
-				kpi.RecentViews = recentSum.Total
-				kpi.RecentUV = recentSum.Visitors
+		if googleBound {
+			recentStart := end.AddDate(0, 0, 1)
+			if !recentStart.After(todayUTC) {
+				recentSum, rerr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
+					ProjectID: resolved,
+					From:      recentStart.Format("2006-01-02"),
+					To:        todayUTC.Format("2006-01-02"),
+					PathPage:  1,
+					PathLimit: 1,
+				})
+				if rerr == nil && recentSum != nil {
+					kpi.HasRecent = true
+					kpi.RecentStart = recentStart.Format("2006-01-02")
+					kpi.RecentEnd = todayUTC.Format("2006-01-02")
+					kpi.RecentViews = recentSum.Total
+					kpi.RecentUV = recentSum.Visitors
+				}
 			}
 		}
-	}
-
-	bindings, err := s.Bindings(ctx, resolved)
-	if err != nil {
-		return nil, err
-	}
-	syncFacts := make([]seodto.TrafficSyncFact, 0, len(bindings))
-	for _, row := range bindings {
-		prop := strings.TrimSpace(row.Property)
-		if row.Provider == seoenums.ProviderGSC && prop != "" {
-			kpi.GSCBound = true
-		}
-		if row.Provider == seoenums.ProviderGA4 && prop != "" {
-			kpi.GA4Bound = true
-		}
-		syncFacts = append(syncFacts, seodto.TrafficSyncFact{
-			Provider: row.Provider, Property: prop, Status: row.Status,
-			LastSyncAt: row.LastSyncAt, SyncError: row.SyncError,
-		})
 	}
 
 	googleConnected := false
@@ -275,7 +295,7 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 	}
 
 	compare := buildTrafficCompare(kpi)
-	health := computeTrafficHealth(kpi, syncFacts, googleConnected)
+	health := computeTrafficHealth(kpi, syncFacts)
 	return &seodto.TrafficKPIResp{
 		Metrics:         kpi,
 		Health:          health,
@@ -296,16 +316,42 @@ func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int) 
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	days = clampSyncDays(days)
-	start, googleEnd, _, _ := s.googleReportPeriods(days)
-	trendEnd := googleEnd
-	todayUTC := dateOnly(s.now().UTC())
-	if todayUTC.After(trendEnd) && todayUTC.Sub(trendEnd) <= 7*24*time.Hour {
-		trendEnd = todayUTC
+	var gscBound, ga4Bound bool
+	if bindings, berr := s.Bindings(ctx, resolved); berr == nil {
+		for _, b := range bindings {
+			if b.Provider == seoenums.ProviderGSC && strings.TrimSpace(b.Property) != "" {
+				gscBound = true
+			}
+			if b.Provider == seoenums.ProviderGA4 && strings.TrimSpace(b.Property) != "" {
+				ga4Bound = true
+			}
+		}
 	}
 
-	daily, err := s.dailySeriesRange(ctx, resolved, start, trendEnd)
-	if err != nil {
-		return nil, err
+	var start, trendEnd time.Time
+	todayUTC := dateOnly(s.now().UTC())
+	if gscBound || ga4Bound {
+		var googleEnd time.Time
+		start, googleEnd, _, _ = s.googleReportPeriods(days)
+		trendEnd = googleEnd
+		if todayUTC.After(trendEnd) && todayUTC.Sub(trendEnd) <= 7*24*time.Hour {
+			trendEnd = todayUTC
+		}
+	} else {
+		trendEnd = todayUTC
+		start = trendEnd.AddDate(0, 0, -(days - 1))
+	}
+
+	daily := map[string]map[string]map[string]float64{
+		seoenums.ProviderGSC: {},
+		seoenums.ProviderGA4: {},
+	}
+	if gscBound || ga4Bound {
+		var derr error
+		daily, derr = s.dailySeriesRange(ctx, resolved, start, trendEnd)
+		if derr != nil {
+			return nil, derr
+		}
 	}
 
 	siteByDay := map[string]analyticscontract.DailyCount{}
@@ -324,18 +370,6 @@ func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int) 
 		if sum != nil {
 			for _, d := range sum.Daily {
 				siteByDay[d.Day] = d
-			}
-		}
-	}
-
-	var gscBound, ga4Bound bool
-	if bindings, berr := s.Bindings(ctx, resolved); berr == nil {
-		for _, b := range bindings {
-			if b.Provider == seoenums.ProviderGSC && strings.TrimSpace(b.Property) != "" {
-				gscBound = true
-			}
-			if b.Provider == seoenums.ProviderGA4 && strings.TrimSpace(b.Property) != "" {
-				ga4Bound = true
 			}
 		}
 	}
@@ -707,8 +741,9 @@ func buildTrafficCompare(kpi seodto.TrafficKPI) seodto.TrafficCompareFact {
 	return out
 }
 
-// computeTrafficHealth 按 go_seo 健康分算法推导 0-100 相对健康度与结构化异常因子枚举。
-func computeTrafficHealth(kpi seodto.TrafficKPI, syncs []seodto.TrafficSyncFact, googleConnected bool) seodto.TrafficHealthFact {
+// computeTrafficHealth 按已启用数据源推导 0-100 相对健康度与结构化异常因子枚举。
+// 未绑定 Google 属正常单源用法（类 WP 开箱即用），不作扣分或异常项。
+func computeTrafficHealth(kpi seodto.TrafficKPI, syncs []seodto.TrafficSyncFact) seodto.TrafficHealthFact {
 	if !kpi.HasGSC && !kpi.HasGA4 && kpi.SiteViews == 0 {
 		return seodto.TrafficHealthFact{Grade: seoenums.HealthInsufficient}
 	}
@@ -723,22 +758,30 @@ func computeTrafficHealth(kpi seodto.TrafficKPI, syncs []seodto.TrafficSyncFact,
 	dropOver20 := func(delta seodto.DeltaFact) bool {
 		return delta.Valid && delta.Value < -20.0
 	}
-	penalize(dropOver20(kpi.GSCClicksDelta), 20, seoenums.FactorGSCClicksDrop)
-	penalize(dropOver20(kpi.GSCImprDelta), 10, seoenums.FactorGSCImprDrop)
-	penalize(dropOver20(kpi.GSCCTRDelta), 10, seoenums.FactorGSCCTRDrop)
-	penalize(kpi.PrevGSCPosition > 0 && kpi.GSCPosition > kpi.PrevGSCPosition*1.20, 10, seoenums.FactorGSCPosWorse)
-	penalize(dropOver20(kpi.GA4SessionsDelta), 15, seoenums.FactorGA4SessDrop)
 	penalize(dropOver20(kpi.SiteViewsDelta), 15, seoenums.FactorSiteViewsDrop)
-	penalize(!googleConnected || (!kpi.GSCBound && !kpi.GA4Bound), 10, seoenums.FactorGoogleUnbound)
-
-	hasSyncErr := false
-	for _, s := range syncs {
-		if s.Status == "error" || strings.TrimSpace(s.SyncError) != "" {
-			hasSyncErr = true
-			break
-		}
+	if kpi.GSCBound {
+		penalize(dropOver20(kpi.GSCClicksDelta), 20, seoenums.FactorGSCClicksDrop)
+		penalize(dropOver20(kpi.GSCImprDelta), 10, seoenums.FactorGSCImprDrop)
+		penalize(dropOver20(kpi.GSCCTRDelta), 10, seoenums.FactorGSCCTRDrop)
+		penalize(kpi.PrevGSCPosition > 0 && kpi.GSCPosition > kpi.PrevGSCPosition*1.20, 10, seoenums.FactorGSCPosWorse)
 	}
-	penalize(hasSyncErr, 15, seoenums.FactorSyncError)
+	if kpi.GA4Bound {
+		penalize(dropOver20(kpi.GA4SessionsDelta), 15, seoenums.FactorGA4SessDrop)
+	}
+
+	if kpi.GSCBound || kpi.GA4Bound {
+		hasSyncErr := false
+		for _, s := range syncs {
+			if strings.TrimSpace(s.Property) == "" {
+				continue
+			}
+			if s.Status == "error" || strings.TrimSpace(s.SyncError) != "" {
+				hasSyncErr = true
+				break
+			}
+		}
+		penalize(hasSyncErr, 15, seoenums.FactorSyncError)
+	}
 
 	if score < 0 {
 		score = 0

@@ -1,6 +1,7 @@
 {{m := .Metrics}}
 {{h := .Health}}
 {{cmp := .Compare}}
+{{googleBound := m.GSCBound || m.GA4Bound}}
 <div class="stack">
     <div class="action-row">
         {{if m.RangeStart != ""}}
@@ -25,9 +26,6 @@
         {{if cmp.HasSearchShare}}
         <span class="badge">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
         {{end}}
-        {{if !.GoogleConnected || (!m.GSCBound && !m.GA4Bound)}}
-        <a class="btn" href="/admin/system/google">{{t("trfCfgGoogle", "配置 Google 数据源")}}</a>
-        {{end}}
     </div>
 
     {{if h.Known && len(h.Factors) > 0}}
@@ -41,7 +39,6 @@
             {{else if f == "gsc_pos_worse"}}{{t("trfFacPos", "GSC 平均排名明显下滑")}}
             {{else if f == "ga4_sess_drop"}}{{t("trfFacGa4", "GA4 会话较上一周期下降超 20%")}}
             {{else if f == "site_views_drop"}}{{t("trfFacSite", "本站浏览较上一周期下降超 20%")}}
-            {{else if f == "google_unbound"}}{{t("trfFacUnb", "尚未完成 Google 数据源绑定")}}
             {{else if f == "sync_error"}}{{t("trfFacErr", "最近一次外部同步存在错误")}}
             {{end}}
         {{end}}
@@ -70,6 +67,7 @@
         {{end}}
     </div>
 
+    {{if googleBound}}
     <h2>{{t("trfSecGoogle", "Google 搜索与统计")}}</h2>
     {{if m.HasGSC || m.HasGA4}}
     <div class="form-grid">
@@ -89,11 +87,6 @@
         <div class="card card-body">
             <p class="form-hint">GSC {{t("trfPos", "平均排名")}}</p>
             <p><strong>{{fixed(m.GSCPosition, 1)}}</strong>{{if m.GSCPositionDelta.Valid}} <span class="form-hint">({{if m.GSCPositionDelta.Value > 0}}+{{end}}{{fixed(m.GSCPositionDelta.Value, 1)}})</span>{{end}}</p>
-        </div>
-        {{else if !m.GSCBound}}
-        <div class="card card-body">
-            <p class="form-hint">GSC</p>
-            <p class="form-hint">{{t("trfGscUnbound", "未绑定 GSC 属性")}}</p>
         </div>
         {{end}}
 
@@ -118,28 +111,23 @@
             <p class="form-hint">GA4 {{t("trfKeyEvents", "关键事件")}}</p>
             <p><strong>{{fixed(m.GA4KeyEvents, 0)}}</strong></p>
         </div>
-        {{else if !m.GA4Bound}}
-        <div class="card card-body">
-            <p class="form-hint">GA4</p>
-            <p class="form-hint">{{t("trfGa4Unbound", "未绑定 GA4 属性")}}</p>
-        </div>
         {{end}}
     </div>
     {{else}}
-    <p class="form-hint">
-        {{if !m.GSCBound && !m.GA4Bound}}{{t("trfNoGoogle", "尚未绑定 Google GSC 或 GA4 属性，绑定并同步后即可与本站访问同屏对比。")}}
-        {{else}}{{t("trfWaitSync", "已绑定 Google 属性，点击右上角同步数据拉取对比指标。")}}{{end}}
-    </p>
+    <p class="form-hint">{{t("trfWaitSync", "已绑定 Google 属性，点击右上角同步数据拉取对比指标。")}}</p>
     {{end}}
 
     {{if .Sync}}
     <p class="form-hint">
         {{range i, s := .Sync}}
+        {{if s.Property != ""}}
         {{if i > 0}} · {{end}}
         {{if s.Provider == "gsc"}}GSC{{else}}GA4{{end}}:
         {{if s.Status == "complete"}}{{t("trfOk", "已完成")}}{{else if s.Status == "partial"}}{{t("trfPartial", "部分完成")}}{{else if s.Status == "running"}}{{t("trfRunning", "同步中")}}{{else if s.Status == "error"}}{{t("trfError", "失败")}}{{else}}{{t("trfIdle", "未同步")}}{{end}}
         {{if s.LastSyncAt}} · {{t("trfLastSync", "最近同步")}} {{s.LastSyncAt}}{{end}}
         {{end}}
+        {{end}}
     </p>
+    {{end}}
     {{end}}
 </div>

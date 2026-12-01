@@ -78,6 +78,9 @@ type TrafficPageResp struct {
 	Projects             []ProjectOption
 	Selected             string
 	Days                 int
+	GSCBound             bool
+	GA4Bound             bool
+	GoogleBound          bool
 	ViewMode             string
 	RangeFrom            string
 	RangeTo              string

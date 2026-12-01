@@ -1,3 +1,7 @@
+{{showGSC := isset(.GSCBound) && .GSCBound}}
+{{showGA4 := isset(.GA4Bound) && .GA4Bound}}
+{{cols := 3}}
+{{if showGSC && showGA4}}{{cols = 7}}{{else if showGSC || showGA4}}{{cols = 5}}{{end}}
 <h2>{{t("trfTrend", "每日趋势")}}</h2>
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfTrend", "每日趋势")}}">
     <table class="data-table">
@@ -5,14 +9,18 @@
             <th>{{t("trfDay", "日期")}}</th>
             <th>{{t("trfSitePV", "总浏览数")}}</th>
             <th>{{t("trfSiteUV", "独立访客")}}</th>
+            {{if showGSC}}
             <th>GSC {{t("trfClicks", "点击")}}</th>
             <th>GSC {{t("trfImpr", "曝光")}}</th>
+            {{end}}
+            {{if showGA4}}
             <th>GA4 {{t("trfSessions", "会话")}}</th>
             <th>GA4 {{t("trfUsers", "日均用户")}}</th>
+            {{end}}
         </tr></thead>
         <tbody>
             {{if len(.Points) == 0}}
-            <tr><td colspan="7" class="cell-wrap">
+            <tr><td colspan="{{cols}}" class="cell-wrap">
                 {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
             </td></tr>
             {{else}}
@@ -21,10 +29,14 @@
                 <td>{{p.Day}}</td>
                 <td>{{if p.HasSite}}{{p.SiteViews}}{{else}}—{{end}}</td>
                 <td>{{if p.HasSite}}{{p.SiteVisitors}}{{else}}—{{end}}</td>
+                {{if showGSC}}
                 <td>{{if p.GSCReady}}{{fixed(p.GSCClicks, 0)}}{{else}}—{{end}}</td>
                 <td>{{if p.GSCReady}}{{fixed(p.GSCImpressions, 0)}}{{else}}—{{end}}</td>
+                {{end}}
+                {{if showGA4}}
                 <td>{{if p.GA4Ready}}{{fixed(p.GA4Sessions, 0)}}{{else}}—{{end}}</td>
                 <td>{{if p.GA4Ready}}{{fixed(p.GA4Users, 0)}}{{else}}—{{end}}</td>
+                {{end}}
             </tr>
             {{end}}
             {{end}}

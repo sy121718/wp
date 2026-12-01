@@ -33,40 +33,28 @@ func TestNormalizeComparePath(t *testing.T) {
 
 func TestComputeTrafficHealth(t *testing.T) {
 	t.Run("无任何流量数据时返回数据不足", func(t *testing.T) {
-		got := computeTrafficHealth(seodto.TrafficKPI{}, nil, false)
+		got := computeTrafficHealth(seodto.TrafficKPI{}, nil)
 		if got.Known || got.Grade != seoenums.HealthInsufficient {
 			t.Fatalf("期望 insufficient 且 Known=false，实际 %+v", got)
 		}
 	})
 
-	t.Run("双源稳定且已连接时得优秀", func(t *testing.T) {
+	t.Run("纯本站模式（未绑定 Google）不因未接入外部源扣分", func(t *testing.T) {
 		kpi := seodto.TrafficKPI{
-			HasSite:         true,
-			SiteViews:       500,
-			SiteViewsDelta:  seodto.DeltaFact{Valid: true, Value: 12.5},
-			GSCBound:        true,
-			HasGSC:          true,
-			GSCClicks:       120,
-			GSCClicksDelta:  seodto.DeltaFact{Valid: true, Value: 5.0},
-			GSCImprDelta:    seodto.DeltaFact{Valid: true, Value: 8.0},
-			GSCCTRDelta:     seodto.DeltaFact{Valid: true, Value: 1.0},
-			GSCPosition:     6.2,
-			PrevGSCPosition: 6.5,
-			GA4Bound:        true,
-			HasGA4:          true,
-			GA4Sessions:     180,
-			GA4SessionsDelta: seodto.DeltaFact{Valid: true, Value: 4.0},
+			HasSite:        true,
+			SiteViews:      320,
+			SiteViewsDelta: seodto.DeltaFact{Valid: true, Value: 8.0},
 		}
-		got := computeTrafficHealth(kpi, []seodto.TrafficSyncFact{{Provider: "gsc", Status: "complete"}}, true)
+		got := computeTrafficHealth(kpi, nil)
 		if !got.Known || got.Score != 100 || got.Grade != seoenums.HealthExcellent {
-			t.Fatalf("期望 100 分 excellent，实际 %+v", got)
+			t.Fatalf("纯本站模式稳定时应为 100 分 excellent，实际 %+v", got)
 		}
 		if !slices.Equal(got.Factors, []string{seoenums.FactorHealthy}) {
 			t.Fatalf("期望因子 [healthy]，实际 %v", got.Factors)
 		}
 	})
 
-	t.Run("多路指标大跌与同步报错扣分归因", func(t *testing.T) {
+	t.Run("多路指标大跌与已绑源同步报错扣分归因", func(t *testing.T) {
 		kpi := seodto.TrafficKPI{
 			HasSite:          true,
 			SiteViews:        100,
@@ -82,9 +70,9 @@ func TestComputeTrafficHealth(t *testing.T) {
 			GA4Sessions:      30,
 			GA4SessionsDelta: seodto.DeltaFact{Valid: true, Value: -40.0},
 		}
-		syncs := []seodto.TrafficSyncFact{{Provider: "gsc", Status: "error", SyncError: "timeout"}}
-		got := computeTrafficHealth(kpi, syncs, true)
-		// 100 - 20(gsc clicks) - 10(pos worse) - 15(ga4 sess) - 15(site views) - 15(sync err) = 25 -> risk
+		syncs := []seodto.TrafficSyncFact{{Provider: "gsc", Property: "sc-domain:example.com", Status: "error", SyncError: "timeout"}}
+		got := computeTrafficHealth(kpi, syncs)
+		// 100 - 15(site views) - 20(gsc clicks) - 10(pos worse) - 15(ga4 sess) - 15(sync err) = 25 -> risk
 		if !got.Known || got.Score != 25 || got.Grade != seoenums.HealthRisk {
 			t.Fatalf("期望 25 分 risk，实际 %+v", got)
 		}

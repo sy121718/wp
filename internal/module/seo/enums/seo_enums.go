@@ -37,7 +37,6 @@ const (
 	FactorGSCPosWorse    = "gsc_pos_worse"
 	FactorGA4SessDrop    = "ga4_sess_drop"
 	FactorSiteViewsDrop  = "site_views_drop"
-	FactorGoogleUnbound  = "google_unbound"
 	FactorSyncError      = "sync_error"
 )
 
