@@ -17,6 +17,7 @@ CREATE TABLE public.mail_campaign_events (
     url character varying(1000),
     ip character varying(50),
     user_agent character varying(255),
+    is_bot boolean DEFAULT false NOT NULL,
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 

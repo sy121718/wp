@@ -21,8 +21,7 @@ CREATE TABLE public.mail_automations (
     create_by bigint DEFAULT 0 NOT NULL,
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     update_time timestamp with time zone,
-    trigger_frequency character varying(16) DEFAULT 'every_time'::character varying NOT NULL,
-    exit_on_reply boolean DEFAULT false NOT NULL
+    trigger_frequency character varying(16) DEFAULT 'every_time'::character varying NOT NULL
 );
 
 ALTER SEQUENCE public.mail_automations_id_seq OWNED BY public.mail_automations.id;

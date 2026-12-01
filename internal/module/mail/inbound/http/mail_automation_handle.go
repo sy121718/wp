@@ -276,7 +276,6 @@ func (h *mailPageHandle) automationCanvasView(c *gin.Context, item *maildto.Auto
 
 		FrequencyEveryTime: item.TriggerFrequency != mailmodel.TriggerFrequencyOnce,
 		FrequencyOnce:      item.TriggerFrequency == mailmodel.TriggerFrequencyOnce,
-		ExitOnReply:        item.ExitOnReply,
 	}
 }
 
@@ -325,7 +324,7 @@ func (h *mailPageHandle) automationCanvasMeta(c *gin.Context, item *maildto.Auto
 	return maildto.AutomationCanvasMeta{
 		AutomationID: item.ID, Name: item.Name, Description: item.Description,
 		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,
-		ExitOnReply: item.ExitOnReply, Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
+		Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
 		StructureEditable: item.Status != mailmodel.AutomationStatusActive, NodeTypes: nodeTypes,
 	}
 }

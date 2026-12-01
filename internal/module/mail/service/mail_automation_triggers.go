@@ -286,11 +286,12 @@ func (s *Service) OnEmailOpened(ctx context.Context, contactID uint64) {
 	}
 }
 
+// OnEmailReplied 在接入入站回复解析后调用（当前投递商不提供回复事件，本函数暂无生产调用方）。
+// 本期已按计划书移除 exit_on_reply：回信退出不再是可选项，以下仅保留显式停止能力。
 func (s *Service) OnEmailReplied(ctx context.Context, contactID uint64) {
 	if contactID == 0 {
 		return
 	}
-
 	defer func() { _ = recover() }()
 	if err := s.StopRunsOnReply(ctx, contactID); err != nil {
 		logger.Scene("mail").With("contact_id", contactID).
@@ -308,10 +309,6 @@ func (s *Service) StopRunsOnReply(ctx context.Context, contactID uint64) error {
 	}
 	now := time.Now()
 	for _, run := range runs {
-		automation, aerr := s.m.GetAutomation(ctx, run.AutomationID)
-		if aerr != nil || !automation.ExitOnReply {
-			continue
-		}
 		if serr := s.m.UpdateRunFields(ctx, run.ID, map[string]any{
 			"status":        mailmodel.RunStatusStopped,
 			"error_message": mailenums.EncodeRunText(mailenums.RunKeyStoppedByReply, nil),

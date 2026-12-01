@@ -9,7 +9,7 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 )
 
-func seedFrequencyAutomation(t *testing.T, f *mailFixture, name, frequency string, exitOnReply bool) uint64 {
+func seedFrequencyAutomation(t *testing.T, f *mailFixture, name, frequency string) uint64 {
 	t.Helper()
 	ctx := context.Background()
 	raw, err := mustJSONTree(t, []map[string]any{
@@ -22,7 +22,7 @@ func seedFrequencyAutomation(t *testing.T, f *mailFixture, name, frequency strin
 	}
 	item, err := f.svc.SaveAutomation(ctx, &maildto.SaveAutomationReq{
 		Name: name, TriggerType: mailmodel.TriggerEmailOpened, Definition: raw,
-		TriggerFrequency: frequency, ExitOnReply: &exitOnReply,
+		TriggerFrequency: frequency,
 	})
 	if err != nil {
 		t.Fatalf("建流程失败: %v", err)
@@ -50,7 +50,7 @@ func TestOnceFrequencyOnlyCreatesOneRun(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	id := seedFrequencyAutomation(t, f, "once_flow", mailmodel.TriggerFrequencyOnce, false)
+	id := seedFrequencyAutomation(t, f, "once_flow", mailmodel.TriggerFrequencyOnce)
 	if err := f.seedContact(ctx, "once@example.com", "once", mailmodel.ContactStatusSubscribed, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestEveryTimeFrequencyCreatesTwoRuns(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	id := seedFrequencyAutomation(t, f, "every_flow", mailmodel.TriggerFrequencyEveryTime, false)
+	id := seedFrequencyAutomation(t, f, "every_flow", mailmodel.TriggerFrequencyEveryTime)
 	if err := f.seedContact(ctx, "every@example.com", "every", mailmodel.ContactStatusSubscribed, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -126,16 +126,15 @@ func TestEveryTimeFrequencyCreatesTwoRuns(t *testing.T) {
 	}
 }
 
-func TestExitOnReplyStopsOnlyConfiguredFlow(t *testing.T) {
+// TestOnEmailRepliedStopsRuns 回信退出不再是可选项：OnEmailReplied（接入回复解析后的入口）
+// 停止该联系人所有运行中的实例；本期投递商不提供回复事件，该入口暂无生产调用方。
+func TestOnEmailRepliedStopsRuns(t *testing.T) {
 	f := newMailFeatureFixture(t)
 	if f == nil {
 		return
 	}
 	ctx := context.Background()
-
-	exitFlow := seedFrequencyAutomation(t, f, "exit_flow", mailmodel.TriggerFrequencyEveryTime, true)
-	keepFlow := seedFrequencyAutomation(t, f, "keep_flow", mailmodel.TriggerFrequencyEveryTime, false)
-
+	flow := seedFrequencyAutomation(t, f, "reply_flow", mailmodel.TriggerFrequencyEveryTime)
 	if err := f.seedContact(ctx, "reply@example.com", "reply", mailmodel.ContactStatusSubscribed, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -144,61 +143,16 @@ func TestExitOnReplyStopsOnlyConfiguredFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	for _, id := range []uint64{exitFlow, keepFlow} {
-		if ok, err := f.svc.StartRun(ctx, id, contact.ID, mailmodel.TriggerEmailOpened); err != nil || !ok {
-			t.Fatalf("建实例失败（flow=%d）: ok=%v err=%v", id, ok, err)
-		}
-	}
-
-	f.svc.OnEmailReplied(ctx, contact.ID)
-
-	exitRun, err := m.GetRun(ctx, findRunID(t, m, exitFlow, contact.ID))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if exitRun.Status != mailmodel.RunStatusStopped {
-		t.Fatalf("exit_on_reply=true 的流程实例应被停掉，实际 %q", exitRun.Status)
-	}
-	if exitRun.ErrorMessage == nil || *exitRun.ErrorMessage == "" {
-		t.Fatal("停掉时该写下原因（排障要知道为什么退出）")
-	}
-
-	keepRun, err := m.GetRun(ctx, findRunID(t, m, keepFlow, contact.ID))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if keepRun.Status != mailmodel.RunStatusRunning {
-		t.Fatalf("没配 exit_on_reply 的流程不该被停，实际 %q", keepRun.Status)
-	}
-}
-
-func TestExitOnReplyDoesNothingWhenDisabled(t *testing.T) {
-	f := newMailFeatureFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	id := seedFrequencyAutomation(t, f, "no_exit_flow", mailmodel.TriggerFrequencyEveryTime, false)
-	if err := f.seedContact(ctx, "noexit@example.com", "noexit", mailmodel.ContactStatusSubscribed, ""); err != nil {
-		t.Fatal(err)
-	}
-	m := mailmodel.NewMailModel(f.db)
-	contact, err := m.GetContactByEmail(ctx, "noexit@example.com")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ok, err := f.svc.StartRun(ctx, id, contact.ID, mailmodel.TriggerEmailOpened); err != nil || !ok {
+	if ok, err := f.svc.StartRun(ctx, flow, contact.ID, mailmodel.TriggerEmailOpened); err != nil || !ok {
 		t.Fatalf("建实例失败: ok=%v err=%v", ok, err)
 	}
 	f.svc.OnEmailReplied(ctx, contact.ID)
-
-	run, err := m.GetRun(ctx, findRunID(t, m, id, contact.ID))
+	run, err := m.GetRun(ctx, findRunID(t, m, flow, contact.ID))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if run.Status != mailmodel.RunStatusRunning {
-		t.Fatalf("exit_on_reply=false 时回信不该改实例状态，实际 %q", run.Status)
+	if run.Status != mailmodel.RunStatusStopped {
+		t.Fatalf("回信应停止运行中的实例，实际 %q", run.Status)
 	}
 }
 

@@ -1404,8 +1404,6 @@ INSERT INTO public.sys_i18n VALUES
 	(12568, 'admin.mail.automation_canvas.frequency.every_time', 'en-US', 'Run on every trigger', 200, 1, '2026-11-15 20:36:56.198248+08', '2026-11-15 20:36:56.198248+08', 'admin', 'admin.mail.automation_canvas.frequency.every_time'),
 	(12569, 'admin.mail.automation_canvas.frequency.once', 'zh-CN', '每人只跑一次', 200, 1, '2026-11-15 20:36:56.198248+08', '2026-11-15 20:36:56.198248+08', 'admin', 'admin.mail.automation_canvas.frequency.once'),
 	(12570, 'admin.mail.automation_canvas.frequency.once', 'en-US', 'Run at most once per contact', 200, 1, '2026-11-15 20:36:56.198248+08', '2026-11-15 20:36:56.198248+08', 'admin', 'admin.mail.automation_canvas.frequency.once'),
-	(12571, 'admin.mail.automation_canvas.field.exit_on_reply', 'zh-CN', '回信即退出', 200, 1, '2026-11-15 20:36:56.198248+08', '2026-11-15 20:36:56.198248+08', 'admin', 'admin.mail.automation_canvas.field.exit_on_reply'),
-	(12572, 'admin.mail.automation_canvas.field.exit_on_reply', 'en-US', 'Exit when the contact replies', 200, 1, '2026-11-15 20:36:56.198248+08', '2026-11-15 20:36:56.198248+08', 'admin', 'admin.mail.automation_canvas.field.exit_on_reply'),
 	(13869, 'mailAccNoneSel', 'zh-CN', '没有勾选任何发信账号，列表未改动。', 400, 1, '2026-11-15 20:36:56.617877+08', '2026-11-15 20:36:56.617877+08', 'mail', 'admin/mail/mail_account_result.html'),
 	(13870, 'mailAccNoneSel', 'en-US', 'No sending accounts selected; the list is unchanged.', 400, 1, '2026-11-15 20:36:56.617877+08', '2026-11-15 20:36:56.617877+08', 'mail', 'admin/mail/mail_account_result.html'),
 	(13871, 'mailAccDelNone', 'zh-CN', '没有账号被删除：{skipped} 个不存在或已被服务端拒绝。', 200, 1, '2026-11-15 20:36:56.617877+08', '2026-11-15 20:36:56.617877+08', 'mail', 'admin/mail/mail_account_result.html'),

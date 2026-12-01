@@ -91,7 +91,6 @@ type AutomationCanvasPageResp struct {
 
 	FrequencyEveryTime bool
 	FrequencyOnce      bool
-	ExitOnReply        bool
 
 	NodeDisabled       bool
 	NodeDisabledReason string

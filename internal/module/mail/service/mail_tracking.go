@@ -292,6 +292,13 @@ func handleTrackEvent(db *gorm.DB) queue.Handler {
 			}
 			e.UserAgent = &ua
 		}
+		// 机器人过滤：打开看 UA；点击看 UA 或「发出后 3 秒内」。
+		switch p.EventType {
+		case mailmodel.EventTypeOpen:
+			e.IsBot = IsBotOpen(p.UserAgent)
+		case mailmodel.EventTypeClick:
+			e.IsBot = IsBotClick(p.UserAgent, secondsSinceSent(m, ctx, p.LogID))
+		}
 
 		if err := m.Transaction(ctx, func(tx *gorm.DB) error {
 			if cerr := m.CreateEventTx(ctx, tx, e); cerr != nil {
@@ -312,4 +319,16 @@ func handleTrackEvent(db *gorm.DB) queue.Handler {
 		}
 		return nil
 	}
+}
+
+// secondsSinceSent 返回日志发送时刻距今秒数；未知时返回 -1（点击机器人判定只看 UA）。
+func secondsSinceSent(m *mailmodel.MailModel, _ context.Context, logID uint64) int64 {
+	if logID == 0 {
+		return -1
+	}
+	row, err := m.GetLog(context.Background(), logID)
+	if err != nil || row.SentAt == nil {
+		return -1
+	}
+	return int64(time.Since(*row.SentAt).Seconds())
 }

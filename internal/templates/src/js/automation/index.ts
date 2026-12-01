@@ -619,8 +619,7 @@ function saveStructure(): void {
     }
     var triggerType = (triggerEl && triggerEl.value) || meta.triggerType || 'manual';
     var freqEl = document.getElementById('autoFrequency');
-    var exitEl = document.getElementById('autoExitOnReply');
-    void freqEl; void exitEl;
+    void freqEl;
     setStatus('保存中…');
     fetch('/api/mail/automation/save', {
         method: 'POST',

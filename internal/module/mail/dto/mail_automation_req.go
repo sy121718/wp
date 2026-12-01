@@ -13,7 +13,6 @@ type SaveAutomationReq struct {
 
 	TriggerFrequency string `json:"triggerFrequency"`
 
-	ExitOnReply *bool `json:"exitOnReply"`
 
 	Definition json.RawMessage `json:"definition"`
 	OperatorID uint64          `json:"operatorId"`

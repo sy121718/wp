@@ -66,9 +66,6 @@ func (s *Service) SaveAutomation(ctx context.Context, req *maildto.SaveAutomatio
 		if f := strings.TrimSpace(req.TriggerFrequency); f != "" {
 			fields["trigger_frequency"] = f
 		}
-		if req.ExitOnReply != nil {
-			fields["exit_on_reply"] = *req.ExitOnReply
-		}
 		if err = s.m.UpdateAutomationFields(ctx, req.ID, fields); err != nil {
 			return nil, err
 		}
@@ -86,9 +83,6 @@ func (s *Service) SaveAutomation(ctx context.Context, req *maildto.SaveAutomatio
 			Status:           mailmodel.AutomationStatusDraft,
 			Version:          1,
 			CreateBy:         req.OperatorID,
-		}
-		if req.ExitOnReply != nil {
-			e.ExitOnReply = *req.ExitOnReply
 		}
 		if v := strings.TrimSpace(req.Description); v != "" {
 			e.Description = &v
@@ -264,7 +258,6 @@ func automationItemOf(e *mailmodel.MailAutomationEntity) *maildto.AutomationItem
 		TriggerType:      e.TriggerType,
 		TriggerParams:    map[string]any{},
 		TriggerFrequency: e.TriggerFrequency,
-		ExitOnReply:      e.ExitOnReply,
 		Status:           e.Status,
 		Version:          e.Version,
 	}

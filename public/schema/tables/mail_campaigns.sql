@@ -28,7 +28,12 @@ CREATE TABLE public.mail_campaigns (
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     update_time timestamp with time zone,
     open_count integer DEFAULT 0 NOT NULL,
-    click_count integer DEFAULT 0 NOT NULL
+    click_count integer DEFAULT 0 NOT NULL,
+    ab_enabled boolean DEFAULT false NOT NULL,
+    ab_sample_pct integer DEFAULT 0 NOT NULL,
+    ab_wait_hours integer DEFAULT 0 NOT NULL,
+    ab_metric character varying(8) DEFAULT 'open'::character varying NOT NULL,
+    ab_auto_winner boolean DEFAULT false NOT NULL
 );
 
 ALTER SEQUENCE public.mail_campaigns_id_seq OWNED BY public.mail_campaigns.id;

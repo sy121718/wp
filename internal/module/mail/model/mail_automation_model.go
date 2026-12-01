@@ -58,7 +58,6 @@ type MailAutomationEntity struct {
 
 	TriggerFrequency string `gorm:"column:trigger_frequency"`
 
-	ExitOnReply bool `gorm:"column:exit_on_reply"`
 
 	Definition JSONMap    `gorm:"column:definition;type:jsonb"`
 	Status     string     `gorm:"column:status"`

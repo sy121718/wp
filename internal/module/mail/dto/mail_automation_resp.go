@@ -39,7 +39,6 @@ type AutomationItem struct {
 	Nodes []AutomationNodeItem `json:"nodes"`
 
 	TriggerFrequency string `json:"triggerFrequency"`
-	ExitOnReply      bool   `json:"exitOnReply"`
 	Status           string `json:"status"`
 	Version          int    `json:"version"`
 	CreateTime       string `json:"createTime"`

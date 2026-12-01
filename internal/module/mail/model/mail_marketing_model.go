@@ -166,8 +166,13 @@ type MailCampaignEntity struct {
 	TotalCount  int         `gorm:"column:total_count"`
 	SentCount   int         `gorm:"column:sent_count"`
 	FailedCount int         `gorm:"column:failed_count"`
-	CreateBy    uint64      `gorm:"column:create_by"`
-	CreateTime  *time.Time  `gorm:"column:create_time;autoCreateTime"`
+	CreateBy     uint64     `gorm:"column:create_by"`
+	ABEnabled    bool       `gorm:"column:ab_enabled"`
+	ABSamplePct  int        `gorm:"column:ab_sample_pct"`
+	ABWaitHours  int        `gorm:"column:ab_wait_hours"`
+	ABMetric     string     `gorm:"column:ab_metric"`
+	ABAutoWinner bool       `gorm:"column:ab_auto_winner"`
+	CreateTime   *time.Time `gorm:"column:create_time;autoCreateTime"`
 	UpdateTime  *time.Time  `gorm:"column:update_time"`
 }
 
@@ -181,6 +186,7 @@ type MailCampaignEventEntity struct {
 	URL        *string    `gorm:"column:url"`
 	IP         *string    `gorm:"column:ip"`
 	UserAgent  *string    `gorm:"column:user_agent"`
+	IsBot      bool       `gorm:"column:is_bot"`
 	CreateTime *time.Time `gorm:"column:create_time;autoCreateTime"`
 }
 
@@ -640,7 +646,16 @@ func (m *MailModel) CountEventsByType(ctx context.Context, campaignID uint64) (c
 	return counts, nil
 }
 
+// CountDistinctContactsByEvent 统计去重人数；默认排除机器人事件（is_bot = false）。
 func (m *MailModel) CountDistinctContactsByEvent(ctx context.Context, campaignID uint64, eventType string) (count int64, err error) {
+	err = m.tx(ctx).Model(&MailCampaignEventEntity{}).
+		Where("campaign_id = ? AND event_type = ? AND is_bot = false", campaignID, eventType).
+		Distinct("contact_id").Count(&count).Error
+	return count, err
+}
+
+// CountDistinctContactsByEventIncludeBot 统计含机器人事件的去重人数（页面可切换显示）。
+func (m *MailModel) CountDistinctContactsByEventIncludeBot(ctx context.Context, campaignID uint64, eventType string) (count int64, err error) {
 	err = m.tx(ctx).Model(&MailCampaignEventEntity{}).
 		Where("campaign_id = ? AND event_type = ?", campaignID, eventType).
 		Distinct("contact_id").Count(&count).Error
@@ -724,4 +739,50 @@ func (m *MailModel) ClaimScheduledCampaigns(ctx context.Context, now time.Time, 
 		return nil
 	})
 	return ids, err
+}
+
+// MailCampaignVariantEntity 是活动 A/B 变体。
+type MailCampaignVariantEntity struct {
+	ID         uint64     `gorm:"column:id;primaryKey"`
+	CampaignID uint64     `gorm:"column:campaign_id"`
+	Label      string     `gorm:"column:label"`
+	Subject    string     `gorm:"column:subject"`
+	TemplateID *uint64    `gorm:"column:template_id"`
+	IsWinner   bool       `gorm:"column:is_winner"`
+	SentCount  int        `gorm:"column:sent_count"`
+	OpenCount  int        `gorm:"column:open_count"`
+	ClickCount int        `gorm:"column:click_count"`
+	CreateTime *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime *time.Time `gorm:"column:update_time"`
+}
+
+func (MailCampaignVariantEntity) TableName() string { return "mail_campaign_variants" }
+
+func (m *MailModel) CreateVariant(ctx context.Context, e *MailCampaignVariantEntity) error {
+	return m.tx(ctx).Create(e).Error
+}
+
+func (m *MailModel) ListVariants(ctx context.Context, campaignID uint64) (list []*MailCampaignVariantEntity, err error) {
+	err = m.tx(ctx).Where("campaign_id = ?", campaignID).Order("label ASC").Find(&list).Error
+	return list, err
+}
+
+func (m *MailModel) UpdateVariantCounts(ctx context.Context, id uint64, sent, opens, clicks int) error {
+	return m.tx(ctx).Model(&MailCampaignVariantEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"sent_count": gorm.Expr("sent_count + ?", sent),
+		"open_count": gorm.Expr("open_count + ?", opens),
+		"click_count": gorm.Expr("click_count + ?", clicks),
+		"update_time": time.Now(),
+	}).Error
+}
+
+func (m *MailModel) MarkVariantWinner(ctx context.Context, campaignID, variantID uint64) error {
+	return m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := m.txOr(ctx, tx).Model(&MailCampaignVariantEntity{}).
+			Where("campaign_id = ?", campaignID).Update("is_winner", false).Error; err != nil {
+			return err
+		}
+		return m.txOr(ctx, tx).Model(&MailCampaignVariantEntity{}).
+			Where("id = ?", variantID).Update("is_winner", true).Error
+	})
 }

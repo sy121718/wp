@@ -15,7 +15,6 @@ type AutomationCanvasMeta struct {
 	TriggerType       string               `json:"triggerType"`
 	TriggerParams     map[string]any       `json:"triggerParams"`
 	TriggerFrequency  string               `json:"triggerFrequency"`
-	ExitOnReply       bool                 `json:"exitOnReply"`
 	Entry             string               `json:"entry"`
 	Status            string               `json:"status"`
 	Version           int                  `json:"version"`
