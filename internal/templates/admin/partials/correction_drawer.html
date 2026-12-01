@@ -1,0 +1,36 @@
+{* admin/partials/correction_drawer.html — 「更正单据」抽屉外壳。
+   阶段 C/E 的冻结单详情页提供入口按钮：
+     <button data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide">
+   抽屉内表单提交到该单据所属模块的更正端点（Data.CorrectionAction）。
+   传入：DocType、DocID、ProjectID、CorrectionAction、Fields（[]map key/label/value）、csrf_token。 *}
+<template id="tpl-corr-{{ .DocID }}">
+    <form data-write data-write-close="[data-drawer]" data-write-reload
+          method="post" action="{{ .CorrectionAction }}"
+          hx-post="{{ .CorrectionAction }}" hx-target="find [data-write-result]"
+          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+          class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+        <input type="hidden" name="projectId" value="{{ .ProjectID }}">
+        <input type="hidden" name="docType" value="{{ .DocType }}">
+        <input type="hidden" name="docId" value="{{ .DocID }}">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <p class="hint">{{ t("corrHint", "更正会记录修改前后的完整快照与原因，历史不可删除；不会解冻或撤回单据。") }}</p>
+        <div class="form-grid">
+            {{range _, f := .Fields}}
+            <div class="form-field">
+                <label class="form-label" for="corr-{{ f.Key }}">{{ f.Label }}</label>
+                <input class="form-input" id="corr-{{ f.Key }}" type="text" name="field_{{ f.Key }}" value="{{ f.Value }}" autocomplete="off">
+            </div>
+            {{end}}
+            <div class="form-field form-field--wide">
+                <label class="form-label req" for="corr-reason">{{ t("corrReason", "原因") }}</label>
+                <textarea class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("corrSubmit", "提交更正") }}</button>
+        </div>
+    </form>
+</template>

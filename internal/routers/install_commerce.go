@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
+	correctionhttp "go_wp/internal/module/correction/inbound/http"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	"go_wp/internal/module/fx/outbound/ecb"
@@ -43,6 +44,9 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	stock := orderstock.New(inventories)
 
 	// 汇率基础层：先构造，供 order 与后续模块只读调用。
+	// 更正框架：基础横切能力，业务模块随后自行注册可冻结单据规格。
+	w.corrections = correctionhttp.NewCorrectionModule(correctionhttp.CorrectionDeps{Core: w.core})
+
 	w.fx = fxhttp.NewFxModule(fxhttp.FxDeps{
 		Core:      w.core,
 		SysConfig: settings,

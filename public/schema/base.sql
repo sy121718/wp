@@ -78,6 +78,73 @@ BEGIN
 END;
 $function$;
 
+-- 单据更正记录追加式守卫：版本行一旦写入，任何修改与删除都被拒绝。
+CREATE OR REPLACE FUNCTION public.doc_corrections_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    RAISE EXCEPTION 'doc_corrections is append-only: % is rejected', TG_OP;
+END;
+$function$;
+
+-- 可冻结表防篡改守卫：行一旦冻结（frozen 判定由各表约定，通过 TG_ARGV[0] 给出冻结列名），
+-- 对其 UPDATE / DELETE 一律拒绝；唯一放行条件是同一事务内已
+--   SET LOCAL app.correction_id = '<doc_corrections.id>'
+-- 且该 id 在 doc_corrections 中确有匹配 (doc_type, doc_id) 的版本行。
+-- 这样即便绕过应用层直接发 SQL，没有先写版本行也改不动冻结单据。
+CREATE OR REPLACE FUNCTION public.doc_freeze_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    correction_id text;
+    doc_type_name text := TG_ARGV[0];
+    row_id text;
+    matched int;
+    is_frozen boolean;
+BEGIN
+    IF TG_TABLE_NAME IS NULL OR doc_type_name IS NULL OR doc_type_name = '' THEN
+        RAISE EXCEPTION 'doc_freeze_guard: 未配置单据类型';
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        row_id := OLD.id::text;
+        is_frozen := OLD.frozen_at IS NOT NULL;
+    ELSE
+        row_id := NEW.id::text;
+        -- 冻结态一旦建立就不允许再变回未冻结：以旧行的冻结时刻为准。
+        is_frozen := (OLD.frozen_at IS NOT NULL);
+        IF NOT is_frozen THEN
+            RETURN NEW;  -- 尚未冻结：正常放行。
+        END IF;
+    END IF;
+
+    IF NOT is_frozen THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
+
+    correction_id := NULLIF(current_setting('app.correction_id', true), '');
+    IF correction_id IS NULL OR correction_id = '' THEN
+        RAISE EXCEPTION 'frozen % is immutable without a correction (doc_type=%)', row_id, doc_type_name;
+    END IF;
+
+    SELECT count(*) INTO matched
+      FROM public.doc_corrections
+     WHERE id = correction_id::uuid
+       AND doc_type = doc_type_name
+       AND doc_id = row_id;
+    IF matched = 0 THEN
+        RAISE EXCEPTION 'correction % does not match frozen % %', correction_id, doc_type_name, row_id;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.sys_menus_sync_menu_permission()
  RETURNS trigger
  LANGUAGE plpgsql

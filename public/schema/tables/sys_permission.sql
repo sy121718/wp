@@ -494,4 +494,8 @@ INSERT INTO public.sys_permission VALUES
 	(699, 'fx:rate_add', '手工新增汇率', 'fx', '/api/fx/rate/add', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
 	(700, 'fx:pending_resolve', '确认或忽略待确认汇率', 'fx', '/api/fx/pending/resolve', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 700, true);
+
+INSERT INTO public.sys_permission VALUES
+	(701, 'correction:apply', '提交单据更正', 'correction', '/admin/corrections/apply', 'POST', 1, '冻结单据经白名单字段与原因更正', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 701, true);

@@ -467,4 +467,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8376, 'p', '1', '/api/fx/rate/add', 'POST', 'fx:rate_add', NULL, NULL),
 	(8377, 'p', '1', '/api/fx/pending/resolve', 'POST', 'fx:pending_resolve', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8377, true);
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(8378, 'p', '1', '/admin/corrections/apply', 'POST', 'correction:apply', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8378, true);
