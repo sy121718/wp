@@ -85,3 +85,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 
 # 构建期工具的本地产物
 /site-backfill-gz
+
+# 本地构建出的可执行文件（曾被误提交，约 38MB）与配置备份
+/workbench-contracts
+/ts-equivalence
+*.bak-*
