@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
 	adminenums "go_wp/internal/module/admin/enums"
@@ -305,33 +306,40 @@ func BootstrapDataRule(svc *adminservice.Service, db *gorm.DB) {
 	bootstrapDataRule(svc, db)
 }
 
-// AdminConfig 是 admin 模块构造自身所需的依赖。
-type AdminConfig struct {
-	DB *gorm.DB
+// AdminDeps 是 admin 模块构造与挂载所需的依赖。
+type AdminDeps struct {
+	Core    *appcore.Core
+	DevMode bool
 }
 
 // AdminModule 是 admin 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
 type AdminModule struct {
 	Service *adminservice.Service
 
-	tasks []lifecycle.BackgroundTask
-	db    *gorm.DB
+	core    *appcore.Core
+	devMode bool
+	tasks   []lifecycle.BackgroundTask
 }
 
 // NewAdminModule 构造 admin 服务；本模块 Model 全部由 adminservice.NewService 组合。
-func NewAdminModule(c AdminConfig) *AdminModule {
-	svc := adminservice.NewService(c.DB)
+func NewAdminModule(d AdminDeps) *AdminModule {
+	svc := adminservice.NewService(d.Core.DB)
 	return &AdminModule{
 		Service: svc,
+		core:    d.Core,
+		devMode: d.DevMode,
 		tasks:   admintasks.Tasks(svc),
-		db:      c.DB,
 	}
 }
 
 // Setup 挂载 admin 的 API、后台页面、数据权限和调试登录。
-func (m *AdminModule) Setup(p *platform.Platform, devMode bool) {
-	BootstrapDataRule(m.Service, m.db)
-	SetupRoutes(p, m.Service, devMode)
+func (m *AdminModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	BootstrapDataRule(m.Service, m.core.DB)
+	SetupRoutes(p, m.Service, m.devMode)
 }
 
 // Tasks 交出 admin 的后台循环，启动与停止仍由应用启动层负责。

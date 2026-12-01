@@ -194,37 +194,35 @@ func (a *assembly) linkModules(w *moduleWiring) {
 	}
 }
 
-func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
-	projects := w.projects.Service
-
+func (a *assembly) setupModules(w *moduleWiring) {
 	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
 	w.knowledge.SetAI(w.ai.Service)
 	w.seo.Service.SetSkillRunner(w.skill.Service)
-	w.ai.Setup(p)
-	w.admin.Setup(p, w.debug)
-	w.sysconfig.Setup(p)
-	w.artifacts.Setup(p)
-	w.publications.Setup(p)
-	w.blueprints.Setup(p)
-	w.builds.Setup(p)
-	w.masterdata.Setup(p)
+	w.ai.Setup()
+	w.admin.Setup()
+	w.sysconfig.Setup()
+	w.artifacts.Setup()
+	w.publications.Setup()
+	w.blueprints.Setup()
+	w.builds.Setup()
+	w.masterdata.Setup()
 	w.membership.Setup()
 	w.orders.Setup()
 	w.carts.Setup()
 	w.content.Setup()
-	w.comments.Setup(p, projects)
-	w.analytics.Setup(p, projects)
-	w.seo.Setup(p)
-	w.knowledge.Setup(p)
-	w.skill.Setup(p)
+	w.comments.Setup()
+	w.analytics.Setup()
+	w.seo.Setup()
+	w.knowledge.Setup()
+	w.skill.Setup()
 	w.workbench.Setup()
 	if err := w.users.Setup(); err != nil {
 		panic(err)
 	}
 	w.projects.Setup()
 	w.media.Setup()
-	w.mail.Setup(p)
-	w.webhooks.Setup(p)
+	w.mail.Setup()
+	w.webhooks.Setup()
 	w.inventories.Setup()
 	w.purchases.Setup()
 	w.products.Setup()
@@ -233,11 +231,11 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 	w.navigation.Setup()
 	w.page.Setup()
 	w.presentations.Setup()
-	w.i18n.Setup(p)
+	w.i18n.Setup()
 
 	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。
 	// 鉴权语义是「能力本身」——响应只含 id 与图片、不含答案，压爆破成本的是 10 次/分钟限流。
-	p.NewRouteGroup().GET("/captcha",
+	w.core.Platform.NewRouteGroup().GET("/captcha",
 		builtin.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
 

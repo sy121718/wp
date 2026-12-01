@@ -179,6 +179,14 @@ func NewPagesAdminHandle(pages pagecontract.PageService, projects projectcontrac
 	return h
 }
 
+func (h *pagesAdminHandle) projectCreatePort() projectcontract.ProjectCreator {
+	if h.projectCreator != nil {
+		return h.projectCreator
+	}
+	c, _ := h.projects.(projectcontract.ProjectCreator)
+	return c
+}
+
 type PagesAdminHandle = pagesAdminHandle
 
 
@@ -476,13 +484,7 @@ func (h *pagesAdminHandle) CreateProject(c *gin.Context) {
 		pageview.FailMessage(c, pageErrScene, pagesLocalNoticeProjectNameRequired.Key, pagesLocalNoticeProjectNameRequired.Fallback)
 		return
 	}
-	creator := h.projectCreator
-	if creator == nil {
-		if c2, ok := h.projects.(projectcontract.ProjectCreator); ok {
-			creator = c2
-		}
-	}
-	project, err := creator.Create(c.Request.Context(), &projectcontract.CreateReq{
+	project, err := h.projectCreatePort().Create(c.Request.Context(), &projectcontract.CreateReq{
 		Name: name, Settings: json.RawMessage("{}"),
 	})
 	if err != nil {

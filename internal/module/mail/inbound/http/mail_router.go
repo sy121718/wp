@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	mailcontract "go_wp/internal/module/mail/contract"
 	mailmcp "go_wp/internal/module/mail/inbound/mcp"
@@ -15,7 +16,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -116,9 +116,9 @@ func MCPTools(svc mailcontract.MailService) ([]mcp.Tool, error) {
 	return out, nil
 }
 
-// MailConfig 是 mail 模块构造自身所需的依赖。
-type MailConfig struct {
-	DB          *gorm.DB
+// MailDeps 是 mail 模块构造与挂载所需的依赖。
+type MailDeps struct {
+	Core        *appcore.Core
 	Secret      string
 	Assignables assignment.Directory
 }
@@ -127,27 +127,30 @@ type MailConfig struct {
 type MailModule struct {
 	Service *mailservice.Service
 
+	core        *appcore.Core
 	secret      string
 	tasks       []lifecycle.BackgroundTask
 	assignables assignment.Directory
 }
 
 // NewMailModule 构造 mail 服务。
-func NewMailModule(c MailConfig) *MailModule {
-	svc := mailservice.NewService(c.DB, c.Secret)
+func NewMailModule(d MailDeps) *MailModule {
+	svc := mailservice.NewService(d.Core.DB, d.Secret)
 	return &MailModule{
 		Service:     svc,
-		secret:      c.Secret,
+		core:        d.Core,
+		secret:      d.Secret,
 		tasks:       mailtasks.Tasks(svc),
-		assignables: c.Assignables,
+		assignables: d.Assignables,
 	}
 }
 
 // Setup 是 mail 模块唯一出口：API、追踪路由与后台页面在这里一次挂完。
-func (m *MailModule) Setup(p *platform.Platform) {
-	if p == nil || m == nil || m.Service == nil {
+func (m *MailModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
 		return
 	}
+	p := m.core.Platform
 	setupMailRoutes(p.API, m.Service)
 	setupMailTrackingRoutes(p.Router, m.Service)
 	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, p.DB)

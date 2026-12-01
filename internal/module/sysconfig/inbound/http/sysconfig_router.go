@@ -1,13 +1,11 @@
 package sysconfighttp
 
 import (
-	"gorm.io/gorm"
-
+	"go_wp/internal/appcore"
 	sysconfigi18nvalues "go_wp/internal/module/sysconfig/outbound/i18nvalues"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -19,27 +17,33 @@ func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
 	i18n.SetValueLoader(sysconfigi18nvalues.New(svc).Load)
 }
 
-// SysConfigConfig 是 sysconfig 模块构造自身所需的依赖。
-type SysConfigConfig struct {
-	DB        *gorm.DB
+// SysConfigDeps 是 sysconfig 模块构造与挂载所需的依赖。
+type SysConfigDeps struct {
+	Core      *appcore.Core
 	OnChanged func()
 }
 
 // SysConfigModule 是 sysconfig 模块的装配结果。
 type SysConfigModule struct {
 	Service *sysconfigservice.Service
+
+	core *appcore.Core
 }
 
 // NewSysConfigModule 构造 sysconfig 服务。
-func NewSysConfigModule(c SysConfigConfig) *SysConfigModule {
-	return &SysConfigModule{Service: sysconfigservice.NewService(c.DB, c.OnChanged)}
+func NewSysConfigModule(d SysConfigDeps) *SysConfigModule {
+	return &SysConfigModule{
+		Service: sysconfigservice.NewService(d.Core.DB, d.OnChanged),
+		core:    d.Core,
+	}
 }
 
 // Setup 是 sysconfig 模块唯一入口：API 与后台页面在这里一次挂完。
-func (m *SysConfigModule) Setup(p *platform.Platform) {
-	if p == nil || m == nil || m.Service == nil {
+func (m *SysConfigModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
 		return
 	}
+	p := m.core.Platform
 	RegisterI18nValueLoader(m.Service)
 	h := NewAdminHandle(m.Service)
 

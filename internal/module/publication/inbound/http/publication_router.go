@@ -1,35 +1,35 @@
 package pubhttp
 
 import (
-	"gorm.io/gorm"
-
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	pubservice "go_wp/internal/module/publication/service"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
-// PublicationConfig 是 publication 模块构造自身所需的依赖。
-type PublicationConfig struct {
-	DB *gorm.DB
+// PublicationDeps 是 publication 模块构造与挂载所需的依赖。
+type PublicationDeps struct {
+	Core *appcore.Core
 }
 
 // PublicationModule 是 publication 模块的装配结果。
 type PublicationModule struct {
 	Service *pubservice.Service
+
+	core *appcore.Core
 }
 
 // NewPublicationModule 构造 publication 服务。
-func NewPublicationModule(c PublicationConfig) *PublicationModule {
-	return &PublicationModule{Service: pubservice.NewService(c.DB)}
+func NewPublicationModule(d PublicationDeps) *PublicationModule {
+	return &PublicationModule{Service: pubservice.NewService(d.Core.DB), core: d.Core}
 }
 
 // Setup 是 publication 模块唯一入口。
-func (m *PublicationModule) Setup(p *platform.Platform) {
-	if p == nil || m == nil || m.Service == nil || p.API == nil {
+func (m *PublicationModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil || m.core.API == nil {
 		return
 	}
-	group := p.API.Group("/publication", builtin.SessionAuthMiddleware())
+	group := m.core.API.Group("/publication", builtin.SessionAuthMiddleware())
 	group.GET("/receipts/pending", PublicationPendingReceipts(m.Service))
 
 	// 真实入口是 POST /api/publication/seo-audit，鉴权按复用的 /api/seo/audit 策略对象校验。

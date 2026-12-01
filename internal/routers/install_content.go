@@ -19,10 +19,7 @@ import (
 )
 
 func (a *assembly) installContentCore(w *moduleWiring) {
-	db := a.db
-	projects := w.projects.Service
-
-	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
+	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataDeps{Core: w.core})
 	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
 		Core: w.core, Invalidator: a.fanout,
 	})
@@ -61,7 +58,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	w.pageSvc = w.page.Service
 	w.publications.Service.SetPagePathKinds(w.pageSvc)
 
-	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Pages: w.pageSvc, Dict: settings})
+	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Core: w.core, Pages: w.pageSvc, Dict: settings})
 
 	w.presentations = presentationhttp.NewPresentationModule(presentationhttp.PresentationDeps{
 		Core:         w.core,

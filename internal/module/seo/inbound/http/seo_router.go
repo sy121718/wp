@@ -2,45 +2,44 @@ package seohttp
 
 import (
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
-	projectcontract "go_wp/internal/module/project/contract"
 	seotasks "go_wp/internal/module/seo/inbound/tasks"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 )
 
-// SeoConfig 是 seo 模块构造自身所需的依赖。
-type SeoConfig struct {
-	DB           *gorm.DB
+// SeoDeps 是 seo 模块构造与挂载所需的依赖。
+type SeoDeps struct {
+	Core         *appcore.Core
 	CipherSecret string
-	Projects     projectcontract.ProjectLister
 	Analytics    analyticscontract.TrafficReader
 }
 
 // SeoModule 是 seo 模块的装配结果。
 type SeoModule struct {
 	Service *seoservice.Service
+
+	core *appcore.Core
 }
 
 // NewSeoModule 构造 SEO/流量服务。
-func NewSeoModule(c SeoConfig) *SeoModule {
-	svc := seoservice.NewService(c.DB, c.CipherSecret, c.Projects)
-	svc.SetAnalytics(c.Analytics)
-	return &SeoModule{Service: svc}
+func NewSeoModule(d SeoDeps) *SeoModule {
+	svc := seoservice.NewService(d.Core.DB, d.CipherSecret, d.Core.Projects)
+	svc.SetAnalytics(d.Analytics)
+	return &SeoModule{Service: svc, core: d.Core}
 }
 
 // Setup 挂载 SEO/流量后台页面；P1 只有系统配置下的连接页。
-func (m *SeoModule) Setup(p *platform.Platform) {
-	if p == nil || m == nil || m.Service == nil {
+func (m *SeoModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
 		return
 	}
-	setupSeoRoutes(p.AdminPages, m.Service)
+	setupSeoRoutes(m.core.AdminPages, m.Service)
 }
 
 // Tasks 交出流量同步的后台循环。

@@ -1,6 +1,7 @@
 package i18nhttp
 
 import (
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	mw "go_wp/pkg/middleware"
@@ -10,6 +11,7 @@ import (
 
 // Deps 是词条管理页需要的跨模块读口。
 type Deps struct {
+	Core  *appcore.Core
 	Pages i18nPageMarker
 	Dict  sysconfigcontract.DictReader
 }
@@ -21,11 +23,11 @@ type Module struct {
 
 func NewModule(deps Deps) *Module { return &Module{deps: deps} }
 
-func (m *Module) Setup(p *platform.Platform) {
-	if p == nil {
+func (m *Module) Setup() {
+	if m == nil || m.deps.Core == nil || m.deps.Core.Platform == nil {
 		return
 	}
-	setupRoutes(p, NewHandleWithDeps(m.deps.Pages, m.deps.Dict))
+	setupRoutes(m.deps.Core.Platform, NewHandleWithDeps(m.deps.Pages, m.deps.Dict))
 }
 
 func setupRoutes(p *platform.Platform, h *Handle) {

@@ -2,15 +2,13 @@ package commenthttp
 
 import (
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentmcp "go_wp/internal/module/comment/inbound/mcp"
 	commentservice "go_wp/internal/module/comment/service"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -39,9 +37,9 @@ func setupCommentRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 	}
 }
 
-// CommentConfig 是 comment 模块构造自身所需的依赖。
-type CommentConfig struct {
-	DB *gorm.DB
+// CommentDeps 是 comment 模块构造与挂载所需的依赖。
+type CommentDeps struct {
+	Core *appcore.Core
 
 	EntityTypes []commentcontract.EntityType
 	Policy      commentcontract.EntityPolicy
@@ -50,16 +48,25 @@ type CommentConfig struct {
 // CommentModule 是 comment 模块的装配结果。
 type CommentModule struct {
 	Service *commentservice.Service
+
+	core *appcore.Core
 }
 
 // NewCommentModule 构造 comment 服务。
-func NewCommentModule(c CommentConfig) *CommentModule {
-	return &CommentModule{Service: commentservice.NewService(c.DB, c.EntityTypes, c.Policy)}
+func NewCommentModule(d CommentDeps) *CommentModule {
+	return &CommentModule{
+		Service: commentservice.NewService(d.Core.DB, d.EntityTypes, d.Policy),
+		core:    d.Core,
+	}
 }
 
 // Setup 挂载 comment 的 API 与后台页面。
-func (m *CommentModule) Setup(p *platform.Platform, projects projectcontract.ProjectLister) {
-	setupCommentRoutes(p.API, p.AdminPages, m.Service, projects)
+func (m *CommentModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.core.Projects)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("comment 工具注册失败: " + err.Error())

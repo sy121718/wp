@@ -73,24 +73,22 @@ func (a *assembly) installModules() {
 	a.installCommerce(w)
 	a.installPublishing(w)
 
-	db := a.db
-	projects := w.projects.Service
 	products := w.products.Service
 	settings := w.sysconfig.Service
 
-	w.comments = commenthttp.NewCommentModule(commenthttp.CommentConfig{
-		DB: db, EntityTypes: commentservice.EntityTypes(), Policy: products,
+	w.comments = commenthttp.NewCommentModule(commenthttp.CommentDeps{
+		Core: w.core, EntityTypes: commentservice.EntityTypes(), Policy: products,
 	})
-	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsConfig{
-		DB: db, Projects: projects, Pepper: w.secret,
+	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{
+		Core: w.core, Pepper: w.secret,
 	})
 	w.analytics = analyticsMod
-	seoMod := seohttp.NewSeoModule(seohttp.SeoConfig{
-		DB: db, CipherSecret: w.secret, Projects: projects, Analytics: analyticsMod.Service,
+	seoMod := seohttp.NewSeoModule(seohttp.SeoDeps{
+		Core: w.core, CipherSecret: w.secret, Analytics: analyticsMod.Service,
 	})
 	w.seo = seoMod
-	w.ai = aihttp.NewAIModule(aihttp.AIConfig{
-		DB: db, Secret: w.secret, Tools: a.toolReg, Settings: settings,
+	w.ai = aihttp.NewAIModule(aihttp.AIDeps{
+		Core: w.core, Secret: w.secret, Tools: a.toolReg, Settings: settings,
 		PermDirectory: aipermdirectory.New(w.admin.Service),
 	})
 	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
@@ -102,10 +100,9 @@ func (a *assembly) installModules() {
 		PageKinds: w.pageSvc, Currencies: settings,
 	})
 
-	p := w.core.Platform
-	p.Idem = w.ai.Idem
+	w.core.Platform.Idem = w.ai.Idem
 	a.linkModules(w)
-	a.setupModules(w, p)
+	a.setupModules(w)
 	a.registerTasks(w)
 }
 

@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"go_wp/config"
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
@@ -143,10 +144,10 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			if v, cerr := config.GetViper(); cerr == nil && v != nil {
 				v.Set("app.secret", "qa-mail-split-routes-secret")
 			}
-			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
+			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
 				Registry: mw.NewRegistry(), AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
-			mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: "qa-mail-split-routes-secret"}).Setup(p)
+			mailhttp.NewMailModule(mailhttp.MailDeps{Core: &appcore.Core{Platform: p}, Secret: "qa-mail-split-routes-secret"}).Setup()
 		},
 	})
 	if err != nil {

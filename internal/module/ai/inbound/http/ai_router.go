@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	aicontract "go_wp/internal/module/ai/contract"
 	aimcp "go_wp/internal/module/ai/inbound/mcp"
@@ -17,9 +17,9 @@ import (
 	"go_wp/pkg/view"
 )
 
-// AIConfig 是 ai 模块构造自身所需的依赖。
-type AIConfig struct {
-	DB *gorm.DB
+// AIDeps 是 ai 模块构造与挂载所需的依赖。
+type AIDeps struct {
+	Core *appcore.Core
 
 	Secret        string
 	Tools         *mcp.Registry
@@ -36,32 +36,36 @@ type AIModule struct {
 	Idem     *aiservice.ToolIdempotencyStore
 
 	perms *mw.PermIndex
-	cfg   AIConfig
+	deps  AIDeps
 }
 
 // NewAIModule 构造 AI 服务、会话、令牌、调用记录与幂等存储。
-func NewAIModule(c AIConfig) *AIModule {
-	calls := aiservice.NewCallLogPort(c.DB)
-	ai := aiservice.NewService(c.DB, c.Secret, calls)
+func NewAIModule(d AIDeps) *AIModule {
+	db := d.Core.DB
+	calls := aiservice.NewCallLogPort(db)
+	ai := aiservice.NewService(db, d.Secret, calls)
 	perms := PermIndexFromPolicy()
-	toolCalls := aiservice.NewToolCallLogPort(c.DB)
-	sessions := aiservice.NewSessionService(c.DB, ai,
-		NewToolProvider(c.Tools, RouteAuthorizer(perms)), calls, toolCalls, toolCalls)
-	tokens := aiservice.NewAccessTokenService(c.DB, NewScopeValidator(c.PermDirectory, perms))
+	toolCalls := aiservice.NewToolCallLogPort(db)
+	sessions := aiservice.NewSessionService(db, ai,
+		NewToolProvider(d.Tools, RouteAuthorizer(perms)), calls, toolCalls, toolCalls)
+	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory, perms))
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
 	return &AIModule{
 		Service: ai, Sessions: sessions, Tokens: tokens, Recorder: recorder,
-		Idem:  aiservice.NewToolIdempotencyStore(c.DB),
+		Idem:  aiservice.NewToolIdempotencyStore(db),
 		perms: perms,
-		cfg:   c,
+		deps:  d,
 	}
 }
 
 // Setup 挂载 AI 的后台 API、页面与 MCP 根入口。
-func (m *AIModule) Setup(p *platform.Platform) {
-	setupAIRoutes(p, m.Service, m.Sessions, m.Tokens,
-		m.cfg.Tools, m.cfg.Settings, m.cfg.PermDirectory, m.perms, m.Recorder)
-	if m.cfg.Tools != nil {
+func (m *AIModule) Setup() {
+	if m == nil || m.deps.Core == nil || m.deps.Core.Platform == nil {
+		return
+	}
+	setupAIRoutes(m.deps.Core.Platform, m.Service, m.Sessions, m.Tokens,
+		m.deps.Tools, m.deps.Settings, m.deps.PermDirectory, m.perms, m.Recorder)
+	if m.deps.Tools != nil {
 		if err := m.RegisterTools(); err != nil {
 			panic("ai 工具注册失败: " + err.Error())
 		}
@@ -183,8 +187,8 @@ func setupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
 
 // RegisterTools 注册 AI 自身的 MCP 工具。
 func (m *AIModule) RegisterTools() error {
-	return aimcp.Register(m.cfg.Tools, func(name string) bool {
-		_, ok := m.cfg.Tools.Lookup(name)
+	return aimcp.Register(m.deps.Tools, func(name string) bool {
+		_, ok := m.deps.Tools.Lookup(name)
 		return ok
 	})
 }

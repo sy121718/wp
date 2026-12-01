@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	"go_wp/pkg/auth"
@@ -76,7 +77,7 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 	api := mw.NewRouteGroup(r.Group("/api", func(c *gin.Context) {
 		c.Set("user_id", int64(987654321))
 	}, builtin.CasbinMiddleware()))
-	pubhttp.NewPublicationModule(pubhttp.PublicationConfig{DB: db}).Setup(&platform.Platform{API: api})
+	pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Core: &appcore.Core{Platform: &platform.Platform{DB: db, API: api}}}).Setup()
 	request := func() int {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader("project="))

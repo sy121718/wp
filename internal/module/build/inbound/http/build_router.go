@@ -4,8 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"gorm.io/gorm"
-
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	buildcontract "go_wp/internal/module/build/contract"
 	buildtasks "go_wp/internal/module/build/inbound/tasks"
@@ -13,7 +12,6 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/platform"
 )
 
 // RegisterExecutors 在 page / presentation 构造完成后接上三个构建执行体：
@@ -58,34 +56,36 @@ func RegisterExecutors(svc *buildservice.Service,
 	return nil
 }
 
-// BuildConfig 是 build 模块构造自身所需的依赖。
-type BuildConfig struct {
-	DB *gorm.DB
+// BuildDeps 是 build 模块构造与挂载所需的依赖。
+type BuildDeps struct {
+	Core *appcore.Core
 }
 
 // BuildModule 是 build 模块的装配结果。
 type BuildModule struct {
 	Service *buildservice.Service
 
+	core  *appcore.Core
 	tasks []lifecycle.BackgroundTask
 }
 
 // NewBuildModule 构造 build 服务。
-func NewBuildModule(c BuildConfig) *BuildModule {
-	svc := buildservice.NewService(c.DB)
+func NewBuildModule(d BuildDeps) *BuildModule {
+	svc := buildservice.NewService(d.Core.DB)
 	return &BuildModule{
 		Service: svc,
+		core:    d.Core,
 		tasks:   buildtasks.Tasks(svc),
 	}
 }
 
 // Setup 是 build 模块唯一入口：后台 API 在这里挂完。
-func (m *BuildModule) Setup(p *platform.Platform) {
-	if p == nil || m == nil || m.Service == nil || p.API == nil {
+func (m *BuildModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil || m.core.API == nil {
 		return
 	}
 	handle := NewHandle(m.Service)
-	build := p.API.Group("/build", builtin.SessionAuthMiddleware())
+	build := m.core.API.Group("/build", builtin.SessionAuthMiddleware())
 	build.GET("/queue", handle.Queue)
 	build.GET("/jobs", handle.List)
 	build.POST("/retry", handle.Retry)

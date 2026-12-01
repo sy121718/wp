@@ -20,6 +20,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
@@ -118,10 +119,10 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 				api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
 					builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
-			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
+			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
 				Registry: mw.NewRegistry(), AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
-			pubhttp.NewPublicationModule(pubhttp.PublicationConfig{DB: db}).Setup(p)
+			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Core: &appcore.Core{Platform: p}}).Setup()
 		},
 	})
 	if err != nil {

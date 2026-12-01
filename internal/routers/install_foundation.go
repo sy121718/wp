@@ -22,31 +22,28 @@ import (
 )
 
 func (a *assembly) installFoundation(w *moduleWiring) {
-	db := a.db
-
-	w.admin = adminhttp.NewAdminModule(adminhttp.AdminConfig{DB: db})
+	w.admin = adminhttp.NewAdminModule(adminhttp.AdminDeps{Core: w.core, DevMode: w.debug})
 	a.attachAdminGroups(w)
 	w.assignables = assignables.New(w.admin.Service)
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Core: w.core})
-	projects := w.projects.Service
-	w.core.Projects = projects
+	w.core.Projects = w.projects.Service
 
-	w.knowledge = knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeConfig{DB: db, Projects: projects})
-	w.skill = skillhttp.NewSkillModule(skillhttp.SkillConfig{DB: db, Knowledge: w.knowledge.Service, Projects: projects})
-	w.artifacts = artifacthttp.NewArtifactModule(artifacthttp.ArtifactConfig{DB: db})
-	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationConfig{DB: db})
+	w.knowledge = knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeDeps{Core: w.core})
+	w.skill = skillhttp.NewSkillModule(skillhttp.SkillDeps{Core: w.core, Knowledge: w.knowledge.Service})
+	w.artifacts = artifacthttp.NewArtifactModule(artifacthttp.ArtifactDeps{Core: w.core})
+	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationDeps{Core: w.core})
 	w.media = mediahttp.NewMediaModule(mediahttp.MediaDeps{Core: w.core})
-	w.blueprints = blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintConfig{DB: db})
-	w.builds = buildhttp.NewBuildModule(buildhttp.BuildConfig{DB: db})
-	w.mail = mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: w.secret, Assignables: w.assignables})
-	w.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookConfig{DB: db, Secret: w.secret})
+	w.blueprints = blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintDeps{Core: w.core})
+	w.builds = buildhttp.NewBuildModule(buildhttp.BuildDeps{Core: w.core})
+	w.mail = mailhttp.NewMailModule(mailhttp.MailDeps{Core: w.core, Secret: w.secret, Assignables: w.assignables})
+	w.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookDeps{Core: w.core, Secret: w.secret})
 
 	w.users = userhttp.NewUserModule(userhttp.UserDeps{
 		Core: w.core, Mail: w.mail.Service, SiteName: w.appName,
 	})
-	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigConfig{
-		DB: db,
+	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigDeps{
+		Core: w.core,
 		OnChanged: func() {
 			i18n.Invalidate()
 			if w.pageSvc == nil {

@@ -3,15 +3,15 @@ package webhookhttp
 import (
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	webhooktasks "go_wp/internal/module/webhook/inbound/tasks"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/platform"
 )
 
-// WebhookConfig 是 webhook 模块构造自身所需的依赖。
-type WebhookConfig struct {
-	DB     *gorm.DB
+// WebhookDeps 是 webhook 模块构造与挂载所需的依赖。
+type WebhookDeps struct {
+	Core   *appcore.Core
 	Secret string
 }
 
@@ -19,27 +19,29 @@ type WebhookConfig struct {
 type WebhookModule struct {
 	Service *webhookservice.Service
 
+	core   *appcore.Core
 	secret string
 	tasks  []lifecycle.BackgroundTask
 }
 
 // NewWebhookModule 构造 webhook 服务。
-func NewWebhookModule(c WebhookConfig) *WebhookModule {
-	svc := webhookservice.NewService(c.DB, c.Secret)
+func NewWebhookModule(d WebhookDeps) *WebhookModule {
+	svc := webhookservice.NewService(d.Core.DB, d.Secret)
 	return &WebhookModule{
 		Service: svc,
-		secret:  c.Secret,
+		core:    d.Core,
+		secret:  d.Secret,
 		tasks:   webhooktasks.Tasks(svc),
 	}
 }
 
 // Setup 是 webhook 模块唯一入口：端点管理与事件派发的 API 在这里挂完。
-func (m *WebhookModule) Setup(p *platform.Platform) {
-	if p == nil || m == nil || m.Service == nil || p.API == nil {
+func (m *WebhookModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil || m.core.API == nil {
 		return
 	}
 	h := NewHandle(m.Service)
-	group := p.API.Group("/webhook")
+	group := m.core.API.Group("/webhook")
 
 	group.GET("/endpoint/list", h.EndpointList)
 	group.POST("/endpoint/save", h.EndpointSave)
