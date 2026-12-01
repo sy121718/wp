@@ -30,9 +30,15 @@ type Props struct {
 
 	ShowDays bool `json:"showDays,omitempty" ct:"bool,sec=content,label=显示天数"`
 
+	ExpiredText string `json:"expiredText,omitempty" ct:"text,maxlen=80,sec=content,label=到期后提示文案"`
+
+	NumberSize string `json:"numberSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=数字字号"`
+
 	NumberColor string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色"`
 
 	NumberBg string `json:"numberBg,omitempty" ct:"color,maxlen=200,sec=style,label=数字底色"`
+
+	BoxRadius string `json:"boxRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=方框圆角"`
 
 	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=单位文字色"`
 
@@ -50,6 +56,7 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
+		Translatable:  []string{"expiredText"},
 	},
 }
 
@@ -59,6 +66,12 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	}
 	if _, ok := parseTargetDate(p.TargetDate); !ok {
 		return fmt.Errorf("无效的目标时间: %q（支持 RFC3339 或 2006-01-02 15:04:05）", p.TargetDate)
+	}
+	if p.NumberSize != "" && !core.IsSafeCSSValue(p.NumberSize) {
+		return fmt.Errorf("无效的数字字号: %q", p.NumberSize)
+	}
+	if p.BoxRadius != "" && !core.IsSafeCSSValue(p.BoxRadius) {
+		return fmt.Errorf("无效的方框圆角: %q", p.BoxRadius)
 	}
 	return nil
 }
@@ -95,12 +108,14 @@ func orDefault(v, fallback string) string {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"num_color": orDefault(p.NumberColor, "var(--sky-c-text, #111827)"),
-		"num_bg":    orDefault(p.NumberBg, "rgba(0,0,0,0.05)"),
-		"label":     orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
+		"num_size":    orDefault(p.NumberSize, "2rem"),
+		"num_color":   orDefault(p.NumberColor, "var(--sky-c-text, #111827)"),
+		"num_bg":      orDefault(p.NumberBg, "rgba(0,0,0,0.05)"),
+		"box_radius":  orDefault(p.BoxRadius, "var(--sky-radius-md, 6px)"),
+		"label":       orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
+		"has_expired": core.BoolVar(strings.TrimSpace(p.ExpiredText) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, countdownCSS, vars); err != nil {
-
 		panic(fmt.Sprintf("countdown 组件样式解析失败: %v", err))
 	}
 }

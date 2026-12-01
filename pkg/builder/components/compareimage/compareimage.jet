@@ -5,5 +5,5 @@
 <img class="sky-ci-before" src="{{ .V.BeforeSrc }}" alt="{{ if .V.BeforeAlt }}{{ .V.BeforeAlt }}{{ else }}{{ t("beforeimage", "处理前") }}{{ end }}" loading="eager" decoding="async">
 <img class="sky-ci-after" src="{{ .V.AfterSrc }}" alt="{{ if .V.AfterAlt }}{{ .V.AfterAlt }}{{ else }}{{ t("afterimage", "处理后") }}{{ end }}" loading="lazy" decoding="async">
 <input class="sky-ci-range" type="range" min="0" max="100" step="1" value="{{ .V.Pos }}" aria-label="{{ t("comparepos", "对比位置") }}">
-<span class="sky-ci-divider" aria-hidden="true"><span class="sky-ci-handle"></span></span>
+{{ if .V.BeforeLabel }}<span class="sky-ci-tag sky-ci-tag-before">{{ .V.BeforeLabel }}</span>{{ end }}{{ if .V.AfterLabel }}<span class="sky-ci-tag sky-ci-tag-after">{{ .V.AfterLabel }}</span>{{ end }}<span class="sky-ci-divider" aria-hidden="true"><span class="sky-ci-handle"></span></span>
 </div>

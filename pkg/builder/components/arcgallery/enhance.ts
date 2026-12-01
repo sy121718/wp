@@ -11,6 +11,8 @@
     }
 
     function initArcGallery(root: HTMLElement) {
+        if (root.dataset.agBound === '1') return;
+        root.dataset.agBound = '1';
         var trackEl = root.querySelector<HTMLElement>('.sky-ag-track');
         var items = [].slice.call(root.querySelectorAll<HTMLElement>('.sky-ag-item')) as HTMLElement[];
         var total = items.length;
@@ -19,8 +21,8 @@
         const track: HTMLElement = trackEl;
 
         var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        // current 是落位后的整数序号；offset 是拖动中的小数偏移（单位：卡片数）。
-        var current = 0;
+        // current 初始落在中间张，让弧面左右对称张开，不再出现左半边整片空白。
+        var current = Math.floor((total - 1) / 2);
         var offset = 0;
         var pointerId: number | null = null;
         var startX = 0;
@@ -136,6 +138,14 @@
             else if (e.key === 'ArrowRight') { goTo(current + 1); e.preventDefault(); }
             else if (e.key === 'Home') { goTo(0); e.preventDefault(); }
             else if (e.key === 'End') { goTo(total - 1); e.preventDefault(); }
+        });
+
+        root.querySelectorAll<HTMLElement>('[data-ag-dir]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var step = parseInt(btn.dataset.agDir || '0', 10);
+                if (!step) return;
+                goTo(current + step);
+            });
         });
 
         track.addEventListener('pointerdown', onPointerDown);

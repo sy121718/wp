@@ -50,3 +50,9 @@
   padding-top: {{padding}};
   padding-bottom: {{padding}};
 }
+
+@if edgeFade
+& {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--sky-c-heading, #000) 8%, var(--sky-c-heading, #000) 92%, transparent 100%);
+}
+@endif

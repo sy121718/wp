@@ -64,3 +64,18 @@
   margin-top: 6px;
   text-align: {{align}};
 }
+
+@if labelColor
+& .sky-counter-label { color: {{labelColor}}; opacity: 1; }
+@endif
+
+@if hasSublabel
+& .sky-counter-sublabel {
+  flex: 1 0 100%;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--sky-c-text-mute, #6b7280);
+  margin-top: 2px;
+  text-align: {{align}};
+}
+@endif

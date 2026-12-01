@@ -32,7 +32,7 @@ func init() {
 type Component struct{}
 
 func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return []string{"text", "acceptText", "rejectText"} }
+func (c *Component) Translatable() []string { return []string{"text", "acceptText", "rejectText", "policyText"} }
 func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -57,6 +57,10 @@ type Props struct {
 
 	// RejectText 为空时不渲染拒绝按钮。
 	RejectText string `json:"rejectText,omitempty" ct:"text,maxlen=20,sec=content,label=拒绝按钮文字"`
+
+	PolicyURL string `json:"policyUrl,omitempty" ct:"url,sec=content,label=隐私政策链接地址"`
+
+	PolicyText string `json:"policyText,omitempty" ct:"text,maxlen=40,sec=content,label=隐私政策链接文字,showif=policyUrl:*"`
 
 	Position string `json:"position,omitempty" ct:"select,bottom=底部通栏,bottomLeft=左下角,bottomRight=右下角,top=顶部通栏,default=bottom,sec=style,label=停靠位置"`
 
@@ -99,6 +103,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
+	}
+	if u := strings.TrimSpace(p.PolicyURL); u != "" && !core.IsSafeURL(u) {
+		return fmt.Errorf("节点 %s: 隐私政策链接含危险协议: %q", node.ID, p.PolicyURL)
 	}
 	if strings.TrimSpace(p.Text) == "" {
 		return fmt.Errorf("%w: 节点 %s: Cookie 提示需要文案", core.ErrIncompleteNode, node.ID)

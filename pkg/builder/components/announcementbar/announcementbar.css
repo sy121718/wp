@@ -29,3 +29,15 @@
 }
 /* 减弱动效由主题统一的 prefers-reduced-motion 段收口，不在组件里重复声明。 */
 @endif
+@if has_link
+& .sky-ab-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-width: 0; }
+& .sky-ab-cta { flex: none; margin-right: 12px; padding: 3px 10px; border-radius: var(--sky-radius-pill, 999px); border: 1px solid currentColor; color: inherit; font-size: .92em; font-weight: 600; text-decoration: none; }
+@endif
+@if dismissible
+& { position: relative; padding-right: 36px; }
+& .sky-ab-close-toggle { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+& .sky-ab-close { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1; opacity: .8; }
+@hover & .sky-ab-close:hover { opacity: 1; background: rgba(255,255,255,.15); }
+@active & .sky-ab-close:active { opacity: 1; background: rgba(255,255,255,.22); }
+&:not([data-sky-id]):has(.sky-ab-close-toggle:checked) { display: none; }
+@endif

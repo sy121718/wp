@@ -149,6 +149,16 @@ func TestShowIfVisible(t *testing.T) {
 	if !ShowIfVisible(nil, nil) {
 		t.Error("无条件控件应始终显示")
 	}
+	// * 通配符：非空且非 0 / false 时命中。
+	wild := []ShowIfCondition{{Key: "linkUrl", Values: []string{"*"}}}
+	if !ShowIfVisible(wild, map[string]string{"linkUrl": "https://example.com"}) {
+		t.Error("* 通配在有链接时应显示")
+	}
+	for _, empty := range []string{"", " ", "0", "false"} {
+		if ShowIfVisible(wild, map[string]string{"linkUrl": empty}) {
+			t.Errorf("* 通配在 %q 时不应显示", empty)
+		}
+	}
 }
 
 func TestParseRatio(t *testing.T) {

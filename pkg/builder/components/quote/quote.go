@@ -3,6 +3,7 @@ package quote
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -19,9 +20,23 @@ type Props struct {
 
 	Author string `json:"author,omitempty" ct:"text,maxlen=100,sec=content,label=作者"`
 
+	Role string `json:"role,omitempty" ct:"text,maxlen=100,sec=content,label=头衔/公司"`
+
+	Avatar string `json:"avatar,omitempty" ct:"media,sec=content,label=作者头像"`
+
+	Rating int `json:"rating,omitempty" ct:"int,min=0,max=5,sec=content,label=星级(0不显示)"`
+
 	Source string `json:"source,omitempty" ct:"text,maxlen=500,sec=content,label=出处链接"`
 
 	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,sec=style,label=对齐"`
+
+	ShowQuoteIcon bool `json:"showQuoteIcon,omitempty" ct:"bool,sec=style,label=显示装饰引号"`
+
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框/竖线颜色"`
+
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -39,7 +54,7 @@ var Widget = core.Atom[Props]{
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
 
-		Translatable: []string{"text", "author"},
+		Translatable: []string{"text", "author", "role"},
 	},
 }
 
@@ -50,6 +65,15 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Source != "" && !core.IsSafeURL(p.Source) {
 		return fmt.Errorf("出处链接协议非法: %q", p.Source)
 	}
+	if a := strings.TrimSpace(p.Avatar); a != "" && !core.IsSafeURL(a) {
+		return fmt.Errorf("头像地址协议非法: %q", p.Avatar)
+	}
+	if p.Rating < 0 || p.Rating > 5 {
+		return fmt.Errorf("星级需在 0~5 之间: %d", p.Rating)
+	}
+	if p.Radius != "" && !core.IsSafeCSSValue(p.Radius) {
+		return fmt.Errorf("无效的圆角: %q", p.Radius)
+	}
 	return nil
 }
 
@@ -58,9 +82,17 @@ var quoteCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	vars := map[string]string{"center": core.BoolVar(p.Align == AlignCenter)}
+	hasExtraMeta := strings.TrimSpace(p.Role) != "" || strings.TrimSpace(p.Avatar) != ""
+	vars := map[string]string{
+		"center":       core.BoolVar(p.Align == AlignCenter),
+		"card_bg":      strings.TrimSpace(p.CardBg),
+		"border_color": strings.TrimSpace(p.BorderColor),
+		"radius":       strings.TrimSpace(p.Radius),
+		"has_icon":     core.BoolVar(p.ShowQuoteIcon),
+		"has_rating":   core.BoolVar(p.Rating > 0),
+		"has_meta":     core.BoolVar(hasExtraMeta),
+	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, quoteCSS, vars); err != nil {
-
 		panic(fmt.Sprintf("quote 组件样式解析失败: %v", err))
 	}
 }

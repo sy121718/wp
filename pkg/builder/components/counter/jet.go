@@ -16,13 +16,15 @@ type View struct {
 	DecimalsData string
 	DurationData string
 
-	CSSMode bool
+	CSSMode      bool
+	ThousandsSep bool
 
 	Value string
 
-	Prefix string
-	Suffix string
-	Label  string
+	Prefix   string
+	Suffix   string
+	Label    string
+	Sublabel string
 }
 
 func BuildView(p *Props) View {
@@ -30,13 +32,14 @@ func BuildView(p *Props) View {
 	if duration <= 0 {
 		duration = 2
 	}
-	cssMode := p.Decimals == 0
-	value := formatNum(p.End, p.Decimals)
+	cssMode := p.Decimals == 0 && !p.ThousandsSep
+	value := formatNumSep(p.End, p.Decimals, p.ThousandsSep)
 	if cssMode {
 		value = ""
 	}
 	return View{
 		CSSMode:      cssMode,
+		ThousandsSep: p.ThousandsSep,
 		StartData:    strconv.FormatFloat(p.Start, 'f', -1, 64),
 		EndData:      strconv.FormatFloat(p.End, 'f', -1, 64),
 		DecimalsData: strconv.Itoa(p.Decimals),
@@ -45,6 +48,7 @@ func BuildView(p *Props) View {
 		Prefix:       p.Prefix,
 		Suffix:       p.Suffix,
 		Label:        p.Label,
+		Sublabel:     p.Sublabel,
 	}
 }
 
@@ -52,7 +56,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.CSSMode {
 		return nil, nil
 	}
-	return []string{"data-counter", "data-start", "data-end", "data-decimals", "data-duration"}, nil
+	attrs = []string{"data-counter", "data-start", "data-end", "data-decimals", "data-duration"}
+	if v.ThousandsSep {
+		attrs = append(attrs, "data-thousands")
+	}
+	return attrs, nil
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

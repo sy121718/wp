@@ -1,6 +1,6 @@
 {* Cookie 同意浮层：选择写入 localStorage（persist 开启时），下次访问不再弹出。
    关闭动作由增强脚本处理；未加载脚本时两条按钮仍是真实 button，不会误导。 *}
 <div class="{{ .Classes }} sky-cb" data-cookie-banner data-position="{{ .V.Position }}"{{ if .V.Persist }} data-persist="1"{{ end }} data-storage-key="{{ .V.StorageKey }}" role="dialog" aria-label="{{ t("cookienotice", "Cookie 提示") }}">
-<p class="sky-cb-text">{{ .V.Text }}</p>
+<p class="sky-cb-text">{{ .V.Text }}{{ if .V.HasPolicy }} <a class="sky-cb-policy" href="{{ .V.PolicyURL }}">{{ if .V.PolicyText }}{{ .V.PolicyText }}{{ else }}{{ t("cookiepolicy", "隐私政策") }}{{ end }}</a>{{ end }}</p>
 <div class="sky-cb-actions"><button type="button" class="sky-cb-accept" data-cookie-choice="accept">{{ .V.AcceptText }}</button>{{ if .V.HasReject }}<button type="button" class="sky-cb-reject" data-cookie-choice="reject">{{ .V.RejectText }}</button>{{ end }}</div>
 </div>

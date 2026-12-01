@@ -20,7 +20,8 @@ const Type = "core.stepper"
 const (
 	defaultCurrent = 1
 	maxSteps       = 12
-	maxLabelLen    = 20
+	maxLabelLen    = 60
+	maxDescLen     = 160
 )
 
 func init() {
@@ -32,7 +33,7 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
-func (c *Component) Translatable() []string { return []string{"label"} }
+func (c *Component) Translatable() []string { return []string{"label", "desc"} }
 
 func (c *Component) PropsSpec() any { return &Props{} }
 
@@ -58,12 +59,16 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 	return core.AlignedRepeaterSpec{
 		AlignKey: "steps", Field: "label", Noun: "步骤", Label: "步骤名",
 		AddText: "+ 添加步骤",
-		Plain:   true,
+		Extra: []core.RepeaterExtra{
+			{Key: "desc", Label: "步骤说明", Kind: "text"},
+		},
+		Plain: true,
 	}
 }
 
 type Step struct {
 	Label string `json:"label,omitempty"`
+	Desc  string `json:"desc,omitempty"`
 }
 
 type Props struct {
@@ -131,6 +136,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		if len([]rune(s.Label)) > maxLabelLen {
 			return fmt.Errorf("节点 %s: 第 %d 个步骤名过长（上限 %d 字）", node.ID, i+1, maxLabelLen)
 		}
+		if len([]rune(s.Desc)) > maxDescLen {
+			return fmt.Errorf("节点 %s: 第 %d 个步骤说明过长（上限 %d 字）", node.ID, i+1, maxDescLen)
+		}
 	}
 	if p.Current < 1 || p.Current > len(p.Steps) {
 		return fmt.Errorf("节点 %s: 当前步骤 %d 超出范围（1~%d）", node.ID, p.Current, len(p.Steps))
@@ -164,11 +172,19 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 	// 状态（done / current / todo）由模板的 is-done / is-current 类表达，
 	// 这里只给全局变量，避免为每个步骤各生成一条几乎相同的规则。
+	hasDesc := false
+	for _, s := range p.Steps {
+		if strings.TrimSpace(s.Desc) != "" {
+			hasDesc = true
+			break
+		}
+	}
 	vars := map[string]string{
 		"vertical":     core.BoolVar(p.Orientation == "vertical"),
 		"labels_right": core.BoolVar(p.LabelPosition == "right"),
 		"labels_hide":  core.BoolVar(p.LabelPosition == "hidden"),
 		"animate":      core.BoolVar(p.Animate),
+		"has_desc":     core.BoolVar(hasDesc),
 		"dot_size":     strconv.Itoa(effectiveDotSize(p)) + "px",
 		"done_color":   colorOr(p.DoneColor, "var(--sky-c-primary, #2563eb)"),
 		"active_color": colorOr(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),

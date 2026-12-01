@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -44,7 +45,15 @@ type Props struct {
 	// 取值是图标源（pkg/view/ui/icons，1867 个）里的图标名，由检查器的图标选择器点选。
 	IconName string `json:"iconName,omitempty" ct:"icon,default=star,sec=content,label=图标"`
 
+	Link string `json:"link,omitempty" ct:"url,sec=content,label=跳转链接"`
+
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色"`
+
+	BoxShape string `json:"boxShape,omitempty" ct:"select,=纯图标,circle=圆形底框,rounded=圆角方框,sec=style,label=外框形态"`
+
+	BoxBg string `json:"boxBg,omitempty" ct:"color,maxlen=200,sec=style,label=外框底色,showif=boxShape:circle|rounded"`
+
+	BoxPadding string `json:"boxPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=外框内距,showif=boxShape:circle|rounded"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -69,6 +78,12 @@ func validateExtra(p *Props, nodeID string) (err error) {
 			return fmt.Errorf("无效的图标: %q", p.IconName)
 		}
 	}
+	if l := strings.TrimSpace(p.Link); l != "" && !core.IsSafeURL(l) {
+		return fmt.Errorf("图标链接含危险协议: %q", p.Link)
+	}
+	if p.BoxPadding != "" && !core.IsSafeCSSValue(p.BoxPadding) {
+		return fmt.Errorf("无效的外框内距: %q", p.BoxPadding)
+	}
 	return nil
 }
 
@@ -77,12 +92,33 @@ var iconCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	vars := map[string]string{"color": "currentColor"}
+	color := "currentColor"
 	if p.Color != "" {
-		vars["color"] = p.Color
+		color = p.Color
+	}
+	boxRadius := ""
+	switch p.BoxShape {
+	case "circle":
+		boxRadius = "50%"
+	case "rounded":
+		boxRadius = "var(--sky-radius-md, 6px)"
+	}
+	boxBg := strings.TrimSpace(p.BoxBg)
+	boxPad := strings.TrimSpace(p.BoxPadding)
+	if boxRadius != "" && boxBg == "" {
+		boxBg = "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"
+	}
+	if boxRadius != "" && boxPad == "" {
+		boxPad = "6px"
+	}
+	vars := map[string]string{
+		"color":      color,
+		"box_radius": boxRadius,
+		"box_bg":     boxBg,
+		"box_pad":    boxPad,
+		"is_link":    core.BoolVar(strings.TrimSpace(p.Link) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, iconCSS, vars); err != nil {
-
 		panic(fmt.Sprintf("icon 组件样式解析失败: %v", err))
 	}
 }

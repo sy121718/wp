@@ -169,3 +169,10 @@
     --sky-ag-card-w: min(64vw, {{cardWidth}});
   }
 }
+@if arrows
+& .sky-ag-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 4; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--sky-c-border, #e5e7eb); background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12)); }
+& .sky-ag-prev { left: 12px; }
+& .sky-ag-next { right: 12px; }
+@hover & .sky-ag-arrow:hover { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
+@active & .sky-ag-arrow:active { transform: translateY(-50%) scale(.94); }
+@endif

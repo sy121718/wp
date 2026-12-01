@@ -104,6 +104,8 @@ type Props struct {
 	// Autoplay 单位是秒：0 关闭；脚本读 data-ag-autoplay 后乘 1000 交给 setInterval。
 	Autoplay float64 `json:"autoplay,omitempty" ct:"number,sec=content,label=自动播放间隔(秒)"`
 
+	ShowArrows bool `json:"showArrows,omitempty" ct:"bool,sec=content,label=显示左右切换按钮"`
+
 	// Label 是拖动区（可聚焦分组）的无障碍名称，属作者内容，不走界面取词。
 	Label string `json:"label,omitempty" ct:"string,maxlen=60,sec=content,label=无障碍名称"`
 
@@ -355,6 +357,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"top":        formatNum(l.top) + "px",
 		"stageH":     formatNum(l.stage) + "px",
 		"pitch":      formatNum(l.pitch) + "px",
+		"arrows":     core.BoolVar(p.ShowArrows),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, arcgalleryCSS, vars); err != nil {
 		panic(fmt.Sprintf("arcgallery 组件样式解析失败: %v", err))

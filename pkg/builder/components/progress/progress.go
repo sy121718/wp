@@ -19,9 +19,15 @@ type Props struct {
 
 	Label string `json:"label,omitempty" ct:"text,maxlen=100,sec=content,label=标签"`
 
+	ShowPercent bool `json:"showPercent,omitempty" ct:"bool,sec=content,label=显示百分比"`
+
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色"`
 
 	TrackColor string `json:"trackColor,omitempty" ct:"color,maxlen=200,sec=style,label=轨道颜色"`
+
+	Height string `json:"height,omitempty" ct:"dimension,maxlen=20,sec=style,label=轨道高度"`
+
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=轨道圆角"`
 
 	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色"`
 
@@ -55,6 +61,12 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	max := effectiveMax(p)
 	if p.Value > max {
 		return fmt.Errorf("进度值 %d 超过上限 %d", p.Value, max)
+	}
+	if p.Height != "" && !core.IsSafeCSSValue(p.Height) {
+		return fmt.Errorf("无效的轨道高度: %q", p.Height)
+	}
+	if p.Radius != "" && !core.IsSafeCSSValue(p.Radius) {
+		return fmt.Errorf("无效的轨道圆角: %q", p.Radius)
 	}
 	return nil
 }
@@ -98,10 +110,13 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		color = "var(--sky-c-primary, #2563eb)"
 	}
 	vars := map[string]string{
-		"width":       fmt.Sprintf("%d%%", percent(p)),
-		"color":       color,
-		"track":       orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
-		"label_color": orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
+		"width":        fmt.Sprintf("%d%%", percent(p)),
+		"color":        color,
+		"track":        orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"height":       orDefault(p.Height, "8px"),
+		"radius":       orDefault(p.Radius, "var(--sky-radius-pill, 9999px)"),
+		"label_color":  orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
+		"show_percent": core.BoolVar(p.ShowPercent),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, progressCSS, vars); err != nil {
 

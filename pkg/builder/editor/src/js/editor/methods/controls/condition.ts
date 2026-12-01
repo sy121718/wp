@@ -48,7 +48,13 @@ export function showIfHolds(ctx: ControlContext, conds: ShowIfCondition[] | unde
     return conds.every(function (cond) {
         // 契约里 values 是可空数组（Go 侧 nil 切片序列化成 null）：空取值组一律不命中。
         var values = cond.values || [];
-        return values.indexOf(effectivePropValue(ctx, cond.key)) >= 0;
+        var got = effectivePropValue(ctx, cond.key).trim();
+        return values.some(function (want) {
+            if (want === '*') {
+                return got !== '' && got !== '0' && got !== 'false';
+            }
+            return got === want;
+        });
     });
 }
 

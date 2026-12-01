@@ -381,6 +381,13 @@ export const alignedRepeaters = {
         "noun": "步骤",
         "label": "步骤名",
         "addText": "+ 添加步骤",
+        "extra": [
+            {
+                "key": "desc",
+                "label": "步骤说明",
+                "kind": "text"
+            }
+        ],
         "plain": true
     },
     "core.tabs": {
@@ -1159,7 +1166,9 @@ export const paletteSpec = {
                         "label": "企业版"
                     }
                 ],
-                "columns": 3
+                "columns": 3,
+                "columnsMobile": 1,
+                "columnsTablet": 2
             }
         },
         "core.nav": {

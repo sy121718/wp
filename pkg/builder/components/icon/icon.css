@@ -11,4 +11,14 @@
   justify-content: center;
   line-height: 0;
   color: {{color}};
+  background: {{box_bg}};
+  padding: {{box_pad}};
+  border-radius: {{box_radius}};
+  @if box_radius
+  box-sizing: border-box;
+  @endif
 }
+@if is_link
+& { text-decoration: none; }
+& svg { width: 100%; height: 100%; display: block; }
+@endif

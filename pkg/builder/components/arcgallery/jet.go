@@ -46,6 +46,8 @@ type View struct {
 	// Autoplay 是秒的数字串；空表示不自动播放。
 	Autoplay string
 
+	ShowArrows bool
+
 	// DragLabel 是拖动区的无障碍名称（作者内容，空时不输出 aria-label）。
 	DragLabel string
 }
@@ -56,7 +58,7 @@ type View struct {
 //   - 作者没配 items：validateExtra 报 ErrIncompleteNode，预览出占位、发布被挡住；
 //   - 运行期过滤后没有可渲染项（例如图片地址失效）：Visible 为假，整块不输出。
 func BuildView(nodeID string, p *Props, siteLink func(string) string) View {
-	v := View{Visible: true, InstanceID: nodeID, DragLabel: strings.TrimSpace(p.Label)}
+	v := View{Visible: true, InstanceID: nodeID, ShowArrows: p.ShowArrows, DragLabel: strings.TrimSpace(p.Label)}
 	for i := range p.Items {
 		it := p.Items[i]
 		// URL 原样输出（与 core.imagecarousel 同口径）：安全校验在 validateExtra，

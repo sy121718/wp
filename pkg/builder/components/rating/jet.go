@@ -29,6 +29,9 @@ type View struct {
 
 	Label string
 
+	Caption    string
+	HasCaption bool
+
 	value float64
 	max   int
 }
@@ -55,7 +58,8 @@ func BuildView(p *Props) View {
 		}
 		stars = append(stars, StarView{Form: form, Points: starPoints})
 	}
-	return View{Stars: stars, Label: ratingLabel(p), value: p.Value, max: effectiveMax(p)}
+	caption := strings.TrimSpace(p.Caption)
+	return View{Stars: stars, Label: ratingLabel(p), Caption: caption, HasCaption: caption != "", value: p.Value, max: effectiveMax(p)}
 }
 
 func (v *View) ApplyI18n(text func(key, fallback string) string) {

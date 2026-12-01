@@ -18,14 +18,19 @@ type View struct {
 	Label string
 
 	HasLabel bool
+
+	ShowPercent bool
+	PercentText string
 }
 
 func BuildView(p *Props) View {
 	return View{
-		ValueNow: strconv.Itoa(p.Value),
-		ValueMax: strconv.Itoa(effectiveMax(p)),
-		Label:    p.Label,
-		HasLabel: p.Label != "",
+		ValueNow:    strconv.Itoa(p.Value),
+		ValueMax:    strconv.Itoa(effectiveMax(p)),
+		Label:       p.Label,
+		HasLabel:    p.Label != "",
+		ShowPercent: p.ShowPercent,
+		PercentText: strconv.Itoa(percent(p)) + "%",
 	}
 }
 

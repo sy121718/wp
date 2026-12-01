@@ -15242,7 +15242,13 @@ INSERT INTO public.sys_i18n VALUES
 	(15587, 'tableunsupport', 'zh-CN', '不支持', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet'),
 	(15588, 'tableunsupport', 'en-US', 'Unsupported', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet'),
 	(15589, 'cardopenlink', 'zh-CN', '查看详情', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/container/jet.go'),
-	(15590, 'cardopenlink', 'en-US', 'View details', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/container/jet.go')
+	(15590, 'cardopenlink', 'en-US', 'View details', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/container/jet.go'),
+	(15591, 'cookiepolicy', 'zh-CN', '隐私政策', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/cookiebanner/cookiebanner.jet'),
+	(15592, 'cookiepolicy', 'en-US', 'Privacy Policy', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/cookiebanner/cookiebanner.jet'),
+	(15593, 'agprev', 'zh-CN', '上一张', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/arcgallery/arcgallery.jet'),
+	(15594, 'agprev', 'en-US', 'Previous', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/arcgallery/arcgallery.jet'),
+	(15595, 'agnext', 'zh-CN', '下一张', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/arcgallery/arcgallery.jet'),
+	(15596, 'agnext', 'en-US', 'Next', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/arcgallery/arcgallery.jet')
  ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15590, true);
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15596, true);

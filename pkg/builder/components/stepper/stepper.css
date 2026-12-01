@@ -114,3 +114,13 @@
   display: none;
 }
 @endif
+@if has_desc
+& .sky-step-desc { display: block; margin-top: 4px; font-size: var(--sky-fs-xs, 11px); font-weight: 400; color: var(--sky-c-text-mute, #6b7280); line-height: 1.45; }
+@media (max-width: 767px) {
+  & { flex-direction: column; align-items: stretch; }
+  & .sky-step { flex-direction: row; align-items: flex-start; text-align: left; padding-bottom: 18px; }
+  & .sky-step:last-child { padding-bottom: 0; }
+  & .sky-step-label { margin-top: 0; margin-left: 12px; }
+  & .sky-step-line { top: var(--sky-step-dot); left: calc(var(--sky-step-dot) / 2 - 1px); width: 2px; height: 100%; }
+}
+@endif

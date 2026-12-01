@@ -24,6 +24,7 @@
 & { left: 0; right: 0; top: 0; flex-direction: row; justify-content: space-between; }
 @endif
 & .sky-cb-text { margin: 0; font-size: var(--sky-fs-sm, 12px); line-height: 1.6; }
+& .sky-cb-policy { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 & .sky-cb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 & .sky-cb-accept, & .sky-cb-reject {
   display: inline-flex;

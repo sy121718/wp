@@ -45,3 +45,28 @@
   color: inherit;
   text-decoration: none;
 }
+
+@if card_bg
+& { background: {{card_bg}}; font-style: normal; }
+@endif
+@if border_color
+& { border-left-color: {{border_color}}; }
+@endif
+@if radius
+& { border-radius: {{radius}}; border: 1px solid var(--sky-c-border, #e5e7eb); padding: 24px; }
+@endif
+@if has_icon
+& .sky-quote-mark { display: block; font-size: 2.5rem; line-height: 1; color: var(--sky-c-primary, #2563eb); opacity: 0.35; margin-bottom: 6px; font-style: normal; }
+@endif
+@if has_rating
+& .sky-quote-stars { color: var(--sky-c-warning, #f59e0b); font-size: 1rem; letter-spacing: 2px; margin-bottom: 10px; font-style: normal; }
+@endif
+@if has_meta
+& .sky-quote-meta { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-style: normal; }
+@if center
+& .sky-quote-meta { justify-content: center; text-align: left; }
+@endif
+& .sky-quote-avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; }
+& .sky-quote-who cite { margin-top: 0; color: var(--sky-c-text, #111827); }
+& .sky-quote-role { display: block; font-size: var(--sky-fs-xs, 11px); color: var(--sky-c-text-mute, #6b7280); margin-top: 2px; }
+@endif

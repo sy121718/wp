@@ -13,7 +13,8 @@ type View struct {
 	// Before/After 是归一后的图片地址；两者都可用才产出视图。
 	BeforeSrc, AfterSrc string
 
-	BeforeAlt, AfterAlt string
+	BeforeAlt, AfterAlt     string
+	BeforeLabel, AfterLabel string
 
 	// Pos 是夹紧后的初始分隔位置（0~100 的整数串）：
 	// 模板用它同时写 range 的 value 与根节点的 --sky-ci-pos。
@@ -39,11 +40,13 @@ func BuildView(p *Props) (View, error) {
 		}
 	}
 	return View{
-		BeforeSrc: before,
-		AfterSrc:  after,
-		BeforeAlt: strings.TrimSpace(p.BeforeAlt),
-		AfterAlt:  strings.TrimSpace(p.AfterAlt),
-		Pos:       strconv.Itoa(clampPos(p.InitialPos)),
+		BeforeSrc:   before,
+		AfterSrc:    after,
+		BeforeAlt:   strings.TrimSpace(p.BeforeAlt),
+		AfterAlt:    strings.TrimSpace(p.AfterAlt),
+		BeforeLabel: strings.TrimSpace(p.BeforeLabel),
+		AfterLabel:  strings.TrimSpace(p.AfterLabel),
+		Pos:         strconv.Itoa(clampPos(p.InitialPos)),
 	}, nil
 }
 

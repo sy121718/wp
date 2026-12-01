@@ -31,7 +31,7 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
-func (c *Component) Translatable() []string { return []string{"prefix", "suffix", "label"} }
+func (c *Component) Translatable() []string { return []string{"prefix", "suffix", "label", "sublabel"} }
 
 func (c *Component) PropsSpec() any { return &Props{} }
 
@@ -56,15 +56,21 @@ type Props struct {
 
 	Decimals int `json:"decimals,omitempty" ct:"int,min=0,max=6,sec=content,label=小数位"`
 
+	ThousandsSep bool `json:"thousandsSep,omitempty" ct:"bool,sec=content,label=千分位逗号分隔"`
+
 	Prefix string `json:"prefix,omitempty" ct:"safe,maxlen=20,sec=content,label=前缀"`
 
 	Suffix string `json:"suffix,omitempty" ct:"safe,maxlen=20,sec=content,label=后缀"`
 
 	Label string `json:"label,omitempty" ct:"safe,maxlen=100,sec=content,label=标签"`
 
+	Sublabel string `json:"sublabel,omitempty" ct:"safe,maxlen=120,sec=content,label=副标题说明"`
+
 	Duration float64 `json:"duration,omitempty" ct:"number,sec=content,label=动画时长(s)"`
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色"`
+
+	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色"`
 
 	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号"`
 
@@ -108,6 +114,43 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 
 func formatNum(v float64, decimals int) string {
 	return strconv.FormatFloat(v, 'f', decimals, 64)
+}
+
+func formatNumSep(v float64, decimals int, sep bool) string {
+	s := formatNum(v, decimals)
+	if !sep {
+		return s
+	}
+	neg := strings.HasPrefix(s, "-")
+	if neg {
+		s = s[1:]
+	}
+	intPart, decPart, hasDec := strings.Cut(s, ".")
+	if len(intPart) <= 3 {
+		if neg {
+			return "-" + s
+		}
+		return s
+	}
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	rem := len(intPart) % 3
+	if rem > 0 {
+		b.WriteString(intPart[:rem])
+	}
+	for i := rem; i < len(intPart); i += 3 {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(intPart[i : i+3])
+	}
+	if hasDec {
+		b.WriteByte('.')
+		b.WriteString(decPart)
+	}
+	return b.String()
 }
 
 // formatInt 只给整数模式（小数位 0）用；入参的整数性由 Validate 的
@@ -161,13 +204,15 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 
 	vars := map[string]string{
-		"align":      align,
-		"fontSize":   fontSize,
-		"color":      color,
-		"cssCounter": core.BoolVar(p.Decimals == 0),
-		"from":       formatInt(p.Start),
-		"to":         formatInt(p.End),
-		"duration":   strconv.FormatFloat(dur, 'f', -1, 64) + "s",
+		"align":       align,
+		"fontSize":    fontSize,
+		"color":       color,
+		"cssCounter":  core.BoolVar(p.Decimals == 0 && !p.ThousandsSep),
+		"from":        formatInt(p.Start),
+		"to":          formatInt(p.End),
+		"duration":    strconv.FormatFloat(dur, 'f', -1, 64) + "s",
+		"labelColor":  strings.TrimSpace(p.LabelColor),
+		"hasSublabel": core.BoolVar(strings.TrimSpace(p.Sublabel) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, counterCSS, vars); err != nil {
 		panic(fmt.Sprintf("counter 组件样式解析失败: %v", err))

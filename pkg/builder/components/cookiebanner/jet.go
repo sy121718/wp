@@ -14,6 +14,9 @@ type View struct {
 	AcceptText string
 	RejectText string
 	HasReject  bool
+	PolicyURL  string
+	PolicyText string
+	HasPolicy  bool
 	Position   string
 	Persist    bool
 	StorageKey string
@@ -27,6 +30,10 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func BuildView(p *Props) View {
+	return buildViewWithLink(p, nil)
+}
+
+func buildViewWithLink(p *Props, siteLink func(string) string) View {
 	text := strings.TrimSpace(p.Text)
 	accept := strings.TrimSpace(p.AcceptText)
 	if text == "" {
@@ -36,8 +43,13 @@ func BuildView(p *Props) View {
 		accept = tFallback("cookieaccept", "接受")
 	}
 	reject := strings.TrimSpace(p.RejectText)
+	policyURL := strings.TrimSpace(p.PolicyURL)
+	if policyURL != "" {
+		policyURL = core.SiteLinkOrSame(siteLink, policyURL)
+	}
 	return View{
 		Text: text, AcceptText: accept, RejectText: reject, HasReject: reject != "",
+		PolicyURL: policyURL, PolicyText: strings.TrimSpace(p.PolicyText), HasPolicy: policyURL != "",
 		Position: positionOf(p.Position), Persist: p.Persist, StorageKey: storageKey(p.StorageKey),
 	}
 }
@@ -53,7 +65,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		}
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
-	view := BuildView(&p)
+	view := buildViewWithLink(&p, ctx.ResolveSiteLink)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{Type: Type, Template: "cookiebanner", NodeID: node.ID,
 		Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, V: view}, nil

@@ -23,7 +23,11 @@ type Props struct {
 
 	Max int `json:"max,omitempty" ct:"int,min=1,max=10,sec=content,label=满分"`
 
+	Caption string `json:"caption,omitempty" ct:"text,maxlen=80,sec=content,label=伴随文案(如 4.9 · 2000+评价)"`
+
 	StarColor string `json:"starColor,omitempty" ct:"color,maxlen=200,sec=style,label=星星颜色"`
+
+	EmptyColor string `json:"emptyColor,omitempty" ct:"color,maxlen=200,sec=style,label=未点亮底星色"`
 
 	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=星星大小"`
 
@@ -41,6 +45,7 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
+		Translatable:  []string{"caption"},
 	},
 }
 
@@ -104,8 +109,10 @@ func orDefault(v, fallback string) string {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"star": orDefault(p.StarColor, "var(--sky-c-warning, #f59e0b)"),
-		"size": orDefault(p.Size, "1rem"),
+		"star":        orDefault(p.StarColor, "var(--sky-c-warning, #f59e0b)"),
+		"empty_color": strings.TrimSpace(p.EmptyColor),
+		"size":        orDefault(p.Size, "1rem"),
+		"has_caption": core.BoolVar(strings.TrimSpace(p.Caption) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, ratingCSS, vars); err != nil {
 

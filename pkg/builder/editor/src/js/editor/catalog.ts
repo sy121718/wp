@@ -212,14 +212,21 @@ export function buildInsertNode(item: PaletteItem | null | undefined, allocId: I
     var props = deepClone(item.props) || {};
     props = mergeMissing(props, defaultPropsOf(item.type));
     var alignKey = alignKeyOf(item.type);
-    if (alignKey && def.children && def.children.length) {
+    var childTemplates = (def.children && def.children.length) ? def.children : [];
+    if (alignKey && childTemplates.length) {
         var current = props[alignKey];
-        var list: unknown[] = Array.isArray(current) ? current.slice(0, def.children.length) : [];
+        var targetLen = (Array.isArray(current) && current.length > 0) ? current.length : childTemplates.length;
+        var list: unknown[] = Array.isArray(current) ? current.slice(0, targetLen) : [];
         var fill = (defaultPropsOf(item.type)[alignKey] as unknown[]) || [];
-        while (list.length < def.children.length) {
+        while (list.length < targetLen) {
             list.push(deepClone(fill[list.length % Math.max(fill.length, 1)] || {}) as Record<string, unknown>);
         }
         props[alignKey] = list;
+        var expanded: DraftNode[] = [];
+        for (var ci = 0; ci < targetLen; ci++) {
+            expanded.push(childTemplates[ci % childTemplates.length]);
+        }
+        childTemplates = expanded;
     }
     var node: ComponentNode = {
         id: allocId(String(item.type).split('.').pop() || 'node'),
@@ -228,8 +235,8 @@ export function buildInsertNode(item: PaletteItem | null | undefined, allocId: I
         props: props,
         children: [],
     };
-    if (def.children && def.children.length) {
-        node.children = def.children.map(function (tpl: DraftNode) { return instantiate(tpl, allocId); });
+    if (childTemplates.length) {
+        node.children = childTemplates.map(function (tpl: DraftNode) { return instantiate(tpl, allocId); });
     }
     return node;
 }

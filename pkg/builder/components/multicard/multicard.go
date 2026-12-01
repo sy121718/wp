@@ -46,7 +46,9 @@ func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"columns": 3,
+			"columns":       3,
+			"columnsTablet": 2,
+			"columnsMobile": 1,
 			"cards": []any{
 				map[string]any{"label": "基础版", "desc": "适合个人"},
 				map[string]any{"label": "专业版", "desc": "适合团队"},
@@ -89,7 +91,11 @@ type Props struct {
 
 	// LayoutMode 决定卡片的排布方式；分页模式的每页条数由 PageSize 控制。
 	LayoutMode string `json:"layoutMode,omitempty" ct:"select,grid=网格,carousel=轮播,paged=分页网格,fixed=固定数量列,default=grid,sec=style,label=布局模式"`
-	PageSize   int    `json:"pageSize,omitempty" ct:"slider,min=1,max=9,default=3,sec=style,label=每页卡片数"`
+	PageSize   int    `json:"pageSize,omitempty" ct:"slider,min=1,max=9,default=3,sec=style,label=每页卡片数,showif=layoutMode:paged"`
+
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距"`
+
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
 
@@ -129,6 +135,12 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	}
 	if p.PageSize != 0 && (p.PageSize < 1 || p.PageSize > maxCards) {
 		return fmt.Errorf("节点 %s: 每页卡片数必须在 1~%d 之间: %d", node.ID, maxCards, p.PageSize)
+	}
+	if p.Gap != "" && !core.IsSafeCSSValue(p.Gap) {
+		return fmt.Errorf("节点 %s: 无效的卡片间距: %q", node.ID, p.Gap)
+	}
+	if p.CardRadius != "" && !core.IsSafeCSSValue(p.CardRadius) {
+		return fmt.Errorf("节点 %s: 无效的卡片圆角: %q", node.ID, p.CardRadius)
 	}
 	if len(p.Cards) == 0 {
 		return fmt.Errorf("%w: 节点 %s: 多选卡片至少需要一张", core.ErrIncompleteNode, node.ID)
@@ -191,11 +203,13 @@ var multicardCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"cols":       fmt.Sprint(colsOfDevice(p, "desktop")),
-		"colsTablet": fmt.Sprint(colsOfDevice(p, "tablet")),
-		"colsMobile": fmt.Sprint(colsOfDevice(p, "mobile")),
-		"accent":     orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
-		"card_bg":    orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
+		"cols":        fmt.Sprint(colsOfDevice(p, "desktop")),
+		"colsTablet":  fmt.Sprint(colsOfDevice(p, "tablet")),
+		"colsMobile":  fmt.Sprint(colsOfDevice(p, "mobile")),
+		"gap":         orDefault(p.Gap, "12px"),
+		"card_radius": orDefault(p.CardRadius, "var(--sky-radius-md, 6px)"),
+		"accent":      orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"card_bg":     orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, multicardCSS, vars); err != nil {
 		panic(fmt.Sprintf("multicard 组件样式解析失败: %v", err))

@@ -67,6 +67,10 @@ type Props struct {
 
 	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
 
+	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,=16:9(默认),9/16=9:16竖屏短视频,4/3=4:3标准,1/1=1:1方形,21/9=21:9超宽银幕,sec=style,label=画面宽高比"`
+
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=画面圆角"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -110,8 +114,13 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if src := strings.TrimSpace(p.CaptionsSrc); src != "" && !core.IsSafeURL(src) {
 		return fmt.Errorf("节点 %s: 字幕文件地址含危险协议: %q", node.ID, p.CaptionsSrc)
 	}
+	if p.Radius != "" && !core.IsSafeCSSValue(p.Radius) {
+		return fmt.Errorf("节点 %s: 无效的画面圆角: %q", node.ID, p.Radius)
+	}
 	if adv := core.AdvancedOf(&p); adv != nil {
-		return core.ValidateAdvanced(adv, node.ID, ids)
+		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {
+			return err
+		}
 	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
@@ -324,8 +333,22 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		alignDecls = "margin-left: auto; margin-right: 0"
 	}
 
+	customRatio := ""
+	switch p.AspectRatio {
+	case "9/16":
+		customRatio = "9 / 16"
+	case "4/3":
+		customRatio = "4 / 3"
+	case "1/1":
+		customRatio = "1 / 1"
+	case "21/9":
+		customRatio = "21 / 9"
+	}
+
 	vars := map[string]string{
-		"align_decls": alignDecls,
+		"align_decls":  alignDecls,
+		"custom_ratio": customRatio,
+		"radius":       strings.TrimSpace(p.Radius),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, videoCSS, vars); err != nil {
 

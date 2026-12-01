@@ -83,6 +83,10 @@ type Props struct {
 
 	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=对齐"`
 
+	Layout string `json:"layout,omitempty" ct:"select,=单列竖排,inline=横向内联,grid2=双列网格,grid3=三列网格,sec=style,label=排列方式"`
+
+	Divided bool `json:"divided,omitempty" ct:"bool,sec=style,label=显示底部分隔线"`
+
 	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
@@ -105,6 +109,11 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	case "", StyleIcon, StyleNumber, StyleDot:
 	default:
 		return fmt.Errorf("节点 %s: 无效的列表样式 %q", node.ID, p.Style)
+	}
+	switch p.Layout {
+	case "", "inline", "grid2", "grid3":
+	default:
+		return fmt.Errorf("节点 %s: 无效的排列方式 %q", node.ID, p.Layout)
 	}
 	if p.Style == StyleIcon {
 		for _, it := range p.Items {
@@ -167,6 +176,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"link_color_hover": p.LinkColorHover,
 		"icon_size":        p.IconSize,
 		"align_items":      alignItems,
+		"layout_inline":    core.BoolVar(p.Layout == "inline"),
+		"layout_grid2":     core.BoolVar(p.Layout == "grid2"),
+		"layout_grid3":     core.BoolVar(p.Layout == "grid3"),
+		"divided":          core.BoolVar(p.Divided),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, listCSS, vars); err != nil {
 

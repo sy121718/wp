@@ -103,8 +103,15 @@ type ShowIfCondition struct {
 // 作者从没碰过的字段在 props 里根本没有这个键，直接用原始 props 会一律判为不显示。
 func ShowIfVisible(conds []ShowIfCondition, effective map[string]string) bool {
 	for _, cond := range conds {
-		got, hit := effective[cond.Key], false
+		got, hit := strings.TrimSpace(effective[cond.Key]), false
 		for _, want := range cond.Values {
+			if want == "*" {
+				if got != "" && got != "0" && got != "false" {
+					hit = true
+					break
+				}
+				continue
+			}
 			if got == want {
 				hit = true
 				break

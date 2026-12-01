@@ -3,7 +3,7 @@
 <ol class="{{ .Classes }} sky-stepper" data-progress="{{ .V.Progress }}">
 {{ range _, s := .V.Steps }}<li class="sky-step{{ if s.Done }} is-done{{ end }}{{ if s.Current }} is-current{{ end }}"{{ if s.Current }} aria-current="step"{{ end }}>
 <span class="sky-step-dot" aria-hidden="true">{{ if s.Done }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>{{ else if .V.ShowNumbers }}{{ s.Number }}{{ end }}</span>
-{{ if not .V.LabelsHide }}<span class="sky-step-label">{{ s.Label }}</span>{{ end }}
+{{ if not .V.LabelsHide }}<span class="sky-step-label">{{ s.Label }}{{ if s.HasDesc }}<span class="sky-step-desc">{{ s.Desc }}</span>{{ end }}</span>{{ end }}
 {{ if not s.IsLast }}<span class="sky-step-line" aria-hidden="true"></span>{{ end }}
 </li>
 {{ end }}</ol>

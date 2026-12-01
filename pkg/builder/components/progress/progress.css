@@ -14,9 +14,9 @@
 & .sky-progress-track {
   flex: 1;
   min-width: 40%;
-  height: 8px;
+  height: {{height}};
   background: {{track}};
-  border-radius: var(--sky-radius-pill, 9999px);
+  border-radius: {{radius}};
   overflow: hidden;
 }
 
@@ -35,3 +35,12 @@
   opacity: 0.8;
   overflow-wrap: anywhere;
 }
+@if show_percent
+& .sky-progress-pct {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: {{label_color}};
+}
+@endif

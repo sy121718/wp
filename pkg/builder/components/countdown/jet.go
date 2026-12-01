@@ -1,6 +1,7 @@
 package countdown
 
 import (
+	"strings"
 	"time"
 
 	"go_wp/pkg/builder/core"
@@ -23,11 +24,15 @@ type View struct {
 
 	ShowDaysData string
 
+	ExpiredText string
+	HasExpired  bool
+
 	Units []UnitView
 }
 
 func BuildView(p *Props) View {
-	v := View{ShowDaysData: "0"}
+	expired := strings.TrimSpace(p.ExpiredText)
+	v := View{ShowDaysData: "0", ExpiredText: expired, HasExpired: expired != ""}
 	if p.ShowDays {
 		v.ShowDaysData = "1"
 	}

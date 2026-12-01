@@ -36,7 +36,9 @@ func (c *Component) Type() string   { return Type }
 func (c *Component) PropsSpec() any { return &Props{} }
 
 // Translatable 声明可翻译字段：两张图的 alt 会随站点语言切换。
-func (c *Component) Translatable() []string { return []string{"beforeAlt", "afterAlt"} }
+func (c *Component) Translatable() []string {
+	return []string{"beforeAlt", "afterAlt", "beforeLabel", "afterLabel"}
+}
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -63,10 +65,18 @@ type Props struct {
 
 	AfterAlt string `json:"afterAlt,omitempty" ct:"text,maxlen=200,sec=content,label=处理后描述"`
 
+	BeforeLabel string `json:"beforeLabel,omitempty" ct:"text,maxlen=30,sec=content,label=左图角标文字"`
+
+	AfterLabel string `json:"afterLabel,omitempty" ct:"text,maxlen=30,sec=content,label=右图角标文字"`
+
 	// InitialPos 是初始分隔位置（百分比）。BuildView 会把它夹紧到 0~100。
 	InitialPos int `json:"initialPos,omitempty" ct:"slider,min=0,max=100,sec=content,label=初始分隔位置"`
 
+	MaxWidth string `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=最大宽度(如 100%)"`
+
 	Height string `json:"height,omitempty" ct:"dimension,maxlen=20,sec=style,label=高度"`
+
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角"`
 
 	HandleColor string `json:"handleColor,omitempty" ct:"color,maxlen=200,sec=style,label=分隔线颜色"`
 
@@ -137,10 +147,26 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if handle == "" || !core.IsSafeCSSValue(handle) {
 		handle = defaultHandle
 	}
+	widthDecl := "min(100%, 720px)"
+	if mw := strings.TrimSpace(p.MaxWidth); mw != "" && core.IsSafeCSSValue(mw) {
+		if strings.HasSuffix(strings.ToLower(mw), "px") {
+			widthDecl = "min(100%, " + mw + ")"
+		} else {
+			widthDecl = mw
+		}
+	}
+	radius := "var(--sky-radius-md, 6px)"
+	if r := strings.TrimSpace(p.Radius); r != "" && core.IsSafeCSSValue(r) {
+		radius = r
+	}
+	hasLabels := strings.TrimSpace(p.BeforeLabel) != "" || strings.TrimSpace(p.AfterLabel) != ""
 
 	vars := map[string]string{
-		"height": height,
-		"handle": handle,
+		"width":      widthDecl,
+		"height":     height,
+		"radius":     radius,
+		"handle":     handle,
+		"has_labels": core.BoolVar(hasLabels),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, compareimageCSS, vars); err != nil {
 		panic(fmt.Sprintf("compareimage 组件样式解析失败: %v", err))

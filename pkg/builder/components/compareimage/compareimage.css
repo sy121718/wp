@@ -4,11 +4,11 @@
 & {
   position: relative;
   display: block;
-  width: min(100%, 720px);
+  width: {{width}};
   height: {{height}};
   margin: 0;
   overflow: hidden;
-  border-radius: var(--sky-radius-md, 6px);
+  border-radius: {{radius}};
   background: var(--sky-c-surface, #fff);
   touch-action: pan-y;
   -webkit-user-select: none;
@@ -112,3 +112,8 @@
 @active &:active .sky-ci-handle {
   transform: scale(.94);
 }
+@if has_labels
+& .sky-ci-tag { position: absolute; top: 12px; z-index: 2; padding: 4px 10px; border-radius: var(--sky-radius-pill, 999px); background: rgba(0,0,0,.55); color: var(--sky-c-on-primary, #fff); font-size: var(--sky-fs-xs, 11px); font-weight: 500; line-height: 1.4; pointer-events: none; }
+& .sky-ci-tag-before { left: 12px; }
+& .sky-ci-tag-after { right: 12px; }
+@endif

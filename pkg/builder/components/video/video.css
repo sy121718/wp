@@ -33,3 +33,10 @@
   border-radius: inherit;
   display: block;
 }
+
+@if custom_ratio
+& { aspect-ratio: {{custom_ratio}}; }
+@endif
+@if radius
+& { border-radius: {{radius}}; }
+@endif

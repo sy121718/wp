@@ -3,6 +3,8 @@
         var els = document.querySelectorAll<HTMLElement>('[data-countdown]');
         if (!els.length) return;
         els.forEach(function (el) {
+            if (el.dataset.cdBound === '1') return;
+            el.dataset.cdBound = '1';
             // 缺失时沿用原语义：new Date(null) 等价于 1970（数字 0）。
             var targetAttr = el.getAttribute('data-target');
             var target = new Date(targetAttr === null ? 0 : targetAttr).getTime();
@@ -13,6 +15,7 @@
             var showDays = showDaysAttr === '1' || showDaysAttr === 'true';
             var nums = el.querySelectorAll<HTMLElement>('.cd-num');
             if (!nums.length) return;
+            var hasExpiredEl = !!el.querySelector('.cd-expired');
             function pad(n: number) { return n < 10 ? '0' + n : '' + n; }
             function units(ms: number): number[] {
                 var s = Math.max(0, Math.floor(ms / 1000));
@@ -27,6 +30,10 @@
                 var u = units(diff);
                 for (var i = 0; i < nums.length && i < u.length; i++) {
                     nums[i].textContent = pad(u[i]);
+                }
+                if (hasExpiredEl) {
+                    if (diff <= 0) el.setAttribute('data-cd-expired', '1');
+                    else el.removeAttribute('data-cd-expired');
                 }
             }
             tick();

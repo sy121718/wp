@@ -24,7 +24,7 @@ func init() {
 type Component struct{}
 
 func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return []string{"text"} }
+func (c *Component) Translatable() []string { return []string{"text", "linkText"} }
 func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -37,6 +37,12 @@ func (c *Component) Palette() core.PaletteMeta {
 
 type Props struct {
 	Text string `json:"text,omitempty" ct:"text,maxlen=300,sec=content,label=公告文案"`
+
+	LinkURL string `json:"linkUrl,omitempty" ct:"url,sec=content,label=跳转链接"`
+
+	LinkText string `json:"linkText,omitempty" ct:"text,maxlen=30,sec=content,label=右侧按钮文字,showif=linkUrl:*"`
+
+	Dismissible bool `json:"dismissible,omitempty" ct:"bool,sec=content,label=允许访客关闭"`
 
 	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=背景色"`
 
@@ -75,6 +81,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
+	}
+	if u := strings.TrimSpace(p.LinkURL); u != "" && !core.IsSafeURL(u) {
+		return fmt.Errorf("节点 %s: 跳转链接含危险协议: %q", node.ID, p.LinkURL)
 	}
 	if strings.TrimSpace(p.Text) == "" {
 		return fmt.Errorf("%w: 节点 %s: 公告条需要文案", core.ErrIncompleteNode, node.ID)
@@ -126,14 +135,16 @@ var announcementbarCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
-		"id":         id,
-		"height":     strconv.Itoa(heightOf(p.Height)) + "px",
-		"font_size":  strconv.Itoa(fontSizeOf(p.FontSize)) + "px",
-		"bg":         orDefault(p.BgColor, "var(--sky-c-primary, #2563eb)"),
-		"text_color": orDefault(p.TextColor, "var(--sky-c-on-primary, #fff)"),
-		"marquee":    core.BoolVar(p.Marquee),
-		"static":     core.BoolVar(!p.Marquee),
-		"speed":      strconv.Itoa(speedOf(p.Speed)),
+		"id":          id,
+		"height":      strconv.Itoa(heightOf(p.Height)) + "px",
+		"font_size":   strconv.Itoa(fontSizeOf(p.FontSize)) + "px",
+		"bg":          orDefault(p.BgColor, "var(--sky-c-primary, #2563eb)"),
+		"text_color":  orDefault(p.TextColor, "var(--sky-c-on-primary, #fff)"),
+		"marquee":     core.BoolVar(p.Marquee),
+		"static":      core.BoolVar(!p.Marquee),
+		"speed":       strconv.Itoa(speedOf(p.Speed)),
+		"has_link":    core.BoolVar(strings.TrimSpace(p.LinkURL) != ""),
+		"dismissible": core.BoolVar(p.Dismissible),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), announcementbarCSS, vars); err != nil {
 		panic(fmt.Sprintf("announcementbar 组件样式解析失败: %v", err))

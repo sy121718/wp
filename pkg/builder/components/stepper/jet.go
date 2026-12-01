@@ -11,6 +11,8 @@ import (
 // StepView 是单个步骤的渲染数据：状态决定圆点配色与内容（对勾 / 序号）。
 type StepView struct {
 	Label   string
+	Desc    string
+	HasDesc bool
 	Index   int
 	Number  int
 	Done    bool
@@ -37,8 +39,11 @@ func BuildView(p *Props) View {
 	current := effectiveCurrent(p)
 	steps := make([]StepView, 0, len(p.Steps))
 	for i, s := range p.Steps {
+		desc := strings.TrimSpace(s.Desc)
 		steps = append(steps, StepView{
 			Label:   strings.TrimSpace(s.Label),
+			Desc:    desc,
+			HasDesc: desc != "",
 			Index:   i,
 			Number:  i + 1,
 			Done:    i+1 < current,

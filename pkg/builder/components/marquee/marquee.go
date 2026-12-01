@@ -50,6 +50,8 @@ type Props struct {
 
 	PauseOnHover bool `json:"pauseOnHover,omitempty" ct:"bool,sec=style,label=悬停暂停"`
 
+	EdgeFade bool `json:"edgeFade,omitempty" ct:"bool,sec=style,label=左右边缘渐隐遮罩"`
+
 	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距"`
 
 	Background string `json:"background,omitempty" ct:"color,maxlen=200,sec=style,label=背景色"`
@@ -131,6 +133,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"to":           to,
 		"gap":          gap,
 		"pauseOnHover": core.BoolVar(p.PauseOnHover),
+		"edgeFade":     core.BoolVar(p.EdgeFade),
 		"background":   p.Background,
 		"padding":      p.Padding,
 	}
