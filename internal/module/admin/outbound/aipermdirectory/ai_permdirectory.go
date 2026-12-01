@@ -4,6 +4,7 @@ import (
 	"context"
 
 	admincontract "go_wp/internal/module/admin/contract"
+	admindto "go_wp/internal/module/admin/dto"
 	aicontract "go_wp/internal/module/ai/contract"
 )
 
@@ -31,17 +32,7 @@ func (d adminPermDirectory) ListByPathMethod(ctx context.Context, path, method s
 	if err != nil {
 		return nil, err
 	}
-	out := make([]aicontract.PermEntry, 0, len(briefs))
-	for _, b := range briefs {
-		out = append(out, aicontract.PermEntry{
-			Code:   b.PermissionCode,
-			Name:   b.PermissionName,
-			Path:   b.APIPath,
-			Method: b.APIMethod,
-			Status: b.Status,
-		})
-	}
-	return out, nil
+	return permEntries(briefs), nil
 }
 
 func (d adminPermDirectory) List(ctx context.Context, codes []string) ([]aicontract.PermEntry, error) {
@@ -49,6 +40,12 @@ func (d adminPermDirectory) List(ctx context.Context, codes []string) ([]aicontr
 	if err != nil {
 		return nil, err
 	}
+	return permEntries(briefs), nil
+}
+
+// permEntries 把 admin 的权限简要信息映射成 AI 侧只读条目；两个查询共用同一份映射，
+// 新增字段只改这里。
+func permEntries(briefs []admindto.PermBrief) []aicontract.PermEntry {
 	out := make([]aicontract.PermEntry, 0, len(briefs))
 	for _, b := range briefs {
 		out = append(out, aicontract.PermEntry{
@@ -59,5 +56,5 @@ func (d adminPermDirectory) List(ctx context.Context, codes []string) ([]aicontr
 			Status: b.Status,
 		})
 	}
-	return out, nil
+	return out
 }
