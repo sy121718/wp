@@ -42,11 +42,11 @@ const (
 
 type sourcePageHandle struct {
 	purchase purchasecontract.PurchaseService
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 }
 
 func NewSourcePageHandle(purchase purchasecontract.PurchaseService,
-	projects projectcontract.ProjectService) *sourcePageHandle {
+	projects projectcontract.ProjectLister) *sourcePageHandle {
 	return &sourcePageHandle{purchase: purchase, projects: projects}
 }
 
@@ -81,10 +81,7 @@ func (h *sourcePageHandle) sourceFormPage(c *gin.Context, edit bool) *purchasedt
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, loadErr)
 		return nil
 	}
-	selected := strings.TrimSpace(q.ProjectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(q.ProjectID, projects)
 	d := &purchasedto.SourceFormPageResp{
 		Projects:        projects,
 		SelectedProject: selected,
@@ -171,10 +168,7 @@ func (h *sourcePageHandle) sourcePageBasics(c *gin.Context, q *purchasedto.Sourc
 		d.Err = purchaseErrText(c, loadErr)
 		return d, "", false
 	}
-	selected = strings.TrimSpace(q.ProjectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected = projectcontract.PickSelected(q.ProjectID, projects)
 	d.SelectedProject = selected
 	return d, selected, true
 }

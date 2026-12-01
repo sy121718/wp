@@ -46,7 +46,7 @@ const (
 type purchasePageHandle struct {
 	purchase purchasecontract.PurchaseService
 	stock    purchasecontract.StockPort
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 
 	catalog purchasecontract.VariantCatalog
 
@@ -55,7 +55,7 @@ type purchasePageHandle struct {
 }
 
 func NewPurchasePageHandle(purchase purchasecontract.PurchaseService, stock purchasecontract.StockPort,
-	projects projectcontract.ProjectService, catalog purchasecontract.VariantCatalog) *purchasePageHandle {
+	projects projectcontract.ProjectLister, catalog purchasecontract.VariantCatalog) *purchasePageHandle {
 	return &purchasePageHandle{purchase: purchase, stock: stock, projects: projects, catalog: catalog}
 }
 
@@ -73,10 +73,7 @@ func (h *purchasePageHandle) selectProject(c *gin.Context, projectID string) (pr
 	if err != nil {
 		return nil, "", err
 	}
-	selected = strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected = projectcontract.PickSelected(projectID, projects)
 	return projects, selected, nil
 }
 

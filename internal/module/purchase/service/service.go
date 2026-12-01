@@ -17,7 +17,7 @@ import (
 
 type Service struct {
 	m       *purchasemodel.Model
-	project projectcontract.ProjectService
+	project projectcontract.ProjectResolver
 
 	stock purchasecontract.StockPort
 
@@ -28,7 +28,7 @@ type Service struct {
 
 // NewService 交出采购服务：库表、工程、库存批次端口、成本价写回与主数据变更
 // 四类依赖都在这里给齐，模块内不再有运行期 setter。
-func NewService(db *gorm.DB, project projectcontract.ProjectService,
+func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
 	stock purchasecontract.StockPort, variantCost productcontract.VariantCostPort,
 	changes masterdatacontract.MasterDataService) *Service {
 	return &Service{

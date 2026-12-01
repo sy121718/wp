@@ -26,10 +26,10 @@ const (
 
 type Service struct {
 	m       *masterdatamodel.Model
-	project projectcontract.ProjectService
+	project projectcontract.ProjectResolver
 }
 
-func NewService(db *gorm.DB, project projectcontract.ProjectService) *Service {
+func NewService(db *gorm.DB, project projectcontract.ProjectResolver) *Service {
 	return &Service{m: masterdatamodel.NewModel(db), project: project}
 }
 

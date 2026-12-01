@@ -101,12 +101,12 @@ func (h *Handle) EntityTimeline(c *gin.Context) {
 
 type masterDataChangePageHandle struct {
 	changes  masterdatacontract.MasterDataService
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 }
 
 // NewMasterDataChangePageHandle 构造变更记录页控制器。
 func NewMasterDataChangePageHandle(changes masterdatacontract.MasterDataService,
-	projects projectcontract.ProjectService) *masterDataChangePageHandle {
+	projects projectcontract.ProjectLister) *masterDataChangePageHandle {
 	return &masterDataChangePageHandle{changes: changes, projects: projects}
 }
 
@@ -161,10 +161,7 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *gin.Context) {
 	if loadFailed {
 		pageErr = masterDataErrText(c, err)
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	filter := masterDataFilterOf(query)
 	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
 

@@ -244,7 +244,7 @@ func (h *Handle) ListPurchaseHistory(c *gin.Context) {
 type PurchaseConfig struct {
 	DB *gorm.DB
 
-	Projects    projectcontract.ProjectService
+	Projects    projectcontract.ProjectResolver
 	Stock       purchasecontract.StockPort
 	VariantCost productcontract.VariantCostPort
 	MasterData  masterdatacontract.MasterDataService
@@ -267,7 +267,7 @@ type PurchaseSetupDeps struct {
 	*platform.Platform
 
 	Stock       purchasecontract.StockPort
-	Projects    projectcontract.ProjectService
+	Projects    projectcontract.ProjectLister
 	Catalog     purchasecontract.VariantCatalog
 	Assignables assignment.Directory
 }
@@ -276,7 +276,7 @@ type PurchaseSetupDeps struct {
 // （product 的变体选项 + 库存裸 SKU 组合），模块内不再有包级消费者注册表。
 // 它只由 PurchaseModule.Setup 调用。
 func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseService,
-	stock purchasecontract.StockPort, project projectcontract.ProjectService,
+	stock purchasecontract.StockPort, project projectcontract.ProjectLister,
 	catalog purchasecontract.VariantCatalog, assignables assignment.Directory, db *gorm.DB) {
 	if pages == nil || svc == nil {
 		return
