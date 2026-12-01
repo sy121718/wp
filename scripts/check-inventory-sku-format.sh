@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # check-inventory-sku-format.sh — 库存侧 SKU 编码"存量格式"的**只读**巡检（打回给人）。
 #
-# 判定口径（冻结，2026-09-19 拍板；与迁移 262、docs/14 §1.1、服务端 normalizeStockSKU 同源）：
+# 判定口径（冻结，2026-09-19 拍板；与服务端 normalizeStockSKU 同源）：
 #   · **仓库里的 SKU 永远是裸码**（DRAWERSMOKE_001），不带仓码前缀；
 #     仓码前缀只属于**商品侧**（SZ_DRAWERSMOKE_001 —— 标注归属 / 认领仓）。
 #   · 入库入口（RegisterReceipt / RegisterProductionInbound → normalizeStockSKU）已经归一：
@@ -19,9 +19,8 @@
 #   · ① 空编码剥不出任何东西：这条货在仓库里叫什么**只能由人回答**（对应哪个商品 / 变体的编码？
 #     还是这行本身该删？），脚本猜不出来；空串还会在 UNIQUE (warehouse_id, sku_code)（迁移 244）
 #     上互相撞车，改法不止一种；
-#   · ② 剥前缀后可能与同仓另一行撞成同一个 (warehouse_id, sku_code)（迁移 262 因此 RAISE
-#     EXCEPTION 整条中止）—— 两行库存是两份事实，留哪一行、另一行改成什么码，只能由人拍；
-#     而且裸码恰好以"本仓短码_"开头时无法与"带前缀"区分（迁移 262 记过的固有边界）；
+#   · ② 剥前缀后可能与同仓另一行撞成同一个 (warehouse_id, sku_code)（剥离后无法自动合并）—— 两行库存是两份事实，留哪一行、另一行改成什么码，只能由人拍；
+#     而且裸码恰好以"本仓短码_"开头时无法与"带前缀"区分（历史脏数据巡检的固有边界）；
 #   · ③ 采购行的 sku_code 是**快照**：入库建库存行用的是它，事后改快照会与已入库的流水脱节。
 # 自动加后缀 / 静默合并 / 丢行都是数据篡改（AGENTS.md「冲突与数据不一致一律打回给人」）。
 #
@@ -123,7 +122,7 @@ SELECT COUNT(*)
 SQL
 )
 echo "命中 $ROWS_PREFIX 行；stripped_sku 为空的那些（只有前缀）剥完仍是空串，"
-echo "      入库入口会直接拒绝 —— 它们一定是脏数据。剥完与同仓另一行撞车的，迁移 262 会中止。"
+echo "      入库入口会直接拒绝 —— 它们一定是脏数据。剥完与同仓另一行撞车的需先人工决定保留哪一行。"
 echo
 
 echo "── ③ inventory_purchase_order_lines.sku_code 为空或带本工程任一仓的短码前缀 ──"

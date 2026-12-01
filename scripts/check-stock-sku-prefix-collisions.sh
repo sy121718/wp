@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# check-stock-sku-prefix-collisions.sh — 迁移 262（剥仓库 SKU 前缀）的**只读**预检。
+# check-stock-sku-prefix-collisions.sh — 仓库 SKU 仓码前缀历史脏数据的**只读**巡检。
 #
-# 为什么需要它：迁移 262 会把 inventory_stocks.sku_code 上多余的仓码前缀剥掉
+# 为什么需要它：历史数据里曾存在 inventory_stocks.sku_code 带仓码前缀的行
 # （口径：仓库里的 SKU 永远是裸码，商品侧才带前缀）。若剥完之后同一个
-# (warehouse_id, sku_code) 撞出两行，迁移会 RAISE EXCEPTION 整体失败 —— 那发生在
+# (warehouse_id, sku_code) 撞出两行，不能静默合并 —— 这类冲突不应留在库里
 # **应用启动时**，属于最糟糕的暴露时机。本脚本把同一套判定提前跑一遍：
 # 上线前就能看到「会剥成什么、哪些会撞、撞的是哪几行」，而不是等启动炸。
 #
@@ -11,7 +11,7 @@
 #（改哪一行、留哪一行由人决定）—— 迁移与脚本都**不做**「加个后缀让它过」这类
 # 自动改码，那是数据篡改，两行库存是两份事实。
 #
-# 判定口径与迁移 262 逐字一致（三处谓词必须相同；改一处就要同步改另两处与迁移）：
+# 判定口径（以下谓词须与服务端裸码规范保持一致）：
 #   length(s.sku_code) > length(w.code) + 1
 #   AND upper(left(s.sku_code, length(w.code))) = upper(w.code)
 #   AND substr(s.sku_code, length(w.code) + 1, 1) = '_'
@@ -62,11 +62,11 @@ psql_run() {
     PGPASSWORD="$DB_PASS" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 "$@"
 }
 
-echo "== 库存 SKU 仓码前缀预检（迁移 262）=="
+echo "== 库存 SKU 仓码前缀巡检（历史脏数据）=="
 echo "库：$DB_NAME@$DB_HOST:$DB_PORT   schema：$(psql_run -tAc 'SELECT current_schema()')"
 echo
 
-echo "── ① 会被剥掉前缀的库存行（迁移 262 将改写的行）──"
+echo "── ① 仍带仓码前缀的库存行（历史脏数据候选）──"
 psql_run <<'SQL'
 SELECT w.code                                        AS warehouse_code,
        s.sku_code                                    AS original_sku,
@@ -136,8 +136,8 @@ SQL
 
 if [ "$COLLISIONS" -gt 0 ]; then
     echo "结论：发现 $COLLISIONS 组冲突 —— **先人工处理**（保留哪一行、另一行改成什么编码由人拍）"
-    echo "      处理完重跑本脚本，直到输出 0 组，再执行迁移 262。迁移不会替你合并或改码。"
+    echo "      处理完重跑本脚本，直到输出 0 组；历史数据整理不得自动合并或改码。"
     exit 1
 fi
 
-echo "结论：无冲突。迁移 262 可安全执行（它仍会再扫一遍，判定口径与本脚本一致）。"
+echo "结论：无冲突，库存表无仓码前缀冲突。"
