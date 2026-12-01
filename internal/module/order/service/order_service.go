@@ -31,7 +31,7 @@ type Service struct {
 
 	webhooks webhookcontract.Dispatcher
 
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectIDs
 
 	membership membershipcontract.Reader
 
@@ -58,7 +58,7 @@ type ServiceDeps struct {
 	StockRows       ordercontract.StockRowLocator
 	Guest           usercontract.GuestAccountProvisioner
 	Webhooks        webhookcontract.Dispatcher
-	Projects        projectcontract.ProjectService
+	Projects        projectcontract.ProjectIDs
 	Warehouses      ordercontract.WarehouseResolver
 	WarehouseSource ordercontract.ReturnWarehouseSource
 	StockProbe      ordercontract.ShipStockProbe
@@ -97,15 +97,9 @@ func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 	if s == nil || s.orders == nil || s.projects == nil {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	list, err := s.projects.List(ctx)
+	ids, err := s.projects.ListProjectIDs(ctx)
 	if err != nil {
 		return nil, err
-	}
-	ids := make([]string, 0, len(list))
-	for i := range list {
-		if id := strings.TrimSpace(list[i].ID); id != "" {
-			ids = append(ids, id)
-		}
 	}
 	if len(ids) == 0 {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)

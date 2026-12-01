@@ -40,7 +40,7 @@ const (
 
 type orderCreatePageHandle struct {
 	orders   ordercontract.OrderService
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 
 	catalog productcontract.ProductService
 
@@ -50,7 +50,7 @@ type orderCreatePageHandle struct {
 }
 
 func NewOrderCreatePageHandle(orders ordercontract.OrderService,
-	projects projectcontract.ProjectService,
+	projects projectcontract.ProjectLister,
 	catalog productcontract.ProductService,
 	dict sysconfigcontract.DictReader) *orderCreatePageHandle {
 	h := &orderCreatePageHandle{orders: orders, projects: projects, catalog: catalog, dict: dict}
@@ -143,10 +143,7 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderdto.OrderNewFor
 		pageErr = firstNonEmpty(pageErr, orderFacingError(c, loadErr))
 	}
 
-	selected := strings.TrimSpace(form.ProjectID)
-	if selected == "" && !loadFailed && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(form.ProjectID, projects)
 
 	noProject := !loadFailed && len(projects) == 0
 	formReady := !loadFailed && !noProject

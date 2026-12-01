@@ -25,12 +25,12 @@ import (
 // membershipPageHandle 是会员后台页面控制器：等级页与归属页共享服务、工程契约与查询解析。
 type membershipPageHandle struct {
 	svc      membershipcontract.MembershipService
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 }
 
 // NewMembershipPageHandle 构造会员后台页面控制器。
 func NewMembershipPageHandle(svc membershipcontract.MembershipService,
-	projects projectcontract.ProjectService) *membershipPageHandle {
+	projects projectcontract.ProjectLister) *membershipPageHandle {
 	return &membershipPageHandle{svc: svc, projects: projects}
 }
 
@@ -43,13 +43,7 @@ func (h *membershipPageHandle) listProjects(ctx context.Context) ([]projectcontr
 
 // pickProject 在未指定工程时回落到第一个工程。
 func (h *membershipPageHandle) pickProject(raw string, projects []projectcontract.ProjectResp) string {
-	if v := trimSpace(raw); v != "" {
-		return v
-	}
-	if len(projects) > 0 {
-		return projects[0].ID
-	}
-	return ""
+	return projectcontract.PickSelected(raw, projects)
 }
 
 func (h *membershipPageHandle) recalcAvailable() bool {

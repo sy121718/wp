@@ -246,16 +246,16 @@ func (s *Service) RecalcAllProjects(ctx context.Context) (total *membershipdto.R
 	if s.projects == nil {
 		return total, membershipenums.Err(membershipenums.ErrProjectRequired)
 	}
-	projects, perr := s.projects.List(ctx)
+	projectIDs, perr := s.projects.ListProjectIDs(ctx)
 	if perr != nil {
 		return total, perr
 	}
 	var lastErr error
-	for _, p := range projects {
-		res, rerr := s.recalcProject(ctx, p.ID)
+	for _, pid := range projectIDs {
+		res, rerr := s.recalcProject(ctx, pid)
 		if rerr != nil {
 			lastErr = rerr
-			logger.Scene(errScene).With("projectId", p.ID).Error(rerr, "会员归属重算失败（该工程已跳过）")
+			logger.Scene(errScene).With("projectId", pid).Error(rerr, "会员归属重算失败（该工程已跳过）")
 			continue
 		}
 		total.Scanned += res.Scanned

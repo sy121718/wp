@@ -187,11 +187,11 @@ func (h *Handle) SetCurrencyRate(c *gin.Context) {
 
 type orderShipmentPageHandle struct {
 	svc      ordercontract.OrderService
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 }
 
 // NewOrderShipmentPageHandle 构造发货页面控制器。
-func NewOrderShipmentPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectService) *orderShipmentPageHandle {
+func NewOrderShipmentPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectLister) *orderShipmentPageHandle {
 	return &orderShipmentPageHandle{svc: svc, projects: projects}
 }
 
@@ -228,10 +228,7 @@ func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdt
 	if loadFailed {
 		projects = nil
 	}
-	selected := strings.TrimSpace(query.ProjectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.ProjectID, projects)
 	rows := []*orderdto.PendingShipRow{}
 	total := int64(0)
 	pageErr := ""
@@ -276,10 +273,7 @@ func (h *orderShipmentPageHandle) carrierView(c *gin.Context, requested string) 
 	if loadFailed {
 		projects = nil
 	}
-	selected := strings.TrimSpace(requested)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(requested, projects)
 	list := []*orderdto.CarrierResp{}
 	pageErr := ""
 	if loadFailed {
@@ -360,10 +354,7 @@ func (h *orderShipmentPageHandle) renderCarrierFormPage(c *gin.Context, edit boo
 		pageview.FailScene(c, "order", err)
 		return
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	if selected == "" {
 		c.Redirect(http.StatusFound, orderCarriersPath)
 		return

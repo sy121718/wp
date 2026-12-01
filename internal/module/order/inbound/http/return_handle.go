@@ -28,13 +28,13 @@ const ReturnListPageTemplate = "admin/order/returns.html"
 
 type returnPageHandle struct {
 	orders     ordercontract.OrderService
-	projects   projectcontract.ProjectService
+	projects   projectcontract.ProjectLister
 	warehouses ordercontract.ReturnWarehouseSource
 	dict       sysconfigcontract.DictReader
 }
 
 // NewReturnPageHandle 构造退货页面控制器。
-func NewReturnPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectService,
+func NewReturnPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectLister,
 	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader) *returnPageHandle {
 	return &returnPageHandle{orders: orders, projects: projects, warehouses: warehouses, dict: dict}
 }
@@ -80,10 +80,7 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 
 	selected := ""
 	if loadErr == nil {
-		selected = strings.TrimSpace(query.Project)
-		if selected == "" && len(projects) > 0 {
-			selected = projects[0].ID
-		}
+		selected = projectcontract.PickSelected(query.Project, projects)
 	}
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)

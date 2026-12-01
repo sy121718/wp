@@ -265,7 +265,7 @@ func (h *Handle) UpdateOrderNote(c *gin.Context) {
 
 type orderPageHandle struct {
 	orders   ordercontract.OrderService
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 
 	dict sysconfigcontract.DictReader
 
@@ -274,7 +274,7 @@ type orderPageHandle struct {
 }
 
 // NewOrderPageHandle 构造订单列表页控制器。
-func NewOrderPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectService,
+func NewOrderPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectLister,
 	dict sysconfigcontract.DictReader) *orderPageHandle {
 	return &orderPageHandle{orders: orders, projects: projects, dict: dict}
 }
@@ -320,10 +320,7 @@ func (h *orderPageHandle) ordersPage(c *gin.Context, mineOnly bool) {
 
 	selected := ""
 	if loadErr == nil {
-		selected = strings.TrimSpace(query.Project)
-		if selected == "" && len(projects) > 0 {
-			selected = projects[0].ID
-		}
+		selected = projectcontract.PickSelected(query.Project, projects)
 	}
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)

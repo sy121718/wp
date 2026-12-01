@@ -164,6 +164,13 @@ func RequireVisitorOrderUser() gin.HandlerFunc {
 	}
 }
 
+// OrderProjectPort 是 order 模块所需的最小工程端口（后台任务枚举 + 页面选择器 + 优惠码存在性校验）。
+type OrderProjectPort interface {
+	projectcontract.ProjectIDs
+	projectcontract.ProjectLister
+	Exists(ctx context.Context, id string) (bool, error)
+}
+
 // OrderDeps 是 order 模块构造与挂载入口所需的全部依赖。
 type OrderDeps struct {
 	DB *gorm.DB
@@ -173,7 +180,7 @@ type OrderDeps struct {
 	StockRows       ordercontract.StockRowLocator
 	Guest           usercontract.GuestAccountProvisioner
 	Webhooks        webhookcontract.Dispatcher
-	Projects        projectcontract.ProjectService
+	Projects        OrderProjectPort
 	Warehouses      ordercontract.WarehouseResolver
 	WarehouseSource ordercontract.ReturnWarehouseSource
 	StockProbe      ordercontract.ShipStockProbe
@@ -235,7 +242,7 @@ func (m *OrderModule) Setup(p *platform.Platform) {
 
 // setupOrderPages 挂订单后台页面组；它只由 Setup 调用。
 func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
-	projects projectcontract.ProjectService, product productcontract.ProductService,
+	projects OrderProjectPort, product productcontract.ProductService,
 	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader,
 	assignables assignment.Directory, db *gorm.DB,
 	stockAlerts func(ctx context.Context, projectID string) (int, error)) {

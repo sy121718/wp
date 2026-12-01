@@ -61,10 +61,7 @@ func (h *customerPageHandle) CustomerCohortPage(c *gin.Context) {
 			projects = list
 		}
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 
 	var res *orderdto.CustomerCohortResp
 	var errMsg customerMsg
@@ -192,7 +189,7 @@ type customerPageHandle struct {
 
 	orders ordercontract.CustomerOrderSummaryReader
 
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 
 	membership membershipcontract.Reader
 
@@ -225,7 +222,7 @@ type CustomerPagePorts struct {
 func NewCustomerPageHandle(
 	users usercontract.CustomerAdminPort,
 	orders ordercontract.CustomerOrderSummaryReader,
-	projects projectcontract.ProjectService,
+	projects projectcontract.ProjectLister,
 	ports CustomerPagePorts,
 ) *customerPageHandle {
 	return &customerPageHandle{
@@ -464,10 +461,7 @@ func (h *customerPageHandle) CustomerDetailPage(c *gin.Context) {
 			projects = list
 		}
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 
 	var summary *ordercontract.CustomerOrderSummaryResp
 	var summaryErr customerMsg
@@ -809,10 +803,7 @@ func (h *customerPageHandle) CustomerOverviewPage(c *gin.Context) {
 			projects = list
 		}
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 
 	var growth *orderdto.CustomerGrowthResp
 	var errMsg customerMsg

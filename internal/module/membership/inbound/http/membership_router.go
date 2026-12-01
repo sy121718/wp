@@ -21,7 +21,7 @@ import (
 //
 // 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
 func setupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
-	member membershipcontract.MembershipService, projects projectcontract.ProjectService) {
+	member membershipcontract.MembershipService, projects projectcontract.ProjectLister) {
 	if api == nil {
 		return
 	}
@@ -49,7 +49,7 @@ func setupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 
 // setupMembershipPages 挂载会员后台页面；它只由 setupMembershipRoutes 调用。
 func setupMembershipPages(pages *gin.RouterGroup, svc membershipcontract.MembershipService,
-	projects projectcontract.ProjectService) {
+	projects projectcontract.ProjectLister) {
 	if pages == nil {
 		return
 	}
@@ -76,10 +76,16 @@ func setupMembershipPages(pages *gin.RouterGroup, svc membershipcontract.Members
 
 }
 
+// MembershipProjectPort 是会员模块所需的最小工程端口（服务校验与重算 + 页面选择器）。
+type MembershipProjectPort interface {
+	membershipservice.MembershipProjectPort
+	projectcontract.ProjectLister
+}
+
 // MembershipConfig 是 membership 模块构造自身所需的依赖。
 type MembershipConfig struct {
 	DB       *gorm.DB
-	Projects projectcontract.ProjectService
+	Projects MembershipProjectPort
 }
 
 // MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。
@@ -87,7 +93,7 @@ type MembershipModule struct {
 	Service *membershipservice.Service
 
 	tasks    []lifecycle.BackgroundTask
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 }
 
 // NewMembershipModule 构造 membership 服务；消费额来源由 order 模块入口回接。

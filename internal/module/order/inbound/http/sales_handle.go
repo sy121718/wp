@@ -22,7 +22,7 @@ const OrderSalesPageTemplate = "admin/order/sales_overview.html"
 
 type orderSalesPageHandle struct {
 	orders   ordercontract.OrderSalesOverviewReader
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 
 	shipments orderShipmentCounter
 
@@ -35,7 +35,7 @@ type orderShipmentCounter interface {
 
 // NewOrderSalesPageHandle 交出销售概览页句柄：发货计数与库存告警都由应用启动层
 // 构造后一次传入，页面句柄不再对外暴露注入点。
-func NewOrderSalesPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectService,
+func NewOrderSalesPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectLister,
 	shipments orderShipmentCounter, stockAlerts func(ctx context.Context, projectID string) (int, error)) *orderSalesPageHandle {
 	return &orderSalesPageHandle{orders: svc, projects: projects, shipments: shipments, stockAlerts: stockAlerts}
 }
@@ -61,10 +61,7 @@ func (h *orderSalesPageHandle) SalesOverviewPage(c *gin.Context) {
 
 	selected := ""
 	if loadErr == nil {
-		selected = strings.TrimSpace(query.Project)
-		if selected == "" && len(projects) > 0 {
-			selected = projects[0].ID
-		}
+		selected = projectcontract.PickSelected(query.Project, projects)
 	}
 
 	fromRaw := strings.TrimSpace(query.From)

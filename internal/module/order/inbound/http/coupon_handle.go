@@ -1,6 +1,7 @@
 package orderhttp
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -30,16 +31,22 @@ const CouponListPageTemplate = "admin/order/coupons.html"
 // CouponFormPageTemplate 是优惠码新建 / 编辑独立页模板。
 const CouponFormPageTemplate = "admin/order/coupon_form.html"
 
+// CouponProjectPort 是优惠码页面所需的最小工程端口。
+type CouponProjectPort interface {
+	projectcontract.ProjectLister
+	Exists(ctx context.Context, id string) (bool, error)
+}
+
 type couponPageHandle struct {
 	orders   ordercontract.OrderService
-	projects projectcontract.ProjectService
+	projects CouponProjectPort
 
 	assignments *assignment.Store
 	assignables assignment.Directory
 }
 
 // NewCouponPageHandle 构造优惠码页面控制器。
-func NewCouponPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectService) *couponPageHandle {
+func NewCouponPageHandle(orders ordercontract.OrderService, projects CouponProjectPort) *couponPageHandle {
 	return &couponPageHandle{orders: orders, projects: projects}
 }
 
@@ -109,10 +116,7 @@ func (h *couponPageHandle) couponsPage(c *gin.Context, mineOnly bool) {
 
 	selected := ""
 	if loadErr == nil {
-		selected = strings.TrimSpace(query.Project)
-		if selected == "" && len(projects) > 0 {
-			selected = projects[0].ID
-		}
+		selected = projectcontract.PickSelected(query.Project, projects)
 	}
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)

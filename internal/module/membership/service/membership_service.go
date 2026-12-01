@@ -31,10 +31,16 @@ const (
 	errScene = "membership"
 )
 
+// MembershipProjectPort 是会员服务所需的最小工程端口。
+type MembershipProjectPort interface {
+	projectcontract.ProjectIDs
+	Exists(ctx context.Context, id string) (bool, error)
+}
+
 type Service struct {
 	model *membershipmodel.Model
 
-	projects projectcontract.ProjectService
+	projects MembershipProjectPort
 
 	purchases membershipcontract.PurchaseSource
 
@@ -46,7 +52,7 @@ type Service struct {
 
 // NewService 组合会员模型与跨模块端口。
 // 消费额来源是 membership ↔ order 真环的晚接边，由 Link 在订单构造完成后回填。
-func NewService(db *gorm.DB, projects projectcontract.ProjectService) *Service {
+func NewService(db *gorm.DB, projects MembershipProjectPort) *Service {
 	return &Service{model: membershipmodel.NewModel(db), projects: projects}
 }
 

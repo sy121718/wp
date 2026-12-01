@@ -200,7 +200,7 @@ type UserSetupDeps struct {
 	Segments        ordercontract.CustomerSegmentReader
 	Rfm             ordercontract.CustomerRfmReader
 	Cohort          ordercontract.CustomerCohortReader
-	Projects        projectcontract.ProjectService
+	Projects        projectcontract.ProjectLister
 	Membership      membershipcontract.Reader
 	MembershipAdmin membershipcontract.AssignmentAdminPort
 	MembershipTiers membershipcontract.TierAdminPort
@@ -227,7 +227,7 @@ func (m *UserModule) Setup(d UserSetupDeps) error {
 func setupCustomerPages(pages *gin.RouterGroup,
 	users usercontract.CustomerAdminPort,
 	orders ordercontract.CustomerOrderSummaryReader,
-	projects projectcontract.ProjectService,
+	projects projectcontract.ProjectLister,
 	membership membershipcontract.Reader,
 	growth ordercontract.CustomerGrowthReader,
 	segments ordercontract.CustomerSegmentReader,
