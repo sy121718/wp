@@ -2,7 +2,7 @@
 
 当前状态：仅整理任务文档，尚未实施代码。
 
-本文件原先的实施方案已由 [框架基础归一与可视化工具化任务书](TASK-framework-foundation.md) 接替，不再作为独立任务执行；本文件只保留背景与验证入口索引，不定义第二套成功反馈契约。
+本文件原先的实施方案已由 [框架基础归一与可视化工具化任务书](docs/archive/TASK-framework-foundation.md)（现行有效契约摘要见 [docs/framework-contracts.md](docs/framework-contracts.md)）接替，不再作为独立任务执行；本文件只保留背景与验证入口索引，不定义第二套成功反馈契约。
 
 ## 已合并的目标
 
