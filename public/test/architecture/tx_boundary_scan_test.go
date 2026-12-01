@@ -63,7 +63,7 @@ var txBoundaryAllow = map[string]string{
 	"internal/module/admin/service/side_effect.go#applySideEffect": "误报：MarkFailed 后立即 return，MarkDone 只在副作用成功时执行；同一路径只写一次带 attempts 租约令牌的状态，不存在多写原子性缺口",
 
 	"internal/module/build/service/build_worker.go#execute":                            "误报：MarkFailed / MarkSucceeded 是 if/else 互斥分支，同一执行路径只会触发一支，不存在半截状态",
-	"internal/module/page/service/page_publish.go#GarbageCollectArtifacts":             "可接受：产物文件删除（DeleteArtifact，第六批新识别；另有 defer 里的孤儿内容对象回收）+ MarkPayloadState 逐条记录失败原因，且能按 source_document 重建 —— 幂等可重跑",
+	"internal/module/page/service/page_publish_maintenance.go#GarbageCollectArtifacts": "可接受：产物文件删除（DeleteArtifact，第六批新识别；另有 defer 里的孤儿内容对象回收）+ MarkPayloadState 逐条记录失败原因，且能按 source_document 重建 —— 幂等可重跑",
 	"internal/module/presentation/service/presentation_stale.go#MarkStaleByDependency": "误报：两处写是互斥分支（模板换代只标 template 模式，其余依赖源两种模式都标），单次调用只执行一支；跨工程循环内每工程各一条带 RLS 作用域的 UPDATE，无需合并事务。",
 
 	"internal/module/mail/service/mail_campaign.go#SaveCampaign":  "误报：CreateCampaign 与 UpdateCampaignFields 是**新建 / 更新二选一的互斥分支**（req.ID > 0 走更新、否则走新建），同一次调用只执行一支，不存在半截状态 —— 与 build_worker.go#execute 同形",

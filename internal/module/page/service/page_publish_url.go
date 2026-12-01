@@ -1,0 +1,715 @@
+package pageservice
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	artifactcontract "go_wp/internal/module/artifact/contract"
+	pagedto "go_wp/internal/module/page/dto"
+	pagemodel "go_wp/internal/module/page/model"
+	projectcontract "go_wp/internal/module/project/contract"
+	pubcontract "go_wp/internal/module/publication/contract"
+	pubenums "go_wp/internal/module/publication/enums"
+	"go_wp/internal/pipeline"
+	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
+	publish "go_wp/pkg/publish"
+	"go_wp/pkg/seo"
+	"gorm.io/gorm"
+	"os"
+	"strings"
+	"time"
+)
+
+func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res *pagedto.PublishResp, err error) {
+	if req == nil || strings.TrimSpace(req.ID) == "" {
+		return nil, ErrInvalidParam
+	}
+
+	newPath, err := normalizePagePath(req.NewPath)
+	if err != nil {
+		return nil, err
+	}
+	page, err := s.getExistingPage(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err == nil {
+			s.invalidateActionTarget(ctx, page.ID)
+		}
+	}()
+
+	routeLangs, lerr := s.publishLangsOf(ctx, page.ProjectID)
+	if lerr != nil {
+		logger.Scene("page").With("pageId", page.ID).
+			Error(lerr, "改 URL 中止：站点语言清单不可读，不带着不完整的语言集合去切访问面")
+		return nil, lerr
+	}
+	lang := buildLang(req.Lang)
+	rule := s.langURLRuleOf(ctx, page.ProjectID)
+	kernelNewPath, err := sitePath(rule, lang, newPath)
+	if err != nil {
+		return nil, ErrInvalidPath
+	}
+	oldPath := page.DraftPathValue()
+	oldRoutePath, err := sitePath(rule, lang, oldPath)
+	if err != nil {
+		return nil, ErrInvalidPath
+	}
+
+	if err = s.ensureRouteNotOccupied(ctx, page.ProjectID, kernelNewPath, page.ID); err != nil {
+		logger.Scene("page").With("pageId", page.ID).With("newPath", kernelNewPath).Warn("改 URL 被拒绝：新路径已被占用")
+		return nil, err
+	}
+	logger.Scene("page").With("pageId", page.ID).With("lang", lang).With("newPath", kernelNewPath).Info("开始修改 URL")
+
+	publishedPath, perr := s.publishedPathOf(ctx, page, lang)
+	if perr != nil {
+		return nil, perr
+	}
+	if publishedPath == "" {
+		publishedPath = oldRoutePath
+	}
+
+	if publishedPath != "" {
+
+		var owner *pubcontract.RouteOwnerResp
+		oerr := s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
+			row, rerr := s.routes.RouteOwnerTx(ctx, tx, page.ProjectID, publishedPath)
+			owner = row
+			return rerr
+		})
+		switch {
+		case errors.Is(oerr, gorm.ErrRecordNotFound):
+
+		case oerr != nil:
+			return nil, oerr
+		case owner != nil && owner.RouteKind != publisherRouteKindReserved &&
+			(owner.PageID == nil || *owner.PageID != page.ID):
+			logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).
+				Warn("改 URL 被拒绝：旧路径已被其它实体接管，不能在本页名下处置")
+			return nil, pubenums.Err(pubenums.ErrRouteActiveRename)
+		}
+	}
+
+	plan, persistPlan, err := s.publicationPlanFor(ctx, page, lang)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = s.restoreKernelForUpdate(ctx, page, publishedPath, &plan); err != nil {
+		return nil, err
+	}
+	stBefore, _ := s.publisher.Status(page.ID)
+
+	if !pageHasPublishedState(stBefore) {
+		if _, err = s.publisher.UpdateURL(ctx, page.ID, kernelNewPath, req.WithRedirect); err != nil {
+			logger.Scene("page").With("pageId", page.ID).Error(err, "URL 修改失败")
+			return nil, mapPublishError(err)
+		}
+		now := time.Now().UTC()
+		if err = s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
+			if merr := s.model.MoveDraftPathTx(ctx, tx, page.ProjectID, page.ID, newPath, now); merr != nil {
+				return merr
+			}
+			return s.renameReservedAllLangsTx(ctx, tx, renameReservedInput{
+				ProjectID: page.ProjectID, PageID: page.ID,
+				OldLogical: oldPath, NewLogical: newPath, TargetLang: lang, Langs: routeLangs,
+			})
+		}); err != nil {
+			logger.Scene("page").With("pageId", page.ID).Error(err, "纯草稿路径迁移失败")
+			return nil, err
+		}
+		st, _ := s.publisher.Status(page.ID)
+		status := publish.StateDraft
+		if st != nil && st.Status != "" {
+			status = st.Status
+		}
+		logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).With("newPath", newPath).
+			Info("纯草稿 URL 修改完成（仅迁移路径与保留路由）")
+		return &pagedto.PublishResp{
+			PageID: page.ID, Status: status, DraftPath: newPath,
+			PublishedAt: now.Format(time.RFC3339),
+		}, nil
+	}
+
+	receiptID, rerr := s.beginPublishReceipt(ctx, publishReceiptInput{
+		Action:    pubcontract.ReceiptActionUpdateURL,
+		ProjectID: page.ProjectID, PageID: page.ID,
+		Path: kernelNewPath, Lang: lang,
+		FromArtifactID: s.publishedArtifactIDOf(ctx, page, lang),
+		OldPath:        publishedPath,
+		Redirect:       req.WithRedirect,
+
+		CapturedInputVersion: page.InputVersion,
+		FromReceiptID:        s.capturedFromReceiptID(ctx, page.ProjectID, page.ID, lang),
+	})
+	if rerr != nil {
+		return nil, rerr
+	}
+	receiptSeq, seqErr := parseReceiptID(receiptID)
+	if seqErr != nil {
+		s.abortPublishReceipt(ctx, receiptID, "回执 id 无法解析为数值身份")
+		return nil, ErrPublishLedgerUnavailable
+	}
+
+	var st *publish.PageRecord
+	var artifactRowID string
+	var deps []publish.Dependency
+	var updated bool
+	var txErr error
+	lockErr := s.withPaths([]string{kernelNewPath, publishedPath}, func() error {
+
+		if _, uerr := s.publisher.UpdateURLInLock(ctx, page.ID, kernelNewPath, req.WithRedirect); uerr != nil {
+
+			s.abortPublishReceipt(ctx, receiptID, "访问面切换失败")
+			logger.Scene("page").With("pageId", page.ID).Error(uerr, "URL 修改失败")
+			return uerr
+		}
+		st, _ = s.publisher.Status(page.ID)
+
+		var aerr error
+		artifactRowID, deps, aerr = s.ensureArtifactRow(ctx, page, activeHashOf(st), st.DocumentJSON, lang)
+		if aerr != nil {
+
+			s.keepPublishReceiptPending(receiptID, "产物归档失败")
+			logger.Scene("page").With("pageId", page.ID).With("hash", activeHashOf(st)).Error(aerr, "URL 修改后产物归档失败")
+			return fmt.Errorf("产物归档失败: %w", aerr)
+		}
+		updated, txErr = s.updateURLCommitUnderLock(ctx, page, lang, st, kernelNewPath, newPath, oldPath,
+			publishedPath, req.WithRedirect, routeLangs, plan, persistPlan, receiptID, receiptSeq, artifactRowID, deps)
+		return nil
+	})
+	if lockErr != nil {
+		return nil, mapPublishError(lockErr)
+	}
+
+	if txErr != nil {
+		if handled := s.settleUpdateURLFailure(ctx, page, lang, kernelNewPath, receiptID, updated, txErr); handled != nil {
+			return nil, handled
+		}
+	}
+
+	oldPathSettleFailed := false
+	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, kernelNewPath, publishedPath, req.WithRedirect); derr != nil {
+		if errors.Is(derr, errOldPathTaken) {
+			logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).
+				Warn("改 URL 完成后旧路径已不归本页：不处置（由当前归属者负责）")
+		} else {
+			s.keepPublishReceiptPending(receiptID, "旧路径访问面处置失败")
+			logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).
+				Error(derr, "改 URL 后旧路径处置失败（DB 已一致，回执留 pending 重放）")
+
+			oldPathSettleFailed = true
+		}
+	}
+	if !oldPathSettleFailed {
+		if cerr := s.completePublishReceipt(ctx, receiptID); cerr != nil {
+			logger.Scene("page").With("pageId", page.ID).With("receiptId", receiptID).
+				Error(cerr, "改 URL 回执结案失败（状态已一致，收敛例程会幂等收尾）")
+
+			s.NotifyPendingReceipt()
+		}
+	}
+	status := publish.StatePublished
+	if st != nil && st.Status != "" {
+		status = st.Status
+	}
+	logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).With("newPath", newPath).Info("URL 修改完成")
+	return &pagedto.PublishResp{
+		PageID: page.ID, Status: status, ActiveHash: activeHashOf(st),
+		OldPath: publishedPath, DraftPath: newPath,
+		PublishedAt: time.Now().UTC().Format(time.RFC3339),
+	}, nil
+}
+
+func (s *Service) publishedPathOf(ctx context.Context, page *pagemodel.PageEntity, lang string) (string, error) {
+	pub, err := s.model.GetPublication(ctx, page.ID, lang)
+	if err == nil && pub != nil {
+		return pub.ActivePath, nil
+	}
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", err
+	}
+	if !i18n.SiteLangURLsSeparated(pipeline.SiteLangURLModeOf(ctx, s.project, page.ProjectID)) {
+		return page.ActivePathValue(), nil
+	}
+	return "", nil
+}
+
+func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.PageEntity, lang string, st *publish.PageRecord, kernelNewPath, newPath, oldPath, publishedPath string, withRedirect bool, routeLangs []string, plan publish.PublicationPlan, persistPlan bool, receiptID string, receiptSeq int64, artifactRowID string, deps []publish.Dependency) (updated bool, txErr error) {
+
+	activationPlan := (*publish.PublicationPlan)(nil)
+	if persistPlan {
+		activationPlan = &plan
+	}
+
+	txErr = s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
+		snap, lerr := s.model.LockPageForActivationTx(ctx, tx, page.ProjectID, page.ID)
+		if lerr != nil {
+			return lerr
+		}
+
+		withdrawArt, withdrawHash, ok := s.updateURLArtifactAt(kernelNewPath)
+		if !ok || withdrawHash != activeHashOf(st) {
+			return errUpdateURLWithdrawn
+		}
+
+		if publishedPath != "" && publishedPath != kernelNewPath && s.activeArtifactHashAt(publishedPath) != "" &&
+			s.activeKindAt(publishedPath) != publish.PublicationRedirect && publishedPath != withdrawArt.CanonicalPath {
+			return errUpdateURLWithdrawn
+		}
+		if snap.InputVersion != page.InputVersion {
+			logger.Scene("publication").With("pageId", page.ID).With("lang", lang).
+				With("captured", page.InputVersion).With("current", snap.InputVersion).
+				Warn("改 URL 放弃：捕获的输入代次已过期（期间内容或依赖变更）")
+			return ErrInputMoved
+		}
+		if ferr := s.publishWindowFaultHit(); ferr != nil {
+			return ferr
+		}
+
+		if aerr := s.applyUpdateURL(ctx, tx, updateURLApplyInput{
+			Page: page, ArtifactRowID: artifactRowID, ArtifactHash: activeHashOf(st), Lang: lang,
+			KernelNewPath: kernelNewPath, NewLogicalPath: newPath,
+			OldLogicalPath: oldPath, OldKernelPath: publishedPath,
+			WithRedirect: withRedirect, Deps: deps, RouteLangs: routeLangs,
+			Plan: activationPlan, ReceiptID: receiptSeq,
+		}); aerr != nil {
+			return aerr
+		}
+		updated = true
+		return nil
+	})
+	return updated, txErr
+}
+
+func (s *Service) settleUpdateURLFailure(ctx context.Context, page *pagemodel.PageEntity, lang, kernelNewPath, receiptID string, updated bool, txErr error) error {
+	switch {
+	case errors.Is(txErr, errUpdateURLWithdrawn):
+
+		s.keepPublishReceiptPending(receiptID, "新路径访问面已被别的激活替代")
+		logger.Scene("page").With("pageId", page.ID).With("newPath", kernelNewPath).
+			Warn("改 URL 放弃：锁内发现新路径上的产物已不是本次激活的那一份")
+	case !updated && errors.Is(txErr, ErrInputMoved):
+
+		s.abortPublishReceipt(ctx, receiptID, "捕获的输入代次已过期")
+		logger.Scene("page").With("pageId", page.ID).With("newPath", kernelNewPath).
+			Error(txErr, "URL 修改放弃（输入已变，未落定数据库）")
+	case !updated:
+
+		s.keepPublishReceiptPending(receiptID, "改 URL 提交段失败")
+		logger.Scene("page").With("pageId", page.ID).With("newPath", kernelNewPath).
+			Error(txErr, "URL 修改失败（数据库未落定，回执保持 pending 交收敛重放）")
+	default:
+
+		s.keepPublishReceiptPending(receiptID, "DB 状态写入失败")
+		logger.Scene("page").With("pageId", page.ID).With("newPath", kernelNewPath).
+			Error(txErr, "URL 修改 FS 已切换，但 DB 事务失败（线上已生效，恢复会补齐）")
+	}
+	if errors.Is(txErr, ErrInputMoved) || errors.Is(txErr, errUpdateURLWithdrawn) {
+		return mapPublishError(txErr)
+	}
+	if updated {
+		return fmt.Errorf("URL 修改已生效但数据库状态同步失败: %w", txErr)
+	}
+	return mapPublishError(txErr)
+}
+
+func (s *Service) ensureRouteNotOccupied(ctx context.Context, projectID, path, selfPageID string) error {
+	if s.routes == nil {
+		return nil
+	}
+	occupied, err := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{
+		ProjectID: projectID, Path: path, ExcludePageID: selfPageID,
+	})
+	if err != nil {
+		return err
+	}
+	if occupied {
+		return ErrPathOccupied
+	}
+	return nil
+}
+
+func siteBaseURL() string {
+	return strings.TrimSpace(os.Getenv("WP_SITE_BASE_URL"))
+}
+
+func (s *Service) auditOrphanArtifacts(ctx context.Context) (orphans []pagedto.OrphanArtifactResp, checked int, err error) {
+	if s == nil || s.store == nil {
+		return nil, 0, nil
+	}
+	owners := []pipeline.OwnerProvider{
+		func(ctx context.Context) ([]string, error) {
+			return s.pageArtifactHashes(ctx)
+		},
+	}
+	if s.externalArtifactOwners != nil {
+		owners = append(owners, s.externalArtifactOwners)
+	}
+	found, n, aerr := pipeline.AuditOrphanArtifacts(ctx, s.store.Root, owners...)
+	if aerr != nil {
+		return nil, n, aerr
+	}
+	orphans = make([]pagedto.OrphanArtifactResp, 0, len(found))
+	var bytes int64
+	for _, o := range found {
+		orphans = append(orphans, pagedto.OrphanArtifactResp{Hash: o.Hash, Path: o.Path, Bytes: o.Bytes, Files: o.Files})
+		bytes += o.Bytes
+	}
+	if len(orphans) > 0 {
+
+		logger.Scene("page").With("count", len(orphans)).With("bytes", bytes).
+			Info("产物对账发现无人认领的目录（交由产物 GC 按保留期回收）")
+	}
+	return orphans, n, nil
+}
+
+func (s *Service) notifyIndexNow(ctx context.Context, projectID string, paths ...string) {
+	if s.project == nil || strings.TrimSpace(projectID) == "" || len(paths) == 0 {
+		return
+	}
+	project, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
+	if err != nil || project == nil {
+		return
+	}
+	settings := projectcontract.ParseSiteSettings(project.Settings)
+	seo.NotifyIndexNowAsync(siteBaseURL(), settings.IndexNowKey, paths)
+}
+
+type updateURLApplyInput struct {
+	Page           *pagemodel.PageEntity
+	ArtifactRowID  string
+	ArtifactHash   string
+	Lang           string
+	KernelNewPath  string
+	NewLogicalPath string
+
+	OldLogicalPath string
+
+	OldKernelPath string
+	WithRedirect  bool
+
+	RouteLangs []string
+
+	Deps []publish.Dependency
+
+	Plan *publish.PublicationPlan
+
+	ReceiptID int64
+}
+
+func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLApplyInput) error {
+	now := time.Now().UTC()
+	{
+		if merr := s.model.MoveDraftPathTx(ctx, tx, in.Page.ProjectID, in.Page.ID, in.NewLogicalPath, now); merr != nil {
+			return merr
+		}
+		if ferr := s.publishWindowFaultHit(); ferr != nil {
+			return ferr
+		}
+		if merr := s.model.MarkPublishedLangTx(ctx, tx, in.Page.ProjectID, pagemodel.PublicationRecord{
+			PageID: in.Page.ID, Lang: in.Lang, ActivePath: in.KernelNewPath,
+			ArtifactID: in.ArtifactRowID, ArtifactHash: in.ArtifactHash, PublishedAt: now,
+			ReceiptID: in.ReceiptID,
+		}); merr != nil {
+			return merr
+		}
+
+		if len(in.Deps) > 0 {
+			if derr := s.persistDependenciesTx(ctx, tx, in.Page.ProjectID, in.Page.ID, in.ArtifactRowID, in.Deps); derr != nil {
+				return derr
+			}
+		}
+
+		if in.Plan != nil {
+			if perr := s.model.UpdatePublicationPlanRecordTx(ctx, tx, in.Page.ID, in.Lang, *in.Plan, in.Page.DraftVersion, now); perr != nil {
+				return perr
+			}
+		}
+		if s.routes == nil {
+			return nil
+		}
+		if rerr := s.renameReservedAllLangsTx(ctx, tx, renameReservedInput{
+			ProjectID: in.Page.ProjectID, PageID: in.Page.ID,
+			OldLogical: in.OldLogicalPath, NewLogical: in.NewLogicalPath,
+			TargetLang: in.Lang, Langs: in.RouteLangs,
+		}); rerr != nil {
+			return rerr
+		}
+		if _, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
+			ProjectID: in.Page.ProjectID, Path: in.KernelNewPath,
+			PageID: in.Page.ID, ArtifactID: in.ArtifactRowID,
+		}); aerr != nil {
+			return aerr
+		}
+		if in.OldKernelPath == "" || in.OldKernelPath == in.KernelNewPath {
+			return nil
+		}
+		if in.WithRedirect {
+
+			res, rerr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
+				ProjectID: in.Page.ProjectID, OldPath: in.OldKernelPath, PageID: in.Page.ID,
+			})
+			if rerr != nil {
+				return rerr
+			}
+			if res == nil {
+				return fmt.Errorf("%w: %s（redirect 未命中本页占用行）", errOldPathTaken, in.OldKernelPath)
+			}
+			return nil
+		}
+		return s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
+			ProjectID: in.Page.ProjectID, Path: in.OldKernelPath, PageID: in.Page.ID,
+		})
+	}
+}
+
+func (s *Service) applyRollbackTx(ctx context.Context, tx *gorm.DB, projectID string, rec pagemodel.PublicationRecord, oldPath string) error {
+	if merr := s.model.MarkPublishedLangTx(ctx, tx, projectID, rec); merr != nil {
+		return merr
+	}
+	if s.routes == nil {
+		return nil
+	}
+	if oldPath != "" && oldPath != rec.ActivePath {
+		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
+			ProjectID: projectID, Path: oldPath, PageID: rec.PageID,
+		}); derr != nil {
+			return derr
+		}
+	}
+	_, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
+		ProjectID: projectID, Path: rec.ActivePath, PageID: rec.PageID, ArtifactID: rec.ArtifactID,
+	})
+	return aerr
+}
+
+func (s *Service) settleOldPathLocked(ctx context.Context, pageID, projectID, newPath, oldPath string, withRedirect bool) error {
+	if strings.TrimSpace(oldPath) == "" || oldPath == newPath {
+		return nil
+	}
+	loc, perr := s.prepareOldPathSettle(newPath, oldPath, withRedirect)
+	if perr != nil {
+		return perr
+	}
+
+	txErr := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		if _, lerr := s.model.LockPageForActivationTx(ctx, tx, projectID, pageID); lerr != nil {
+			return lerr
+		}
+		return s.withPaths([]string{newPath, oldPath}, func() error {
+
+			ledgerPaths, cerr := s.model.PublicationActivePathsTx(ctx, tx, pageID)
+			if cerr != nil {
+				return cerr
+			}
+			stillOurs := false
+			for _, p := range ledgerPaths {
+				if p == oldPath {
+					stillOurs = false
+					break
+				}
+				if p == newPath {
+					stillOurs = true
+				}
+			}
+			if !stillOurs {
+				logger.Scene("publication").With("pageId", pageID).With("newPath", newPath).
+					Warn("旧路径处置复核：账本已不指向本次目标，不处置")
+				return errOldPathTaken
+			}
+			return s.writeOldPathSettleTx(ctx, tx, projectID, pageID, oldPath, withRedirect)
+		})
+	})
+	if txErr != nil {
+		return txErr
+	}
+
+	if ferr := s.settleOldPathFS(oldPath, withRedirect, loc); ferr != nil {
+		return fmt.Errorf("旧路径访问面处置失败 %s: %w", oldPath, ferr)
+	}
+	return nil
+}
+
+func (s *Service) prepareOldPathSettle(newPath, oldPath string, withRedirect bool) (*publish.Locator, error) {
+	if strings.TrimSpace(oldPath) == "" || oldPath == newPath {
+		return nil, nil
+	}
+	if !withRedirect {
+		return nil, nil
+	}
+	if s.store == nil || s.publication == nil {
+		return nil, nil
+	}
+	ra, rerr := publish.NewRedirectArtifact(newPath, 301)
+	if rerr != nil {
+		return nil, rerr
+	}
+	loc, perr := s.store.PutRedirect(ra)
+	if perr != nil {
+		return nil, perr
+	}
+	return &loc, nil
+}
+
+var errOldPathTaken = errors.New("旧路径已被其它归属者占用或改写")
+
+func containsPath(paths []string, path string) bool {
+	for _, p := range paths {
+		if p == path {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Service) writeOldPathSettleTx(ctx context.Context, tx *gorm.DB, projectID, pageID, oldPath string,
+	withRedirect bool) error {
+	if strings.TrimSpace(oldPath) == "" {
+		return nil
+	}
+	return s.settleRouteWrite(ctx, tx, projectID, pageID, oldPath, withRedirect)
+}
+
+func (s *Service) settleRouteWrite(ctx context.Context, tx *gorm.DB, projectID, pageID, oldPath string, withRedirect bool) error {
+	if s.routes != nil {
+		if withRedirect {
+
+			res, rerr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
+				ProjectID: projectID, OldPath: oldPath, PageID: pageID,
+			})
+			if isRouteOccupiedErr(rerr) {
+				return fmt.Errorf("%w: %s（redirect 未命中本页占用行，已归他人）", errOldPathTaken, oldPath)
+			}
+			if rerr != nil {
+				return rerr
+			}
+			if res == nil {
+				return fmt.Errorf("%w: %s（redirect 未命中本页占用行）", errOldPathTaken, oldPath)
+			}
+		} else {
+
+			owned, oerr := s.routes.ListActivePaths(ctx, &pubcontract.ListActivePathsReq{
+				ProjectID: projectID, PageID: pageID,
+			})
+			if oerr != nil {
+				return oerr
+			}
+			if !containsPath(owned, oldPath) {
+				return fmt.Errorf("%w: %s", errOldPathTaken, oldPath)
+			}
+			if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
+				ProjectID: projectID, Path: oldPath, PageID: pageID,
+			}); derr != nil {
+				return derr
+			}
+		}
+	}
+	return nil
+}
+
+func isRouteOccupiedErr(err error) bool {
+	return err != nil && strings.Contains(err.Error(), pubenums.ErrRouteOccupied)
+}
+
+func (s *Service) settleOldPathFS(oldPath string, withRedirect bool, loc *publish.Locator) error {
+	if !withRedirect {
+		if s.publication == nil {
+			return nil
+		}
+		if derr := s.publication.Deactivate(oldPath); derr != nil {
+			return fmt.Errorf("解除访问面激活失败 %s: %w", oldPath, derr)
+		}
+		return nil
+	}
+	if loc == nil || s.publication == nil {
+		return nil
+	}
+	if aerr := s.publication.Activate(oldPath, *loc); aerr != nil {
+		return aerr
+	}
+	logger.Scene("page").With("oldPath", oldPath).Info("旧路径的 301 已落盘并激活")
+	return nil
+}
+
+func (s *Service) InspectPublicationPath(path string) (string, bool) {
+	if s == nil || s.publication == nil {
+		return "", false
+	}
+	st, err := s.publication.Inspect(path)
+	if err != nil || st == nil || st.Kind == publish.PublicationNone || st.Locator == nil {
+		return "", false
+	}
+	return strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key), true
+}
+
+func (s *Service) activeKindAt(path string) string {
+	if s == nil || s.publication == nil {
+		return ""
+	}
+	state, err := s.publication.Inspect(path)
+	if err != nil || state == nil {
+		return ""
+	}
+	return state.Kind
+}
+
+func (s *Service) activeArtifactHashAt(path string) string {
+	if s == nil || s.publication == nil {
+		return ""
+	}
+	state, err := s.publication.Inspect(path)
+	if err != nil || state == nil || state.Locator == nil {
+		return ""
+	}
+	return strings.TrimPrefix(state.Locator.Key, "artifacts/")
+}
+
+func (s *Service) updateURLArtifactAt(path string) (*publish.Artifact, string, bool) {
+	if s == nil || s.publication == nil || s.store == nil {
+		return nil, "", false
+	}
+	state, err := s.publication.Inspect(path)
+	if err != nil || state == nil || state.Kind != publish.PublicationPage || state.Locator == nil {
+		return nil, "", false
+	}
+	art, aerr := s.store.GetArtifact(*state.Locator)
+	if aerr != nil || art == nil || art.CanonicalPath != path {
+		return nil, "", false
+	}
+	hash := strings.TrimPrefix(state.Locator.Key, "artifacts/")
+	if hash == "" {
+		hash = art.Hash
+	}
+	return art, hash, true
+}
+
+func (s *Service) ensureUpdateURLArtifactRow(ctx context.Context, page *pagemodel.PageEntity, hash, fromArtifactID, lang string) (string, []publish.Dependency, error) {
+	if strings.TrimSpace(hash) == "" {
+		return "", nil, errors.New("改 URL 恢复：产物 hash 为空")
+	}
+	if existing, derr := s.artifacts.Detail(ctx, &artifactcontract.DetailReq{PageID: page.ID, Hash: hash}); derr == nil && existing != nil && existing.ID != "" {
+		return existing.ID, nil, nil
+	}
+	source := json.RawMessage(nil)
+	if id := strings.TrimSpace(fromArtifactID); id != "" {
+		if old, oerr := s.artifacts.DetailByID(ctx, &artifactcontract.DetailByIDReq{ID: id}); oerr == nil && old != nil {
+			source = old.SourceDocument
+		}
+	}
+	if len(source) == 0 {
+		source = page.DraftDocument
+		logger.Scene("page").With("pageId", page.ID).With("hash", hash).
+			Warn("改 URL 恢复：取不到活动产物的冻结源文档，回退当前草稿归档（该产物行的 source_document 可能与产物字节不符）")
+	}
+	rowID, deps, aerr := s.ensureArtifactRow(ctx, page, hash, source, lang)
+	if aerr != nil {
+		return "", nil, aerr
+	}
+
+	return rowID, deps, nil
+}
