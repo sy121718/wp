@@ -235,6 +235,14 @@ func (s *Service) enqueueOutbound(in OutboundInput, logID uint64) error {
 	})
 }
 
+// enqueueMailSendAt 把投递任务延迟到 at 再入队（限速延后重投用）。
+func enqueueMailSendAt(p MailSendPayload, at time.Time) error {
+	if !queue.IsInited() {
+		return errors.New("队列未启用，无法延迟投递邮件")
+	}
+	return mailSendTask.EnqueueAt(at, p)
+}
+
 // DeliverSync 执行一次同步发送并落日志；临时错误返回 *temporarySendError 交给上层决定重试。
 func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint64) (DeliveredOutcome, error) {
 	sender, _, err := s.senderFor(ctx, in.AccountID)

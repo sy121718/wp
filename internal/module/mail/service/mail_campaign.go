@@ -492,7 +492,7 @@ func handleMailSend(db *gorm.DB, cipherSecret string) queue.Handler {
 				return rerr
 			}
 			if wait > 0 {
-				return mailSendTask.EnqueueAt(time.Now().Add(wait), p)
+				return enqueueMailSendAt(p, time.Now().Add(wait))
 			}
 			if errors.Is(rerr, errRiskBlocked) {
 				_ = svc.m.IncrCampaignCountsTx(ctx, nil, campaignID, 0, 1)
