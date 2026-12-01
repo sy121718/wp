@@ -156,7 +156,7 @@ type MailCampaignEntity struct {
 	Name        string      `gorm:"column:name"`
 	AccountID   uint64      `gorm:"column:account_id"`
 	TemplateID  uint64      `gorm:"column:template_id"`
-	TargetTags  StringArray `gorm:"column:target_tags;type:text[]"`
+	SegmentID   *uint64     `gorm:"column:segment_id"`
 	Subject     string      `gorm:"column:subject"`
 	Variables   JSONMap     `gorm:"column:variables;type:jsonb"`
 	Status      string      `gorm:"column:status"`
@@ -422,29 +422,7 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*
 	return list, total, err
 }
 
-func (m *MailModel) ListSubscribedByTags(ctx context.Context, tags []string, afterID uint64, limit int) (list []*MailContactEntity, err error) {
-	q := m.tx(ctx).Where("status = ?", ContactStatusSubscribed)
-	if len(tags) > 0 {
-		q = q.Where("tags @> ?::text[]", arrayLiteral(tags))
-	}
-	if afterID > 0 {
-		q = q.Where("id > ?", afterID)
-	}
-	if limit <= 0 {
-		limit = 500
-	}
-	err = q.Order("id ASC").Limit(limit).Find(&list).Error
-	return list, err
-}
 
-func (m *MailModel) CountSubscribedByTags(ctx context.Context, tags []string) (count int64, err error) {
-	q := m.tx(ctx).Model(&MailContactEntity{}).Where("status = ?", ContactStatusSubscribed)
-	if len(tags) > 0 {
-		q = q.Where("tags @> ?::text[]", arrayLiteral(tags))
-	}
-	err = q.Count(&count).Error
-	return count, err
-}
 
 func (m *MailModel) UpdateContactFields(ctx context.Context, id uint64, fields map[string]any) (err error) {
 	return m.UpdateContactFieldsTx(ctx, nil, id, fields)
@@ -526,9 +504,6 @@ func (m *MailModel) ListContactTags(ctx context.Context) (tags []string, err err
 }
 
 func (m *MailModel) CreateCampaign(ctx context.Context, e *MailCampaignEntity) (err error) {
-	if e.TargetTags == nil {
-		e.TargetTags = StringArray{}
-	}
 	return m.tx(ctx).Create(e).Error
 }
 

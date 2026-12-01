@@ -28,6 +28,15 @@ func setupMailRoutes(g *mw.RouteGroup, svc *mailservice.Service) {
 	handle := NewHandle(svc)
 
 	mail := g.Group("/mail")
+	mail.GET("/segment/list", handle.SegmentList)
+	mail.POST("/segment/save", handle.SegmentSaveAPI)
+	mail.POST("/segment/preview", handle.SegmentPreviewAPI)
+	mail.POST("/segment/delete", handle.SegmentDeleteAPI)
+	mail.GET("/list/list", handle.ListListAPI)
+	mail.POST("/list/save", handle.ListSaveAPI)
+	mail.POST("/list/delete", handle.ListDeleteAPI)
+	mail.GET("/contact/export", handle.ContactExport)
+	mail.POST("/contact/erase", handle.ContactErase)
 	mail.GET("/account/list", handle.AccountList)
 	mail.POST("/account/save", handle.AccountSave)
 	mail.POST("/account/delete", handle.AccountDelete)
@@ -154,6 +163,7 @@ func (m *MailModule) Setup() {
 	setupMailRoutes(p.API, m.Service)
 	setupMailTrackingRoutes(p.Router, m.Service)
 	setupMailWebhookRoutes(p.Router, m.Service)
+	setupMailPreferenceRoutes(p.Router, m.Service)
 	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, p.DB)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
@@ -183,6 +193,20 @@ func setupMailWebhookRoutes(router *gin.Engine, svc mailcontract.ProviderEventSe
 	}
 	h := NewWebhookHandle(svc)
 	router.POST("/webhooks/mail/:accountToken", h.Receive)
+}
+
+// setupMailPreferenceRoutes 挂访客偏好中心与 double opt-in 确认：token 验签即鉴权。
+func setupMailPreferenceRoutes(router *gin.Engine, svc mailcontract.PreferenceService) {
+	if router == nil || svc == nil {
+		return
+	}
+	h := NewPreferenceHandle(svc)
+	router.GET("/_t/p/:token", h.Page)
+	router.POST("/_t/p/:token", h.Save)
+	router.POST("/_t/p", h.Save)
+	router.GET("/_t/v/:token", h.Confirm)
+	// 公共订阅表单：访客面，限流与验证码由部署层中间件统一保护。
+	router.POST("/api/site/mail/subscribe", h.Subscribe)
 }
 
 // setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
@@ -270,6 +294,13 @@ func setupMailPagesWithDeps(pages *gin.RouterGroup, svc mailcontract.MailService
 	pages.GET("/mail/marketing",
 		mw.PageAuthz("/api/mail/contact/list"),
 		mailPage.MailMarketingRedirect)
+
+	pages.GET("/mail/segments",
+		mw.PageAuthz("/api/mail/segment/list"),
+		mailPage.MailSegmentsPage)
+	pages.POST("/mail/segment/save", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/segment/save"), mailPage.MailSegmentSave)
+	pages.POST("/mail/segment/preview", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/segment/preview"), mailPage.MailSegmentPreview)
+	pages.POST("/mail/segment/delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentDelete)
 
 	pages.GET("/mail/automation",
 		mw.PageAuthz("/api/mail/automation/list"),

@@ -5,7 +5,7 @@ type SaveCampaignReq struct {
 	Name       string         `form:"name" json:"name"`
 	AccountID  uint64         `form:"accountId" json:"accountId"`
 	TemplateID uint64         `form:"templateId" json:"templateId"`
-	TargetTags []string       `form:"targetTags" json:"targetTags"`
+	SegmentID  uint64         `form:"segmentId" json:"segmentId"`
 	Subject    string         `form:"subject" json:"subject"`
 	Variables  map[string]any `form:"-" json:"variables"`
 	OperatorID uint64         `form:"-" json:"-"`

@@ -56,6 +56,24 @@ type MailService interface {
 
 	CampaignReport(ctx context.Context, campaignID uint64, page, pageSize int) (*maildto.CampaignReport, error)
 
+	SaveSegment(ctx context.Context, req *maildto.SaveSegmentReq) (*maildto.SegmentItem, error)
+	ListSegments(ctx context.Context, status string) ([]*maildto.SegmentItem, error)
+	ListSegmentsPage(ctx context.Context, status string, page, size int) (*maildto.SegmentListResp, error)
+	GetSegment(ctx context.Context, id uint64) (*maildto.SegmentItem, error)
+	DeleteSegment(ctx context.Context, id uint64) error
+	PreviewSegment(ctx context.Context, req *maildto.SegmentPreviewReq) (*maildto.SegmentPreviewResp, error)
+
+	SaveList(ctx context.Context, req *maildto.SaveListReq) (*maildto.ListItem, error)
+	ListLists(ctx context.Context, publicOnly bool) ([]*maildto.ListItem, error)
+	DeleteList(ctx context.Context, id uint64) error
+	ContactListMemberships(ctx context.Context, contactID uint64) ([]maildto.ListMemberItem, error)
+	Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*maildto.SubscribeResp, error)
+	ConfirmDoubleOptIn(ctx context.Context, token string) (string, error)
+	PreferenceCenter(ctx context.Context, token string) (*maildto.PreferenceCenterView, error)
+	UpdatePreferences(ctx context.Context, token string, listIDs []uint64, action string) error
+	ExportContactData(ctx context.Context, contactID uint64) ([]byte, error)
+	EraseContactData(ctx context.Context, contactID uint64) error
+
 	SaveAutomation(ctx context.Context, req *maildto.SaveAutomationReq) (*maildto.AutomationItem, error)
 	ListAutomations(ctx context.Context, req *maildto.AutomationListReq) (*maildto.AutomationListResp, error)
 	GetAutomation(ctx context.Context, id uint64) (*maildto.AutomationItem, error)
@@ -113,6 +131,14 @@ type ContactWriter interface {
 	DeleteContacts(ctx context.Context, req *maildto.DeleteContactsReq) (deleted int64, err error)
 
 	TagContacts(ctx context.Context, req *maildto.TagContactsReq) (changed int, err error)
+}
+
+// PreferenceService 是访客偏好中心与订阅确认所需的最小契约（由 service.Service 实现）。
+type PreferenceService interface {
+	PreferenceCenter(ctx context.Context, token string) (*maildto.PreferenceCenterView, error)
+	UpdatePreferences(ctx context.Context, token string, listIDs []uint64, action string) error
+	ConfirmDoubleOptIn(ctx context.Context, token string) (string, error)
+	Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*maildto.SubscribeResp, error)
 }
 
 // ProviderEventService 是投递商入站回调所需的最小契约（由 service.Service 实现）。

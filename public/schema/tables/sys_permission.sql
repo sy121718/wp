@@ -498,4 +498,16 @@ INSERT INTO public.sys_permission VALUES
 INSERT INTO public.sys_permission VALUES
 	(701, 'correction:apply', '提交单据更正', 'correction', '/admin/corrections/apply', 'POST', 1, '冻结单据经白名单字段与原因更正', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 701, true);
+INSERT INTO public.sys_permission VALUES
+	(702, 'mail:segment_list', '联系人分群列表', 'mail', '/api/mail/segment/list', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(703, 'mail:segment_save', '保存联系人分群', 'mail', '/api/mail/segment/save', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(704, 'mail:segment_delete', '删除联系人分群', 'mail', '/api/mail/segment/delete', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(705, 'mail:list_list', '订阅列表列表', 'mail', '/api/mail/list/list', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(706, 'mail:list_save', '保存订阅列表', 'mail', '/api/mail/list/save', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(707, 'mail:list_delete', '删除订阅列表', 'mail', '/api/mail/list/delete', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(708, 'mail:contact_export', '导出联系人个人数据', 'mail', '/api/mail/contact/export', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(709, 'mail:contact_erase', '彻底删除联系人', 'mail', '/api/mail/contact/erase', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(710, 'mail:segment_preview', '预览分群人数', 'mail', '/api/mail/segment/preview', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 710, true);

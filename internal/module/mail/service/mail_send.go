@@ -3,6 +3,7 @@ package mailservice
 import (
 	"context"
 	"errors"
+	json "go_wp/pkg/jsonx"
 	"strings"
 	"time"
 
@@ -436,4 +437,21 @@ func sendSourceOfPurpose(purpose SendPurpose) SendSource {
 		return SendSourceCampaign
 	}
 	return SendSourceTransactional
+}
+
+// campaignAudienceCondition 取活动对应的编译条件：segment_id 指向的分群条件。
+// 没有分群视为「全部已订阅」，与原 target_tags 留空语义一致。
+func (s *Service) campaignAudienceCondition(ctx context.Context, c *mailmodel.MailCampaignEntity) (*SegmentCondition, error) {
+	if c == nil || c.SegmentID == nil || *c.SegmentID == 0 {
+		return &SegmentCondition{}, nil
+	}
+	seg, err := s.m.GetSegment(ctx, *c.SegmentID)
+	if err != nil {
+		return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
+	}
+	raw, merr := json.Marshal(seg.ConditionJSON)
+	if merr != nil {
+		return nil, merr
+	}
+	return CompileSegmentCondition(raw)
 }

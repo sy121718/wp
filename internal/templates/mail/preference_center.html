@@ -1,0 +1,33 @@
+{* mail/preference_center.html — 访客偏好中心（无脚本可用） *}
+<!DOCTYPE html>
+<html lang="{{if .Lang}}{{.Lang}}{{else}}zh-CN{{end}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t("mailPrefTitle", "邮件订阅偏好")}}</title>
+</head>
+<body style="margin:0;padding:24px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.7;color:#1f2328;background:#f7f8fa;">
+<main style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:24px;">
+<h1 style="font-size:18px;margin:0 0 8px;">{{t("mailPrefTitle", "邮件订阅偏好")}}</h1>
+<p style="margin:0 0 16px;color:#6b7280;font-size:14px;">{{.Email}}</p>
+<form method="post" action="/_t/p">
+<input type="hidden" name="token" value="{{.Token}}">
+<table style="width:100%;border-collapse:collapse;">
+<thead><tr><th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;">{{t("mailPrefList", "列表")}}</th><th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;">{{t("mailPrefSub", "订阅")}}</th></tr></thead>
+<tbody>
+{{range _, l := .Lists}}
+<tr>
+<td style="padding:8px;border-bottom:1px solid #f1f2f4;">{{l.Name}}</td>
+<td style="padding:8px;border-bottom:1px solid #f1f2f4;"><label><input type="checkbox" name="listIds" value="{{l.ListID}}" {{if l.Status == "active"}}checked{{end}}> {{t("mailPrefOn", "接收")}}</label></td>
+</tr>
+{{end}}
+</tbody>
+</table>
+<p style="margin:16px 0 0;">
+<button type="submit" name="action" value="subscribe" style="padding:8px 16px;border-radius:8px;border:1px solid #1f2328;background:#1f2328;color:#fff;">{{t("mailPrefSave", "保存偏好")}}</button>
+<button type="submit" name="action" value="unsubscribe" style="padding:8px 16px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#1f2328;margin-left:8px;">{{t("mailPrefAll", "全部退订")}}</button>
+</p>
+</form>
+</main>
+</body>
+</html>

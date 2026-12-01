@@ -91,7 +91,11 @@ func (s *Service) revalidateAndStart(ctx context.Context, campaignID uint64) err
 	if _, _, _, rerr := RenderTemplate(tpl.Subject, campHTML, campText, withSampleVars(baseVars)); rerr != nil {
 		return rerr
 	}
-	total, err := s.m.CountSubscribedByTags(ctx, c.TargetTags)
+	cond, cerr := s.campaignAudienceCondition(ctx, c)
+	if cerr != nil {
+		return cerr
+	}
+	total, err := s.m.CountContactsByCondition(ctx, cond.SQL, cond.Args, true)
 	if err != nil {
 		return err
 	}

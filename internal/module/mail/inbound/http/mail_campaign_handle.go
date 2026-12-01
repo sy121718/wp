@@ -47,9 +47,11 @@ func (h *mailPageHandle) MailCampaignNewPage(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
+	segments, _ := h.mail.ListSegments(ctx, "")
 	pageview.RenderPage(c, CampaignFormPageTemplate, &maildto.MailCampaignFormPageResp{
 		Accounts:   accounts,
 		Templates:  templates,
+		Segments:   segments,
 		CancelHref: mailCampaignsPath,
 	})
 }
@@ -160,7 +162,7 @@ func (h *mailPageHandle) MailCampaignSave(c *gin.Context) {
 		AccountID:  mailIDOfText(form.AccountID),
 		TemplateID: mailIDOfText(form.TemplateID),
 		Subject:    form.Subject,
-		TargetTags: splitTagInput(form.TargetTags),
+		SegmentID:  mailIDOfText(form.SegmentID),
 	}
 	if _, err := h.mail.SaveCampaign(c.Request.Context(), req); err != nil {
 		pageview.FailScene(c, mailErrScene, err)

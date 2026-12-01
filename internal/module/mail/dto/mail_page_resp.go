@@ -124,6 +124,7 @@ type CampaignsPageResp struct {
 type MailCampaignFormPageResp struct {
 	Accounts   []*AccountItem
 	Templates  []*TemplateItem
+	Segments   []*SegmentItem
 	CancelHref string
 }
 

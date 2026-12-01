@@ -11,11 +11,11 @@ import (
 // TestClassifySendErrorTable 覆盖 SMTP 4xx/5xx、用户不存在、内容拒绝与配置错误分类。
 func TestClassifySendErrorTable(t *testing.T) {
 	cases := []struct {
-		name        string
-		err         error
-		wantKind    mailer.Kind
-		wantPerm    bool
-		wantBounce  BounceClass
+		name       string
+		err        error
+		wantKind   mailer.Kind
+		wantPerm   bool
+		wantBounce BounceClass
 	}{
 		{"4xx临时", &textproto.Error{Code: 421, Msg: "try again later"}, mailer.KindTemporary, false, BounceClassNone},
 		{"5xx用户不存在硬退信", &textproto.Error{Code: 550, Msg: "5.1.1 User unknown"}, mailer.KindPermanent, true, BounceClassHard},

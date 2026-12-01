@@ -128,7 +128,7 @@ func TestCampaignSavePassesArgs(t *testing.T) {
 	stub := &stubCampaignWriter{saveRes: &maildto.CampaignItem{ID: 7, Name: "十月新品通知", Subject: "新品到了"}}
 	_, err := invokeCampaign(t, campaignTool(t, "campaign_save", stub), map[string]any{
 		"name": "十月新品通知", "accountId": 2, "templateId": 3, "subject": "新品到了",
-		"targetTags":    []string{"vip", " vip ", ""},
+		"segmentId":     5,
 		"variablesJson": `{"name":"张三"}`,
 	})
 	if err != nil {
@@ -142,8 +142,8 @@ func TestCampaignSavePassesArgs(t *testing.T) {
 		t.Errorf("账号 / 模板 id 传错: %+v", req)
 	}
 
-	if len(req.TargetTags) != 1 || req.TargetTags[0] != "vip" {
-		t.Errorf("标签清洗失败: %#v", req.TargetTags)
+	if req.SegmentID != 5 {
+		t.Errorf("分群 id 传错: %#v", req.SegmentID)
 	}
 	if req.Variables["name"] != "张三" {
 		t.Errorf("模板变量没解析: %#v", req.Variables)
@@ -153,7 +153,7 @@ func TestCampaignSavePassesArgs(t *testing.T) {
 	}
 }
 
-func TestCampaignSavedTextWarnsOnEmptyTags(t *testing.T) {
+func TestCampaignSavedTextWarnsOnNoSegment(t *testing.T) {
 	stub := &stubCampaignWriter{saveRes: &maildto.CampaignItem{ID: 7, Name: "十月新品通知"}}
 	text, err := invokeCampaign(t, campaignTool(t, "campaign_save", stub), map[string]any{
 		"name": "十月新品通知", "accountId": 2, "templateId": 3, "subject": "新品到了",
@@ -169,19 +169,19 @@ func TestCampaignSavedTextWarnsOnEmptyTags(t *testing.T) {
 	}
 }
 
-func TestCampaignSavedTextShowsTagScope(t *testing.T) {
+func TestCampaignSavedTextShowsSegmentScope(t *testing.T) {
 	stub := &stubCampaignWriter{saveRes: &maildto.CampaignItem{ID: 7, Name: "十月新品通知"}}
 	text, err := invokeCampaign(t, campaignTool(t, "campaign_save", stub), map[string]any{
 		"name": "十月新品通知", "accountId": 2, "templateId": 3, "subject": "新品到了",
-		"targetTags": []string{"vip"},
+		"segmentId": 5,
 	})
 	if err != nil {
 		t.Fatalf("调用失败: %v", err)
 	}
 	if strings.Contains(text, "所有已订阅") {
-		t.Errorf("指定了标签就不该出现全站群发警告：%s", text)
+		t.Errorf("指定了分群就不该出现全站群发警告：%s", text)
 	}
-	if !strings.Contains(text, "vip") {
+	if !strings.Contains(text, "分群") {
 		t.Errorf("回执应报出收件范围，实得：%s", text)
 	}
 }

@@ -471,4 +471,15 @@ INSERT INTO public.sys_casbin_rule VALUES
 INSERT INTO public.sys_casbin_rule VALUES
 	(8378, 'p', '1', '/admin/corrections/apply', 'POST', 'correction:apply', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8378, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(8379, 'p', '1', '/api/mail/segment/list', 'GET', 'mail:segment_list', NULL, NULL),
+	(8380, 'p', '1', '/api/mail/segment/save', 'POST', 'mail:segment_save', NULL, NULL),
+	(8381, 'p', '1', '/api/mail/segment/delete', 'POST', 'mail:segment_delete', NULL, NULL),
+	(8382, 'p', '1', '/api/mail/list/list', 'GET', 'mail:list_list', NULL, NULL),
+	(8383, 'p', '1', '/api/mail/list/save', 'POST', 'mail:list_save', NULL, NULL),
+	(8384, 'p', '1', '/api/mail/list/delete', 'POST', 'mail:list_delete', NULL, NULL),
+	(8385, 'p', '1', '/api/mail/contact/export', 'GET', 'mail:contact_export', NULL, NULL),
+	(8386, 'p', '1', '/api/mail/contact/erase', 'POST', 'mail:contact_erase', NULL, NULL),
+	(8387, 'p', '1', '/api/mail/segment/preview', 'POST', 'mail:segment_preview', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8387, true);

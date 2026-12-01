@@ -46,9 +46,7 @@ func (s *Service) SaveCampaign(ctx context.Context, req *maildto.SaveCampaignReq
 			"subject":     strings.TrimSpace(req.Subject),
 			"update_time": time.Now(),
 		}
-		if req.TargetTags != nil {
-			fields["target_tags"] = mailmodel.StringArray(req.TargetTags)
-		}
+		fields["segment_id"] = nullableSegmentID(req.SegmentID)
 		if req.Variables != nil {
 			fields["variables"] = mailmodel.JSONMap(req.Variables)
 		}
@@ -64,9 +62,7 @@ func (s *Service) SaveCampaign(ctx context.Context, req *maildto.SaveCampaignReq
 			Status:     mailmodel.CampaignStatusDraft,
 			CreateBy:   req.OperatorID,
 		}
-		if req.TargetTags != nil {
-			e.TargetTags = mailmodel.StringArray(req.TargetTags)
-		}
+		e.SegmentID = segmentIDPtr(req.SegmentID)
 		if req.Variables != nil {
 			e.Variables = mailmodel.JSONMap(req.Variables)
 		}
@@ -196,7 +192,11 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 		return nil, rerr
 	}
 
-	total, err := s.m.CountSubscribedByTags(ctx, c.TargetTags)
+	cond, cerr := s.campaignAudienceCondition(ctx, c)
+	if cerr != nil {
+		return nil, cerr
+	}
+	total, err := s.m.CountContactsByCondition(ctx, cond.SQL, cond.Args, true)
 	if err != nil {
 		return nil, err
 	}
@@ -249,10 +249,9 @@ func campaignItemOf(e *mailmodel.MailCampaignEntity) *maildto.CampaignItem {
 		TotalCount:  e.TotalCount,
 		SentCount:   e.SentCount,
 		FailedCount: e.FailedCount,
-		TargetTags:  e.TargetTags,
 	}
-	if item.TargetTags == nil {
-		item.TargetTags = []string{}
+	if e.SegmentID != nil {
+		item.SegmentID = *e.SegmentID
 	}
 	if e.StartedAt != nil {
 		item.StartedAt = e.StartedAt.Format(time.RFC3339)
@@ -291,7 +290,14 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 		baseVars[k] = v
 	}
 
-	batch, err := s.m.ListSubscribedByTags(ctx, c.TargetTags, afterID, campaignDispatchBatch)
+	cond, cerr := s.campaignAudienceCondition(ctx, c)
+	if cerr != nil {
+		_ = s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
+			"status": mailmodel.CampaignStatusFailed, "update_time": time.Now(),
+		})
+		return nil
+	}
+	batch, err := s.m.ListContactsByCondition(ctx, cond.SQL, cond.Args, afterID, campaignDispatchBatch)
 	if err != nil {
 		return err
 	}
@@ -743,4 +749,20 @@ func recipientStatusTone(errorKind string) string {
 
 func round1(v float64) float64 {
 	return math.Round(v*10) / 10
+}
+
+// segmentIDPtr 把 0 归为 nil（不选分群 = 全部已订阅）。
+func segmentIDPtr(id uint64) *uint64 {
+	if id == 0 {
+		return nil
+	}
+	return &id
+}
+
+// nullableSegmentID 是更新活动时的字段值：nil 表示清空分群。
+func nullableSegmentID(id uint64) any {
+	if id == 0 {
+		return nil
+	}
+	return id
 }

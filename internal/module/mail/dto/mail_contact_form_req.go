@@ -116,7 +116,7 @@ type MailCampaignSaveForm struct {
 	Name       string `form:"name"`
 	AccountID  string `form:"account_id"`
 	TemplateID string `form:"template_id"`
-	TargetTags string `form:"target_tags"`
+	SegmentID  string `form:"segment_id"`
 	Subject    string `form:"subject"`
 }
 

@@ -53,7 +53,7 @@
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.marketing.campaigns.col.name", "名称") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.status", "状态") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.target_tags", "目标标签") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.progress", "进度") }}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.marketing.campaigns.col.name", "名称") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.status", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.progress", "进度") }}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
          勾选 / 名称 / 状态 / 目标标签 / 进度 / 操作）。 *}
@@ -80,7 +80,7 @@
           {{else if cp.Status == "failed"}}{{badge("warning", t("admin.mail.marketing.campaign_status.failed", "失败"))}}
           {{else}}<span class="badge badge-mute">{{cp.Status}}</span>{{end}}
         </td>
-        <td>{{if len(cp.TargetTags) == 0}}{{t("admin.mail.marketing.campaigns.all_subscribed", "全部已订阅")}}{{else}}{{range _, tg := cp.TargetTags}}<span class="badge badge-mute">{{tg}}</span> {{end}}{{end}}</td>
+        <td>{{if cp.SegmentID == 0}}{{t("admin.mail.marketing.campaigns.all_subscribed", "全部已订阅")}}{{else}}#{{cp.SegmentID}}{{end}}</td>
         <td class="text-sm">{{t("admin.mail.marketing.progress.sent", "成功 ")}}{{cp.SentCount}}{{t("admin.mail.marketing.progress.failed", " / 失败 ")}}{{cp.FailedCount}}{{t("admin.mail.marketing.progress.target", " / 目标 ")}}{{cp.TotalCount}}</td>
         <td class="col-actions">
           <a class="btn btn-sm btn-ghost" href="/admin/mail/campaign?id={{cp.ID}}">{{t("admin.mail.marketing.campaigns.report", "报表")}}</a>

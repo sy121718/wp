@@ -223,7 +223,7 @@ func TestImportLargeListScaled(t *testing.T) {
 		t.Fatalf("应导入 %d 条，实际 %d（错误数 %d）", n+3, res.Imported, len(res.Errors))
 	}
 
-	total, err := f.m.CountSubscribedByTags(ctx, nil)
+	total, err := f.m.CountContactsByCondition(ctx, "", nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}

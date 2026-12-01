@@ -14,7 +14,7 @@ CREATE TABLE public.mail_campaigns (
     name character varying(150) NOT NULL,
     account_id bigint NOT NULL,
     template_id bigint NOT NULL,
-    target_tags text[] DEFAULT '{}'::text[] NOT NULL,
+    segment_id bigint,
     subject character varying(255) NOT NULL,
     variables jsonb,
     status character varying(16) DEFAULT 'draft'::character varying NOT NULL,

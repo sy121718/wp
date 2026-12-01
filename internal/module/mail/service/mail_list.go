@@ -1,0 +1,359 @@
+package mailservice
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	json "go_wp/pkg/jsonx"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+
+	maildto "go_wp/internal/module/mail/dto"
+	mailenums "go_wp/internal/module/mail/enums"
+	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/seo"
+)
+
+// SaveList 新建或编辑订阅列表。
+func (s *Service) SaveList(ctx context.Context, req *maildto.SaveListReq) (*maildto.ListItem, error) {
+	if req == nil || strings.TrimSpace(req.Name) == "" {
+		return nil, mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	now := time.Now()
+	desc := nullable(req.Description)
+	if req.ID > 0 {
+		if _, err := s.m.GetList(ctx, req.ID); err != nil {
+			return nil, mailenums.Err(mailenums.ErrListNotFound)
+		}
+		if err := s.m.UpdateListFields(ctx, req.ID, map[string]any{
+			"name": strings.TrimSpace(req.Name), "description": desc,
+			"double_opt_in": req.DoubleOptIn, "is_public": req.IsPublic, "update_time": now,
+		}); err != nil {
+			return nil, err
+		}
+	} else {
+		e := &mailmodel.MailListEntity{
+			Name: strings.TrimSpace(req.Name), Description: strPtr(strings.TrimSpace(req.Description)),
+			DoubleOptIn: req.DoubleOptIn, IsPublic: req.IsPublic,
+		}
+		if req.Description == "" {
+			e.Description = nil
+		}
+		if err := s.m.CreateList(ctx, e); err != nil {
+			return nil, err
+		}
+		req.ID = e.ID
+	}
+	e, err := s.m.GetList(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	return listItemOf(e), nil
+}
+
+// ListLists 列订阅列表。
+func (s *Service) ListLists(ctx context.Context, publicOnly bool) ([]*maildto.ListItem, error) {
+	list, err := s.m.ListLists(ctx, publicOnly)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*maildto.ListItem, 0, len(list))
+	for _, e := range list {
+		out = append(out, listItemOf(e))
+	}
+	return out, nil
+}
+
+// DeleteList 删除列表及其订阅关系。
+func (s *Service) DeleteList(ctx context.Context, id uint64) error {
+	if _, err := s.m.GetList(ctx, id); err != nil {
+		return mailenums.Err(mailenums.ErrListNotFound)
+	}
+	return s.m.DeleteList(ctx, id)
+}
+
+// ContactListMemberships 返回联系人所在公共列表及订阅状态。
+func (s *Service) ContactListMemberships(ctx context.Context, contactID uint64) ([]maildto.ListMemberItem, error) {
+	rows, err := s.m.MemberListsOfContact(ctx, contactID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]maildto.ListMemberItem, 0, len(rows))
+	for _, r := range rows {
+		desc := ""
+		if r.Description != nil {
+			desc = *r.Description
+		}
+		out = append(out, maildto.ListMemberItem{
+			ListID: r.ListID, Name: r.Name, Description: desc, Status: r.Status,
+		})
+	}
+	return out, nil
+}
+
+// Subscribe 处理公共订阅：double opt-in 时为 pending 并发确认邮件，否则直接 active。
+func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*maildto.SubscribeResp, error) {
+	if req == nil || strings.TrimSpace(req.Email) == "" {
+		return nil, mailenums.Err(mailenums.ErrEmailRequired)
+	}
+	email := strings.TrimSpace(req.Email)
+	if !strings.Contains(email, "@") {
+		return nil, mailenums.Err(mailenums.ErrEmailInvalid)
+	}
+	list, err := s.m.GetList(ctx, req.ListID)
+	if err != nil {
+		return nil, mailenums.Err(mailenums.ErrListNotFound)
+	}
+	contact, cerr := s.ensureContactForSubscribe(ctx, email, req.ConsentIP)
+	if cerr != nil {
+		return nil, cerr
+	}
+	now := time.Now()
+	status := mailmodel.ListMemberStatusActive
+	if list.DoubleOptIn {
+		status = mailmodel.ListMemberStatusPending
+	}
+	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		return s.m.UpsertListMemberTx(ctx, tx, &mailmodel.MailListMemberEntity{
+			ListID: list.ID, ContactID: contact.ID, Status: status,
+			SubscribedAt: &now, ConsentSource: strPtr("form"), ConsentIP: strPtr(req.ConsentIP),
+		})
+	}); uerr != nil {
+		return nil, uerr
+	}
+	if list.DoubleOptIn {
+		// 发送确认邮件（事务类，带签名确认链接）；失败不阻断订阅记录。
+		_ = s.sendOptInConfirmation(ctx, contact, list)
+		return &maildto.SubscribeResp{Status: status}, nil
+	}
+	return &maildto.SubscribeResp{Status: status}, nil
+}
+
+func (s *Service) ensureContactForSubscribe(ctx context.Context, email, ip string) (*mailmodel.MailContactEntity, error) {
+	contact, err := s.m.GetContactByEmail(ctx, email)
+	if err == nil {
+		return contact, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	e := &mailmodel.MailContactEntity{
+		Email: email, Source: mailmodel.ContactSourceSubscribe,
+		Status: mailmodel.ContactStatusSubscribed, ConsentSource: strPtr("form"),
+	}
+	now := time.Now()
+	e.SubscribedAt = &now
+	if cerr := s.m.CreateContact(ctx, e); cerr != nil {
+		// 并发订阅同一地址：唯一约束冲突时重新读取。
+		again, gerr := s.m.GetContactByEmail(ctx, email)
+		if gerr == nil {
+			return again, nil
+		}
+		return nil, cerr
+	}
+	return e, nil
+}
+
+// ConfirmDoubleOptIn 校验确认 token 并把 pending 订阅置为 active。
+func (s *Service) ConfirmDoubleOptIn(ctx context.Context, token string) (string, error) {
+	p, err := s.ParseTrackToken(token)
+	if err != nil {
+		return "", err
+	}
+	// 确认 token 的载荷：contactID 在 ContactID 位，listID 在 CampaignID 位。
+	contactID, listID := p.ContactID, p.CampaignID
+	if contactID == 0 || listID == 0 {
+		return "", errors.New("确认链接缺少联系人信息")
+	}
+	contact, gerr := s.m.GetContact(ctx, contactID)
+	if gerr != nil {
+		return "", mailenums.Err(mailenums.ErrContactNotFound)
+	}
+	now := time.Now()
+	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := s.m.UpdateListMemberStatusTx(ctx, tx, listID, contactID,
+			mailmodel.ListMemberStatusActive, now); err != nil {
+			return err
+		}
+		return s.m.UpdateContactFieldsTx(ctx, tx, contactID, map[string]any{
+			"status": mailmodel.ContactStatusSubscribed, "subscribed_at": now, "update_time": now,
+		})
+	}); uerr != nil {
+		return "", uerr
+	}
+	return contact.Email, nil
+}
+
+// PreferenceCenter 按退订 token 渲染偏好中心。
+func (s *Service) PreferenceCenter(ctx context.Context, token string) (*maildto.PreferenceCenterView, error) {
+	p, err := s.ParseTrackToken(token)
+	if err != nil {
+		return nil, err
+	}
+	if p.ContactID == 0 {
+		return nil, errors.New("偏好中心链接缺少联系人信息")
+	}
+	contact, gerr := s.m.GetContact(ctx, p.ContactID)
+	if gerr != nil {
+		return nil, mailenums.Err(mailenums.ErrContactNotFound)
+	}
+	members, merr := s.ContactListMemberships(ctx, contact.ID)
+	if merr != nil {
+		return nil, merr
+	}
+	return &maildto.PreferenceCenterView{Email: contact.Email, Lists: members, Token: token}, nil
+}
+
+// UpdatePreferences 保存偏好中心勾选：subscribed 为订阅，unsubscribed 退订；全部退订即写抑制。
+func (s *Service) UpdatePreferences(ctx context.Context, token string, listIDs []uint64, action string) error {
+	p, err := s.ParseTrackToken(token)
+	if err != nil {
+		return err
+	}
+	if p.ContactID == 0 {
+		return errors.New("偏好中心链接缺少联系人信息")
+	}
+	contact, gerr := s.m.GetContact(ctx, p.ContactID)
+	if gerr != nil {
+		return mailenums.Err(mailenums.ErrContactNotFound)
+	}
+	now := time.Now()
+	target := mailmodel.ListMemberStatusActive
+	if action == "unsubscribe" {
+		target = mailmodel.ListMemberStatusUnsubscribed
+	}
+	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		for _, listID := range listIDs {
+			if err := s.m.UpdateListMemberStatusTx(ctx, tx, listID, contact.ID, target, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); uerr != nil {
+		return uerr
+	}
+	// 全部退订 = 写抑制并置联系人 unsubscribed。
+	if action == "unsubscribe" {
+		allUnsub := true
+		members, _ := s.ContactListMemberships(ctx, contact.ID)
+		for _, m := range members {
+			if m.Status == mailmodel.ListMemberStatusActive {
+				allUnsub = false
+				break
+			}
+		}
+		if allUnsub {
+			return s.UnsubscribeAll(ctx, contact.Email, "preference")
+		}
+	}
+	return nil
+}
+
+// UnsubscribeAll 把联系人全部退订：状态置 unsubscribed 并写抑制。
+func (s *Service) UnsubscribeAll(ctx context.Context, email, source string) error {
+	now := time.Now()
+	contact, err := s.m.GetContactByEmail(ctx, email)
+	if err != nil {
+		return mailenums.Err(mailenums.ErrContactNotFound)
+	}
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if uerr := s.m.UpdateContactStatusByEmailTx(ctx, tx, email, mailmodel.ContactStatusUnsubscribed, now); uerr != nil {
+			return uerr
+		}
+		if aerr := s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
+			Email: contact.Email, Reason: mailmodel.SuppressionReasonUnsubscribe, Source: strPtr(source),
+		}); aerr != nil {
+			return aerr
+		}
+		return s.m.UpdateListMembersStatusByContactTx(ctx, tx, contact.ID, mailmodel.ListMemberStatusUnsubscribed, now)
+	})
+}
+
+// ExportContactData 导出联系人的个人数据（GDPR 访问权）。
+func (s *Service) ExportContactData(ctx context.Context, contactID uint64) ([]byte, error) {
+	contact, err := s.m.GetContact(ctx, contactID)
+	if err != nil {
+		return nil, mailenums.Err(mailenums.ErrContactNotFound)
+	}
+	members, _ := s.ContactListMemberships(ctx, contact.ID)
+	payload := map[string]any{
+		"contact": map[string]any{
+			"id": contact.ID, "email": contact.Email, "name": contact.Name,
+			"status": contact.Status, "source": contact.Source, "tags": contact.Tags,
+			"attributes": contact.Attributes, "subscribedAt": contact.SubscribedAt,
+			"consentSource": contact.ConsentSource, "createTime": contact.CreateTime,
+		},
+		"lists": members,
+	}
+	return json.Marshal(payload)
+}
+
+// EraseContactData 删除联系人（GDPR 被遗忘权）：保留哈希邮箱的抑制记录，防再发。
+func (s *Service) EraseContactData(ctx context.Context, contactID uint64) error {
+	contact, err := s.m.GetContact(ctx, contactID)
+	if err != nil {
+		return mailenums.Err(mailenums.ErrContactNotFound)
+	}
+	hash := hashEmail(contact.Email)
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if aerr := s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
+			Email: hash, Reason: mailmodel.SuppressionReasonManual, Source: strPtr("gdpr_erase"),
+			Note: strPtr("GDPR 删除：保留哈希邮箱防止再次打扰"),
+		}); aerr != nil {
+			return aerr
+		}
+		if derr := s.m.DeleteListMembersByContactTx(ctx, tx, contact.ID); derr != nil {
+			return derr
+		}
+		_, derr := s.m.DeleteContactsByIDsTx(ctx, tx, []uint64{contact.ID})
+		return derr
+	})
+}
+
+// hashEmail 是删除后保留的不可逆指纹：同地址再次导入时无法直接命中，只能人工核查。
+func hashEmail(email string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
+	return "gdpr-" + hex.EncodeToString(sum[:12]) + "@invalid"
+}
+
+// sendOptInConfirmation 发送 double opt-in 确认邮件（事务口径）。
+func (s *Service) sendOptInConfirmation(ctx context.Context, contact *mailmodel.MailContactEntity, list *mailmodel.MailListEntity) error {
+	base := strings.TrimRight(siteBaseForLinks(), "/")
+	if base == "" {
+		return facing.WithStatus(facing.New(mailenums.ErrNoSiteBaseURL), 409)
+	}
+	token, err := s.SignTrackToken(maildto.TrackPayload{
+		ContactID: contact.ID, CampaignID: list.ID,
+	})
+	if err != nil {
+		return err
+	}
+	link := base + "/_t/v/" + token
+	html := "<p>" + link + "</p>"
+	_, serr := s.SendTemplate(ctx, &maildto.SendTemplateReq{
+		TemplateKey: "optin_confirm",
+		To:          contact.Email,
+		ContactID:   contact.ID,
+		Vars:        map[string]any{"confirmUrl": link, "listName": list.Name},
+	})
+	_ = html
+	return serr
+}
+
+func listItemOf(e *mailmodel.MailListEntity) *maildto.ListItem {
+	item := &maildto.ListItem{
+		ID: e.ID, Name: e.Name, DoubleOptIn: e.DoubleOptIn, IsPublic: e.IsPublic,
+	}
+	if e.Description != nil {
+		item.Description = *e.Description
+	}
+	return item
+}
+
+func siteBaseForLinks() string {
+	return strings.TrimSpace(seo.SiteBaseURL())
+}

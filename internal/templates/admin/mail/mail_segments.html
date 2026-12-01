@@ -1,0 +1,75 @@
+{* admin/mail/mail_segments.html — 联系人分群管理：列表 + 条件构建器 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
+{{block topbarTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+<div class="stack">
+  <header class="page-head">
+    <div class="page-head-main">
+      {{include "../partials/page_title.html" map("title", t("mailSegHead", "联系人分群"))}}
+    </div>
+  </header>
+  {{if isset(.Err)}}{{if .Err.Key != ""}}
+  <p class="badge badge-warning" role="alert">{{t("admin.mail.marketing.err_prefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
+  {{end}}{{end}}
+  <section class="card card-body">
+    <h2>{{ t("mailSegNew", "新建分群") }}</h2>
+    <form data-write id="mail-seg-form" hx-post="/admin/mail/segment/save"
+          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+      <div data-write-result role="status"></div>
+      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      <input type="hidden" name="id" value="0">
+      <div class="form-field">
+        <label class="form-label" for="seg-name">{{ t("mailSegName", "名称") }}</label>
+        <input class="form-input" id="seg-name" type="text" name="name" required autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="seg-cond">{{ t("mailSegCond", "条件（JSON）") }}</label>
+        <textarea class="form-input" id="seg-cond" name="condition_json" rows="6" placeholder='{"op":"and","children":[{"field":"status","cmp":"eq","value":"subscribed"}]}'></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ t("mailSegSave", "保存分群") }}</button>
+        <button type="submit" form="mail-seg-preview" class="btn">{{ t("mailSegPreview", "预览人数") }}</button>
+      </div>
+    </form>
+    <form id="mail-seg-preview" data-write hx-post="/admin/mail/segment/preview"
+          hx-target="#seg-preview" hx-swap="innerHTML" hx-sync="this:drop">
+      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      <textarea class="form-input" name="condition_json" rows="3" placeholder='{{t("mailSegCond", "条件（JSON）")}}'></textarea>
+    </form>
+    <div id="seg-preview" role="status"></div>
+  </section>
+
+  <section class="card list-card">
+    <div class="card-header"><span class="card-title">{{ t("mailSegHead", "联系人分群") }}</span></div>
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mailSegHead", "联系人分群") }}">
+      <table class="data-table">
+      <thead><tr><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
+      <tbody>
+      {{if len(.Segments) == 0}}
+      <tr><td colspan="3" class="cell-wrap"><div class="empty-state"><p class="empty-title">{{ t("mailSegEmpty", "还没有分群") }}</p></div></td></tr>
+      {{else}}
+      {{range _, sg := .Segments}}
+      <tr>
+        <td>{{sg.Name}}</td>
+        <td>{{sg.MemberCount}}</td>
+        <td class="col-actions">
+          <form method="post" hx-post="/admin/mail/segment/delete" hx-target="find [data-write-result]"
+                hx-swap="innerHTML" hx-sync="closest form:drop" data-write-reload data-write>
+            <div data-write-result></div>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{sg.ID}}">
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden>{{ t("admin.mail.action.delete", "删除") }}</button>
+          </form>
+        </td>
+      </tr>
+      {{end}}
+      {{end}}
+      </tbody>
+      </table>
+    </div>
+    {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
+  </section>
+</div>
+{{end}}

@@ -1,0 +1,147 @@
+package mailservice
+
+import (
+	"context"
+	json "go_wp/pkg/jsonx"
+	"strings"
+	"time"
+
+	maildto "go_wp/internal/module/mail/dto"
+	mailenums "go_wp/internal/module/mail/enums"
+	mailmodel "go_wp/internal/module/mail/model"
+)
+
+// SaveSegment 新建或编辑分群：条件树必须先编译通过才落库。
+func (s *Service) SaveSegment(ctx context.Context, req *maildto.SaveSegmentReq) (*maildto.SegmentItem, error) {
+	if req == nil || strings.TrimSpace(req.Name) == "" {
+		return nil, mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	cond, err := CompileSegmentCondition(req.ConditionJSON)
+	if err != nil {
+		return nil, err
+	}
+	_ = cond
+	var conditionJSON mailmodel.JSONMap
+	if len(req.ConditionJSON) > 0 {
+		var m map[string]any
+		if uerr := json.Unmarshal(req.ConditionJSON, &m); uerr != nil {
+			return nil, conditionInvalid("条件树不是合法 JSON")
+		}
+		conditionJSON = mailmodel.JSONMap(m)
+	} else {
+		conditionJSON = mailmodel.JSONMap{}
+	}
+	now := time.Now()
+	if req.ID > 0 {
+		if _, gerr := s.m.GetSegment(ctx, req.ID); gerr != nil {
+			return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
+		}
+		if uerr := s.m.UpdateSegmentFields(ctx, req.ID, map[string]any{
+			"name": strings.TrimSpace(req.Name), "condition_json": conditionJSON, "update_time": now,
+		}); uerr != nil {
+			return nil, uerr
+		}
+	} else {
+		e := &mailmodel.MailSegmentEntity{
+			Name: strings.TrimSpace(req.Name), ConditionJSON: conditionJSON, Status: "active",
+		}
+		if cerr := s.m.CreateSegment(ctx, e); cerr != nil {
+			return nil, cerr
+		}
+		req.ID = e.ID
+	}
+	row, err := s.m.GetSegment(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	return segmentItemOf(row), nil
+}
+
+// ListSegments 列分群。
+func (s *Service) ListSegments(ctx context.Context, status string) ([]*maildto.SegmentItem, error) {
+	list, _, err := s.m.ListSegments(ctx, status, 0, 200)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*maildto.SegmentItem, 0, len(list))
+	for _, e := range list {
+		out = append(out, segmentItemOf(e))
+	}
+	return out, nil
+}
+
+// ListSegmentsPage 分页列分群。
+func (s *Service) ListSegmentsPage(ctx context.Context, status string, page, size int) (*maildto.SegmentListResp, error) {
+	if page <= 0 {
+		page = 1
+	}
+	if size <= 0 || size > 200 {
+		size = 20
+	}
+	list, total, err := s.m.ListSegments(ctx, status, (page-1)*size, size)
+	if err != nil {
+		return nil, err
+	}
+	res := &maildto.SegmentListResp{Items: make([]maildto.SegmentItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	for _, e := range list {
+		res.Items = append(res.Items, *segmentItemOf(e))
+	}
+	return res, nil
+}
+
+// GetSegment 读分群。
+func (s *Service) GetSegment(ctx context.Context, id uint64) (*maildto.SegmentItem, error) {
+	e, err := s.m.GetSegment(ctx, id)
+	if err != nil {
+		return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
+	}
+	return segmentItemOf(e), nil
+}
+
+// DeleteSegment 删分群；引用了它的活动不级联删除（发送时找不到分群会明确报错）。
+func (s *Service) DeleteSegment(ctx context.Context, id uint64) error {
+	if _, err := s.m.GetSegment(ctx, id); err != nil {
+		return mailenums.Err(mailenums.ErrSegmentNotFound)
+	}
+	return s.m.DeleteSegment(ctx, id)
+}
+
+// PreviewSegment 编译条件并统计人数；可传已保存的分群 id 或临时条件树。
+func (s *Service) PreviewSegment(ctx context.Context, req *maildto.SegmentPreviewReq) (*maildto.SegmentPreviewResp, error) {
+	raw := req.ConditionJSON
+	if len(raw) == 0 && req.ID > 0 {
+		seg, err := s.m.GetSegment(ctx, req.ID)
+		if err != nil {
+			return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
+		}
+		b, merr := json.Marshal(seg.ConditionJSON)
+		if merr != nil {
+			return nil, merr
+		}
+		raw = b
+	}
+	cond, err := CompileSegmentCondition(raw)
+	if err != nil {
+		return nil, err
+	}
+	total, cerr := s.m.CountContactsByCondition(ctx, cond.SQL, cond.Args, true)
+	if cerr != nil {
+		return nil, cerr
+	}
+	return &maildto.SegmentPreviewResp{Total: total}, nil
+}
+
+func segmentItemOf(e *mailmodel.MailSegmentEntity) *maildto.SegmentItem {
+	item := &maildto.SegmentItem{
+		ID: e.ID, Name: e.Name, Status: e.Status, MemberCount: e.MemberCount,
+	}
+	if len(e.ConditionJSON) > 0 {
+		if b, err := json.Marshal(e.ConditionJSON); err == nil {
+			item.ConditionJSON = b
+		}
+	}
+	if e.CountedAt != nil {
+		item.CountedAt = e.CountedAt.Format(time.RFC3339)
+	}
+	return item
+}

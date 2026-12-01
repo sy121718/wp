@@ -121,7 +121,7 @@ type campaignSaveArgs struct {
 	AccountID     uint64   `json:"accountId"`
 	TemplateID    uint64   `json:"templateId"`
 	Subject       string   `json:"subject"`
-	TargetTags    []string `json:"targetTags"`
+	SegmentID     uint64   `json:"segmentId"`
 	VariablesJSON string   `json:"variablesJson"`
 }
 
@@ -142,8 +142,8 @@ func campaignSave(w mailcontract.CampaignWriter) mcp.Tool {
 		"建一个营销群发活动（草稿），或改一个还处于草稿状态的活动。\n"+
 			"**这一步只是存草稿，不会发信** —— 发信要另外调 campaign_start。\n"+
 			"accountId 与 templateId 必填，分别用 mail_accounts 与 mail_templates 拿（是数字 id，不是 key）。\n"+
-			"targetTags 决定**发给谁**：只发给带这些标签的联系人；**不传就是发给所有已订阅的人**，"+
-			"所以两个都要想清楚 —— 漏填标签的后果是全站群发。\n"+
+			"segmentId 决定**发给谁**：传一个分群 id 就只发给该分群的已订阅成员；**不传就是发给所有已订阅的人**，"+
+			"所以要想清楚 —— 漏填分群的后果是全站群发。\n"+
 			"模板需要的变量要在 variables 里给全，缺变量会在启动发送时被拒（那时才发现会白跑一趟）。\n"+
 			"活动不是草稿时就改不了（已发出的内容不能回改），要新建一个。",
 		mailenums.MailCampaignSave,
@@ -153,7 +153,7 @@ func campaignSave(w mailcontract.CampaignWriter) mcp.Tool {
 			"accountId":  mcp.Integer("发信账号 id（用 mail_accounts 拿；营销群发请挑营销用途的账号）"),
 			"templateId": mcp.Integer("邮件模板 id（用 mail_templates 拿，是数字 id 不是 key）"),
 			"subject":    mcp.String("邮件主题（会覆盖模板里的主题）"),
-			"targetTags": mcp.Array("只发给带这些标签的联系人（**不传 = 发给所有已订阅的人**，谨慎）", mcp.String("标签名")),
+			"segmentId":  mcp.Integer("分群 id（用 segment 工具拿；**不传 = 发给所有已订阅的人**，谨慎）"),
 			"variablesJson": mcp.String("模板变量，JSON 对象字符串（可选），如 {\"name\":\"张三\"}。" +
 				"模板里用到的变量要在这里给全，缺了会在启动发送时才被拒，白跑一趟。"),
 		}, "name", "accountId", "templateId", "subject"),
@@ -169,7 +169,7 @@ func campaignSave(w mailcontract.CampaignWriter) mcp.Tool {
 				AccountID:  args.AccountID,
 				TemplateID: args.TemplateID,
 				Subject:    strings.TrimSpace(args.Subject),
-				TargetTags: cleanTags(args.TargetTags),
+				SegmentID:  args.SegmentID,
 				Variables:  vars,
 				OperatorID: operatorID(ctx),
 			})
@@ -188,10 +188,10 @@ func campaignSavedText(res *maildto.CampaignItem, args campaignSaveArgs) string 
 	fmt.Fprintf(&b, "活动「%s」已保存为**草稿**（id=%d，主题「%s」）。",
 		strings.TrimSpace(res.Name), res.ID, strings.TrimSpace(res.Subject))
 	b.WriteString("\n它还没有发出去 —— 确认内容没问题后，用 campaign_start 启动。")
-	if len(args.TargetTags) == 0 {
-		b.WriteString("\n**注意：没有指定 targetTags，启动后会发给所有已订阅的联系人。**")
+	if args.SegmentID == 0 {
+		b.WriteString("\n**注意：没有指定 segmentId，启动后会发给所有已订阅的联系人。**")
 	} else {
-		b.WriteString("\n收件范围：带标签 " + strings.Join(cleanTags(args.TargetTags), "、") + " 的联系人。")
+		fmt.Fprintf(&b, "\n收件范围：分群 id=%d 的已订阅成员。", args.SegmentID)
 	}
 	return b.String()
 }

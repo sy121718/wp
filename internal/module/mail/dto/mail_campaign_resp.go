@@ -6,7 +6,7 @@ type CampaignItem struct {
 	Status      string   `json:"status"`
 	AccountID   uint64   `json:"accountId"`
 	TemplateID  uint64   `json:"templateId"`
-	TargetTags  []string `json:"targetTags"`
+	SegmentID   uint64   `json:"segmentId"`
 	Subject     string   `json:"subject"`
 	TotalCount  int      `json:"totalCount"`
 	SentCount   int      `json:"sentCount"`

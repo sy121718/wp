@@ -40,8 +40,11 @@
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="cp-tags">{{t("admin.mail.marketing.campaign_form.target_tags", "目标标签（逗号分隔，留空 = 全部已订阅）") }}</label>
-                    <input class="form-input" id="cp-tags" type="text" name="target_tags" placeholder="vip" autocomplete="off">
+                    <label class="form-label" for="cp-segment">{{t("mailCampSeg", "目标分群（留空 = 全部已订阅）") }}</label>
+                    <select class="form-select" id="cp-segment" name="segment_id">
+                        <option value="0">{{t("admin.mail.marketing.campaigns.all_subscribed", "全部已订阅")}}</option>
+                        {{range _, sg := .Segments}}<option value="{{sg.ID}}">{{sg.Name}}{{t("mailCampSegCnt", "（约 ")}}{{sg.MemberCount}}{{t("mailCampSegCnt2", " 人）")}}</option>{{end}}
+                    </select>
                 </div>
                 <div class="form-field form-field--wide">
                     <label class="form-label" for="cp-subject">{{t("admin.mail.marketing.campaign_form.subject", "邮件主题") }}</label>

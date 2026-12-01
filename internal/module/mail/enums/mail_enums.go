@@ -55,6 +55,15 @@ const (
 	// ErrUnsubscribeOneClickMissing 是 One-Click 退订缺少 RFC 8058 请求体参数的业务错误。
 	ErrUnsubscribeOneClickMissing = "mail1ClickMiss"
 
+	// ErrSegmentCondInvalid 是分群条件树非法（字段/操作符/深度/值越界）。
+	ErrSegmentCondInvalid = "mailSegCondBad"
+	// ErrSegmentNotFound 是分群不存在。
+	ErrSegmentNotFound = "mailSegNotFound"
+	// ErrListNotFound 是列表不存在。
+	ErrListNotFound = "mailListGone"
+	// ErrDoubleOptInPending 是订阅需确认（double opt-in）的受控业务事实。
+	ErrDoubleOptInPending = "mailOptInPend"
+
 	MsgUnsubscribeDoneTitle = "mail.msg.unsubscribeDoneTitle"
 	MsgUnsubscribeDoneBody  = "mail.msg.unsubscribeDoneBody"
 	MsgUnsubscribeDoneNote  = "mail.msg.unsubscribeDoneNote"
@@ -110,6 +119,10 @@ var errStatuses = map[string]int{
 
 	ErrNoSiteBaseURL:              http.StatusConflict,
 	ErrUnsubscribeOneClickMissing: http.StatusBadRequest,
+	ErrSegmentCondInvalid:         http.StatusBadRequest,
+	ErrSegmentNotFound:            http.StatusNotFound,
+	ErrListNotFound:               http.StatusNotFound,
+	ErrDoubleOptInPending:         http.StatusAccepted,
 }
 
 // StatusFor 返回业务错误声明的 HTTP 状态；未登记按参数错误处理。

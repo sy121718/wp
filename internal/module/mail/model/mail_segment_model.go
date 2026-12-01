@@ -1,0 +1,264 @@
+package model
+
+import (
+	"context"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+// MailSegmentEntity 是联系人分群：只存条件树，不存结果。
+type MailSegmentEntity struct {
+	ID            uint64     `gorm:"column:id;primaryKey"`
+	Name          string     `gorm:"column:name"`
+	ConditionJSON JSONMap    `gorm:"column:condition_json;type:jsonb"`
+	Status        string     `gorm:"column:status"`
+	MemberCount   int        `gorm:"column:member_count"`
+	CountedAt     *time.Time `gorm:"column:counted_at"`
+	CreateTime    *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime    *time.Time `gorm:"column:update_time"`
+}
+
+func (MailSegmentEntity) TableName() string { return "mail_segments" }
+
+// MailListEntity 是订阅列表。
+type MailListEntity struct {
+	ID          uint64     `gorm:"column:id;primaryKey"`
+	Name        string     `gorm:"column:name"`
+	Description *string    `gorm:"column:description"`
+	DoubleOptIn bool       `gorm:"column:double_opt_in"`
+	IsPublic    bool       `gorm:"column:is_public"`
+	CreateTime  *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime  *time.Time `gorm:"column:update_time"`
+}
+
+func (MailListEntity) TableName() string { return "mail_lists" }
+
+const (
+	ListMemberStatusPending      = "pending"
+	ListMemberStatusActive       = "active"
+	ListMemberStatusUnsubscribed = "unsubscribed"
+	ListMemberStatusBounced      = "bounced"
+	ListMemberStatusComplained   = "complained"
+)
+
+// MailListMemberEntity 是列表订阅关系。
+type MailListMemberEntity struct {
+	ID             uint64     `gorm:"column:id;primaryKey"`
+	ListID         uint64     `gorm:"column:list_id"`
+	ContactID      uint64     `gorm:"column:contact_id"`
+	Status         string     `gorm:"column:status"`
+	SubscribedAt   *time.Time `gorm:"column:subscribed_at"`
+	UnsubscribedAt *time.Time `gorm:"column:unsubscribed_at"`
+	ConsentSource  *string    `gorm:"column:consent_source"`
+	ConsentIP      *string    `gorm:"column:consent_ip"`
+	CreateTime     *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime     *time.Time `gorm:"column:update_time"`
+}
+
+func (MailListMemberEntity) TableName() string { return "mail_list_members" }
+
+func (m *MailModel) CreateSegment(ctx context.Context, e *MailSegmentEntity) error {
+	return m.tx(ctx).Create(e).Error
+}
+
+func (m *MailModel) UpdateSegmentFields(ctx context.Context, id uint64, fields map[string]any) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	return m.tx(ctx).Model(&MailSegmentEntity{}).Where("id = ?", id).Updates(fields).Error
+}
+
+func (m *MailModel) GetSegment(ctx context.Context, id uint64) (*MailSegmentEntity, error) {
+	e := &MailSegmentEntity{}
+	if err := m.tx(ctx).Where("id = ?", id).First(e).Error; err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+func (m *MailModel) ListSegments(ctx context.Context, status string, offset, limit int) (list []*MailSegmentEntity, total int64, err error) {
+	q := m.tx(ctx).Model(&MailSegmentEntity{})
+	if s := status; s != "" {
+		q = q.Where("status = ?", s)
+	}
+	if err = q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if limit <= 0 {
+		limit = 20
+	}
+	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
+	return list, total, err
+}
+
+func (m *MailModel) DeleteSegment(ctx context.Context, id uint64) error {
+	return m.tx(ctx).Where("id = ?", id).Delete(&MailSegmentEntity{}).Error
+}
+
+// CountContactsByCondition 统计满足编译条件的联系人（只读 mail_contacts 单表 + 半连接）。
+func (m *MailModel) CountContactsByCondition(ctx context.Context, cond string, args []any, subscribedOnly bool) (count int64, err error) {
+	q := m.tx(ctx).Model(&MailContactEntity{})
+	if subscribedOnly {
+		q = q.Where("status = ?", ContactStatusSubscribed)
+	}
+	if cond != "" {
+		q = q.Where(cond, args...)
+	}
+	err = q.Count(&count).Error
+	return count, err
+}
+
+// ListContactsByCondition 分批列取满足条件的联系人，用于活动受众快照与发送。
+func (m *MailModel) ListContactsByCondition(ctx context.Context, cond string, args []any, afterID uint64, limit int) (list []*MailContactEntity, err error) {
+	q := m.tx(ctx).Where("status = ?", ContactStatusSubscribed)
+	if cond != "" {
+		q = q.Where(cond, args...)
+	}
+	if afterID > 0 {
+		q = q.Where("id > ?", afterID)
+	}
+	if limit <= 0 {
+		limit = 500
+	}
+	err = q.Order("id ASC").Limit(limit).Find(&list).Error
+	return list, err
+}
+
+// SetSegmentCount 记录分群预览人数。
+func (m *MailModel) SetSegmentCount(ctx context.Context, id uint64, count int, at time.Time) error {
+	return m.tx(ctx).Model(&MailSegmentEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"member_count": count, "counted_at": at, "update_time": at,
+	}).Error
+}
+
+func (m *MailModel) CreateList(ctx context.Context, e *MailListEntity) error {
+	return m.tx(ctx).Create(e).Error
+}
+
+func (m *MailModel) GetList(ctx context.Context, id uint64) (*MailListEntity, error) {
+	e := &MailListEntity{}
+	if err := m.tx(ctx).Where("id = ?", id).First(e).Error; err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+func (m *MailModel) ListLists(ctx context.Context, publicOnly bool) (list []*MailListEntity, err error) {
+	q := m.tx(ctx).Model(&MailListEntity{})
+	if publicOnly {
+		q = q.Where("is_public")
+	}
+	err = q.Order("id ASC").Find(&list).Error
+	return list, err
+}
+
+func (m *MailModel) UpdateListFields(ctx context.Context, id uint64, fields map[string]any) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	return m.tx(ctx).Model(&MailListEntity{}).Where("id = ?", id).Updates(fields).Error
+}
+
+func (m *MailModel) DeleteList(ctx context.Context, id uint64) error {
+	return m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := m.txOr(ctx, tx).Where("list_id = ?", id).Delete(&MailListMemberEntity{}).Error; err != nil {
+			return err
+		}
+		return m.txOr(ctx, tx).Where("id = ?", id).Delete(&MailListEntity{}).Error
+	})
+}
+
+// UpsertListMemberTx 幂等写入订阅关系：同 (list_id, contact_id) 只保留一条。
+func (m *MailModel) UpsertListMemberTx(ctx context.Context, tx *gorm.DB, e *MailListMemberEntity) error {
+	return m.txOr(ctx, tx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "list_id"}, {Name: "contact_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"status", "subscribed_at", "unsubscribed_at", "consent_source", "consent_ip", "update_time"}),
+	}).Create(e).Error
+}
+
+func (m *MailModel) GetListMember(ctx context.Context, listID, contactID uint64) (*MailListMemberEntity, error) {
+	e := &MailListMemberEntity{}
+	if err := m.tx(ctx).Where("list_id = ? AND contact_id = ?", listID, contactID).First(e).Error; err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+func (m *MailModel) UpdateListMemberStatus(ctx context.Context, listID, contactID uint64, status string, at time.Time) error {
+	fields := map[string]any{"status": status, "update_time": at}
+	if status == ListMemberStatusActive {
+		fields["subscribed_at"] = at
+		fields["unsubscribed_at"] = nil
+	}
+	if status == ListMemberStatusUnsubscribed {
+		fields["unsubscribed_at"] = at
+	}
+	return m.tx(ctx).Model(&MailListMemberEntity{}).
+		Where("list_id = ? AND contact_id = ?", listID, contactID).Updates(fields).Error
+}
+
+// MemberListsOfContact 返回联系人所在的公共列表及订阅状态（偏好中心）。
+func (m *MailModel) MemberListsOfContact(ctx context.Context, contactID uint64) (rows []ListMembershipRow, err error) {
+	type row struct {
+		ListID      uint64
+		Name        string
+		Description *string
+		Status      *string
+	}
+	var raw []row
+	err = m.tx(ctx).Table("mail_lists AS l").
+		Select("l.id AS list_id, l.name, l.description, m.status").
+		Joins("LEFT JOIN mail_list_members m ON m.list_id = l.id AND m.contact_id = ?", contactID).
+		Where("l.is_public").
+		Order("l.id ASC").
+		Scan(&raw).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range raw {
+		status := ""
+		if r.Status != nil {
+			status = *r.Status
+		}
+		rows = append(rows, ListMembershipRow{
+			ListID: r.ListID, Name: r.Name, Description: r.Description, Status: status,
+		})
+	}
+	return rows, nil
+}
+
+// ListMembershipRow 是偏好中心一行：公共列表 + 该联系人的订阅状态（空 = 未订阅）。
+type ListMembershipRow struct {
+	ListID      uint64
+	Name        string
+	Description *string
+	Status      string
+}
+
+// UpdateListMemberStatusTx 是确认链接/偏好中心的事务内状态更新。
+func (m *MailModel) UpdateListMemberStatusTx(ctx context.Context, tx *gorm.DB, listID, contactID uint64, status string, at time.Time) error {
+	fields := map[string]any{"status": status, "update_time": at}
+	if status == ListMemberStatusActive {
+		fields["subscribed_at"] = at
+		fields["unsubscribed_at"] = nil
+	}
+	if status == ListMemberStatusUnsubscribed {
+		fields["unsubscribed_at"] = at
+	}
+	return m.txOr(ctx, tx).Model(&MailListMemberEntity{}).
+		Where("list_id = ? AND contact_id = ?", listID, contactID).Updates(fields).Error
+}
+
+// UpdateListMembersStatusByContactTx 批量更新某联系人的所有列表关系。
+func (m *MailModel) UpdateListMembersStatusByContactTx(ctx context.Context, tx *gorm.DB, contactID uint64, status string, at time.Time) error {
+	return m.txOr(ctx, tx).Model(&MailListMemberEntity{}).
+		Where("contact_id = ?", contactID).
+		Updates(map[string]any{"status": status, "unsubscribed_at": at, "update_time": at}).Error
+}
+
+// DeleteListMembersByContactTx 删除某联系人的全部列表关系（GDPR）。
+func (m *MailModel) DeleteListMembersByContactTx(ctx context.Context, tx *gorm.DB, contactID uint64) error {
+	return m.txOr(ctx, tx).Where("contact_id = ?", contactID).Delete(&MailListMemberEntity{}).Error
+}
