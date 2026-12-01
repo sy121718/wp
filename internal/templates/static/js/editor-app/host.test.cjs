@@ -544,7 +544,7 @@ test("工具与区块宿主组合等待几何验收，保存期间新输入不�
   assert.equal(wb.backupPending, true);
 });
 
-test("工具几何验收未通过时区块宿主不保存也不导航", async () => {
+test("工具几何验收未通过时区块宿主仍按当前文档保存", async () => {
   const calls = [];
   const block = loadHost(
     {
@@ -557,9 +557,9 @@ test("工具几何验收未通过时区块宿主不保存也不导航", async ()
       },
     },
     {
-      fetch: async (...args) => {
-        calls.push(args);
-        throw new Error("验收失败不应请求");
+      fetch: async (url, options) => {
+        calls.push({ url, options });
+        return { ok: true, status: 200, text: async () => "<p>已保存</p>" };
       },
     },
   );
@@ -570,9 +570,10 @@ test("工具几何验收未通过时区块宿主不保存也不导航", async ()
     ),
   );
   const before = JSON.stringify(wb.doc);
-  assert.equal(await wb.saveDraft(), false);
-  assert.equal(calls.length, 0);
-  assert.deepEqual(block.navigations, []);
+  assert.equal(await wb.saveDraft(), true);
+  assert.equal(calls.length, 1);
+  assert.equal(JSON.stringify(JSON.parse(calls[0].options.body).document), before);
+  assert.deepEqual(block.navigations, ["https://site.test/admin/blocks"]);
   assert.equal(JSON.stringify(wb.doc), before);
   assert.equal(wb.busy, false);
 });
