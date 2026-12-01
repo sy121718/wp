@@ -40,6 +40,7 @@ SCAN_EXT = {'.go', '.ts', '.js', '.cjs', '.mjs', '.html', '.jet', '.py', '.sql',
 # 不扫的目录（生成物 / 依赖 / 夹具）。
 SKIP_DIRS = {
     '.git', 'node_modules', 'testdata', 'workbench-contracts',
+    'tmp',  # 本地调试脚本/air 产物（.gitignore 的 /tmp/，不入库，不是产品代码）
     'internal/templates/static/js/editor-app',  # 编辑器 bundle 与转译产物
     'pkg/view/ui/assets/js',                    # UI 资产 js 产物
     'pkg/builder/editor/assets/js',             # .ts 转译 overlay
