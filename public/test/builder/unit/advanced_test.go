@@ -106,28 +106,24 @@ func TestAdvancedAllHidden(t *testing.T) {
 	}
 }
 
-func TestAdvancedCustomAttributes(t *testing.T) {
-	advanced := `{"customClasses":["promo-hero","dark"],"customId":"hero-anchor"}`
+func TestAdvancedCustomCSS(t *testing.T) {
+	advanced := `{"customCss":"padding: 12px; color: red"}`
 	c, err := compile(t, advancedImageDoc(t, "/storage/adv.jpg", advanced))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
-	if !strings.Contains(c.HTML, `class="sky-c-pic promo-hero dark"`) {
-		t.Errorf("自定义 class 未织入: %s", c.HTML)
-	}
-	if !strings.Contains(c.HTML, `id="hero-anchor"`) {
-		t.Errorf("自定义 ID 未注入: %s", c.HTML)
+	if !strings.Contains(c.CSS, "padding: 12px") || !strings.Contains(c.CSS, "color: red") {
+		t.Errorf("自定义 CSS 未输出: %s", c.CSS)
 	}
 }
 
-func TestAdvancedLinkWithID(t *testing.T) {
-	doc := mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pic","type":"core.image","props":{"src":"/storage/adv.jpg","link":"https://example.com","advanced":{"customId":"go-link"}}}]}`)
-	c, err := compile(t, doc)
+func TestAdvancedBorderWidthOnlyAllowed(t *testing.T) {
+	c, err := compile(t, advancedImageDoc(t, "/storage/adv.jpg", `{"border":{"width":"1px"}}`))
 	if err != nil {
-		t.Fatalf("编译失败: %v", err)
+		t.Fatalf("边框只填宽度应合法，实际报错: %v", err)
 	}
-	if !strings.Contains(c.HTML, `<a href="https://example.com" id="go-link">`) {
-		t.Errorf("链接包裹与 ID 注入异常: %s", c.HTML)
+	if !strings.Contains(c.CSS, "border: 1px solid currentColor") {
+		t.Errorf("CSS 缺少 border: 1px solid currentColor\n%s", c.CSS)
 	}
 }
 
@@ -140,13 +136,10 @@ func TestAdvancedValidateErrors(t *testing.T) {
 		{"非法宽度模式", `{"width":{"desktop":"diagonal"}}`, "宽度"},
 		{"fixed缺宽度", `{"width":{"desktop":"none"}}`, "宽度"},
 		{"非法对齐", `{"alignSelf":"middle"}`, "不在选项内"},
-		{"边框不完整", `{"border":{"width":"1px"}}`, "边框需同时提供"},
 		{"非法阴影", `{"shadow":"xxl"}`, "不在选项内"},
 		{"透明度越界", `{"opacity":150}`, "超出上限"},
 		{"zindex越界", `{"zIndex":999}`, "超出上限"},
-		{"保留前缀class", `{"customClasses":["sky-evil"]}`, "sky- 保留前缀"},
-		{"非法class字符", `{"customClasses":["a b"]}`, "无效的自定义 class"},
-		{"非法ID", `{"customId":"1abc"}`, "无效的自定义 ID"},
+		{"自定义CSS含选择器", `{"customCss":"body { color: red }"}`, "CSS 声明非法"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -155,16 +148,6 @@ func TestAdvancedValidateErrors(t *testing.T) {
 				t.Errorf("期望错误含 %q，实际: %v", tc.want, err)
 			}
 		})
-	}
-}
-
-func TestAdvancedCustomIDDuplicate(t *testing.T) {
-	doc := mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[`+
-		`{"id":"p1","type":"core.image","props":{"src":"/storage/adv.jpg","advanced":{"customId":"same"}}},`+
-		`{"id":"p2","type":"core.image","props":{"src":"/storage/adv.jpg","advanced":{"customId":"same"}}}]}`)
-	_, err := compile(t, doc)
-	if err == nil || !strings.Contains(err.Error(), "自定义 ID 重复") {
-		t.Errorf("自定义 ID 重复应报错: %v", err)
 	}
 }
 

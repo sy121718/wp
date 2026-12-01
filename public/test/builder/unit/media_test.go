@@ -29,7 +29,7 @@ func TestImageCompilePipeline(t *testing.T) {
 
 func TestImageValidateProps(t *testing.T) {
 	cases := []struct{ name, json, want string }{
-		{"非法地址", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":{"desktop":"javascript:alert(1)"}}}]}`, "节点 i1: 图片地址为空"},
+		{"非法地址", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":{"desktop":"javascript:alert(1)"}}}]}`, "节点 i1: 图片地址必须提供完整 HTTP(S) 地址；本地媒体需配置媒体基址"},
 		{"图片带子节点", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":"/storage/x.jpg"},"children":[{"id":"c1","type":"core.image","props":{"src":"/storage/y.jpg"}}]}]}`, "叶子节点"},
 	}
 	for _, tc := range cases {

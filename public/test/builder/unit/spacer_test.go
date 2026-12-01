@@ -13,13 +13,13 @@ func spacerDoc(t *testing.T, props string) *builder.Page {
 }
 
 func TestSpacerCompile(t *testing.T) {
-	props := `{"advanced":{"height":{"desktop":"80px","tablet":"48px","mobile":"24px"},"margin":{"desktop":{"bottom":"16px"}},"customClasses":["gap-fix"],"customId":"anchor-gap"}}`
+	props := `{"advanced":{"height":{"desktop":"80px","tablet":"48px","mobile":"24px"},"margin":{"desktop":{"bottom":"16px"}}}}`
 	c, err := compile(t, spacerDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
 
-	wantHTML := `<div class="sky-c-sp1 gap-fix" id="anchor-gap"></div>`
+	wantHTML := `<div class="sky-c-sp1"></div>`
 	if c.HTML != wantHTML {
 		t.Errorf("HTML 异常:\nwant %s\ngot  %s", wantHTML, c.HTML)
 	}
@@ -41,7 +41,6 @@ func TestSpacerCompile(t *testing.T) {
 func TestSpacerValidate(t *testing.T) {
 	cases := []struct{ name, props, want string }{
 		{"高度注入", `{"advanced":{"height":{"desktop":"1px}body{x:1}"}}}`, "无效的高度"},
-		{"Advanced 非法 class", `{"advanced":{"customClasses":["sky-evil"]}}`, "sky- 保留前缀"},
 
 		{"Advanced 非法透明度", `{"advanced":{"opacity":150}}`, "超出上限"},
 	}

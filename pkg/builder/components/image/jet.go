@@ -87,11 +87,15 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 			desktop = p.Binding.Fallback
 		}
 	}
-	src := safeSrc(desktop)
-	if src == "" {
-		src = safeSrc(p.Src.Base())
+	raw := desktop
+	if strings.TrimSpace(raw) == "" {
+		raw = p.Src.Base()
 	}
+	src := safeSrc(raw)
 	if src == "" {
+		if strings.TrimSpace(raw) != "" {
+			return View{}, fmt.Errorf("图片地址必须提供完整 HTTP(S) 地址；本地媒体需配置媒体基址")
+		}
 		return View{}, fmt.Errorf("图片地址为空")
 	}
 

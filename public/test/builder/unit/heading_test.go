@@ -33,17 +33,19 @@ func TestHeadingStaticCompile(t *testing.T) {
 		"decor": {"decoration": "underline", "decorationColor": "#f00"},
 		"color": "var(--color-primary)",
 		"lineClamp": 2,
-		"textShadow": "subtle",
-		"advanced": {"margin": {"desktop": {"bottom": "24px"}}, "customClasses": ["custom-heading"]}
+		"textShadowY": "1px",
+		"textShadowBlur": "2px",
+		"textShadowColor": "rgba(0,0,0,0.45)",
+		"advanced": {"margin": {"desktop": {"bottom": "24px"}}}
 	}`
 	c, err := compile(t, headingDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
 
-	wantHTML := `<h2 class="sky-c-h1 custom-heading">核心产品特性介绍</h2>`
-	if c.HTML != wantHTML {
-		t.Errorf("HTML 不符合单层语义标签:\nwant %s\ngot  %s", wantHTML, c.HTML)
+	wantHTML := `<h2 class="sky-c-h1">核心产品特性介绍</h2>`
+	if strings.TrimSpace(c.HTML) != wantHTML {
+		t.Errorf("HTML 不符合单层语义标签:\nwant %q\ngot  %q", wantHTML, c.HTML)
 	}
 
 	for _, want := range []string{
@@ -124,7 +126,7 @@ func TestHeadingValidateErrors(t *testing.T) {
 		{"非法装饰", `{"text":"x","decor":{"decoration":"blink"}}`, "无效的文本装饰"},
 		{"非法颜色", `{"text":"x","color":"red}body{y:1}"}`, "值非法"},
 		{"截断越界", `{"text":"x","lineClamp":9}`, "超出上限 6"},
-		{"非法文字阴影", `{"text":"x","textShadow":"glow"}`, "不在选项内"},
+		{"非法文字阴影", `{"text":"x","textShadowX":"1px;color:red"}`, "值非法"},
 		{"非法绑定路径", `{"binding":{"field":"Post.Title"}}`, "无效的绑定字段路径"},
 	}
 	for _, tc := range cases {
