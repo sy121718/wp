@@ -3,7 +3,7 @@
 {* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录 *}
 {* 提交键名严格对齐 backend SaveThemeSettings 的点分约定：
     colors.* / typography.{heading,body,link}.* / button.* / surface.* / motion.*
-    + 顶层 headerBlockId / footerBlockId。全部值经 IsSafeCSSValue 白名单校验。 *}
+    + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
 {{block topbarTitle()}}{{ t("admin.theme_settings.heading", "主题设置：") }}{{.ThemeName}}{{end}}
@@ -41,7 +41,7 @@
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | unsafe }}</script>
         {* action 上带 ?id=<主题>：保存成功 / 部分成功的回跳地址由 shell.BackPath 从本次请求的
            query 读回（服务端自己拼，不读隐藏域里的整串 URL）。 *}
-        <form method="post" action="/admin/themes/settings/save?id={{.ThemeID}}" class="theme-form form-stack" id="theme-settings-form">
+        <form method="post" action="/admin/themes/settings/save?id={{.ThemeID}}" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             <input type="hidden" name="id" value="{{.ThemeID}}">
 
@@ -99,121 +99,78 @@
             </details>
             {{end}}
 
-            {* 全局块绑定：高频（改一次颜色往往连带调页眉页脚），默认展开；3 个 select 都是可编辑字段。 *}
+            {* 结构模板（页眉 / 页脚 / 公告条）：全站外壳统一走结构模板，默认展开；
+               每个槽位下带「自定义」入口，选中后直达 /workbench?template=<id>&entityType=<type>&projectId=<pid>。 *}
             <details class="section-fold" open>
                 <summary>
-                    <span class="fold-title">{{ t("admin.theme_settings.global_blocks", "全局页眉 / 页脚块") }}</span>
-                    <span class="fold-note">{{ t("admin.theme_settings.global_blocks_note", "3 项 —— 构建期内联进产物") }}</span>
+                    <span class="fold-title">{{ t("themeStructTitle", "结构模板（页眉 / 页脚 / 公告条）") }}</span>
+                    <span class="fold-note">{{ t("themeStructNote", "3 项 —— 全站页面编译期内联生效") }}</span>
                 </summary>
                 <div class="fold-body">
                 <div class="theme-color-grid">
-                {* 「自定义」入口：选中哪个块就开那个块的工作台画布（/workbench?block=<id>，与块列表行内编辑
-                   同一条链路，同一个块、不复制）。链接只由**候选里真正选中的那条 option** 生成 ——
-                   候选外的 id 渲染成不可点击的 button，页面不替后端猜 id。 *}
-                <div class="form-field">
-                    <label class="form-label" for="tsf-headerBlockId">{{ t("admin.theme_settings.header_block", "页眉块") }}</label>
-                    <select id="tsf-headerBlockId" name="headerBlockId" class="form-select">
-                        {{range _, b := .HeaderBlocks}}
-                        <option value="{{b.ID}}" {{if b.ID == .HeaderBlockID}}selected{{end}}>{{t(b.NameKey, b.NameFallback)}}</option>
-                        {{end}}
-                    </select>
-                    {{chosen := ""}}{{range _, b := .HeaderBlocks}}{{if b.ID == .HeaderBlockID}}{{chosen = b.ID}}{{end}}{{end}}
-                    <div class="form-inline" data-block-customize="headerBlockId" data-customize-empty-title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
-                        {{if chosen}}
-                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
-                        {{else}}
-                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
-                        {{end}}
-                    </div>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="tsf-footerBlockId">{{ t("admin.theme_settings.footer_block", "页脚块") }}</label>
-                    <select id="tsf-footerBlockId" name="footerBlockId" class="form-select">
-                        {{range _, b := .FooterBlocks}}
-                        <option value="{{b.ID}}" {{if b.ID == .FooterBlockID}}selected{{end}}>{{t(b.NameKey, b.NameFallback)}}</option>
-                        {{end}}
-                    </select>
-                    {{chosen := ""}}{{range _, b := .FooterBlocks}}{{if b.ID == .FooterBlockID}}{{chosen = b.ID}}{{end}}{{end}}
-                    <div class="form-inline" data-block-customize="footerBlockId" data-customize-empty-title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
-                        {{if chosen}}
-                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
-                        {{else}}
-                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
-                        {{end}}
-                    </div>
-                </div>
-                {* 公告条（审计 VIS-012）：与页眉页脚同一条链路 —— 主题配一次，全站页面生效；
-                   提交键走点分约定 slots.<槽位名>，后端按前缀扫描收，将来加槽位只需在这里多一个 select。
-                   服务端 selected 走 AnnouncementBlockID（= slots.announcement）；前端回填脚本按同一 name 再兜一次。
-                   自定义入口同上：选中就编辑同一个块，不复制。 *}
-                <div class="form-field">
-                    <label class="form-label" for="tsf-slots-announcement">{{ t("admin.theme_settings.announcement_block", "公告条块") }}</label>
-                    <select id="tsf-slots-announcement" name="slots.announcement" class="form-select">
-                        {{range _, b := .AnnouncementBlocks}}
-                        <option value="{{b.ID}}" {{if b.ID == .AnnouncementBlockID}}selected{{end}}>{{t(b.NameKey, b.NameFallback)}}</option>
-                        {{end}}
-                    </select>
-                    {{chosen := ""}}{{range _, b := .AnnouncementBlocks}}{{if b.ID == .AnnouncementBlockID}}{{chosen = b.ID}}{{end}}{{end}}
-                    <div class="form-inline" data-block-customize="slots.announcement" data-customize-empty-title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
-                        {{if chosen}}
-                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
-                        {{else}}
-                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
-                        {{end}}
-                    </div>
-                </div>
-                </div>
-            </details>
-
-            {* 结构模板：本页**唯一**默认收起的区块。判据有两条 ——
-               ① 它「配一次就不再动」（构建期模板优先于块，改好之后长期不动），
-               ② 它不含「必须看见才知道要不要改」的信息：两个下拉与上面的页眉/页脚块是二选一的同一个槽位，
-                  收起后用户要改页眉仍然走上面那组（那组默认展开），不会因为收起而漏改什么。
-               与之相对，含可编辑字段的组一律默认展开（收起会让用户看不见却照常提交旧值）。 *}
-            <details class="section-fold">
-                <summary>
-                    <span class="fold-title">{{ t("admin.theme_settings.structure_templates", "结构模板（页眉 / 页脚）") }}</span>
-                    <span class="fold-note">{{ t("admin.theme_settings.structure_templates_note", "2 项 —— 构建期优先于块") }}</span>
-                </summary>
-                <div class="fold-body">
-                <div class="theme-color-grid">
-                    {* 结构模板与块是同一槽位的两条通道：构建期**模板优先**，模板未绑定或解析失败才回退块。
-                       两者都留着不是冗余 —— 选「不绑定」就能回到块绑定，不必重建一套块。
-                       候选里带「当前生效」标注：多套并存时最要紧的就是看出哪套真的在生效。
-                       后缀是**事实**（SuffixKey/SuffixFallback），在本模板拼在模板名之后并取词。 *}
                     <div class="form-field">
                         <label class="form-label" for="tsf-headerTemplateId">{{ t("admin.theme_settings.header_template", "页眉模板") }}</label>
                         <select id="tsf-headerTemplateId" name="headerTemplateId" class="form-select">
-                            <option value="">{{ t("admin.theme_settings.structure_none", "（不绑定，用上面的页眉块）") }}</option>
+                            <option value="">{{ t("themeStructNone", "（未绑定）") }}</option>
                             {{if isset(.HeaderTemplateOptions)}}{{range _, o := .HeaderTemplateOptions}}
                             <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
                             {{end}}{{end}}
                         </select>
+                        {{chosen := ""}}{{if isset(.HeaderTemplateOptions)}}{{range _, o := .HeaderTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
+                        <div class="form-inline" data-block-customize="headerTemplateId" data-entity-type="header" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
+                            {{if chosen}}
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "header", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            {{else}}
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            {{end}}
+                        </div>
                     </div>
                     <div class="form-field">
                         <label class="form-label" for="tsf-footerTemplateId">{{ t("admin.theme_settings.footer_template", "页脚模板") }}</label>
                         <select id="tsf-footerTemplateId" name="footerTemplateId" class="form-select">
-                            <option value="">{{ t("admin.theme_settings.structure_none_footer", "（不绑定，用上面的页脚块）") }}</option>
+                            <option value="">{{ t("themeStructNone", "（未绑定）") }}</option>
                             {{if isset(.FooterTemplateOptions)}}{{range _, o := .FooterTemplateOptions}}
                             <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
                             {{end}}{{end}}
                         </select>
+                        {{chosen := ""}}{{if isset(.FooterTemplateOptions)}}{{range _, o := .FooterTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
+                        <div class="form-inline" data-block-customize="footerTemplateId" data-entity-type="footer" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
+                            {{if chosen}}
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "footer", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            {{else}}
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            {{end}}
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label" for="tsf-announcementTemplateId">{{ t("themeAnnTpl", "公告条模板") }}</label>
+                        <select id="tsf-announcementTemplateId" name="announcementTemplateId" class="form-select">
+                            <option value="">{{ t("themeStructNone", "（未绑定）") }}</option>
+                            {{if isset(.AnnouncementTemplateOptions)}}{{range _, o := .AnnouncementTemplateOptions}}
+                            <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
+                            {{end}}{{end}}
+                        </select>
+                        {{chosen := ""}}{{if isset(.AnnouncementTemplateOptions)}}{{range _, o := .AnnouncementTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
+                        <div class="form-inline" data-block-customize="announcementTemplateId" data-entity-type="announcement" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
+                            {{if chosen}}
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "announcement", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            {{else}}
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            {{end}}
+                        </div>
                     </div>
                 </div>
-                <p class="text-mute text-sm">{{ t("admin.theme_settings.structure_hint", "结构模板在构建时优先于上面的块；模板未绑定或解析失败时回退到块，页眉不会因此消失。同一类型只允许一套生效，「设为生效」在内容模板列表页。") }}</p>
+                <p class="text-mute text-sm">{{ t("themeStructHint", "页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。") }}</p>
                 </div>
             </details>
-            {* 哨兵域与槽位回传域**留在 <details> 之外**：`<details>` 收起不影响表单提交（只有 disabled 才排除字段），
-               但这几个隐藏域表达的是「本次提交带了结构模板区块」这一协议事实，不该与「用户有没有展开」耦合 ——
-               放外面就没有任何「收起时是否失效」的疑问。 *}
+            {* 哨兵域与槽位回传域**留在 <details> 之外**：`<details>` 收起不影响表单提交（只有 disabled 才排除字段）。 *}
             <input type="hidden" name="structureTemplateFields" value="1">
-            {* 其余槽位的模板绑定（当前是公告条等）仍只做原样回传：这些槽位在本页没有下拉，
-               清空它们等于丢掉别处配好的绑定。 *}
+            {* 其余槽位（如后续全站弹窗 popup）的模板绑定仍原样回传，跳过已由 announcementTemplateId 接管的 announcement。 *}
             {{if isset(.SlotTemplates)}}
-              {{range slot, id := .SlotTemplates}}
+              {{range slot, id := .SlotTemplates}}{{if slot != "announcement"}}
             <input type="hidden" name="slotTemplateSlot" value="{{slot}}">
             <input type="hidden" name="slotTemplateID" value="{{id}}">
-              {{end}}
+              {{end}}{{end}}
             {{end}}
 
             <div class="form-inline theme-actions">
@@ -247,10 +204,9 @@
         }
         var form = document.getElementById('theme-settings-form');
         if (!form) return;
-        // 三个全局块槽位：name 就是内嵌 JSON 的提交键（headerBlockId / footerBlockId / slots.announcement），
-        // 回显与「自定义」入口共用这一张表，加槽位只在这里多一行。
-        var blockSlots = ['headerBlockId', 'footerBlockId', 'slots.announcement'];
-        var fields = form.querySelectorAll('input[name*="."], select[name="headerBlockId"], select[name="footerBlockId"], select[name="slots.announcement"]');
+        // 三个结构模板槽位：name 对应 headerTemplateId / footerTemplateId / announcementTemplateId。
+        var templateSlots = ['headerTemplateId', 'footerTemplateId', 'announcementTemplateId'];
+        var fields = form.querySelectorAll('input[name*="."], select[name="headerTemplateId"], select[name="footerTemplateId"], select[name="announcementTemplateId"]');
         for (var i = 0; i < fields.length; i++) {
             var el = fields[i];
             var key = el.getAttribute('name');
@@ -265,14 +221,8 @@
                 }
             }
         }
-        // 「自定义」入口跟着选中值走：选中哪个块就开那个块的工作台画布（同一个块，不复制副本）。
-        // **链接只来自候选里真正被选中的那条 option**：select.value 为空（未设置项）或查不到对应
-        // option（id 不在候选里）时一律渲染成 disabled 的 <button>，没有 href —— 不让页面替后端猜 id。
-        // id 走 encodeURIComponent，块 id 里带 & 或 # 也不会串参。
-        var WORKBENCH_BLOCK_URL = '/workbench?block=';
-        // 文案与服务端节点一致；节点被换掉时拿不到才用这个兜底。
+        var projectId = form.getAttribute('data-project-id') || '';
         var FALLBACK_LABEL = '自定义';
-        // 候选里有没有这个 value：逐个 option 比，不拼选择器（id 里带引号/方括号也不会查错）。
         function optionExists(select, value) {
             var opts = select.options || select.querySelectorAll('option');
             for (var i = 0; i < opts.length; i++) {
@@ -280,9 +230,15 @@
             }
             return false;
         }
+        function buildWorkbenchURL(id, entityType) {
+            return '/workbench?template=' + encodeURIComponent(id) +
+                '&entityType=' + encodeURIComponent(entityType || '') +
+                '&projectId=' + encodeURIComponent(projectId);
+        }
         function syncCustomize(select) {
             var host = form.querySelector('[data-block-customize="' + select.getAttribute('name') + '"]');
             if (!host) return;
+            var entityType = host.getAttribute('data-entity-type') || '';
             var current = host.querySelector('[data-block-customize-link], [data-block-customize-empty]');
             var label = (current && current.textContent) || FALLBACK_LABEL;
             var value = select.value || '';
@@ -298,11 +254,10 @@
                 host.appendChild(node);
             }
             if (id) {
-                // 链接不会提交表单；button 分支必须显式 type=button，否则默认 submit 会误触保存。
                 node.removeAttribute('type');
                 node.setAttribute('data-block-customize-link', '');
                 node.removeAttribute('data-block-customize-empty');
-                node.setAttribute('href', WORKBENCH_BLOCK_URL + encodeURIComponent(id));
+                node.setAttribute('href', buildWorkbenchURL(id, entityType));
                 node.removeAttribute('disabled');
                 node.removeAttribute('aria-disabled');
                 node.removeAttribute('title');
@@ -317,13 +272,12 @@
             }
         }
         var slotSelects = [];
-        for (var s = 0; s < blockSlots.length; s++) {
-            var sel = form.querySelector('select[name="' + blockSlots[s] + '"]');
+        for (var s = 0; s < templateSlots.length; s++) {
+            var sel = form.querySelector('select[name="' + templateSlots[s] + '"]');
             if (!sel) continue;
             slotSelects.push(sel);
             sel.addEventListener('change', function () { syncCustomize(this); });
         }
-        // 首次同步放在服务端 selected 与回填之后：两处都可能改变选中项。
         for (var k = 0; k < slotSelects.length; k++) syncCustomize(slotSelects[k]);
     })();
 </script>

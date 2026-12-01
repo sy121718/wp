@@ -65,7 +65,7 @@ func TestActivateThemeReskinsWholeSite(t *testing.T) {
 	}
 	themeB, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "春季暗色",
-		Settings: json.RawMessage(`{"colors":{"primary":"#2563eb"},"typography":{"body":{"fontFamily":"Serif"}},"headerBlockId":"new-hdr","footerBlockId":"new-ftr"}`),
+		Settings: json.RawMessage(`{"colors":{"primary":"#2563eb"},"typography":{"body":{"fontFamily":"Serif"}},"headerTemplateId":"new-hdr","footerTemplateId":"new-ftr"}`),
 	})
 	if err != nil {
 		t.Fatalf("创建主题 B 失败: %v", err)
@@ -222,14 +222,14 @@ func assertStructureSnapshotX(t *testing.T, doc []byte, wantHeader, wantFooter s
 		t.Fatalf("文档缺少 settings.structure 快照: %s", doc)
 	}
 	var structure struct {
-		HeaderBlockID string `json:"headerBlockId"`
-		FooterBlockID string `json:"footerBlockId"`
+		HeaderTemplateID string `json:"headerTemplateId"`
+		FooterTemplateID string `json:"footerTemplateId"`
 	}
 	if err := json.Unmarshal(raw, &structure); err != nil {
 		t.Fatalf("解析 structure 快照失败: %v", err)
 	}
-	if structure.HeaderBlockID != wantHeader || structure.FooterBlockID != wantFooter {
+	if structure.HeaderTemplateID != wantHeader || structure.FooterTemplateID != wantFooter {
 		t.Errorf("structure 快照错误: header=%q footer=%q (want %q/%q)",
-			structure.HeaderBlockID, structure.FooterBlockID, wantHeader, wantFooter)
+			structure.HeaderTemplateID, structure.FooterTemplateID, wantHeader, wantFooter)
 	}
 }

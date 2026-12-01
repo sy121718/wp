@@ -27,28 +27,58 @@ const (
 	TemplateRoleDetail = contenttemplatecontract.TemplateRoleDetail
 
 	TemplateRoleArchive = contenttemplatecontract.TemplateRoleArchive
+
+	TemplateRoleCart = contenttemplatecontract.TemplateRoleCart
+
+	TemplateRoleCheckout = contenttemplatecontract.TemplateRoleCheckout
+
+	TemplateRoleOrders = contenttemplatecontract.TemplateRoleOrders
+
+	TemplateRoleNotFound = contenttemplatecontract.TemplateRoleNotFound
+
+	TemplateRoleSearch = contenttemplatecontract.TemplateRoleSearch
+
+	TemplateRoleAccount = contenttemplatecontract.TemplateRoleAccount
 )
 
 func IsValidTemplateRole(role string) bool {
-	return role == TemplateRoleDetail || role == TemplateRoleArchive
+	switch role {
+	case TemplateRoleDetail, TemplateRoleArchive,
+		TemplateRoleCart, TemplateRoleCheckout, TemplateRoleOrders,
+		TemplateRoleNotFound, TemplateRoleSearch, TemplateRoleAccount:
+		return true
+	default:
+		return false
+	}
 }
 
 const (
 	EntityTypeHeader = contenttemplatecontract.EntityTypeHeader
 
 	EntityTypeFooter = contenttemplatecontract.EntityTypeFooter
+
+	EntityTypeAnnouncement = contenttemplatecontract.EntityTypeAnnouncement
+
+	EntityTypePopup = contenttemplatecontract.EntityTypePopup
+
+	EntityTypeCommerce = contenttemplatecontract.EntityTypeCommerce
+
+	EntityTypeSystem = contenttemplatecontract.EntityTypeSystem
 )
 
 func IsStructureTemplateType(entityType string) bool {
 	return contenttemplatecontract.IsStructureTemplateType(entityType)
 }
 
-func (m *Model) SetDefaultTx(tx *gorm.DB, projectID, entityType, templateID string, at time.Time) error {
+func (m *Model) SetDefaultTx(tx *gorm.DB, projectID, entityType, templateRole, templateID string, at time.Time) error {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
+	if strings.TrimSpace(templateRole) == "" {
+		templateRole = TemplateRoleDetail
+	}
 	if err := tx.Model(&TemplateEntity{}).
-		Where("project_id = ? AND entity_type = ? AND is_default = true AND id <> ?", projectID, entityType, templateID).
+		Where("project_id = ? AND entity_type = ? AND template_role = ? AND is_default = true AND id <> ?", projectID, entityType, templateRole, templateID).
 		Updates(map[string]any{"is_default": false, "update_time": at}).Error; err != nil {
 		return err
 	}

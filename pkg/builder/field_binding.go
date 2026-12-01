@@ -119,6 +119,10 @@ func ValidateFieldRefs(p *Page, entityType string, reg core.EntitySourceRegistry
 		if src := core.CollectionEntityType(ref.CollectionSource); src != "" {
 			target, fromCollection = src, true
 		}
+		if ref.EntityID == "" && target == "" {
+			return fmt.Errorf("字段绑定 %s.%s 缺少当前实体上下文，请显式指定实体或在集合组件内使用",
+				ref.EntityType, ref.Field)
+		}
 		if ref.EntityID == "" && target != "" && ref.EntityType != target {
 			if fromCollection {
 				return fmt.Errorf("字段绑定 %s.%s 不属于集合源 %s 的数据源（跨数据源绑定被拒绝）",

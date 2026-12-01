@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// TestContentTemplateArticleCreateEntry 钉住内容模板页的文章详情模板入口：
-// 列表只给独立页链接，表单在新建页，字段名与 ArticleTemplateCreateReq 一致。
+// TestContentTemplateArticleCreateEntry 钉住统一模板中心的创建入口：
+// 列表只给独立页链接，表单在新建页，字段名与 TemplateCreateFormReq 一致。
 func TestContentTemplateArticleCreateEntry(t *testing.T) {
 	list, err := os.ReadFile(filepath.Join("admin", "contenttemplate", "content_templates.html"))
 	if err != nil {
@@ -29,11 +29,13 @@ func TestContentTemplateArticleCreateEntry(t *testing.T) {
 	}
 	src := string(raw)
 	for _, want := range []string{
-		`hx-post="/admin/content-templates/create-article"`,
+		`hx-post="/admin/content-templates/create"`,
 		`name="project"`,
 		`name="name"`,
-		`id="ct-article-create-form"`,
-		`t("artTplNew"`,
+		`name="entityType"`,
+		`name="templateRole"`,
+		`id="ct-template-create-form"`,
+		`t("tplNewTitle"`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("内容模板新建页缺少创建入口标记 %q", want)

@@ -47,15 +47,6 @@ type StructureTemplateOptionResp struct {
 	Selected       bool
 }
 
-// BlockOptionResp 是页眉 / 页脚 / 公告块候选的视图事实。
-type BlockOptionResp struct {
-	ID string
-
-	NameKey      string
-	NameFallback string
-	Kind         string
-}
-
 // ThemeSettingsPageResp 是主题设置页的渲染数据。
 type ThemeSettingsPageResp struct {
 	Title     string
@@ -81,22 +72,15 @@ type ThemeSettingsPageResp struct {
 
 	Groups []ThemeFieldGroupResp
 
-	HeaderBlockID string
-	FooterBlockID string
-
-	HeaderBlocks []BlockOptionResp
-	FooterBlocks []BlockOptionResp
-
-	AnnouncementBlocks  []BlockOptionResp
-	AnnouncementBlockID string
-
-	HeaderTemplateID string
-	FooterTemplateID string
+	HeaderTemplateID       string
+	FooterTemplateID       string
+	AnnouncementTemplateID string
 
 	SlotTemplates map[string]string
 
-	HeaderTemplateOptions []StructureTemplateOptionResp
-	FooterTemplateOptions []StructureTemplateOptionResp
+	HeaderTemplateOptions       []StructureTemplateOptionResp
+	FooterTemplateOptions       []StructureTemplateOptionResp
+	AnnouncementTemplateOptions []StructureTemplateOptionResp
 
 	Err facing.Msg
 }

@@ -229,10 +229,18 @@ func globalPanelViewOf(req projectdto.GlobalPanelReq) *projectdto.GlobalPanelVie
 		_ = json.Unmarshal(req.Settings, &settings)
 	}
 	view := &projectdto.GlobalPanelView{ThemeID: themeID, Groups: buildThemeGroups(settings)}
-	view.HeaderBlockID = propString(settings, "headerBlockId")
-	view.FooterBlockID = propString(settings, "footerBlockId")
-	if slots, ok := settings["slots"].(map[string]any); ok {
-		view.AnnouncementBlockID, _ = slots["announcement"].(string)
+	view.HeaderTemplateID = propString(settings, "headerTemplateId")
+	view.FooterTemplateID = propString(settings, "footerTemplateId")
+	if slots, ok := settings["slotTemplates"].(map[string]any); ok {
+		slotMap := map[string]string{}
+		for k, raw := range slots {
+			if s, ok := raw.(string); ok && strings.TrimSpace(s) != "" {
+				slotMap[k] = strings.TrimSpace(s)
+			}
+		}
+		if len(slotMap) > 0 {
+			view.SlotTemplates = slotMap
+		}
 	}
 	return view
 }

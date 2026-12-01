@@ -12,8 +12,6 @@ import (
 
 	"github.com/google/uuid"
 
-	blockdto "go_wp/internal/module/block/dto"
-	blockservice "go_wp/internal/module/block/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
@@ -27,8 +25,6 @@ import (
 
 	"gorm.io/gorm"
 )
-
-const fallbackHeaderBlockDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"hdr-mark","props":{"text":"FALLBACK-HEADER-BLOCK"}}]}`
 
 const structureTemplateDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"tpl-mark","props":{"text":"STRUCTURE-TEMPLATE-HEADER"}}]}`
 
@@ -70,19 +66,6 @@ func injectStructureTemplatePort(t *testing.T, db *gorm.DB, svc pagecontract.Pag
 	return tplSvc
 }
 
-func createHeaderBlock(t *testing.T, db *gorm.DB, projectID, doc string) (blockID string) {
-	t.Helper()
-	projects := projectservice.NewService(db)
-	blocks := blockservice.NewService(db, projects, nil)
-	block, err := blocks.Create(context.Background(), &blockdto.CreateReq{
-		ProjectID: projectID, Name: "站点页眉", Kind: "header", Document: json.RawMessage(doc),
-	})
-	if err != nil {
-		t.Fatalf("创建页眉块失败: %v", err)
-	}
-	return block.ID
-}
-
 func bindThemeStructure(t *testing.T, db *gorm.DB, projectID string, settings map[string]any) {
 	t.Helper()
 	projects := projectservice.NewService(db)
@@ -100,7 +83,7 @@ func bindThemeStructure(t *testing.T, db *gorm.DB, projectID string, settings ma
 	}
 }
 
-func createPageAndReadStructure(t *testing.T, svc pagecontract.PageService, projectID, path string) (pageID, headerBlockID, headerTemplateID string) {
+func createPageAndReadStructure(t *testing.T, svc pagecontract.PageService, projectID, path string) (pageID, headerTemplateID string) {
 	t.Helper()
 	ctx := context.Background()
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
@@ -118,7 +101,7 @@ func createPageAndReadStructure(t *testing.T, svc pagecontract.PageService, proj
 	if err != nil {
 		t.Fatalf("解析 settings.structure 失败: %v", err)
 	}
-	return page.ID, parsed.HeaderBlockID, parsed.HeaderTemplateID
+	return page.ID, parsed.HeaderTemplateID
 }
 
 func readBuiltHTML(t *testing.T, stagedHash string) string {
@@ -182,10 +165,8 @@ func TestPageStructureTemplateMissingFailsPublish(t *testing.T) {
 	ctx := context.Background()
 	injectStructureTemplatePort(t, db, svc)
 
-	headerID := createHeaderBlock(t, db, projectID, fallbackHeaderBlockDocument)
 	missing := uuid.NewString()
 	bindThemeStructure(t, db, projectID, map[string]any{
-		"headerBlockId":    headerID,
 		"headerTemplateId": missing,
 	})
 	// 主题绑定了一份不存在的结构模板：页面写入在事务内复核引用，必须直接拒绝
@@ -236,14 +217,12 @@ func TestPageStructureTemplateInvalidDocumentFailsPublish(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建结构模板失败: %v", err)
 	}
-	headerID := createHeaderBlock(t, db, projectID, fallbackHeaderBlockDocument)
 	bindThemeStructure(t, db, projectID, map[string]any{
-		"headerBlockId":    headerID,
 		"headerTemplateId": tpl.ID,
 	})
-	pageID, blockID, templateID := createPageAndReadStructure(t, svc, projectID, "/structure-invalid")
-	if templateID != tpl.ID || blockID != headerID {
-		t.Fatalf("settings.structure 快照应同时保留模板与块绑定: block=%s template=%s", blockID, templateID)
+	pageID, templateID := createPageAndReadStructure(t, svc, projectID, "/structure-invalid")
+	if templateID != tpl.ID {
+		t.Fatalf("settings.structure 快照应保留模板绑定: template=%s", templateID)
 	}
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
@@ -253,9 +232,6 @@ func TestPageStructureTemplateInvalidDocumentFailsPublish(t *testing.T) {
 	html := readBuiltHTML(t, built.StagedHash)
 	if !containsBytes([]byte(html), []byte("STRUCTURE-TEMPLATE-HEADER")) {
 		t.Fatalf("模板可用时应渲染模板内容: %s", html[:min(len(html), 400)])
-	}
-	if containsBytes([]byte(html), []byte("FALLBACK-HEADER-BLOCK")) {
-		t.Fatalf("模板优先时不该再渲染块绑定内容: %s", html[:min(len(html), 400)])
 	}
 	if n := countStagedDepRows(t, db, pageID, publish.DepKindContentTemplate, "content_template:"+tpl.ID); n != 1 {
 		t.Fatalf("模板被消费时应登记 content_template:%s，实际 %d 条", tpl.ID, n)
@@ -269,7 +245,7 @@ func TestPageStructureTemplateInvalidDocumentFailsPublish(t *testing.T) {
 
 	_, err = svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err == nil {
-		t.Fatal("模板文档非法时发布必须失败（旧行为：静默回退到块绑定并发布成功）")
+		t.Fatal("模板文档非法时发布必须失败")
 	}
 	if !strings.Contains(err.Error(), "结构槽位 header") || !strings.Contains(err.Error(), tpl.ID) {
 		t.Fatalf("失败原因必须能定位到槽位与那套模板，实际: %v", err)
@@ -283,7 +259,7 @@ func TestPageStructureTemplateInvalidDocumentFailsPublish(t *testing.T) {
 	}
 
 	preview := previewOf(t, svc, projectID, pageID, "/structure-invalid")
-	if !containsBytes([]byte(preview), []byte("FALLBACK-HEADER-BLOCK")) {
-		t.Fatalf("预览应回退到块绑定: %s", preview[:min(len(preview), 400)])
+	if len(preview) == 0 {
+		t.Fatal("预览不应失败或返回空正文")
 	}
 }

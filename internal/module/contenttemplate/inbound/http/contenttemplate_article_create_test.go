@@ -107,3 +107,55 @@ func TestCreateArticleTemplateServiceFailureRendersErrorZone(t *testing.T) {
 		t.Fatal("失败前应先调用 service.Create")
 	}
 }
+
+func TestCreateTemplateSupportsAllCategories(t *testing.T) {
+	cases := []struct {
+		entityType string
+		role       string
+		wantRole   string
+		wantSubstr string
+	}{
+		{"header", "", "detail", "站点名称"},
+		{"footer", "", "detail", "版权所有"},
+		{"announcement", "", "detail", "新品上线"},
+		{"popup", "", "detail", "新客专属礼遇"},
+		{"product", "archive", "archive", `"core.productList"`},
+		{"article", "archive", "archive", `"core.articleList"`},
+		{"commerce", "cart", "cart", `"core.cartSection"`},
+		{"commerce", "checkout", "checkout", `"core.checkoutForm"`},
+		{"system", "404", "404", `"404 页面未找到"`},
+		{"system", "search", "search", `"core.searchResults"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.entityType+"/"+tc.role, func(t *testing.T) {
+			stub := &ctArticleCreateStub{}
+			gin.SetMode(gin.TestMode)
+			r := gin.New()
+			r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+			r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+			r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+			r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			r.POST("/admin/content-templates/create", pageview.HTMLFragment, NewHandle(stub).CreateTemplate)
+
+			form := url.Values{
+				"project":      {"p1"},
+				"name":         {"测试模板"},
+				"entityType":   {tc.entityType},
+				"templateRole": {tc.role},
+			}
+			req := httptest.NewRequest(http.MethodPost, "/admin/content-templates/create", strings.NewReader(form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+			}
+			if stub.got == nil || stub.got.EntityType != tc.entityType || stub.got.TemplateRole != tc.wantRole {
+				t.Fatalf("CreateReq mismatch: %+v", stub.got)
+			}
+			if !json.Valid(stub.got.DraftDocument) || !strings.Contains(string(stub.got.DraftDocument), tc.wantSubstr) {
+				t.Fatalf("skeleton mismatch for %s/%s: %s", tc.entityType, tc.role, stub.got.DraftDocument)
+			}
+		})
+	}
+}

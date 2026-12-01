@@ -81,22 +81,15 @@ type themeSettingsViewData struct {
 
 	Groups []themeFieldGroupView
 
-	HeaderBlockID string
-	FooterBlockID string
-
-	HeaderBlocks []blockOptionView
-	FooterBlocks []blockOptionView
-
-	AnnouncementBlocks  []blockOptionView
-	AnnouncementBlockID string
-
-	HeaderTemplateID string
-	FooterTemplateID string
+	HeaderTemplateID       string
+	FooterTemplateID       string
+	AnnouncementTemplateID string
 
 	SlotTemplates map[string]string
 
-	HeaderTemplateOptions []structureTemplateOptionView
-	FooterTemplateOptions []structureTemplateOptionView
+	HeaderTemplateOptions       []structureTemplateOptionView
+	FooterTemplateOptions       []structureTemplateOptionView
+	AnnouncementTemplateOptions []structureTemplateOptionView
 
 	Err facingMsgView
 }
@@ -127,14 +120,6 @@ type panelOptionView struct {
 	LabelKey      string
 	LabelFallback string
 	Selected      bool
-}
-
-type blockOptionView struct {
-	ID string
-
-	NameKey      string
-	NameFallback string
-	Kind         string
 }
 
 type structureTemplateOptionView struct {
@@ -239,12 +224,10 @@ func TestThemeSettingsPageRendersWithStructViewKeys(t *testing.T) {
 				ErrorFallback: "主色取值不合法",
 			}},
 		}},
-		HeaderBlocks:          []blockOptionView{{ID: "b-1", NameKey: "页眉块", NameFallback: "页眉块", Kind: "header"}},
-		FooterBlocks:          []blockOptionView{{ID: "b-2", NameKey: "页脚块", NameFallback: "页脚块", Kind: "footer"}},
-		AnnouncementBlocks:    []blockOptionView{{ID: "b-3", NameKey: "公告块", NameFallback: "公告块", Kind: "announcement"}},
-		HeaderTemplateOptions: []structureTemplateOptionView{{ID: "st-1", Name: "结构模板", SuffixKey: "k", SuffixFallback: "（当前生效）", Selected: true}},
-		FooterTemplateOptions: []structureTemplateOptionView{{ID: "st-2", Name: "结构模板二", SuffixKey: "k2", SuffixFallback: "（当前生效）", Selected: true}},
-		SlotTemplates:         map[string]string{"checkout": "st-1"},
+		HeaderTemplateOptions:       []structureTemplateOptionView{{ID: "st-1", Name: "结构模板", SuffixKey: "k", SuffixFallback: "（当前生效）", Selected: true}},
+		FooterTemplateOptions:       []structureTemplateOptionView{{ID: "st-2", Name: "结构模板二", SuffixKey: "k2", SuffixFallback: "（当前生效）", Selected: true}},
+		AnnouncementTemplateOptions: []structureTemplateOptionView{{ID: "st-3", Name: "结构模板三", SuffixKey: "k3", SuffixFallback: "（当前生效）", Selected: true}},
+		SlotTemplates:               map[string]string{"checkout": "st-1"},
 		Err:                   facingMsgView{Key: "admin.theme_settings.err.sample", Fallback: "示例失败", Args: []string{"x"}},
 	}
 	data := themeRenderData(t, view)

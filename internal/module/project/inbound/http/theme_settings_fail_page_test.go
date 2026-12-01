@@ -42,9 +42,9 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 				Groups: buildThemeGroups(map[string]any{
 					"colors": map[string]any{"primary": "not-a-color"},
 				}),
-				// 绑定事实（面板不渲染的那几个）也由真实回显路径填回来。
-				HeaderBlockID: "blk-header",
-				HeaderBlocks:  []projectdto.BlockOptionResp{{ID: "blk-header", NameFallback: "页眉块"}},
+				// 绑定事实（面板不渲染的结构模板）也由真实回显路径填回来。
+				HeaderTemplateID:      "tpl-header",
+				HeaderTemplateOptions: []projectdto.StructureTemplateOptionResp{{ID: "tpl-header", Name: "页眉模板"}},
 			}}
 			themeSettingsFailPage(c, data, http.StatusBadRequest,
 				projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"),
@@ -53,9 +53,9 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 
 	t.Run("普通表单：受控 4xx + 就地重渲 + 保留输入", func(t *testing.T) {
 		form := url.Values{
-			"id":             {"t-1"},
-			"headerBlockId":  {"blk-header"},
-			"colors.primary": {"not-a-color"},
+			"id":               {"t-1"},
+			"headerTemplateId": {"tpl-header"},
+			"colors.primary":   {"not-a-color"},
 		}
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/admin/themes/settings/save", strings.NewReader(form.Encode()))
@@ -69,7 +69,7 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 		body := rec.Body.String()
 		for _, want := range []string{
 			`id="theme-settings-json"`, // 模板读 .ThemeSettings：缺 view tag 时整页中断
-			`value="blk-header"`,       // 面板不渲染的绑定事实原样回显
+			`value="tpl-header"`,       // 面板不渲染的绑定事实原样回显
 			`aria-invalid="true"`,      // 字段级错误定位
 			`role="alert"`,             // 失败提示
 		} {

@@ -174,7 +174,7 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 		return
 	}
 
-	noEntity := contenttemplatecontract.IsStructureTemplateType(tpl.EntityType)
+	noEntity := contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole)
 	entityID := strings.TrimSpace(rawEntityID)
 	entityType := strings.TrimSpace(rawEntityType)
 	if entityType == "" || noEntity {

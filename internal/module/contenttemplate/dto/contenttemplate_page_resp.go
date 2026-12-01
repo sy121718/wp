@@ -27,6 +27,7 @@ type TemplateListRowResp struct {
 	ID           string
 	Name         string
 	EntityType   string
+	TemplateRole string
 	DraftVersion int64
 
 	UpdatedAt utils.JSONTime
@@ -62,6 +63,7 @@ type ContentTemplatesPageResp struct {
 	SelectedProject string
 
 	EntityType string
+	Category   string
 
 	// Err 是列表取数失败的错误事实（key + 兜底），由模板取词。
 	Err facing.Msg

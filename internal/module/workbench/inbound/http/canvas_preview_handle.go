@@ -57,7 +57,7 @@ func (h *Handle) TemplatePreview(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if contenttemplatecontract.IsStructureTemplateType(tpl.EntityType) {
+	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
 
 		h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, withEditorBridge)
 		return
@@ -97,7 +97,7 @@ func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if contenttemplatecontract.IsStructureTemplateType(tpl.EntityType) {
+	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
 		h.renderStructureTemplatePreview(c, document, projectID, true)
 		return
 	}

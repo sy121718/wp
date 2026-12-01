@@ -44,6 +44,15 @@ type ArticleTemplateCreateReq struct {
 	Name      string `form:"name" binding:"required"`
 }
 
+// TemplateCreateFormReq 是统一模板中心「新建模板」的表单：
+// 按实体类型与模板角色选择服务端预设骨架，进入工作台继续可视化编排。
+type TemplateCreateFormReq struct {
+	ProjectID    string `form:"project" binding:"required"`
+	Name         string `form:"name" binding:"required"`
+	EntityType   string `form:"entityType" binding:"required"`
+	TemplateRole string `form:"templateRole"`
+}
+
 type GetReq struct {
 	ID string `form:"id" binding:"required"`
 }
@@ -73,6 +82,7 @@ type ImpactReq struct {
 type ContentTemplatesPageQueryReq struct {
 	Project    string `form:"project"`
 	EntityType string `form:"entityType"`
+	Category   string `form:"category"`
 }
 
 // ContentTemplateEditPageQueryReq 是内容模板编辑入口的查询串。

@@ -1,5 +1,5 @@
 {* fragments/global_panel.html — 全局设置（站点主题）面板（服务端渲染片段，docs/09 §3）
-   数据：ThemeID / Groups（分组 → 字段）/ HeaderBlockID / FooterBlockID / AnnouncementBlockID
+   数据：ThemeID / Groups（分组 → 字段）/ HeaderTemplateID / FooterTemplateID / SlotTemplates
    约定：普通字段带 name（提交键）与 value；color 字段输出槽，客户端用取色器增强并注入 hidden input。
 
    面板既是**取数结果**也是**保存表单**：字段与端点在同一段里，写基座（ui/write-base.js）
@@ -21,12 +21,17 @@
     {* 主题 id 由片段给出：它只来自服务端事实，客户端不拼。 *}
     <input type="hidden" name="id" value="{{.ThemeID}}">
     <p class="form-hint" data-write-status role="status" hidden></p>
-    {* 本面板不渲染的绑定事实原样带回：保存是整份主题设置，
-       缺键等于「本页未编辑」会被零值覆盖，改个颜色就把页眉/页脚解绑了。
-       空值不输出 —— 空串提交会主动解绑，那是本面板之外的编辑动作。 *}
-    {{if .HeaderBlockID}}<input type="hidden" name="headerBlockId" value="{{.HeaderBlockID}}">{{end}}
-    {{if .FooterBlockID}}<input type="hidden" name="footerBlockId" value="{{.FooterBlockID}}">{{end}}
-    {{if .AnnouncementBlockID}}<input type="hidden" name="slots.announcement" value="{{.AnnouncementBlockID}}">{{end}}
+    {* 本面板不渲染的结构模板绑定原样带回：保存是整份主题设置，
+       缺键等于「本页未编辑」会被零值覆盖，改个颜色就把页眉/页脚/公告条解绑了。
+       不传 structureTemplateFields=1 哨兵（只保留非空项或平行数组，空值不主动解绑）。 *}
+    {{if .HeaderTemplateID}}<input type="hidden" name="headerTemplateId" value="{{.HeaderTemplateID}}">{{end}}
+    {{if .FooterTemplateID}}<input type="hidden" name="footerTemplateId" value="{{.FooterTemplateID}}">{{end}}
+    {{if isset(.SlotTemplates)}}
+      {{range slot, id := .SlotTemplates}}
+    <input type="hidden" name="slotTemplateSlot" value="{{slot}}">
+    <input type="hidden" name="slotTemplateID" value="{{id}}">
+      {{end}}
+    {{end}}
 {{range _, g := .Groups}}
 <div class="wb-palette-group">{{t(g.TitleKey, g.TitleFallback)}}</div>
 {{range _, f := g.Fields}}

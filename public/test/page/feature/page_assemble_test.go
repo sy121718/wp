@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	blockdto "go_wp/internal/module/block/dto"
-	blockservice "go_wp/internal/module/block/service"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -17,21 +17,22 @@ import (
 
 const headerBlockDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"hdr-mark","props":{"text":"GLOBAL-HEADER-MARK"}}]}`
 
-func TestPageAssembleInlinesHeaderBlock(t *testing.T) {
+func TestPageAssembleInlinesHeaderTemplate(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
+	tplSvc := injectStructureTemplatePort(t, db, svc)
 
 	projects := projectservice.NewService(db)
-	blocks := blockservice.NewService(db, projects, nil)
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: tplSvc})
 
-	header, err := blocks.Create(ctx, &blockdto.CreateReq{
-		ProjectID: projectID, Name: "站点页眉", Kind: "header",
-		Document: json.RawMessage(headerBlockDocument),
+	header, err := tplSvc.Create(ctx, &contenttemplatedto.CreateReq{
+		ProjectID: projectID, Name: "站点页眉", EntityType: contenttemplatemodel.EntityTypeHeader,
+		DraftDocument: json.RawMessage(headerBlockDocument),
 	})
 	if err != nil {
-		t.Fatalf("创建页眉块失败: %v", err)
+		t.Fatalf("创建页眉模板失败: %v", err)
 	}
-	themeSettings, _ := json.Marshal(map[string]any{"headerBlockId": header.ID})
+	themeSettings, _ := json.Marshal(map[string]any{"headerTemplateId": header.ID})
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "默认主题", Settings: themeSettings,
 	})
@@ -56,15 +57,15 @@ func TestPageAssembleInlinesHeaderBlock(t *testing.T) {
 	var doc struct {
 		Settings struct {
 			Structure struct {
-				HeaderBlockID string `json:"headerBlockId"`
+				HeaderTemplateID string `json:"headerTemplateId"`
 			} `json:"structure"`
 		} `json:"settings"`
 	}
 	if err = json.Unmarshal(detail.DraftDocument, &doc); err != nil {
 		t.Fatalf("草稿文档解析失败: %v", err)
 	}
-	if doc.Settings.Structure.HeaderBlockID != header.ID {
-		t.Fatalf("settings.structure 应快照页眉块绑定: %+v", doc.Settings.Structure)
+	if doc.Settings.Structure.HeaderTemplateID != header.ID {
+		t.Fatalf("settings.structure 应快照页眉模板绑定: %+v", doc.Settings.Structure)
 	}
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID})
@@ -76,7 +77,7 @@ func TestPageAssembleInlinesHeaderBlock(t *testing.T) {
 		t.Fatalf("读取产物失败: %v", err)
 	}
 	if !containsBytes(html, []byte("GLOBAL-HEADER-MARK")) {
-		t.Fatalf("产物应内联页眉块内容: %s", string(html[:min(len(html), 400)]))
+		t.Fatalf("产物应内联页眉模板内容: %s", string(html[:min(len(html), 400)]))
 	}
 
 	if dir := os.Getenv("GO_WP_DUMP_ARTIFACT"); dir != "" {

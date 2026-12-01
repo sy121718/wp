@@ -26,9 +26,21 @@
     {{if selectedProject}}
     <p class="stat-note">{{t("admin.content.templates.footerLead", "商品详情模板的新建 / 发布仍在")}} <a href="/admin/products?project={{selectedProject}}">{{t("admin.content.templates.footerProductsLink", "商品列表 → 详情页模板")}}</a>{{t("admin.content.templates.footerMiddle", "；文章发布在")}} <a href="/admin/articles?project={{selectedProject}}">{{t("admin.content.templates.footerArticlesLink", "文章编辑页")}}</a>{{t("admin.content.templates.footerTail", "。")}}</p>
     {{end}}
+    {{cat := ""}}{{if isset(.Category)}}{{cat = .Category}}{{end}}
+    <div class="tab-bar" role="navigation" aria-label="{{t("admin.content.templates.heading", "内容模板")}}">
+        <a class="btn btn-sm {{if cat == "" || cat == "all"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}">{{t("tplCatAll", "全部模板")}}</a>
+        <a class="btn btn-sm {{if cat == "structure"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=structure">{{t("tplCatStruct", "外壳与弹窗")}}</a>
+        <a class="btn btn-sm {{if cat == "product"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=product">{{t("tplCatProd", "商品模板")}}</a>
+        <a class="btn btn-sm {{if cat == "article"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=article">{{t("tplCatArt", "文章模板")}}</a>
+        <a class="btn btn-sm {{if cat == "commerce"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=commerce">{{t("tplCatCom", "电商与系统页")}}</a>
+        {{if !isset(.MineOnly) || !.MineOnly}}
+        <a class="btn btn-sm btn-ghost" href="/admin/mail/templates{{if selectedProject}}?project={{selectedProject}}{{end}}">{{t("tplMailTab", "邮件模板 ↗")}}</a>
+        {{end}}
+    </div>
     {{yield listFilterOpen()}}
     <form method="get" action="{{base}}" class="filter-fields">
         <input type="hidden" name="project" value="{{selectedProject}}">
+        {{if cat != ""}}<input type="hidden" name="category" value="{{cat}}">{{end}}
         {{if len(.Projects) > 1}}
         <div class="filter-field">
             <label for="ct-project">{{t("admin.content.templates.projectLabel", "工程")}}</label>
@@ -46,10 +58,17 @@
                 <optgroup label="{{ t("admin.content.templates.entityGroupStructure", "结构模板") }}">
                     <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ t("admin.content.templates.entityHeader", "页眉（结构模板）") }}</option>
                     <option value="footer" {{if .EntityType == "footer"}}selected{{end}}>{{ t("admin.content.templates.entityFooter", "页脚（结构模板）") }}</option>
+                    <option value="announcement" {{if .EntityType == "announcement"}}selected{{end}}>{{ t("tplEntAnn", "公告条（结构模板）") }}</option>
+                    <option value="popup" {{if .EntityType == "popup"}}selected{{end}}>{{ t("tplEntPopup", "全站弹窗") }}</option>
                 </optgroup>
                 <optgroup label="{{ t("admin.content.templates.entityGroupContent", "内容实体") }}">
-                    <option value="product" {{if .EntityType == "product"}}selected{{end}}>product</option>
-                    <option value="article" {{if .EntityType == "article"}}selected{{end}}>article</option>
+                    <option value="product" {{if .EntityType == "product"}}selected{{end}}>{{ t("admin.content.templates.entityProduct", "商品模板") }}</option>
+                    <option value="article" {{if .EntityType == "article"}}selected{{end}}>{{ t("admin.content.templates.entityArticle", "文章模板") }}</option>
+                    <option value="category" {{if .EntityType == "category"}}selected{{end}}>{{ t("admin.content.templates.entityCategory", "分类归档") }}</option>
+                    <option value="brand" {{if .EntityType == "brand"}}selected{{end}}>{{ t("admin.content.templates.entityBrand", "品牌归档") }}</option>
+                    <option value="tag" {{if .EntityType == "tag"}}selected{{end}}>{{ t("admin.content.templates.entityTag", "标签归档") }}</option>
+                    <option value="commerce" {{if .EntityType == "commerce"}}selected{{end}}>{{ t("tplEntCom", "电商核心页") }}</option>
+                    <option value="system" {{if .EntityType == "system"}}selected{{end}}>{{ t("tplEntSys", "系统功能页") }}</option>
                 </optgroup>
             </select>
         </div>
@@ -58,7 +77,7 @@
 
     {{yield listCardOpen(title=listTitle)}}
         {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/content-templates/new?project={{selectedProject}}">＋ {{t("artTplNew", "新建文章详情模板")}}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/content-templates/new?project={{selectedProject}}">＋ {{t("tplNewBtn", "新建模板")}}</a>
         {{end}}{{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

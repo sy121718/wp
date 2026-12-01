@@ -170,28 +170,55 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         theme && typeof theme === "object"
           ? (theme as Record<string, unknown>)
           : {};
+      var themeSlots =
+        themeStruct.slotTemplates &&
+        typeof themeStruct.slotTemplates === "object"
+          ? (themeStruct.slotTemplates as Record<string, unknown>)
+          : {};
       var slots = [
-        { label: "页眉", key: "headerBlockId" },
-        { label: "页脚", key: "footerBlockId" },
-      ] as const;
+        {
+          label: "页眉",
+          id:
+            struct.headerTemplateId ||
+            (typeof themeStruct.headerTemplateId === "string"
+              ? themeStruct.headerTemplateId
+              : ""),
+        },
+        {
+          label: "页脚",
+          id:
+            struct.footerTemplateId ||
+            (typeof themeStruct.footerTemplateId === "string"
+              ? themeStruct.footerTemplateId
+              : ""),
+        },
+        {
+          label: "公告条",
+          id:
+            (struct.slotTemplates && struct.slotTemplates.announcement) ||
+            (typeof themeSlots.announcement === "string"
+              ? themeSlots.announcement
+              : ""),
+        },
+      ];
       var out: Array<{ label: string; id: string; name: string }> = [];
       slots.forEach(function (s) {
-        var id = struct[s.key] || themeStruct[s.key] || "";
-        if (!id) return;
-        var blk = (meta.blocks || []).find(function (b: BlockSummary) {
-          return b.id === id;
-        });
-        var shown = String(id);
+        if (!s.id) return;
+        var shown = String(s.id);
         out.push({
           label: s.label,
           id: shown,
-          name: blk ? blk.name : shown.slice(0, 8) + "…",
+          name: s.label + "模板 " + shown.slice(0, 8) + "…",
         });
       });
       return out;
     },
     openBlockEditor: function (id: string) {
-      window.open("/workbench?block=" + encodeURIComponent(id), "_blank");
+      var qs = "template=" + encodeURIComponent(id);
+      if (meta.projectId) {
+        qs += "&projectId=" + encodeURIComponent(meta.projectId);
+      }
+      window.open("/workbench?" + qs, "_blank");
     },
     slotFacts: function (
       _wb: EditorInstance,

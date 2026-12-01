@@ -64,11 +64,9 @@ func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	values := url.Values{
 		"id":                      {"theme-1"},
-		"headerBlockId":           {"blk-h"},
-		"footerBlockId":           {"blk-f"},
-		"slots.announcement":      {"blk-a"},
 		"structureTemplateFields": {"1"},
 		"headerTemplateId":        {""},
+		"announcementTemplateId":  {"tpl-a"},
 		"images.lazyLoad":         {"off"},
 		"images.skeleton":         {"true"},
 		"colors.primary":          {"#3d444f"},
@@ -89,9 +87,7 @@ func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
 	}
 	cases := []struct{ key, got, want string }{
 		{"id", form.ID, values.Get("id")},
-		{"headerBlockId", form.HeaderBlockID, values.Get("headerBlockId")},
-		{"footerBlockId", form.FooterBlockID, values.Get("footerBlockId")},
-		{"slots.announcement", form.AnnouncementBlockID, values.Get("slots.announcement")},
+		{"announcementTemplateId", form.AnnouncementTemplateID, values.Get("announcementTemplateId")},
 		{"structureTemplateFields", form.StructureTemplateFields, values.Get("structureTemplateFields")},
 		{"headerTemplateId", form.HeaderTemplateID, values.Get("headerTemplateId")},
 		{"images.lazyLoad", form.ImagesLazyLoad, values.Get("images.lazyLoad")},

@@ -50,14 +50,8 @@ func CollectContentCandidatesForDocument(p *Page, resolve BlockRootFunc) []Conte
 	if p == nil {
 		return nil
 	}
-
-	bindings := p.Settings.Structure.SlotBindings()
-	extra := make([]string, 0, len(bindings))
-	for _, slot := range SortedSlots(bindings) {
-		extra = append(extra, bindings[slot])
-	}
-
 	templateBindings := p.Settings.Structure.TemplateBindings()
+	extra := make([]string, 0, len(templateBindings))
 	for _, slot := range SortedSlots(templateBindings) {
 		extra = append(extra, layoutslot.StructureTemplateRef(templateBindings[slot]))
 	}

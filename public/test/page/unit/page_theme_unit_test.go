@@ -43,8 +43,8 @@ func mergePageStructure(t *testing.T, base []byte, header, footer string) json.R
 	t.Helper()
 	settings := docSettings(t, base)
 	structure, _ := json.Marshal(map[string]string{
-		"headerBlockId": header,
-		"footerBlockId": footer,
+		"headerTemplateId": header,
+		"footerTemplateId": footer,
 	})
 	if settings == nil {
 		settings = map[string]json.RawMessage{}
@@ -65,14 +65,14 @@ func assertStructureSnapshot(t *testing.T, doc []byte, wantHeader, wantFooter st
 		t.Fatalf("文档缺少 settings.structure 快照: %s", doc)
 	}
 	var structure struct {
-		HeaderBlockID string `json:"headerBlockId"`
-		FooterBlockID string `json:"footerBlockId"`
+		HeaderTemplateID string `json:"headerTemplateId"`
+		FooterTemplateID string `json:"footerTemplateId"`
 	}
 	if err := json.Unmarshal(raw, &structure); err != nil {
 		t.Fatalf("解析 structure 快照失败: %v", err)
 	}
-	if structure.HeaderBlockID != wantHeader || structure.FooterBlockID != wantFooter {
-		t.Errorf("structure 快照错误: header=%q footer=%q", structure.HeaderBlockID, structure.FooterBlockID)
+	if structure.HeaderTemplateID != wantHeader || structure.FooterTemplateID != wantFooter {
+		t.Errorf("structure 快照错误: header=%q footer=%q", structure.HeaderTemplateID, structure.FooterTemplateID)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestPageCreateThemeMerge(t *testing.T) {
 	ctx := context.Background()
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "亮色主题",
-		Settings: json.RawMessage(`{"colors":{"primary":"#ff0000"},"fontFamily":"Arial","headerBlockId":"hdr","footerBlockId":"ftr"}`),
+		Settings: json.RawMessage(`{"colors":{"primary":"#ff0000"},"fontFamily":"Arial","headerTemplateId":"hdr","footerTemplateId":"ftr"}`),
 	})
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
@@ -105,7 +105,7 @@ func TestPageSaveDraftThemeMerge(t *testing.T) {
 	ctx := context.Background()
 	if _, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "主题",
-		Settings: json.RawMessage(`{"colors":{"primary":"#00ff00"},"headerBlockId":"h1"}`),
+		Settings: json.RawMessage(`{"colors":{"primary":"#00ff00"},"headerTemplateId":"h1"}`),
 	}); err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
@@ -192,7 +192,7 @@ func TestPageRefreshStructureForTheme(t *testing.T) {
 	}
 	page := createPage(t, svc, projectID, "/struct", pageDocument)
 
-	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerBlockId":"new-header"}`)); err != nil {
+	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerTemplateId":"new-header"}`)); err != nil {
 		t.Fatalf("刷新结构失败: %v", err)
 	}
 	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
@@ -209,7 +209,7 @@ func TestPageRefreshStructureForTheme(t *testing.T) {
 	if err != nil {
 		t.Fatalf("保存页脚绑定失败: %v", err)
 	}
-	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerBlockId":"new-header-2","footerBlockId":"theme-footer"}`)); err != nil {
+	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerTemplateId":"new-header-2","footerTemplateId":"theme-footer"}`)); err != nil {
 		t.Fatalf("二次刷新结构失败: %v", err)
 	}
 	detail2, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})

@@ -131,7 +131,7 @@ func (s *Service) Activate(ctx context.Context, req *contenttemplatedto.Activate
 	}
 	now := time.Now().UTC()
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		return s.m.SetDefaultTx(tx, e.ProjectID, e.EntityType, e.ID, now)
+		return s.m.SetDefaultTx(tx, e.ProjectID, e.EntityType, e.TemplateRole, e.ID, now)
 	}); err != nil {
 		return nil, err
 	}
@@ -175,14 +175,11 @@ func (s *Service) validateDocumentMode(entityType string, raw json.RawMessage, t
 	} else if err = builder.ValidatePage(page); err != nil {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
 	}
-	if contenttemplatemodel.IsStructureTemplateType(entityType) {
-
-		refs, rerr := builder.CollectFieldRefs(page)
-		if rerr != nil {
-			return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
-		}
-		if len(refs) > 0 {
-			return nil, contenttemplateenums.Err(contenttemplateenums.ErrFieldBindingInvalid)
+	if contenttemplatemodel.IsStructureTemplateType(entityType) ||
+		entityType == contenttemplatemodel.EntityTypeCommerce ||
+		entityType == contenttemplatemodel.EntityTypeSystem {
+		if err = builder.ValidateFieldRefs(page, "", s.registry); err != nil {
+			return nil, contenttemplateenums.ErrDetail(contenttemplateenums.ErrFieldBindingInvalid, err.Error())
 		}
 	} else if err = builder.ValidateFieldRefs(page, entityType, s.registry); err != nil {
 		return nil, contenttemplateenums.ErrDetail(contenttemplateenums.ErrFieldBindingInvalid, err.Error())

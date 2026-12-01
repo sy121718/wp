@@ -76,7 +76,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
             assert.match(saved.contentType, /^application\/x-www-form-urlencoded/);
             const values = new URLSearchParams(saved.body);
             assert.equal(values.get('id'), 'theme-flow-1');
-            assert.equal(values.get('headerBlockId'), 'blk-header', '面板不渲染的绑定事实必须随表单带回');
+            assert.equal(values.get('headerTemplateId'), 'tpl-header', '面板不渲染的结构模板绑定事实必须随表单带回');
             assert.equal(values.get('colors.primary'), '#222222');
 
             await page.waitForFunction(() => (window.__wb.meta.themeSettings?.colors?.primary || '') === '#222222', { timeout: 6000 })

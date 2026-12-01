@@ -10,13 +10,9 @@ import (
 	"github.com/CloudyKit/jet/v6"
 )
 
-// 判据：主题设置页三个全局块槽位（页眉 / 页脚 / 公告条）的「自定义」入口。
-// 有候选内选中项 → 链接到该块的工作台画布（/workbench?block=<id>，与块列表行内编辑同一条链路）；
+// 判据：主题设置页三个结构模板槽位（页眉 / 页脚 / 公告条）的「自定义」入口。
+// 有候选内选中项 → 链接到该模板的工作台画布（/workbench?template=<id>&entityType=<type>&projectId=<pid>）；
 // 无选中 / 选中项不在候选内 → 不可点击（无 href、不进 Tab 序列）。
-//
-// 回显字段必须是后端真实字段 HeaderBlockID / FooterBlockID / AnnouncementBlockID
-// （internal/module/project/inbound/http/project_page.go 的 themeSettingsData，经 adminui.ViewMap 投影）：
-// 写错字段名时 Jet 直接报 "there is no field or method"，不会静默。
 
 func themeGlobalBlockPageData(t *testing.T) map[string]any {
 	t.Helper()
@@ -31,25 +27,18 @@ func themeGlobalBlockPageData(t *testing.T) map[string]any {
 			{"Kind": "text", "LabelKey": "", "LabelFallback": "主色", "Name": "colors.primary", "Value": "", "Options": []map[string]any{}},
 		},
 	}}
-	// 三个槽位的当前绑定：后端 DTO 恒带这三个键，测试数据也要齐（默认未设置 = 空串）。
-	data["HeaderBlockID"] = ""
-	data["FooterBlockID"] = ""
-	data["AnnouncementBlockID"] = ""
-	// 候选第一项是后端给的「未设置」项（ID 为空串）。
-	data["HeaderBlocks"] = []map[string]any{
-		{"ID": "", "NameKey": "", "NameFallback": "（未设置）"},
-		{"ID": "blk-h", "NameKey": "", "NameFallback": "站点页眉"},
+	data["HeaderTemplateID"] = ""
+	data["FooterTemplateID"] = ""
+	data["AnnouncementTemplateID"] = ""
+	data["HeaderTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-h", "Name": "站点页眉", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
 	}
-	data["FooterBlocks"] = []map[string]any{
-		{"ID": "", "NameKey": "", "NameFallback": "（未设置）"},
-		{"ID": "blk-f", "NameKey": "", "NameFallback": "站点页脚"},
+	data["FooterTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-f", "Name": "站点页脚", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
 	}
-	data["AnnouncementBlocks"] = []map[string]any{
-		{"ID": "", "NameKey": "", "NameFallback": "（未设置）"},
-		{"ID": "blk-a", "NameKey": "", "NameFallback": "公告条"},
+	data["AnnouncementTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-a", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
 	}
-	data["HeaderTemplateOptions"] = []map[string]any{}
-	data["FooterTemplateOptions"] = []map[string]any{}
 	return data
 }
 
@@ -100,41 +89,48 @@ func themeSelectedOption(t *testing.T, out, slot string) string {
 
 func TestThemeGlobalBlockCustomizeFollowsRealFields(t *testing.T) {
 	data := themeGlobalBlockPageData(t)
-	// 真实字段（与后端 themeSettingsData 同名）：三个槽位各选一个候选内的块。
-	data["HeaderBlockID"] = "blk-h"
-	data["FooterBlockID"] = "blk-f"
-	data["AnnouncementBlockID"] = "blk-a"
+	data["HeaderTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-h", "Name": "站点页眉", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
+	}
+	data["FooterTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-f", "Name": "站点页脚", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
+	}
+	data["AnnouncementTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-a", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
+	}
 
 	out := renderThemeGlobalBlockPage(t, data)
 
-	want := map[string]string{
-		"headerBlockId":      "blk-h",
-		"footerBlockId":      "blk-f",
-		"slots.announcement": "blk-a",
+	want := map[string][2]string{
+		"headerTemplateId":       {"tpl-h", "header"},
+		"footerTemplateId":       {"tpl-f", "footer"},
+		"announcementTemplateId": {"tpl-a", "announcement"},
 	}
 	hosts := themeCustomizeHosts(t, out)
 	if len(hosts) != len(want) {
 		t.Fatalf("三个槽位应各有一个自定义入口，实际 %d 个: %v", len(hosts), keysOfStringMap(hosts))
 	}
-	for slot, id := range want {
+	for slot, pair := range want {
+		id, entType := pair[0], pair[1]
 		body, ok := hosts[slot]
 		if !ok {
 			t.Fatalf("槽位 %s 缺少自定义入口（宿主节点 data-block-customize=%q 不存在）", slot, slot)
 		}
-		if !strings.Contains(body, `href="/workbench?block=`+id+`"`) {
-			t.Fatalf("槽位 %s 的自定义入口应指向选中的块 %q，实际: %s", slot, id, body)
+		wantHref := `/workbench?template=` + id + `&amp;entityType=` + entType + `&amp;projectId=p1`
+		wantHrefRaw := `/workbench?template=` + id + `&entityType=` + entType + `&projectId=p1`
+		if !strings.Contains(body, wantHref) && !strings.Contains(body, wantHrefRaw) {
+			t.Fatalf("槽位 %s 的自定义入口应指向选中的模板 %q，实际: %s", slot, id, body)
 		}
 		if !strings.Contains(body, "data-block-customize-link") || strings.Contains(body, "disabled") {
 			t.Fatalf("槽位 %s 有选中项，入口应是可点击链接: %s", slot, body)
 		}
-		for otherSlot, otherID := range want {
-			if otherSlot != slot && strings.Contains(body, otherID) {
-				t.Fatalf("槽位 %s 的入口指向了 %s 的块: %s", slot, otherSlot, body)
+		for otherSlot, otherPair := range want {
+			if otherSlot != slot && strings.Contains(body, otherPair[0]) {
+				t.Fatalf("槽位 %s 的入口指向了 %s 的模板: %s", slot, otherSlot, body)
 			}
 		}
-		// 服务端 selected 也走真实字段：选中的 option 必须就是绑定的那个 id。
 		if got := themeSelectedOption(t, out, slot); got != id {
-			t.Fatalf("槽位 %s 的选中项应是 %q，实际 %q（selected 未生效 —— 回显字段与后端不一致）", slot, id, got)
+			t.Fatalf("槽位 %s 的选中项应是 %q，实际 %q", slot, id, got)
 		}
 	}
 }
@@ -142,39 +138,41 @@ func TestThemeGlobalBlockCustomizeFollowsRealFields(t *testing.T) {
 func TestThemeGlobalBlockCustomizeDisabledWithoutCandidate(t *testing.T) {
 	cases := []struct {
 		name   string
-		data   map[string]any
-		linked map[string]string
+		patch  func(map[string]any)
+		linked map[string][2]string
 	}{
 		{
-			name:   "全空字符串",
-			data:   map[string]any{"HeaderBlockID": "", "FooterBlockID": "", "AnnouncementBlockID": ""},
-			linked: map[string]string{},
+			name:   "全空未选中",
+			patch:  func(map[string]any) {},
+			linked: map[string][2]string{},
 		},
 		{
-			name: "候选外的 id 不给链接",
-			// 后端还存着这个绑定，但块已不在候选里（删了 / 别的工程）：
-			// 入口必须不可点击，不能拿绑定 id 拼 URL 去工作台猜。
-			data:   map[string]any{"HeaderBlockID": "blk-gone", "FooterBlockID": "blk-f"},
-			linked: map[string]string{"footerBlockId": "blk-f"},
+			name: "仅页脚选中",
+			patch: func(m map[string]any) {
+				m["FooterTemplateOptions"] = []map[string]any{
+					{"ID": "tpl-f", "Name": "站点页脚", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
+				}
+			},
+			linked: map[string][2]string{"footerTemplateId": {"tpl-f", "footer"}},
 		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			data := themeGlobalBlockPageData(t)
-			for k, v := range tc.data {
-				data[k] = v
-			}
+			tc.patch(data)
 			hosts := themeCustomizeHosts(t, renderThemeGlobalBlockPage(t, data))
 
-			for _, slot := range []string{"headerBlockId", "footerBlockId", "slots.announcement"} {
+			for _, slot := range []string{"headerTemplateId", "footerTemplateId", "announcementTemplateId"} {
 				body, ok := hosts[slot]
 				if !ok {
 					t.Fatalf("槽位 %s 缺少自定义入口", slot)
 				}
-				if id, linked := tc.linked[slot]; linked {
-					if !strings.Contains(body, `href="/workbench?block=`+id+`"`) {
-						t.Fatalf("槽位 %s 有候选内选中项，入口应指向 %q: %s", slot, id, body)
+				if pair, linked := tc.linked[slot]; linked {
+					wantHref := `/workbench?template=` + pair[0] + `&amp;entityType=` + pair[1]
+					wantHrefRaw := `/workbench?template=` + pair[0] + `&entityType=` + pair[1]
+					if !strings.Contains(body, wantHref) && !strings.Contains(body, wantHrefRaw) {
+						t.Fatalf("槽位 %s 有候选内选中项，入口应指向 %q: %s", slot, pair[0], body)
 					}
 					continue
 				}
@@ -204,8 +202,9 @@ func TestThemeGlobalBlockCustomizeScriptSyncsHref(t *testing.T) {
 	}
 
 	data := themeGlobalBlockPageData(t)
-	data["HeaderBlockID"] = "blk-h"
-	data["FooterBlockID"] = ""
+	data["HeaderTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-h", "Name": "站点页眉", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
+	}
 
 	out := renderThemeGlobalBlockPage(t, data)
 	script := themePageScript(t, out)
@@ -299,22 +298,23 @@ function matches(node, sel) {
 function buildPage(slots) {
   const root = new El('div'), form = new El('form');
   form.attrs['id'] = 'theme-settings-form';
+  form.attrs['data-project-id'] = 'p1';
   const json = new El('script');
   json.attrs['id'] = 'theme-settings-json';
-  json.textContent = JSON.stringify({headerBlockId: 'blk-h', footerBlockId: '', slots: {announcement: ''}});
+  json.textContent = JSON.stringify({headerTemplateId: 'tpl-h', footerTemplateId: '', announcementTemplateId: ''});
   root.appendChild(json); root.appendChild(form);
   slots.forEach(slot => {
     const select = new El('select');
     select.attrs['name'] = slot.name;
     select.value = slot.selected;
-    // 真 DOM 里 option.value 读的是 value 属性；桩要映射，否则 optionExists 恒 false。
     slot.ids.forEach(id => { const o = new El('option'); o.setAttribute('value', id); select.appendChild(o); });
     form.appendChild(select);
 
     const wrap = new El('div');
     wrap.attrs['class'] = 'form-inline';
     wrap.attrs['data-block-customize'] = slot.name;
-    wrap.attrs['data-customize-empty-title'] = '先选一个块再自定义';
+    wrap.attrs['data-entity-type'] = slot.entityType;
+    wrap.attrs['data-customize-empty-title'] = '先选一个模板再自定义';
     const node = new El(slot.serverLink ? 'a' : 'button');
     node.attrs['class'] = 'btn btn-sm btn-secondary';
     node.textContent = '自定义';
@@ -334,9 +334,9 @@ function buildPage(slots) {
 }
 
 const page = buildPage([
-  {name: 'headerBlockId', ids: ['', 'blk-h', 'blk/f x&y'], selected: 'blk-h', serverLink: '/workbench?block=blk-h'},
-  {name: 'footerBlockId', ids: ['', 'blk-f'], selected: '', serverLink: ''},
-  {name: 'slots.announcement', ids: ['', 'blk-a'], selected: '', serverLink: ''},
+  {name: 'headerTemplateId', entityType: 'header', ids: ['', 'tpl-h', 'tpl/f x&y'], selected: 'tpl-h', serverLink: '/workbench?template=tpl-h&entityType=header&projectId=p1'},
+  {name: 'footerTemplateId', entityType: 'footer', ids: ['', 'tpl-f'], selected: '', serverLink: ''},
+  {name: 'announcementTemplateId', entityType: 'announcement', ids: ['', 'tpl-a'], selected: '', serverLink: ''},
 ]);
 const document = {
   getElementById: id => page.root.all().find(n => n.getAttribute('id') === id) || null,
@@ -353,15 +353,15 @@ const entry = name => {
 };
 const selectOf = name => page.form.querySelectorAll('select[name="' + name + '"]')[0];
 
-// 1) 初始化后：服务端 selected=blk-h，入口是可点击链接，指向选中块
-let header = entry('headerBlockId');
+// 1) 初始化后：服务端 selected=tpl-h，入口是可点击链接，指向选中模板
+let header = entry('headerTemplateId');
 assert.equal(header.tagName, 'A', '有选择时入口应是 a');
-assert.equal(header.getAttribute('href'), '/workbench?block=blk-h', '初始化后 href 没指向选中块');
+assert.equal(header.getAttribute('href'), '/workbench?template=tpl-h&entityType=header&projectId=p1', '初始化后 href 没指向选中模板');
 assert.equal(header.hasAttribute('disabled'), false, '有选择时入口不该带 disabled');
 assert.equal(header.textContent, '自定义', '入口文案应在改写时保留');
 
 // 2) 空选择：button + disabled + 无 href
-['footerBlockId', 'slots.announcement'].forEach(name => {
+['footerTemplateId', 'announcementTemplateId'].forEach(name => {
   const e = entry(name);
   assert.equal(e.tagName, 'BUTTON', name + ' 空选择时入口应是 button');
   assert.equal(e.hasAttribute('disabled'), true, name + ' 空选择时入口应 disabled');
@@ -369,26 +369,25 @@ assert.equal(header.textContent, '自定义', '入口文案应在改写时保留
 });
 
 // 3) 换选新值：href 跟着变，id 走 encodeURIComponent
-const headerSelect = selectOf('headerBlockId');
-// 初始化没绑 change 时这条会失败：初始 href 由服务端数据给出，掩盖不了后面的交互。
-headerSelect.value = 'blk/f x&y';
+const headerSelect = selectOf('headerTemplateId');
+headerSelect.value = 'tpl/f x&y';
 headerSelect.fire('change');
-header = entry('headerBlockId');
-assert.equal(header.getAttribute('href'), '/workbench?block=' + encodeURIComponent('blk/f x&y'),
+header = entry('headerTemplateId');
+assert.equal(header.getAttribute('href'), '/workbench?template=' + encodeURIComponent('tpl/f x&y') + '&entityType=header&projectId=p1',
   '换选后 href 没有跟着变 / 没有编码 id');
 
 // 4) 选到候选之外：不给链接
-headerSelect.value = 'blk-not-in-list';
+headerSelect.value = 'tpl-not-in-list';
 headerSelect.fire('change');
-header = entry('headerBlockId');
+header = entry('headerTemplateId');
 assert.equal(header.tagName, 'BUTTON', '候选外的值不该渲染成链接');
 assert.equal(header.getAttribute('type'), 'button', '候选外的值生成的 button 也必须 type=button');
 assert.equal(header.getAttribute('href'), null, '候选外的值不该给出 href');
 
-// 5) 清空：变回不可点击，且必须是 type=button（默认 submit 会误触保存）
+// 5) 清空：变回不可点击，且必须是 type=button
 headerSelect.value = '';
 headerSelect.fire('change');
-header = entry('headerBlockId');
+header = entry('headerTemplateId');
 assert.equal(header.tagName, 'BUTTON', '清空选择后入口应变回 button');
 assert.equal(header.getAttribute('type'), 'button', '脚本生成的 button 必须显式 type=button');
 assert.equal(header.hasAttribute('disabled'), true, '清空选择后入口应 disabled');
@@ -396,16 +395,16 @@ assert.equal(header.getAttribute('href'), null, '清空选择后入口不该保�
 assert.equal(header.getAttribute('data-block-customize-link'), null, '清空选择后不该还挂着链接标记');
 
 // 6) 三个槽位各自独立
-const annSelect = selectOf('slots.announcement');
-annSelect.value = 'blk-a';
+const annSelect = selectOf('announcementTemplateId');
+annSelect.value = 'tpl-a';
 annSelect.fire('change');
-assert.equal(entry('slots.announcement').getAttribute('href'), '/workbench?block=blk-a', '公告条入口没跟着选中值走');
-assert.equal(entry('footerBlockId').hasAttribute('disabled'), true, '公告条换选不该影响页脚槽位');
+assert.equal(entry('announcementTemplateId').getAttribute('href'), '/workbench?template=tpl-a&entityType=announcement&projectId=p1', '公告条入口没跟着选中值走');
+assert.equal(entry('footerTemplateId').hasAttribute('disabled'), true, '公告条换选不该影响页脚槽位');
 
 // 7) 重复执行：同步逻辑不翻倍、状态不漂移
 vm.runInNewContext(pageScript, ctx);
 annSelect.value = '';
 annSelect.fire('change');
-assert.equal(entry('slots.announcement').hasAttribute('disabled'), true, '重复执行后同步逻辑异常');
+assert.equal(entry('announcementTemplateId').hasAttribute('disabled'), true, '重复执行后同步逻辑异常');
 console.log('ok');
 `

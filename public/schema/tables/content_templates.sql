@@ -17,7 +17,7 @@ CREATE TABLE public.content_templates (
 
 ALTER TABLE ONLY public.content_templates FORCE ROW LEVEL SECURITY;
 
-CREATE UNIQUE INDEX idx_content_templates_default_per_project_type ON public.content_templates USING btree (project_id, entity_type) WHERE (is_default = true);
+CREATE UNIQUE INDEX idx_content_templates_default_per_project_type ON public.content_templates USING btree (project_id, entity_type, template_role) WHERE (is_default = true);
 
 ALTER TABLE public.content_templates ENABLE ROW LEVEL SECURITY;
 

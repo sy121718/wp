@@ -215,13 +215,15 @@ func themeSnapshots(settings json.RawMessage) (themeJSON, structureJSON json.Raw
 			return nil, nil, err
 		}
 	}
-	fields := map[string]any{
-		"headerBlockId": s.HeaderBlockID,
-		"footerBlockId": s.FooterBlockID,
+	fields := map[string]any{}
+	if s.HeaderTemplateID != "" {
+		fields["headerTemplateId"] = s.HeaderTemplateID
 	}
-
-	if len(s.Slots) > 0 {
-		fields["slots"] = s.Slots
+	if s.FooterTemplateID != "" {
+		fields["footerTemplateId"] = s.FooterTemplateID
+	}
+	if len(s.SlotTemplates) > 0 {
+		fields["slotTemplates"] = s.SlotTemplates
 	}
 	structureJSON, err = json.Marshal(fields)
 	if err != nil {

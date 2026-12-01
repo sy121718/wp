@@ -65,37 +65,12 @@ func TestStructureSlotsPublishFailsOnUnavailableBoundTemplate(t *testing.T) {
 func TestStructureSlotsPreviewDegradesUnavailableTemplateWithAttribution(t *testing.T) {
 	ctx := context.Background()
 
-	blocks := stubBlocks{roots: map[string][]*core.Node{"blk-1": nil}}
 	diags := builder.NewDegradeCollector()
 	res, err := BuildStructureSlots(ctx, StructureSlotInput{
-		Port: stubPort{}, ProjectID: "p1",
-		Structure:   builder.StructureBindings{HeaderTemplateID: "tpl-missing", HeaderBlockID: "blk-1"},
-		Inner:       blocks,
-		Mode:        builder.CompileModePreview,
-		Diagnostics: diags,
-	})
-	if err != nil {
-		t.Fatalf("预览模式不该失败: %v", err)
-	}
-	if len(res.Slots) != 1 || res.Slots[0].BlockID != "blk-1" {
-		t.Fatalf("预览应回退到块绑定，实际: %+v", res.Slots)
-	}
-	items := diags.Items()
-	if len(items) != 1 || items[0].Slot != "header" || items[0].Kind != builder.DegradeKindTemplate ||
-		items[0].RefID != "tpl-missing" || items[0].Reason != core.RefReasonTemplateUnavailable {
-		t.Fatalf("预览降级必须留归因诊断，实际: %+v", items)
-	}
-	for _, d := range res.Deps {
-		if d.Kind == publish.DepKindContentTemplate {
-			t.Fatalf("回退掉的模板不该被登记成依赖: %+v", res.Deps)
-		}
-	}
-
-	diags = builder.NewDegradeCollector()
-	res, err = BuildStructureSlots(ctx, StructureSlotInput{
-		Port: stubPort{}, ProjectID: "p1",
+		Port:        stubPort{},
+		ProjectID:   "p1",
 		Structure:   builder.StructureBindings{HeaderTemplateID: "tpl-missing"},
-		Inner:       blocks,
+		Inner:       stubBlocks{},
 		Mode:        builder.CompileModePreview,
 		Diagnostics: diags,
 	})
@@ -103,7 +78,12 @@ func TestStructureSlotsPreviewDegradesUnavailableTemplateWithAttribution(t *test
 		t.Fatalf("预览模式不该失败: %v", err)
 	}
 	if len(res.Slots) != 1 || !layoutslot.IsStructureTemplateRef(res.Slots[0].BlockID) {
-		t.Fatalf("无块可回退时应保留模板虚拟引用的槽位占位，实际: %+v", res.Slots)
+		t.Fatalf("应保留模板虚拟引用的槽位占位，实际: %+v", res.Slots)
+	}
+	items := diags.Items()
+	if len(items) != 1 || items[0].Slot != "header" || items[0].Kind != builder.DegradeKindTemplate ||
+		items[0].RefID != "tpl-missing" || items[0].Reason != core.RefReasonTemplateUnavailable {
+		t.Fatalf("预览降级必须留归因诊断，实际: %+v", items)
 	}
 	_, rerr := res.Resolver.ResolveBlockRoot(res.Slots[0].BlockID)
 	if got := core.RefDegradeReason(rerr, ""); got != core.RefReasonTemplateUnavailable {
@@ -121,7 +101,7 @@ func TestStructureSlotsPublishUsesAvailableTemplate(t *testing.T) {
 			"tpl-1": templateDoc("tpl-mark", "TPL"),
 		}},
 		ProjectID:   "p1",
-		Structure:   builder.StructureBindings{HeaderTemplateID: "tpl-1", HeaderBlockID: "blk-unused"},
+		Structure:   builder.StructureBindings{HeaderTemplateID: "tpl-1"},
 		Inner:       stubBlocks{},
 		Mode:        builder.CompileModePublish,
 		Diagnostics: diags,
@@ -144,14 +124,14 @@ func TestStructureSlotsPublishUsesAvailableTemplate(t *testing.T) {
 	}
 }
 
-func TestStructureSlotsEmptyTemplateFallsBackInPublish(t *testing.T) {
+func TestStructureSlotsEmptyTemplateSkippedInPublish(t *testing.T) {
 	diags := builder.NewDegradeCollector()
 	res, err := BuildStructureSlots(context.Background(), StructureSlotInput{
 		Port: stubPort{docs: map[string][]byte{
 			"tpl-empty": emptyTemplateDoc(),
 		}},
 		ProjectID:   "p1",
-		Structure:   builder.StructureBindings{HeaderTemplateID: "tpl-empty", HeaderBlockID: "blk-1"},
+		Structure:   builder.StructureBindings{HeaderTemplateID: "tpl-empty"},
 		Inner:       stubBlocks{},
 		Mode:        builder.CompileModePublish,
 		Diagnostics: diags,
@@ -159,19 +139,19 @@ func TestStructureSlotsEmptyTemplateFallsBackInPublish(t *testing.T) {
 	if err != nil {
 		t.Fatalf("空模板不该让发布失败: %v", err)
 	}
-	if len(res.Slots) != 1 || res.Slots[0].BlockID != "blk-1" {
-		t.Fatalf("空模板应回退到块绑定，实际: %+v", res.Slots)
+	if len(res.Slots) != 0 {
+		t.Fatalf("空模板应跳过槽位展开，实际: %+v", res.Slots)
 	}
 	items := diags.Items()
 	if len(items) != 1 || items[0].Reason != core.RefReasonTemplateEmpty {
-		t.Fatalf("空模板回退必须留归因诊断，实际: %+v", items)
+		t.Fatalf("空模板跳过必须留归因诊断，实际: %+v", items)
 	}
 }
 
 func TestStructureSlotDependenciesTolerantOnUnavailableTemplate(t *testing.T) {
 	deps := StructureSlotDependencies(context.Background(), stubPort{}, "p1",
-		builder.StructureBindings{HeaderTemplateID: "tpl-missing", HeaderBlockID: "blk-1"})
-	if len(deps) != 1 || deps[0].Key != "block:blk-1" {
-		t.Fatalf("回退到块时只登记块依赖，实际: %+v", deps)
+		builder.StructureBindings{HeaderTemplateID: "tpl-missing"})
+	if len(deps) != 0 {
+		t.Fatalf("模板不可用时不应登记依赖，实际: %+v", deps)
 	}
 }

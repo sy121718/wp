@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	blockdto "go_wp/internal/module/block/dto"
-	blockservice "go_wp/internal/module/block/service"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -19,21 +19,22 @@ const announcementBlockDocument = `{"settings":{"layout":{"mode":"full"}},"root"
 func TestThemeAnnouncementSlotAppliesToAllPages(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
+	tplSvc := injectStructureTemplatePort(t, db, svc)
 
 	projects := projectservice.NewService(db)
-	blocks := blockservice.NewService(db, projects, nil)
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: tplSvc})
 
-	announcement, err := blocks.Create(ctx, &blockdto.CreateReq{
-		ProjectID: projectID, Name: "全站公告条", Kind: "announcement",
-		Document: json.RawMessage(announcementBlockDocument),
+	announcement, err := tplSvc.Create(ctx, &contenttemplatedto.CreateReq{
+		ProjectID: projectID, Name: "全站公告条", EntityType: contenttemplatemodel.EntityTypeAnnouncement,
+		DraftDocument: json.RawMessage(announcementBlockDocument),
 	})
 	if err != nil {
-		t.Fatalf("创建公告条块失败: %v", err)
+		t.Fatalf("创建公告条模板失败: %v", err)
 	}
 
 	themeSettings, _ := json.Marshal(map[string]any{
-		"colors": map[string]any{"primary": "#2563eb"},
-		"slots":  map[string]string{"announcement": announcement.ID},
+		"colors":        map[string]any{"primary": "#2563eb"},
+		"slotTemplates": map[string]string{"announcement": announcement.ID},
 	})
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "默认主题", Settings: themeSettings,
@@ -65,15 +66,15 @@ func TestThemeAnnouncementSlotAppliesToAllPages(t *testing.T) {
 		var doc struct {
 			Settings struct {
 				Structure struct {
-					Slots map[string]string `json:"slots"`
+					SlotTemplates map[string]string `json:"slotTemplates"`
 				} `json:"structure"`
 			} `json:"settings"`
 		}
 		if uerr := json.Unmarshal(detail.DraftDocument, &doc); uerr != nil {
 			t.Fatalf("解析页面 %s 文档失败: %v", p, uerr)
 		}
-		if doc.Settings.Structure.Slots["announcement"] != announcement.ID {
-			t.Fatalf("页面 %s 应快照公告条槽位绑定，实际 %+v", p, doc.Settings.Structure.Slots)
+		if doc.Settings.Structure.SlotTemplates["announcement"] != announcement.ID {
+			t.Fatalf("页面 %s 应快照公告条模板绑定，实际 %+v", p, doc.Settings.Structure.SlotTemplates)
 		}
 
 		built, berr := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID})

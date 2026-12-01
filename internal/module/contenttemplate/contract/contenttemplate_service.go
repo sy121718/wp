@@ -13,21 +13,51 @@ const (
 	TemplateRoleDetail = "detail"
 
 	TemplateRoleArchive = "archive"
+
+	TemplateRoleCart = "cart"
+
+	TemplateRoleCheckout = "checkout"
+
+	TemplateRoleOrders = "orders"
+
+	TemplateRoleNotFound = "404"
+
+	TemplateRoleSearch = "search"
+
+	TemplateRoleAccount = "account"
 )
 
 const (
 	EntityTypeHeader = "header"
 
 	EntityTypeFooter = "footer"
+
+	EntityTypeAnnouncement = "announcement"
+
+	EntityTypePopup = "popup"
+
+	EntityTypeCommerce = "commerce"
+
+	EntityTypeSystem = "system"
 )
 
 func IsStructureTemplateType(entityType string) bool {
 	switch strings.TrimSpace(entityType) {
-	case EntityTypeHeader, EntityTypeFooter:
+	case EntityTypeHeader, EntityTypeFooter, EntityTypeAnnouncement, EntityTypePopup:
 		return true
 	default:
 		return false
 	}
+}
+
+// IsEntitylessTemplate 判断模板是否无需绑定具体实体即可直接在工作台预览和编辑。
+func IsEntitylessTemplate(entityType, role string) bool {
+	et := strings.TrimSpace(entityType)
+	r := strings.TrimSpace(role)
+	if IsStructureTemplateType(et) {
+		return true
+	}
+	return et == EntityTypeCommerce || et == EntityTypeSystem || r == TemplateRoleArchive
 }
 
 type ContentTemplateService interface {

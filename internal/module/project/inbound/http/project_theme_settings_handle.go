@@ -9,7 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
@@ -324,10 +323,6 @@ func (d *themeSettingsData) PageNoStore() bool { return d.Status >= 400 }
 
 type themeSettingsJSON struct {
 	builder.ThemeSettings
-	HeaderBlockID string `json:"headerBlockId,omitempty"`
-	FooterBlockID string `json:"footerBlockId,omitempty"`
-
-	Slots map[string]string `json:"slots,omitempty"`
 
 	HeaderTemplateID string            `json:"headerTemplateId,omitempty"`
 	FooterTemplateID string            `json:"footerTemplateId,omitempty"`
@@ -386,62 +381,39 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 			logger.Scene("page").With("theme_id", themeID).Error(err, "解析主题结构绑定 JSON 失败")
 		}
 	}
-	data.HeaderBlockID = s.HeaderBlockID
-	data.FooterBlockID = s.FooterBlockID
-
 	data.HeaderTemplateID = s.HeaderTemplateID
 	data.FooterTemplateID = s.FooterTemplateID
 	data.SlotTemplates = s.SlotTemplates
+	data.AnnouncementTemplateID = s.SlotTemplates["announcement"]
 
 	if opts, oerr := h.projects.StructureTemplateOptions(ctx, theme.ProjectID); oerr != nil {
 		logger.Scene("theme").With("theme_id", themeID).Error(oerr, "读取结构模板候选失败（下拉候选为空，页面其余部分照常）")
 	} else {
 		for _, o := range opts {
-
 			view := projectdto.StructureTemplateOptionResp{ID: o.ID, Name: o.Name}
 			if o.IsDefault {
 				view.SuffixKey = projectenums.ThemeSettingsStructureCurrent
 				view.SuffixFallback = "（当前生效）"
 			}
-			if o.EntityType == "footer" {
+			switch o.EntityType {
+			case "footer":
 				view.Selected = o.ID == data.FooterTemplateID
 				data.FooterTemplateOptions = append(data.FooterTemplateOptions, view)
-				continue
+			case "announcement":
+				view.Selected = o.ID == data.AnnouncementTemplateID
+				data.AnnouncementTemplateOptions = append(data.AnnouncementTemplateOptions, view)
+			case "header":
+				view.Selected = o.ID == data.HeaderTemplateID
+				data.HeaderTemplateOptions = append(data.HeaderTemplateOptions, view)
 			}
-			view.Selected = o.ID == data.HeaderTemplateID
-			data.HeaderTemplateOptions = append(data.HeaderTemplateOptions, view)
 		}
 	}
-
-	data.AnnouncementBlockID = s.Slots["announcement"]
 
 	var rawSettings map[string]any
 	if len(theme.Settings) > 0 {
 		_ = json.Unmarshal(theme.Settings, &rawSettings)
 	}
 	data.Groups = buildThemeGroups(rawSettings)
-
-	if blocks, err := h.blocks.List(ctx, &blockcontract.ListReq{ProjectID: theme.ProjectID}); err == nil {
-
-		unset := projectdto.BlockOptionResp{
-			NameKey:      projectenums.ThemeSettingsBlockUnset,
-			NameFallback: "（未设置）",
-		}
-		data.HeaderBlocks = []projectdto.BlockOptionResp{unset}
-		data.FooterBlocks = []projectdto.BlockOptionResp{unset}
-		data.AnnouncementBlocks = []projectdto.BlockOptionResp{unset}
-		for _, b := range blocks {
-			opt := projectdto.BlockOptionResp{ID: b.ID, NameFallback: b.Name, Kind: b.Kind}
-			switch b.Kind {
-			case "header":
-				data.HeaderBlocks = append(data.HeaderBlocks, opt)
-			case "footer":
-				data.FooterBlocks = append(data.FooterBlocks, opt)
-			case "announcement":
-				data.AnnouncementBlocks = append(data.AnnouncementBlocks, opt)
-			}
-		}
-	}
 	return data
 }
 
@@ -541,12 +513,11 @@ func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
 			projectErrMsg(c, "theme", projectenums.MsgThemeSettingsInvalid, slotErr), nil, nil)
 		return
 	}
+	slotTemplates = applyNamedSlotTemplate(slotTemplates, "announcement",
+		form.StructureTemplateFields, form.AnnouncementTemplateID, data.AnnouncementTemplateID)
 
 	settingsJSON, err := json.Marshal(themeSettingsJSON{
 		ThemeSettings: *ts,
-		HeaderBlockID: strings.TrimSpace(form.HeaderBlockID),
-		FooterBlockID: strings.TrimSpace(form.FooterBlockID),
-		Slots:         themeSlotsFromForm(form),
 
 		// 结构模板键的「哨兵 + 空串 = 主动解绑」语义保留在原归并函数里，只把读取值换成 DTO 字段。
 		HeaderTemplateID: structureTemplateFormValue(form.StructureTemplateFields, form.HeaderTemplateID, data.HeaderTemplateID),
@@ -618,23 +589,25 @@ func themeSettingsEchoForm(c *gin.Context, data *themeSettingsData) {
 	_ = c.Request.ParseForm()
 	values := c.Request.PostForm
 	data.Groups = themeSettingsEchoGroups(values, data.Groups)
-	if v, ok := themeSettingsFormValue(values, "headerBlockId"); ok {
-		data.HeaderBlockID = v
-	}
-	if v, ok := themeSettingsFormValue(values, "footerBlockId"); ok {
-		data.FooterBlockID = v
-	}
-	if v, ok := themeSettingsFormValue(values, "slots.announcement"); ok {
-		data.AnnouncementBlockID = v
-	}
 	// 回显只决定页面显示、不落库：values.Get 对缺失返回空串，与本函数只用值归并的语义一致。
-	data.HeaderTemplateID = structureTemplateFormValue(values.Get("structureTemplateFields"), values.Get("headerTemplateId"), data.HeaderTemplateID)
-	data.FooterTemplateID = structureTemplateFormValue(values.Get("structureTemplateFields"), values.Get("footerTemplateId"), data.FooterTemplateID)
+	sentinel := values.Get("structureTemplateFields")
+	data.HeaderTemplateID = structureTemplateFormValue(sentinel, values.Get("headerTemplateId"), data.HeaderTemplateID)
+	data.FooterTemplateID = structureTemplateFormValue(sentinel, values.Get("footerTemplateId"), data.FooterTemplateID)
+	data.AnnouncementTemplateID = structureTemplateFormValue(sentinel, values.Get("announcementTemplateId"), data.AnnouncementTemplateID)
 	themeSettingsMarkTemplateSelected(data.HeaderTemplateOptions, data.HeaderTemplateID)
 	themeSettingsMarkTemplateSelected(data.FooterTemplateOptions, data.FooterTemplateID)
+	themeSettingsMarkTemplateSelected(data.AnnouncementTemplateOptions, data.AnnouncementTemplateID)
 	// 回显只按原始表单读静态平行数组；配不上时不改显示值（不制造假回显）。
 	if slots, err := echoThemeSlotTemplates(values); err == nil && slots != nil {
 		data.SlotTemplates = slots
+	}
+	if data.AnnouncementTemplateID != "" {
+		if data.SlotTemplates == nil {
+			data.SlotTemplates = map[string]string{}
+		}
+		data.SlotTemplates["announcement"] = data.AnnouncementTemplateID
+	} else if strings.TrimSpace(sentinel) == "1" {
+		delete(data.SlotTemplates, "announcement")
 	}
 }
 
@@ -653,14 +626,6 @@ func themeSettingsEchoGroups(form url.Values, groups []projectdto.ThemeFieldGrou
 		}
 	}
 	return groups
-}
-
-func themeSettingsFormValue(form url.Values, key string) (string, bool) {
-	values, ok := form[key]
-	if !ok || len(values) == 0 {
-		return "", false
-	}
-	return values[0], true
 }
 
 func themeSettingsMarkTemplateSelected(options []projectdto.StructureTemplateOptionResp, current string) {
@@ -803,14 +768,18 @@ func echoThemeSlotTemplates(values url.Values) (map[string]string, error) {
 	return out, nil
 }
 
-// themeSlotsFromForm 从 DTO 的具名槽位字段组装槽位绑定。
-//
-// 不再按 "slots." 前缀扫描原始表单：线上字段已在 DTO 里逐字声明，
-// 双轨读取会让新增槽位悄悄绕过绑定与契约。
-func themeSlotsFromForm(form *projectdto.ThemeSettingsFormReq) map[string]string {
-	out := map[string]string{}
-	if id := strings.TrimSpace(form.AnnouncementBlockID); id != "" {
-		out["announcement"] = id
+// applyNamedSlotTemplate 将主题设置页单独声明的槽位模板字段（如 announcementTemplateId）
+// 写入 slotTemplates；当带有哨兵且值被主动清空时，移除该槽位绑定。
+func applyNamedSlotTemplate(current map[string]string, slot, sentinel, value, fallback string) map[string]string {
+	resolved := structureTemplateFormValue(sentinel, value, fallback)
+	out := make(map[string]string, len(current)+1)
+	for k, v := range current {
+		if k != slot && strings.TrimSpace(v) != "" {
+			out[k] = v
+		}
+	}
+	if resolved != "" {
+		out[slot] = resolved
 	}
 	if len(out) == 0 {
 		return nil

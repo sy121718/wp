@@ -44,12 +44,9 @@ type ThemeSettingsFormReq struct {
 	SlotTemplateSlot []string `form:"slotTemplateSlot"`
 	SlotTemplateID   []string `form:"slotTemplateID"`
 
-	HeaderBlockID       string `form:"headerBlockId"`
-	FooterBlockID       string `form:"footerBlockId"`
-	AnnouncementBlockID string `form:"slots.announcement"`
-
 	HeaderTemplateID        string `form:"headerTemplateId"`
 	FooterTemplateID        string `form:"footerTemplateId"`
+	AnnouncementTemplateID  string `form:"announcementTemplateId"`
 	StructureTemplateFields string `form:"structureTemplateFields"`
 
 	ImagesLazyLoad string `form:"images.lazyLoad"`

@@ -609,11 +609,6 @@ func (h *pagesAdminHandle) collectBlockCandidates(ctx context.Context, projectID
 		}
 	}
 
-	slotBindings := page.Settings.Structure.SlotBindings()
-	for _, slot := range builder.SortedSlots(slotBindings) {
-
-		walk(slotBindings[slot], pageenums.TranslationOriginOfSlot(slot))
-	}
 	for _, ref := range builder.ReferencedBlockIDs(page.Root) {
 		walk(ref, pageenums.TranslationOriginBlock)
 	}
@@ -805,11 +800,6 @@ func (h *pagesAdminHandle) buildSiteContentIndex(ctx context.Context) (*siteCont
 			add(cand, path)
 		}
 		refs := builder.ReferencedBlockIDs(page.Root)
-
-		bindings := page.Settings.Structure.SlotBindings()
-		for _, slot := range builder.SortedSlots(bindings) {
-			refs = append(refs, bindings[slot])
-		}
 		for _, blockID := range refs {
 			if blockPathSeen[blockID] == nil {
 				blockPathSeen[blockID] = map[string]bool{}

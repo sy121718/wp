@@ -576,9 +576,9 @@ export const canvasMethods = {
             slotRoleOf(blockID: string): string {
                 if (!blockID) return '';
                 var st = this.doc.settings.structure || {};
-                var slots = st.slots || {};
-                if (st.headerBlockId === blockID || slots.header === blockID) return 'header';
-                if (st.footerBlockId === blockID || slots.footer === blockID) return 'footer';
+                var slots = st.slotTemplates || {};
+                if (st.headerTemplateId === blockID || slots.header === blockID) return 'header';
+                if (st.footerTemplateId === blockID || slots.footer === blockID) return 'footer';
                 return '';
             },
 

@@ -92,69 +92,51 @@ type StructureSlotResult struct {
 
 func planStructureSlots(ctx context.Context, in StructureSlotInput) ([]structureSlotPlan, error) {
 	templateBindings := in.Structure.TemplateBindings()
-	blockBindings := in.Structure.SlotBindings()
-	if len(templateBindings) == 0 && len(blockBindings) == 0 {
+	if len(templateBindings) == 0 {
 		return nil, nil
 	}
 
 	slotSet := map[string]string{}
-	for slot := range blockBindings {
-		slotSet[slot] = ""
-	}
 	for slot := range templateBindings {
 		slotSet[slot] = ""
 	}
 	var out []structureSlotPlan
 	for _, slot := range builder.SortedSlots(slotSet) {
-
-		if templateID := strings.TrimSpace(templateBindings[slot]); templateID != "" {
-			nodes, terr := structureTemplateNodes(ctx, in.Port, in.ProjectID, templateID)
-			switch {
-			case terr != nil:
-
-				if in.Mode == builder.CompileModePublish {
-					return nil, fmt.Errorf("结构槽位 %s 绑定的结构模板 %s 不可用（%s）：发布被拒绝，避免上线缺结构的不完整页面",
-						slot, templateID, structureTemplateErrText(terr))
-				}
-				in.Diagnostics.Record(builder.Degrade{
-					Slot: slot, Kind: builder.DegradeKindTemplate, RefID: templateID,
-					Reason: core.RefReasonTemplateUnavailable,
-				})
-				if blockID := strings.TrimSpace(blockBindings[slot]); blockID != "" {
-					logger.Scene("build").With("slot", slot).With("template_id", templateID).
-						With("err", structureTemplateErrText(terr)).
-						Warn("结构模板不可用，预览回退到该槽位的块绑定")
-					out = append(out, structureSlotPlan{Slot: slot, BlockID: blockID})
-					continue
-				}
-				logger.Scene("build").With("slot", slot).With("template_id", templateID).
-					With("err", structureTemplateErrText(terr)).
-					Warn("结构模板不可用且无块可回退，预览输出带归因的槽位占位")
-				out = append(out, structureSlotPlan{
-					Slot: slot, TemplateID: templateID,
-					BlockID:      layoutslot.StructureTemplateRef(templateID),
-					FailedReason: core.RefReasonTemplateUnavailable,
-				})
-				continue
-			case len(nodes) == 0:
-
-				in.Diagnostics.Record(builder.Degrade{
-					Slot: slot, Kind: builder.DegradeKindTemplate, RefID: templateID,
-					Reason: core.RefReasonTemplateEmpty,
-				})
-				logger.Scene("build").With("slot", slot).With("template_id", templateID).
-					Warn("结构模板没有任何内容，回退到该槽位的块绑定")
-			default:
-				out = append(out, structureSlotPlan{
-					Slot: slot, TemplateID: templateID,
-					BlockID: layoutslot.StructureTemplateRef(templateID), Nodes: nodes,
-				})
-				continue
-			}
+		templateID := strings.TrimSpace(templateBindings[slot])
+		if templateID == "" {
+			continue
 		}
-
-		if blockID := strings.TrimSpace(blockBindings[slot]); blockID != "" {
-			out = append(out, structureSlotPlan{Slot: slot, BlockID: blockID})
+		nodes, terr := structureTemplateNodes(ctx, in.Port, in.ProjectID, templateID)
+		switch {
+		case terr != nil:
+			if in.Mode == builder.CompileModePublish {
+				return nil, fmt.Errorf("结构槽位 %s 绑定的结构模板 %s 不可用（%s）：发布被拒绝，避免上线缺结构的不完整页面",
+					slot, templateID, structureTemplateErrText(terr))
+			}
+			in.Diagnostics.Record(builder.Degrade{
+				Slot: slot, Kind: builder.DegradeKindTemplate, RefID: templateID,
+				Reason: core.RefReasonTemplateUnavailable,
+			})
+			logger.Scene("build").With("slot", slot).With("template_id", templateID).
+				With("err", structureTemplateErrText(terr)).
+				Warn("结构模板不可用，预览输出带归因的槽位占位")
+			out = append(out, structureSlotPlan{
+				Slot: slot, TemplateID: templateID,
+				BlockID:      layoutslot.StructureTemplateRef(templateID),
+				FailedReason: core.RefReasonTemplateUnavailable,
+			})
+		case len(nodes) == 0:
+			in.Diagnostics.Record(builder.Degrade{
+				Slot: slot, Kind: builder.DegradeKindTemplate, RefID: templateID,
+				Reason: core.RefReasonTemplateEmpty,
+			})
+			logger.Scene("build").With("slot", slot).With("template_id", templateID).
+				Warn("结构模板没有任何内容，跳过该槽位展开")
+		default:
+			out = append(out, structureSlotPlan{
+				Slot: slot, TemplateID: templateID,
+				BlockID: layoutslot.StructureTemplateRef(templateID), Nodes: nodes,
+			})
 		}
 	}
 	return out, nil

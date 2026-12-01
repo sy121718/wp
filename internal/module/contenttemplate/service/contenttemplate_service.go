@@ -89,6 +89,10 @@ func (s *Service) validEntityType(entityType string) bool {
 	if contenttemplatemodel.IsStructureTemplateType(entityType) {
 		return true
 	}
+	switch strings.TrimSpace(entityType) {
+	case contenttemplatemodel.EntityTypeCommerce, contenttemplatemodel.EntityTypeSystem:
+		return true
+	}
 	return s.registry != nil && s.registry.IsValidType(entityType)
 }
 
@@ -100,6 +104,10 @@ func structureSlotLabel(slot string) string {
 		return "页眉"
 	case builder.SlotFooter:
 		return "页脚"
+	case "announcement":
+		return "公告条"
+	case "popup":
+		return "弹窗"
 	default:
 		return "结构槽位 " + slot
 	}

@@ -24,10 +24,6 @@ func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.P
 	}
 
 	var themeSettings struct {
-		Header string            `json:"headerBlockId"`
-		Footer string            `json:"footerBlockId"`
-		Slots  map[string]string `json:"slots"`
-
 		HeaderTemplate string            `json:"headerTemplateId"`
 		FooterTemplate string            `json:"footerTemplateId"`
 		SlotTemplates  map[string]string `json:"slotTemplates"`
@@ -46,9 +42,6 @@ func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.P
 		return nil, err
 	}
 	merged := MergeStructureBindings(pageStructure, builder.StructureBindings{
-		HeaderBlockID:    themeSettings.Header,
-		FooterBlockID:    themeSettings.Footer,
-		Slots:            themeSettings.Slots,
 		HeaderTemplateID: themeSettings.HeaderTemplate,
 		FooterTemplateID: themeSettings.FooterTemplate,
 		SlotTemplates:    themeSettings.SlotTemplates,
@@ -59,37 +52,14 @@ func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.P
 
 func MergeStructureBindings(page, theme builder.StructureBindings) builder.StructureBindings {
 	out := builder.StructureBindings{
-		HeaderBlockID:    page.HeaderBlockID,
-		FooterBlockID:    page.FooterBlockID,
 		HeaderTemplateID: page.HeaderTemplateID,
 		FooterTemplateID: page.FooterTemplateID,
-	}
-	if out.HeaderBlockID == "" {
-		out.HeaderBlockID = theme.HeaderBlockID
-	}
-	if out.FooterBlockID == "" {
-		out.FooterBlockID = theme.FooterBlockID
 	}
 	if out.HeaderTemplateID == "" {
 		out.HeaderTemplateID = theme.HeaderTemplateID
 	}
 	if out.FooterTemplateID == "" {
 		out.FooterTemplateID = theme.FooterTemplateID
-	}
-
-	merged := map[string]string{}
-	for slot, id := range theme.Slots {
-		if id != "" {
-			merged[slot] = id
-		}
-	}
-	for slot, id := range page.Slots {
-		if id != "" {
-			merged[slot] = id
-		}
-	}
-	if len(merged) > 0 {
-		out.Slots = merged
 	}
 
 	mergedTpl := map[string]string{}
@@ -110,13 +80,7 @@ func MergeStructureBindings(page, theme builder.StructureBindings) builder.Struc
 }
 
 func structureFields(b builder.StructureBindings) map[string]any {
-	fields := map[string]any{
-		"headerBlockId": b.HeaderBlockID,
-		"footerBlockId": b.FooterBlockID,
-	}
-	if len(b.Slots) > 0 {
-		fields["slots"] = b.Slots
-	}
+	fields := map[string]any{}
 	if b.HeaderTemplateID != "" {
 		fields["headerTemplateId"] = b.HeaderTemplateID
 	}

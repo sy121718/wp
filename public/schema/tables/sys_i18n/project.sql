@@ -356,5 +356,17 @@ INSERT INTO public.sys_i18n VALUES
 	(14731, 'admin.settings.sitemap.default', 'zh-CN', '默认：单个 sitemap.xml，超过 1 万条自动分片', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
 	(14732, 'admin.settings.sitemap.default', 'en-US', 'Default: one sitemap.xml, auto-split over 10,000 URLs', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
 	(14733, 'admin.settings.sitemap.split', 'zh-CN', '按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
-	(14734, 'admin.settings.sitemap.split', 'en-US', 'Split by type: pages / articles / products, with sitemap.xml as index', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html')
+	(14734, 'admin.settings.sitemap.split', 'en-US', 'Split by type: pages / articles / products, with sitemap.xml as index', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(16005, 'themeStructTitle', 'zh-CN', '结构模板（页眉 / 页脚 / 公告条）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16006, 'themeStructTitle', 'en-US', 'Structure Templates (Header / Footer / Announcement)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16007, 'themeStructNote', 'zh-CN', '3 项 —— 全站页面编译期内联生效', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16008, 'themeStructNote', 'en-US', '3 slots — inlined across all pages during build', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16009, 'themeStructNone', 'zh-CN', '（未绑定）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16010, 'themeStructNone', 'en-US', '(Unbound)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16011, 'themeCustEmpty', 'zh-CN', '先选一个模板再自定义', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16012, 'themeCustEmpty', 'en-US', 'Select a template to customize', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16013, 'themeAnnTpl', 'zh-CN', '公告条模板', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16014, 'themeAnnTpl', 'en-US', 'Announcement Template', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16015, 'themeStructHint', 'zh-CN', '页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16016, 'themeStructHint', 'en-US', 'Headers, footers, and announcements are all managed via Content Templates; click Customize to edit in the visual workbench.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html')
 ON CONFLICT DO NOTHING;

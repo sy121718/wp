@@ -20,9 +20,9 @@ const (
 		`{"id":"ib1","type":"core.button","props":{"text":"块按钮-内层","action":"internal","value":"/y"}}]}`
 )
 
-const blockRefPageDoc = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"p5b-blocks","description":"p5b-blocks"},"structure":{"headerBlockId":"header-block"}},"root":[` +
+const blockRefPageDoc = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"p5b-blocks","description":"p5b-blocks"},"structure":{"headerTemplateId":"header-block"}},"root":[` +
 	`{"id":"ph1","type":"core.heading","props":{"text":"本页标题"}},` +
-	`{"id":"ref1","type":"core.globalref","props":{"blockId":"promo-block"}}]}`
+	`{"id":"ref1","type":"core.globalref","props":{"blockId":"promo-block"}}]} `
 
 var blockDocs = map[string]string{
 	"header-block": blockHeaderDoc,
@@ -79,7 +79,7 @@ func TestCollectContentCandidatesDeepIncludesBlocks(t *testing.T) {
 		}
 	}
 
-	extra := []string{p.Settings.Structure.HeaderBlockID}
+	extra := []string{p.Settings.Structure.HeaderTemplateID}
 	deep := deepCandidates(t, blockRefPageDoc, extra, blockDocs)
 	got := map[string]bool{}
 	for _, c := range deep {

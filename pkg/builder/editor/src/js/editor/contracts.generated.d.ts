@@ -244,9 +244,6 @@ export interface AccessGuardSettings {
 }
 
 export interface StructureBindings {
-    headerBlockId?: string;
-    footerBlockId?: string;
-    slots?: Record<string, string>;
     headerTemplateId?: string;
     footerTemplateId?: string;
     slotTemplates?: Record<string, string>;

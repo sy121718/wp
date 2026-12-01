@@ -40,12 +40,6 @@ type PageSettings struct {
 }
 
 type StructureBindings struct {
-	HeaderBlockID string `json:"headerBlockId,omitempty"`
-
-	FooterBlockID string `json:"footerBlockId,omitempty"`
-
-	Slots map[string]string `json:"slots,omitempty"`
-
 	HeaderTemplateID string `json:"headerTemplateId,omitempty"`
 	FooterTemplateID string `json:"footerTemplateId,omitempty"`
 
@@ -71,27 +65,8 @@ func (s StructureBindings) TemplateBindings() map[string]string {
 	return out
 }
 
-func (s StructureBindings) SlotBindings() map[string]string {
-	out := make(map[string]string, len(s.Slots)+2)
-	for slot, blockID := range s.Slots {
-		if id := strings.TrimSpace(blockID); id != "" {
-			out[slot] = id
-		}
-	}
-	if id := strings.TrimSpace(s.HeaderBlockID); id != "" && out[SlotHeader] == "" {
-		out[SlotHeader] = id
-	}
-	if id := strings.TrimSpace(s.FooterBlockID); id != "" && out[SlotFooter] == "" {
-		out[SlotFooter] = id
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
-}
-
 func (s StructureBindings) IsEmpty() bool {
-	return len(s.SlotBindings()) == 0 && len(s.TemplateBindings()) == 0
+	return len(s.TemplateBindings()) == 0
 }
 
 type PageLayout struct {
