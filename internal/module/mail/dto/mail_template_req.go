@@ -39,6 +39,10 @@ type SendTemplateReq struct {
 
 	AccountID uint64
 
+	// Purpose 显式声明业务用途：营销（注入追踪与退订）或事务（不注入）。
+	// 空值按事务处理，不让调用方靠账号猜测。
+	Purpose string
+
 	CampaignID uint64
 	ContactID  uint64
 	OperatorID uint64

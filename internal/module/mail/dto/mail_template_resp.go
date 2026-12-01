@@ -33,6 +33,12 @@ type TemplateDocumentView struct {
 	Body string
 }
 
+// TemplateUnsubscribeView 是营销邮件底部退订区块的渲染事实。
+// UnsubscribeURL 是已签发的绝对退订地址；语言由 RenderFragmentForLang 注入。
+type TemplateUnsubscribeView struct {
+	UnsubscribeURL string
+}
+
 // TemplateBlockView 是通用邮件正文块的渲染事实。
 type TemplateBlockView struct {
 	IsRaw     bool

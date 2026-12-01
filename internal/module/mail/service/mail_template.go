@@ -189,61 +189,6 @@ func RenderTemplate(subject, bodyHTML, bodyText string, vars map[string]any) (sS
 	return sSubject, sHTML, sText, nil
 }
 
-func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq) (res *maildto.SendResult, err error) {
-	if req == nil || strings.TrimSpace(req.To) == "" || strings.TrimSpace(req.TemplateKey) == "" {
-		return nil, mailenums.Err(mailenums.ErrInvalidParam)
-	}
-	to := strings.TrimSpace(req.To)
-
-	blocked, err := s.m.SuppressedEmails(ctx, []string{to})
-	if err != nil {
-		return nil, err
-	}
-	if blocked[strings.ToLower(to)] {
-		_, _ = s.writeLog(ctx, &maildto.SendTemplateReq{To: to, TemplateKey: req.TemplateKey}, mailmodel.LogStatusSuppressed, "", nil)
-		return &maildto.SendResult{To: to, Suppressed: true}, nil
-	}
-
-	tpl, err := s.m.GetTemplate(ctx, req.TemplateKey, req.Locale)
-	if err != nil && strings.TrimSpace(req.Locale) != "" {
-		tpl, err = s.m.GetTemplate(ctx, req.TemplateKey, "")
-	}
-	if err != nil {
-		return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
-	}
-
-	htmlSrc, textSrc := bodyOf(tpl)
-	subject, html, text, rerr := RenderTemplate(tpl.Subject, htmlSrc, textSrc, req.Vars)
-	if rerr != nil {
-		return nil, rerr
-	}
-
-	accountID := req.AccountID
-	if accountID == 0 {
-		acc, aerr := s.m.DefaultAccount(ctx, mailmodel.AccountPurposeTransactional)
-		if aerr != nil {
-			return nil, mailenums.Err(mailenums.ErrAccountNotFound)
-		}
-		accountID = acc.ID
-	}
-
-	logID, err := s.writeLog(ctx, req, mailmodel.LogStatusPending, subject, &accountID)
-	if err != nil {
-		return nil, err
-	}
-	if err = enqueueMailSend(MailSendPayload{
-		LogID: logID, AccountID: accountID, To: to,
-		Subject: subject, HTML: html, Text: text,
-	}); err != nil {
-
-		if serr := s.sendNow(ctx, logID, accountID, to, subject, html, text); serr != nil {
-			_ = s.m.UpdateLogResult(ctx, logID, map[string]any{"status": mailmodel.LogStatusFailed, "error_message": serr.Error()})
-			return nil, serr
-		}
-	}
-	return &maildto.SendResult{LogID: logID, To: to, Queued: true}, nil
-}
-
 func (s *Service) SendTransactional(ctx context.Context, in *mailcontract.SendInput) (res *mailcontract.SendOutcome, err error) {
 	if in == nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
@@ -271,6 +216,14 @@ func (s *Service) writeLog(ctx context.Context, req *maildto.SendTemplateReq, st
 	}
 	if accountID != nil {
 		e.AccountID = accountID
+	}
+	if req.ContactID > 0 {
+		contactID := req.ContactID
+		e.ContactID = &contactID
+	}
+	if req.CampaignID > 0 {
+		campaignID := req.CampaignID
+		e.CampaignID = &campaignID
 	}
 	if err = s.m.CreateLog(ctx, e); err != nil {
 		return 0, err

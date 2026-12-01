@@ -1480,5 +1480,11 @@ INSERT INTO public.sys_i18n VALUES
 	(14075, 'mailUnsubDone', 'zh-CN', '%s 不会再收到我们的营销邮件。', 200, 1, '2026-11-15 20:36:56.666471+08', '2026-11-15 20:36:56.666471+08', 'mail', 'mail/inbound/http: 退订成功提示'),
 	(14076, 'mailUnsubDone', 'en-US', '%s will no longer receive our marketing emails.', 200, 1, '2026-11-15 20:36:56.666471+08', '2026-11-15 20:36:56.666471+08', 'mail', 'mail/inbound/http: 退订成功提示'),
 	(14373, 'mail.campaign_assign', 'zh-CN', '分配邮件活动', 200, 1, '2026-11-21 00:00:00+00', '2026-11-21 00:00:00+00', 'admin', '可见分配'),
-	(14374, 'mail.campaign_assign', 'en-US', 'Assign campaign', 200, 1, '2026-11-21 00:00:00+00', '2026-11-21 00:00:00+00', 'admin', '可见分配')
+	(14374, 'mail.campaign_assign', 'en-US', 'Assign campaign', 200, 1, '2026-11-21 00:00:00+00', '2026-11-21 00:00:00+00', 'admin', '可见分配'),
+	(16019, 'mailUnsubLink', 'zh-CN', '退订此邮件', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'fragments/mail_template_unsubscribe.jet: 营销邮件底部退订链接'),
+	(16020, 'mailUnsubLink', 'en-US', 'Unsubscribe', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'fragments/mail_template_unsubscribe.jet: 营销邮件底部退订链接'),
+	(16021, 'mailNoBaseURL', 'zh-CN', '未配置站点基址，无法生成追踪与退订链接', 409, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/service: 营销发送缺少 WP_SITE_BASE_URL'),
+	(16022, 'mailNoBaseURL', 'en-US', 'Site base URL is not configured; tracking and unsubscribe links cannot be generated', 409, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/service: 营销发送缺少 WP_SITE_BASE_URL'),
+	(16023, 'mail1ClickMiss', 'zh-CN', '缺少 One-Click 退订参数', 400, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/inbound/http: RFC 8058 One-Click 退订缺少 List-Unsubscribe 参数'),
+	(16024, 'mail1ClickMiss', 'en-US', 'Missing the One-Click unsubscribe parameter', 400, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/inbound/http: RFC 8058 One-Click 退订缺少 List-Unsubscribe 参数')
 ON CONFLICT DO NOTHING;

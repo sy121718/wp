@@ -13,6 +13,8 @@ func TestCampaignOnlySendsToSubscribed(t *testing.T) {
 	if f == nil {
 		return
 	}
+	// 营销发送需要进程级站点基址：追踪像素、点击与退订链接都输出绝对地址。
+	t.Setenv("WP_SITE_BASE_URL", "https://shop.example.com")
 	ctx := context.Background()
 
 	acc, err := f.svc.CreateAccount(ctx, &maildto.SaveAccountReq{
@@ -59,6 +61,8 @@ func TestCampaignOnlySendsToSubscribed(t *testing.T) {
 		t.Fatalf("新活动应为草稿，实际 %s", item.Status)
 	}
 
+	// 启动依赖队列异步展开：测试进程显式启用队列（共享 Redis），收尾关闭。
+	enableFeatureQueue(t)
 	start, err := f.svc.StartCampaign(ctx, &maildto.StartCampaignReq{CampaignID: item.ID})
 	if err != nil {
 		t.Fatalf("启动失败: %v", err)
@@ -68,10 +72,11 @@ func TestCampaignOnlySendsToSubscribed(t *testing.T) {
 	}
 
 	row, _ := f.m.GetCampaign(ctx, item.ID)
-	if row.Status != mailmodel.CampaignStatusSending && row.Status != mailmodel.CampaignStatusSent {
-		t.Fatalf("启动后状态应为 sending 或 sent，实际 %s", row.Status)
+	if row.Status != mailmodel.CampaignStatusSending {
+		t.Fatalf("启动后状态应为 sending，实际 %s", row.Status)
 	}
 
+	// 队列启用后展开走异步：直接调用 DispatchCampaign 验证展开与日志落库。
 	if err = f.svc.DispatchCampaign(ctx, item.ID, 0); err != nil {
 		t.Fatalf("展开失败: %v", err)
 	}
@@ -81,6 +86,10 @@ func TestCampaignOnlySendsToSubscribed(t *testing.T) {
 	}
 	if total != 2 {
 		t.Fatalf("应恰好展开 2 条日志，实际 %d", total)
+	}
+	// 展开只负责入队不发送：日志停在 pending，交给队列 worker 投递。
+	if got := pendingMailLogs(t, f); got != total {
+		t.Fatalf("展开后待投递日志应为 %d 条，实际 %d", total, got)
 	}
 	for _, l := range logs {
 		if l.CampaignID == nil || *l.CampaignID != item.ID {

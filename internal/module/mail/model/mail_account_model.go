@@ -404,6 +404,16 @@ func (m *MailModel) SuppressedEmails(ctx context.Context, emails []string) (bloc
 }
 
 func (m *MailModel) SuppressedEmailsTx(ctx context.Context, tx *gorm.DB, emails []string) (blocked map[string]bool, err error) {
+	return m.SuppressedEmailsByPurposeTx(ctx, tx, emails, nil)
+}
+
+// SuppressedEmailsByPurpose 按原因过滤抑制名单：reasons 为空表示全部原因都拦截。
+// 营销来源传空列表（拦全部）；事务来源只传 hard_bounce/complaint，放行退订。
+func (m *MailModel) SuppressedEmailsByPurpose(ctx context.Context, emails []string, reasons []string) (blocked map[string]bool, err error) {
+	return m.SuppressedEmailsByPurposeTx(ctx, nil, emails, reasons)
+}
+
+func (m *MailModel) SuppressedEmailsByPurposeTx(ctx context.Context, tx *gorm.DB, emails []string, reasons []string) (blocked map[string]bool, err error) {
 	blocked = map[string]bool{}
 	if len(emails) == 0 {
 		return blocked, nil
@@ -417,11 +427,13 @@ func (m *MailModel) SuppressedEmailsTx(ctx context.Context, tx *gorm.DB, emails 
 	if len(lowered) == 0 {
 		return blocked, nil
 	}
+	q := m.txOr(ctx, tx).Model(&MailSuppressionEntity{}).
+		Where("lower(email) IN ?", lowered)
+	if len(reasons) > 0 {
+		q = q.Where("reason IN ?", reasons)
+	}
 	var rows []string
-	err = m.txOr(ctx, tx).Model(&MailSuppressionEntity{}).
-		Where("lower(email) IN ?", lowered).
-		Pluck("lower(email)", &rows).Error
-	if err != nil {
+	if err = q.Pluck("lower(email)", &rows).Error; err != nil {
 		return nil, err
 	}
 	for _, e := range rows {

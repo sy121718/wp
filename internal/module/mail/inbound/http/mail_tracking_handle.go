@@ -1,7 +1,9 @@
 package mailhttp
 
 import (
+	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -44,10 +46,10 @@ func (h *trackingHandle) Open(c *gin.Context) {
 	c.Data(http.StatusOK, "image/gif", transparentGIF)
 }
 
-// Click 记录点击事件并跳回原链接。
+// Click 记录点击事件并跳回原链接。只允许 http/https，防止被签发的 token 携带危险协议。
 func (h *trackingHandle) Click(c *gin.Context) {
 	p, err := h.svc.ParseTrackToken(c.Param("token"))
-	if err != nil || strings.TrimSpace(p.URL) == "" {
+	if err != nil || !isRedirectableURL(p.URL) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
 		c.String(http.StatusBadRequest,
 			mailVisitorText(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText))
@@ -55,6 +57,22 @@ func (h *trackingHandle) Click(c *gin.Context) {
 	}
 	h.svc.RecordTrackEvent(c.Request.Context(), p, mailmodel.EventTypeClick, c.ClientIP(), c.Request.UserAgent())
 	c.Redirect(http.StatusFound, p.URL)
+}
+
+// isRedirectableURL 只放行 http/https 绝对地址，其余一律按无效链接处理。
+func isRedirectableURL(raw string) bool {
+	if strings.TrimSpace(raw) == "" {
+		return false
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "http", "https":
+		return true
+	}
+	return false
 }
 
 // Unsubscribe 按令牌退订收件人。
@@ -72,3 +90,44 @@ func (h *trackingHandle) Unsubscribe(c *gin.Context) {
 	// 控制器只交明确的消息事实（收件地址作为参数）。
 	pageview.SuccessMessage(c, "mailUnsubDone", "%s 不会再收到我们的营销邮件。", email)
 }
+
+// UnsubscribeOneClick 处理 RFC 8058 One-Click 退订：只接受带 List-Unsubscribe=One-Click 的 POST。
+// 无二次确认页，直接退订并以 200 结束；缺少参数或令牌无效返回 4xx 且不泄漏内部信息。
+func (h *trackingHandle) UnsubscribeOneClick(c *gin.Context) {
+	if !hasOneClickBody(c.Request) {
+		c.String(http.StatusBadRequest,
+			mailVisitorText(c, mailenums.ErrUnsubscribeOneClickMissing, mailUnsubscribeOneClickMissingText))
+		return
+	}
+	email, err := h.svc.UnsubscribeByToken(c.Request.Context(), c.Param("token"), c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
+		c.String(http.StatusBadRequest,
+			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText))
+		return
+	}
+	c.String(http.StatusOK, email)
+}
+
+// hasOneClickBody 校验请求体是否含 RFC 8058 规定的 List-Unsubscribe=One-Click。
+func hasOneClickBody(r *http.Request) bool {
+	if r == nil || r.Body == nil {
+		return false
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, oneClickBodyLimit+1))
+	if err != nil || int64(len(body)) > oneClickBodyLimit {
+		return false
+	}
+	for _, part := range strings.Split(string(body), "&") {
+		if strings.TrimSpace(part) == "List-Unsubscribe=One-Click" {
+			return true
+		}
+	}
+	return false
+}
+
+const (
+	// oneClickBodyLimit 是 One-Click 请求体的上限：合法载荷只有几十字节。
+	oneClickBodyLimit                  = 1024
+	mailUnsubscribeOneClickMissingText = "缺少 One-Click 退订参数"
+)

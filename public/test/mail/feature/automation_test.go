@@ -265,8 +265,10 @@ func TestAutomationSuppressionSkipsSend(t *testing.T) {
 	if err := f.m.CreateContact(ctx, contact); err != nil {
 		t.Fatal(err)
 	}
+	// 自动化默认走事务口径：unsubscribe 对事务放行，只有 hard_bounce/complaint 才拦截。
+	// 这里用 hard_bounce 验证「被抑制的地址在发送前被跳过」这一行为本身。
 	if err := f.m.AddSuppression(ctx, &mailmodel.MailSuppressionEntity{
-		Email: contact.Email, Reason: mailmodel.SuppressionReasonUnsubscribe,
+		Email: contact.Email, Reason: mailmodel.SuppressionReasonHardBounce,
 	}); err != nil {
 		t.Fatal(err)
 	}

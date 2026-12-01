@@ -558,6 +558,10 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 				To:          contact.Email,
 				Vars:        vars,
 				ContactID:   contact.ID,
+				// M1 阶段：自动化未显式绑定账号时按现有默认账号兜底（事务口径、不注入追踪）；
+				// 账号归属与限速策略在 M2 定案。
+				Purpose:   string(SendPurposeTransactional),
+				AccountID: nodeAccountID(node.Params),
 			})
 			if serr != nil {
 
@@ -853,4 +857,15 @@ func displayNameOf(c *mailmodel.MailContactEntity) string {
 		return c.Email[:at]
 	}
 	return c.Email
+}
+
+// nodeAccountID 读取邮件节点可选绑定的发信账号；未配置返回 0（由发送出口按用途兜底）。
+func nodeAccountID(params map[string]any) uint64 {
+	if len(params) == 0 {
+		return 0
+	}
+	if n, ok := toInt(params["account_id"]); ok && n > 0 {
+		return uint64(n)
+	}
+	return 0
 }

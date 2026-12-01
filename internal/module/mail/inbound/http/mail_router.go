@@ -170,6 +170,8 @@ func setupMailTrackingRoutes(router *gin.Engine, svc mailcontract.TrackingServic
 	router.GET("/_t/o/:token", h.Open)
 	router.GET("/_t/c/:token", h.Click)
 	router.GET("/_t/u/:token", h.Unsubscribe)
+	// RFC 8058 One-Click 退订：访客业务端点，token 验签即鉴权，不写权限表。
+	router.POST("/_t/u/:token", h.UnsubscribeOneClick)
 }
 
 // setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。

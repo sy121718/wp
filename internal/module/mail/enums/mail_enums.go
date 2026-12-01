@@ -48,9 +48,16 @@ const (
 
 	ErrTrackLinkInvalid       = "mail.err.trackLinkInvalid"
 	ErrUnsubscribeLinkInvalid = "mail.err.unsubscribeLinkInvalid"
-	MsgUnsubscribeDoneTitle   = "mail.msg.unsubscribeDoneTitle"
-	MsgUnsubscribeDoneBody    = "mail.msg.unsubscribeDoneBody"
-	MsgUnsubscribeDoneNote    = "mail.msg.unsubscribeDoneNote"
+
+	// ErrNoSiteBaseURL 是营销发送缺少进程级站点基址（WP_SITE_BASE_URL）的业务错误。
+	ErrNoSiteBaseURL = "mailNoBaseURL"
+
+	// ErrUnsubscribeOneClickMissing 是 One-Click 退订缺少 RFC 8058 请求体参数的业务错误。
+	ErrUnsubscribeOneClickMissing = "mail1ClickMiss"
+
+	MsgUnsubscribeDoneTitle = "mail.msg.unsubscribeDoneTitle"
+	MsgUnsubscribeDoneBody  = "mail.msg.unsubscribeDoneBody"
+	MsgUnsubscribeDoneNote  = "mail.msg.unsubscribeDoneNote"
 
 	ErrBatchReject = "mailBatchReject"
 
@@ -100,6 +107,9 @@ var errStatuses = map[string]int{
 	ErrCipherSecretMissing: http.StatusInternalServerError,
 	ErrCipherUnavailable:   http.StatusInternalServerError,
 	ErrInternal:            http.StatusInternalServerError,
+
+	ErrNoSiteBaseURL:              http.StatusConflict,
+	ErrUnsubscribeOneClickMissing: http.StatusBadRequest,
 }
 
 // StatusFor 返回业务错误声明的 HTTP 状态；未登记按参数错误处理。

@@ -7,6 +7,8 @@ import (
 	"encoding/base64"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -14,8 +16,10 @@ import (
 	"gorm.io/gorm"
 
 	maildto "go_wp/internal/module/mail/dto"
+	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/queue"
+	"go_wp/pkg/seo"
 )
 
 const (
@@ -83,11 +87,17 @@ func (s *Service) trackSignature(b64 string) string {
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))[:22]
 }
 
+// InjectTracking 把正文中的可追踪外链改写为绝对点击地址，并在 </body> 前插入打开像素。
+// 输出地址以 pkg/seo.SiteBaseURL() 为基址；基址缺失时返回明确错误，而不是输出相对路径。
 func (s *Service) InjectTracking(html string, p maildto.TrackPayload) (string, error) {
 	if strings.TrimSpace(html) == "" {
 		return html, nil
 	}
-	out, err := s.rewriteLinks(html, p)
+	base, err := trackingBaseURL()
+	if err != nil {
+		return "", err
+	}
+	out, err := s.rewriteLinks(html, p, base)
 	if err != nil {
 		return "", err
 	}
@@ -96,50 +106,75 @@ func (s *Service) InjectTracking(html string, p maildto.TrackPayload) (string, e
 	if oerr != nil {
 		return "", oerr
 	}
-	pixel := "<img src=\"" + TrackOpenPath + open + ".gif\" width=\"1\" height=\"1\" alt=\"\" style=\"display:none\">"
-	if idx := strings.LastIndex(strings.ToLower(out), "</body>"); idx >= 0 {
-		return out[:idx] + pixel + out[idx:], nil
-	}
-	return out + pixel, nil
+	pixel := "<img src=\"" + base + TrackOpenPath + open + ".gif\" width=\"1\" height=\"1\" alt=\"\" style=\"display:none\">"
+	return insertBeforeBodyEnd(out, pixel), nil
 }
 
-func (s *Service) rewriteLinks(html string, p maildto.TrackPayload) (string, error) {
-	const marker = `href="`
+// trackingBaseURL 读取进程级站点基址；缺失时给出可定位的业务错误。
+func trackingBaseURL() (string, error) {
+	base := seo.SiteBaseURL()
+	if base == "" {
+		return "", mailenums.Err(mailenums.ErrNoSiteBaseURL)
+	}
+	return base, nil
+}
+
+// insertBeforeBodyEnd 在大小写不敏感的 </body> 前插入片段；没有 </body> 时追加末尾。
+func insertBeforeBodyEnd(html, snippet string) string {
+	if idx := strings.LastIndex(strings.ToLower(html), "</body>"); idx >= 0 {
+		return html[:idx] + snippet + html[idx:]
+	}
+	return html + snippet
+}
+
+// hrefAttrRe 匹配 href 属性：双引号、单引号、无引号均支持，大小写不敏感。
+// 只用于定位属性，不解析整篇 HTML。
+var hrefAttrRe = regexp.MustCompile(`(?i)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))`)
+
+func (s *Service) rewriteLinks(html string, p maildto.TrackPayload, base string) (string, error) {
 	var b strings.Builder
-	rest := html
-	for {
-		idx := strings.Index(rest, marker)
-		if idx < 0 {
-			b.WriteString(rest)
-			break
+	last := 0
+	for _, m := range hrefAttrRe.FindAllStringSubmatchIndex(html, -1) {
+		// m[0]:m[1] 是整个属性，m[2]:m[3] / m[4]:m[5] / m[6]:m[7] 是三种引号形式的值。
+		var raw string
+		switch {
+		case m[2] >= 0:
+			raw = html[m[2]:m[3]]
+		case m[4] >= 0:
+			raw = html[m[4]:m[5]]
+		case m[6] >= 0:
+			raw = html[m[6]:m[7]]
 		}
-		b.WriteString(rest[:idx+len(marker)])
-		rest = rest[idx+len(marker):]
-		end := strings.Index(rest, `"`)
-		if end < 0 {
-			b.WriteString(rest)
-			break
-		}
-		href := rest[:end]
-		rest = rest[end:]
-		if !shouldTrackLink(href) {
-			b.WriteString(href)
+		if !shouldTrackLink(raw) {
 			continue
 		}
 		token, err := s.SignTrackToken(maildto.TrackPayload{
-			LogID: p.LogID, CampaignID: p.CampaignID, ContactID: p.ContactID, URL: href,
+			LogID: p.LogID, CampaignID: p.CampaignID, ContactID: p.ContactID, URL: raw,
 		})
 		if err != nil {
 			return "", err
 		}
-		b.WriteString(TrackClickPath + token)
+		b.WriteString(html[last:m[0]])
+		switch {
+		case m[2] >= 0:
+			b.WriteString(`href="` + base + TrackClickPath + token + `"`)
+		case m[4] >= 0:
+			b.WriteString(`href='` + base + TrackClickPath + token + `'`)
+		default:
+			b.WriteString(`href=` + base + TrackClickPath + token)
+		}
+		last = m[1]
 	}
+	b.WriteString(html[last:])
 	return b.String(), nil
 }
 
+// shouldTrackLink 判断一条 href 是否值得改写：
+// 只追踪 http/https 外链；跳过非网页协议、锚点、模板占位，
+// 以及已经指向本站追踪端点的相对或绝对地址（防止退订链接被改写为点击追踪）。
 func shouldTrackLink(href string) bool {
 	h := strings.TrimSpace(href)
-	if h == "" || strings.HasPrefix(h, "#") || strings.HasPrefix(h, "{") {
+	if h == "" || strings.HasPrefix(h, "#") || strings.Contains(h, "{") {
 		return false
 	}
 	low := strings.ToLower(h)
@@ -148,10 +183,22 @@ func shouldTrackLink(href string) bool {
 			return false
 		}
 	}
-	if strings.HasPrefix(low, TrackClickPath) || strings.HasPrefix(low, TrackOpenPath) {
+	if !strings.HasPrefix(low, "http://") && !strings.HasPrefix(low, "https://") {
 		return false
 	}
-	return strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://")
+	if isTrackingPath(low) {
+		return false
+	}
+	if u, err := url.Parse(low); err == nil && isTrackingPath(u.Path) {
+		return false
+	}
+	return true
+}
+
+func isTrackingPath(p string) bool {
+	return strings.HasPrefix(p, TrackClickPath) ||
+		strings.HasPrefix(p, TrackOpenPath) ||
+		strings.HasPrefix(p, TrackUnsubscribePath)
 }
 
 func (s *Service) RecordTrackEvent(_ context.Context, p maildto.TrackPayload, eventType, ip, ua string) {

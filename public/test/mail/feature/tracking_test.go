@@ -53,17 +53,18 @@ func TestInjectTrackingRewritesLinksAndAddsPixel(t *testing.T) {
 	if f == nil {
 		return
 	}
+	t.Setenv("WP_SITE_BASE_URL", "https://site.example.com")
 	html := `<p>你好</p><a href="https://shop.example.com/promo">去商城</a>` +
 		`<a href="mailto:a@b.com">写信</a><a href="#top">回到顶部</a>`
 	out, err := f.svc.InjectTracking(html, maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "/_t/o/") {
-		t.Fatal("没有注入打开像素")
+	if !strings.Contains(out, "https://site.example.com/_t/o/") {
+		t.Fatal("打开像素应为站点绝对地址")
 	}
-	if !strings.Contains(out, "/_t/c/") {
-		t.Fatal("没有改写点击链接")
+	if !strings.Contains(out, "https://site.example.com/_t/c/") {
+		t.Fatal("点击链接应为站点绝对地址")
 	}
 	if strings.Contains(out, `href="https://shop.example.com/promo"`) {
 		t.Fatal("原始外链应已被改写")
@@ -115,6 +116,7 @@ func newTrackingRouter(t *testing.T) (*gin.Engine, *fixture) {
 	router.GET("/_t/o/:token", tracking.Open)
 	router.GET("/_t/c/:token", tracking.Click)
 	router.GET("/_t/u/:token", tracking.Unsubscribe)
+	router.POST("/_t/u/:token", tracking.UnsubscribeOneClick)
 	return router, f
 }
 
@@ -232,5 +234,59 @@ func TestUnsubscribeInvalidTokenRejected(t *testing.T) {
 		if strings.Contains(body, leak) {
 			t.Fatalf("失败响应泄漏内部原文 %q：\n%s", leak, body)
 		}
+	}
+}
+
+// TestUnsubscribeOneClick RFC 8058：正确请求体直接退订返回 200；缺参数或篡改 token 返回 4xx。
+func TestUnsubscribeOneClick(t *testing.T) {
+	router, f := newTrackingRouter(t)
+	if router == nil {
+		return
+	}
+	ctx := context.Background()
+	contact := &mailmodel.MailContactEntity{
+		Email: "oneclick@example.com", Source: mailmodel.ContactSourceImport, Status: mailmodel.ContactStatusSubscribed,
+	}
+	if err := f.m.CreateContact(ctx, contact); err != nil {
+		t.Fatal(err)
+	}
+	token, err := f.svc.SignTrackToken(maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	missing := httptest.NewRecorder()
+	router.ServeHTTP(missing, httptest.NewRequest(http.MethodPost, "/_t/u/"+token,
+		strings.NewReader("foo=bar")))
+	if missing.Code != http.StatusBadRequest {
+		t.Fatalf("缺少 One-Click 参数应 400，实际 %d", missing.Code)
+	}
+
+	tampered := httptest.NewRecorder()
+	router.ServeHTTP(tampered, httptest.NewRequest(http.MethodPost, "/_t/u/A"+token[1:],
+		strings.NewReader("List-Unsubscribe=One-Click")))
+	if tampered.Code == http.StatusOK {
+		t.Fatalf("篡改 token 不该 200，实际 %d", tampered.Code)
+	}
+
+	ok := httptest.NewRecorder()
+	router.ServeHTTP(ok, httptest.NewRequest(http.MethodPost, "/_t/u/"+token,
+		strings.NewReader("List-Unsubscribe=One-Click")))
+	if ok.Code != http.StatusOK {
+		t.Fatalf("合法 One-Click 退订应 200，实际 %d：%s", ok.Code, ok.Body.String())
+	}
+	row, err := f.m.GetContact(ctx, contact.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Status != mailmodel.ContactStatusUnsubscribed {
+		t.Fatalf("One-Click 后联系人应为 unsubscribed，实际 %s", row.Status)
+	}
+	suppressed, err := f.m.IsSuppressed(ctx, contact.Email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !suppressed {
+		t.Fatal("One-Click 退订也必须写抑制名单")
 	}
 }

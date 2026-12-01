@@ -19,7 +19,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/mailer"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/utils"
@@ -216,15 +215,12 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 		return nil, err
 	}
 	if err = enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: c.ID, AfterID: 0}); err != nil {
-
-		if derr := s.DispatchCampaign(ctx, c.ID, 0); derr != nil {
-
-			if rerr := s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now}); rerr != nil {
-				logger.Scene("mail").With("campaign_id", c.ID).
-					Error(rerr, "启动失败后状态退回草稿也失败：活动停在发送中且无人投递")
-			}
-			return nil, derr
+		// 群发禁止同步兜底：入队失败把活动退回草稿并明确报错，不静默吞掉。
+		if rerr := s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now}); rerr != nil {
+			logger.Scene("mail").With("campaign_id", c.ID).
+				Error(rerr, "启动失败后状态退回草稿也失败：活动停在发送中且无人投递")
 		}
+		return nil, err
 	}
 	return &maildto.StartCampaignResp{CampaignID: c.ID, Total: total, Queued: true}, nil
 }
@@ -324,10 +320,29 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 		if lerr != nil {
 			continue
 		}
-		_ = enqueueMailSend(MailSendPayload{
-			LogID: logID, AccountID: c.AccountID, To: contact.Email,
-			Subject: subject, HTML: html, Text: text,
-		})
+		in := OutboundInput{
+			Source:      SendSourceCampaign,
+			Purpose:     SendPurposeMarketing,
+			AccountID:   c.AccountID,
+			To:          contact.Email,
+			Subject:     subject,
+			HTML:        html,
+			Text:        text,
+			TemplateKey: tpl.TemplateKey,
+			Locale:      tpl.Locale,
+			CampaignID:  campaignID,
+			ContactID:   contact.ID,
+		}
+		in, perr := s.PrepareOutbound(in, logID)
+		if perr != nil {
+			_ = s.MarkLogEnqueueFailed(ctx, logID, campaignID, perr.Error())
+			lastID = contact.ID
+			continue
+		}
+		// 群发禁止同步兜底：队列未启用或入队报错一律把该封日志置 failed 并累计失败计数。
+		if qerr := s.enqueueOutbound(in, logID); qerr != nil {
+			_ = s.MarkLogEnqueueFailed(ctx, logID, campaignID, qerr.Error())
+		}
 		lastID = contact.ID
 	}
 
@@ -367,115 +382,16 @@ func (s *Service) writeCampaignLog(ctx context.Context, campaignID, contactID ui
 	return e.ID, nil
 }
 
-type SendOutcome struct {
-	Delivered bool
-
-	Permanent bool
-
-	Kind string
-
-	Message string
-}
-
-func (s *Service) sendNow(ctx context.Context, logID, accountID uint64, to, subject, html, text string) error {
-	_, outcome, err := s.sendNowOutcome(ctx, logID, accountID, to, subject, html, text)
-	if err != nil {
-		return err
-	}
-	if outcome.Delivered || outcome.Permanent || outcome.Kind == string(mailer.KindConfiguration) {
-		return nil
-	}
-
-	return &temporarySendError{msg: outcome.Message}
-}
-
-func (s *Service) sendNowOutcome(ctx context.Context, logID, accountID uint64, to, subject, html, text string) (sender mailer.Sender, outcome SendOutcome, err error) {
-	sender, _, serr := s.senderFor(ctx, accountID)
-	if serr != nil {
-
-		outcome.Kind = string(mailer.KindConfiguration)
-		outcome.Message = serr.Error()
-		_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
-			"status":        mailmodel.LogStatusFailed,
-			"error_kind":    outcome.Kind,
-			"error_message": outcome.Message,
-		})
-		return nil, outcome, nil
-	}
-	_, sendErr := sender.Send(ctx, &mailer.Message{
-		To:      []mailer.Address{{Email: to}},
-		Subject: subject,
-		HTML:    html,
-		Text:    text,
-	})
-	now := time.Now()
-	if sendErr == nil {
-		outcome.Delivered = true
-		_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
-			"status": mailmodel.LogStatusSent, "sent_at": now, "provider": sender.Name(),
-		})
-		return sender, outcome, nil
-	}
-
-	e := mailer.AsError("smtp", sendErr)
-	outcome.Kind = string(e.Kind)
-	outcome.Message = e.Message
-	if outcome.Message == "" && e.Err != nil {
-		outcome.Message = e.Err.Error()
-	}
-	switch e.Kind {
-	case mailer.KindTemporary:
-
-		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-			if rerr := s.m.IncrLogRetryTx(ctx, tx, logID); rerr != nil {
-				return rerr
-			}
-			return s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
-				"error_kind": outcome.Kind, "error_message": outcome.Message,
-			})
-		})
-	case mailer.KindPermanent:
-
-		outcome.Permanent = true
-		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-			if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
-				"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
-			}); uerr != nil {
-				return uerr
-			}
-			if aerr := s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
-				Email: to, Reason: mailmodel.SuppressionReasonHardBounce, Source: strPtr("smtp"),
-			}); aerr != nil {
-				return aerr
-			}
-			return s.m.UpdateContactStatusByEmailTx(ctx, tx, to, mailmodel.ContactStatusBounced, now)
-		})
-	default:
-		_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
-			"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
-		})
-	}
-	return sender, outcome, nil
-}
-
-type temporarySendError struct{ msg string }
-
-func (e *temporarySendError) Error() string {
-	if e.msg == "" {
-		return "临时发送失败，稍后重试"
-	}
-	return e.msg
-}
-
 const TaskMailSend = "mail:send"
 
 type MailSendPayload struct {
-	LogID     uint64 `json:"log_id"`
-	AccountID uint64 `json:"account_id"`
-	To        string `json:"to"`
-	Subject   string `json:"subject"`
-	HTML      string `json:"html"`
-	Text      string `json:"text"`
+	LogID     uint64            `json:"log_id"`
+	AccountID uint64            `json:"account_id"`
+	To        string            `json:"to"`
+	Subject   string            `json:"subject"`
+	HTML      string            `json:"html"`
+	Text      string            `json:"text"`
+	Headers   map[string]string `json:"headers,omitempty"`
 }
 
 var mailSendTask = queue.NewTask(TaskMailSend, queue.WithQueue("default"), queue.WithMaxRetry(3))
@@ -522,6 +438,7 @@ func handleCampaignDispatch(db *gorm.DB, cipherSecret string) queue.Handler {
 	}
 }
 
+// handleMailSend 是队列侧的投递处理器，与同步路径共用同一份结果处理。
 func handleMailSend(db *gorm.DB, cipherSecret string) queue.Handler {
 	return func(ctx context.Context, raw []byte) error {
 		var p MailSendPayload
@@ -536,99 +453,37 @@ func handleMailSend(db *gorm.DB, cipherSecret string) queue.Handler {
 
 		logRow, err := svc.m.GetLog(ctx, p.LogID)
 		if err != nil {
-
+			// 日志已被保留期清理：没有可投递对象，按已处理结束。
 			return nil
 		}
 		if logRow.Status != mailmodel.LogStatusPending {
 			return nil
 		}
 
-		sender, _, serr := svc.senderFor(ctx, p.AccountID)
-		if serr != nil {
-
-			_ = svc.m.UpdateLogResult(ctx, p.LogID, map[string]any{
-				"status":        mailmodel.LogStatusFailed,
-				"error_kind":    string(mailer.KindConfiguration),
-				"error_message": serr.Error(),
-			})
-			return nil
+		var campaignID uint64
+		if logRow.CampaignID != nil {
+			campaignID = *logRow.CampaignID
 		}
-
-		_, sendErr := sender.Send(ctx, &mailer.Message{
-			To:      []mailer.Address{{Email: p.To}},
-			Subject: p.Subject,
-			HTML:    p.HTML,
-			Text:    p.Text,
-		})
-		now := time.Now()
-		if sendErr == nil {
-
-			_ = svc.m.Transaction(ctx, func(tx *gorm.DB) error {
-				if uerr := svc.m.UpdateLogResultTx(ctx, tx, p.LogID, map[string]any{
-					"status":   mailmodel.LogStatusSent,
-					"sent_at":  now,
-					"provider": sender.Name(),
-				}); uerr != nil {
-					return uerr
-				}
-
-				if logRow.CampaignID != nil {
-					return svc.m.IncrCampaignCountsTx(ctx, tx, *logRow.CampaignID, 1, 0)
-				}
-				return nil
-			})
-			return nil
+		in := OutboundInput{
+			Source:     SendSourceAutomation,
+			Purpose:    SendPurposeTransactional,
+			AccountID:  p.AccountID,
+			To:         p.To,
+			Subject:    p.Subject,
+			HTML:       p.HTML,
+			Text:       p.Text,
+			Headers:    p.Headers,
+			CampaignID: campaignID,
 		}
-
-		e := mailer.AsError("smtp", sendErr)
-		kind, msg := string(e.Kind), e.Message
-		if msg == "" && e.Err != nil {
-			msg = e.Err.Error()
+		if logRow.ContactID != nil {
+			in.ContactID = *logRow.ContactID
 		}
-		switch e.Kind {
-		case mailer.KindTemporary:
-
-			_ = svc.m.Transaction(ctx, func(tx *gorm.DB) error {
-				if rerr := svc.m.IncrLogRetryTx(ctx, tx, p.LogID); rerr != nil {
-					return rerr
-				}
-				return svc.m.UpdateLogResultTx(ctx, tx, p.LogID, map[string]any{
-					"error_kind":    kind,
-					"error_message": msg,
-				})
-			})
-			return sendErr
-		case mailer.KindPermanent:
-
-			_ = svc.m.Transaction(ctx, func(tx *gorm.DB) error {
-				if uerr := svc.m.UpdateLogResultTx(ctx, tx, p.LogID, map[string]any{
-					"status":        mailmodel.LogStatusFailed,
-					"error_kind":    kind,
-					"error_message": msg,
-				}); uerr != nil {
-					return uerr
-				}
-				if logRow.CampaignID != nil {
-					if cerr := svc.m.IncrCampaignCountsTx(ctx, tx, *logRow.CampaignID, 0, 1); cerr != nil {
-						return cerr
-					}
-				}
-				if aerr := svc.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
-					Email: p.To, Reason: mailmodel.SuppressionReasonHardBounce, Source: strPtr("smtp"),
-				}); aerr != nil {
-					return aerr
-				}
-				return svc.m.UpdateContactStatusByEmailTx(ctx, tx, p.To, mailmodel.ContactStatusBounced, now)
-			})
-			return nil
-		default:
-			_ = svc.m.UpdateLogResult(ctx, p.LogID, map[string]any{
-				"status":        mailmodel.LogStatusFailed,
-				"error_kind":    kind,
-				"error_message": msg,
-			})
-			return nil
+		_, derr := svc.DeliverSync(ctx, in, p.LogID)
+		if derr != nil {
+			// 临时错误返回给队列重试；重试耗尽后由 asynq 归档，日志保留 failed。
+			return derr
 		}
+		return nil
 	}
 }
 
@@ -651,14 +506,17 @@ func (s *Service) EnsureCampaignTotals(ctx context.Context, cutoff time.Time) (f
 		return 0, lerr
 	}
 	for _, id := range ids {
-		counts, cerr := s.m.CountEventsByType(ctx, id)
-		if cerr != nil {
-			logger.Scene("mail").With("campaign_id", id).Error(cerr, "统计活动事件失败，跳过固化")
+		// 与 CampaignReport 同口径：每联系人每活动按去重计一次，保证归档前后一致。
+		opened, oerr := s.m.CountDistinctContactsByEvent(ctx, id, mailmodel.EventTypeOpen)
+		if oerr != nil {
+			logger.Scene("mail").With("campaign_id", id).Error(oerr, "统计活动打开人数失败，跳过固化")
 			continue
 		}
-
-		opened := counts[mailmodel.EventTypeOpen]
-		clicked := counts[mailmodel.EventTypeClick]
+		clicked, cerr := s.m.CountDistinctContactsByEvent(ctx, id, mailmodel.EventTypeClick)
+		if cerr != nil {
+			logger.Scene("mail").With("campaign_id", id).Error(cerr, "统计活动点击人数失败，跳过固化")
+			continue
+		}
 		n, uerr := s.m.SetCampaignEventTotalsIfUnset(ctx, id, opened, clicked)
 		if uerr != nil {
 			logger.Scene("mail").With("campaign_id", id).Error(uerr, "固化活动事件汇总失败")
