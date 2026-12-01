@@ -26,6 +26,13 @@ type TransferRowResp struct {
 	RejectedReason string `json:"rejectedReason"`
 }
 
+type TransferPageResp struct {
+	List  []*TransferRowResp `json:"list"`
+	Total int64              `json:"total"`
+	Page  int                `json:"page"`
+	Limit int                `json:"limit"`
+}
+
 type TransferItemResp struct {
 	ID        int64  `json:"id"`
 	StockID   string `json:"stockId"`

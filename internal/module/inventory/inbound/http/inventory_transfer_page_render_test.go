@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
+	"go_wp/pkg/pagination"
 )
 
 type transferPageRenderStub struct {
@@ -24,6 +25,24 @@ func (s *transferPageRenderStub) ListTransfers(context.Context, *inventorydto.Li
 
 func (s *transferPageRenderStub) CountTransfers(context.Context, *inventorydto.ListTransferReq) (int64, error) {
 	return s.total, nil
+}
+
+func (s *transferPageRenderStub) ListTransfersPage(_ context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error) {
+	page, size := 1, 20
+	if req != nil {
+		if req.Page > 0 {
+			page = req.Page
+		}
+		if req.Size > 0 {
+			size = req.Size
+		}
+	}
+	return &inventorydto.TransferPageResp{
+		List:  s.rows,
+		Total: s.total,
+		Page:  pagination.ClampPage(page, size, s.total),
+		Limit: size,
+	}, nil
 }
 
 func (s *transferPageRenderStub) GetTransfer(context.Context, *inventorydto.GetTransferReq) (*inventorydto.TransferDetailResp, error) {

@@ -240,6 +240,38 @@ func (s *Service) CountMovements(ctx context.Context, req *inventorydto.ListMove
 	return s.m.CountMovements(ctx, filter)
 }
 
+func (s *Service) ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
+	if req == nil {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	page, size := movementPageArgs(req)
+	total, err := s.CountMovements(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	page = pagination.ClampPage(page, size, total)
+	if total == 0 {
+		return &inventorydto.MovementPageResp{
+			List:  []*inventorydto.MovementResp{},
+			Total: 0,
+			Page:  1,
+			Limit: size,
+		}, nil
+	}
+	scoped := *req
+	scoped.Page, scoped.Size = page, size
+	list, err := s.ListMovements(ctx, &scoped)
+	if err != nil {
+		return nil, err
+	}
+	return &inventorydto.MovementPageResp{
+		List:  list,
+		Total: total,
+		Page:  page,
+		Limit: size,
+	}, nil
+}
+
 func (s *Service) movementFilter(ctx context.Context, req *inventorydto.ListMovementReq) (filter inventorymodel.MovementFilter, err error) {
 	if req == nil {
 		return filter, inventoryenums.Err(inventoryenums.ErrInvalidParam)

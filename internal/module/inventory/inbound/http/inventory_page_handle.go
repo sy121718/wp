@@ -243,28 +243,20 @@ func (h *inventoryPageHandle) listMovements(c *gin.Context, projectID, sku, ware
 		return out, 0, 1, nil
 	}
 
-	filterReq := &inventorydto.ListMovementReq{
+	res, err := h.inventory.ListMovementsPage(ctx, &inventorydto.ListMovementReq{
 		ProjectID: projectID, SKUCode: sku, WarehouseID: warehouseID,
 		Direction: direction, ReasonCode: reasonCode,
 		TimeFrom: timeFrom, TimeTo: timeTo,
-	}
-
-	total, err = h.inventory.CountMovements(ctx, filterReq)
-	if err != nil {
-		return nil, 0, 0, err
-	}
-	curPage = clampInventoryPage(page, limit, total)
-	listReq := *filterReq
-	listReq.Page, listReq.Size = curPage, limit
-	rows, err := h.inventory.ListMovements(ctx, &listReq)
+		Page: page, Size: limit,
+	})
 	if err != nil {
 		return nil, 0, 0, err
 	}
 
-	for _, m := range rows {
+	for _, m := range res.List {
 		out = append(out, movementRowResp(m))
 	}
-	return out, total, curPage, nil
+	return out, res.Total, res.Page, nil
 }
 
 // inventoryPageWindow 解析页面分页事实：缺失或非法值回落默认窗口。
@@ -279,23 +271,6 @@ func inventoryPageWindow(page, limit int) (int, int) {
 		limit = inventoryMovementMaxPageSize
 	}
 	return page, limit
-}
-
-func clampInventoryPage(page, limit int, total int64) int {
-	if limit < 1 {
-		limit = inventoryMovementPageSize
-	}
-	if page < 1 {
-		page = 1
-	}
-	pages := int((total + int64(limit) - 1) / int64(limit))
-	if pages < 1 {
-		return 1
-	}
-	if page > pages {
-		return pages
-	}
-	return page
 }
 
 func isHXRequest(c *gin.Context) bool {

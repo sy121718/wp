@@ -203,6 +203,13 @@ type MovementResp struct {
 	CreatedAt string   `json:"createdAt"`
 }
 
+type MovementPageResp struct {
+	List  []*MovementResp `json:"list"`
+	Total int64           `json:"total"`
+	Page  int             `json:"page"`
+	Limit int             `json:"limit"`
+}
+
 type StockChangeResp struct {
 	BatchID       string          `json:"batchId"`
 	Direction     string          `json:"direction"`

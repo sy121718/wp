@@ -633,7 +633,6 @@ func (s *Service) ListTransfers(ctx context.Context, req *inventorydto.ListTrans
 		return nil, perr
 	}
 	page, size := transferPageArgs(req.Page, req.Size)
-	req.PageAfter, req.SizeAfter = page, size
 	rows, err := s.m.ListTransfers(ctx, inventorymodel.TransferListFilter{
 		ProjectID: projectID, Status: strings.TrimSpace(req.Status),
 		Keyword: strings.TrimSpace(req.Keyword),
@@ -660,6 +659,38 @@ func (s *Service) CountTransfers(ctx context.Context, req *inventorydto.ListTran
 		ProjectID: projectID, Status: strings.TrimSpace(req.Status),
 		Keyword: strings.TrimSpace(req.Keyword),
 	})
+}
+
+func (s *Service) ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error) {
+	if req == nil {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	page, size := transferPageArgs(req.Page, req.Size)
+	total, err := s.CountTransfers(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	page = pagination.ClampPage(page, size, total)
+	if total == 0 {
+		return &inventorydto.TransferPageResp{
+			List:  []*inventorydto.TransferRowResp{},
+			Total: 0,
+			Page:  1,
+			Limit: size,
+		}, nil
+	}
+	scoped := *req
+	scoped.Page, scoped.Size = page, size
+	list, err := s.ListTransfers(ctx, &scoped)
+	if err != nil {
+		return nil, err
+	}
+	return &inventorydto.TransferPageResp{
+		List:  list,
+		Total: total,
+		Page:  page,
+		Limit: size,
+	}, nil
 }
 
 func (s *Service) GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (

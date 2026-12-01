@@ -91,6 +91,27 @@ func (s *inventoryPageRenderStub) CountMovements(context.Context, *inventorydto.
 	return int64(len(s.movements)), nil
 }
 
+func (s *inventoryPageRenderStub) ListMovementsPage(_ context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
+	if s.movementsErr != nil {
+		return nil, s.movementsErr
+	}
+	page, size := 1, 50
+	if req != nil {
+		if req.Page > 0 {
+			page = req.Page
+		}
+		if req.Size > 0 {
+			size = req.Size
+		}
+	}
+	return &inventorydto.MovementPageResp{
+		List:  s.movements,
+		Total: int64(len(s.movements)),
+		Page:  page,
+		Limit: size,
+	}, nil
+}
+
 type inventoryPageRenderProjects struct {
 	projectcontract.ProjectService
 	listErr error

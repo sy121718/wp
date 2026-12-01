@@ -188,31 +188,20 @@ type sourcePageFilter struct {
 func (h *sourcePageHandle) fillSourceRows(c *gin.Context, f *sourcePageFilter) {
 	ctx := c.Request.Context()
 
-	filterReq := &purchasedto.ListSourceReq{
+	res, err := h.purchase.ListSourcesPage(ctx, &purchasedto.ListSourceReq{
 		ProjectID: f.projectID, Type: f.type_, RelatedParty: f.relatedParty,
 		Status: f.status, Keyword: f.keyword, IncludeDisabled: f.includeDisabled,
-	}
-
+		Page: f.page, Size: f.limit,
+	})
 	var total int64
-	if n, cerr := h.purchase.CountSources(ctx, filterReq); cerr != nil {
-
+	if err != nil {
 		if f.d.Err == "" {
-			f.d.Err = purchaseErrText(c, cerr)
+			f.d.Err = purchaseErrText(c, err)
 		}
 	} else {
-		total = n
-		f.page = clampPurchasePage(f.page, f.limit, total)
-		listReq := *filterReq
-		listReq.Page, listReq.Size = f.page, f.limit
-		list, lerr := h.purchase.ListSources(ctx, &listReq)
-		if lerr != nil {
-			if f.d.Err == "" {
-				f.d.Err = purchaseErrText(c, lerr)
-			}
-		} else {
-			for _, item := range list {
-				f.d.Sources = append(f.d.Sources, sourceRow(item))
-			}
+		total, f.page, f.limit = res.Total, res.Page, res.Limit
+		for _, item := range res.List {
+			f.d.Sources = append(f.d.Sources, sourceRow(item))
 		}
 	}
 	f.d.Summary, f.d.HasSummary = h.sourceSummary(c, ctx, f.projectID, &f.d.Err)

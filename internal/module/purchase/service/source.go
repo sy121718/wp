@@ -16,6 +16,7 @@ import (
 	purchasemodel "go_wp/internal/module/purchase/model"
 
 	"go_wp/pkg/bulkids"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 )
 
@@ -255,7 +256,7 @@ func (s *Service) ListSources(ctx context.Context, req *purchasedto.ListSourceRe
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.m.ListSources(ctx, filter, size, (page-1)*size)
+	rows, err := s.m.ListSources(ctx, filter, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
@@ -272,6 +273,40 @@ func (s *Service) CountSources(ctx context.Context, req *purchasedto.ListSourceR
 		return 0, err
 	}
 	return s.m.CountSources(ctx, filter)
+}
+
+func (s *Service) ListSourcesPage(ctx context.Context, req *purchasedto.ListSourceReq) (*purchasedto.SourcePageResp, error) {
+	filter, page, size, err := s.sourceFilter(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.m.CountSources(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	page = pagination.ClampPage(page, size, total)
+	if total == 0 {
+		return &purchasedto.SourcePageResp{
+			List:  []*purchasedto.SourceResp{},
+			Total: 0,
+			Page:  1,
+			Limit: size,
+		}, nil
+	}
+	rows, err := s.m.ListSources(ctx, filter, size, pagination.PageOffset(page, size))
+	if err != nil {
+		return nil, err
+	}
+	list := make([]*purchasedto.SourceResp, 0, len(rows))
+	for _, e := range rows {
+		list = append(list, toSourceResp(e))
+	}
+	return &purchasedto.SourcePageResp{
+		List:  list,
+		Total: total,
+		Page:  page,
+		Limit: size,
+	}, nil
 }
 
 func (s *Service) sourceFilter(ctx context.Context, req *purchasedto.ListSourceReq) (filter purchasemodel.SourceFilter, page, size int, err error) {

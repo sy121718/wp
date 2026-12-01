@@ -1,7 +1,6 @@
 package inventoryhttp
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -62,21 +61,18 @@ func (h *inventoryPageHandle) stockSKUsData(c *gin.Context, query *inventorydto.
 	rows := []inventorydto.StockSKURowResp{}
 	var total int64
 	if selected != "" {
-		filter := &inventorydto.ListWarehouseSKUReq{
+		res, serr := h.inventory.ListStockSKURowsPage(ctx, &inventorydto.ListWarehouseSKUReq{
 			ProjectID:   selected,
 			WarehouseID: strings.TrimSpace(query.WarehouseID),
 			Keyword:     strings.TrimSpace(query.Keyword),
 			Status:      strings.TrimSpace(query.Status),
+			Page:        page,
+			Size:        limit,
+		})
+		if serr != nil {
+			return nil, serr
 		}
-
-		if total, err = h.inventory.CountWarehouseSKUsByFilter(ctx, filter); err != nil {
-			return nil, err
-		}
-		page = clampInventoryPage(page, limit, total)
-		filter.Page, filter.Size = page, limit
-		if rows, err = h.stockSKURows(ctx, filter); err != nil {
-			return nil, err
-		}
+		rows, total, page, limit = res.Rows, res.Total, res.Page, res.Limit
 	}
 
 	pg := pagination.Page{Total: total, Page: page, Limit: limit}
@@ -98,10 +94,6 @@ func (h *inventoryPageHandle) stockSKUsData(c *gin.Context, query *inventorydto.
 		ListQuery:       binding.ListQuery(c, inventorySKUBackKeys...),
 		Pagination:      pg,
 	}, nil
-}
-
-func (h *inventoryPageHandle) stockSKURows(ctx context.Context, filter *inventorydto.ListWarehouseSKUReq) ([]inventorydto.StockSKURowResp, error) {
-	return h.inventory.ListStockSKURows(ctx, filter)
 }
 
 // stockSKUFormPage 取工程、仓库上下文，供仓库 SKU 新建 / 编辑页共用。

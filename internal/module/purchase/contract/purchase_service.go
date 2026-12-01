@@ -12,6 +12,7 @@ type PurchaseService interface {
 	GetSource(ctx context.Context, req *purchasedto.GetSourceReq) (res *purchasedto.SourceResp, err error)
 	ListSources(ctx context.Context, req *purchasedto.ListSourceReq) (list []*purchasedto.SourceResp, err error)
 	CountSources(ctx context.Context, req *purchasedto.ListSourceReq) (n int64, err error)
+	ListSourcesPage(ctx context.Context, req *purchasedto.ListSourceReq) (res *purchasedto.SourcePageResp, err error)
 	DeleteSource(ctx context.Context, req *purchasedto.DeleteSourceReq) (err error)
 
 	// BulkDeleteSources 在一个事务里删除多个货源：任一失败整批回滚。
@@ -23,6 +24,7 @@ type PurchaseService interface {
 	GetPurchaseOrder(ctx context.Context, req *purchasedto.GetPurchaseOrderReq) (res *purchasedto.PurchaseOrderResp, err error)
 	ListPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (list []*purchasedto.PurchaseOrderResp, err error)
 	CountPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (n int64, err error)
+	ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (res *purchasedto.PurchaseOrderPageResp, err error)
 	RegisterReceipt(ctx context.Context, req *purchasedto.RegisterReceiptReq) (res *purchasedto.ReceiptResp, err error)
 
 	PlacePurchaseOrder(ctx context.Context, req *purchasedto.PurchaseStatusReq) (res *purchasedto.PurchaseOrderResp, err error)

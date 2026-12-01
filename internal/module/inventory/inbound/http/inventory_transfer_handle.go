@@ -64,23 +64,14 @@ func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
 	selected := projectcontract.PickSelected(query.ProjectID, projects)
 	list := []*inventorydto.TransferRowResp{}
 	var total int64
-	// 分页口径归业务层：service 在 ListTransfers 时归一页码与页大小，
-	// 控制器只读生效值，不自己再算一遍默认值与上限。
 	page, size := 1, 0
 	if selected != "" {
 		query.ProjectID = selected
-		if list, err = h.transfers.ListTransfers(ctx, query); err != nil {
-			return nil, err
+		res, lerr := h.transfers.ListTransfersPage(ctx, query)
+		if lerr != nil {
+			return nil, lerr
 		}
-		page, size = query.PageAfter, query.SizeAfter
-		if size < 1 {
-			// 无工程时不查库，仍要给出与 service 同口径的默认值供分页条渲染。
-			page, size = pagination.NormalizePaging(query.Page, query.Size, 20, 200).Page,
-				pagination.NormalizePaging(query.Page, query.Size, 20, 200).Size
-		}
-		if total, err = h.transfers.CountTransfers(ctx, query); err != nil {
-			return nil, err
-		}
+		list, total, page, size = res.List, res.Total, res.Page, res.Limit
 	}
 	pg := pagination.Page{Total: total, Page: page, Limit: size}
 	pg.Base = reqparams.FilterBaseURL(inventoryTransfersPath, map[string]string{
@@ -330,6 +321,7 @@ func transferStatusOptions() []inventorydto.OptionResp {
 type inventoryTransferContract interface {
 	ListTransfers(ctx context.Context, req *inventorydto.ListTransferReq) ([]*inventorydto.TransferRowResp, error)
 	CountTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (int64, error)
+	ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error)
 	GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (*inventorydto.TransferDetailResp, error)
 	CreateTransfer(ctx context.Context, req *inventorydto.CreateTransferReq) (*inventorydto.TransferResp, error)
 	ListTransferStockOptions(ctx context.Context, req *inventorydto.TransferStockOptionReq) ([]*inventorydto.TransferStockOptionResp, error)

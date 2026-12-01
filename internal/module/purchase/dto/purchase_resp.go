@@ -95,3 +95,10 @@ type PurchaseHistoryResp struct {
 	OperatorID      string         `json:"operatorId"`
 	ReceivedAt      utils.JSONTime `json:"receivedAt"`
 }
+
+type PurchaseOrderPageResp struct {
+	List  []*PurchaseOrderResp `json:"list"`
+	Total int64                `json:"total"`
+	Page  int                  `json:"page"`
+	Limit int                  `json:"limit"`
+}

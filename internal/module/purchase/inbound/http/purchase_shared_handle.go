@@ -162,23 +162,6 @@ func parseIntOr(raw string, fallback int) int {
 	return got
 }
 
-func clampPurchasePage(page, limit int, total int64) int {
-	if limit < 1 {
-		limit = 1
-	}
-	if page < 1 {
-		page = 1
-	}
-	pages := int((total + int64(limit) - 1) / int64(limit))
-	if pages < 1 {
-		return 1
-	}
-	if page > pages {
-		return pages
-	}
-	return page
-}
-
 func outstandingTone(outstanding int) string {
 	if outstanding > 0 {
 		return "warn"

@@ -399,32 +399,20 @@ func (h *purchasePageHandle) purchaseOrderRows(c *gin.Context, projectID, status
 		return out, 0, 1
 	}
 
-	filterReq := &purchasedto.ListPurchaseOrderReq{
+	res, err := h.purchase.ListPurchaseOrdersPage(ctx, &purchasedto.ListPurchaseOrderReq{
 		ProjectID: projectID, Status: status, SourceID: sourceID, Keyword: keyword, IDs: ids,
-	}
-
-	n, cerr := h.purchase.CountPurchaseOrders(ctx, filterReq)
-	if cerr != nil {
-		if *pageErr == "" {
-			*pageErr = purchaseErrText(c, cerr)
-		}
-		return out, 0, page
-	}
-	total = n
-	curPage = clampPurchasePage(page, limit, total)
-	listReq := *filterReq
-	listReq.Page, listReq.Size = curPage, limit
-	orders, err := h.purchase.ListPurchaseOrders(ctx, &listReq)
+		Page: page, Size: limit,
+	})
 	if err != nil {
 		if *pageErr == "" {
 			*pageErr = purchaseErrText(c, err)
 		}
-		return out, total, curPage
+		return out, 0, page
 	}
-	for _, o := range orders {
+	for _, o := range res.List {
 		out = append(out, purchaseOrderRowView(o))
 	}
-	return out, total, curPage
+	return out, res.Total, res.Page
 }
 
 func purchaseOrderRowView(o *purchasedto.PurchaseOrderResp) purchasedto.PurchaseOrderViewResp {

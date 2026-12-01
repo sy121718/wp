@@ -33,3 +33,10 @@ type SourceSummaryResp struct {
 	SettlePriced int64                     `json:"settlePriced"`
 	Groups       []*SourceSummaryGroupResp `json:"groups"`
 }
+
+type SourcePageResp struct {
+	List  []*SourceResp `json:"list"`
+	Total int64         `json:"total"`
+	Page  int           `json:"page"`
+	Limit int           `json:"limit"`
+}

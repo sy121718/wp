@@ -53,3 +53,10 @@ type StockSKUPageReq struct {
 	Page   int    `form:"page"`
 	Limit  int    `form:"limit"`
 }
+
+type StockSKUPageResult struct {
+	Rows  []StockSKURowResp
+	Total int64
+	Page  int
+	Limit int
+}

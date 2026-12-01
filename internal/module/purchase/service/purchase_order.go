@@ -17,6 +17,7 @@ import (
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -334,7 +335,7 @@ func (s *Service) ListPurchaseOrders(ctx context.Context, req *purchasedto.ListP
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.m.ListPurchaseOrderRows(ctx, filter, size, (page-1)*size)
+	rows, err := s.m.ListPurchaseOrderRows(ctx, filter, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
@@ -370,6 +371,38 @@ func (s *Service) CountPurchaseOrders(ctx context.Context, req *purchasedto.List
 		return 0, err
 	}
 	return s.m.CountPurchaseOrders(ctx, filter)
+}
+
+func (s *Service) ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (*purchasedto.PurchaseOrderPageResp, error) {
+	filter, page, size, err := s.purchaseOrderFilter(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.m.CountPurchaseOrders(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	page = pagination.ClampPage(page, size, total)
+	if total == 0 {
+		return &purchasedto.PurchaseOrderPageResp{
+			List:  []*purchasedto.PurchaseOrderResp{},
+			Total: 0,
+			Page:  1,
+			Limit: size,
+		}, nil
+	}
+	scoped := *req
+	scoped.Page, scoped.Size = page, size
+	list, err := s.ListPurchaseOrders(ctx, &scoped)
+	if err != nil {
+		return nil, err
+	}
+	return &purchasedto.PurchaseOrderPageResp{
+		List:  list,
+		Total: total,
+		Page:  page,
+		Limit: size,
+	}, nil
 }
 
 func (s *Service) purchaseOrderFilter(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (filter purchasemodel.PurchaseOrderFilter, page, size int, err error) {

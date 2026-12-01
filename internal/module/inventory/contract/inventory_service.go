@@ -54,6 +54,8 @@ type InventoryService interface {
 
 	ListStockSKURows(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (rows []inventorydto.StockSKURowResp, err error)
 
+	ListStockSKURowsPage(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (res *inventorydto.StockSKUPageResult, err error)
+
 	BindExternalSKU(ctx context.Context, req *inventorydto.BindExternalSKUReq) (res *inventorydto.StockResp, err error)
 
 	ReserveStock(ctx context.Context, req *inventorydto.ReserveStockReq) (res *inventorydto.StockReserveResp, err error)
@@ -75,6 +77,8 @@ type InventoryService interface {
 	ListMovements(ctx context.Context, req *inventorydto.ListMovementReq) (list []*inventorydto.MovementResp, err error)
 
 	CountMovements(ctx context.Context, req *inventorydto.ListMovementReq) (n int64, err error)
+
+	ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (res *inventorydto.MovementPageResp, err error)
 
 	ListReasons(ctx context.Context, req *inventorydto.ListReasonReq) (list []*inventorydto.ReasonResp, err error)
 	CreateReason(ctx context.Context, req *inventorydto.CreateReasonReq) (res *inventorydto.ReasonResp, err error)
@@ -136,6 +140,8 @@ type TransferService interface {
 	ListTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (list []*inventorydto.TransferRowResp, err error)
 
 	CountTransfers(ctx context.Context, req *inventorydto.ListTransferReq) (n int64, err error)
+
+	ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (res *inventorydto.TransferPageResp, err error)
 
 	GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (res *inventorydto.TransferDetailResp, err error)
 }

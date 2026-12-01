@@ -13,6 +13,7 @@ import (
 	inventorymodel "go_wp/internal/module/inventory/model"
 	i18n "go_wp/pkg/i18n"
 	"go_wp/pkg/money"
+	"go_wp/pkg/pagination"
 )
 
 const (
@@ -232,6 +233,38 @@ func freightPriceOr(current, next *float64) *float64 {
 }
 
 const usageShownPerRow = 3
+
+func (s *Service) ListStockSKURowsPage(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (*inventorydto.StockSKUPageResult, error) {
+	if req == nil {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	page, size := warehouseSKUPageArgs(req)
+	total, err := s.CountWarehouseSKUsByFilter(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	page = pagination.ClampPage(page, size, total)
+	if total == 0 {
+		return &inventorydto.StockSKUPageResult{
+			Rows:  []inventorydto.StockSKURowResp{},
+			Total: 0,
+			Page:  1,
+			Limit: size,
+		}, nil
+	}
+	scoped := *req
+	scoped.Page, scoped.Size = page, size
+	rows, err := s.ListStockSKURows(ctx, &scoped)
+	if err != nil {
+		return nil, err
+	}
+	return &inventorydto.StockSKUPageResult{
+		Rows:  rows,
+		Total: total,
+		Page:  page,
+		Limit: size,
+	}, nil
+}
 
 func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (rows []inventorydto.StockSKURowResp, err error) {
 	var projectID string

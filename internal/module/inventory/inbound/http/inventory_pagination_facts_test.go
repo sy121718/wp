@@ -11,6 +11,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/pagination"
 )
 
 func paginationNavOf(body string) string {
@@ -33,6 +34,27 @@ type b3bInventoryFactsStub struct {
 
 func (s *b3bInventoryFactsStub) CountMovements(context.Context, *inventorydto.ListMovementReq) (int64, error) {
 	return s.movementsTotal, nil
+}
+
+func (s *b3bInventoryFactsStub) ListMovementsPage(_ context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
+	if s.movementsErr != nil {
+		return nil, s.movementsErr
+	}
+	page, size := 1, 50
+	if req != nil {
+		if req.Page > 0 {
+			page = req.Page
+		}
+		if req.Size > 0 {
+			size = req.Size
+		}
+	}
+	return &inventorydto.MovementPageResp{
+		List:  s.movements,
+		Total: s.movementsTotal,
+		Page:  pagination.ClampPage(page, size, s.movementsTotal),
+		Limit: size,
+	}, nil
 }
 
 func TestInventoryMovementsPaginationFactsWiring(t *testing.T) {
