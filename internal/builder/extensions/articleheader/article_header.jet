@@ -1,0 +1,15 @@
+{* article_header.jet — core.articleHeader 文章头部区 *}
+<header class="{{ .Classes }} sky-ah is-{{ .V.Layout }}"{{ if .V.ShowShare }} data-article-header{{ end }}>
+<div class="sky-ah-main">
+{{ if .V.Category }}<div class="sky-ah-cat-wrap"><span class="sky-ah-cat">{{ .V.Category }}</span></div>{{ end }}
+{{ if .V.Title }}<{{ .V.TitleTag }} class="sky-ah-title">{{ .V.Title }}</{{ .V.TitleTag }}>{{ else }}<p class="sky-ah-empty">{{ t("ahempty", "暂无文章标题") }}</p>{{ end }}
+{{ if .V.Excerpt }}<p class="sky-ah-excerpt">{{ .V.Excerpt }}</p>{{ end }}
+{{ if .V.Author || .V.Date || .V.ReadMins || .V.ShowShare }}<div class="sky-ah-meta">
+{{ if .V.Author }}<span class="sky-ah-author">{{ .V.Author }}</span>{{ end }}
+{{ if .V.Date }}<time class="sky-ah-date">{{ .V.Date }}</time>{{ end }}
+{{ if .V.ReadMins }}<span class="sky-ah-read">{{ .V.ReadMins }} {{ t("ahminread", "分钟阅读") }}</span>{{ end }}
+{{ if .V.ShowShare }}<button type="button" class="sky-ah-share" data-ah-share data-copied="{{ t("ahcopied", "已复制链接") }}">{{ t("ahshare", "分享文章") }}</button>{{ end }}
+</div>{{ end }}
+</div>
+{{ if .V.ImageURL }}<figure class="sky-ah-media"><img src="{{ .V.ImageURL }}" alt="{{ .V.ImageAlt }}" loading="eager" fetchpriority="high" decoding="async"></figure>{{ end }}
+</header>

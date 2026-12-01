@@ -76,9 +76,10 @@ func TestCreateArticleTemplateUsesDefaultArticleDocument(t *testing.T) {
 	if !json.Valid(stub.got.DraftDocument) {
 		t.Fatalf("默认文档不是合法 JSON：%s", stub.got.DraftDocument)
 	}
-	if !strings.Contains(string(stub.got.DraftDocument), `"article.title"`) ||
-		!strings.Contains(string(stub.got.DraftDocument), `"article.body"`) {
-		t.Errorf("默认文档应绑定文章标题与正文：%s", stub.got.DraftDocument)
+	if !strings.Contains(string(stub.got.DraftDocument), `"core.articleHeader"`) ||
+		!strings.Contains(string(stub.got.DraftDocument), `"core.articleContent"`) ||
+		!strings.Contains(string(stub.got.DraftDocument), `"dataMode":"current"`) {
+		t.Errorf("默认文档应包含当前文章头与正文组件：%s", stub.got.DraftDocument)
 	}
 }
 

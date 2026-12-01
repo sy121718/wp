@@ -1,0 +1,89 @@
+/* core.articleContent 文章正文深度排版样式。
+   变量：{{maxWidth}}, {{fontSize}}, {{lineHeight}}, {{accentColor}}, @if dropCap */
+
+& {
+  width: 100%;
+  min-width: 0;
+}
+
+& .sky-ac-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 40;
+  pointer-events: none;
+  background: transparent;
+}
+
+& .sky-ac-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: {{accentColor}};
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform .08s linear;
+}
+
+& .sky-ac-prose {
+  max-width: {{maxWidth}};
+  font-size: {{fontSize}};
+  line-height: {{lineHeight}};
+  color: var(--sky-c-text, #111827);
+  overflow-wrap: anywhere;
+}
+
+& .sky-ac-prose h2, & .sky-ac-prose h3, & .sky-ac-prose h4 {
+  margin: 1.6em 0 .6em;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-ac-prose p {
+  margin: 0 0 1.15em;
+}
+
+& .sky-ac-prose a {
+  color: {{accentColor}};
+  text-underline-offset: 3px;
+}
+
+& .sky-ac-prose blockquote {
+  margin: 1.4em 0;
+  padding: 12px 18px;
+  border-inline-start: 4px solid {{accentColor}};
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  border-radius: 0 var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ac-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--sky-radius-lg, 8px);
+}
+
+& .sky-ac-prose pre {
+  padding: 14px 16px;
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  overflow-x: auto;
+}
+
+@if dropCap
+& .sky-ac-prose > p:first-of-type::first-letter {
+  font-size: 2.6em;
+  font-weight: 700;
+  line-height: 0.9;
+  padding-right: 6px;
+  color: {{accentColor}};
+}
+@endif
+
+& .sky-ac-empty {
+  margin: 0;
+  color: var(--sky-c-text-mute, #6b7280);
+}

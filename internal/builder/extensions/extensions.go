@@ -7,12 +7,18 @@ package extensions
 
 import (
 	_ "go_wp/internal/builder/extensions/addtocart"
+	_ "go_wp/internal/builder/extensions/articlecontent"
+	_ "go_wp/internal/builder/extensions/articleheader"
 	_ "go_wp/internal/builder/extensions/articlelist"
+	_ "go_wp/internal/builder/extensions/articletoc"
+	_ "go_wp/internal/builder/extensions/authorbox"
 	_ "go_wp/internal/builder/extensions/cardstack"
 	_ "go_wp/internal/builder/extensions/carticon"
 	_ "go_wp/internal/builder/extensions/checkoutform"
+	_ "go_wp/internal/builder/extensions/entitycomments"
 	_ "go_wp/internal/builder/extensions/nav"
 	_ "go_wp/internal/builder/extensions/orderlist"
+	_ "go_wp/internal/builder/extensions/postnav"
 	_ "go_wp/internal/builder/extensions/product"
 	_ "go_wp/internal/builder/extensions/productcard"
 	_ "go_wp/internal/builder/extensions/productgallery"

@@ -1,0 +1,8 @@
+{* article_content.jet — core.articleContent 文章正文深度阅读区 *}
+<div class="{{ .Classes }} sky-ac"{{ if !.V.Empty && .V.ShowReadingBar }} data-article-progress{{ end }} role="region" aria-label="{{ t("acaria", "文章正文") }}">
+{{ if .V.Empty }}<p class="sky-ac-empty">{{ t("acempty", "暂无文章正文") }}</p>
+{{ else }}
+{{ if .V.ShowReadingBar }}<div class="sky-ac-bar" aria-hidden="true"><span class="sky-ac-bar-fill" data-ac-bar-fill></span></div>{{ end }}
+<div class="sky-ac-prose" data-ac-prose>{{ unsafe(.V.BodyHTML) }}</div>
+{{ end }}
+</div>

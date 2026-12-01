@@ -476,6 +476,12 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "productsummary", typ: "core.productSummary", props: `{"dataMode":"static","demoTitle":"监听耳机","demoPrice":"999","demoComparePrice":"1299","showGuarantees":true,"guarantees":[{"icon":"check","label":"正品"}]}`, want: []string{"data-product-summary", "监听耳机", "-23%", "正品"}},
 	{name: "productspecs", typ: "core.productSpecs", props: `{"dataMode":"static","specs":[{"group":"声学","name":"阻抗","value":"32Ω"}]}`, want: []string{"sky-pspec", "声学", "32Ω"}},
 	{name: "producttabssection", typ: "core.productTabsSection", props: `{"dataMode":"static","tabs":[{"title":"详情","source":"custom","content":"<p>音质出色</p>"},{"title":"售后","source":"custom","content":"<p>一年质保</p>"}]}`, want: []string{"data-product-tabs", "音质出色", "一年质保"}},
+	{name: "articleheader", typ: "core.articleHeader", props: `{"dataMode":"static","demoTitle":"架构演进","demoReadMins":"6"}`, want: []string{"data-article-header", "架构演进", "6 "}},
+	{name: "articletoc", typ: "core.articleToc", props: `{"dataMode":"static","demoItems":"第一章\n第二章"}`, want: []string{"data-article-toc", "第一章", "第二章"}},
+	{name: "articlecontent", typ: "core.articleContent", props: `{"dataMode":"static","demoBody":"<h2>章节</h2><p>正文内容</p>"}`, want: []string{"data-article-progress", "正文内容"}},
+	{name: "authorbox", typ: "core.authorBox", props: `{"dataMode":"static","name":"林深","role":"架构师"}`, want: []string{"sky-ab", "林深", "架构师"}},
+	{name: "postnav", typ: "core.postNav", props: `{"dataMode":"static","demoPrevTitle":"前一篇","demoNextTitle":"后一篇"}`, want: []string{"sky-pnav", "前一篇", "后一篇"}},
+	{name: "entitycomments", typ: "core.entityComments", props: `{"dataMode":"static","heading":"读者评论"}`, want: []string{"sky-ec", "读者评论", "陈先生"}},
 }
 
 func TestComponentTemplateFieldContract(t *testing.T) {

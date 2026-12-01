@@ -26,6 +26,15 @@ type SubmitReq struct {
 	IPHash string
 }
 
+// PublicSubmitReq 是访客提交评论的 JSON 请求体。
+type PublicSubmitReq struct {
+	ProjectID  string `json:"projectId"`
+	EntityType string `json:"entityType"`
+	EntityID   string `json:"entityId"`
+	ParentID   int64  `json:"parentId"`
+	Body       string `json:"body"`
+}
+
 type AdminListReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 

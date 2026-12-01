@@ -19,6 +19,7 @@ import (
 	commenthttp "go_wp/internal/module/comment/inbound/http"
 	commentservice "go_wp/internal/module/comment/service"
 	seohttp "go_wp/internal/module/seo/inbound/http"
+	userhttp "go_wp/internal/module/user/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
@@ -78,6 +79,10 @@ func (a *assembly) installModules() {
 
 	w.comments = commenthttp.NewCommentModule(commenthttp.CommentDeps{
 		Core: w.core, EntityTypes: commentservice.EntityTypes(), Policy: products,
+		PublicMiddleware: []gin.HandlerFunc{
+			userhttp.VisitorIdentityMiddleware(w.users.Service),
+			userhttp.VisitorCSRFMiddleware(),
+		},
 	})
 	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{
 		Core: w.core, Pepper: w.secret,

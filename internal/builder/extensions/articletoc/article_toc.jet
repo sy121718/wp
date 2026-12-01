@@ -1,0 +1,10 @@
+{* article_toc.jet — core.articleToc 文章目录导航（支持 Scroll-Spy 与平滑跳转） *}
+<nav class="{{ .Classes }} sky-atoc" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("atoctitle", "文章目录") }}{{ end }}"{{ if !.V.Empty }} data-article-toc{{ end }}>
+{{ if .V.Empty }}<p class="sky-atoc-empty">{{ t("atocempty", "暂无章节目录") }}</p>
+{{ else }}
+<details class="sky-atoc-box" open>
+<summary class="sky-atoc-head">{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("atoctitle", "文章目录") }}{{ end }}</summary>
+<ol class="sky-atoc-list">{{ range _, it := .V.Items }}<li class="sky-atoc-item is-l{{ it.Level }}"><a class="sky-atoc-link" href="#{{ it.ID }}" data-toc-target="{{ it.ID }}">{{ it.Text }}</a></li>{{ end }}</ol>
+</details>
+{{ end }}
+</nav>

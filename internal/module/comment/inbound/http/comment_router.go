@@ -41,22 +41,25 @@ func setupCommentRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 type CommentDeps struct {
 	Core *appcore.Core
 
-	EntityTypes []commentcontract.EntityType
-	Policy      commentcontract.EntityPolicy
+	EntityTypes      []commentcontract.EntityType
+	Policy           commentcontract.EntityPolicy
+	PublicMiddleware []gin.HandlerFunc
 }
 
 // CommentModule 是 comment 模块的装配结果。
 type CommentModule struct {
 	Service *commentservice.Service
 
-	core *appcore.Core
+	core             *appcore.Core
+	publicMiddleware []gin.HandlerFunc
 }
 
 // NewCommentModule 构造 comment 服务。
 func NewCommentModule(d CommentDeps) *CommentModule {
 	return &CommentModule{
-		Service: commentservice.NewService(d.Core.DB, d.EntityTypes, d.Policy),
-		core:    d.Core,
+		Service:          commentservice.NewService(d.Core.DB, d.EntityTypes, d.Policy),
+		core:             d.Core,
+		publicMiddleware: d.PublicMiddleware,
 	}
 }
 
@@ -67,6 +70,13 @@ func (m *CommentModule) Setup() {
 	}
 	p := m.core.Platform
 	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.core.Projects)
+	if p.Router != nil {
+		handle := NewHandle(m.Service)
+		pubRead := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/comments"))
+		pubRead.GET("", handle.PublicList)
+		pubWrite := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/comments", m.publicMiddleware...))
+		pubWrite.POST("", handle.PublicSubmit)
+	}
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("comment 工具注册失败: " + err.Error())

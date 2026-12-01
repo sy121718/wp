@@ -1,0 +1,90 @@
+/* core.authorBox 作者信息框样式。
+   变量：{{bgColor}}, {{borderColor}}, {{accentColor}}, {{radius}}, {{avatarSize}} */
+
+& {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: {{bgColor}};
+  width: 100%;
+  min-width: 0;
+}
+
+&.is-inline {
+  padding: 14px 0;
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+& .sky-ab-avatar {
+  flex: 0 0 auto;
+  width: {{avatarSize}};
+  height: {{avatarSize}};
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+& .sky-ab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+& .sky-ab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+& .sky-ab-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-ab-role {
+  font-size: 13px;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ab-bio {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-ab-link {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: {{accentColor}};
+  text-decoration: none;
+}
+
+@hover & .sky-ab-link:hover {
+  text-decoration: underline;
+}
+
+@active & .sky-ab-link:active {
+  opacity: 0.75;
+}
+
+& .sky-ab-empty {
+  margin: 0;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+@media (max-width: 767px) {
+  & {
+    flex-direction: column;
+  }
+}

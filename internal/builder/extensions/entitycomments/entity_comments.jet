@@ -1,0 +1,31 @@
+{* entity_comments.jet — core.entityComments 访客评论流与发表表单 *}
+<section class="{{ .Classes }} sky-ec" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ecaria", "评论区") }}{{ end }}"{{ if !.V.Static }} data-entity-comments data-ec-list-url="{{ .V.ListURL }}" data-ec-submit-url="{{ .V.SubmitURL }}" data-ec-session-url="{{ .V.SessionURL }}" data-ec-project-id="{{ .V.ProjectID }}" data-ec-entity-type="{{ .V.EntityType }}" data-ec-entity-id="{{ .V.EntityID }}" data-ec-login-url="{{ .V.LoginURL }}" data-ec-empty="{{ t("ecempty", "暂无评论，欢迎发表第一条观点。") }}" data-ec-loading="{{ t("ecloading", "正在加载评论...") }}" data-ec-pending="{{ t("ecpending", "评论已提交，审核通过后展示。") }}" data-ec-login="{{ t("eclogin", "请先登录后发表评论") }}" data-ec-error="{{ t("ecerror", "提交失败，请稍后重试") }}" data-ec-reply-btn="{{ t("ecreply", "回复") }}" data-ec-cancel-reply="{{ t("eccancel", "取消回复") }}"{{ end }}>
+<header class="sky-ec-head">
+<h3 class="sky-ec-title">{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ectitle", "评论与讨论") }}{{ end }}</h3>
+</header>
+{{ if .V.Static }}
+<form class="sky-ec-form is-preview" onsubmit="return false">
+<textarea class="sky-ec-input" rows="3" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}" disabled></textarea>
+<div class="sky-ec-actions"><button type="button" class="sky-ec-submit" disabled>{{ t("ecsubmit", "发表评论") }}</button></div>
+</form>
+<div class="sky-ec-list">
+{{ range _, it := .V.DemoItems }}
+<article class="sky-ec-item">
+<div class="sky-ec-meta"><strong class="sky-ec-author">{{ it.Author }}</strong><span class="sky-ec-time">{{ it.Time }}</span></div>
+<p class="sky-ec-body">{{ it.Body }}</p>
+{{ if len(it.Replies) > 0 }}<div class="sky-ec-replies">{{ range _, rep := it.Replies }}<article class="sky-ec-reply"><div class="sky-ec-meta"><strong class="sky-ec-author">{{ rep.Author }}</strong><span class="sky-ec-time">{{ rep.Time }}</span></div><p class="sky-ec-body">{{ rep.Body }}</p></article>{{ end }}</div>{{ end }}
+</article>
+{{ end }}
+</div>
+{{ else }}
+<form class="sky-ec-form" data-ec-form>
+<div class="sky-ec-replying" data-ec-replying hidden><span data-ec-reply-label></span><button type="button" class="sky-ec-cancel" data-ec-cancel>{{ t("eccancel", "取消回复") }}</button></div>
+<textarea class="sky-ec-input" name="body" rows="3" maxlength="1000" required placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}"></textarea>
+<div class="sky-ec-actions">
+<span class="sky-ec-status" data-ec-status role="status" aria-live="polite"></span>
+<button type="submit" class="sky-ec-submit" data-ec-submit>{{ t("ecsubmit", "发表评论") }}</button>
+</div>
+</form>
+<div class="sky-ec-list" data-ec-list><p class="sky-ec-empty">{{ t("ecloading", "正在加载评论...") }}</p></div>
+{{ end }}
+</section>

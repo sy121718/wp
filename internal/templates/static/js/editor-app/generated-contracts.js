@@ -588,6 +588,44 @@ export const paletteSpec = {
                 "radius": "1100px"
             }
         },
+        "core.articleContent": {
+            "type": "core.articleContent",
+            "displayName": "文章正文",
+            "hint": "富文本深度排版容器，内置标题锚点间距、代码块与引用样式及顶部阅读进度条",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "demoBody": "\u003ch2 id=\"sec-1\"\u003e核心结构与排版节奏\u003c/h2\u003e\u003cp\u003e长文阅读体验首先取决于舒适的行宽、清晰的标题层级与可扫描的段落间距。良好的排版能让复杂观点自然流动。\u003c/p\u003e\u003cblockquote\u003e优秀的内容排版，是把注意力完完整整还给文字本身。\u003c/blockquote\u003e\u003ch2 id=\"sec-2\"\u003e实践要点\u003c/h2\u003e\u003cp\u003e在多端适配上，正文图片自动收口到容器宽度内，表格与代码区块支持横向平滑滚动。\u003c/p\u003e",
+                "dropCap": false,
+                "showReadingBar": true
+            }
+        },
+        "core.articleHeader": {
+            "type": "core.articleHeader",
+            "displayName": "文章头部区",
+            "hint": "分类徽标、标题、导语、作者、发布时间、阅读时长、头图与分享复制",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "demoAuthor": "陈默",
+                "demoCategory": "设计观察",
+                "demoDate": "2026-11-28",
+                "demoExcerpt": "探讨页面留白、色彩对比度与转化动线如何共同作用于读者停留时长与信任建立。",
+                "demoImage": "/static/img/placeholder-card.svg",
+                "demoReadMins": "6",
+                "demoTitle": "构建高转化率独立站体验：从信息架构到视觉节奏的系统实践",
+                "imageRatio": "16:9",
+                "layout": "stacked",
+                "showAuthor": true,
+                "showCategory": true,
+                "showDate": true,
+                "showExcerpt": true,
+                "showImage": true,
+                "showReadTime": true,
+                "showShare": true,
+                "titleTag": "h1"
+            }
+        },
         "core.articleList": {
             "type": "core.articleList",
             "displayName": "文章列表",
@@ -613,6 +651,37 @@ export const paletteSpec = {
                 "slidesToScroll": 1,
                 "staticItems": [],
                 "titleTag": "h3"
+            }
+        },
+        "core.articleToc": {
+            "type": "core.articleToc",
+            "displayName": "文章目录",
+            "hint": "自动解析正文 H2-H4 锚点，支持吸顶、Scroll-Spy 高亮与移动端折叠",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "demoItems": "引言：为什么需要信息层次\n视觉留白与阅读节奏\n响应式断点的工程实现\n总结与落地建议",
+                "heading": "文章目录",
+                "maxDepth": 3,
+                "sticky": true
+            }
+        },
+        "core.authorBox": {
+            "type": "core.authorBox",
+            "displayName": "作者信息框",
+            "hint": "文章底部作者名片，含头像、头衔、简介与专栏主页跳转",
+            "category": "basic",
+            "defaultProps": {
+                "avatar": "/static/img/placeholder-card.svg",
+                "bio": "专注设计系统、独立站性能优化与高转化电商体验架构十年，持续分享产品工程化实践。",
+                "dataMode": "static",
+                "layout": "card",
+                "linkText": "查看全部文章",
+                "linkUrl": "/articles",
+                "name": "林深",
+                "role": "首席体验架构师",
+                "showBio": true,
+                "showRole": true
             }
         },
         "core.badge": {
@@ -905,6 +974,19 @@ export const paletteSpec = {
                 ],
                 "magnify": 1.6,
                 "size": "56px"
+            }
+        },
+        "core.entityComments": {
+            "type": "core.entityComments",
+            "displayName": "访客评论区",
+            "hint": "对接 /api/site/comments 访客评论流与发表表单，支持嵌套回复与审核提示",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "heading": "读者评价与讨论",
+                "loginUrl": "/login",
+                "pageSize": 10,
+                "placeholder": "写下你的想法、问题或真实使用体验..."
             }
         },
         "core.fabmenu": {
@@ -1323,6 +1405,24 @@ export const paletteSpec = {
                 "pageSize": 10,
                 "showTitle": true,
                 "title": "我的订单"
+            }
+        },
+        "core.postNav": {
+            "type": "core.postNav",
+            "displayName": "上下篇导航",
+            "hint": "文章末尾前一篇/后一篇双栏卡片导航，支持缩略图与空态自适应",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "demoNextThumb": "/static/img/compare-after.svg",
+                "demoNextTitle": "静态发布引擎与动态交互区域的边界实践",
+                "demoNextUrl": "/articles/static-publishing",
+                "demoPrevThumb": "/static/img/placeholder-card.svg",
+                "demoPrevTitle": "设计令牌体系如何统一多终端视觉质感",
+                "demoPrevUrl": "/articles/design-tokens",
+                "nextLabel": "下一篇",
+                "prevLabel": "上一篇",
+                "showThumb": true
             }
         },
         "core.pricingtoggle": {

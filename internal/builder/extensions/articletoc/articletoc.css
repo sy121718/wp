@@ -1,0 +1,83 @@
+/* core.articleToc 文章目录导航样式。
+   变量：{{bgColor}}, {{activeColor}}, {{borderColor}}, {{radius}}, @if sticky */
+
+& {
+  width: 100%;
+  min-width: 0;
+}
+
+@if sticky
+& {
+  position: sticky;
+  top: 24px;
+}
+@endif
+
+& .sky-atoc-box {
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: {{bgColor}};
+  padding: 14px 16px;
+}
+
+& .sky-atoc-head {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sky-c-text, #111827);
+  cursor: pointer;
+  list-style: none;
+}
+
+& .sky-atoc-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+& .sky-atoc-item.is-l3 {
+  padding-left: 14px;
+}
+
+& .sky-atoc-item.is-l4 {
+  padding-left: 26px;
+}
+
+& .sky-atoc-link {
+  display: block;
+  padding: 4px 8px;
+  border-left: 2px solid transparent;
+  color: var(--sky-c-text-mute, #6b7280);
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.45;
+  transition: color .15s ease, border-color .15s ease;
+}
+
+& .sky-atoc-link.is-active {
+  color: {{activeColor}};
+  border-left-color: {{activeColor}};
+  font-weight: 600;
+}
+
+@hover & .sky-atoc-link:hover {
+  color: {{activeColor}};
+}
+
+@active & .sky-atoc-link:active {
+  opacity: 0.75;
+}
+
+& .sky-atoc-empty {
+  margin: 0;
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  & {
+    position: static;
+  }
+}

@@ -1,0 +1,89 @@
+/* core.postNav 上下篇导航样式。
+   变量：{{cardBg}}, {{borderColor}}, {{accentColor}}, {{radius}} */
+
+& {
+  width: 100%;
+  min-width: 0;
+}
+
+&.is-empty {
+  display: none;
+}
+
+& .sky-pnav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+& .sky-pnav-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: {{cardBg}};
+  color: var(--sky-c-text, #111827);
+  text-decoration: none;
+  min-width: 0;
+  transition: border-color .15s ease, transform .15s ease;
+}
+
+& .sky-pnav-card.is-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+@hover & .sky-pnav-card:hover {
+  border-color: {{accentColor}};
+  transform: translateY(-1px);
+}
+
+@active & .sky-pnav-card:active {
+  transform: translateY(0);
+}
+
+& .sky-pnav-thumb {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--sky-radius-lg, 8px);
+  object-fit: cover;
+}
+
+& .sky-pnav-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+& .sky-pnav-dir {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-pnav-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sky-c-text, #111827);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  & .sky-pnav-grid {
+    grid-template-columns: 1fr;
+  }
+
+  & .sky-pnav-card.is-next {
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  & .sky-pnav-spacer {
+    display: none;
+  }
+}

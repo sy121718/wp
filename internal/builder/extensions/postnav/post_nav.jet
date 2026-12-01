@@ -1,0 +1,9 @@
+{* post_nav.jet — core.postNav 上下篇导航 *}
+<nav class="{{ .Classes }} sky-pnav{{ if .V.Empty }} is-empty{{ end }}" aria-label="{{ t("pnaria", "上下篇导航") }}">
+{{ if !.V.Empty }}
+<div class="sky-pnav-grid">
+{{ if .V.HasPrev }}<a class="sky-pnav-card is-prev" href="{{ if .V.Prev.Href }}{{ .V.Prev.Href }}{{ else }}#{{ end }}">{{ if .V.Prev.Thumb }}<img class="sky-pnav-thumb" src="{{ .V.Prev.Thumb }}" alt="{{ .V.Prev.Title }}" loading="lazy" decoding="async">{{ end }}<span class="sky-pnav-text"><span class="sky-pnav-dir">← {{ if .V.PrevLabel }}{{ .V.PrevLabel }}{{ else }}{{ t("pnprev", "上一篇") }}{{ end }}</span><strong class="sky-pnav-title">{{ .V.Prev.Title }}</strong></span></a>{{ else }}<span class="sky-pnav-spacer" aria-hidden="true"></span>{{ end }}
+{{ if .V.HasNext }}<a class="sky-pnav-card is-next" href="{{ if .V.Next.Href }}{{ .V.Next.Href }}{{ else }}#{{ end }}"><span class="sky-pnav-text"><span class="sky-pnav-dir">{{ if .V.NextLabel }}{{ .V.NextLabel }}{{ else }}{{ t("pnnext", "下一篇") }}{{ end }} →</span><strong class="sky-pnav-title">{{ .V.Next.Title }}</strong></span>{{ if .V.Next.Thumb }}<img class="sky-pnav-thumb" src="{{ .V.Next.Thumb }}" alt="{{ .V.Next.Title }}" loading="lazy" decoding="async">{{ end }}</a>{{ else }}<span class="sky-pnav-spacer" aria-hidden="true"></span>{{ end }}
+</div>
+{{ end }}
+</nav>
