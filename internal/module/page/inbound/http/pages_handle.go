@@ -157,8 +157,9 @@ func pageInternalMsg() pageMsg {
 }
 
 type pagesAdminHandle struct {
-	pages    pagecontract.PageService
-	projects projectcontract.ProjectService
+	pages          pagecontract.PageService
+	projects       projectcontract.ProjectReader
+	projectCreator projectcontract.ProjectCreator
 
 	blocks blockcontract.BlockService
 
@@ -169,9 +170,13 @@ type pagesAdminHandle struct {
 	contentStore contentTranslationPort
 }
 
-func NewPagesAdminHandle(pages pagecontract.PageService, projects projectcontract.ProjectService,
+func NewPagesAdminHandle(pages pagecontract.PageService, projects projectcontract.ProjectReader,
 	blocks blockcontract.BlockService, blueprints blueprintcontract.BlueprintService) *pagesAdminHandle {
-	return &pagesAdminHandle{pages: pages, projects: projects, blocks: blocks, blueprints: blueprints}
+	h := &pagesAdminHandle{pages: pages, projects: projects, blocks: blocks, blueprints: blueprints}
+	if c, ok := projects.(projectcontract.ProjectCreator); ok {
+		h.projectCreator = c
+	}
+	return h
 }
 
 type PagesAdminHandle = pagesAdminHandle
@@ -471,7 +476,13 @@ func (h *pagesAdminHandle) CreateProject(c *gin.Context) {
 		pageview.FailMessage(c, pageErrScene, pagesLocalNoticeProjectNameRequired.Key, pagesLocalNoticeProjectNameRequired.Fallback)
 		return
 	}
-	project, err := h.projects.Create(c.Request.Context(), &projectcontract.CreateReq{
+	creator := h.projectCreator
+	if creator == nil {
+		if c2, ok := h.projects.(projectcontract.ProjectCreator); ok {
+			creator = c2
+		}
+	}
+	project, err := creator.Create(c.Request.Context(), &projectcontract.CreateReq{
 		Name: name, Settings: json.RawMessage("{}"),
 	})
 	if err != nil {

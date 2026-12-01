@@ -34,24 +34,22 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 		DB: db, Projects: projects, Entities: contentMod.Entities,
 	})
 	w.blocks = blockhttp.NewBlockModule(blockhttp.BlockConfig{DB: db, Projects: projects})
-	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationConfig{DB: db, Projects: projects})
+	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationDeps{Core: w.core})
 }
 
 func (a *assembly) installPublishing(w *moduleWiring) {
-	db := a.db
-	projects := w.projects.Service
 	settings := w.sysconfig.Service
 	countries := checkoutcountries.New(settings)
 
 	w.page = pagehttp.NewPageModule(pagehttp.PageDeps{
-		DB:           db,
-		Artifacts:    w.artifacts.Service,
-		Publications: w.publications.Service,
-		Projects:     projects,
-		Blocks:       w.blocks.Service,
-		Collections:  w.content.Collections,
-		Navigation:   w.navigation.Service,
-		Media:        w.media.Service,
+		Core:           w.core,
+		ProjectCreator: w.projects.Service,
+		Artifacts:      w.artifacts.Service,
+		Publications:   w.publications.Service,
+		Blocks:         w.blocks.Service,
+		Collections:    w.content.Collections,
+		Navigation:     w.navigation.Service,
+		Media:          w.media.Service,
 		PageLinkDeps: pageservice.PageLinkDeps{
 			Blueprints:        w.blueprints.Service,
 			BuildQueue:        w.builds.Service,
@@ -66,10 +64,9 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Pages: w.pageSvc, Dict: settings})
 
 	w.presentations = presentationhttp.NewPresentationModule(presentationhttp.PresentationDeps{
-		DB:           db,
+		Core:         w.core,
 		Templates:    w.templates.Service,
 		Entities:     w.content.Entities,
-		Projects:     projects,
 		Blocks:       w.blocks.Service,
 		Publications: w.publications.Service,
 		LinkPage:     w.page.LinkPage(),

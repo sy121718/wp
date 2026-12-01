@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	buildcontract "go_wp/internal/module/build/contract"
@@ -20,7 +20,6 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	pageview "go_wp/pkg/view"
 )
@@ -39,33 +38,10 @@ func RegisterNavigationTools(tools *mcp.Registry, svc navigationcontract.Navigat
 	}
 }
 
-// NavigationConfig 是 navigation 模块构造自身所需的依赖。
-type NavigationConfig struct {
-	DB       *gorm.DB
-	Projects projectcontract.ProjectLister
-}
+// NavigationDeps 是 navigation 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type NavigationDeps struct {
+	Core *appcore.Core
 
-// NavigationModule 是 navigation 模块的装配结果。
-type NavigationModule struct {
-	Service *navigationservice.Service
-
-	db       *gorm.DB
-	projects projectcontract.ProjectLister
-	blocks   blockcontract.BlockService
-	writer   navigationcontract.TranslationWriteService
-}
-
-// NewNavigationModule 构造 navigation 服务。
-func NewNavigationModule(c NavigationConfig) *NavigationModule {
-	return &NavigationModule{
-		Service:  navigationservice.NewService(c.DB, c.Projects),
-		db:       c.DB,
-		projects: c.Projects,
-	}
-}
-
-// NavigationWiringDeps 是 navigation 模块的晚接依赖（不与 service 层 NavigationLinkDeps 重名）。
-type NavigationWiringDeps struct {
 	Fanout    *publish.Fanout
 	Pages     navsource.PageSourceReader
 	Instances presentationcontract.PresentationService
@@ -74,8 +50,25 @@ type NavigationWiringDeps struct {
 	Builds    buildcontract.BuildService
 }
 
+// NavigationModule 是 navigation 模块的装配结果。
+type NavigationModule struct {
+	Service *navigationservice.Service
+
+	core   *appcore.Core
+	blocks blockcontract.BlockService
+	writer navigationcontract.TranslationWriteService
+}
+
+// NewNavigationModule 构造 navigation 服务。
+func NewNavigationModule(d NavigationDeps) *NavigationModule {
+	return &NavigationModule{
+		Service: navigationservice.NewService(d.Core.DB, d.Core.Projects),
+		core:    d.Core,
+	}
+}
+
 // Link 接齐导航的失效派发、来源解析、写端口与译文写服务。
-func (m *NavigationModule) Link(d NavigationWiringDeps) error {
+func (m *NavigationModule) Link(d NavigationDeps) error {
 	if d.Blocks != nil {
 		m.blocks = d.Blocks
 	}
@@ -88,7 +81,7 @@ func (m *NavigationModule) Link(d NavigationWiringDeps) error {
 		Pages:     d.Pages,
 		Instances: d.Instances,
 		Queue:     d.Builds,
-		Content:   i18n.NewContentWriter(m.db),
+		Content:   i18n.NewContentWriter(m.core.DB),
 	})
 	if err != nil {
 		return err
@@ -98,9 +91,13 @@ func (m *NavigationModule) Link(d NavigationWiringDeps) error {
 }
 
 // Setup 是 navigation 模块唯一入口：API、后台页面与工具都从这里挂。
-func (m *NavigationModule) Setup(p *platform.Platform) {
+func (m *NavigationModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
 	setupNavigationAPI(p.API, m.Service, m.writer)
-	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.blocks)
+	setupNavigationPages(p.AdminPages, m.Service, m.core.Projects, m.blocks)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools)
 	}

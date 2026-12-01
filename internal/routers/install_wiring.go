@@ -173,7 +173,7 @@ func (a *assembly) linkModules(w *moduleWiring) {
 	w.workbench.Link(workbenchservice.WorkbenchLinkDeps{
 		Navigation: navigation,
 	})
-	if err := w.navigation.Link(navigationhttp.NavigationWiringDeps{
+	if err := w.navigation.Link(navigationhttp.NavigationDeps{
 		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
 		Blocks: blocks, Contents: w.content.Service, Builds: w.builds.Service,
 	}); err != nil {
@@ -206,7 +206,7 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 	w.builds.Setup(p)
 	w.masterdata.Setup(p)
 	w.membership.Setup(p)
-	w.orders.Setup(p)
+	w.orders.Setup()
 	w.carts.Setup(carthttp.CartSetupDeps{
 		Platform: p,
 		PublicMiddleware: []gin.HandlerFunc{
@@ -253,16 +253,16 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 		Catalog:     purchasestock.NewCatalog(products, inventories),
 		Assignables: w.assignables,
 	})
-	w.products.Setup(p)
+	w.products.Setup()
 	w.templates.Setup(contenttemplatehttp.ContentTemplateSetupDeps{
 		Platform: p,
 		Projects: projects, Products: products, Contents: w.content.Service,
 		Assignables: w.assignables,
 	})
 	w.blocks.Setup(p, pageSvc)
-	w.navigation.Setup(p)
-	w.page.Setup(p)
-	w.presentations.Setup(p)
+	w.navigation.Setup()
+	w.page.Setup()
+	w.presentations.Setup()
 	w.i18n.Setup(p)
 
 	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。

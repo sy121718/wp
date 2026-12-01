@@ -914,7 +914,7 @@ func planDefaultLang(plan *publish.PublicationPlan) string {
 	return strings.TrimSpace(plan.DefaultLang)
 }
 
-func compileDefaultLang(ctx context.Context, project projectcontract.ProjectService, projectID string, plan *publish.PublicationPlan) string {
+func compileDefaultLang(ctx context.Context, project projectcontract.ProjectReader, projectID string, plan *publish.PublicationPlan) string {
 	if plan != nil && strings.TrimSpace(plan.DefaultLang) != "" {
 		return strings.TrimSpace(plan.DefaultLang)
 	}

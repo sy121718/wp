@@ -39,7 +39,7 @@ type Service struct {
 	m                       *presentationmodel.Model
 	templates               contenttemplatecontract.ContentTemplateService
 	registry                core.EntitySourceRegistry
-	project                 projectcontract.ProjectService
+	project                 projectcontract.ProjectReader
 
 	blocks blockcontract.BlockService
 
@@ -105,7 +105,7 @@ func (s *Service) lockInstance(entityType, entityID string) *sync.Mutex {
 func NewService(db *gorm.DB,
 	templates contenttemplatecontract.ContentTemplateService,
 	registry core.EntitySourceRegistry,
-	project projectcontract.ProjectService,
+	project projectcontract.ProjectReader,
 	blocks blockcontract.BlockService,
 	routes pubcontract.PublicationService) *Service {
 	return &Service{

@@ -14,7 +14,7 @@ import (
 
 type Service struct {
 	m       *productmodel.Model
-	project projectcontract.ProjectService
+	project projectcontract.ProjectReader
 
 	inv inventorycontract.ProductStockReader
 
@@ -121,7 +121,7 @@ func (s *Service) Link(d ProductLinkDeps) {
 // 缺它只能在运行到写路径时才炸，那是装配错误被发现得最晚的一种。nil 直接 panic，
 // 让装配期就报出「没接 masterdata」。
 // contentStore 是集合翻译的取词存储：nil 表示用库内实现，测试可传入计数实现观测查询次数。
-func NewService(db *gorm.DB, project projectcontract.ProjectService,
+func NewService(db *gorm.DB, project projectcontract.ProjectReader,
 	changes masterdatacontract.MasterDataService, contentStore i18n.ContentStore) *Service {
 	if changes == nil {
 		panic("productservice.NewService：缺少 masterdata 审计变更依赖")

@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -22,7 +22,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 	pageview "go_wp/pkg/view"
@@ -31,7 +30,7 @@ import (
 // setupPageRoutes 是 page 模块唯一的公开路由装配入口，只由 Setup 调用：
 // 页面服务与两个后台页组都由启动层交出，模板选择与渲染交给各领域处理器。
 func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterGroup,
-	svc *pageservice.Service, projects projectcontract.ProjectService,
+	svc *pageservice.Service, projects projectcontract.ProjectReader, creator projectcontract.ProjectCreator,
 	blocks blockcontract.BlockService) {
 	if api == nil || svc == nil {
 		return
@@ -39,6 +38,9 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 	handle := NewHandle(svc)
 	// 蓝图选项由页面服务自己解析；后台句柄不收蓝图读口，保持既有页面形态。
 	adminHandle := NewPagesAdminHandle(svc, projects, blocks, nil)
+	if creator != nil {
+		adminHandle.projectCreator = creator
+	}
 
 	g := api.Group("/page", builtin.SessionAuthMiddleware())
 
@@ -167,15 +169,15 @@ func RegisterPageFanout(svc *pageservice.Service, fanout *publish.Fanout) {
 
 // PageDeps 是 page 模块构造与晚接所需的全部依赖。
 type PageDeps struct {
-	DB *gorm.DB
+	Core *appcore.Core
 
-	Artifacts    artifactcontract.ArtifactService
-	Publications pubcontract.PublicationService
-	Projects     projectcontract.ProjectService
-	Blocks       blockcontract.BlockService
-	Collections  core.CollectionResolver
-	Navigation   pipeline.NavigationTreeReader
-	Media        mediacontract.MediaService
+	ProjectCreator projectcontract.ProjectCreator
+	Artifacts      artifactcontract.ArtifactService
+	Publications   pubcontract.PublicationService
+	Blocks         blockcontract.BlockService
+	Collections    core.CollectionResolver
+	Navigation     pipeline.NavigationTreeReader
+	Media          mediacontract.MediaService
 
 	pageservice.PageLinkDeps
 }
@@ -184,21 +186,23 @@ type PageDeps struct {
 type PageModule struct {
 	Service *pageservice.Service
 
-	tasks    []lifecycle.BackgroundTask
-	projects projectcontract.ProjectService
-	blocks   blockcontract.BlockService
+	core           *appcore.Core
+	projectCreator projectcontract.ProjectCreator
+	tasks          []lifecycle.BackgroundTask
+	blocks         blockcontract.BlockService
 }
 
 // NewPageModule 构造 page 服务；前向依赖在这里一次接齐。
 func NewPageModule(d PageDeps) *PageModule {
-	svc := pageservice.NewService(d.DB, d.Artifacts, d.Publications, d.Projects, d.Blocks,
+	svc := pageservice.NewService(d.Core.DB, d.Artifacts, d.Publications, d.Core.Projects, d.Blocks,
 		d.Collections, d.Navigation, d.Media)
 	svc.Link(d.PageLinkDeps)
 	return &PageModule{
-		Service:  svc,
-		tasks:    pagetasks.Tasks(svc),
-		projects: d.Projects,
-		blocks:   d.Blocks,
+		Service:        svc,
+		core:           d.Core,
+		projectCreator: d.ProjectCreator,
+		tasks:          pagetasks.Tasks(svc),
+		blocks:         d.Blocks,
 	}
 }
 
@@ -211,8 +215,12 @@ func (m *PageModule) LinkPage() presentationcontract.PageLink {
 }
 
 // Setup 挂载 page 的 HTTP 端点、readyz 观测与发布扇出。
-func (m *PageModule) Setup(p *platform.Platform) {
-	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.blocks)
+func (m *PageModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.core.Projects, m.projectCreator, m.blocks)
 	RegisterPageBacklog(m.Service, p.Backlog)
 	RegisterPageFanout(m.Service, p.Fanout)
 	if p.Tools != nil {

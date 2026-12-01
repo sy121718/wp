@@ -39,7 +39,7 @@ type Service struct {
 	actionTargetReferences  source.ActionTargetReferenceReader
 	actionTargetInvalidator source.ActionTargetInvalidator
 	model                   *pagemodel.Model
-	project                 projectcontract.ProjectService
+	project                 projectcontract.ProjectReader
 	artifacts               artifactcontract.ArtifactService
 
 	pageArtifacts artifactcontract.PageArtifactReader
@@ -93,7 +93,7 @@ type Service struct {
 // NewService 接数据库句柄与本模块需要的跨模块契约：Model 在构造函数内部组合，
 // 装配层不需要认识本模块的表访问单元。
 func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
-	routes pubcontract.PublicationService, project projectcontract.ProjectService,
+	routes pubcontract.PublicationService, project projectcontract.ProjectReader,
 	blocks blockcontract.BlockService,
 	content core.CollectionResolver, navigation pipeline.NavigationTreeReader,
 	media mediacontract.MediaService) *Service {

@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -24,7 +25,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -173,14 +173,13 @@ type OrderProjectPort interface {
 
 // OrderDeps 是 order 模块构造与挂载入口所需的全部依赖。
 type OrderDeps struct {
-	DB *gorm.DB
+	Core *appcore.Core
 
 	Product         productcontract.VariantSnapshotPort
 	Stock           ordercontract.StockOperator
 	StockRows       ordercontract.StockRowLocator
 	Guest           usercontract.GuestAccountProvisioner
 	Webhooks        webhookcontract.Dispatcher
-	Projects        OrderProjectPort
 	Warehouses      ordercontract.WarehouseResolver
 	WarehouseSource ordercontract.ReturnWarehouseSource
 	StockProbe      ordercontract.ShipStockProbe
@@ -212,13 +211,13 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		panic("order.NewOrderModule 缺少 LinkMembership：membership ↔ order 是构造环，必须显式回接")
 	}
 	svc := orderservice.NewService(orderservice.ServiceDeps{
-		DB:              d.DB,
+		DB:              d.Core.DB,
 		Product:         d.Product,
 		Stock:           d.Stock,
 		StockRows:       d.StockRows,
 		Guest:           d.Guest,
 		Webhooks:        d.Webhooks,
-		Projects:        d.Projects,
+		Projects:        d.Core.Projects,
 		Warehouses:      d.Warehouses,
 		WarehouseSource: d.WarehouseSource,
 		StockProbe:      d.StockProbe,
@@ -230,9 +229,13 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 }
 
 // Setup 是 order 模块唯一出口：API、后台页面与访客面都在这里一次挂完。
-func (m *OrderModule) Setup(p *platform.Platform) {
+func (m *OrderModule) Setup() {
+	if m == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil {
+		return
+	}
+	p := m.Deps.Core.Platform
 	setupOrderRoutes(p.API, m.Service)
-	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
+	setupOrderPages(p.AdminPages, m.Service, m.Deps.Core.Projects, m.Deps.Products,
 		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, p.DB, m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Registry, p.Router, m.Service, m.Deps.PublicMiddleware...)
 	if p.Tools != nil {

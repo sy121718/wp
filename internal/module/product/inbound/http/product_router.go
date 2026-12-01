@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -25,7 +26,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 
 	"github.com/gin-gonic/gin"
@@ -40,7 +40,7 @@ func setupProductRoutes(api *mw.RouteGroup, router *gin.Engine, registry *mw.Reg
 	svc productcontract.ProductService, reader productcontract.ProductPageReader,
 	contentTemplates contenttemplatecontract.ContentTemplateService,
 	presentations presentationcontract.PresentationService,
-	projects projectcontract.ProjectService) *ProductHandle {
+	projects projectcontract.ProjectReader) *ProductHandle {
 	if api == nil || svc == nil {
 		return nil
 	}
@@ -380,8 +380,7 @@ func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductServi
 
 // ProductDeps 是 product 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ProductDeps struct {
-	DB           *gorm.DB
-	Projects     projectcontract.ProjectService
+	Core         *appcore.Core
 	MasterData   masterdatacontract.MasterDataService
 	ContentStore i18n.ContentStore
 
@@ -406,9 +405,8 @@ type ProductPagePort interface {
 type ProductModule struct {
 	Service *productservice.Service
 
-	db            *gorm.DB
+	core          *appcore.Core
 	tasks         []lifecycle.BackgroundTask
-	projects      projectcontract.ProjectService
 	templates     contenttemplatecontract.ContentTemplateService
 	presentations presentationcontract.PresentationService
 	pages         ProductPagePort
@@ -418,12 +416,11 @@ type ProductModule struct {
 
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(d ProductDeps) *ProductModule {
-	svc := productservice.NewService(d.DB, d.Projects, d.MasterData, d.ContentStore)
+	svc := productservice.NewService(d.Core.DB, d.Core.Projects, d.MasterData, d.ContentStore)
 	m := &ProductModule{
 		Service:       svc,
-		db:            d.DB,
+		core:          d.Core,
 		tasks:         producttasks.Tasks(svc),
-		projects:      d.Projects,
 		templates:     d.Templates,
 		presentations: d.Presentations,
 		pages:         d.Pages,
@@ -449,8 +446,8 @@ type ProductPresentationLink interface {
 
 // Link 接齐 product 的晚接端口与页面读口；组合根可以分批调用。
 func (m *ProductModule) Link(d ProductDeps) {
-	if d.Projects != nil {
-		m.projects = d.Projects
+	if d.Core != nil {
+		m.core = d.Core
 	}
 	if d.Templates != nil {
 		m.templates = d.Templates
@@ -468,8 +465,8 @@ func (m *ProductModule) Link(d ProductDeps) {
 		m.assignables = d.Assignables
 	}
 	store := d.TranslationStore
-	if store == nil {
-		store = i18n.NewContentWriter(m.db)
+	if store == nil && m.core != nil {
+		store = i18n.NewContentWriter(m.core.DB)
 	}
 	m.Service.Link(productservice.ProductLinkDeps{
 		Inventory:              d.Inventory,
@@ -490,9 +487,13 @@ func (m *ProductModule) Link(d ProductDeps) {
 }
 
 // Setup 挂载 product 的 API、后台页面与翻译入口。
-func (m *ProductModule) Setup(p *platform.Platform) {
+func (m *ProductModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
 	setupProductRoutes(p.API, p.Router, p.Registry, m.Service, m.Service,
-		m.templates, m.presentations, m.projects)
+		m.templates, m.presentations, m.core.Projects)
 	setupProductPages(p.AdminPages, p.API, m.Service, m.Service,
 		m.templates, m.presentations, m.pages, m.content, m.assignables, p.DB)
 	setupProductTranslationRoutes(p.API, p.AdminPages, m.Service)

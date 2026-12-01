@@ -23,7 +23,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	projects := w.projects.Service
 
 	w.products = producthttp.NewProductModule(producthttp.ProductDeps{
-		DB: db, Projects: projects, MasterData: w.masterdata.Service,
+		Core: w.core, MasterData: w.masterdata.Service,
 	})
 	products := w.products.Service
 
@@ -39,13 +39,12 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	users := w.users.Service
 	stock := orderstock.New(inventories)
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
-		DB:              db,
+		Core:            w.core,
 		Product:         products,
 		Stock:           stock,
 		StockRows:       stock,
 		Guest:           users,
 		Webhooks:        w.webhooks.Service,
-		Projects:        projects,
 		Warehouses:      orderstock.NewWarehouseResolver(inventories),
 		WarehouseSource: orderstock.NewWarehouseSource(inventories),
 		StockProbe:      orderstock.NewShipProbe(inventories, products),
