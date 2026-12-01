@@ -1,7 +1,6 @@
 package pagehttp
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -10,18 +9,14 @@ import (
 	"go_wp/internal/middleware/builtin"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
-	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagemcp "go_wp/internal/module/page/inbound/mcp"
 	pagetasks "go_wp/internal/module/page/inbound/tasks"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
@@ -170,8 +165,8 @@ func RegisterPageFanout(svc *pageservice.Service, fanout *publish.Fanout) {
 	fanout.SetRebuilder(publish.SourceTypePage, rebuilder)
 }
 
-// PageModuleConfig 是 page 模块构造自身所需的依赖。
-type PageModuleConfig struct {
+// PageDeps 是 page 模块构造与晚接所需的全部依赖。
+type PageDeps struct {
 	DB *gorm.DB
 
 	Artifacts    artifactcontract.ArtifactService
@@ -182,11 +177,7 @@ type PageModuleConfig struct {
 	Navigation   navigationcontract.NavigationService
 	Media        mediacontract.MediaService
 
-	Blueprints        blueprintcontract.BlueprintService
-	BuildQueue        pagecontract.BuildQueueEnqueuer
-	Products          productcontract.ProductDataSource
-	StructureTemplate pipeline.StructureTemplatePort
-	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+	pageservice.PageLinkDeps
 }
 
 // PageModule 是 page 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
@@ -199,21 +190,15 @@ type PageModule struct {
 }
 
 // NewPageModule 构造 page 服务；前向依赖在这里一次接齐。
-func NewPageModule(c PageModuleConfig) *PageModule {
-	svc := pageservice.NewService(c.DB, c.Artifacts, c.Publications, c.Projects, c.Blocks,
-		c.Collections, c.Navigation, c.Media)
-	svc.Link(pageservice.PageLinkDeps{
-		Blueprints:        c.Blueprints,
-		BuildQueue:        c.BuildQueue,
-		Products:          c.Products,
-		StructureTemplate: c.StructureTemplate,
-		CheckoutCountries: c.CheckoutCountries,
-	})
+func NewPageModule(d PageDeps) *PageModule {
+	svc := pageservice.NewService(d.DB, d.Artifacts, d.Publications, d.Projects, d.Blocks,
+		d.Collections, d.Navigation, d.Media)
+	svc.Link(d.PageLinkDeps)
 	return &PageModule{
 		Service:  svc,
 		tasks:    pagetasks.Tasks(svc),
-		projects: c.Projects,
-		blocks:   c.Blocks,
+		projects: d.Projects,
+		blocks:   d.Blocks,
 	}
 }
 
@@ -225,18 +210,13 @@ func (m *PageModule) LinkPage() presentationcontract.PageLink {
 	}
 }
 
-// PageSetupDeps 是挂载 page 入口时需要的平台句柄。
-type PageSetupDeps struct {
-	*platform.Platform
-}
-
 // Setup 挂载 page 的 HTTP 端点、readyz 观测与发布扇出。
-func (m *PageModule) Setup(d PageSetupDeps) {
-	setupPageRoutes(d.API, d.AdminPages, d.WorkbenchPages, m.Service, m.projects, m.blocks)
-	RegisterPageBacklog(m.Service, d.Backlog)
-	RegisterPageFanout(m.Service, d.Fanout)
-	if d.Tools != nil {
-		if err := m.RegisterTools(d.Tools); err != nil {
+func (m *PageModule) Setup(p *platform.Platform) {
+	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.blocks)
+	RegisterPageBacklog(m.Service, p.Backlog)
+	RegisterPageFanout(m.Service, p.Fanout)
+	if p.Tools != nil {
+		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("page 工具注册失败: " + err.Error())
 		}
 	}

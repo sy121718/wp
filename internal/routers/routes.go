@@ -48,6 +48,7 @@ import (
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
+	presentationservice "go_wp/internal/module/presentation/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
@@ -240,41 +241,47 @@ func (a *assembly) installModules() {
 	})
 
 	countries := checkoutcountries.New(settings)
-	pageMod := pagehttp.NewPageModule(pagehttp.PageModuleConfig{
-		DB:                db,
-		Artifacts:         artifacts,
-		Publications:      publications,
-		Projects:          projects,
-		Blocks:            blocks,
-		Collections:       collections,
-		Navigation:        navigation,
-		Media:             media,
-		Blueprints:        blueprints,
-		BuildQueue:        builds,
-		Products:          products,
-		StructureTemplate: ctports.NewStructureTemplate(templates),
-		CheckoutCountries: countries.Countries,
+	pageMod := pagehttp.NewPageModule(pagehttp.PageDeps{
+		DB:           db,
+		Artifacts:    artifacts,
+		Publications: publications,
+		Projects:     projects,
+		Blocks:       blocks,
+		Collections:  collections,
+		Navigation:   navigation,
+		Media:        media,
+		PageLinkDeps: pageservice.PageLinkDeps{
+			Blueprints:        blueprints,
+			BuildQueue:        builds,
+			Products:          products,
+			StructureTemplate: ctports.NewStructureTemplate(templates),
+			CheckoutCountries: countries.Countries,
+		},
 	})
 	pageSvc = pageMod.Service
 	publications.SetPagePathKinds(pageSvc)
 
 	i18nMod := i18nhttp.NewModule(i18nhttp.Deps{Pages: pageSvc, Dict: settings})
 
-	presentationsMod := presentationhttp.NewPresentationModule(presentationhttp.PresentationModuleConfig{
-		DB:                db,
-		Templates:         templates,
-		Entities:          entities,
-		Projects:          projects,
-		Blocks:            blocks,
-		Publications:      publications,
-		Page:              pageSvc,
-		LinkPage:          pageMod.LinkPage(),
-		BuildQueue:        builds,
-		MediaProbe:        media.ProbeImageVariants,
-		CheckoutCountries: countries.Countries,
-		Collections:       collections,
-		Products:          products,
-		Navigation:        navigation,
+	presentationsMod := presentationhttp.NewPresentationModule(presentationhttp.PresentationDeps{
+		DB:           db,
+		Templates:    templates,
+		Entities:     entities,
+		Projects:     projects,
+		Blocks:       blocks,
+		Publications: publications,
+		LinkPage:     pageMod.LinkPage(),
+		PresentationLinkDeps: presentationservice.PresentationLinkDeps{
+			Page:              pageSvc,
+			BuildQueue:        builds,
+			MediaProbe:        media.ProbeImageVariants,
+			CheckoutCountries: countries.Countries,
+			Collections:       collections,
+			Products:          products,
+			Navigation:        navigation,
+		},
+		SiteMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()},
+		SiteFormPepper: secret,
 	})
 	instances := presentationsMod.Service
 
@@ -426,14 +433,8 @@ func (a *assembly) installModules() {
 	})
 	blocksMod.Setup(p, pageSvc)
 	navigationMod.Setup(p)
-	pageMod.Setup(pagehttp.PageSetupDeps{Platform: p})
-	// 站点表单提交（core.form 收件）挂访客面：访客身份 + CSRF 与 analytics 同源的
-	// pepper 由组合根显式给出，中间件与 orders 的 PublicMiddleware 同模式。
-	presentationsMod.Setup(presentationhttp.PresentationSetupDeps{
-		Platform:       p,
-		SiteMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()},
-		SiteFormPepper: secret,
-	})
+	pageMod.Setup(p)
+	presentationsMod.Setup(p)
 	i18nMod.Setup(p)
 
 	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。

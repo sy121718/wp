@@ -1,20 +1,15 @@
 package presentationhttp
 
 import (
-	"context"
-
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	mediacontract "go_wp/internal/module/media/contract"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationtasks "go_wp/internal/module/presentation/inbound/tasks"
 	presentationservice "go_wp/internal/module/presentation/service"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder/core"
@@ -57,8 +52,8 @@ func RegisterPresentationFanout(svc *presentationservice.Service, fanout *publis
 // 编译期断言：实例服务满足对外契约，并保持对发布扇出的两个角色。
 var _ presentationcontract.PresentationService = (*presentationservice.Service)(nil)
 
-// PresentationModuleConfig 是 presentation 模块构造自身所需的依赖。
-type PresentationModuleConfig struct {
+// PresentationDeps 是 presentation 模块构造与挂载入口所需的全部依赖。
+type PresentationDeps struct {
 	DB *gorm.DB
 
 	Templates    contenttemplatecontract.ContentTemplateService
@@ -67,57 +62,10 @@ type PresentationModuleConfig struct {
 	Blocks       blockcontract.BlockService
 	Publications pubcontract.PublicationService
 
-	// Page 是 presentation 对 page 的前向读口；LinkPage 是 page 对 presentation 的回边。
-	// 两者都必须由组合根显式给出，缺一个都不构成完整的环。
-	Page     presentationcontract.PublishedFormPages
+	// LinkPage 是 page 对 presentation 的回边，必须由组合根显式给出。
 	LinkPage presentationcontract.PageLink
 
-	BuildQueue        presentationcontract.BuildQueueEnqueuer
-	MediaProbe        func(ctx context.Context, url string) []mediacontract.VariantRef
-	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
-	Collections       core.CollectionResolver
-	ContentStore      i18n.ContentStore
-	Products          productcontract.ProductDataSource
-	Navigation        navigationcontract.NavigationService
-}
-
-// PresentationModule 是 presentation 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
-type PresentationModule struct {
-	Service *presentationservice.Service
-
-	tasks []lifecycle.BackgroundTask
-}
-
-// NewPresentationModule 构造 presentation 服务，并在构造完成后调用 page 的回边。
-func NewPresentationModule(c PresentationModuleConfig) *PresentationModule {
-	if c.LinkPage == nil {
-		panic("presentation.NewPresentationModule 缺少 LinkPage：page ↔ presentation 是构造环，必须显式回接")
-	}
-	if c.ContentStore == nil {
-		c.ContentStore = i18n.NewDBContentStore(c.DB)
-	}
-	svc := presentationservice.NewService(c.DB, c.Templates, c.Entities,
-		c.Projects, c.Blocks, c.Publications)
-	svc.Link(presentationservice.PresentationLinkDeps{
-		BuildQueue:        c.BuildQueue,
-		MediaProbe:        c.MediaProbe,
-		Page:              c.Page,
-		CheckoutCountries: c.CheckoutCountries,
-		Collections:       c.Collections,
-		ContentStore:      c.ContentStore,
-		Products:          c.Products,
-		Navigation:        c.Navigation,
-	})
-	c.LinkPage(svc)
-	return &PresentationModule{
-		Service: svc,
-		tasks:   presentationtasks.Tasks(svc),
-	}
-}
-
-// PresentationSetupDeps 是挂载 presentation 入口时需要的平台句柄。
-type PresentationSetupDeps struct {
-	*platform.Platform
+	presentationservice.PresentationLinkDeps
 
 	// SiteMiddleware 是站点访客面（/api/site/form）的中间件链：访客身份、CSRF。
 	// 由组合根给出（与 orders 的 PublicMiddleware 同模式）；为空不挂站点面。
@@ -127,14 +75,43 @@ type PresentationSetupDeps struct {
 	SiteFormPepper string
 }
 
+// PresentationModule 是 presentation 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
+type PresentationModule struct {
+	Service *presentationservice.Service
+
+	tasks          []lifecycle.BackgroundTask
+	siteMiddleware []gin.HandlerFunc
+	siteFormPepper string
+}
+
+// NewPresentationModule 构造 presentation 服务，并在构造完成后调用 page 的回边。
+func NewPresentationModule(d PresentationDeps) *PresentationModule {
+	if d.LinkPage == nil {
+		panic("presentation.NewPresentationModule 缺少 LinkPage：page ↔ presentation 是构造环，必须显式回接")
+	}
+	if d.ContentStore == nil {
+		d.ContentStore = i18n.NewDBContentStore(d.DB)
+	}
+	svc := presentationservice.NewService(d.DB, d.Templates, d.Entities,
+		d.Projects, d.Blocks, d.Publications)
+	svc.Link(d.PresentationLinkDeps)
+	d.LinkPage(svc)
+	return &PresentationModule{
+		Service:        svc,
+		tasks:          presentationtasks.Tasks(svc),
+		siteMiddleware: d.SiteMiddleware,
+		siteFormPepper: d.SiteFormPepper,
+	}
+}
+
 // Setup 是 presentation 模块唯一入口：HTTP 端点、readyz 观测与发布扇出都在这里接。
-func (m *PresentationModule) Setup(d PresentationSetupDeps) {
-	if d.Platform == nil || m == nil || m.Service == nil {
+func (m *PresentationModule) Setup(p *platform.Platform) {
+	if p == nil || m == nil || m.Service == nil {
 		return
 	}
-	if d.API != nil {
+	if p.API != nil {
 		handle := NewHandle(m.Service)
-		g := d.API.Group("/presentation")
+		g := p.API.Group("/presentation")
 		g.POST("/create", handle.CreateInstance)
 		g.POST("/rebuild", handle.Rebuild)
 		g.GET("/get", handle.Get)
@@ -144,17 +121,17 @@ func (m *PresentationModule) Setup(d PresentationSetupDeps) {
 		g.POST("/preview", handle.Preview)
 		g.POST("/update-url", handle.UpdateURL)
 	}
-	if d.AdminPages != nil {
-		d.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), NewHandle(m.Service).FormInbox)
+	if p.AdminPages != nil {
+		p.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), NewHandle(m.Service).FormInbox)
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。
 	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。
-	if d.Router != nil && len(d.SiteMiddleware) > 0 {
-		siteForm := d.Router.Group("/api/site/form", d.SiteMiddleware...)
-		siteForm.POST("/submit", pageview.HTMLFragment, NewSiteFormHandle(m.Service, d.SiteFormPepper).Submit)
+	if p.Router != nil && len(m.siteMiddleware) > 0 {
+		siteForm := p.Router.Group("/api/site/form", m.siteMiddleware...)
+		siteForm.POST("/submit", pageview.HTMLFragment, NewSiteFormHandle(m.Service, m.siteFormPepper).Submit)
 	}
-	RegisterPresentationBacklog(m.Service, d.Backlog)
-	RegisterPresentationFanout(m.Service, d.Fanout)
+	RegisterPresentationBacklog(m.Service, p.Backlog)
+	RegisterPresentationFanout(m.Service, p.Fanout)
 }
 
 // Tasks 交出 presentation 的后台循环，启动与停止仍由应用启动层负责。
