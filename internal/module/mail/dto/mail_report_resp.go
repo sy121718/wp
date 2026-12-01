@@ -41,4 +41,6 @@ type CampaignReport struct {
 	Links      []LinkStat      `json:"links"`
 	Recipients []RecipientItem `json:"recipients"`
 	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	PageSize   int             `json:"pageSize"`
 }

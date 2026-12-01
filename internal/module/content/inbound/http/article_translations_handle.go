@@ -286,16 +286,21 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 		data.Errors = []facing.Msg{articleTranslationMsg(contentenums.TranslationsErrDepsMissing, "内容模块未装配")}
 		return data
 	}
-	filter := &contentdto.ListReq{EntityType: "article", Keyword: keyword}
-	total, err := h.contents.Count(ctx, filter)
+	res, err := h.contents.ListPage(ctx, &contentdto.ListPageReq{
+		EntityType: "article",
+		Keyword:    keyword,
+		Page:       page,
+		Limit:      limit,
+	})
 	if err != nil {
 		data.Errors = []facing.Msg{articleErrFilled(c,
-			contentenums.TranslationsErrCountFailed, "读取文章总数失败：{detail}", err)}
+			contentenums.TranslationsErrListFailed, "读取文章列表失败：{detail}", err)}
 		return data
 	}
+	total, list := res.Total, res.Items
+	page, limit = res.Page, res.Limit
 	data.HasData = total > 0
 	if keyword != "" && total == 0 {
-
 		unfiltered, countErr := h.contents.Count(ctx, &contentdto.ListReq{EntityType: "article"})
 		if countErr != nil {
 			data.Errors = []facing.Msg{articleErrFilled(c,
@@ -304,16 +309,7 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 		}
 		data.HasData = unfiltered > 0
 	}
-	page = articleClampPage(page, limit, total)
 	data.Page = page
-	filter.Limit, filter.Offset = limit, (page-1)*limit
-	list, err := h.contents.List(ctx, filter)
-	if err != nil {
-
-		data.Errors = []facing.Msg{articleErrFilled(c,
-			contentenums.TranslationsErrListFailed, "读取文章列表失败：{detail}", err)}
-		return data
-	}
 	pg := pagination.Page{Total: total, Page: page, Limit: limit}
 
 	pg.Base = reqparams.FilterBaseURL("/admin/articles/translations", map[string]string{

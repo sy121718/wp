@@ -303,28 +303,18 @@ func (h *membershipPageHandle) MembershipAssignmentsPage(c *gin.Context) {
 			tierOptions = membershipTierOptions(tiers, filterTier)
 		}
 
-		n, cerr := h.svc.CountAssignments(ctx, &membershipdto.CountAssignmentsReq{
+		res, lerr := h.svc.ListAssignmentsPage(ctx, &membershipdto.ListAssignmentsReq{
 			ProjectID: selected, TierID: filterTier, Source: filterSource, UserID: filterUser,
+			Page: page, Size: limit,
 		})
-		if cerr != nil {
+		if lerr != nil {
 			if loadErrText == "" {
-				loadErrText = membershipText(c, cerr)
+				loadErrText = membershipText(c, lerr)
 			}
 		} else {
-			total = n
-			page = clampPage(page, limit, total)
-			list, lerr := h.svc.ListAssignments(ctx, &membershipdto.ListAssignmentsReq{
-				ProjectID: selected, TierID: filterTier, Source: filterSource, UserID: filterUser,
-				Page: page, Size: limit,
-			})
-			if lerr != nil {
-				if loadErrText == "" {
-					loadErrText = membershipText(c, lerr)
-				}
-			} else {
-				for _, item := range list {
-					rows = append(rows, membershipAssignRowOf(item))
-				}
+			total, page, limit = res.Total, res.Page, res.Size
+			for _, item := range res.Items {
+				rows = append(rows, membershipAssignRowOf(item))
 			}
 			p := pagination.Page{Total: total, Page: page, Limit: limit}
 			p.Base = reqparams.FilterBaseURL(membershipAssignmentsPath, map[string]string{
@@ -411,20 +401,6 @@ func membershipTierOptions(tiers []*membershipdto.TierResp, selected int64) []me
 		out = append(out, membershipdto.TierOption{Value: tier.ID, Label: tier.Name, Selected: tier.ID == selected})
 	}
 	return out
-}
-
-func clampPage(page, limit int, total int64) int {
-	if limit <= 0 {
-		return 1
-	}
-	maxPage := int((total + int64(limit) - 1) / int64(limit))
-	if maxPage < 1 {
-		return 1
-	}
-	if page > maxPage {
-		return maxPage
-	}
-	return page
 }
 
 func itoa64(v int64) string {

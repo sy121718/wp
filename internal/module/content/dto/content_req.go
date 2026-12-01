@@ -82,6 +82,14 @@ type ListReq struct {
 	Offset     int    `form:"offset"`
 }
 
+// ListPageReq 是按页码读取内容列表的请求（Service 内完成总数统计与页码夹页）。
+type ListPageReq struct {
+	EntityType string
+	Keyword    string
+	Page       int
+	Limit      int
+}
+
 type DeleteReq struct {
 	ID string `form:"id" binding:"required"`
 }

@@ -16,6 +16,7 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/internal/templates"
+	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
 )
 
@@ -73,22 +74,26 @@ func TestArticlesListTemplateRenders(t *testing.T) {
 
 type articleSearchContentStub struct {
 	contentcontract.ContentService
-	countReq contentdto.ListReq
-	listReq  contentdto.ListReq
-	total    int64
+	listPageReq contentdto.ListPageReq
+	total       int64
 }
 
-func (s *articleSearchContentStub) Count(_ context.Context, req *contentdto.ListReq) (int64, error) {
-	s.countReq = *req
-	return s.total, nil
-}
-
-func (s *articleSearchContentStub) List(_ context.Context, req *contentdto.ListReq) ([]*contentdto.ContentResp, error) {
-	s.listReq = *req
-	if s.total == 0 {
-		return nil, nil
+func (s *articleSearchContentStub) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
+	s.listPageReq = *req
+	limit := req.Limit
+	if limit <= 0 {
+		limit = articleListPageSize
 	}
-	return []*contentdto.ContentResp{{ID: "a2", Slug: "needle-two", Data: map[string]any{"title": "第二篇匹配"}}}, nil
+	page := pagination.ClampPage(req.Page, limit, s.total)
+	if s.total == 0 {
+		return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: 0, Page: 1, Limit: limit}, nil
+	}
+	return &contentdto.ListPageResp{
+		Items: []*contentdto.ContentResp{{ID: "a2", Slug: "needle-two", Data: map[string]any{"title": "第二篇匹配"}}},
+		Total: s.total,
+		Page:  page,
+		Limit: limit,
+	}, nil
 }
 
 func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
@@ -106,12 +111,9 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("搜索列表响应状态 %d: %s", rec.Code, rec.Body.String())
 	}
-	if contents.countReq.EntityType != "article" || contents.countReq.Keyword != "needle" {
-		t.Errorf("计数筛选条件错误: %+v", contents.countReq)
-	}
-	if contents.listReq.EntityType != "article" || contents.listReq.Keyword != "needle" ||
-		contents.listReq.Limit != 1 || contents.listReq.Offset != 1 {
-		t.Errorf("列表应按筛选后的总数收敛页码并取第二页: %+v", contents.listReq)
+	if contents.listPageReq.EntityType != "article" || contents.listPageReq.Keyword != "needle" ||
+		contents.listPageReq.Page != 99 || contents.listPageReq.Limit != 1 {
+		t.Errorf("分页请求参数错误: %+v", contents.listPageReq)
 	}
 	body := rec.Body.String()
 	for _, want := range []string{`name="keyword" value="needle"`, `name="limit" value="1"`, `href="/admin/articles?keyword=needle&amp;page=1&amp;limit=1"`, `href="/admin/articles?limit=1"`, "第二篇匹配",
@@ -141,8 +143,8 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("无匹配搜索响应状态 %d: %s", rec.Code, rec.Body.String())
 	}
-	if contents.countReq.Keyword != "missing" || contents.listReq.Keyword != "missing" || contents.listReq.Offset != 0 {
-		t.Errorf("无匹配应从第一页取筛选结果: count=%+v list=%+v", contents.countReq, contents.listReq)
+	if contents.listPageReq.Keyword != "missing" || contents.listPageReq.EntityType != "article" {
+		t.Errorf("无匹配应按筛选条件请求分页: %+v", contents.listPageReq)
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "没有匹配的文章") || !strings.Contains(body, `href="/admin/articles?limit=20"`) {

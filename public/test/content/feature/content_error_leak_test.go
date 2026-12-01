@@ -84,8 +84,8 @@ func TestArticleTranslationsHidesInternalError(t *testing.T) {
 	if !strings.Contains(body, "系统内部错误") {
 		t.Fatalf("模板数据的错误文案应是归口文案，body=%s", body)
 	}
-	if !strings.Contains(body, "读取文章总数失败") {
-		t.Fatalf("先计数、后取页：计数失败应保留「读取文章总数失败」语境，body=%s", body)
+	if !strings.Contains(body, "读取文章列表失败") {
+		t.Fatalf("计数与取页由 Service.ListPage 一次完成：失败应给「读取文章列表失败」语境，body=%s", body)
 	}
 
 	if !strings.Contains(body, "</html>") {

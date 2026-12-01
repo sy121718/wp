@@ -34,17 +34,26 @@ func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterRe
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	list, total, err := s.m.ListContacts(ctx, mailmodel.ContactFilter{
+	filter := mailmodel.ContactFilter{
 		Keyword: req.Keyword,
 		Status:  req.Status,
 		Tags:    req.Tags,
 		Offset:  pagination.PageOffset(page, size),
 		Limit:   size,
-	})
+	}
+	list, total, err := s.m.ListContacts(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
-	res = &maildto.ContactListResp{Items: make([]maildto.ContactItem, 0, len(list)), Total: total}
+	// 越界页码收敛到末页再取一次：页码与本页行出自同一份筛选口径。
+	if clamped := pagination.ClampPage(page, size, total); clamped != page {
+		page = clamped
+		filter.Offset = pagination.PageOffset(page, size)
+		if list, total, err = s.m.ListContacts(ctx, filter); err != nil {
+			return nil, err
+		}
+	}
+	res = &maildto.ContactListResp{Items: make([]maildto.ContactItem, 0, len(list)), Total: total, Page: page, PageSize: size}
 	for _, e := range list {
 		res.Items = append(res.Items, contactItemOf(e))
 	}

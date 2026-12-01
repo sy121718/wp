@@ -40,6 +40,18 @@ func (f *fakeContent) List(_ context.Context, req *contentdto.ListReq) ([]*conte
 	}, nil
 }
 
+func (f *fakeContent) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
+	items, err := f.List(context.Background(), &contentdto.ListReq{
+		EntityType: req.EntityType,
+		Keyword:    req.Keyword,
+		Limit:      req.Limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &contentdto.ListPageResp{Items: items, Total: int64(len(items)), Page: 1, Limit: req.Limit}, nil
+}
+
 func (f *fakeContent) Get(_ context.Context, req *contentdto.GetReq) (*contentdto.ContentResp, error) {
 	f.getCalls++
 	return &contentdto.ContentResp{

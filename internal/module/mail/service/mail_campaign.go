@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mailer"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/utils"
 )
@@ -93,11 +94,17 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	list, total, err := s.m.ListCampaigns(ctx, req.Status, req.IDs, (page-1)*size, size)
+	list, total, err := s.m.ListCampaigns(ctx, req.Status, req.IDs, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, err
 	}
-	res = &maildto.CampaignListResp{Items: make([]maildto.CampaignItem, 0, len(list)), Total: total}
+	if clamped := pagination.ClampPage(page, size, total); clamped != page {
+		page = clamped
+		if list, total, err = s.m.ListCampaigns(ctx, req.Status, req.IDs, pagination.PageOffset(page, size), size); err != nil {
+			return nil, err
+		}
+	}
+	res = &maildto.CampaignListResp{Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: page, PageSize: size}
 	for _, e := range list {
 		res.Items = append(res.Items, *campaignItemOf(e))
 	}
@@ -818,7 +825,15 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 		}
 	}
 
-	rows, total, rerr := s.m.ListRecipients(ctx, campaignID, (page-1)*pageSize, pageSize)
+	res.Page, res.PageSize = page, pageSize
+	rows, total, rerr := s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(page, pageSize), pageSize)
+	// 只重取收件人这一段：事件统计与点击排行与页码无关，不重复查询。
+	if rerr == nil {
+		if clamped := pagination.ClampPage(page, pageSize, total); clamped != page {
+			res.Page = clamped
+			rows, total, rerr = s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(clamped, pageSize), pageSize)
+		}
+	}
 	if rerr == nil {
 		res.Total = total
 		res.Recipients = make([]maildto.RecipientItem, 0, len(rows))

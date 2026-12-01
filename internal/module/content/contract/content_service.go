@@ -169,6 +169,8 @@ type ContentService interface {
 
 	List(ctx context.Context, req *contentdto.ListReq) (list []*contentdto.ContentResp, err error)
 
+	ListPage(ctx context.Context, req *contentdto.ListPageReq) (res *contentdto.ListPageResp, err error)
+
 	Count(ctx context.Context, req *contentdto.ListReq) (n int64, err error)
 
 	Delete(ctx context.Context, req *contentdto.DeleteReq) (err error)

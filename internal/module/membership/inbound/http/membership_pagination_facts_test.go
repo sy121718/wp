@@ -19,6 +19,7 @@ import (
 	membershipdto "go_wp/internal/module/membership/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
 )
 
@@ -34,13 +35,15 @@ func (s *mbPagSvc) ListTiers(context.Context, *membershipdto.ListTiersReq) ([]*m
 	return s.tiers, nil
 }
 
-func (s *mbPagSvc) CountAssignments(context.Context, *membershipdto.CountAssignmentsReq) (int64, error) {
+func (s *mbPagSvc) ListAssignmentsPage(_ context.Context, req *membershipdto.ListAssignmentsReq) (*membershipdto.AssignmentPageResp, error) {
 	s.counts++
-	return s.total, nil
-}
-
-func (s *mbPagSvc) ListAssignments(context.Context, *membershipdto.ListAssignmentsReq) ([]*membershipdto.AssignmentResp, error) {
-	return s.rows, nil
+	size := req.Size
+	if size < 1 {
+		size = 20
+	}
+	return &membershipdto.AssignmentPageResp{
+		Items: s.rows, Total: s.total, Page: pagination.ClampPage(req.Page, size, s.total), Size: size,
+	}, nil
 }
 
 type mbPagProjects struct {

@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/richtext"
 	"go_wp/pkg/upload"
 )
@@ -140,6 +141,19 @@ func (s *Service) Get(ctx context.Context, req *contentdto.GetReq) (res *content
 	return toResp(e, data), nil
 }
 
+func decodeContentRows(rows []*contentmodel.Entity) []*contentdto.ContentResp {
+	out := make([]*contentdto.ContentResp, 0, len(rows))
+	for _, r := range rows {
+		data := map[string]any{}
+		if uerr := json.Unmarshal(r.Data, &data); uerr != nil {
+			logger.Scene("content").With("id", r.ID).With("err", uerr).Warn("内容数据解析失败，跳过该行")
+			continue
+		}
+		out = append(out, toResp(r, data))
+	}
+	return out
+}
+
 func (s *Service) List(ctx context.Context, req *contentdto.ListReq) (list []*contentdto.ContentResp, err error) {
 	if req == nil {
 		req = &contentdto.ListReq{}
@@ -155,17 +169,48 @@ func (s *Service) List(ctx context.Context, req *contentdto.ListReq) (list []*co
 	if err != nil {
 		return nil, err
 	}
-	out := make([]*contentdto.ContentResp, 0, len(rows))
-	for _, r := range rows {
-		data := map[string]any{}
-		if uerr := json.Unmarshal(r.Data, &data); uerr != nil {
+	return decodeContentRows(rows), nil
+}
 
-			logger.Scene("content").With("id", r.ID).With("err", uerr).Warn("内容数据解析失败，跳过该行")
-			continue
-		}
-		out = append(out, toResp(r, data))
+// ListPage 按页码查询内容列表，并在服务层完成页码边界与总页数收敛。
+func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
+	if req == nil {
+		req = &contentdto.ListPageReq{}
 	}
-	return out, nil
+	entityType, keyword, err := normalizeListFilter(&contentdto.ListReq{
+		EntityType: req.EntityType,
+		Keyword:    req.Keyword,
+	})
+	if err != nil {
+		return nil, err
+	}
+	limit := req.Limit
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	total, err := s.m.Count(ctx, entityType, keyword)
+	if err != nil {
+		return nil, err
+	}
+	page := pagination.ClampPage(req.Page, limit, total)
+	if total == 0 {
+		return &contentdto.ListPageResp{
+			Items: []*contentdto.ContentResp{},
+			Total: 0,
+			Page:  1,
+			Limit: limit,
+		}, nil
+	}
+	rows, err := s.m.List(ctx, entityType, keyword, limit, pagination.PageOffset(page, limit))
+	if err != nil {
+		return nil, err
+	}
+	return &contentdto.ListPageResp{
+		Items: decodeContentRows(rows),
+		Total: total,
+		Page:  page,
+		Limit: limit,
+	}, nil
 }
 
 func (s *Service) Count(ctx context.Context, req *contentdto.ListReq) (n int64, err error) {

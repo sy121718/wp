@@ -29,6 +29,8 @@ type ContactItem struct {
 }
 
 type ContactListResp struct {
-	Items []ContactItem `json:"items"`
-	Total int64         `json:"total"`
+	Items    []ContactItem `json:"items"`
+	Total    int64         `json:"total"`
+	Page     int           `json:"page"`
+	PageSize int           `json:"pageSize"`
 }

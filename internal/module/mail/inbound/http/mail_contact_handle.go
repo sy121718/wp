@@ -38,23 +38,6 @@ const (
 	mailContactCancelHref = "/admin/mail/contacts"
 )
 
-func mailContactsClampPage(page int, total int64) int {
-	if page < 1 {
-		return 1
-	}
-	if total <= 0 {
-		return 1
-	}
-	maxPage := int((total + mailContactsPageSize - 1) / mailContactsPageSize)
-	if maxPage < 1 {
-		maxPage = 1
-	}
-	if page > maxPage {
-		return maxPage
-	}
-	return page
-}
-
 // MailContactsPage 渲染联系人列表页。
 func (h *mailPageHandle) MailContactsPage(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -67,28 +50,18 @@ func (h *mailPageHandle) MailContactsPage(c *gin.Context) {
 	keyword, status, tags := lq.Keyword, lq.Status, lq.Tags
 	tagList := splitTagInput(tags)
 
-	filter := func() (*maildto.ContactListResp, error) {
-		return h.mail.ListContacts(ctx, &maildto.ContactFilterReq{
-			Keyword:  keyword,
-			Status:   status,
-			Tags:     tagList,
-			Page:     page,
-			PageSize: mailContactsPageSize,
-		})
-	}
-	contacts, err := filter()
+	contacts, err := h.mail.ListContacts(ctx, &maildto.ContactFilterReq{
+		Keyword:  keyword,
+		Status:   status,
+		Tags:     tagList,
+		Page:     page,
+		PageSize: mailContactsPageSize,
+	})
 	if err != nil {
 		pageview.RenderPage(c, ContactsPageTemplate, mailContactsErrData(c, err))
 		return
 	}
-
-	if fixed := mailContactsClampPage(page, contacts.Total); fixed != page {
-		page = fixed
-		if contacts, err = filter(); err != nil {
-			pageview.RenderPage(c, ContactsPageTemplate, mailContactsErrData(c, err))
-			return
-		}
-	}
+	page = contacts.Page
 
 	tagOptions, tagErr := h.mail.ListContactTags(ctx)
 	if tagErr != nil {

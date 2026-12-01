@@ -39,6 +39,14 @@ type AssignmentResp struct {
 	UpdateTime utils.JSONTime `json:"updateTime"`
 }
 
+// AssignmentPageResp 是会员归属分页结果：Total 与本页行出自同一事务，Page 已夹到有效范围。
+type AssignmentPageResp struct {
+	Items []*AssignmentResp `json:"list"`
+	Total int64             `json:"total"`
+	Page  int               `json:"page"`
+	Size  int               `json:"size"`
+}
+
 type SaveEntitlementsResp struct {
 	TierID int64 `json:"tierId"`
 

@@ -13,6 +13,7 @@ import (
 	membershipmodel "go_wp/internal/module/membership/model"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -110,6 +111,43 @@ func (s *Service) ListAssignments(ctx context.Context, req *membershipdto.ListAs
 		return nil
 	})
 	return list, err
+}
+
+// ListAssignmentsPage 在同一事务快照内完成计数、页码夹页与本页取数。
+func (s *Service) ListAssignmentsPage(ctx context.Context, req *membershipdto.ListAssignmentsReq) (res *membershipdto.AssignmentPageResp, err error) {
+	if err = requireProject(req.ProjectID); err != nil {
+		return nil, err
+	}
+	page, size := normalizePage(req.Page, req.Size)
+	res = &membershipdto.AssignmentPageResp{Items: []*membershipdto.AssignmentResp{}, Page: 1, Size: size}
+	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		total, cerr := s.model.CountAssignmentsTx(ctx, tx, req.ProjectID, req.TierID, req.Source, req.UserID)
+		if cerr != nil {
+			return cerr
+		}
+		res.Total = total
+		if total == 0 {
+			return nil
+		}
+		res.Page = pagination.ClampPage(page, size, total)
+		rows, lerr := s.model.ListAssignmentsTx(ctx, tx, req.ProjectID, req.TierID, req.Source, req.UserID, res.Page, size)
+		if lerr != nil {
+			return lerr
+		}
+		tiers, terr := s.model.ListTiersTx(ctx, tx, req.ProjectID)
+		if terr != nil {
+			return terr
+		}
+		res.Items = make([]*membershipdto.AssignmentResp, 0, len(rows))
+		for _, row := range rows {
+			res.Items = append(res.Items, toAssignmentResp(row, tierNameOf(tiers, row.TierID)))
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
 }
 
 func (s *Service) CountAssignments(ctx context.Context, req *membershipdto.CountAssignmentsReq) (total int64, err error) {

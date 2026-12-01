@@ -37,47 +37,6 @@ func TestMailListPaginationFactsSinglePage(t *testing.T) {
 	}
 }
 
-func TestMailContactsClampPage(t *testing.T) {
-	cases := []struct {
-		name  string
-		page  int
-		total int64
-		want  int
-	}{
-		{"在范围内 → 不动", 2, 120, 2},
-		{"越界 → 收敛到最大页", 3, 10, 1},
-		{"空数据 → 收敛到 1（不显示空页码）", 7, 0, 1},
-		{"页码非法（负数）→ 1", -2, 120, 1},
-		{"刚好整除的边界：total=100/每页 50 → 第 2 页有效", 2, 100, 2},
-		{"刚好整除的边界：第 3 页越界", 3, 100, 2},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := mailContactsClampPage(c.page, c.total); got != c.want {
-				t.Fatalf("收敛后页码 %d，期望 %d", got, c.want)
-			}
-		})
-	}
-}
-
-func TestMailCampaignsClampPage(t *testing.T) {
-	cases := []struct {
-		page  int
-		total int64
-		want  int
-	}{
-		{1, 0, 1},
-		{4, 51, 2},
-		{2, 51, 2},
-		{-1, 51, 1},
-	}
-	for _, c := range cases {
-		if got := mailCampaignsClampPage(c.page, c.total); got != c.want {
-			t.Fatalf("page=%d total=%d 收敛后 %d，期望 %d", c.page, c.total, got, c.want)
-		}
-	}
-}
-
 func TestMailPaginationFiltersStayInBase(t *testing.T) {
 	base := reqparams.FilterBaseURL(mailContactsPath, map[string]string{
 		"keyword": "vip@example.com", "status": "subscribed",

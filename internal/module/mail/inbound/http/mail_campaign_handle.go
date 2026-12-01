@@ -26,23 +26,6 @@ const (
 	mailCampaignsPath = "/admin/mail/campaigns"
 )
 
-func mailCampaignsClampPage(page int, total int64) int {
-	if page < 1 {
-		return 1
-	}
-	if total <= 0 {
-		return 1
-	}
-	maxPage := int((total + mailCampaignsPageSize - 1) / mailCampaignsPageSize)
-	if maxPage < 1 {
-		maxPage = 1
-	}
-	if page > maxPage {
-		return maxPage
-	}
-	return page
-}
-
 // MailCampaignsPage 渲染群发活动列表页。
 func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 	h.mailCampaignsPage(c, false)
@@ -96,13 +79,7 @@ func (h *mailPageHandle) mailCampaignsPage(c *gin.Context, mineOnly bool) {
 		pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, err))
 		return
 	}
-	if fixed := mailCampaignsClampPage(page, campaigns.Total); fixed != page {
-		page = fixed
-		if campaigns, err = h.mail.ListCampaigns(ctx, &maildto.CampaignListReq{Page: page, PageSize: mailCampaignsPageSize, IDs: ids}); err != nil {
-			pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, err))
-			return
-		}
-	}
+	page = campaigns.Page
 
 	accounts, _ := h.mail.ListAccounts(ctx, "")
 	templates, _ := h.mail.ListTemplates(ctx, "")
@@ -153,16 +130,7 @@ func (h *mailPageHandle) MailCampaignPage(c *gin.Context) {
 		mailJump(c, false, mailErrMsg(c, err))
 		return
 	}
-
-	if report.Total > 0 {
-		if maxPage := int((report.Total + mailCampaignsPageSize - 1) / mailCampaignsPageSize); page > maxPage {
-			page = maxPage
-			if report, err = h.mail.CampaignReport(ctx, id, page, mailCampaignsPageSize); err != nil {
-				mailJump(c, false, mailErrMsg(c, err))
-				return
-			}
-		}
-	}
+	page = report.Page
 	view := &maildto.CampaignReportPageResp{
 		R:    report,
 		Page: page,

@@ -35,6 +35,9 @@ type AssignmentAdminPort interface {
 	ListAssignments(ctx context.Context, req *membershipdto.ListAssignmentsReq) (list []*membershipdto.AssignmentResp, err error)
 
 	CountAssignments(ctx context.Context, req *membershipdto.CountAssignmentsReq) (total int64, err error)
+
+	// ListAssignmentsPage 在同一事务内统计总数、夹页并取本页行。
+	ListAssignmentsPage(ctx context.Context, req *membershipdto.ListAssignmentsReq) (res *membershipdto.AssignmentPageResp, err error)
 }
 
 type TierAdminPort interface {

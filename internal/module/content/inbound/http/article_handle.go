@@ -170,18 +170,23 @@ func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
 	q.Normalize()
 	page, limit := q.Page, q.Limit
 	keyword := q.Keyword
-	filter := &contentdto.ListReq{EntityType: articleEntityType, Keyword: keyword}
-
-	total, cerr := h.contents.Count(ctx, filter)
-	if cerr != nil {
-		pageErr = firstNonEmptyMsg(pageErr, articleFacingErrMsg(c, cerr))
-	} else {
-		page = articleClampPage(page, limit, total)
-	}
-	filter.Limit, filter.Offset = limit, (page-1)*limit
-	list, err := h.contents.List(ctx, filter)
+	var (
+		list  []*contentdto.ContentResp
+		total int64
+	)
+	res, err := h.contents.ListPage(ctx, &contentdto.ListPageReq{
+		EntityType: articleEntityType,
+		Keyword:    keyword,
+		Page:       page,
+		Limit:      limit,
+	})
 	if err != nil {
 		pageErr = firstNonEmptyMsg(pageErr, articleFacingErrMsg(c, err))
+	} else if res != nil {
+		list = res.Items
+		total = res.Total
+		page = res.Page
+		limit = res.Limit
 	}
 	data := articleListPageData(list, articlesPublished(ctx, h, list), pageErr)
 	data.Keyword = keyword
@@ -192,7 +197,7 @@ func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
 	// 写端点的字段契约按 METHOD+PATH 对账，动态 action 等于没有契约。
 	data.FilterQuery = url.Values{"keyword": {keyword}, "limit": {strconv.Itoa(limit)}}.Encode()
 
-	if cerr == nil {
+	if err == nil {
 		data.Total = int(total)
 	}
 
@@ -201,23 +206,6 @@ func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
 
 	data.StaleImpact = articleStaleImpact(ctx, h)
 	pageview.RenderPage(c, ArticlesPageTemplate, data)
-}
-
-func articleClampPage(page, limit int, total int64) int {
-	if limit < 1 {
-		limit = articleListPageSize
-	}
-	if page < 1 {
-		page = 1
-	}
-	pages := int((total + int64(limit) - 1) / int64(limit))
-	if pages < 1 {
-		return 1
-	}
-	if page > pages {
-		return pages
-	}
-	return page
 }
 
 func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
