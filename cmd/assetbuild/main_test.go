@@ -1,0 +1,61 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestStaticFilesIncludesInMemoryFreshAssets(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range staticRoots {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	freshRel := "pkg/view/ui/assets/js/ui/fresh_only.js"
+	payload := bytes.Repeat([]byte("console.log(1);\n"), 400) // > precompressThreshold
+	fresh := map[string][]byte{freshRel: payload}
+
+	out, err := buildPrecompressed(root, fresh)
+	if err != nil {
+		t.Fatalf("buildPrecompressed: %v", err)
+	}
+	wantGZ := freshRel + ".gz"
+	found := false
+	for _, g := range out {
+		if g.rel == wantGZ {
+			found = true
+			if len(g.data) == 0 {
+				t.Fatalf("%s 压缩字节为空", wantGZ)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("未对内存产物 %s 生成预压缩文件，得到: %v", freshRel, func() []string {
+			var names []string
+			for _, g := range out {
+				names = append(names, g.rel)
+			}
+			return names
+		}())
+	}
+
+	// 写盘后再次运行，产物字节必须完全一致（确定性）。
+	abs := filepath.Join(root, filepath.FromSlash(freshRel))
+	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(abs, payload, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out2, err := buildPrecompressed(root, fresh)
+	if err != nil {
+		t.Fatalf("second buildPrecompressed: %v", err)
+	}
+	if len(out2) != len(out) || !bytes.Equal(out[0].data, out2[0].data) || !strings.HasSuffix(out2[0].rel, ".gz") {
+		t.Fatalf("二次生成结果不一致")
+	}
+}

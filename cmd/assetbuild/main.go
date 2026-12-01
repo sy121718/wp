@@ -348,7 +348,7 @@ func staleTranspiledJS(root string, keep map[string]bool) (stale []string, err e
 // 小文件不生成，让运行时保持原逻辑。已存在的 .gz 若原生文件已删除，会被清掉，
 // 避免 /static 上残留无人认领的旧压缩版本。
 func buildPrecompressed(root string, fresh map[string][]byte) ([]generated, error) {
-	files, err := staticFiles(root)
+	files, err := staticFiles(root, fresh)
 	if err != nil {
 		return nil, err
 	}
@@ -401,11 +401,15 @@ type staticFile struct {
 
 // staticFiles 把三层源树映射成 /static 逻辑键；同键在编译期应已由复合 FS 拒绝，
 // 这里出现重复同样报错，不做静默覆盖。
-func staticFiles(root string) ([]staticFile, error) {
+func staticFiles(root string, fresh map[string][]byte) ([]staticFile, error) {
 	out := make([]staticFile, 0, 256)
 	seen := map[string]string{}
+	seenRepo := map[string]bool{}
 	for _, tree := range staticRoots {
 		base := filepath.Join(root, tree)
+		if _, err := os.Stat(base); os.IsNotExist(err) {
+			continue
+		}
 		err := filepath.WalkDir(base, func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -427,11 +431,35 @@ func staticFiles(root string) ([]staticFile, error) {
 			if rerr != nil {
 				return rerr
 			}
-			out = append(out, staticFile{logical: logical, repoRel: filepath.ToSlash(repoRel), abs: p})
+			slashRepo := filepath.ToSlash(repoRel)
+			seenRepo[slashRepo] = true
+			out = append(out, staticFile{logical: logical, repoRel: slashRepo, abs: p})
 			return nil
 		})
 		if err != nil {
 			return nil, fmt.Errorf("遍历静态资产 %s: %w", tree, err)
+		}
+	}
+	// 干净检出下磁盘尚未存在刚转译/打包出的文件：直接把内存里的 fresh 产物纳入预压缩候选，
+	// 确保一次运行即可产出完整的 .js/.css + .gz，不依赖跑两遍。
+	for repoRel := range fresh {
+		if seenRepo[repoRel] || strings.HasSuffix(repoRel, ".gz") || strings.HasSuffix(repoRel, ".map") {
+			continue
+		}
+		for _, tree := range staticRoots {
+			prefix := tree + "/"
+			if !strings.HasPrefix(repoRel, prefix) {
+				continue
+			}
+			logical := strings.TrimPrefix(repoRel, prefix)
+			abs := filepath.Join(root, filepath.FromSlash(repoRel))
+			if prev, dup := seen[logical]; dup && prev != abs {
+				return nil, fmt.Errorf("静态资产逻辑键重复：%s（%s 与 %s）", logical, prev, abs)
+			}
+			seen[logical] = abs
+			seenRepo[repoRel] = true
+			out = append(out, staticFile{logical: logical, repoRel: repoRel, abs: abs})
+			break
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].repoRel < out[j].repoRel })
