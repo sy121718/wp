@@ -1570,5 +1570,7 @@ INSERT INTO public.sys_i18n VALUES
 	(16107, 'mailListGone', 'zh-CN', '列表不存在', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail M4: 分群/列表/偏好中心'),
 	(16108, 'mailListGone', 'en-US', 'List not found', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail M4: 分群/列表/偏好中心'),
 	(16109, 'mailOptInPend', 'zh-CN', '需要邮件确认订阅', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail M4: 分群/列表/偏好中心'),
-	(16110, 'mailOptInPend', 'en-US', 'Subscription requires email confirmation', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail M4: 分群/列表/偏好中心')
+	(16110, 'mailOptInPend', 'en-US', 'Subscription requires email confirmation', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail M4: 分群/列表/偏好中心'),
+	(16111, 'mailTplConflict', 'zh-CN', '模板已被他人修改，请刷新后再保存', 409, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/service: 模板乐观锁冲突'),
+	(16112, 'mailTplConflict', 'en-US', 'The template was changed by someone else; reload before saving', 409, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/service: 模板乐观锁冲突')
 ON CONFLICT DO NOTHING;

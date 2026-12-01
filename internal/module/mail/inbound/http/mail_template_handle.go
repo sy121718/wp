@@ -70,6 +70,7 @@ func (h *mailPageHandle) MailTemplateSave(c *gin.Context) {
 		Variables:   splitTagInput(form.Variables),
 		BodyHTML:    form.BodyHTML,
 		BodyText:    form.BodyText,
+		BaseVersion: int64(int(mailIDOfText(form.BaseVersion))),
 	}
 	if _, err := h.mail.UpsertTemplate(c.Request.Context(), req); err != nil {
 		pageview.FailScene(c, mailErrScene, err)

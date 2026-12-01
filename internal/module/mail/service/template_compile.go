@@ -158,7 +158,7 @@ func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
 
 	case tplRaw:
 
-		b.WriteString(n.Text)
+		b.WriteString(SanitizeRawHTML(n.Text))
 		return nil
 
 	default:

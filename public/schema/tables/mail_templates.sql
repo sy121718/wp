@@ -23,7 +23,8 @@ CREATE TABLE public.mail_templates (
     update_time timestamp with time zone,
     body_json jsonb,
     body_compiled_html text DEFAULT ''::text NOT NULL,
-    body_compiled_text text DEFAULT ''::text NOT NULL
+    body_compiled_text text DEFAULT ''::text NOT NULL,
+    version bigint DEFAULT 1 NOT NULL
 );
 
 ALTER SEQUENCE public.mail_templates_id_seq OWNED BY public.mail_templates.id;

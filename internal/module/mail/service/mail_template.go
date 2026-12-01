@@ -51,6 +51,20 @@ func (s *Service) UpsertTemplate(ctx context.Context, req *maildto.SaveTemplateR
 	if _, _, _, rerr := RenderTemplate(req.Subject, checkHTML, checkText, map[string]any{}); rerr != nil && !isMissingKeyErr(rerr) {
 		return nil, errors.New(mailenums.ErrTemplateSyntax + ": " + rerr.Error())
 	}
+	fields := map[string]any{
+		"name":               strings.TrimSpace(req.Name),
+		"subject":            req.Subject,
+		"body_html":          req.BodyHTML,
+		"body_text":          req.BodyText,
+		"body_json":          bodyJSON,
+		"body_compiled_html": compiledHTML,
+		"body_compiled_text": compiledText,
+		"status":             mailmodel.TemplateStatusEnabled,
+		"update_time":        time.Now(),
+	}
+	if len(req.Variables) > 0 {
+		fields["variables"] = mailmodel.StringArray(req.Variables)
+	}
 	e := &mailmodel.MailTemplateEntity{
 		TemplateKey:      strings.TrimSpace(req.TemplateKey),
 		Locale:           strings.TrimSpace(req.Locale),
@@ -62,14 +76,90 @@ func (s *Service) UpsertTemplate(ctx context.Context, req *maildto.SaveTemplateR
 		BodyCompiledHTML: compiledHTML,
 		BodyCompiledText: compiledText,
 		Status:           mailmodel.TemplateStatusEnabled,
+		Version:          1,
 	}
 	if len(req.Variables) > 0 {
 		e.Variables = mailmodel.StringArray(req.Variables)
 	}
+
+	// 编辑时带 base_version：乐观锁 + 历史版本。未带则沿用 upsert（自动化/测试的幂等写入）。
+	if req.BaseVersion > 0 {
+		existing, gerr := s.m.GetTemplate(ctx, e.TemplateKey, e.Locale)
+		if gerr != nil {
+			return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
+		}
+		if existing.Version != req.BaseVersion {
+			return nil, mailenums.Err(mailenums.ErrTemplateVersionConflict)
+		}
+		if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			affected, uerr := s.m.UpdateTemplateWithVersionTx(ctx, tx, existing.ID, req.BaseVersion, fields)
+			if uerr != nil {
+				return uerr
+			}
+			if !affected {
+				return mailenums.Err(mailenums.ErrTemplateVersionConflict)
+			}
+			if verr := s.m.InsertTemplateVersionTx(ctx, tx, &mailmodel.MailTemplateVersionEntity{
+				TemplateID: existing.ID, Version: existing.Version,
+				Subject: existing.Subject, BodyHTML: existing.BodyHTML, BodyText: existing.BodyText,
+				BodyJSON: existing.BodyJSON, CreateBy: req.OperatorID,
+			}); verr != nil {
+				return verr
+			}
+			return s.m.TrimTemplateVersionsTx(ctx, tx, existing.ID, 20)
+		}); err != nil {
+			return nil, err
+		}
+		row, rerr := s.m.GetTemplate(ctx, e.TemplateKey, e.Locale)
+		if rerr != nil {
+			return nil, rerr
+		}
+		return templateItemOf(row), nil
+	}
+
 	if err = s.m.UpsertTemplate(ctx, e); err != nil {
 		return nil, err
 	}
 	return templateItemOf(e), nil
+}
+
+// ListTemplateVersions 列出模板最近 20 个历史版本。
+func (s *Service) ListTemplateVersions(ctx context.Context, templateID uint64) ([]*maildto.TemplateVersionItem, error) {
+	list, err := s.m.ListTemplateVersions(ctx, templateID, 20)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*maildto.TemplateVersionItem, 0, len(list))
+	for _, v := range list {
+		item := &maildto.TemplateVersionItem{
+			Version: v.Version, Subject: v.Subject, BodyHTML: v.BodyHTML, BodyText: v.BodyText,
+		}
+		if v.CreateTime != nil {
+			item.CreateTime = v.CreateTime.Format(time.RFC3339)
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+// RollbackTemplate 把模板内容回滚到指定历史版本（回滚本身也写一个新版本，保证可再回滚）。
+func (s *Service) RollbackTemplate(ctx context.Context, templateKey, locale string, version int64) error {
+	tpl, err := s.m.GetTemplate(ctx, templateKey, locale)
+	if err != nil {
+		return mailenums.Err(mailenums.ErrTemplateNotFound)
+	}
+	old, verr := s.m.GetTemplateVersion(ctx, tpl.ID, version)
+	if verr != nil {
+		return mailenums.Err(mailenums.ErrTemplateNotFound)
+	}
+	req := &maildto.SaveTemplateReq{
+		TemplateKey: tpl.TemplateKey, Locale: tpl.Locale, Name: tpl.Name,
+		Subject: old.Subject, BodyHTML: old.BodyHTML, BodyText: old.BodyText,
+		BodyJSON:    json.RawMessage(mustJSON(old.BodyJSON)),
+		BaseVersion: tpl.Version,
+	}
+	_, rerr := s.UpsertTemplate(ctx, req)
+	return rerr
 }
 
 func (s *Service) ListTemplates(ctx context.Context, key string) (res []*maildto.TemplateItem, err error) {
@@ -254,6 +344,7 @@ func templateItemOf(e *mailmodel.MailTemplateEntity) *maildto.TemplateItem {
 			item.BodyJSON = b
 		}
 	}
+	item.Version = e.Version
 	item.BodyCompiledHTML = e.BodyCompiledHTML
 	item.BodyCompiledText = e.BodyCompiledText
 	if e.UpdateTime != nil {
@@ -267,4 +358,13 @@ func strPtr(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// mustJSON 把任意值序列化为 JSON 字节；失败返回空（用于历史版本回填正文）。
+func mustJSON(v any) []byte {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	return b
 }

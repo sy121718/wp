@@ -55,6 +55,8 @@ const (
 	// ErrUnsubscribeOneClickMissing 是 One-Click 退订缺少 RFC 8058 请求体参数的业务错误。
 	ErrUnsubscribeOneClickMissing = "mail1ClickMiss"
 
+	// ErrTemplateVersionConflict 是模板乐观锁冲突（编辑基线版本落后）。
+	ErrTemplateVersionConflict = "mailTplConflict"
 	// ErrSegmentCondInvalid 是分群条件树非法（字段/操作符/深度/值越界）。
 	ErrSegmentCondInvalid = "mailSegCondBad"
 	// ErrSegmentNotFound 是分群不存在。
@@ -119,6 +121,7 @@ var errStatuses = map[string]int{
 
 	ErrNoSiteBaseURL:              http.StatusConflict,
 	ErrUnsubscribeOneClickMissing: http.StatusBadRequest,
+	ErrTemplateVersionConflict:    http.StatusConflict,
 	ErrSegmentCondInvalid:         http.StatusBadRequest,
 	ErrSegmentNotFound:            http.StatusNotFound,
 	ErrListNotFound:               http.StatusNotFound,

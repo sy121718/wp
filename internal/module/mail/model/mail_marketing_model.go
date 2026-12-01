@@ -786,3 +786,16 @@ func (m *MailModel) MarkVariantWinner(ctx context.Context, campaignID, variantID
 			Where("id = ?", variantID).Update("is_winner", true).Error
 	})
 }
+
+// ListContactAttributeKeys 返回联系人 attributes 中出现过的键名（供变量目录，走 jsonb 键展开）。
+func (m *MailModel) ListContactAttributeKeys(ctx context.Context, limit int) (keys []string, err error) {
+	if limit <= 0 {
+		limit = 200
+	}
+	err = m.tx(ctx).Table(MailContactEntity{}.TableName()+" AS c, jsonb_each(c.attributes) AS kv").
+		Select("DISTINCT kv.key").
+		Where("c.attributes IS NOT NULL").
+		Order("kv.key ASC").Limit(limit).
+		Pluck("kv.key", &keys).Error
+	return keys, err
+}

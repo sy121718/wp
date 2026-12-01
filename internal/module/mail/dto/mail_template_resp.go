@@ -17,6 +17,7 @@ type TemplateItem struct {
 	BodyCompiledText string   `json:"bodyCompiledText,omitempty"`
 	Variables        []string `json:"variables"`
 	Status           int      `json:"status"`
+	Version          int64    `json:"version"`
 	UpdateTime       string   `json:"updateTime"`
 }
 
@@ -31,6 +32,15 @@ type SendResult struct {
 // TemplateDocumentView 是邮件正文独立片段的外壳事实。
 type TemplateDocumentView struct {
 	Body string
+}
+
+// TemplateVersionItem 是模板历史版本条目。
+type TemplateVersionItem struct {
+	Version    int64  `json:"version"`
+	Subject    string `json:"subject"`
+	BodyHTML   string `json:"bodyHtml"`
+	BodyText   string `json:"bodyText"`
+	CreateTime string `json:"createTime"`
 }
 
 // TemplateUnsubscribeView 是营销邮件底部退订区块的渲染事实。

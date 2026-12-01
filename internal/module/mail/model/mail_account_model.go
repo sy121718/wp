@@ -110,6 +110,7 @@ type MailTemplateEntity struct {
 
 	BodyCompiledHTML string     `gorm:"column:body_compiled_html"`
 	BodyCompiledText string     `gorm:"column:body_compiled_text"`
+	Version          int64      `gorm:"column:version"`
 	Status           int        `gorm:"column:status"`
 	CreateTime       *time.Time `gorm:"column:create_time;autoCreateTime"`
 	UpdateTime       *time.Time `gorm:"column:update_time"`
@@ -641,4 +642,63 @@ func (m *MailModel) StopRunsOfContactTx(ctx context.Context, tx *gorm.DB, contac
 		Updates(map[string]any{
 			"status": RunStatusStopped, "finished_at": at, "update_time": at, "next_run_at": nil,
 		}).Error
+}
+
+// MailTemplateVersionEntity 是模板历史版本（保留最近 20 个）。
+type MailTemplateVersionEntity struct {
+	ID         uint64     `gorm:"column:id;primaryKey"`
+	TemplateID uint64     `gorm:"column:template_id"`
+	Version    int64      `gorm:"column:version"`
+	Subject    string     `gorm:"column:subject"`
+	BodyHTML   string     `gorm:"column:body_html"`
+	BodyText   string     `gorm:"column:body_text"`
+	BodyJSON   JSONMap    `gorm:"column:body_json;type:jsonb"`
+	CreateBy   uint64     `gorm:"column:create_by"`
+	CreateTime *time.Time `gorm:"column:create_time;autoCreateTime"`
+}
+
+func (MailTemplateVersionEntity) TableName() string { return "mail_template_versions" }
+
+// InsertTemplateVersionTx 写入一个历史版本。
+func (m *MailModel) InsertTemplateVersionTx(ctx context.Context, tx *gorm.DB, e *MailTemplateVersionEntity) error {
+	return m.txOr(ctx, tx).Clauses(clause.OnConflict{DoNothing: true}).Create(e).Error
+}
+
+// TrimTemplateVersionsTx 只保留最近 keep 个版本。
+func (m *MailModel) TrimTemplateVersionsTx(ctx context.Context, tx *gorm.DB, templateID uint64, keep int) error {
+	sub := m.txOr(ctx, tx).Model(&MailTemplateVersionEntity{}).
+		Select("id").Where("template_id = ?", templateID).
+		Order("version DESC").Offset(keep)
+	return m.txOr(ctx, tx).Where("id IN (?)", sub).Delete(&MailTemplateVersionEntity{}).Error
+}
+
+// ListTemplateVersions 列出模板历史版本（最新在前）。
+func (m *MailModel) ListTemplateVersions(ctx context.Context, templateID uint64, limit int) (list []*MailTemplateVersionEntity, err error) {
+	if limit <= 0 || limit > 20 {
+		limit = 20
+	}
+	err = m.tx(ctx).Where("template_id = ?", templateID).Order("version DESC").Limit(limit).Find(&list).Error
+	return list, err
+}
+
+// GetTemplateVersion 读单个历史版本。
+func (m *MailModel) GetTemplateVersion(ctx context.Context, templateID uint64, version int64) (*MailTemplateVersionEntity, error) {
+	e := &MailTemplateVersionEntity{}
+	if err := m.tx(ctx).Where("template_id = ? AND version = ?", templateID, version).First(e).Error; err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+// UpdateTemplateWithVersionTx 乐观锁更新模板：仅当当前 version=baseVersion 时更新并 +1。
+// 返回 affected=false 表示版本冲突。
+func (m *MailModel) UpdateTemplateWithVersionTx(ctx context.Context, tx *gorm.DB, id uint64, baseVersion int64, fields map[string]any) (affected bool, err error) {
+	fields["version"] = gorm.Expr("version + 1")
+	res := m.txOr(ctx, tx).Model(&MailTemplateEntity{}).
+		Where("id = ? AND version = ?", id, baseVersion).
+		Updates(fields)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
 }

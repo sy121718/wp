@@ -60,6 +60,7 @@ type MailTemplateSaveForm struct {
 	Variables   string `form:"variables"`
 	BodyHTML    string `form:"body_html"`
 	BodyText    string `form:"body_text"`
+	BaseVersion string `form:"base_version"`
 }
 
 type MailTemplateDeleteForm struct {

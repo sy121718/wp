@@ -13,6 +13,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/mailer"
 	"go_wp/pkg/queue"
 )
@@ -353,10 +354,7 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 		return &maildto.SendResult{To: to, Suppressed: true}, nil
 	}
 
-	tpl, err := s.m.GetTemplate(ctx, req.TemplateKey, req.Locale)
-	if err != nil && strings.TrimSpace(req.Locale) != "" {
-		tpl, err = s.m.GetTemplate(ctx, req.TemplateKey, "")
-	}
+	tpl, err := s.lookupTemplateWithFallback(ctx, req.TemplateKey, req.Locale)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
 	}
@@ -437,6 +435,21 @@ func sendSourceOfPurpose(purpose SendPurpose) SendSource {
 		return SendSourceCampaign
 	}
 	return SendSourceTransactional
+}
+
+// lookupTemplateWithFallback 按三级回退取模板：指定语言 → 项目默认语言 → 通用（locale 空）。
+func (s *Service) lookupTemplateWithFallback(ctx context.Context, key, locale string) (*mailmodel.MailTemplateEntity, error) {
+	tried := map[string]bool{}
+	for _, loc := range []string{strings.TrimSpace(locale), i18n.GetDefaultLang(), ""} {
+		if tried[loc] {
+			continue
+		}
+		tried[loc] = true
+		if tpl, err := s.m.GetTemplate(ctx, key, loc); err == nil {
+			return tpl, nil
+		}
+	}
+	return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
 }
 
 // campaignAudienceCondition 取活动对应的编译条件：segment_id 指向的分群条件。

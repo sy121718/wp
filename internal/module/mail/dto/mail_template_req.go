@@ -20,6 +20,9 @@ type SaveTemplateReq struct {
 
 	Variables  []string `json:"variables"`
 	OperatorID uint64   `json:"operatorId"`
+
+	// BaseVersion 是编辑时的基线版本；>0 时做乐观锁，不一致返回 409。
+	BaseVersion int64 `json:"baseVersion"`
 }
 
 func (r *SaveTemplateReq) BindForm(v url.Values) error {
