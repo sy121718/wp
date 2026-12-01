@@ -89,8 +89,8 @@
 
 ## 当前进度（2026-12-01）
 
-- **已完成并提交**：T01–T24、T26、T27、T29、T31（8 个超 1500 行业务文件按职责拆分）、T32、T33；另有徽标短标签（`7dcefa616`）、content/mail/membership 分页收敛（`c76970b42`）、T36（`appcore.Core` + 全模块单一 `Deps`：`6746aa1a1`–`f4c079305`）、T34（order/user/inventory/purchase/masterdata/i18n 分页收敛回 Service + 控制器分页门禁）、T35（`aiJobBadge` / `severityBadge` 全局短标签）。
-- **待做**：T25（方向已定，见 [T25-评审表.md](T25-评审表.md)）、T28（按模块拆小）。
+- **已完成并提交**：T01–T24、T26、T27、T28（`sys_i18n` 按模块拆入 `tables/sys_i18n/`）、T29、T31（8 个超 1500 行业务文件按职责拆分）、T32、T33；另有徽标短标签（`7dcefa616`）、content/mail/membership 分页收敛（`c76970b42`）、T36（`appcore.Core` + 全模块单一 `Deps`：`6746aa1a1`–`f4c079305`）、T34（order/user/inventory/purchase/masterdata/i18n 分页收敛回 Service + 控制器分页门禁）、T35（`aiJobBadge` / `severityBadge` 全局短标签）。
+- **待做**：T25（方向已定，见 [T25-评审表.md](T25-评审表.md)）。
 - **已取消**：T30（不做）。
 - **门禁基线**：`go build ./...`、`go vet ./...`、`public/test/architecture`、`internal/templates`、`pkg/view` 全绿。
 
