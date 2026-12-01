@@ -10,7 +10,7 @@
         <tbody>
             {{range _, f := .Findings}}
             <tr>
-                <td>{{if f.Severity == "high"}}{{badge("danger", t("trfSevHigh", "高"))}}{{else if f.Severity == "medium"}}{{badge("warning", t("trfSevMedium", "中"))}}{{else}}{{badge("mute", t("trfSevLow", "低"))}}{{end}}</td>
+                <td>{{severityBadge(f.Severity)}}</td>
                 <td>{{t(f.RuleID, "规则命中")}}</td>
                 <td><code>{{f.URL}}</code></td>
                 <td>{{f.Detail}}</td>

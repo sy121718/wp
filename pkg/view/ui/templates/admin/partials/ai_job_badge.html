@@ -1,0 +1,11 @@
+{* AI 后台任务状态徽标（待开始 / 运行中 / 已暂停 / 已完成 / 失败 / 已取消）。
+
+   调用点：
+     {{aiJobBadge(.State)}}
+*}
+{{if . == "ready"}}{{badge("info", t("aiJobReady", "待开始"))}}
+{{else if . == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
+{{else if . == "paused"}}{{badge("warning", t("aiJobPaused", "已暂停"))}}
+{{else if . == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
+{{else if . == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
+{{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}

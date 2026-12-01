@@ -1,0 +1,8 @@
+{* 严重度徽标（高 / 中 / 低）。
+
+   调用点：
+     {{severityBadge(.Severity)}}
+*}
+{{if . == "high"}}{{badge("danger", t("trfSevHigh", "高"))}}
+{{else if . == "medium"}}{{badge("warning", t("trfSevMedium", "中"))}}
+{{else}}{{badge("mute", t("trfSevLow", "低"))}}{{end}}

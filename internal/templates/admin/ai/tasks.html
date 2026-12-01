@@ -66,14 +66,7 @@
                     {{range _, job := .Jobs}}
                     <tr>
                         <td><a href="/admin/ai/tasks/detail?project={{sel}}&job_id={{job.ID}}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
-                        <td>
-                            {{if job.State == "ready"}}{{badge("info", t("aiJobReady", "待开始"))}}
-                            {{else if job.State == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
-                            {{else if job.State == "paused"}}{{badge("warning", t("aiJobPaused", "已暂停"))}}
-                            {{else if job.State == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
-                            {{else if job.State == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
-                            {{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
-                        </td>
+                        <td>{{aiJobBadge(job.State)}}</td>
                         <td>{{job.Succeeded}}/{{job.Total}}{{if job.Running}} · {{t("aiJobRunCnt", "运行")}} {{job.Running}}{{end}}{{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}</td>
                         <td>{{job.CostAmount}} {{job.Currency}}</td>
                         <td>{{if job.WaitingReason}}{{job.WaitingReason}}{{else}}—{{end}}</td>
@@ -163,7 +156,7 @@
                     <tr>
                         <td>{{task.Title}}</td>
                         <td>{{task.ReportID}}</td>
-                        <td>{{if task.Severity == "high"}}{{badge("danger", t("trfSevHigh", "高"))}}{{else if task.Severity == "medium"}}{{badge("warning", t("trfSevMedium", "中"))}}{{else}}{{badge("mute", t("trfSevLow", "低"))}}{{end}}</td>
+                        <td>{{severityBadge(task.Severity)}}</td>
                         <td>
                             {{if task.Status == "pending_approval"}}{{badge("warning", t("aiTaskPending", "待审核"))}}
                             {{else if task.Status == "approved"}}{{badge("success", t("aiTaskApproved", "已通过"))}}

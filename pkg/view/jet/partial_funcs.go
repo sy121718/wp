@@ -11,6 +11,8 @@ import (
 const (
 	badgePartialPath           = "admin/partials/badge.html"
 	taskStatusBadgePartialPath = "admin/partials/task_status_badge.html"
+	aiJobBadgePartialPath      = "admin/partials/ai_job_badge.html"
+	severityBadgePartialPath   = "admin/partials/severity_badge.html"
 )
 
 // renderPartial 在当前 Jet 运行时下执行指定片段模板，透传请求级 t 与 lang。
@@ -47,5 +49,17 @@ func badgeGlobal(set *jet.Set) func(tone, label any) jet.Renderer {
 func taskBadgeGlobal(set *jet.Set) func(status any) jet.Renderer {
 	return func(status any) jet.Renderer {
 		return renderPartial(set, taskStatusBadgePartialPath, stringify(status))
+	}
+}
+
+func aiJobBadgeGlobal(set *jet.Set) func(state any) jet.Renderer {
+	return func(state any) jet.Renderer {
+		return renderPartial(set, aiJobBadgePartialPath, stringify(state))
+	}
+}
+
+func severityBadgeGlobal(set *jet.Set) func(severity any) jet.Renderer {
+	return func(severity any) jet.Renderer {
+		return renderPartial(set, severityBadgePartialPath, stringify(severity))
 	}
 }

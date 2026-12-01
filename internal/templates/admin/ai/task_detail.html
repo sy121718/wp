@@ -17,12 +17,7 @@
     <section class="card card-body">
         <h2>{{job.Goal}}</h2>
         <p class="form-hint">
-            {{if job.State == "ready"}}{{badge("info", t("aiJobReady", "待开始"))}}
-            {{else if job.State == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
-            {{else if job.State == "paused"}}{{badge("warning", t("aiJobPaused", "已暂停"))}}
-            {{else if job.State == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
-            {{else if job.State == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
-            {{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
+            {{aiJobBadge(job.State)}}
             · {{t("aiJobProgress", "进度")}} {{job.Succeeded}}/{{job.Total}}
             · {{t("aiJobCost", "费用")}} {{job.CostAmount}} {{job.Currency}}
             {{if job.WaitingReason}} · {{t("aiJobWaiting", "等待原因")}} {{job.WaitingReason}}{{end}}

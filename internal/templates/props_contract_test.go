@@ -321,6 +321,71 @@ func TestTaskBadgeShortTagRendersAllStatuses(t *testing.T) {
 	}
 }
 
+func TestAIJobBadgeShortTag(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("ai_job_badge_short_tag_test", `{{aiJobBadge(.State)}}`)
+	if err != nil {
+		t.Fatalf("解析 aiJobBadge 短标签失败: %v", err)
+	}
+	cases := []struct {
+		state string
+		tone  string
+		want  string
+	}{
+		{"ready", "info", "KEY:aiJobReady"},
+		{"running", "info", "KEY:aiJobRunning"},
+		{"paused", "warning", "KEY:aiJobPaused"},
+		{"succeeded", "success", "KEY:aiJobSucceeded"},
+		{"failed", "danger", "KEY:aiJobFailed"},
+		{"cancelled", "mute", "KEY:aiJobCancelled"},
+	}
+	for _, tc := range cases {
+		vars := jet.VarMap{}
+		vars.Set("t", func(key, fallback string) string { return "KEY:" + key })
+		var buf strings.Builder
+		if err := tpl.Execute(&buf, vars, struct{ State string }{State: tc.state}); err != nil {
+			t.Fatalf("state=%s 执行失败: %v", tc.state, err)
+		}
+		got := strings.TrimSpace(buf.String())
+		want := `<span class="badge badge-` + tc.tone + `">` + tc.want + `</span>`
+		if got != want {
+			t.Errorf("state=%s:\ngot:  %q\nwant: %q", tc.state, got, want)
+		}
+	}
+}
+
+func TestSeverityBadgeShortTag(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("severity_badge_short_tag_test", `{{severityBadge(.Severity)}}`)
+	if err != nil {
+		t.Fatalf("解析 severityBadge 短标签失败: %v", err)
+	}
+	cases := []struct {
+		severity string
+		tone     string
+		want     string
+	}{
+		{"high", "danger", "KEY:trfSevHigh"},
+		{"medium", "warning", "KEY:trfSevMedium"},
+		{"low", "mute", "KEY:trfSevLow"},
+	}
+	for _, tc := range cases {
+		vars := jet.VarMap{}
+		vars.Set("t", func(key, fallback string) string { return "KEY:" + key })
+		var buf strings.Builder
+		if err := tpl.Execute(&buf, vars, struct{ Severity string }{Severity: tc.severity}); err != nil {
+			t.Fatalf("severity=%s 执行失败: %v", tc.severity, err)
+		}
+		got := strings.TrimSpace(buf.String())
+		want := `<span class="badge badge-` + tc.tone + `">` + tc.want + `</span>`
+		if got != want {
+			t.Errorf("severity=%s:\ngot:  %q\nwant: %q", tc.severity, got, want)
+		}
+	}
+}
+
 // TestPaginationBadgeThroughRealPages 走真实后台页面（同一份模板源、同一份全局函数），
 // 证明两个片段在真实调用点（struct props，不是手工 map）下确实渲染出分页条与徽标。
 func TestPaginationBadgeThroughRealPages(t *testing.T) {
@@ -378,17 +443,23 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 	}
 	badgeShort := regexp.MustCompile(`\bbadge\(`)
 	taskBadgeShort := regexp.MustCompile(`\btaskBadge\(`)
+	aiJobBadgeShort := regexp.MustCompile(`\baiJobBadge\(`)
+	severityBadgeShort := regexp.MustCompile(`\bseverityBadge\(`)
 	var badgeCalls, pagCalls int
 	var bad []string
 	for _, f := range files {
 		src := stripJetComments(readFileString(t, f))
 		for _, tag := range scanTemplateTags(src) {
 			switch {
-			case strings.Contains(tag, "partials/badge.html"), strings.Contains(tag, "partials/task_status_badge.html"):
-				bad = append(bad, f+"（请改用 {{badge(...)}} / {{taskBadge(...)}}）: "+tag)
-			case badgeShort.MatchString(tag):
-				badgeCalls++
-			case taskBadgeShort.MatchString(tag):
+			case strings.Contains(tag, "partials/badge.html"),
+				strings.Contains(tag, "partials/task_status_badge.html"),
+				strings.Contains(tag, "partials/ai_job_badge.html"),
+				strings.Contains(tag, "partials/severity_badge.html"):
+				bad = append(bad, f+"（请改用 {{badge(...)}} / {{taskBadge(...)}} / {{aiJobBadge(...)}} / {{severityBadge(...)}}）: "+tag)
+			case badgeShort.MatchString(tag),
+				taskBadgeShort.MatchString(tag),
+				aiJobBadgeShort.MatchString(tag),
+				severityBadgeShort.MatchString(tag):
 				badgeCalls++
 			case strings.HasPrefix(tag, `include "../partials/pagination.html"`), strings.HasPrefix(tag, `include "partials/pagination.html"`):
 				pagCalls++
@@ -423,6 +494,8 @@ func TestComponentPropsSingleFragmentOwner(t *testing.T) {
 	owner := map[string]string{
 		"admin/partials/badge.html":             "../../pkg/view/ui/templates/admin/partials/badge.html",
 		"admin/partials/task_status_badge.html": "../../pkg/view/ui/templates/admin/partials/task_status_badge.html",
+		"admin/partials/ai_job_badge.html":      "../../pkg/view/ui/templates/admin/partials/ai_job_badge.html",
+		"admin/partials/severity_badge.html":    "../../pkg/view/ui/templates/admin/partials/severity_badge.html",
 		"admin/partials/pagination.html":        "../../pkg/view/ui/templates/admin/partials/pagination.html",
 	}
 	for logical, physical := range owner {
@@ -433,8 +506,11 @@ func TestComponentPropsSingleFragmentOwner(t *testing.T) {
 		if logical == "admin/partials/badge.html" && !strings.Contains(layeredTemplateSource(t, logical), "badge-") {
 			t.Fatalf("%s 经复合 FS 读到的不是徽标片段", logical)
 		}
-		if logical == "admin/partials/task_status_badge.html" && !strings.Contains(layeredTemplateSource(t, logical), "{{badge(") {
-			t.Fatalf("%s 经复合 FS 读到的不是任务状态徽标片段", logical)
+		if (logical == "admin/partials/task_status_badge.html" ||
+			logical == "admin/partials/ai_job_badge.html" ||
+			logical == "admin/partials/severity_badge.html") &&
+			!strings.Contains(layeredTemplateSource(t, logical), "{{badge(") {
+			t.Fatalf("%s 经复合 FS 读到的不是徽标片段", logical)
 		}
 		if _, err := os.Stat(logical); err == nil {
 			t.Fatalf("%s 在应用目录也有一份：片段的物理属主只能是 pkg/view/ui（逻辑键唯一属主由复合 FS 守）", logical)
