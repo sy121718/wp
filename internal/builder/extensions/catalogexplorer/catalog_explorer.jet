@@ -1,0 +1,58 @@
+{* catalog_explorer.jet — core.catalogExplorer 商城多维筛选目录 *}
+<section class="{{ .Classes }} sky-ce is-{{ .V.FilterPos }} cols-{{ .V.DefaultCols }}" data-catalog-explorer data-ce-cols="{{ .V.DefaultCols }}" data-ce-clear-text="{{ t("ceclear", "清空全部") }}" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("cearia", "商品多维筛选目录") }}{{ end }}">
+<div class="sky-ce-topbar">
+<div class="sky-ce-top-left">
+{{ if .V.Heading }}<h2 class="sky-ce-heading">{{ .V.Heading }}</h2>{{ end }}
+<button type="button" class="sky-ce-drawer-btn" data-ce-drawer-open>{{ t("ceopenflt", "筛选") }}</button>
+<span class="sky-ce-count"><strong data-ce-count>{{ .V.TotalCount }}</strong> {{ t("ceresults", "件商品") }}</span>
+</div>
+<div class="sky-ce-top-right">
+<label class="sky-ce-sort-wrap"><span class="sky-ce-sr">{{ t("cesort", "排序方式") }}</span>
+<select class="sky-ce-sort" data-ce-sort aria-label="{{ t("cesort", "排序方式") }}">
+<option value="default">{{ t("cesortdef", "默认推荐") }}</option>
+<option value="price-asc">{{ t("cesortasc", "价格从低到高") }}</option>
+<option value="price-desc">{{ t("cesortdesc", "价格从高到低") }}</option>
+</select>
+</label>
+<div class="sky-ce-cols" role="group" aria-label="{{ t("ceview", "视图切换") }}">
+<button type="button" class="sky-ce-col-btn{{ if .V.DefaultCols == "2" }} is-active{{ end }}" data-ce-view="2">2</button>
+<button type="button" class="sky-ce-col-btn{{ if .V.DefaultCols == "3" }} is-active{{ end }}" data-ce-view="3">3</button>
+<button type="button" class="sky-ce-col-btn{{ if .V.DefaultCols == "4" }} is-active{{ end }}" data-ce-view="4">4</button>
+<button type="button" class="sky-ce-col-btn{{ if .V.DefaultCols == "list" }} is-active{{ end }}" data-ce-view="list">☰</button>
+</div>
+</div>
+</div>
+<div class="sky-ce-active" data-ce-active-bar hidden></div>
+<div class="sky-ce-body">
+<aside class="sky-ce-aside" data-ce-panel aria-label="{{ t("cefilters", "筛选条件") }}">
+<div class="sky-ce-aside-head"><strong>{{ t("cefilters", "筛选条件") }}</strong><button type="button" class="sky-ce-drawer-close" data-ce-drawer-close aria-label="{{ t("cecloseflt", "关闭筛选") }}">×</button></div>
+{{ if len(.V.Categories) > 0 }}
+<fieldset class="sky-ce-group"><legend>{{ t("cecats", "分类") }}</legend>{{ range _, c := .V.Categories }}<label class="sky-ce-check"><input type="checkbox" name="cat" value="{{ c.Key }}" data-ce-filter="cat" data-ce-label="{{ c.Label }}"><span>{{ c.Label }}</span>{{ if c.Count > 0 }}<em>({{ c.Count }})</em>{{ end }}</label>{{ end }}</fieldset>
+{{ end }}
+{{ if len(.V.Brands) > 0 }}
+<fieldset class="sky-ce-group"><legend>{{ t("cebrands", "品牌") }}</legend>{{ range _, b := .V.Brands }}<label class="sky-ce-check"><input type="checkbox" name="brand" value="{{ b.Key }}" data-ce-filter="brand" data-ce-label="{{ b.Label }}"><span>{{ b.Label }}</span>{{ if b.Count > 0 }}<em>({{ b.Count }})</em>{{ end }}</label>{{ end }}</fieldset>
+{{ end }}
+{{ if .V.ShowPriceFilter }}
+<fieldset class="sky-ce-group"><legend>{{ t("ceprice", "价格区间") }}</legend><div class="sky-ce-price-row"><input type="number" min="0" placeholder="Min" data-ce-min aria-label="Min"><span>–</span><input type="number" min="0" placeholder="Max" data-ce-max aria-label="Max"></div></fieldset>
+{{ end }}
+{{ if .V.ShowSaleOnly }}
+<label class="sky-ce-check is-sale"><input type="checkbox" data-ce-sale data-ce-label="{{ t("cesale", "仅看特惠商品") }}"><span>{{ t("cesale", "仅看特惠商品") }}</span></label>
+{{ end }}
+</aside>
+<div class="sky-ce-main">
+<div class="sky-ce-grid" data-ce-grid>
+{{ range _, it := .V.Items }}
+<article class="sky-ce-card" data-ce-item data-cat="{{ it.Category }}" data-brand="{{ it.Brand }}" data-price="{{ it.PriceNum }}" data-sale="{{ if it.OnSale }}1{{ else }}0{{ end }}">
+<a class="sky-ce-media" href="{{ it.Href }}">{{ if it.ImageURL }}<img src="{{ it.ImageURL }}" alt="{{ it.Title }}" loading="lazy" decoding="async">{{ end }}</a>
+<div class="sky-ce-info">
+{{ if it.Brand || it.Category }}<span class="sky-ce-meta">{{ if it.Brand }}{{ it.Brand }}{{ end }}{{ if it.Brand && it.Category }} · {{ end }}{{ if it.Category }}{{ it.Category }}{{ end }}</span>{{ end }}
+<h3 class="sky-ce-title"><a href="{{ it.Href }}">{{ it.Title }}</a></h3>
+<div class="sky-ce-prices"><span class="sky-ce-price">{{ it.Price }}</span>{{ if it.ComparePrice }}<span class="sky-ce-compare">{{ it.ComparePrice }}</span>{{ end }}</div>
+</div>
+</article>
+{{ end }}
+</div>
+<p class="sky-ce-empty" data-ce-empty{{ if .V.TotalCount > 0 }} hidden{{ end }}>{{ t("ceempty", "没有符合筛选条件的商品") }}</p>
+</div>
+</div>
+</section>

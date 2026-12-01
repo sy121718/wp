@@ -1,0 +1,128 @@
+    // ---------- 商城多维筛选目录：多面筛选、已选条件清除条、排序与视图切换 ----------
+    function initCatalogExplorers() {
+        var hosts = document.querySelectorAll<HTMLElement>('[data-catalog-explorer]');
+        hosts.forEach(function (host) {
+            if (host.dataset.ceBound === '1') return;
+            host.dataset.ceBound = '1';
+
+            var grid = host.querySelector<HTMLElement>('[data-ce-grid]');
+            var cards = [].slice.call(host.querySelectorAll<HTMLElement>('[data-ce-item]')) as HTMLElement[];
+            var checks = [].slice.call(host.querySelectorAll<HTMLInputElement>('[data-ce-filter]')) as HTMLInputElement[];
+            var minInput = host.querySelector<HTMLInputElement>('[data-ce-min]');
+            var maxInput = host.querySelector<HTMLInputElement>('[data-ce-max]');
+            var saleCheck = host.querySelector<HTMLInputElement>('[data-ce-sale]');
+            var sortSelect = host.querySelector<HTMLSelectElement>('[data-ce-sort]');
+            var viewBtns = [].slice.call(host.querySelectorAll<HTMLButtonElement>('[data-ce-view]')) as HTMLButtonElement[];
+            var activeBar = host.querySelector<HTMLElement>('[data-ce-active-bar]');
+            var countEl = host.querySelector<HTMLElement>('[data-ce-count]');
+            var emptyEl = host.querySelector<HTMLElement>('[data-ce-empty]');
+            var openBtn = host.querySelector<HTMLButtonElement>('[data-ce-drawer-open]');
+            var closeBtn = host.querySelector<HTMLButtonElement>('[data-ce-drawer-close]');
+
+            cards.forEach(function (c, i) { c.dataset.ceOrig = String(i); });
+
+            function applyAll() {
+                var cats: string[] = [];
+                var brands: string[] = [];
+                var chips: Array<{ label: string; clear: () => void }> = [];
+
+                checks.forEach(function (cb) {
+                    if (!cb.checked) return;
+                    var kind = cb.dataset.ceFilter || '';
+                    if (kind === 'cat') cats.push(cb.value);
+                    else if (kind === 'brand') brands.push(cb.value);
+                    chips.push({
+                        label: cb.dataset.ceLabel || cb.value,
+                        clear: function () { cb.checked = false; }
+                    });
+                });
+
+                var minV = minInput && minInput.value !== '' ? parseFloat(minInput.value) : NaN;
+                var maxV = maxInput && maxInput.value !== '' ? parseFloat(maxInput.value) : NaN;
+                if (!isNaN(minV)) {
+                    chips.push({ label: '>= ' + minV, clear: function () { if (minInput) minInput.value = ''; } });
+                }
+                if (!isNaN(maxV)) {
+                    chips.push({ label: '<= ' + maxV, clear: function () { if (maxInput) maxInput.value = ''; } });
+                }
+                var onlySale = !!(saleCheck && saleCheck.checked);
+                if (onlySale) {
+                    chips.push({ label: (saleCheck && saleCheck.dataset.ceLabel) || 'Sale', clear: function () { if (saleCheck) saleCheck.checked = false; } });
+                }
+
+                var visible = 0;
+                cards.forEach(function (card) {
+                    var cCat = card.dataset.cat || '';
+                    var cBrand = card.dataset.brand || '';
+                    var cPrice = parseFloat(card.dataset.price || '0') || 0;
+                    var cSale = card.dataset.sale === '1';
+
+                    var ok = true;
+                    if (cats.length && cats.indexOf(cCat) < 0) ok = false;
+                    if (ok && brands.length && brands.indexOf(cBrand) < 0) ok = false;
+                    if (ok && !isNaN(minV) && cPrice < minV) ok = false;
+                    if (ok && !isNaN(maxV) && cPrice > maxV) ok = false;
+                    if (ok && onlySale && !cSale) ok = false;
+
+                    card.hidden = !ok;
+                    if (ok) visible++;
+                });
+
+                if (countEl) countEl.textContent = String(visible);
+                if (emptyEl) emptyEl.hidden = visible > 0;
+
+                if (activeBar) {
+                    activeBar.textContent = '';
+                    activeBar.hidden = chips.length === 0;
+                    chips.forEach(function (ch) {
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'sky-ce-chip';
+                        btn.textContent = ch.label + ' ×';
+                        btn.addEventListener('click', function () { ch.clear(); applyAll(); });
+                        activeBar!.appendChild(btn);
+                    });
+                    if (chips.length > 0) {
+                        var clr = document.createElement('button');
+                        clr.type = 'button';
+                        clr.className = 'sky-ce-chip';
+                        clr.textContent = host.dataset.ceClearText || 'Clear';
+                        clr.addEventListener('click', function () {
+                            chips.forEach(function (c) { c.clear(); });
+                            applyAll();
+                        });
+                        activeBar.appendChild(clr);
+                    }
+                }
+            }
+
+            checks.forEach(function (cb) { cb.addEventListener('change', applyAll); });
+            if (minInput) minInput.addEventListener('input', applyAll);
+            if (maxInput) maxInput.addEventListener('input', applyAll);
+            if (saleCheck) saleCheck.addEventListener('change', applyAll);
+
+            if (sortSelect && grid) {
+                sortSelect.addEventListener('change', function () {
+                    var mode = sortSelect!.value;
+                    var sorted = cards.slice().sort(function (a, b) {
+                        if (mode === 'price-asc') return (parseFloat(a.dataset.price || '0') || 0) - (parseFloat(b.dataset.price || '0') || 0);
+                        if (mode === 'price-desc') return (parseFloat(b.dataset.price || '0') || 0) - (parseFloat(a.dataset.price || '0') || 0);
+                        return (parseInt(a.dataset.ceOrig || '0', 10) || 0) - (parseInt(b.dataset.ceOrig || '0', 10) || 0);
+                    });
+                    sorted.forEach(function (el) { grid!.appendChild(el); });
+                });
+            }
+
+            viewBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var cols = btn.dataset.ceView || '3';
+                    host.classList.remove('cols-2', 'cols-3', 'cols-4', 'cols-list');
+                    host.classList.add('cols-' + cols);
+                    viewBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+                });
+            });
+
+            if (openBtn) openBtn.addEventListener('click', function () { host.classList.add('is-drawer-open'); });
+            if (closeBtn) closeBtn.addEventListener('click', function () { host.classList.remove('is-drawer-open'); });
+        });
+    }

@@ -1,0 +1,14 @@
+{* product_nav.jet — core.productNav 商品面包屑与上下件切换 *}
+<nav class="{{ .Classes }} sky-pnv" aria-label="{{ t("pnvaria", "商品导航") }}">
+<ol class="sky-pnv-crumbs">
+<li><a href="{{ .V.HomeHref }}">{{ if .V.HomeLabel }}{{ .V.HomeLabel }}{{ else }}{{ t("pnhome", "首页") }}{{ end }}</a></li>
+{{ if .V.Category }}<li class="sky-pnv-sep" aria-hidden="true">/</li><li><span>{{ .V.Category }}</span></li>{{ end }}
+{{ if .V.Title }}<li class="sky-pnv-sep" aria-hidden="true">/</li><li aria-current="page"><strong>{{ .V.Title }}</strong></li>{{ end }}
+</ol>
+{{ if .V.HasPrev || .V.HasNext }}
+<div class="sky-pnv-peers">
+{{ if .V.HasPrev }}<a class="sky-pnv-peer" href="{{ .V.Prev.Href }}" title="{{ .V.Prev.Title }}">{{ if .V.Prev.Thumb }}<img class="sky-pnv-thumb" src="{{ .V.Prev.Thumb }}" alt="{{ .V.Prev.Title }}" loading="lazy" decoding="async">{{ end }}<span>← {{ t("pnvprev", "上一件") }}</span></a>{{ end }}
+{{ if .V.HasNext }}<a class="sky-pnv-peer" href="{{ .V.Next.Href }}" title="{{ .V.Next.Title }}"><span>{{ t("pnvnext", "下一件") }} →</span>{{ if .V.Next.Thumb }}<img class="sky-pnv-thumb" src="{{ .V.Next.Thumb }}" alt="{{ .V.Next.Title }}" loading="lazy" decoding="async">{{ end }}</a>{{ end }}
+</div>
+{{ end }}
+</nav>

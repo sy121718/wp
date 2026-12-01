@@ -791,6 +791,19 @@ export const paletteSpec = {
                 "titleTag": "h3"
             }
         },
+        "core.articleTags": {
+            "type": "core.articleTags",
+            "displayName": "文章标签与分享栏",
+            "hint": "文章底部关键词标签胶囊组与零追踪社交分享/一键复制按钮",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "demoTags": "设计系统,性能优化,响应式架构",
+                "showCopyLink": true,
+                "showShare": true,
+                "tagsLabel": "标签："
+            }
+        },
         "core.articleToc": {
             "type": "core.articleToc",
             "displayName": "文章目录",
@@ -912,6 +925,21 @@ export const paletteSpec = {
                 "mode": "dropdown",
                 "showCount": true,
                 "showLabel": false
+            }
+        },
+        "core.catalogExplorer": {
+            "type": "core.catalogExplorer",
+            "displayName": "商城多维筛选目录",
+            "hint": "集成分类/品牌/价格/特惠筛选、已选条件清除条、排序与 2/3/4/列表视图切换",
+            "category": "basic",
+            "defaultProps": {
+                "currency": "¥",
+                "dataMode": "static",
+                "defaultCols": "3",
+                "filterPos": "sidebar",
+                "heading": "全部精选商品",
+                "showPriceFilter": true,
+                "showSaleOnly": true
             }
         },
         "core.checkoutForm": {
@@ -1824,6 +1852,24 @@ export const paletteSpec = {
                 "tagsField": "item.tags",
                 "titleField": "item.name",
                 "titleTag": "h3"
+            }
+        },
+        "core.productNav": {
+            "type": "core.productNav",
+            "displayName": "商品面包屑导航",
+            "hint": "首页/分类/商品名路径面包屑与右对齐上下件缩略图快速切换",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "demoCategory": "无线耳机",
+                "demoNextThumb": "/static/img/compare-after.svg",
+                "demoNextTitle": "Mini DAC 便携平衡耳放",
+                "demoPrevThumb": "/static/img/compare-before.svg",
+                "demoPrevTitle": "AirBuds 真无线降噪耳机",
+                "demoTitle": "Studio Pro 无线主动降噪头戴耳机",
+                "homeLabel": "首页",
+                "homeUrl": "/",
+                "showThumbs": true
             }
         },
         "core.productSelector": {

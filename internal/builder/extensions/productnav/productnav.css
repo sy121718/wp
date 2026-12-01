@@ -1,0 +1,81 @@
+/* core.productNav 商品面包屑与上下件导航样式。
+   变量：{{accentColor}}, {{borderColor}}, {{radius}} */
+
+& {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 10px 0;
+  border-bottom: var(--sky-border-width, 1px) solid {{borderColor}};
+  width: 100%;
+  min-width: 0;
+}
+
+& .sky-pnv-crumbs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-pnv-crumbs a {
+  color: var(--sky-c-text-mute, #6b7280);
+  text-decoration: none;
+}
+
+@hover & .sky-pnv-crumbs a:hover {
+  color: {{accentColor}};
+}
+
+@active & .sky-pnv-crumbs a:active {
+  opacity: 0.75;
+}
+
+& .sky-pnv-crumbs strong {
+  font-weight: 600;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-pnv-peers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+& .sky-pnv-peer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .15s ease, color .15s ease;
+}
+
+@hover & .sky-pnv-peer:hover {
+  border-color: {{accentColor}};
+  color: {{accentColor}};
+}
+
+@active & .sky-pnv-peer:active {
+  transform: scale(0.96);
+}
+
+& .sky-pnv-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+}

@@ -1,0 +1,72 @@
+/* core.articleTags 文章标签与分享栏样式。
+   变量：{{accentColor}}, {{tagBg}}, {{borderColor}}, {{radius}} */
+
+& {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 14px 0;
+  border-top: var(--sky-border-width, 1px) solid {{borderColor}};
+  width: 100%;
+  min-width: 0;
+}
+
+&.is-empty {
+  display: none;
+}
+
+& .sky-atags-list, & .sky-atags-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+& .sky-atags-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-atags-pill {
+  padding: 4px 12px;
+  border-radius: {{radius}};
+  background: {{tagBg}};
+  color: var(--sky-c-text, #111827);
+  font-size: 13px;
+  text-decoration: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+@hover & .sky-atags-pill:hover {
+  background: {{accentColor}};
+  color: var(--sky-c-on-primary, #fff);
+}
+
+@active & .sky-atags-pill:active {
+  transform: scale(0.96);
+}
+
+& .sky-atags-copy {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@hover & .sky-atags-copy:hover {
+  border-color: {{accentColor}};
+  color: {{accentColor}};
+}
+
+@active & .sky-atags-copy:active {
+  transform: scale(0.96);
+}
