@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"go_wp/config"
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/module/admin/outbound/aipermdirectory"
 	aihttp "go_wp/internal/module/ai/inbound/http"
@@ -61,6 +62,7 @@ func (a *assembly) installModules() {
 		panic(err)
 	}
 	w := &moduleWiring{
+		core:    &appcore.Core{Platform: a.newBasePlatform()},
 		debug:   strings.EqualFold(cfg.GetString("server.mode"), "debug"),
 		secret:  cfg.GetString("app.secret"),
 		appName: cfg.GetString("app.name"),
@@ -97,7 +99,8 @@ func (a *assembly) installModules() {
 		Blueprints: w.blueprints.Service, Articles: w.content.Service,
 	})
 
-	p := a.buildPlatformHandles(w)
+	p := w.core.Platform
+	p.Idem = w.ai.Idem
 	a.linkModules(w)
 	a.setupModules(w, p)
 	a.registerTasks(w)

@@ -22,7 +22,7 @@ type ContentTranslatorFactory func(ctx context.Context, projectID, lang string, 
 func AppendContentTranslation(
 	opts []builder.CompileOption,
 	ctx context.Context,
-	project projectcontract.ProjectService,
+	project projectcontract.ProjectReader,
 	projectID, lang string,
 	page *builder.Page,
 	resolve builder.BlockRootFunc,
@@ -55,11 +55,11 @@ func AppendContentTranslationFor(
 	return append(out, builder.WithContentTranslator(translator)), translator, candidates
 }
 
-func HighlightPath(ctx context.Context, project projectcontract.ProjectService, projectID, lang, logical string) string {
+func HighlightPath(ctx context.Context, project projectcontract.ProjectReader, projectID, lang, logical string) string {
 	return HighlightPathWithDefault(ctx, project, projectID, DefaultLocale(ctx, project, projectID), lang, logical)
 }
 
-func HighlightPathWithDefault(ctx context.Context, project projectcontract.ProjectService, projectID, defaultLang, lang, logical string) string {
+func HighlightPathWithDefault(ctx context.Context, project projectcontract.ProjectReader, projectID, defaultLang, lang, logical string) string {
 	if strings.TrimSpace(logical) == "" {
 		return ""
 	}

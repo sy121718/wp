@@ -43,6 +43,26 @@ type ProjectIDs interface {
 	ListProjectIDs(ctx context.Context) ([]string, error)
 }
 
+// ProjectReader 供 appcore.Core 共享的全仓只读工程读口（不暴露任何写方法）。
+type ProjectReader interface {
+	ProjectLister
+	ProjectIDs
+	ProjectResolver
+	Exists(ctx context.Context, id string) (exists bool, err error)
+	Detail(ctx context.Context, req *projectdto.DetailReq) (res *projectdto.ProjectResp, err error)
+	DefaultLocale(ctx context.Context, projectID string) (string, error)
+	EnabledLangs(ctx context.Context, projectID string) (langs []string, err error)
+	SiteLangURLMode(ctx context.Context, projectID string) (raw string, err error)
+	GetTheme(ctx context.Context, id string) (res *projectdto.ThemeResp, err error)
+	GetActiveTheme(ctx context.Context, projectID string) (res *projectdto.ThemeResp, err error)
+	ListThemesByBlockID(ctx context.Context, blockID string) (res []projectdto.ThemeResp, err error)
+}
+
+// ProjectCreator 仅用于需要快速建站的页面入口（写口不进 appcore.Core）。
+type ProjectCreator interface {
+	Create(ctx context.Context, req *projectdto.CreateReq) (res *projectdto.ProjectResp, err error)
+}
+
 // PickSelected 从工程列表中选出当前生效的工程 ID：
 // raw 非空（去空白后）返回 trimmed raw；否则若列表非空返回首个工程 ID；否则返回空串。
 func PickSelected(raw string, projects []ProjectResp) string {

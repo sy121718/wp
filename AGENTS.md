@@ -152,7 +152,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
 7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
-8. **模块自装配 + 显式组合根**：模块在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 与 `Setup`；构造函数组合本模块 Model，跨模块依赖用明确契约参数传入。真环/晚接端口收成一个 `Link(Deps)`，后构造模块的 Config 必填回接函数。模块 `Setup` 只接平台句柄与必要的页面读口，路由、MCP、任务与副作用由模块自己挂载。应用组合根只按顺序调用模块入口、分发共享实例、接真环并统一启停任务；不查找服务、不注册全局工厂。不得恢复反射容器、包级自动装配、进程级全局单例或统一业务服务参数袋；`pkg/platform` 只承载平台句柄，不承载业务服务。
+8. **模块自装配 + 显式组合根**：模块在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 与 `Setup`；构造函数组合本模块 Model，跨模块依赖用明确契约参数传入。真环/晚接端口收成一个 `Link(Deps)`，后构造模块的 Config 必填回接函数。模块 `Setup` 只接平台句柄与必要的页面读口，路由、MCP、任务与副作用由模块自己挂载。应用组合根只按顺序调用模块入口、分发共享实例、接真环并统一启停任务；不查找服务、不注册全局工厂。不得恢复反射容器、包级自动装配、进程级全局单例或统一业务服务参数袋。`pkg/platform` 只承载平台句柄；`internal/appcore.Core` 在平台句柄之外只允许放全仓通用的只读横切窄接口（当前为工程读口 `ProjectReader`，字段上限 5 个），业务服务一律在模块自己的 `Deps` 里逐个声明。
 
 > 控制面的后台页面与局部界面由 Jet 实时渲染；访客完整页面仍静态，只有明确业务区域使用固定模板，不执行任意页面文档。
 

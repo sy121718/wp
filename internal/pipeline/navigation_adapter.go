@@ -19,7 +19,7 @@ type NavigationTreeReader interface {
 
 type NavigationAdapter struct {
 	Svc       NavigationTreeReader
-	Project   projectcontract.ProjectService
+	Project   projectcontract.ProjectReader
 	Ctx       context.Context
 	ProjectID string
 	Lang      string

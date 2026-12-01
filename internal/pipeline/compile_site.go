@@ -13,7 +13,7 @@ import (
 )
 
 type SiteCompilePorts struct {
-	Project    projectcontract.ProjectService
+	Project    projectcontract.ProjectReader
 	Navigation NavigationTreeReader
 
 	RoutePublished func(accessPath string) bool

@@ -9,7 +9,7 @@ import (
 	"go_wp/pkg/logger"
 )
 
-func siteSettingsSnapshot(ctx context.Context, project projectcontract.ProjectService, projectID string) projectcontract.SiteSettings {
+func siteSettingsSnapshot(ctx context.Context, project projectcontract.ProjectReader, projectID string) projectcontract.SiteSettings {
 	projectID = strings.TrimSpace(projectID)
 	if project == nil || projectID == "" {
 		return projectcontract.SiteSettings{}
@@ -23,7 +23,7 @@ func siteSettingsSnapshot(ctx context.Context, project projectcontract.ProjectSe
 	return projectcontract.ParseSiteSettings(p.Settings)
 }
 
-func AnalyticsCompileOptions(ctx context.Context, project projectcontract.ProjectService, projectID string) []builder.CompileOption {
+func AnalyticsCompileOptions(ctx context.Context, project projectcontract.ProjectReader, projectID string) []builder.CompileOption {
 	settings := siteSettingsSnapshot(ctx, project, projectID)
 	var opts []builder.CompileOption
 	if strings.TrimSpace(settings.GA4MeasurementID) != "" {

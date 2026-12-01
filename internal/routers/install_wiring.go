@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
@@ -57,6 +58,7 @@ import (
 
 // moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
 type moduleWiring struct {
+	core    *appcore.Core
 	debug   bool
 	secret  string
 	appName string
@@ -102,20 +104,23 @@ type moduleWiring struct {
 	workbench *workbenchhttp.WorkbenchModule
 }
 
-func (a *assembly) buildPlatformHandles(w *moduleWiring) *platform.Platform {
+func (a *assembly) newBasePlatform() *platform.Platform {
+	return &platform.Platform{
+		DB: a.db, Router: a.router, API: a.authorizedAPI, BaseAPI: a.api,
+		Registry: a.registry, Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg,
+	}
+}
+
+func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	admins := w.admin.Service
-	adminPages := a.router.Group("/admin",
+	p := w.core.Platform
+	p.AdminPages = a.router.Group("/admin",
 		view.HTMLPage,
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins))
-	workbenchPages := a.router.Group("",
+	p.WorkbenchPages = a.router.Group("",
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins))
-	return &platform.Platform{
-		DB: a.db, Router: a.router, API: a.authorizedAPI, BaseAPI: a.api,
-		Registry: a.registry, AdminPages: adminPages, WorkbenchPages: workbenchPages,
-		Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg, Idem: w.ai.Idem,
-	}
 }
 
 func (a *assembly) linkModules(w *moduleWiring) {

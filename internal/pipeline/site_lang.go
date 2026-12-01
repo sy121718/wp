@@ -21,15 +21,15 @@ type SiteRouteEntry struct {
 	Path string
 }
 
-func LangURLRuleForProject(ctx context.Context, project projectcontract.ProjectService, projectID string) publish.LangURLRule {
+func LangURLRuleForProject(ctx context.Context, project projectcontract.ProjectReader, projectID string) publish.LangURLRule {
 	return LangURLRuleForProjectWithDefault(ctx, project, projectID, DefaultLocale(ctx, project, projectID))
 }
 
-func LangURLRuleForProjectWithDefault(ctx context.Context, project projectcontract.ProjectService, projectID, defaultLang string) publish.LangURLRule {
+func LangURLRuleForProjectWithDefault(ctx context.Context, project projectcontract.ProjectReader, projectID, defaultLang string) publish.LangURLRule {
 	return LangURLRuleOf(SiteLangURLModeOf(ctx, project, projectID), defaultLang)
 }
 
-func SiteLangURLModeOf(ctx context.Context, project projectcontract.ProjectService, projectID string) i18n.SiteLangURLMode {
+func SiteLangURLModeOf(ctx context.Context, project projectcontract.ProjectReader, projectID string) i18n.SiteLangURLMode {
 	if project != nil && strings.TrimSpace(projectID) != "" {
 		raw, err := project.SiteLangURLMode(ctx, projectID)
 		if err != nil {
@@ -67,7 +67,7 @@ const (
 
 var ErrLangTableUnavailable = errors.New("站点语言清单不可读")
 
-func ResolveSiteLangs(ctx context.Context, project projectcontract.ProjectService, projectID string, policy LangFallback) ([]string, error) {
+func ResolveSiteLangs(ctx context.Context, project projectcontract.ProjectReader, projectID string, policy LangFallback) ([]string, error) {
 	if project != nil && strings.TrimSpace(projectID) != "" {
 		langs, err := project.EnabledLangs(ctx, projectID)
 		if err == nil && len(langs) > 0 {
@@ -94,12 +94,12 @@ func ResolveSiteLangs(ctx context.Context, project projectcontract.ProjectServic
 	return []string{i18n.GetDefaultLang()}, nil
 }
 
-func EnabledLangs(ctx context.Context, project projectcontract.ProjectService, projectID string) []string {
+func EnabledLangs(ctx context.Context, project projectcontract.ProjectReader, projectID string) []string {
 	langs, _ := ResolveSiteLangs(ctx, project, projectID, LangFallbackVisible)
 	return langs
 }
 
-func DefaultLocale(ctx context.Context, project projectcontract.ProjectService, projectID string) string {
+func DefaultLocale(ctx context.Context, project projectcontract.ProjectReader, projectID string) string {
 	if project != nil && strings.TrimSpace(projectID) != "" {
 		if d, err := project.DefaultLocale(ctx, projectID); err == nil && d != "" {
 			return d
@@ -133,7 +133,7 @@ func PlanOfSiteLangInputs(in SiteLangInputs) publish.PublicationPlan {
 	return publish.PublicationPlan{SiteLangs: in.SiteLangs, DefaultLang: in.DefaultLang}.Normalize()
 }
 
-func ResolveSiteLangInputs(ctx context.Context, project projectcontract.ProjectService, projectID string, policy LangFallback) (SiteLangInputs, error) {
+func ResolveSiteLangInputs(ctx context.Context, project projectcontract.ProjectReader, projectID string, policy LangFallback) (SiteLangInputs, error) {
 	langs, err := ResolveSiteLangs(ctx, project, projectID, policy)
 	if err != nil {
 		return SiteLangInputs{}, err
@@ -145,7 +145,7 @@ func SitePath(rule publish.LangURLRule, lang, logical string) (string, error) {
 	return rule.Path(lang, logical)
 }
 
-func LocalizeMenuURL(ctx context.Context, project projectcontract.ProjectService, projectID, lang, raw string) string {
+func LocalizeMenuURL(ctx context.Context, project projectcontract.ProjectReader, projectID, lang, raw string) string {
 	return LocalizeMenuURLWith(LangURLRuleForProject(ctx, project, projectID), EnabledLangs(ctx, project, projectID), lang, raw)
 }
 
@@ -169,7 +169,7 @@ func AbsoluteSiteURL(pathOrURL string) string {
 	return seo.AbsoluteSiteURL(pathOrURL)
 }
 
-func SiteRouteEntries(ctx context.Context, project projectcontract.ProjectService, projectID, logical string) ([]SiteRouteEntry, error) {
+func SiteRouteEntries(ctx context.Context, project projectcontract.ProjectReader, projectID, logical string) ([]SiteRouteEntry, error) {
 	return siteRouteEntriesForLangs(LangURLRuleForProject(ctx, project, projectID), EnabledLangs(ctx, project, projectID), logical)
 }
 
@@ -195,7 +195,7 @@ func siteRouteEntriesForLangs(rule publish.LangURLRule, langs []string, logical 
 
 type LocaleViewInput struct {
 	Ctx         context.Context
-	Project     projectcontract.ProjectService
+	Project     projectcontract.ProjectReader
 	ProjectID   string
 	LogicalPath string
 	Lang        string
@@ -283,7 +283,7 @@ func filterPublishedLocales(entries []SiteRouteEntry, currentLang string, publis
 	return out
 }
 
-func LogicalPathOf(ctx context.Context, project projectcontract.ProjectService, projectID, accessPath string) string {
+func LogicalPathOf(ctx context.Context, project projectcontract.ProjectReader, projectID, accessPath string) string {
 	u := strings.TrimSpace(accessPath)
 	if u == "" {
 		return ""
@@ -295,7 +295,7 @@ func LogicalPathOf(ctx context.Context, project projectcontract.ProjectService, 
 	return u
 }
 
-func ContentTranslationEnabled(ctx context.Context, project projectcontract.ProjectService, projectID, lang string) bool {
+func ContentTranslationEnabled(ctx context.Context, project projectcontract.ProjectReader, projectID, lang string) bool {
 	return ContentTranslationEnabledFor(DefaultLocale(ctx, project, projectID), lang)
 }
 

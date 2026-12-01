@@ -10,7 +10,7 @@ import (
 	"go_wp/pkg/logger"
 )
 
-func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.ProjectService, projectID string, doc json.RawMessage) (json.RawMessage, error) {
+func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.ProjectReader, projectID string, doc json.RawMessage) (json.RawMessage, error) {
 	pageStructure, perr := ParseStructureBindings(doc)
 	if perr != nil {
 		pageStructure = builder.StructureBindings{}

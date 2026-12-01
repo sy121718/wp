@@ -25,10 +25,12 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	db := a.db
 
 	w.admin = adminhttp.NewAdminModule(adminhttp.AdminConfig{DB: db})
+	a.attachAdminGroups(w)
 	w.assignables = assignables.New(w.admin.Service)
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectConfig{DB: db})
 	projects := w.projects.Service
+	w.core.Projects = projects
 
 	w.knowledge = knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeConfig{DB: db, Projects: projects})
 	w.skill = skillhttp.NewSkillModule(skillhttp.SkillConfig{DB: db, Knowledge: w.knowledge.Service, Projects: projects})
