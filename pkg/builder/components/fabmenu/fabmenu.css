@@ -74,7 +74,7 @@
 & .sky-fab-icon svg { width: 100%; height: 100%; }
 & .sky-fab-main:focus-visible, & .sky-fab-act:focus-visible, & .sky-fab-qr-close:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 3px; }
 @hover & .sky-fab-act:hover { filter: brightness(.95); }
-@hover & .sky-fab-qr-close:hover { background: var(--sky-c-surface-alt, rgba(0,0,0,0.06)); }
+@hover & .sky-fab-qr-close:hover { background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
 /* 触屏按压反馈：hover 桶在触屏上不触发，给主按钮、子操作与关闭按钮提供可感知按压态。 */
 @active & .sky-fab-main:active, & .sky-fab-act:active, & .sky-fab-qr-close:active { transform: scale(.96); }
 @keyframes sky-fab-pop {

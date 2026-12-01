@@ -45,4 +45,4 @@
 &:not([open]) .sky-sbc-item { justify-content: center; padding: 9px 0; }
 &:not([open]) .sky-sbc-toggle { transform: rotate(180deg); margin: 0 auto; }
 @hover & .sky-sbc-item:not(.is-active):hover { background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
-@active & .sky-sbc-item:not(.is-active):active { background: var(--sky-c-surface-alt, rgba(0,0,0,0.08)); }
+@active & .sky-sbc-item:not(.is-active):active { background: var(--sky-c-surface-muted, #f3f4f6); }

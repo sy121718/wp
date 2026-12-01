@@ -35,6 +35,7 @@
 & .sky-toggle-track[aria-checked="true"] .sky-toggle-knob { transform: translateX(calc(var(--sky-toggle-w) - var(--sky-toggle-knob) - 8px)); }
 & .sky-toggle-track:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-toggle-track:hover { filter: brightness(1.06); }
+@active & .sky-toggle-track:active { filter: brightness(1.06); }
 @if label_hide
 & .sky-toggle-label { display: none; }
 @endif

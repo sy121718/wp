@@ -42,3 +42,4 @@
 & .sky-mg-item:has(+ .sky-mg-item.is-active) { transform: translateX(-6px); }
 & .sky-mg-item:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 3px; }
 @hover & .sky-mg-item:not(.is-active):hover { border-color: var(--sky-c-border-strong, #d1d5db); transform: scale(1.05); }
+@active & .sky-mg-item:not(.is-active):active { border-color: var(--sky-c-border-strong, #d1d5db); transform: scale(1.05); }

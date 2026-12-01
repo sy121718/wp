@@ -32,3 +32,4 @@
 & .is-swapping .sky-cs-swap { transform: rotate(180deg); }
 & .sky-cs-swap:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-cs-swap:hover { border-color: {{accent}}; }
+@active & .sky-cs-swap:active { border-color: {{accent}}; }

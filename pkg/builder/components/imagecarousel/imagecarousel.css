@@ -166,6 +166,10 @@
 @hover & .sky-imgcarousel-frame:hover .sky-imgcarousel-img {
   transform: scale(1.03);
 }
+/* 触屏没有悬停：按压时给同样的放大反馈。 */
+@active & .sky-imgcarousel-frame:active .sky-imgcarousel-img {
+  transform: scale(1.03);
+}
 
 /* ---------- 效果：fade / zoom ---------- */
 

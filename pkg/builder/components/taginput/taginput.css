@@ -46,3 +46,4 @@
   outline: none;
 }
 @hover & .sky-ti-x:hover { opacity: 1; }
+@active & .sky-ti-x:active { opacity: 1; }

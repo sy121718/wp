@@ -45,7 +45,9 @@
 }
 & .sky-pager-num:focus-visible, & .sky-pager-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-pager-num:not(.is-current):hover { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
+@active & .sky-pager-num:not(.is-current):active { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
 @hover & .sky-pager-btn:not(.is-disabled):hover { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
+@active & .sky-pager-btn:not(.is-disabled):active { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
 
 /* 箭头变体：最小改动只把页码列表换成当前页指示，按钮沿用上面的边框语言。 */
 & .sky-pager-current {

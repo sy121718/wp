@@ -40,3 +40,4 @@
 & .sky-ct-input:focus-visible + .sky-ct-box { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 & .sky-ct-label { font-size: var(--sky-fs-sm, 12px); color: {{label_color}}; }
 @hover & .sky-ct:hover .sky-ct-box { border-color: {{active}}; }
+@active & .sky-ct:active .sky-ct-box { border-color: {{active}}; }

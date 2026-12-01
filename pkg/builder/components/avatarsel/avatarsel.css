@@ -27,3 +27,4 @@
 & .sky-as-check:focus-visible + .sky-as-ava { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 & .sky-as-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 @hover & .sky-as-item:hover .sky-as-ava { transform: translateY(-3px); }
+@active & .sky-as-item:active .sky-as-ava { transform: translateY(-3px); }

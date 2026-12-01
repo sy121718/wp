@@ -119,7 +119,7 @@
 & .sky-article-list-page.is-active {
   background: var(--sky-c-primary, #2563eb);
   border-color: var(--sky-c-primary, #2563eb);
-  color: #fff;
+  color: var(--sky-c-on-primary, #fff);
 }
 @hover & .sky-article-list-page:not(.is-active) { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
 @hovernone & .sky-article-list-page:not(.is-active) { border-color: var(--sky-c-border, #e5e7eb); color: var(--sky-c-text, #111827); }
@@ -163,7 +163,7 @@
   min-height: 17rem;
   justify-content: flex-end;
   border: 0;
-  background: #0f172a;
+  background: var(--sky-c-text, #111827);
 }
 & .sky-article-list-card::after {
   content: "";
@@ -174,10 +174,10 @@
 & .sky-article-list-media { position: absolute; inset: 0; }
 & .sky-article-list-media img { width: 100%; height: 100%; aspect-ratio: auto; }
 & .sky-article-list-body { position: relative; z-index: 1; margin-top: auto; padding: 1.25rem 1.25rem 1.375rem; }
-& .sky-article-list-title { color: #fff; }
+& .sky-article-list-title { color: var(--sky-c-on-primary, #fff); }
 & .sky-article-list-excerpt { color: rgb(255 255 255 / .82); }
 & .sky-article-list-meta { color: rgb(255 255 255 / .78); }
-& .sky-article-list-link { color: #fff; }
+& .sky-article-list-link { color: var(--sky-c-on-primary, #fff); }
 /* 无封面的卡片退回普通面板：叠加样式没有底图可用，白字会看不见。 */
 & .sky-article-list-card.is-plain { background: var(--sky-c-surface, #fff); border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb); }
 & .sky-article-list-card.is-plain::after { content: none; }

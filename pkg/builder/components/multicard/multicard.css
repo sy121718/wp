@@ -62,3 +62,4 @@
 & .sky-mc-card:has(.sky-mc-check:checked) .sky-mc-tick { opacity: 1; transform: scale(1); }
 & .sky-mc-card:has(.sky-mc-check:focus-visible) { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-mc-card:hover { transform: translateY(-2px); }
+@active & .sky-mc-card:active { transform: translateY(-2px); }

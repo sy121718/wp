@@ -42,3 +42,4 @@
 & .sky-tm-label.is-active::before { color: inherit; }
 & .sky-tm-label:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }
 @hover & .sky-tm-label:not(.is-active):hover { background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
+@active & .sky-tm-label:not(.is-active):active { background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }

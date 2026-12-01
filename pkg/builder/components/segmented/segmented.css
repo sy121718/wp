@@ -38,3 +38,4 @@
 & .sky-seg-item.is-active { color: var(--sky-c-on-primary, #fff); font-weight: 600; }
 & .sky-seg-item:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; border-radius: var(--sky-radius-sm, 4px); }
 @hover & .sky-seg-item:not(.is-active):hover { color: var(--sky-c-text, #111827); }
+@active & .sky-seg-item:not(.is-active):active { color: var(--sky-c-text, #111827); }

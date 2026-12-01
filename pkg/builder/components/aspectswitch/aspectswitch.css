@@ -21,3 +21,4 @@
 & .sky-ap-btn.is-active { background: {{accent}}; color: var(--sky-c-on-primary, #fff); font-weight: 600; }
 & .sky-ap-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-ap-btn:not(.is-active):hover { color: var(--sky-c-text, #111827); }
+@active & .sky-ap-btn:not(.is-active):active { color: var(--sky-c-text, #111827); }

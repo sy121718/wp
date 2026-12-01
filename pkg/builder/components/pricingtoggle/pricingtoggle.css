@@ -37,6 +37,7 @@
 & .sky-pt-amount.is-bump { animation: sky-pt-bump 260ms ease-out; }
 & .sky-pt-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-pt-btn:not(.is-active):hover { color: var(--sky-c-text, #111827); }
+@active & .sky-pt-btn:not(.is-active):active { color: var(--sky-c-text, #111827); }
 @keyframes sky-pt-bump {
   0% { transform: scale(1); }
   45% { transform: scale(1.1); }

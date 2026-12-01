@@ -31,3 +31,4 @@
 & .sky-chip.is-active .sky-chip-check { width: 1em; opacity: 1; margin-right: 4px; }
 & .sky-chip:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-chip:not(.is-active):hover { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
+@active & .sky-chip:not(.is-active):active { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
