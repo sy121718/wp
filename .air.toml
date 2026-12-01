@@ -14,7 +14,7 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-  cmd = "go build -o ./tmp/gowp-dev ./cmd"
+  cmd = "go run ./cmd/assetbuild && go build -o ./tmp/gowp-dev ./cmd"
   bin = "./tmp/gowp-dev"
   delay = 500                       # 聚合连续改动，避免编辑时反复编译
   # js/css 也监听：前端资产（static/js/enhance.js 等）现在同时是构建期输入

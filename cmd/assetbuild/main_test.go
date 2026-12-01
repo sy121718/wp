@@ -59,3 +59,28 @@ func TestStaticFilesIncludesInMemoryFreshAssets(t *testing.T) {
 		t.Fatalf("二次生成结果不一致")
 	}
 }
+
+func TestGitignoreManagedBlock(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/app\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	files := []generated{
+		{rel: "pkg/view/ui/assets/js/ui/b.js"},
+		{rel: "pkg/view/ui/assets/js/ui/a.js"},
+	}
+	if err := checkGitignoreBlock(root, files); err == nil {
+		t.Fatal("缺少受管区块时 checkGitignoreBlock 应报错")
+	}
+	if err := writeGitignoreBlock(root, files); err != nil {
+		t.Fatalf("writeGitignoreBlock: %v", err)
+	}
+	if err := checkGitignoreBlock(root, files); err != nil {
+		t.Fatalf("写入后校验应通过: %v", err)
+	}
+	got, _ := os.ReadFile(filepath.Join(root, ".gitignore"))
+	if !strings.Contains(string(got), "/app\n") ||
+		strings.Index(string(got), "/pkg/view/ui/assets/js/ui/a.js") > strings.Index(string(got), "/pkg/view/ui/assets/js/ui/b.js") {
+		t.Fatalf(".gitignore 内容异常:\n%s", string(got))
+	}
+}

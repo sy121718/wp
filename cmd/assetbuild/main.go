@@ -123,6 +123,10 @@ func main() {
 			fmt.Fprintf(os.Stderr, "✗ 残留转译产物：%s（对应的 .ts 源已删除，运行 go run ./cmd/assetbuild 清理）\n", rel)
 			drift++
 		}
+		if err := checkGitignoreBlock(root, files); err != nil {
+			fmt.Fprintf(os.Stderr, "✗ %v\n", err)
+			drift++
+		}
 		if drift > 0 {
 			os.Exit(1)
 		}
@@ -154,6 +158,9 @@ func main() {
 
 	for _, f := range files {
 		path := filepath.Join(root, f.rel)
+		if old, rerr := os.ReadFile(path); rerr == nil && bytes.Equal(old, f.data) {
+			continue
+		}
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			fail(err)
 		}
@@ -162,6 +169,77 @@ func main() {
 		}
 		fmt.Printf("%-72s %8d B\n", f.rel, len(f.data))
 	}
+	if err := writeGitignoreBlock(root, files); err != nil {
+		fail(err)
+	}
+}
+
+const (
+	gitignoreBegin = "# BEGIN assetbuild (由 go run ./cmd/assetbuild 自动维护，请勿手改)"
+	gitignoreEnd   = "# END assetbuild"
+)
+
+func renderGitignoreBlock(files []generated) string {
+	rels := make([]string, 0, len(files))
+	for _, f := range files {
+		rels = append(rels, "/"+filepath.ToSlash(f.rel))
+	}
+	sort.Strings(rels)
+	var b strings.Builder
+	b.WriteString(gitignoreBegin + "\n")
+	for _, r := range rels {
+		b.WriteString(r + "\n")
+	}
+	b.WriteString(gitignoreEnd)
+	return b.String()
+}
+
+func checkGitignoreBlock(root string, files []generated) error {
+	p := filepath.Join(root, ".gitignore")
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return fmt.Errorf("读取 .gitignore 失败: %w", err)
+	}
+	want := renderGitignoreBlock(files)
+	s := string(raw)
+	bi := strings.Index(s, gitignoreBegin)
+	ei := strings.Index(s, gitignoreEnd)
+	if bi < 0 || ei < 0 || ei < bi {
+		return fmt.Errorf(".gitignore 缺少 assetbuild 受管区块（运行 go run ./cmd/assetbuild）")
+	}
+	got := s[bi : ei+len(gitignoreEnd)]
+	if got != want {
+		return fmt.Errorf(".gitignore 的 assetbuild 受管区块已过期（运行 go run ./cmd/assetbuild）")
+	}
+	return nil
+}
+
+func writeGitignoreBlock(root string, files []generated) error {
+	p := filepath.Join(root, ".gitignore")
+	oldBytes, err := os.ReadFile(p)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	want := renderGitignoreBlock(files)
+	s := string(oldBytes)
+	bi := strings.Index(s, gitignoreBegin)
+	ei := strings.Index(s, gitignoreEnd)
+	var next string
+	if bi >= 0 && ei >= bi {
+		next = s[:bi] + want + s[ei+len(gitignoreEnd):]
+	} else {
+		if s != "" && !strings.HasSuffix(s, "\n") {
+			s += "\n"
+		}
+		if s != "" {
+			s += "\n"
+		}
+		next = s + want + "\n"
+	}
+	if next == string(oldBytes) {
+		return nil
+	}
+	return os.WriteFile(p, []byte(next), 0o644)
 }
 
 func buildAll(root string) ([]generated, error) {
