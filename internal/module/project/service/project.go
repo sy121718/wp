@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
@@ -34,13 +33,13 @@ type Service struct {
 	structureTemplateOpts projectcontract.StructureTemplateOptionsPort
 
 	// templateCheck 是主题写事务内的模板存在性复核端口；设置引用结构模板时必需。
-	templateCheck contenttemplatecontract.TemplateExistenceTxReader
+	templateCheck projectcontract.TemplateExistenceTxReader
 }
 
 // ProjectLinkDeps 是工程的晚接依赖：结构模板选项、模板存在性复核与语言退役。
 type ProjectLinkDeps struct {
 	StructureTemplates projectcontract.StructureTemplateOptionsPort
-	TemplateExistence  contenttemplatecontract.TemplateExistenceTxReader
+	TemplateExistence  projectcontract.TemplateExistenceTxReader
 	LocaleRetire       projectcontract.LocaleRetirePort
 }
 

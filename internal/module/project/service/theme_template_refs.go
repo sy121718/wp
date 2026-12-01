@@ -2,13 +2,14 @@ package projectservice
 
 import (
 	"context"
+	"net/http"
 	"sort"
 
 	"gorm.io/gorm"
 
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 )
@@ -68,14 +69,14 @@ func (s *Service) lockAndCheckThemeRefsTx(ctx context.Context, tx *gorm.DB, proj
 		return err
 	}
 	if s.templateCheck == nil {
-		return contenttemplatecontract.ErrTemplateGone()
+		return facing.WithStatus(facing.NewMessage("tplRefGone", ""), http.StatusConflict)
 	}
 	missing, err := s.templateCheck.MissingTemplateIDsTx(ctx, tx, projectID, ids)
 	if err != nil {
 		return err
 	}
 	if len(missing) > 0 {
-		return contenttemplatecontract.ErrTemplateGone()
+		return facing.WithStatus(facing.NewMessage("tplRefGone", ""), http.StatusConflict)
 	}
 	return nil
 }
