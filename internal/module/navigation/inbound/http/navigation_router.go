@@ -52,6 +52,7 @@ type NavigationModule struct {
 
 	db       *gorm.DB
 	projects projectcontract.ProjectService
+	blocks   blockcontract.BlockService
 	writer   navigationcontract.TranslationWriteService
 }
 
@@ -64,8 +65,8 @@ func NewNavigationModule(c NavigationConfig) *NavigationModule {
 	}
 }
 
-// NavigationLinkDeps 是 navigation 模块的晚接依赖。
-type NavigationLinkDeps struct {
+// NavigationWiringDeps 是 navigation 模块的晚接依赖（不与 service 层 NavigationLinkDeps 重名）。
+type NavigationWiringDeps struct {
 	Fanout    *publish.Fanout
 	Pages     pagecontract.PageService
 	Instances presentationcontract.PresentationService
@@ -75,7 +76,10 @@ type NavigationLinkDeps struct {
 }
 
 // Link 接齐导航的失效派发、来源解析、写端口与译文写服务。
-func (m *NavigationModule) Link(d NavigationLinkDeps) error {
+func (m *NavigationModule) Link(d NavigationWiringDeps) error {
+	if d.Blocks != nil {
+		m.blocks = d.Blocks
+	}
 	m.Service.Link(navigationservice.NavigationLinkDeps{
 		StaleMenu:  pipeline.NewMenuStaleAdapter(d.Fanout),
 		Source:     navsource.New(d.Pages, d.Contents, d.Instances, d.Blocks),
@@ -94,19 +98,12 @@ func (m *NavigationModule) Link(d NavigationLinkDeps) error {
 	return nil
 }
 
-// NavigationSetupDeps 是挂载 navigation 入口时需要的平台句柄。
-type NavigationSetupDeps struct {
-	*platform.Platform
-
-	Blocks blockcontract.BlockService
-}
-
 // Setup 是 navigation 模块唯一入口：API、后台页面与工具都从这里挂。
-func (m *NavigationModule) Setup(d NavigationSetupDeps) {
-	setupNavigationAPI(d.API, m.Service, m.writer)
-	setupNavigationPages(d.AdminPages, m.Service, m.projects, d.Blocks)
-	if d.Tools != nil {
-		m.RegisterTools(d.Tools)
+func (m *NavigationModule) Setup(p *platform.Platform) {
+	setupNavigationAPI(p.API, m.Service, m.writer)
+	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.blocks)
+	if p.Tools != nil {
+		m.RegisterTools(p.Tools)
 	}
 }
 

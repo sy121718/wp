@@ -166,7 +166,7 @@ func (a *assembly) installModules() {
 	navigationMod := navigationhttp.NewNavigationModule(navigationhttp.NavigationConfig{DB: db, Projects: projects})
 	navigation := navigationMod.Service
 
-	productsMod := producthttp.NewProductModule(producthttp.ProductConfig{
+	productsMod := producthttp.NewProductModule(producthttp.ProductDeps{
 		DB: db, Projects: projects, MasterData: masterdata,
 	})
 	products := productsMod.Service
@@ -313,13 +313,15 @@ func (a *assembly) installModules() {
 			Projects:      projects,
 		},
 	})
-	productsMod.Link(producthttp.ProductLinkDeps{
+	productsMod.Link(producthttp.ProductDeps{
 		Inventory:             inventories,
 		PurchaseChecker:       orders,
 		DependencyInvalidator: a.fanout,
 		Templates:             templates,
 		Presentations:         instances,
-		PublishedPages:        pageSvc,
+		Pages:                 pageSvc,
+		Content:               contentMod.Service,
+		Assignables:           assignables.New(adminMod.Service),
 	})
 	productsMod.RegisterSources(contentMod.Entities, contentMod.Collections)
 	templatesMod.Link(contenttemplateservice.ContentTemplateLinkDeps{
@@ -335,7 +337,7 @@ func (a *assembly) installModules() {
 	workbenchMod.Link(workbenchservice.WorkbenchLinkDeps{
 		Navigation: navigation,
 	})
-	if err := navigationMod.Link(navigationhttp.NavigationLinkDeps{
+	if err := navigationMod.Link(navigationhttp.NavigationWiringDeps{
 		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
 		Blocks: blocks, Contents: contentMod.Service, Builds: builds,
 	}); err != nil {
@@ -420,19 +422,14 @@ func (a *assembly) installModules() {
 		Catalog:     purchasestock.NewCatalog(products, inventories),
 		Assignables: assignables.New(adminMod.Service),
 	})
-	productsMod.Setup(producthttp.ProductSetupDeps{
-		Platform: p,
-		Projects: projects, Templates: templates, Presentations: instances,
-		Pages: pageSvc, Content: contentMod.Service,
-		Assignables: assignables.New(adminMod.Service),
-	})
+	productsMod.Setup(p)
 	templatesMod.Setup(contenttemplatehttp.ContentTemplateSetupDeps{
 		Platform: p,
 		Projects: projects, Products: products, Contents: contentMod.Service,
 		Assignables: assignables.New(adminMod.Service),
 	})
 	blocksMod.Setup(p, pageSvc)
-	navigationMod.Setup(navigationhttp.NavigationSetupDeps{Platform: p, Blocks: blocks})
+	navigationMod.Setup(p)
 	pageMod.Setup(pagehttp.PageSetupDeps{Platform: p})
 	// 站点表单提交（core.form 收件）挂访客面：访客身份 + CSRF 与 analytics 同源的
 	// pepper 由组合根显式给出，中间件与 orders 的 PublicMiddleware 同模式。

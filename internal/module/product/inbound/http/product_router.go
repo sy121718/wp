@@ -379,27 +379,53 @@ func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductServi
 	}
 }
 
-// ProductConfig 是 product 模块构造自身所需的依赖。
-type ProductConfig struct {
-	DB *gorm.DB
-
+// ProductDeps 是 product 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type ProductDeps struct {
+	DB           *gorm.DB
 	Projects     projectcontract.ProjectService
 	MasterData   masterdatacontract.MasterDataService
 	ContentStore i18n.ContentStore
+
+	Inventory             ProductInventoryLink
+	PurchaseChecker       productcontract.PurchaseChecker
+	DependencyInvalidator productcontract.DependencyInvalidator
+	Templates             contenttemplatecontract.ContentTemplateService
+	Presentations         ProductPresentationLink
+	Pages                 pagecontract.PageService
+	Content               contentcontract.ContentService
+	Assignables           assignment.Directory
+	TranslationStore      productservice.ProductTranslationStorePort
 }
 
 // ProductModule 是 product 模块的装配结果：Service 供其他模块共享。
 type ProductModule struct {
 	Service *productservice.Service
 
-	db    *gorm.DB
-	tasks []lifecycle.BackgroundTask
+	db            *gorm.DB
+	tasks         []lifecycle.BackgroundTask
+	projects      projectcontract.ProjectService
+	templates     contenttemplatecontract.ContentTemplateService
+	presentations presentationcontract.PresentationService
+	pages         pagecontract.PageService
+	content       contentcontract.ContentService
+	assignables   assignment.Directory
 }
 
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
-func NewProductModule(c ProductConfig) *ProductModule {
-	svc := productservice.NewService(c.DB, c.Projects, c.MasterData, c.ContentStore)
-	return &ProductModule{Service: svc, db: c.DB, tasks: producttasks.Tasks(svc)}
+func NewProductModule(d ProductDeps) *ProductModule {
+	svc := productservice.NewService(d.DB, d.Projects, d.MasterData, d.ContentStore)
+	m := &ProductModule{
+		Service:       svc,
+		db:            d.DB,
+		tasks:         producttasks.Tasks(svc),
+		projects:      d.Projects,
+		templates:     d.Templates,
+		presentations: d.Presentations,
+		pages:         d.Pages,
+		content:       d.Content,
+		assignables:   d.Assignables,
+	}
+	return m
 }
 
 // ProductInventoryLink 是商品侧需要的库存能力集合。
@@ -416,20 +442,26 @@ type ProductPresentationLink interface {
 	presentationcontract.PublishedEntityLocator
 }
 
-// ProductLinkDeps 是组合根交给商品模块的共享能力；
-// 模块内部把库存、内容模板与展示实例适配成商品端口。
-type ProductLinkDeps struct {
-	Inventory             ProductInventoryLink
-	PurchaseChecker       productcontract.PurchaseChecker
-	DependencyInvalidator productcontract.DependencyInvalidator
-	Templates             contenttemplatecontract.ContentTemplateService
-	Presentations         ProductPresentationLink
-	PublishedPages        pagecontract.PageService
-	TranslationStore      productservice.ProductTranslationStorePort
-}
-
-// Link 接齐 product 的晚接端口；组合根可以分批调用。
-func (m *ProductModule) Link(d ProductLinkDeps) {
+// Link 接齐 product 的晚接端口与页面读口；组合根可以分批调用。
+func (m *ProductModule) Link(d ProductDeps) {
+	if d.Projects != nil {
+		m.projects = d.Projects
+	}
+	if d.Templates != nil {
+		m.templates = d.Templates
+	}
+	if d.Presentations != nil {
+		m.presentations = d.Presentations
+	}
+	if d.Pages != nil {
+		m.pages = d.Pages
+	}
+	if d.Content != nil {
+		m.content = d.Content
+	}
+	if d.Assignables != nil {
+		m.assignables = d.Assignables
+	}
 	store := d.TranslationStore
 	if store == nil {
 		store = i18n.NewContentWriter(m.db)
@@ -446,33 +478,21 @@ func (m *ProductModule) Link(d ProductLinkDeps) {
 		PublishAttempt:         productpublish.NewWithAttempts(d.Presentations),
 		TranslationStore:       store,
 		TranslationInstances:   d.Presentations,
-		I18nStaleMarker:        d.PublishedPages,
+		I18nStaleMarker:        d.Pages,
 		ArchiveInstanceEnsurer: d.Presentations,
 		PublishedEntityLocator: d.Presentations,
 	})
 }
 
-// ProductSetupDeps 是挂载 product 入口时需要的平台句柄与页面读口。
-type ProductSetupDeps struct {
-	*platform.Platform
-
-	Projects      projectcontract.ProjectService
-	Templates     contenttemplatecontract.ContentTemplateService
-	Presentations presentationcontract.PresentationService
-	Pages         pagecontract.PageService
-	Content       contentcontract.ContentService
-	Assignables   assignment.Directory
-}
-
 // Setup 挂载 product 的 API、后台页面与翻译入口。
-func (m *ProductModule) Setup(d ProductSetupDeps) {
-	setupProductRoutes(d.API, d.Router, d.Registry, m.Service, m.Service,
-		d.Templates, d.Presentations, d.Projects)
-	setupProductPages(d.AdminPages, d.API, m.Service, m.Service,
-		d.Templates, d.Presentations, d.Pages, d.Content, d.Assignables, d.DB)
-	setupProductTranslationRoutes(d.API, d.AdminPages, m.Service)
-	if d.Tools != nil {
-		m.RegisterTools(d.Tools, d.Idem)
+func (m *ProductModule) Setup(p *platform.Platform) {
+	setupProductRoutes(p.API, p.Router, p.Registry, m.Service, m.Service,
+		m.templates, m.presentations, m.projects)
+	setupProductPages(p.AdminPages, p.API, m.Service, m.Service,
+		m.templates, m.presentations, m.pages, m.content, m.assignables, p.DB)
+	setupProductTranslationRoutes(p.API, p.AdminPages, m.Service)
+	if p.Tools != nil {
+		m.RegisterTools(p.Tools, p.Idem)
 	}
 }
 
