@@ -37,7 +37,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	w.media = mediahttp.NewMediaModule(mediahttp.MediaConfig{DB: db})
 	w.blueprints = blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintConfig{DB: db})
 	w.builds = buildhttp.NewBuildModule(buildhttp.BuildConfig{DB: db})
-	w.mail = mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: w.secret})
+	w.mail = mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: w.secret, Assignables: w.assignables})
 	w.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookConfig{DB: db, Secret: w.secret})
 
 	w.users = userhttp.NewUserModule(userhttp.UserConfig{

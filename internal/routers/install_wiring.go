@@ -236,7 +236,6 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 		Platform: p, Pages: pageSvc, Blocks: blocks, Dict: settings,
 	})
 	w.media.Setup(p)
-	w.mail.SetAssignables(w.assignables)
 	w.mail.Setup(p)
 	w.webhooks.Setup(p)
 	w.inventories.Setup(inventoryhttp.InventorySetupDeps{

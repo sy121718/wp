@@ -42,9 +42,9 @@ type i18nPageMarker interface {
 
 func NewHandle() *Handle { return &Handle{} }
 
-func (h *Handle) SetPageMarker(m i18nPageMarker) { h.pages = m }
-
-func (h *Handle) SetDictReader(r sysconfigcontract.DictReader) { h.dict = r }
+func NewHandleWithDeps(pages i18nPageMarker, dict sysconfigcontract.DictReader) *Handle {
+	return &Handle{pages: pages, dict: dict}
+}
 
 func (h *Handle) markI18nStale(c *gin.Context) {
 	if h == nil || h.pages == nil {

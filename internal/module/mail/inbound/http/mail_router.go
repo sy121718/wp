@@ -118,8 +118,9 @@ func MCPTools(svc mailcontract.MailService) ([]mcp.Tool, error) {
 
 // MailConfig 是 mail 模块构造自身所需的依赖。
 type MailConfig struct {
-	DB     *gorm.DB
-	Secret string
+	DB          *gorm.DB
+	Secret      string
+	Assignables assignment.Directory
 }
 
 // MailModule 是 mail 模块的装配结果。
@@ -131,20 +132,14 @@ type MailModule struct {
 	assignables assignment.Directory
 }
 
-// SetAssignables 注入分配候选读口；组合根在 Setup 前调用。
-func (m *MailModule) SetAssignables(dir assignment.Directory) {
-	if m != nil {
-		m.assignables = dir
-	}
-}
-
 // NewMailModule 构造 mail 服务。
 func NewMailModule(c MailConfig) *MailModule {
 	svc := mailservice.NewService(c.DB, c.Secret)
 	return &MailModule{
-		Service: svc,
-		secret:  c.Secret,
-		tasks:   mailtasks.Tasks(svc),
+		Service:     svc,
+		secret:      c.Secret,
+		tasks:       mailtasks.Tasks(svc),
+		assignables: c.Assignables,
 	}
 }
 

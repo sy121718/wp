@@ -21,13 +21,7 @@ func setupI18nTestRoutes(pages *gin.RouterGroup, dict sysconfigcontract.DictRead
 	if pages == nil {
 		return
 	}
-	h := i18nhttp.NewHandle()
-	if dict != nil {
-		h.SetDictReader(dict)
-	}
-	if marker != nil {
-		h.SetPageMarker(marker)
-	}
+	h := i18nhttp.NewHandleWithDeps(marker, dict)
 	pages.GET("/i18n", pageview.HTMLPage, mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
 	pages.GET("/i18n/new", pageview.HTMLPage,
 		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage)

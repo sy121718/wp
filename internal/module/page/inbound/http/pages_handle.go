@@ -176,7 +176,6 @@ func NewPagesAdminHandle(pages pagecontract.PageService, projects projectcontrac
 
 type PagesAdminHandle = pagesAdminHandle
 
-func (h *pagesAdminHandle) SetBlueprints(b blueprintcontract.BlueprintService) { h.blueprints = b }
 
 func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []pagedto.BlueprintOption {
 	if h.blueprints == nil {
