@@ -1,0 +1,677 @@
+package presentationservice
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	presentationmodel "go_wp/internal/module/presentation/model"
+	pubcontract "go_wp/internal/module/publication/contract"
+	"go_wp/internal/pipeline"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
+	publish "go_wp/pkg/publish"
+	"go_wp/pkg/rls"
+	"gorm.io/gorm"
+	"strconv"
+	"strings"
+	"time"
+)
+
+func receiptOldPaths(item pubcontract.PendingReceiptResp) []string {
+	seen := make(map[string]bool, len(item.OldPaths)+1)
+	out := make([]string, 0, len(item.OldPaths)+1)
+	for _, p := range item.OldPaths {
+		v := strings.TrimSpace(p)
+		if v == "" || seen[v] || strings.EqualFold(v, strings.TrimSpace(item.Path)) {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	if v := strings.TrimSpace(item.OldPath); v != "" && !seen[v] &&
+		!strings.EqualFold(v, strings.TrimSpace(item.Path)) {
+		out = append(out, v)
+	}
+	return out
+}
+
+func normalizePathList(in []string) []string {
+	if len(in) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(in))
+	out := make([]string, 0, len(in))
+	for _, raw := range in {
+		v := strings.TrimSpace(raw)
+		if v == "" || seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func firstOldPath(plan []oldPathIntent) string {
+	if len(plan) == 0 {
+		return ""
+	}
+	return plan[0].oldPath
+}
+
+func oldPathList(plan []oldPathIntent) []string {
+	out := make([]string, 0, len(plan))
+	for _, p := range plan {
+		out = append(out, p.oldPath)
+	}
+	return out
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
+}
+
+func (s *Service) disposeOldPathsTx(ctx context.Context, tx *gorm.DB,
+	inst *presentationmodel.InstanceEntity, oldPaths []string, newPath, artifactID string, withRedirect bool) error {
+	return s.withPaths(oldPaths, func() error {
+		for _, oldPath := range oldPaths {
+			if oerr := s.reverifyOldPathOwnershipTx(ctx, tx, inst, oldPath); oerr != nil {
+				return oerr
+			}
+			if derr := s.disposeOldPathTx(ctx, tx, inst, oldPath, newPath, artifactID, withRedirect); derr != nil {
+				return derr
+			}
+		}
+		return nil
+	})
+}
+
+func (s *Service) reverifyOldPathOwnershipTx(ctx context.Context, tx *gorm.DB,
+	inst *presentationmodel.InstanceEntity, oldPath string) error {
+	if s.routes != nil {
+		owner, oerr := s.routes.RouteOwnerTx(ctx, tx, inst.ProjectID, oldPath)
+		if oerr != nil && !errors.Is(oerr, gorm.ErrRecordNotFound) {
+			return oerr
+		}
+		if oerr == nil && owner != nil {
+			if owner.ProjectID != inst.ProjectID {
+				return fmt.Errorf("%w: 旧路径 %s 已属于其它工程", errOldPathFSTargetForeign, oldPath)
+			}
+			if owner.PresentationID == nil || *owner.PresentationID != inst.ID {
+				return fmt.Errorf("%w: 旧路径 %s 的路由占用已转给其它实体", errOldPathFSTargetForeign, oldPath)
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Service) disposeOldPathTx(ctx context.Context, tx *gorm.DB,
+	inst *presentationmodel.InstanceEntity, oldPath, newPath, artifactID string, withRedirect bool) error {
+	if withRedirect {
+		ra, rerr := publish.NewRedirectArtifact(newPath, 301)
+		if rerr != nil {
+			return rerr
+		}
+		loc, perr := s.store.PutRedirect(ra)
+		if perr != nil {
+			return perr
+		}
+		if s.routes != nil {
+			if _, derr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
+				ProjectID: inst.ProjectID, OldPath: oldPath,
+				PresentationID: inst.ID, ArtifactID: artifactID,
+			}); derr != nil {
+				return derr
+			}
+		}
+		if oerr := s.oldPathFSTargetAllowsRedirect(oldPath, newPath); oerr != nil {
+			return oerr
+		}
+		return s.publication.Activate(oldPath, loc)
+	}
+	if s.routes != nil {
+		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
+			ProjectID: inst.ProjectID, Path: oldPath, PresentationID: inst.ID,
+		}); derr != nil {
+			return derr
+		}
+	}
+	if oerr := s.oldPathFSTargetAllowsDeactivate(oldPath); oerr != nil {
+		return oerr
+	}
+	return s.publication.Deactivate(oldPath)
+}
+
+var errOldPathFSTargetForeign = errors.New("旧路径的访问面链接已被其他产物接管")
+
+func (s *Service) oldPathFSTargetAllowsDeactivate(oldPath string) error {
+	if s.publication == nil {
+		return nil
+	}
+	st, ierr := s.publication.Inspect(oldPath)
+	if ierr != nil {
+
+		return ierr
+	}
+	if st == nil || st.Kind == publish.PublicationNone {
+		return nil
+	}
+
+	if st.Kind == publish.PublicationPage || st.Kind == publish.PublicationRedirect {
+		return nil
+	}
+	logger.Scene("publication").With("oldPath", oldPath).With("kind", st.Kind).
+		Warn("旧路径的访问面占位无法归属本实例，跳过下线（保留 pending 重放）")
+	return errOldPathFSTargetForeign
+}
+
+func (s *Service) oldPathFSTargetAllowsRedirect(oldPath, newPath string) error {
+	if s.publication == nil {
+		return nil
+	}
+	st, ierr := s.publication.Inspect(oldPath)
+	if ierr != nil {
+		return ierr
+	}
+	if st == nil || st.Kind == publish.PublicationNone {
+		return nil
+	}
+
+	if st.Kind != publish.PublicationRedirect {
+		return nil
+	}
+
+	if st.Redirect != nil && strings.TrimSpace(st.Redirect.TargetPath) == strings.TrimSpace(newPath) {
+		return nil
+	}
+	logger.Scene("publication").With("oldPath", oldPath).With("newPath", newPath).
+		With("kind", st.Kind).
+		Warn("旧路径的 301 目标已指向别处，跳过覆盖（保留 pending 重放）")
+	return errOldPathFSTargetForeign
+}
+
+var errOldPathWithoutSuccessEvidence = errors.New("旧路径处置回执缺少关联的成功回执证据")
+
+func (s *Service) convergeSupersededAttemptTx(ctx context.Context, tx *gorm.DB,
+	inst *presentationmodel.InstanceEntity, item pubcontract.PendingReceiptResp,
+	expectedHash string, versionMoved, superseded bool) error {
+
+	if lang := strings.TrimSpace(item.Lang); lang != "" {
+
+		if merr := s.m.MarkPublishedLangTx(tx, presentationmodel.PublicationRecord{
+			PresentationID: inst.ID, Lang: lang, ActivePath: item.Path,
+			ArtifactID: item.ToArtifactID, ArtifactHash: expectedHash,
+			ReceiptID: strings.TrimSpace(item.ID), PublishedAt: time.Now().UTC(),
+		}); merr != nil {
+			return merr
+		}
+	}
+
+	if _, serr := s.m.MarkStaleWithoutVersionTx(tx, inst.ProjectID, []string{inst.ID}, time.Now().UTC()); serr != nil {
+		return serr
+	}
+	logger.Scene("publication").With("instanceId", inst.ID).With("url", item.Path).
+		With("versionMoved", versionMoved).With("superseded", superseded).
+		Warn("未结案的多语言发布回执被同版本的新 attempt 或更新的输入取代；链接仍指向本产物，已对齐账本并安排重建")
+	return nil
+}
+
+func (s *Service) langLedgerSupersededTx(ctx context.Context, tx *gorm.DB,
+	instanceID string, item pubcontract.PendingReceiptResp) bool {
+	lang := strings.TrimSpace(item.Lang)
+	if lang == "" || strings.TrimSpace(item.ToArtifactID) == "" {
+		return false
+	}
+
+	ledgerReceiptID, rerr := s.m.PublishedReceiptIDTx(tx, instanceID, lang)
+	if rerr != nil {
+		return false
+	}
+	if ledgerReceiptID != "" {
+		return ledgerReceiptID != strings.TrimSpace(item.ID)
+	}
+	artifactID, err := s.m.PublishedArtifactIDTx(tx, instanceID, lang)
+	if err != nil || artifactID == "" {
+		return false
+	}
+	return artifactID != strings.TrimSpace(item.ToArtifactID)
+}
+
+func capturedInputVersionOf(item pubcontract.PendingReceiptResp) int64 {
+	if v := item.CapturedInputVersion; v > 0 {
+		return v
+	}
+	return 0
+}
+
+func (s *Service) artifactHashByID(ctx context.Context, artifactID string) (string, error) {
+	id := strings.TrimSpace(artifactID)
+	if id == "" {
+		return "", nil
+	}
+	hash, err := s.m.GetArtifactHash(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(hash), nil
+}
+
+func (s *Service) activeArtifactHash(path string) string {
+	if s == nil || s.publication == nil {
+		return ""
+	}
+	state, err := s.publication.Inspect(path)
+	if err != nil || state == nil || state.Locator == nil {
+		return ""
+	}
+
+	if state.Kind != publish.PublicationPage {
+		return ""
+	}
+	return strings.TrimPrefix(state.Locator.Key, artifactLocatorKeyPrefix)
+}
+
+func (s *Service) receiptPathStillCurrent(ctx context.Context, inst *presentationmodel.InstanceEntity,
+	item pubcontract.PendingReceiptResp) bool {
+	lang := strings.TrimSpace(item.Lang)
+	if lang == "" {
+		return true
+	}
+	rule := pipeline.LangURLRuleForProject(ctx, s.project, inst.ProjectID)
+	path, perr := pipeline.SitePath(rule, lang, s.instanceLogicalPath(ctx, inst))
+	if perr != nil {
+		return false
+	}
+	return path == item.Path
+}
+
+func (s *Service) locateInstanceForReceipt(ctx context.Context, projectID, instanceID string) (*presentationmodel.InstanceEntity, error) {
+	if id := strings.TrimSpace(projectID); id != "" {
+		inst, err := s.m.GetInstance(ctx, id, instanceID)
+		if err == nil {
+			return inst, nil
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, err
+		}
+	}
+	return s.findOneInstanceAnyProject(ctx, instanceID)
+}
+
+type deactivationIntent struct {
+	ReceiptID     string
+	ProjectID     string
+	InstanceID    string
+	Paths         []string
+	PathArtifacts map[string]pubcontract.ReceiptPathIdentity
+}
+
+func (s *Service) pathIdentities(ctx context.Context, inst *presentationmodel.InstanceEntity,
+	paths []string) map[string]pubcontract.ReceiptPathIdentity {
+	out := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
+	pubs, perr := s.m.ListPublicationsForInstance(ctx, inst.ID)
+	if perr != nil {
+		logger.Scene("build").With("instanceId", inst.ID).
+			Warn("读取实例语言账本失败，下线意图的路径归属按链接事实记录: " + perr.Error())
+		pubs = nil
+	}
+	for _, p := range paths {
+		key := strings.TrimSpace(p)
+		if key == "" {
+			continue
+		}
+		var id pubcontract.ReceiptPathIdentity
+		for _, pub := range pubs {
+			if strings.TrimSpace(pub.ActivePath) != key {
+				continue
+			}
+			if pub.ArtifactID != nil {
+				id.ArtifactID = strings.TrimSpace(*pub.ArtifactID)
+			}
+			if pub.ReceiptID != nil {
+				id.ReceiptID = strings.TrimSpace(*pub.ReceiptID)
+			}
+			break
+		}
+		if s.publication != nil {
+			if st, ierr := s.publication.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
+				id.Locator = strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key)
+			}
+		}
+		if id.ArtifactID != "" || id.ReceiptID != "" || id.Locator != "" {
+			out[key] = id
+		}
+	}
+	return out
+}
+
+func (s *Service) registerDeactivationIntent(ctx context.Context, inst *presentationmodel.InstanceEntity,
+	paths []string) (*deactivationIntent, error) {
+	if s.routes == nil {
+		return nil, errors.New("下线意图登记端口未装配")
+	}
+
+	if strings.TrimSpace(inst.ProjectID) == "" || strings.TrimSpace(inst.ID) == "" {
+		return nil, errors.New("下线意图缺少实例归属事实")
+	}
+	ids := s.pathIdentities(ctx, inst, paths)
+	id, rerr := s.routes.BeginPublishReceipt(ctx, &pubcontract.BeginPublishReceiptReq{
+		ProjectID:      inst.ProjectID,
+		Path:           strings.TrimSpace(inst.URLPath),
+		PresentationID: inst.ID,
+		Action:         pubcontract.ReceiptActionDeactivate,
+		OldPaths:       append([]string(nil), paths...),
+		OldPath:        firstPath(paths),
+		PathArtifacts:  ids,
+	})
+	if rerr != nil {
+		return nil, fmt.Errorf("登记下线意图失败（未改动访问面）: %w", rerr)
+	}
+	return &deactivationIntent{
+		ReceiptID: id, ProjectID: inst.ProjectID, InstanceID: inst.ID,
+		Paths: append([]string(nil), paths...), PathArtifacts: ids,
+	}, nil
+}
+
+func firstPath(paths []string) string {
+	for _, p := range paths {
+		if v := strings.TrimSpace(p); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func deactivationPathsUnchanged(registered []string, current []string) error {
+	want := make(map[string]struct{}, len(registered))
+	for _, p := range normalizePathList(registered) {
+		want[p] = struct{}{}
+	}
+	got := make(map[string]struct{}, len(current))
+	for _, p := range normalizePathList(current) {
+		got[p] = struct{}{}
+	}
+	if len(want) != len(got) {
+		return fmt.Errorf("%w: 登记的下线路径集合与当前不一致", errPublishStateMoved)
+	}
+	for p := range want {
+		if _, ok := got[p]; !ok {
+			return fmt.Errorf("%w: 登记的下线路径集合与当前不一致", errPublishStateMoved)
+		}
+	}
+	return nil
+}
+
+func (s *Service) completeDeactivationIntent(ctx context.Context,
+	inst *presentationmodel.InstanceEntity, intent *deactivationIntent) error {
+	if intent == nil {
+		return nil
+	}
+	if len(intent.Paths) == 0 {
+		return s.completePublishReceipt(ctx, intent.ReceiptID)
+	}
+
+	executed, werr := s.withdrawDeactivatedLinksLocked(ctx, inst.ProjectID, inst.ID, intent.ReceiptID)
+	if werr != nil {
+		s.lastOldPathPending.Store(1)
+		s.NotifyPendingReceipt()
+		return fmt.Errorf("实例已删除，但访问面链接下线失败（回执 %s 保持 pending 待重放）: %w",
+			intent.ReceiptID, werr)
+	}
+	if !executed {
+		return nil
+	}
+	return s.completePublishReceipt(ctx, intent.ReceiptID)
+}
+
+func (s *Service) ensureDeactivationPathsUnchanged(ctx context.Context,
+	inst *presentationmodel.InstanceEntity, registered []string) error {
+	return deactivationPathsUnchanged(registered, s.instanceActivePaths(ctx, inst))
+}
+
+func (s *Service) withdrawDeactivatedLinks(ctx context.Context, tx *gorm.DB, projectID, instanceID string,
+	ids map[string]pubcontract.ReceiptPathIdentity, paths []string) error {
+	if len(paths) == 0 {
+		return nil
+	}
+	return s.withPaths(paths, func() error {
+		for _, p := range paths {
+			if strings.TrimSpace(p) == "" {
+				continue
+			}
+			if oerr := s.verifyDeactivatedPathOwner(ctx, tx, projectID, instanceID, p, ids[p]); oerr != nil {
+				return oerr
+			}
+			if derr := s.publication.Deactivate(p); derr != nil {
+				return fmt.Errorf("撤掉访问路径 %s 失败: %w", p, derr)
+			}
+		}
+		return nil
+	})
+}
+
+func (s *Service) verifyDeactivatedPathOwner(ctx context.Context, tx *gorm.DB, projectID, instanceID, path string,
+	registered pubcontract.ReceiptPathIdentity) error {
+	if s.routes != nil {
+
+		owner, oerr := s.routes.RouteOwnerTx(ctx, tx, projectID, path)
+		if oerr != nil && !errors.Is(oerr, gorm.ErrRecordNotFound) {
+			return oerr
+		}
+		if oerr == nil && owner != nil {
+			if owner.ProjectID != projectID {
+				return fmt.Errorf("%w: 路径 %s 已属于其它工程", errOldPathFSTargetForeign, path)
+			}
+			if owner.PresentationID == nil || *owner.PresentationID != instanceID {
+				return fmt.Errorf("%w: 路径 %s 的路由占用已转给其它实体", errOldPathFSTargetForeign, path)
+			}
+		}
+	}
+	if s.publication == nil || registered.Locator == "" {
+		return nil
+	}
+	st, ierr := s.publication.Inspect(path)
+	if ierr != nil {
+		return ierr
+	}
+	if st == nil || st.Kind == publish.PublicationNone || st.Locator == nil {
+
+		return nil
+	}
+	if current := strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key); current != registered.Locator {
+		return fmt.Errorf("%w: 路径 %s 的访问面链接已指向别的产物", errOldPathFSTargetForeign, path)
+	}
+	return nil
+}
+
+func (s *Service) recoverDeactivateReceipt(ctx context.Context, item pubcontract.PendingReceiptResp) (bool, error) {
+	if s == nil || s.publication == nil || s.routes == nil {
+		return false, nil
+	}
+	receiptID, perr := strconv.ParseInt(strings.TrimSpace(item.ID), 10, 64)
+	if perr != nil || receiptID <= 0 {
+		return false, fmt.Errorf("下线回执 id 非法: %q", item.ID)
+	}
+	projectID := strings.TrimSpace(item.ProjectID)
+	if projectID == "" || item.SourceID == "" {
+
+		s.abortPublishReceipt(ctx, item.ID, "下线意图缺少工程/实例事实")
+		return false, nil
+	}
+
+	lock := s.lockInstance("presentation", item.SourceID)
+	lock.Lock()
+	defer lock.Unlock()
+
+	var (
+		abandon bool
+		done    bool
+	)
+	txErr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+		if aerr := s.lockPresentationEntityOrAdvisory(ctx, tx, projectID, item.SourceID); aerr != nil {
+			return aerr
+		}
+		row, lerr := s.routes.LoadDeactivationReceiptTx(ctx, tx,
+			pubcontract.ReceiptOwner{SourceType: pubcontract.ReceiptSourcePresentation, SourceID: item.SourceID},
+			projectID, item.ID)
+		if lerr != nil {
+			if errors.Is(lerr, gorm.ErrRecordNotFound) {
+				abandon = true
+				return nil
+			}
+			return lerr
+		}
+		if row.ReceiptState != "pending" {
+
+			abandon = true
+			return nil
+		}
+		if !deactivationBusinessCommitted(row.ReceiptData) {
+
+			return nil
+		}
+		done = true
+		return nil
+	})
+	if txErr != nil {
+
+		return false, txErr
+	}
+	if abandon {
+		s.abortPublishReceipt(ctx, item.ID, "下线意图对应的业务变更未提交（或已被并发结案），链接保持原样")
+		return false, nil
+	}
+	if done {
+
+		executed, werr := s.withdrawDeactivatedLinksLocked(ctx, projectID, item.SourceID, item.ID)
+		if werr != nil {
+			return false, werr
+		}
+		if !executed {
+
+			return false, nil
+		}
+		if cerr := s.completePublishReceipt(ctx, item.ID); cerr != nil {
+			return false, cerr
+		}
+		return true, nil
+	}
+	return false, nil
+}
+
+func (s *Service) withdrawDeactivatedLinksLocked(ctx context.Context, projectID, instanceID,
+	receiptID string) (executed bool, err error) {
+	txErr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+		if aerr := s.lockPresentationEntityOrAdvisory(ctx, tx, projectID, instanceID); aerr != nil {
+			return aerr
+		}
+		row, lerr := s.routes.LoadDeactivationReceiptTx(ctx, tx,
+			pubcontract.ReceiptOwner{SourceType: pubcontract.ReceiptSourcePresentation, SourceID: instanceID},
+			projectID, receiptID)
+		if lerr != nil {
+			return lerr
+		}
+		if row.ReceiptState != "pending" {
+
+			return nil
+		}
+		if !deactivationBusinessCommitted(row.ReceiptData) {
+			return fmt.Errorf("%w: 下线回执缺少已提交事实", errPublishStateMoved)
+		}
+		ids := deactivationPathArtifacts(row.ReceiptData)
+
+		lockedPaths := deactivationReceiptPaths(row.ReceiptData)
+		if len(lockedPaths) == 0 {
+			return fmt.Errorf("%w: 下线回执缺少路径事实", errPublishStateMoved)
+		}
+		executed = true
+		return s.withdrawDeactivatedLinks(ctx, tx, projectID, instanceID, ids, lockedPaths)
+	})
+	if txErr != nil {
+		return false, txErr
+	}
+	return executed, nil
+}
+
+func (s *Service) lockPresentationEntityOrAdvisory(ctx context.Context, tx *gorm.DB,
+	projectID, instanceID string) error {
+
+	if aerr := s.m.LockPresentationEntityAdvisoryTx(ctx, tx, instanceID); aerr != nil {
+		return aerr
+	}
+
+	if _, lerr := s.m.LockInstanceForActivationTx(ctx, tx, projectID, instanceID); lerr != nil {
+		if errors.Is(lerr, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return lerr
+	}
+	return nil
+}
+
+func deactivationReceiptPaths(raw json.RawMessage) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var probe struct {
+		Path     string   `json:"path"`
+		OldPath  string   `json:"oldPath"`
+		OldPaths []string `json:"oldPaths"`
+	}
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return nil
+	}
+	main := strings.TrimSpace(probe.Path)
+	out := make([]string, 0, len(probe.OldPaths)+1)
+	for _, p := range normalizePathList(probe.OldPaths) {
+		if p != main {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
+		if single := strings.TrimSpace(probe.OldPath); single != "" && single != main {
+			out = append(out, single)
+		}
+	}
+	return out
+}
+
+func deactivationBusinessCommitted(raw json.RawMessage) bool {
+	if len(raw) == 0 {
+		return false
+	}
+	var probe struct {
+		BusinessCommitted bool `json:"businessCommitted"`
+	}
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return false
+	}
+	return probe.BusinessCommitted
+}
+
+func deactivationPathArtifacts(raw json.RawMessage) map[string]pubcontract.ReceiptPathIdentity {
+	if len(raw) == 0 {
+		return nil
+	}
+	var probe struct {
+		PathArtifacts map[string]pubcontract.ReceiptPathIdentity `json:"pathArtifacts"`
+	}
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return nil
+	}
+	return probe.PathArtifacts
+}
