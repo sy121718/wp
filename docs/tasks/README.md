@@ -89,9 +89,9 @@
 
 ## 当前进度（2026-12-01）
 
-- **已完成并提交**：T01–T24、T26、T27、T29、T32、T33；另有徽标短标签（`7dcefa616`）与 content/mail/membership 分页收敛（`c76970b42`）。
-- **待做**：T36（依赖合并推广，最初痛点）、T34、T25（需决策）、T28、T31、T35；T30 需要生产环境索引统计，暂缓。
-- **门禁基线**：`public/test/architecture` 全绿（`c76970b42` 时）。
+- **已完成并提交**：T01–T24、T26、T27、T29、T32、T33；另有徽标短标签（`7dcefa616`）、content/mail/membership 分页收敛（`c76970b42`）、T36（`appcore.Core` + 全模块单一 `Deps`：`6746aa1a1`–`f4c079305`）、T34（order/user/inventory/purchase/masterdata/i18n 分页收敛回 Service + 控制器分页门禁）、T35（`aiJobBadge` / `severityBadge` 全局短标签）。
+- **待做**：T25（需决策）、T28、T31；T30 需要生产环境索引统计，暂缓。
+- **门禁基线**：`go build ./...`、`go vet ./...`、`public/test/architecture`、`internal/templates`、`pkg/view` 全绿。
 
 ## 依赖关系
 
