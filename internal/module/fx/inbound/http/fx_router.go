@@ -51,7 +51,9 @@ func (m *FxModule) Setup() {
 	if p.AdminPages == nil {
 		return
 	}
-	h := NewFxSettingsHandle(m.Service, m.core.Projects)
+	// 设置页需要工程列表：由组合根持有的 Projects（同时满足 Resolver 与 Lister）注入。
+	m.Service.SetPageProjects(m.core.Projects)
+	h := NewFxSettingsHandle(m.Service)
 	p.AdminPages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage)
 	p.AdminPages.GET("/system/fx/rate-form",
 		builtin.CasbinMiddlewareForPathAs("/api/fx/rate/add", http.MethodPost),

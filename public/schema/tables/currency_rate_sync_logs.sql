@@ -18,6 +18,7 @@ CREATE TABLE public.currency_rate_sync_logs (
     rate_id bigint,
     reviewed_by text DEFAULT ''::text NOT NULL,
     reviewed_at timestamp with time zone,
+    resolved_log_id uuid,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT ck_fx_sync_status CHECK ((status = ANY (ARRAY['ok'::text, 'failed'::text, 'pending_review'::text, 'approved'::text, 'ignored'::text]))),
     CONSTRAINT ck_fx_sync_codes CHECK (((btrim(base_code) <> ''::text) AND (btrim(quote_code) <> ''::text)))
@@ -34,6 +35,9 @@ CREATE INDEX idx_fx_sync_logs_day ON public.currency_rate_sync_logs USING btree 
 
 CREATE INDEX idx_fx_sync_logs_pending ON public.currency_rate_sync_logs USING btree (project_id, create_time DESC) WHERE (status = 'pending_review'::text);
 
+-- 一条待确认只能被处理一次：结果行用 resolved_log_id 指回原行，唯一约束天然防重。
+CREATE UNIQUE INDEX uq_fx_sync_logs_resolved ON public.currency_rate_sync_logs USING btree (resolved_log_id) WHERE (resolved_log_id IS NOT NULL);
+
 -- @phase comment
 COMMENT ON TABLE public.currency_rate_sync_logs IS '汇率同步日志（追加式，禁止改删）：ok 成功 / failed 失败 / pending_review 待人工确认 / approved 已确认入表 / ignored 已忽略';
 
@@ -42,3 +46,5 @@ COMMENT ON COLUMN public.currency_rate_sync_logs.deviation_pct IS '相对上一�
 COMMENT ON COLUMN public.currency_rate_sync_logs.rate_id IS '确认入表后写入的 currency_rates.id；pending_review / failed 时为空';
 
 COMMENT ON COLUMN public.currency_rate_sync_logs.reviewed_by IS '人工确认 / 忽略的操作人；未处理为空串';
+
+COMMENT ON COLUMN public.currency_rate_sync_logs.resolved_log_id IS '结果行指回它处理的 pending_review 原行；部分唯一索引保证一条待确认只能被处理一次';

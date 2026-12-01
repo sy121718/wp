@@ -2,6 +2,7 @@ package fxmodel
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -29,10 +30,13 @@ func (m *Model) InsertSettingAuditTx(ctx context.Context, tx *gorm.DB, rows []*S
 	return tx.WithContext(ctx).Create(&rows).Error
 }
 
-func (m *Model) ListSettingAudits(ctx context.Context, module, key string, limit int) ([]*SettingAuditEntity, error) {
+func (m *Model) ListSettingAudits(ctx context.Context, projectID, module, key string, limit int) ([]*SettingAuditEntity, error) {
 	out := make([]*SettingAuditEntity, 0, limit)
 	q := m.db.WithContext(ctx).Model(&SettingAuditEntity{}).
 		Where("module = ?", module)
+	if strings.TrimSpace(projectID) != "" {
+		q = q.Where("(project_id = ? OR project_id IS NULL)", projectID)
+	}
 	if key != "" {
 		q = q.Where("setting_key = ?", key)
 	}

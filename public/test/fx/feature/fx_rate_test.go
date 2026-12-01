@@ -199,3 +199,35 @@ func TestSyncProviderFailureKeepsOldRate(t *testing.T) {
 		t.Fatalf("提供方失败后应沿用 7.1，实际 %v / %v", cur, err)
 	}
 }
+
+// 待确认只能被处理一次：重复确认被拒，且处理后不再出现在待办区。
+func TestResolvePendingIsIdempotent(t *testing.T) {
+	prov := &stubProvider{name: "ecb", rate: "7.10"}
+	svc, _, pid := newFXFixture(t, prov)
+	ctx := context.Background()
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	if err := svc.SyncOnce(ctx, pid, day); err != nil {
+		t.Fatalf("首次同步失败: %v", err)
+	}
+	prov.rate = "15.00"
+	if err := svc.SyncOnce(ctx, pid, day.AddDate(0, 0, 1)); err != nil {
+		t.Fatalf("次日同步失败: %v", err)
+	}
+	pending, _ := svc.ListSyncLogs(ctx, &fxcontract.ListSyncLogsReq{ProjectID: pid, Status: fxenums.SyncStatusPendingReview})
+	if len(pending) != 1 {
+		t.Fatalf("应有 1 条待确认，实际 %d", len(pending))
+	}
+	id := pending[0].ID
+	if err := svc.ResolvePending(ctx, &fxcontract.ResolvePendingReq{ProjectID: pid, LogID: id, Approve: true, OperatorName: "张三"}); err != nil {
+		t.Fatalf("首次确认失败: %v", err)
+	}
+	// 第二次确认必须被拒（唯一约束 + 前置检查）。
+	if err := svc.ResolvePending(ctx, &fxcontract.ResolvePendingReq{ProjectID: pid, LogID: id, Approve: true, OperatorName: "李四"}); err == nil {
+		t.Fatalf("重复确认应被拒绝")
+	}
+	// 待办区不再显示已处理的待确认。
+	again, _ := svc.ListSyncLogs(ctx, &fxcontract.ListSyncLogsReq{ProjectID: pid, Status: fxenums.SyncStatusPendingReview})
+	if len(again) != 0 {
+		t.Fatalf("已处理的待确认不应出现在待办区，实际 %d", len(again))
+	}
+}

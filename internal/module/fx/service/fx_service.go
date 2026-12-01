@@ -27,6 +27,8 @@ type Service struct {
 	sysconfig   sysconfigcontract.ConfigReader
 	providers   map[string]fxcontract.RateProvider
 	defaultBase string
+
+	pageProjects PageProjectLister
 }
 
 // Deps 是构造依赖：主币种读取依赖 sysconfig（基础层内部互相依赖是允许的）。
@@ -293,7 +295,11 @@ func (s *Service) ListSyncLogs(ctx context.Context, req *fxcontract.ListSyncLogs
 	if req != nil {
 		status = strings.TrimSpace(req.Status)
 	}
-	rows, err := s.m.ListSyncLogs(ctx, status, limit)
+	projectID := ""
+	if req != nil {
+		projectID = strings.TrimSpace(req.ProjectID)
+	}
+	rows, err := s.m.ListSyncLogs(ctx, projectID, status, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -321,6 +327,12 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 		return err
 	}
 	if pending.Status != fxenums.SyncStatusPendingReview {
+		return fxenums.Err(fxenums.ErrSyncFailed)
+	}
+	// 已被处理过就不再处理（结果行的部分唯一索引是最后一道防线）。
+	if done, derr := s.m.PendingResolved(ctx, pending.ID); derr != nil {
+		return derr
+	} else if done {
 		return fxenums.Err(fxenums.ErrSyncFailed)
 	}
 	now := time.Now().UTC()
@@ -352,7 +364,8 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 			Rate: pending.Rate, PreviousRate: pending.PreviousRate, DeviationPct: pending.DeviationPct,
 			Source: fxenums.SourceAuto, SyncDay: pending.SyncDay, Status: status,
 			Message: "resolved from " + pending.ID, RateID: rateID,
-			ReviewedBy: strings.TrimSpace(req.OperatorName), ReviewedAt: &now, CreateTime: now,
+			ReviewedBy: strings.TrimSpace(req.OperatorName), ReviewedAt: &now,
+			ResolvedLogID: &pending.ID, CreateTime: now,
 		}
 		return s.m.InsertSyncLogTx(ctx, tx, result)
 	})
@@ -562,11 +575,11 @@ func settingAuditDiffs(projectID string, before, after *fxcontract.Settings,
 }
 
 // ListSettingAudits 取本模块的设置变更记录（设置页「最近改动」用）。
-func (s *Service) ListSettingAudits(ctx context.Context, key string, limit int) ([]*fxcontract.SettingAudit, error) {
+func (s *Service) ListSettingAudits(ctx context.Context, projectID, key string, limit int) ([]*fxcontract.SettingAudit, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	rows, err := s.m.ListSettingAudits(ctx, "fx", key, limit)
+	rows, err := s.m.ListSettingAudits(ctx, strings.TrimSpace(projectID), "fx", key, limit)
 	if err != nil {
 		return nil, err
 	}

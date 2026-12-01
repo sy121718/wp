@@ -64,7 +64,7 @@ type Service interface {
 	ResolvePending(ctx context.Context, req *ResolvePendingReq) error
 
 	// ListSettingAudits 取本模块的设置变更审计（设置页展示用）。
-	ListSettingAudits(ctx context.Context, key string, limit int) ([]*SettingAudit, error)
+	ListSettingAudits(ctx context.Context, projectID, key string, limit int) ([]*SettingAudit, error)
 }
 
 type RateAtReq struct {
