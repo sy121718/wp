@@ -17,7 +17,7 @@ Model      internal/module/<mod>/model    本模块表访问
 ```
 
 - **Go = 后端**（`internal/**` 与 `pkg/**`、`cmd/**` 中的业务与控制代码）；**Jet 模板 + HTML/JS = 前端**（`internal/templates/**` 的模板与静态资产、`public/static/**`）。
-- `internal/templates/**` 里现有的 Go（Jet 引擎适配 `jet_render.go`、模板函数 `funcs.go`、嵌入 `*_embed.go`）属**共享渲染基础设施**，不是业务后端代码，也不是可以在模板目录里写业务逻辑的许可。
+- `internal/templates/**` 里现有的 Go（Jet 引擎适配 `jet_adapter.go`、嵌入 `*_embed.go`；Jet 引擎与模板函数在 `pkg/view/jet/` 的 `jet_render.go`、`funcs.go`）属**共享渲染基础设施**，不是业务后端代码，也不是可以在模板目录里写业务逻辑的许可。
 - 前端开发体验对标 Laravel Blade 的易用性（模板继承 / 布局 / 组件复用 / 全局取词 / 表单与统一交互能力）。这只是**体验目标**，不引入 Laravel 依赖、不照搬其全部功能、不在本仓再加一层包装链。
 - 依赖方向单向：`cmd → routers → module/* → pkg/*`；`pkg` 不 import `internal`；`contract` 不被越级穿透。
 - **启动层显式构造与接线**：`internal/routers` 负责平台基础、服务构造顺序、跨模块契约端口、HTTP/MCP 注册及生命周期。Service 构造函数接收数据库与实际契约依赖，在模块内部组合 Model；路由函数只接成品服务及实际挂载参数。组合根可以依赖 service/outbound，不直接依赖业务 model/dto。

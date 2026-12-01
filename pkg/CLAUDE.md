@@ -18,7 +18,7 @@
 - 错误文案在 pkg 侧写中文原文或透出 err；业务错误的 key 与状态码由模块 `enums` 给。HTML 失败经 `view` 接线交 Jet 按事实取词，数据 JSON 失败由 `response` 取词；原始内部错误不直接写响应。
 - `money` / `pagination` 按**函数职责**区分，不能整包当「纯显示」：
   - 数据库分页工具（service 在用）：`pagination.ClampPage`、`pagination.Slice` —— 夹页与内存切片，属后端分页计算，归 service/model 使用。
-  - 模板显示函数（模板/渲染基础设施在用）：`pagination.Window`、`pagination.Derive`、`PageBase`/`QueryURL`，以及 `money.*` 金额显示格式 —— 页码窗口、链接与金额显示，归前端层调用。注：模板侧实际用的是 `internal/templates/funcs.go` 的包装函数，它们调用 `pkg/money`。
+  - 模板显示函数（模板/渲染基础设施在用）：`pagination.Window`、`pagination.Derive`、`PageBase`/`QueryURL`，以及 `money.*` 金额显示格式 —— 页码窗口、链接与金额显示，归前端层调用。注：模板侧实际用的是 `pkg/view/jet/funcs.go` 的包装函数，它们调用 `pkg/money`。
   - 金额求和、数据库筛选/count 始终归 service；新增函数按职责落位，不借文档调整迁代码。
 - 组件不决定进程退出：`Init()` 只返回 error；配置校验在自己包内完成。
 - 新增 pkg 包的准入：无业务语义、有 unit 测试，且满足其一 —— 三处以上复用；或是任务书点名的可复用工具/框架能力（编辑器、发布内核、生命周期等），这类能力只要有对外调用入口就成立，不按调用点数量卡。
