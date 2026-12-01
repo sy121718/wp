@@ -78,6 +78,8 @@ type ContentTemplateService interface {
 
 	Activate(ctx context.Context, req *contenttemplatedto.ActivateReq) (res *contenttemplatedto.TemplateResp, err error)
 
+	UpdateConditions(ctx context.Context, req *contenttemplatedto.UpdateConditionsReq) (res *contenttemplatedto.TemplateResp, err error)
+
 	ResolveTemplate(ctx context.Context, entityType string) (res *ResolvedTemplate, err error)
 
 	ResolveTemplateByID(ctx context.Context, templateID string) (res *ResolvedTemplate, err error)
@@ -88,11 +90,105 @@ type ContentTemplateService interface {
 
 	ResolveTemplateByRoleScoped(ctx context.Context, projectID, entityType, role string) (res *ResolvedTemplate, err error)
 
+	ResolveTemplateForAttributesScoped(ctx context.Context, projectID, entityType, role string, attrs MatchAttributes) (res *ResolvedTemplate, err error)
+
 	ResolveTemplateByIDScoped(ctx context.Context, projectID, templateID string) (res *ResolvedTemplate, err error)
 
 	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
 
 	Impact(ctx context.Context, req *contenttemplatedto.ImpactReq) (res *contenttemplatedto.ImpactResp, err error)
+}
+
+// TemplateConditions 描述模板的条件分发规则：
+// 非空维度之间取 AND（全部满足才命中），同维度多个值之间取 OR（命中其一即可）。
+type TemplateConditions struct {
+	CategoryIDs []string `json:"categoryIds,omitempty"`
+	BrandIDs    []string `json:"brandIds,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
+}
+
+// IsEmpty 报告条件规则是否为空（全空则作为普通/默认模板，不参与条件抢占）。
+func (c TemplateConditions) IsEmpty() bool {
+	return len(c.CategoryIDs) == 0 && len(c.BrandIDs) == 0 && len(c.Tags) == 0
+}
+
+// MatchAttributes 表示待匹配实体（例如商品或文章）的分类、品牌与标签属性。
+type MatchAttributes struct {
+	CategoryIDs []string
+	BrandID     string
+	Tags        []string
+}
+
+// ParseTemplateConditions 解析 JSON 形式的分发条件并规范化去重。
+func ParseTemplateConditions(raw []byte) TemplateConditions {
+	var c TemplateConditions
+	if len(raw) == 0 {
+		return c
+	}
+	_ = json.Unmarshal(raw, &c)
+	c.CategoryIDs = normalizeCondTokens(c.CategoryIDs)
+	c.BrandIDs = normalizeCondTokens(c.BrandIDs)
+	c.Tags = normalizeCondTokens(c.Tags)
+	return c
+}
+
+// MatchConditions 判断实体属性是否满足条件规则；条件全空返回 false。
+func MatchConditions(cond TemplateConditions, attrs MatchAttributes) bool {
+	cond.CategoryIDs = normalizeCondTokens(cond.CategoryIDs)
+	cond.BrandIDs = normalizeCondTokens(cond.BrandIDs)
+	cond.Tags = normalizeCondTokens(cond.Tags)
+	if cond.IsEmpty() {
+		return false
+	}
+	if len(cond.CategoryIDs) > 0 && !anyMatchFold(cond.CategoryIDs, attrs.CategoryIDs) {
+		return false
+	}
+	if len(cond.BrandIDs) > 0 && !anyMatchFold(cond.BrandIDs, []string{attrs.BrandID}) {
+		return false
+	}
+	if len(cond.Tags) > 0 && !anyMatchFold(cond.Tags, attrs.Tags) {
+		return false
+	}
+	return true
+}
+
+func normalizeCondTokens(in []string) []string {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(in))
+	seen := map[string]bool{}
+	for _, v := range in {
+		t := strings.TrimSpace(v)
+		if t == "" {
+			continue
+		}
+		k := strings.ToLower(t)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, t)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func anyMatchFold(targets, actuals []string) bool {
+	for _, a := range actuals {
+		at := strings.TrimSpace(a)
+		if at == "" {
+			continue
+		}
+		for _, want := range targets {
+			if strings.EqualFold(at, want) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type (

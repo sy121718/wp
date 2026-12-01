@@ -1,7 +1,7 @@
 /* 商品主体编辑只收集复杂业务对象；请求和 HTML 交换由 HTMX 执行。 */
 
 type ProductUpdateReq = import('./application-json.generated.js').ProductUpdateReq;
-type ProductEditPayload = Pick<ProductUpdateReq, 'id' | 'projectId' | 'name' | 'subtitle' | 'status' | 'unit' | 'defaultImage' | 'brandId' | 'primaryCategoryId' | 'description' | 'attributeIds' | 'categoryIds' | 'tagIds'>
+type ProductEditPayload = Pick<ProductUpdateReq, 'id' | 'projectId' | 'name' | 'subtitle' | 'status' | 'unit' | 'defaultImage' | 'brandId' | 'extraBlockId' | 'primaryCategoryId' | 'description' | 'attributeIds' | 'categoryIds' | 'tagIds'>
     & Partial<Pick<ProductUpdateReq, 'sku' | 'slug' | 'clearDefaultPrice' | 'defaultPrice' | 'clearWeight' | 'weight'>>
     & { images: NonNullable<ProductUpdateReq['images']>; imageAlts: NonNullable<ProductUpdateReq['imageAlts']> };
 type CreateTagReq = import('./application-json.generated.js').CreateTagReq;
@@ -32,6 +32,7 @@ function productFormText(fields: FormData, key: string): string | null {
             unit: productFormText(fields, 'unit'),
             defaultImage: productFormText(fields, 'defaultImage'),
             brandId: productFormText(fields, 'brandId'),
+            extraBlockId: productFormText(fields, 'extraBlockId'),
             primaryCategoryId: productFormText(fields, 'primaryCategoryId'),
             description: { html: productFormText(fields, 'descriptionHtml') || '' },
             attributeIds: fields.getAll('attributeIds').filter(function (v): v is string { return typeof v === 'string'; }),

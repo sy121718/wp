@@ -90,6 +90,15 @@ func (contractEmptyContent) ResolveString(string) (string, error) {
 	return "", nil
 }
 
+type contractProductExtraBlockContent struct{ contractEmptyContent }
+
+func (contractProductExtraBlockContent) ResolveString(field string) (string, error) {
+	if field == "product.extraBlockId" {
+		return "shared", nil
+	}
+	return "", nil
+}
+
 // contractURLContent 让绑定字段返回安全 URL，用于按钮/图片的动态链接分支。
 type contractURLContent struct{ contractContent }
 
@@ -330,6 +339,20 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "layoutslot", typ: "core.layoutSlot", props: `{"slot":"header","blockId":"shared"}`, want: []string{"块内标题"}},
 	{name: "layoutslot-frame", typ: "core.layoutSlot", props: `{"slot":"header","blockId":"shared"}`, mutate: func(ctx *core.RenderContext) { ctx.CanvasSlotFrames = true }, want: []string{"sky-slot-frame", `data-sky-slot="header"`, `data-sky-slot-ref="shared"`, `data-sky-slot-ref-kind="block"`}},
 	{name: "layoutslot-empty", typ: "core.layoutSlot", props: `{"slot":"header","blockId":"shared"}`, mutate: func(ctx *core.RenderContext) { ctx.Block = contractEmptyBlocks{} }, want: []string{"sky-layoutslot", `data-sky-slot="header"`, `data-sky-degrade="ref_empty"`}},
+	{name: "entityextraslot-pub-empty", typ: "core.entityExtraSlot", props: `{}`, mutate: func(ctx *core.RenderContext) {
+		ctx.Content = contractEmptyContent{}
+		ctx.AllowIncomplete = false
+		ctx.CanvasSlotFrames = false
+	}, reject: []string{"sky-entity-extra-slot"}},
+	{name: "entityextraslot-edit-placeholder", typ: "core.entityExtraSlot", props: `{}`, mutate: func(ctx *core.RenderContext) {
+		ctx.Content = contractEmptyContent{}
+		ctx.AllowIncomplete = true
+	}, want: []string{"sky-entity-extra-slot-placeholder"}},
+	{name: "entityextraslot-expanded", typ: "core.entityExtraSlot", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductExtraBlockContent{} }, want: []string{"sky-entity-extra-slot", "块内标题"}},
+	{name: "entityextraslot-unavailable", typ: "core.entityExtraSlot", props: `{}`, mutate: func(ctx *core.RenderContext) {
+		ctx.Content = contractProductExtraBlockContent{}
+		ctx.Block = contractErrorBlocks{}
+	}, want: []string{"sky-entity-extra-slot-placeholder", `data-sky-degrade="ref_unavailable"`}},
 	{name: "cardstack", typ: "core.cardstack", props: `{"trigger":"hover"}`, children: []string{contractTextChild}},
 	{name: "cardstack-deck", typ: "core.cardstack", props: `{"trigger":"deck","deckArrows":true,"deckClick":"next","deckLoop":true}`, children: []string{contractTextChild}, want: []string{`data-cardstack-deck="0"`, `data-deck-click="next"`, `data-cardstack-loop="1"`, "sky-cardstack-arrow"}},
 	{name: "cardstack-slide", typ: "core.cardstack", props: `{"trigger":"slide"}`, children: []string{contractTextChild}, want: []string{"data-cardstack-slide", "sky-cardstack-page"}},

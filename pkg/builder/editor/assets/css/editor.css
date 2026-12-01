@@ -1531,3 +1531,27 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
     .wb-dyn-btn:hover, .wb-dyn-hit:hover { border-color: var(--sky-c-primary, #2563eb); }
 }
 .wb-dyn-btn:active, .wb-dyn-hit:active { opacity: .82; }
+.wb-entity-switcher { position: relative; display: flex; align-items: center; }
+.wb-entity-switcher[hidden] { display: none; }
+.wb-entity-switcher-input {
+    width: min(220px, 32vw); padding: 4px 10px; font-size: 12px;
+    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px;
+    background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827);
+}
+.wb-entity-switcher-list {
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: 60;
+    min-width: 220px; max-width: 300px; max-height: 240px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 2px; padding: 4px;
+    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px;
+    background: var(--sky-c-surface, #fff); box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.wb-entity-switcher-list[hidden] { display: none; }
+.wb-entity-switcher-item {
+    text-align: left; padding: 6px 8px; font-size: 12px; border: 0; border-radius: 5px;
+    background: transparent; color: var(--sky-c-text, #111827); cursor: pointer;
+}
+.wb-entity-switcher-item.is-active { background: var(--sky-c-bg-soft, #f3f4f6); color: var(--sky-c-primary, #2563eb); font-weight: 600; }
+.wb-entity-switcher-empty { padding: 8px 10px; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+@media (hover: hover) {
+    .wb-entity-switcher-item:hover { background: var(--sky-c-bg-soft, #f3f4f6); }
+}

@@ -53,6 +53,22 @@ func (h *Handle) Activate(c *gin.Context) {
 	pageview.Success(c)
 }
 
+// UpdateConditionsForm 更新模板的条件分发规则与优先级，复用模板修改权限点。
+func (h *Handle) UpdateConditionsForm(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	req, err := binding.ParseForm[contenttemplatedto.UpdateConditionsReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
+			contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
+		return
+	}
+	if _, err := h.svc.UpdateConditions(c.Request.Context(), req); err != nil {
+		pageview.FailScene(c, contentTemplateErrScene, err)
+		return
+	}
+	pageview.Success(c)
+}
+
 func (h *Handle) Update(c *gin.Context) {
 	req, err := binding.ParseJSON[contenttemplatedto.UpdateReq](c)
 	if err != nil {

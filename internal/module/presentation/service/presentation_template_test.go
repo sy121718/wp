@@ -11,6 +11,7 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 
 	presentationenums "go_wp/internal/module/presentation/enums"
+	"go_wp/pkg/builder/core"
 	"gorm.io/gorm"
 )
 
@@ -23,6 +24,7 @@ type stubTemplateService struct {
 
 	activateErr   error
 	activateCalls int
+	gotAttrs      contenttemplatecontract.MatchAttributes
 }
 
 func (s *stubTemplateService) Create(context.Context, *contenttemplatedto.CreateReq) (*contenttemplatedto.TemplateResp, error) {
@@ -84,6 +86,15 @@ func (s *stubTemplateService) ResolveTemplateScoped(context.Context, string, str
 
 func (s *stubTemplateService) ResolveTemplateByRoleScoped(context.Context, string, string, string) (*contenttemplatecontract.ResolvedTemplate, error) {
 	return nil, gorm.ErrRecordNotFound
+}
+
+func (s *stubTemplateService) UpdateConditions(context.Context, *contenttemplatedto.UpdateConditionsReq) (*contenttemplatedto.TemplateResp, error) {
+	return s.meta, s.metaErr
+}
+
+func (s *stubTemplateService) ResolveTemplateForAttributesScoped(_ context.Context, _, _, _ string, attrs contenttemplatecontract.MatchAttributes) (*contenttemplatecontract.ResolvedTemplate, error) {
+	s.gotAttrs = attrs
+	return s.resolved, s.resolveErr
 }
 
 func (s *stubTemplateService) ResolveTemplateByIDScoped(context.Context, string, string) (*contenttemplatecontract.ResolvedTemplate, error) {
@@ -168,5 +179,54 @@ func TestResolveTemplateSkipsTypeCheckForBlankID(t *testing.T) {
 	}
 	if got == nil || got.TemplateID != "default" {
 		t.Fatalf("应回落到类型默认模板，实际: %+v", got)
+	}
+}
+
+type stubEntityReg struct {
+	src core.EntityFieldSource
+}
+
+func (r stubEntityReg) Register(core.EntityFieldSource) error { return nil }
+func (r stubEntityReg) Lookup(t string) (core.EntityFieldSource, bool) {
+	return r.src, t == "product"
+}
+func (r stubEntityReg) IsValidType(t string) bool       { return t == "product" }
+func (r stubEntityReg) FieldWhitelist(string) []string  { return nil }
+func (r stubEntityReg) ResolverFor(ctx context.Context, entityType, entityID string) (core.ContentResolver, error) {
+	return r.src.ResolverFor(ctx, entityID)
+}
+
+type stubEntitySrc struct{ values map[string]string }
+
+func (s stubEntitySrc) EntityType() string     { return "product" }
+func (s stubEntitySrc) FieldWhitelist() []string { return nil }
+func (s stubEntitySrc) ResolverFor(context.Context, string) (core.ContentResolver, error) {
+	return s, nil
+}
+func (s stubEntitySrc) ResolveString(field string) (string, error) {
+	return s.values[field], nil
+}
+
+func TestResolveTemplateForEntityPassesMatchAttributes(t *testing.T) {
+	stubTpl := &stubTemplateService{
+		resolved: &contenttemplatecontract.ResolvedTemplate{TemplateID: "tpl-cond", EntityType: "product"},
+	}
+	svc := &Service{
+		templates: stubTpl,
+		registry: stubEntityReg{src: stubEntitySrc{values: map[string]string{
+			"product.categoryIds": `["cat-1","cat-2"]`,
+			"product.brandId":     "brand-x",
+			"product.tagIds":      `["tag-hot"]`,
+		}}},
+	}
+	got, err := svc.resolveTemplateForEntity(context.Background(), "proj-1", "product", "prod-1", "")
+	if err != nil {
+		t.Fatalf("resolveTemplateForEntity 失败: %v", err)
+	}
+	if got.TemplateID != "tpl-cond" {
+		t.Fatalf("期望命中 tpl-cond，实际 %+v", got)
+	}
+	if len(stubTpl.gotAttrs.CategoryIDs) != 2 || stubTpl.gotAttrs.BrandID != "brand-x" || len(stubTpl.gotAttrs.Tags) != 1 {
+		t.Fatalf("未正确向模板服务透传实体匹配属性: %+v", stubTpl.gotAttrs)
 	}
 }

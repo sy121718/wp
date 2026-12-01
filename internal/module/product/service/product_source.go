@@ -562,6 +562,7 @@ func filterOptionName(values map[string]string, fallback string) string {
 
 func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.VariantEntity, attrs []*productmodel.ProductAttributeEntity, loc *relatedTexts) map[string]string {
 	out := map[string]string{
+		"id":          p.ID,
 		"name":        p.Name,
 		"subtitle":    p.Subtitle,
 		"description": descriptionHTML(p.Description),
@@ -578,7 +579,15 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 		"specs":          specsJSON(p, attrs, loc),
 		"related":        relatedJSON(p, loc),
 		"relatedIds":     strings.TrimSpace(string(p.RelatedIDs)),
+		"categoryIds":    strings.TrimSpace(string(p.CategoryIDs)),
+		"tagIds":         strings.TrimSpace(string(p.TagIDs)),
 		"tags":           tagsJSON(p, loc),
+	}
+	if p.BrandID != nil {
+		out["brandId"] = strings.TrimSpace(*p.BrandID)
+	}
+	if p.ExtraBlockID != nil {
+		out["extraBlockId"] = strings.TrimSpace(*p.ExtraBlockID)
 	}
 	if sku := strings.TrimSpace(p.SKUCode); sku != "" {
 		out["sku"] = sku

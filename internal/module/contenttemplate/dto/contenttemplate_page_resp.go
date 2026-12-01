@@ -38,6 +38,13 @@ type TemplateListRowResp struct {
 	Role      enums.LabelPair
 	IsDefault bool
 
+	Priority          int
+	HasConditions     bool
+	ConditionsSummary string
+	CategoryIDsRaw    string
+	BrandIDsRaw       string
+	TagsRaw           string
+
 	EditURL string
 
 	// SampleNote 是「没有可视化编辑入口」的原因事实（key + 兜底），由模板取词。

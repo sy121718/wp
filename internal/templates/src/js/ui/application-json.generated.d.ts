@@ -156,6 +156,7 @@ export interface ProductUpdateReq {
     tagIds: Array<string> | null;
     relatedIds: Array<string> | null;
     brandId: string | null;
+    extraBlockId: string | null;
     defaultPrice: number | null;
     defaultImage: string | null;
     metadata: unknown;

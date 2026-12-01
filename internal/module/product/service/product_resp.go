@@ -183,6 +183,9 @@ func (s *Service) toResp(ctx context.Context, e *productmodel.ProductEntity) (re
 	if e.BrandID != nil {
 		resp.BrandID = *e.BrandID
 	}
+	if e.ExtraBlockID != nil {
+		resp.ExtraBlockID = *e.ExtraBlockID
+	}
 	for _, v := range variants {
 		resp.Variants = append(resp.Variants, toVariantResp(v))
 	}
@@ -359,6 +362,9 @@ func (s *Service) toListResp(e *productmodel.ProductEntity) *productdto.ProductR
 	}
 	if e.BrandID != nil {
 		resp.BrandID = *e.BrandID
+	}
+	if e.ExtraBlockID != nil {
+		resp.ExtraBlockID = *e.ExtraBlockID
 	}
 	if len(resp.Images) == 0 {
 		resp.Images = []string{}

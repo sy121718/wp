@@ -57,5 +57,17 @@ INSERT INTO public.sys_i18n VALUES
 	(16003, 'tplSlotPopup', 'zh-CN', '弹窗', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/module/contenttemplate/enums/contenttemplate_labels.go'),
 	(16004, 'tplSlotPopup', 'en-US', 'Popup', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/module/contenttemplate/enums/contenttemplate_labels.go'),
 	(16017, 'tplRoleAuto', 'zh-CN', '自动（按模板类型默认）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_template_new.html'),
-	(16018, 'tplRoleAuto', 'en-US', 'Auto (default for type)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_template_new.html')
+	(16018, 'tplRoleAuto', 'en-US', 'Auto (default for type)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_template_new.html'),
+	(16019, 'tplCondBadge', 'zh-CN', '条件', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16020, 'tplCondBadge', 'en-US', 'Condition', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16021, 'tplCondEdit', 'zh-CN', '分发条件', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16022, 'tplCondEdit', 'en-US', 'Conditions', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16023, 'tplCondCat', 'zh-CN', '分类 ID/Slug（逗号分隔）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16024, 'tplCondCat', 'en-US', 'Category IDs/slugs (comma-separated)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16025, 'tplCondBrand', 'zh-CN', '品牌 ID/Slug（逗号分隔）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16026, 'tplCondBrand', 'en-US', 'Brand IDs/slugs (comma-separated)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16027, 'tplCondTags', 'zh-CN', '标签（逗号分隔）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16028, 'tplCondTags', 'en-US', 'Tags (comma-separated)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16029, 'tplCondPrio', 'zh-CN', '优先级', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html'),
+	(16030, 'tplCondPrio', 'en-US', 'Priority', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'contenttemplate', 'internal/templates/admin/contenttemplate/content_templates.html')
 ON CONFLICT DO NOTHING;

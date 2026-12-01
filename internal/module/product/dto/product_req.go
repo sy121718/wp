@@ -37,6 +37,7 @@ type CreateReq struct {
 	RelatedIDs        []string `json:"relatedIds" form:"relatedIds"`
 
 	BrandID      string          `json:"brandId" form:"brandId"`
+	ExtraBlockID string          `json:"extraBlockId" form:"extraBlockId"`
 	DefaultPrice *float64        `json:"defaultPrice" form:"defaultPrice"`
 	DefaultImage string          `json:"defaultImage" form:"defaultImage"`
 	Metadata     json.RawMessage `json:"metadata" form:"-"`
@@ -79,6 +80,7 @@ type UpdateReq struct {
 	TagIDs            []string        `json:"tagIds" form:"tagIds"`
 	RelatedIDs        []string        `json:"relatedIds" form:"relatedIds"`
 	BrandID           *string         `json:"brandId" form:"brandId"`
+	ExtraBlockID      *string         `json:"extraBlockId" form:"extraBlockId"`
 	DefaultPrice      *float64        `json:"defaultPrice" form:"defaultPrice"`
 	DefaultImage      *string         `json:"defaultImage" form:"defaultImage"`
 	Metadata          json.RawMessage `json:"metadata" form:"-"`

@@ -1155,6 +1155,12 @@ export const paletteSpec = {
                 "placeholder": "写下你的想法、问题或真实使用体验..."
             }
         },
+        "core.entityExtraSlot": {
+            "type": "core.entityExtraSlot",
+            "displayName": "单品附加区块槽位",
+            "hint": "自动渲染当前商品或文章挂载的附加全局区块",
+            "category": "basic"
+        },
         "core.fabmenu": {
             "type": "core.fabmenu",
             "displayName": "浮动菜单",

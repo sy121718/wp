@@ -12,7 +12,9 @@ CREATE TABLE public.content_templates (
     create_time timestamp with time zone CONSTRAINT content_templates_created_at_not_null NOT NULL,
     update_time timestamp with time zone CONSTRAINT content_templates_updated_at_not_null NOT NULL,
     is_default boolean DEFAULT false NOT NULL,
-    template_role text DEFAULT 'detail'::text NOT NULL
+    template_role text DEFAULT 'detail'::text NOT NULL,
+    conditions jsonb DEFAULT '{}'::jsonb NOT NULL,
+    priority integer DEFAULT 0 NOT NULL
 );
 
 ALTER TABLE ONLY public.content_templates FORCE ROW LEVEL SECURITY;

@@ -135,6 +135,45 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	return attrs, nil
 }
 
+func resolveCurrentArticleContext(p *Props, ctx *core.RenderContext) (filter map[string]string, extraExcluded []string) {
+	filter = articleFilter(p)
+	if ctx == nil {
+		return filter, nil
+	}
+	isCurrentCat := filter != nil && strings.EqualFold(strings.TrimSpace(filter["category"]), "current")
+	hasCurrentExclude := false
+	for _, tok := range splitIDList(excludeOf(p)) {
+		if tok == "current" {
+			hasCurrentExclude = true
+			break
+		}
+	}
+	if isCurrentCat {
+		delete(filter, "category")
+		if ctx.Content != nil {
+			if cat, err := ctx.Content.ResolveString("article.category"); err == nil && strings.TrimSpace(cat) != "" {
+				filter["category"] = strings.TrimSpace(cat)
+			}
+		}
+		if len(filter) == 0 {
+			filter = nil
+		}
+	}
+	if isCurrentCat || hasCurrentExclude {
+		if ctx.Content != nil {
+			for _, f := range []string{"article.id", "article.slug"} {
+				if v, err := ctx.Content.ResolveString(f); err == nil && strings.TrimSpace(v) != "" {
+					extraExcluded = append(extraExcluded, strings.ToLower(strings.TrimSpace(v)))
+				}
+			}
+		}
+		if typ, id := ctx.ArchiveEntity(); typ == "article" && strings.TrimSpace(id) != "" {
+			extraExcluded = append(extraExcluded, strings.ToLower(strings.TrimSpace(id)))
+		}
+	}
+	return filter, extraExcluded
+}
+
 func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
 	display := effectiveDisplay(p)
 	v := View{
@@ -202,11 +241,13 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		return View{}, fmt.Errorf("节点 %s: 编译上下文缺少内容数据源（无法解析集合 %s）", node.ID, source)
 	}
 
-	filter := articleFilter(p)
+	filter, extraExcluded := resolveCurrentArticleContext(p, ctx)
 	limit := effectiveLimit(p)
 	offset := effectiveOffset(p)
 	picked := capKeys(splitIDList(pickedIDsOf(p)), maxPickList)
-	excluded := capKeys(splitIDList(excludeOf(p)), maxPickList)
+	excluded := splitIDList(excludeOf(p))
+	excluded = append(excluded, extraExcluded...)
+	excluded = capKeys(excluded, maxPickList)
 	order := strings.TrimSpace(orderOf(p))
 
 	// 指定文章、排除、最早优先都要看整份候选集：窗口化查询拿不到「后面的那条」。

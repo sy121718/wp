@@ -31,6 +31,7 @@ CREATE TABLE public.products (
     published_at timestamp with time zone,
     images_alt jsonb DEFAULT '[]'::jsonb NOT NULL,
     sku_code text DEFAULT ''::text NOT NULL,
+    extra_block_id uuid,
     CONSTRAINT products_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])))
 );
 
@@ -55,6 +56,8 @@ CREATE INDEX idx_products_brand_id ON public.products USING btree (brand_id) WHE
 
 CREATE INDEX idx_products_category_ids ON public.products USING gin (category_ids jsonb_path_ops);
 
+CREATE INDEX idx_products_extra_block_id ON public.products USING btree (extra_block_id) WHERE (extra_block_id IS NOT NULL);
+
 CREATE INDEX idx_products_name_trgm ON public.products USING gin (name ext_shared.gin_trgm_ops);
 
 CREATE INDEX idx_products_primary_category ON public.products USING btree (primary_category_id);
@@ -68,6 +71,9 @@ CREATE INDEX idx_products_tag_ids ON public.products USING gin (tag_ids jsonb_pa
 -- @phase fk
 ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_brand_id_fkey FOREIGN KEY (brand_id) REFERENCES public.product_brands(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_extra_block_id_fkey FOREIGN KEY (extra_block_id) REFERENCES public.blocks(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_primary_category_id_fkey FOREIGN KEY (primary_category_id) REFERENCES public.product_categories(id) ON DELETE SET NULL;

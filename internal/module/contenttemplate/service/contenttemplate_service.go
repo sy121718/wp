@@ -3,6 +3,7 @@ package contenttemplateservice
 import (
 	"context"
 	"errors"
+	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"strings"
 
@@ -114,12 +115,18 @@ func structureSlotLabel(slot string) string {
 }
 
 func toResp(e *contenttemplatemodel.TemplateEntity) *contenttemplatedto.TemplateResp {
+	cond := e.Conditions
+	if len(cond) == 0 {
+		cond = json.RawMessage(`{}`)
+	}
 	return &contenttemplatedto.TemplateResp{
 		ID:            e.ID,
 		Name:          e.Name,
 		EntityType:    e.EntityType,
 		TemplateRole:  e.TemplateRole,
 		IsDefault:     e.IsDefault,
+		Conditions:    cond,
+		Priority:      e.Priority,
 		DraftVersion:  e.DraftVersion,
 		DraftDocument: e.DraftDocument,
 		UpdatedAt:     utils.NewJSONTime(e.UpdatedAt),

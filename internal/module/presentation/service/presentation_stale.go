@@ -321,7 +321,7 @@ func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.Prev
 		return nil, err
 	}
 	if tpl == nil {
-		tpl, err = s.resolveTemplate(ctx, projectID, req.EntityType, req.TemplateID)
+		tpl, err = s.resolveTemplateForEntity(ctx, projectID, req.EntityType, req.EntityID, req.TemplateID)
 		if err != nil {
 			return nil, err
 		}

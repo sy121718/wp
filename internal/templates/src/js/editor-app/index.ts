@@ -18,6 +18,7 @@ import { historyMethods } from './methods/history.js';
 import { appPanelMethods } from './methods/app-panels.js';
 import { productBindingPanel } from './methods/controls/product.js';
 import { addToCartPanel } from './methods/controls/addtocart.js';
+import { initTemplateEntitySwitcher } from './entity-switcher.js';
 
 configureCatalog({ items: paletteSpec.items || {}, alignedRepeaters: alignedRepeaters });
 configureExperience({
@@ -114,3 +115,4 @@ function renderNavExtra(ctx: InspectorContext) {
 
 // 应用扩展方法：媒体库、修订历史、业务面板。
 mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
+initTemplateEntitySwitcher(meta, csrfHeaders);

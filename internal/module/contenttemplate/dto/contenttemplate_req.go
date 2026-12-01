@@ -9,7 +9,20 @@ type CreateReq struct {
 	TemplateRole  string          `json:"templateRole" form:"templateRole"`
 	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument" binding:"required"`
 
+	Conditions json.RawMessage `json:"conditions,omitempty" form:"conditions"`
+	Priority   int             `json:"priority,omitempty" form:"priority"`
+
 	ProjectID string `json:"projectId" form:"projectId"`
+}
+
+// UpdateConditionsReq 更新模板的条件分发规则（分类/品牌/标签）与优先级。
+type UpdateConditionsReq struct {
+	ID          string `json:"id" form:"id" binding:"required"`
+	ProjectID   string `json:"projectId" form:"projectId"`
+	CategoryIDs string `json:"categoryIds" form:"categoryIds"`
+	BrandIDs    string `json:"brandIds" form:"brandIds"`
+	Tags        string `json:"tags" form:"tags"`
+	Priority    int    `json:"priority" form:"priority"`
 }
 
 type UpdateReq struct {

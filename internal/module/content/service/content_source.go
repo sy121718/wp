@@ -172,6 +172,12 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 			}
 		}
 	}
+	if scalarString(data["id"]) == "" && strings.TrimSpace(e.ID) != "" {
+		data["id"] = e.ID
+	}
+	if scalarString(data["slug"]) == "" && strings.TrimSpace(e.Slug) != "" {
+		data["slug"] = e.Slug
+	}
 	return &entityResolver{entityType: entityType, data: data}, nil
 }
 

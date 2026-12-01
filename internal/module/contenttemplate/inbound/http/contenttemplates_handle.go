@@ -252,6 +252,7 @@ func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
 		if refs == nil {
 			refs = &contenttemplatedto.ContentTemplateImpactRow{Pages: []contenttemplatedto.ContentTemplatePageRef{}, Instances: []contenttemplatedto.ContentTemplateInstanceRef{}}
 		}
+		cond := contenttemplatecontract.ParseTemplateConditions(t.Conditions)
 		rows = append(rows, contenttemplatedto.TemplateListRowResp{
 			ID: t.ID, Name: t.Name, EntityType: t.EntityType,
 			TemplateRole: t.TemplateRole,
@@ -261,6 +262,13 @@ func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
 			Type:        contenttemplateenums.EntityTypeLabel(t.EntityType),
 			Role:        contenttemplateenums.TemplateRoleLabel(t.TemplateRole),
 			IsDefault:   t.IsDefault,
+
+			Priority:          t.Priority,
+			HasConditions:     !cond.IsEmpty(),
+			ConditionsSummary: formatTemplateConditionsSummary(cond),
+			CategoryIDsRaw:    strings.Join(cond.CategoryIDs, ", "),
+			BrandIDsRaw:       strings.Join(cond.BrandIDs, ", "),
+			TagsRaw:           strings.Join(cond.Tags, ", "),
 
 			EditURL: editURL, SampleNote: sampleNote,
 
@@ -468,6 +476,23 @@ func filterTemplatesByCategory(list []*contenttemplatedto.TemplateResp, category
 		}
 	}
 	return out
+}
+
+func formatTemplateConditionsSummary(cond contenttemplatecontract.TemplateConditions) string {
+	if cond.IsEmpty() {
+		return ""
+	}
+	parts := make([]string, 0, 3)
+	if len(cond.CategoryIDs) > 0 {
+		parts = append(parts, fmt.Sprintf("分类(%d)", len(cond.CategoryIDs)))
+	}
+	if len(cond.BrandIDs) > 0 {
+		parts = append(parts, fmt.Sprintf("品牌(%d)", len(cond.BrandIDs)))
+	}
+	if len(cond.Tags) > 0 {
+		parts = append(parts, fmt.Sprintf("标签(%d)", len(cond.Tags)))
+	}
+	return strings.Join(parts, " · ")
 }
 
 // contentTemplateImpactNote 返回引用面提示的**事实**（key + 兜底 + 参数）；

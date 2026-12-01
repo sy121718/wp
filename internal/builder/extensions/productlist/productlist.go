@@ -30,6 +30,7 @@ const (
 	filterKeyMinRating    = "minRating"
 	filterKeyMinPrice     = "minPrice"
 	filterKeyMaxPrice     = "maxPrice"
+	filterKeyRelatedTo    = "relatedTo"
 
 	optionFilterPrefix = "option."
 )
@@ -171,6 +172,8 @@ type Props struct {
 	CollectionLimit int `json:"collectionLimit,omitempty" ct:"slider,min=1,max=100,step=1,sec=collection,label=取几条"`
 
 	FilterStatus string `json:"filterStatus,omitempty" ct:"select,=全部,draft=草稿,published=已发布,archived=已归档,default=published,sec=collection,label=状态"`
+
+	RelatedTo string `json:"relatedTo,omitempty" ct:"select,=无,current=当前商品关联,default=,sec=collection,label=关联推荐"`
 
 	FilterFromArchive string `json:"filterFromArchive,omitempty" ct:"select,=关闭,on=按归档上下文,default=,sec=collection,label=筛选来源"`
 	FilterCategoryID  string `json:"filterCategoryId,omitempty" ct:"entityref,category,label=分类"`
@@ -435,6 +438,11 @@ func validateExtra(p *Props, _ string) (err error) {
 	case "", "on":
 	default:
 		return fmt.Errorf("无效的在售开关 %q（空 = 不限 / on = 只看在售）", p.OnlyOnSale)
+	}
+	switch strings.TrimSpace(p.RelatedTo) {
+	case "", "current":
+	default:
+		return fmt.Errorf("无效的关联推荐模式 %q（空 = 无 / current = 当前商品关联）", p.RelatedTo)
 	}
 
 	keySet := strings.TrimSpace(p.FilterOptionKey) != ""

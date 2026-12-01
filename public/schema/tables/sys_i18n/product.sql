@@ -1574,5 +1574,9 @@ INSERT INTO public.sys_i18n VALUES
 	(14005, 'prPrevSummary', 'zh-CN', '参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）', 200, 1, '2026-11-15 20:36:56.636935+08', '2026-11-15 20:36:56.636935+08', 'product', 'admin/product/pricing_preview_result.html: 预览汇总'),
 	(14006, 'prPrevSummary', 'en-US', '{target} variants affected (price changed {changed} / unchanged {same} / skipped {skipped})', 200, 1, '2026-11-15 20:36:56.636935+08', '2026-11-15 20:36:56.636935+08', 'product', 'admin/product/pricing_preview_result.html: 预览汇总'),
 	(14019, 'brandNoneSel', 'zh-CN', '没有勾选任何品牌，列表未改动。', 400, 1, '2026-11-15 20:36:56.638941+08', '2026-11-15 20:36:56.638941+08', 'product', 'admin/product/product_brands.html: 批量条空选提示'),
-	(14020, 'brandNoneSel', 'en-US', 'No brands selected; the list is unchanged.', 400, 1, '2026-11-15 20:36:56.638941+08', '2026-11-15 20:36:56.638941+08', 'product', 'admin/product/product_brands.html: 批量条空选提示')
+	(14020, 'brandNoneSel', 'en-US', 'No brands selected; the list is unchanged.', 400, 1, '2026-11-15 20:36:56.638941+08', '2026-11-15 20:36:56.638941+08', 'product', 'admin/product/product_brands.html: 批量条空选提示'),
+	(16031, 'pExtraBlock', 'zh-CN', '单品附加可视化区块', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'product', 'internal/templates/admin/product/product_edit.html'),
+	(16032, 'pExtraBlock', 'en-US', 'Product extra visual block', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'product', 'internal/templates/admin/product/product_edit.html'),
+	(16033, 'pExtraBlockPh', 'zh-CN', '可选：填全局块 ID，模板内放入「单品附加区块槽位」即可生效', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'product', 'internal/templates/admin/product/product_edit.html'),
+	(16034, 'pExtraBlockPh', 'en-US', 'Optional: global block ID rendered by Extra Slot in template', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'product', 'internal/templates/admin/product/product_edit.html')
 ON CONFLICT DO NOTHING;

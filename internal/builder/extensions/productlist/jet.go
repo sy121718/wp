@@ -191,6 +191,92 @@ func (p *Props) withArchiveFilter(ctx *core.RenderContext) *Props {
 	return &clone
 }
 
+func parseContextIDTokens(raw string) []string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	if strings.HasPrefix(trimmed, "[") {
+		var arr []string
+		if err := json.Unmarshal([]byte(trimmed), &arr); err == nil {
+			var out []string
+			seen := map[string]bool{}
+			for _, item := range arr {
+				v := strings.TrimSpace(item)
+				if v != "" && !seen[v] {
+					seen[v] = true
+					out = append(out, v)
+				}
+			}
+			return out
+		}
+	}
+	return splitList(trimmed)
+}
+
+func resolveCurrentProductID(ctx *core.RenderContext) string {
+	if ctx == nil {
+		return ""
+	}
+	if ctx.Content != nil {
+		if id, err := ctx.Content.ResolveString("product.id"); err == nil && strings.TrimSpace(id) != "" {
+			return strings.TrimSpace(id)
+		}
+	}
+	if typ, id := ctx.ArchiveEntity(); typ == "product" && strings.TrimSpace(id) != "" {
+		return strings.TrimSpace(id)
+	}
+	return ""
+}
+
+func resolveCurrentProductCategories(ctx *core.RenderContext) []string {
+	if ctx == nil || ctx.Content == nil {
+		return nil
+	}
+	raw, err := ctx.Content.ResolveString("product.categoryIds")
+	if err != nil {
+		return nil
+	}
+	return parseContextIDTokens(raw)
+}
+
+func (p *Props) withCurrentContext(ctx *core.RenderContext) (resolved *Props, excludeID string, relatedCurrent bool) {
+	resolved = p
+	if p == nil {
+		return p, "", false
+	}
+	relatedCurrent = strings.TrimSpace(p.RelatedTo) == "current"
+	catCurrent := strings.TrimSpace(p.FilterCategoryID) == "current"
+	if !relatedCurrent && !catCurrent {
+		return p, "", false
+	}
+	excludeID = resolveCurrentProductID(ctx)
+	if !catCurrent {
+		return p, excludeID, true
+	}
+	clone := *p
+	clone.FilterCategoryID = ""
+	if cats := resolveCurrentProductCategories(ctx); len(cats) > 0 && strings.TrimSpace(clone.FilterCategoryIDs) == "" {
+		clone.FilterCategoryIDs = strings.Join(cats, ",")
+	}
+	return &clone, excludeID, relatedCurrent
+}
+
+func excludeProductByID(items []map[string]any, excludeID string) []map[string]any {
+	id := strings.TrimSpace(excludeID)
+	if id == "" || len(items) == 0 {
+		return items
+	}
+	out := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		if strings.EqualFold(strings.TrimSpace(core.ItemFieldText(item, "id")), id) {
+			continue
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
 func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
 	if effectiveDataMode(p) == DataModeStatic {
 		return buildStaticView(node, p, ctx)
@@ -208,7 +294,14 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	if merged := p.withArchiveFilter(ctx); merged != nil {
 		p = merged
 	}
+	p, excludeID, relatedCurrent := p.withCurrentContext(ctx)
 	filter := collectionFilter(p)
+	if relatedCurrent && excludeID != "" {
+		if filter == nil {
+			filter = map[string]string{}
+		}
+		filter[filterKeyRelatedTo] = excludeID
+	}
 	page, pageSize := EffectivePage(p), EffectivePageSize(p)
 
 	pagedFetch := pageSize > 0 && page > 1
@@ -223,6 +316,25 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	if err != nil {
 		return View{}, fmt.Errorf("节点 %s: 商品集合解析失败: %w", node.ID, err)
+	}
+	if relatedCurrent && len(excludeProductByID(items, excludeID)) == 0 {
+		if cats := resolveCurrentProductCategories(ctx); len(cats) > 0 {
+			fallbackProps := *p
+			fallbackProps.FilterCategoryID = ""
+			fallbackProps.FilterCategoryIDs = strings.Join(cats, ",")
+			fallbackFilter := collectionFilter(&fallbackProps)
+			if pagedFetch {
+				items, total, err = resolveProductsPage(ctx, source, fallbackFilter, (page-1)*pageSize, pageSize)
+			} else {
+				items, err = resolveProducts(ctx, source, fallbackFilter)
+			}
+			if err != nil {
+				return View{}, fmt.Errorf("节点 %s: 商品集合解析失败: %w", node.ID, err)
+			}
+		}
+	}
+	if excludeID != "" {
+		items = excludeProductByID(items, excludeID)
 	}
 	sortItems(items, effectiveOrder(p))
 	fetched := len(items)

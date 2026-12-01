@@ -89,6 +89,10 @@
             {{if isset(.isStructureTemplate)}}{{if .isStructureTemplate}}
             <span class="wb-status" id="wb-template-mode" title="{{t("workbench.ui.status.structureTemplateHint", "结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。")}}">{{t("workbench.ui.status.structureTemplate", "结构模板")}}</span>
             {{end}}{{end}}
+            <div class="wb-entity-switcher" id="wb-entity-switcher" data-empty-text="{{t("wbSwitchEmpty", "暂无匹配结果")}}" hidden>
+                <input type="search" class="wb-entity-switcher-input" id="wb-entity-switcher-input" placeholder="{{t("wbSwitchPh", "搜索并切换预览实体…")}}" aria-label="{{t("wbSwitchEnt", "预览实体")}}" autocomplete="off">
+                <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
+            </div>
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="/workbench/template/preview?{{.previewQS}}" target="_blank">{{t("workbench.ui.action.preview", "预览")}}</a>
             {{else if not .isBlock}}
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="/workbench/preview?id={{.pageId}}" target="_blank">{{t("workbench.ui.action.preview", "预览")}}</a>

@@ -168,6 +168,7 @@ export interface ProductResp {
     tagIds: Array<string> | null;
     relatedIds: Array<string> | null;
     brandId: string;
+    extraBlockId: string;
     defaultPrice: number | null;
     defaultImage: string;
     metadata: unknown;

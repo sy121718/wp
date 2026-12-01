@@ -52,9 +52,18 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 	if !contenttemplatemodel.IsValidTemplateRole(role) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
+	condRaw := json.RawMessage(`{}`)
+	if len(req.Conditions) > 0 {
+		cond := contenttemplatecontract.ParseTemplateConditions(req.Conditions)
+		if b, merr := json.Marshal(cond); merr == nil {
+			condRaw = b
+		}
+	}
 	e := &contenttemplatemodel.TemplateEntity{
 		ID: uuid.NewString(), ProjectID: projectID, Name: req.Name, EntityType: req.EntityType,
 		TemplateRole:  role,
+		Conditions:    condRaw,
+		Priority:      req.Priority,
 		DraftDocument: doc, DraftVersion: 1, CreatedAt: now, UpdatedAt: now,
 	}
 
@@ -139,6 +148,75 @@ func (s *Service) Activate(ctx context.Context, req *contenttemplatedto.Activate
 	e.UpdatedAt = now
 	s.notifyTemplateChanged(ctx, e.ID)
 	return toResp(e), nil
+}
+
+// UpdateConditions 更新模板的分发条件（分类/品牌/标签）与优先级，
+// 并对同工程同类型的所有模板触发依赖失效，使受影响实体按新条件重分派。
+func (s *Service) UpdateConditions(ctx context.Context, req *contenttemplatedto.UpdateConditionsReq) (res *contenttemplatedto.TemplateResp, err error) {
+	if req == nil || strings.TrimSpace(req.ID) == "" {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+	}
+	var e *contenttemplatemodel.TemplateEntity
+	if pid := strings.TrimSpace(req.ProjectID); pid != "" {
+		e, err = s.m.Get(ctx, pid, req.ID)
+	} else {
+		e, err = s.locateTemplate(ctx, req.ID)
+	}
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
+		}
+		return nil, err
+	}
+	cond := contenttemplatecontract.TemplateConditions{
+		CategoryIDs: splitConditionInput(req.CategoryIDs),
+		BrandIDs:    splitConditionInput(req.BrandIDs),
+		Tags:        splitConditionInput(req.Tags),
+	}
+	condRaw, merr := json.Marshal(cond)
+	if merr != nil {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
+	}
+	now := time.Now().UTC()
+	if err = s.m.UpdateConditions(ctx, e.ProjectID, e.ID, condRaw, req.Priority, now); err != nil {
+		return nil, err
+	}
+	e.Conditions = condRaw
+	e.Priority = req.Priority
+	e.UpdatedAt = now
+	if peers, lerr := s.m.List(ctx, e.ProjectID, e.EntityType, nil); lerr == nil && len(peers) > 0 {
+		for _, peer := range peers {
+			if peer != nil {
+				s.notifyTemplateChanged(ctx, peer.ID)
+			}
+		}
+	} else {
+		s.notifyTemplateChanged(ctx, e.ID)
+	}
+	return toResp(e), nil
+}
+
+func splitConditionInput(raw string) []string {
+	fields := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == '，' || r == ';' || r == '；' || r == '\n' || r == '\r' || r == '\t' || r == ' '
+	})
+	if len(fields) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(fields))
+	seen := map[string]bool{}
+	for _, f := range fields {
+		v := strings.TrimSpace(f)
+		if v == "" || seen[strings.ToLower(v)] {
+			continue
+		}
+		seen[strings.ToLower(v)] = true
+		out = append(out, v)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // Delete 是单条删除：与批量删除共用同一条事务规则（工程内容锁、锁内重验引用、
@@ -291,6 +369,11 @@ func (s *Service) ResolveTemplateByRole(ctx context.Context, entityType, role st
 }
 
 func (s *Service) ResolveTemplateByRoleScoped(ctx context.Context, projectID, entityType, role string) (res *contenttemplatecontract.ResolvedTemplate, err error) {
+	return s.ResolveTemplateForAttributesScoped(ctx, projectID, entityType, role, contenttemplatecontract.MatchAttributes{})
+}
+
+func (s *Service) ResolveTemplateForAttributesScoped(ctx context.Context, projectID, entityType, role string,
+	attrs contenttemplatecontract.MatchAttributes) (res *contenttemplatecontract.ResolvedTemplate, err error) {
 	if entityType == "" || !s.validEntityType(entityType) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidType)
 	}
@@ -301,11 +384,11 @@ func (s *Service) ResolveTemplateByRoleScoped(ctx context.Context, projectID, en
 	if err != nil {
 		return nil, err
 	}
-	if len(rows) == 0 {
+	tpl := SelectTemplateForAttributes(rows, attrs)
+	if tpl == nil {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
 	}
-	tpl := rows[0]
-	if !tpl.IsDefault {
+	if !tpl.IsDefault && contenttemplatecontract.ParseTemplateConditions(tpl.Conditions).IsEmpty() {
 		logger.Scene("contenttemplate").With("entityType", entityType).With("templateId", tpl.ID).
 			Warn("未标记默认模板，回落到最新更新的模板")
 	}
@@ -317,6 +400,43 @@ func (s *Service) ResolveTemplateByRoleScoped(ctx context.Context, projectID, en
 		return nil, err
 	}
 	return s.resolvedTemplateFromVersion(tpl, ver)
+}
+
+// SelectTemplateForAttributes 从同工程同角色的模板列表中按「命中非空条件（priority DESC > update_time DESC） > is_default > 最新更新」选出最佳模板。
+func SelectTemplateForAttributes(rows []*contenttemplatemodel.TemplateEntity, attrs contenttemplatecontract.MatchAttributes) *contenttemplatemodel.TemplateEntity {
+	if len(rows) == 0 {
+		return nil
+	}
+	var bestCond *contenttemplatemodel.TemplateEntity
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		cond := contenttemplatecontract.ParseTemplateConditions(r.Conditions)
+		if !contenttemplatecontract.MatchConditions(cond, attrs) {
+			continue
+		}
+		if bestCond == nil ||
+			r.Priority > bestCond.Priority ||
+			(r.Priority == bestCond.Priority && r.UpdatedAt.After(bestCond.UpdatedAt)) ||
+			(r.Priority == bestCond.Priority && r.UpdatedAt.Equal(bestCond.UpdatedAt) && r.ID > bestCond.ID) {
+			bestCond = r
+		}
+	}
+	if bestCond != nil {
+		return bestCond
+	}
+	for _, r := range rows {
+		if r != nil && r.IsDefault {
+			return r
+		}
+	}
+	for _, r := range rows {
+		if r != nil {
+			return r
+		}
+	}
+	return nil
 }
 
 func (s *Service) ResolveTemplateByID(ctx context.Context, templateID string) (res *contenttemplatecontract.ResolvedTemplate, err error) {

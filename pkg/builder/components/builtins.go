@@ -23,6 +23,7 @@ import (
 	_ "go_wp/pkg/builder/components/dialog"
 	_ "go_wp/pkg/builder/components/divider"
 	_ "go_wp/pkg/builder/components/dockmenu"
+	_ "go_wp/pkg/builder/components/entityextraslot"
 	_ "go_wp/pkg/builder/components/fabmenu"
 	_ "go_wp/pkg/builder/components/faq"
 	_ "go_wp/pkg/builder/components/filterchips"

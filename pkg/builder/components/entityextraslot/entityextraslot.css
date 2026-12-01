@@ -1,0 +1,19 @@
+&.sky-entity-extra-slot-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px dashed var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-text-muted, #6b7280);
+  font-size: var(--sky-fs-base, 13px);
+  text-align: center;
+}
+@media (max-width: 767px) {
+  &.sky-entity-extra-slot-placeholder {
+    padding: 10px 12px;
+    font-size: var(--sky-fs-sm, 12px);
+  }
+}

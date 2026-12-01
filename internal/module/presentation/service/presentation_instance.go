@@ -62,7 +62,7 @@ func (s *Service) CreateInstance(ctx context.Context, req *presentationdto.Creat
 			return gerr
 		}
 
-		tpl, rerr := s.resolveTemplate(ctx, projectID, req.EntityType, req.TemplateID)
+		tpl, rerr := s.resolveTemplateForEntity(ctx, projectID, req.EntityType, req.EntityID, req.TemplateID)
 		if rerr != nil {
 			return rerr
 		}

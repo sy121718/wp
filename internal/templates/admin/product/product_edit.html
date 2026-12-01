@@ -161,6 +161,12 @@
                     {{range _, b := .Brands}}<option value="{{b.ID}}" {{if b.ID == p.BrandID}}selected{{end}}>{{b.Name}}</option>{{end}}
                 </select>
             </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-extra-block">{{ t("pExtraBlock", "附加内容区块 ID") }}</label>
+                <input type="text" class="form-input" id="product-edit-extra-block" name="extraBlockId"
+                       value="{{if isset(p.ExtraBlockID)}}{{p.ExtraBlockID}}{{end}}"
+                       placeholder="{{ t("pExtraBlockPh", "可选：填入全局区块 UUID；模板含附加槽位时插入此处") }}" autocomplete="off">
+            </div>
         </div>
 
         <h2 class="card-title">{{ t("pTagsTitle", "标签") }}</h2>

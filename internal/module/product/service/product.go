@@ -78,6 +78,10 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	if err != nil {
 		return nil, err
 	}
+	extraBlockID, err := parseOptionalUUID(req.ExtraBlockID)
+	if err != nil {
+		return nil, err
+	}
 
 	tagIDs, err := s.resolveTagIDs(ctx, projectID, req.TagIDs)
 	if err != nil {
@@ -117,6 +121,7 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 		CategoryIDs:       orJSONList(categoryIDs),
 		PrimaryCategoryID: primaryCategoryID,
 		BrandID:           brandID,
+		ExtraBlockID:      extraBlockID,
 		TagIDs:            orIDList(tagIDs), RelatedIDs: orIDList(relatedIDs),
 
 		DefaultImage: mediaURL(req.DefaultImage),
@@ -310,6 +315,13 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 			return nil, berr
 		}
 		e.BrandID = brandID
+	}
+	if req.ExtraBlockID != nil {
+		ebID, eberr := parseOptionalUUID(*req.ExtraBlockID)
+		if eberr != nil {
+			return nil, eberr
+		}
+		e.ExtraBlockID = ebID
 	}
 	if req.ClearDefaultPrice {
 		e.DefaultPrice = nil
@@ -704,6 +716,9 @@ func preserveUntouchedFields(e, locked *productmodel.ProductEntity, req *product
 	if req.BrandID == nil {
 		e.BrandID = locked.BrandID
 	}
+	if req.ExtraBlockID == nil {
+		e.ExtraBlockID = locked.ExtraBlockID
+	}
 	if req.DefaultPrice == nil && !req.ClearDefaultPrice {
 		e.DefaultPrice = locked.DefaultPrice
 	}
@@ -713,6 +728,17 @@ func preserveUntouchedFields(e, locked *productmodel.ProductEntity, req *product
 	if len(req.Metadata) == 0 {
 		e.Metadata = locked.Metadata
 	}
+}
+
+func parseOptionalUUID(raw string) (*string, error) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return nil, nil
+	}
+	if _, err := uuid.Parse(v); err != nil {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
+	return &v, nil
 }
 
 func isProductStatus(s string) bool {

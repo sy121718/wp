@@ -45,6 +45,8 @@ type TemplateResp struct {
 	TemplateRole string `json:"templateRole,omitempty"`
 
 	IsDefault     bool            `json:"isDefault"`
+	Conditions    json.RawMessage `json:"conditions,omitempty"`
+	Priority      int             `json:"priority"`
 	DraftVersion  int64           `json:"draftVersion"`
 	DraftDocument json.RawMessage `json:"draftDocument"`
 	UpdatedAt     utils.JSONTime  `json:"updatedAt"`

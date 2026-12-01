@@ -46,9 +46,10 @@ type ProductEntity struct {
 	RatingAvg   *float64 `gorm:"column:rating_avg;->"`
 	RatingCount *int     `gorm:"column:rating_count;->"`
 
-	MinPrice   *float64        `gorm:"column:min_price;->"`
-	RelatedIDs json.RawMessage `gorm:"column:related_ids;type:jsonb;not null"`
-	BrandID    *string         `gorm:"column:brand_id"`
+	MinPrice     *float64        `gorm:"column:min_price;->"`
+	RelatedIDs   json.RawMessage `gorm:"column:related_ids;type:jsonb;not null"`
+	BrandID      *string         `gorm:"column:brand_id"`
+	ExtraBlockID *string         `gorm:"column:extra_block_id"`
 
 	DefaultPrice        *float64        `gorm:"column:default_price"`
 	DefaultComparePrice *float64        `gorm:"column:default_compare_price"`

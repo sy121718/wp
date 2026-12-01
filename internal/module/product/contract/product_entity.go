@@ -31,7 +31,7 @@ var fieldWhitelist = map[string][]string{
 		"options", "variants", "specs",
 		"related", "brandName", "brandLogo", "categoryName",
 
-		"tags",
+		"tags", "id", "extraBlockId", "categoryIds", "brandId", "tagIds",
 
 		"createdAt",
 	},

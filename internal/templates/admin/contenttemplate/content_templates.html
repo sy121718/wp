@@ -134,6 +134,9 @@
                     <td>
                         {{if tpl.IsStructure}}{{badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("admin.content.templates.roleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
+                        {{if isset(tpl.HasConditions) && tpl.HasConditions}}
+                        <div class="text-sm"><span class="badge badge-mute">{{t("tplCondBadge", "条件")}} {{tpl.ConditionsSummary}} · P{{tpl.Priority}}</span></div>
+                        {{end}}
                     </td>
                     <td>v{{tpl.DraftVersion}}</td>
                     <td>
@@ -182,6 +185,37 @@
                         {{end}}
                         {{else}}
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("admin.content.templates.noVisualEdit", "无可视化编辑入口")}}</span>
+                        {{end}}
+                        {{if !tpl.IsStructure}}
+                        <details>
+                            <summary class="btn btn-sm btn-ghost">{{t("tplCondEdit", "分发条件")}}</summary>
+                            <form class="form-stack" data-write hx-post="/admin/content-templates/conditions"
+                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                                <div data-write-result></div>
+                                <p data-write-status role="status" aria-live="polite" hidden></p>
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="id" value="{{tpl.ID}}">
+                                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                                <div class="form-field">
+                                    <label class="form-label">{{t("tplCondCat", "分类 ID（逗号分隔）")}}</label>
+                                    <input type="text" class="form-input" name="categoryIds" value="{{if isset(tpl.CategoryIDsRaw)}}{{tpl.CategoryIDsRaw}}{{end}}" autocomplete="off">
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">{{t("tplCondBrand", "品牌 ID（逗号分隔）")}}</label>
+                                    <input type="text" class="form-input" name="brandIds" value="{{if isset(tpl.BrandIDsRaw)}}{{tpl.BrandIDsRaw}}{{end}}" autocomplete="off">
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">{{t("tplCondTags", "标签（逗号分隔）")}}</label>
+                                    <input type="text" class="form-input" name="tags" value="{{if isset(tpl.TagsRaw)}}{{tpl.TagsRaw}}{{end}}" autocomplete="off">
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">{{t("tplCondPrio", "优先级（越大越优先）")}}</label>
+                                    <input type="number" class="form-input" name="priority" value="{{if isset(tpl.Priority)}}{{tpl.Priority}}{{else}}0{{end}}">
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary">{{t("uiActSave", "保存")}}</button>
+                            </form>
+                        </details>
                         {{end}}
                     </td>
                 </tr>

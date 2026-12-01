@@ -99,9 +99,11 @@ type TemplateEntity struct {
 
 	CurrentVersionID *string `gorm:"column:current_version_id"`
 
-	IsDefault bool      `gorm:"column:is_default;not null"`
-	CreatedAt time.Time `gorm:"column:create_time;not null"`
-	UpdatedAt time.Time `gorm:"column:update_time;not null"`
+	IsDefault  bool            `gorm:"column:is_default;not null"`
+	Conditions json.RawMessage `gorm:"column:conditions;type:jsonb;not null"`
+	Priority   int             `gorm:"column:priority;not null"`
+	CreatedAt  time.Time       `gorm:"column:create_time;not null"`
+	UpdatedAt  time.Time       `gorm:"column:update_time;not null"`
 }
 
 func (TemplateEntity) TableName() string { return tableNameContentTemplates }
@@ -186,13 +188,25 @@ func (m *Model) ListByRole(ctx context.Context, projectID, entityType, role stri
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&TemplateEntity{}).Where("project_id = ? AND template_role = ?", projectID, role).
-			Order("is_default DESC, update_time DESC, id DESC")
+			Order("is_default DESC, priority DESC, update_time DESC, id DESC")
 		if entityType != "" {
 			q = q.Where("entity_type = ?", entityType)
 		}
 		return q.Find(&list).Error
 	})
 	return list, err
+}
+
+func (m *Model) UpdateConditions(ctx context.Context, projectID, id string, conditions json.RawMessage, priority int, at time.Time) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&TemplateEntity{}).
+			Where("id = ? AND project_id = ?", id, projectID).
+			Updates(map[string]any{
+				"conditions":  conditions,
+				"priority":    priority,
+				"update_time": at,
+			}).Error
+	})
 }
 
 func (m *Model) Save(ctx context.Context, projectID string, e *TemplateEntity) error {

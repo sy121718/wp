@@ -34,6 +34,7 @@ type ProductResp struct {
 	TagIDs            []string        `json:"tagIds"`
 	RelatedIDs        []string        `json:"relatedIds"`
 	BrandID           string          `json:"brandId"`
+	ExtraBlockID      string          `json:"extraBlockId"`
 	DefaultPrice      *float64        `json:"defaultPrice"`
 	DefaultImage      string          `json:"defaultImage"`
 	Metadata          json.RawMessage `json:"metadata"`

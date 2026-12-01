@@ -29,6 +29,10 @@ import (
 )
 
 func (s *Service) resolveTemplate(ctx context.Context, projectID, entityType, templateID string) (tpl *contenttemplatecontract.ResolvedTemplate, err error) {
+	return s.resolveTemplateForEntity(ctx, projectID, entityType, "", templateID)
+}
+
+func (s *Service) resolveTemplateForEntity(ctx context.Context, projectID, entityType, entityID, templateID string) (tpl *contenttemplatecontract.ResolvedTemplate, err error) {
 	if id := strings.TrimSpace(templateID); id != "" {
 
 		if s.templateTypeMismatch(ctx, projectID, id, entityType) {
@@ -42,12 +46,64 @@ func (s *Service) resolveTemplate(ctx context.Context, projectID, entityType, te
 		}
 		return tpl, nil
 	}
-	tpl, err = s.templates.ResolveTemplateScoped(ctx, projectID, entityType)
+	if eid := strings.TrimSpace(entityID); eid != "" {
+		attrs := s.entityMatchAttributes(ctx, projectID, entityType, eid)
+		tpl, err = s.templates.ResolveTemplateForAttributesScoped(ctx, projectID, entityType, contenttemplatecontract.TemplateRoleDetail, attrs)
+	} else {
+		tpl, err = s.templates.ResolveTemplateScoped(ctx, projectID, entityType)
+	}
 	if err != nil {
 
 		return nil, err
 	}
 	return tpl, nil
+}
+
+func (s *Service) entityMatchAttributes(ctx context.Context, projectID, entityType, entityID string) contenttemplatecontract.MatchAttributes {
+	var attrs contenttemplatecontract.MatchAttributes
+	if s.registry == nil || strings.TrimSpace(entityID) == "" || !s.registry.IsValidType(entityType) {
+		return attrs
+	}
+	buildCtx := core.WithBuildProjectID(ctx, projectID)
+	resolver, err := s.registry.ResolverFor(buildCtx, entityType, entityID)
+	if err != nil || resolver == nil {
+		return attrs
+	}
+	if raw, rerr := resolver.ResolveString(entityType + ".categoryIds"); rerr == nil {
+		attrs.CategoryIDs = parseAttrTokens(raw)
+	} else if single, rerr := resolver.ResolveString(entityType + ".category"); rerr == nil {
+		attrs.CategoryIDs = parseAttrTokens(single)
+	}
+	if brand, rerr := resolver.ResolveString(entityType + ".brandId"); rerr == nil {
+		attrs.BrandID = strings.TrimSpace(brand)
+	}
+	if rawTags, rerr := resolver.ResolveString(entityType + ".tagIds"); rerr == nil {
+		attrs.Tags = parseAttrTokens(rawTags)
+	} else if rawTags, rerr := resolver.ResolveString(entityType + ".tags"); rerr == nil {
+		attrs.Tags = parseAttrTokens(rawTags)
+	}
+	return attrs
+}
+
+func parseAttrTokens(raw string) []string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	if strings.HasPrefix(trimmed, "[") {
+		var list []string
+		if err := json.Unmarshal([]byte(trimmed), &list); err == nil {
+			return list
+		}
+	}
+	parts := strings.Split(trimmed, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if t := strings.TrimSpace(p); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 func (s *Service) templateTypeMismatch(ctx context.Context, projectID, templateID, entityType string) bool {
@@ -74,7 +130,7 @@ func (s *Service) resolveBoundTemplate(ctx context.Context, inst *presentationmo
 		logger.Scene("build").With("presentation_id", inst.ID).With("template_id", id).
 			Warn("实例绑定的模板不可用，本次重建回落到该类型的默认模板")
 	}
-	return s.resolveTemplate(ctx, inst.ProjectID, inst.EntityType, "")
+	return s.resolveTemplateForEntity(ctx, inst.ProjectID, inst.EntityType, inst.EntityID, "")
 }
 
 func withInstanceDocument(inst *presentationmodel.InstanceEntity,

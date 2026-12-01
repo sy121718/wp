@@ -11,7 +11,7 @@ import (
 var fieldWhitelist = map[string][]string{
 
 	"article": {
-		"title", "body", "excerpt", "featuredImage", "featuredImageAlt",
+		"id", "slug", "title", "body", "excerpt", "featuredImage", "featuredImageAlt",
 		"seoTitle", "seoDescription", "focusKeyword", "category",
 		"tags", "author", "authorAvatar", "authorBio",
 		"publishedAt", "updatedAt", "readingMinutes", "wordCount", "toc",
