@@ -19,7 +19,7 @@ import (
 // 只带各模块的契约，不带给装配层的端口包装：缺能力时由本包给出明确错误，
 // 装配层只需要把服务传进来。
 type TranslationWriterWiring struct {
-	Pages     pagecontract.PageService
+	Pages     any
 	Instances presentationcontract.PresentationService
 	Queue     buildcontract.BuildService
 	Content   ContentStore
@@ -29,7 +29,7 @@ type TranslationWriterWiring struct {
 //
 // 适配放在导航模块内：页面 / 实例 / 构建各自是否实现了同事务标记，
 // 只有写事务的语义能判断，装配层不该知道对应关系。
-func NewWriteDepsFromServices(pages pagecontract.PageService,
+func NewWriteDepsFromServices(pages any,
 	instances presentationcontract.PresentationService,
 	queue buildcontract.BuildService) NavigationWriteDeps {
 	return NavigationWriteDeps{
@@ -78,7 +78,7 @@ func (a projectListerAdapter) List(ctx context.Context) ([]ProjectEntry, error) 
 }
 
 type pageMenuStalePort struct {
-	svc pagecontract.PageService
+	svc any
 }
 
 func (p pageMenuStalePort) MarkMenuStaleTx(ctx context.Context, tx *gorm.DB,
@@ -129,7 +129,7 @@ func (b buildMenuStalePort) EnqueueMenuStaleTx(ctx context.Context, tx *gorm.DB,
 }
 
 type pageNavigationStalePort struct {
-	svc pagecontract.PageService
+	svc any
 }
 
 func (p pageNavigationStalePort) MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB,

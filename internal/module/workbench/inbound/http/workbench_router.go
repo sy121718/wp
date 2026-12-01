@@ -11,7 +11,6 @@ import (
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productcontract "go_wp/internal/module/product/contract"
@@ -25,7 +24,7 @@ import (
 
 // Handle 持有工作台各业务域的依赖：页面、项目、预览与呈现实例端口共同服务编辑器页面。
 type Handle struct {
-	pages pagecontract.PageService
+	pages workbenchservice.PagePreviewPort
 
 	projects projectcontract.ProjectService
 
@@ -62,7 +61,7 @@ type ContentTranslationPort interface {
 }
 
 // New 组装工作台句柄：业务服务由启动层构造后交出，页面级读口在这里只做持有。
-func New(svc *workbenchservice.Service, pages pagecontract.PageService,
+func New(svc *workbenchservice.Service, pages workbenchservice.PagePreviewPort,
 	projects projectcontract.ProjectService, collection core.CollectionResolver,
 	templatePreview TemplatePreviewPort, blueprints blueprintcontract.BlueprintService) *Handle {
 	return &Handle{pages: pages, projects: projects, collection: collection,
@@ -127,7 +126,7 @@ func registerWorkbenchShellPages(g *gin.RouterGroup, h *Handle) {
 
 // WorkbenchConfig 是 workbench 模块构造自身所需的依赖。
 type WorkbenchConfig struct {
-	Pages       pagecontract.PageService
+	Pages       workbenchservice.PagePreviewPort
 	Projects    projectcontract.ProjectService
 	Blocks      blockcontract.BlockService
 	Templates   contenttemplatecontract.ContentTemplateService

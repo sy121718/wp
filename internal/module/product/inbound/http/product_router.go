@@ -9,7 +9,6 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productmcp "go_wp/internal/module/product/inbound/mcp"
@@ -167,7 +166,7 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 	reader productcontract.ProductPageReader,
 	contentTemplates contenttemplatecontract.ContentTemplateService,
 	presentations presentationcontract.PresentationService,
-	pageSvc pagecontract.PageService,
+	pageSvc productservice.DraftPageLister,
 	contentSvc contentcontract.ContentService,
 	assignables assignment.Directory, db *gorm.DB) *ProductPageHandle {
 	if pages == nil {
@@ -391,10 +390,16 @@ type ProductDeps struct {
 	DependencyInvalidator productcontract.DependencyInvalidator
 	Templates             contenttemplatecontract.ContentTemplateService
 	Presentations         ProductPresentationLink
-	Pages                 pagecontract.PageService
+	Pages                 ProductPagePort
 	Content               contentcontract.ContentService
 	Assignables           assignment.Directory
 	TranslationStore      productservice.ProductTranslationStorePort
+}
+
+// ProductPagePort 是 product 模块所需的最小页面端口（SEO 重复标题扫描 + i18n 失效标记）。
+type ProductPagePort interface {
+	productservice.DraftPageLister
+	productservice.I18nStaleMarker
 }
 
 // ProductModule 是 product 模块的装配结果：Service 供其他模块共享。
@@ -406,7 +411,7 @@ type ProductModule struct {
 	projects      projectcontract.ProjectService
 	templates     contenttemplatecontract.ContentTemplateService
 	presentations presentationcontract.PresentationService
-	pages         pagecontract.PageService
+	pages         ProductPagePort
 	content       contentcontract.ContentService
 	assignables   assignment.Directory
 }

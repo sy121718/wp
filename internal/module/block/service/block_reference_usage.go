@@ -14,9 +14,16 @@ import (
 // blockSourceSet 是「谁引用了我」的四条关系加嵌套块。
 //
 // 反向端口：各模块实现自己的读口，块模块只合并不判来源。
+// BlockPagePort 是块模块所需的最小页面端口。
+type BlockPagePort interface {
+	CountBlockReference(ctx context.Context, blockID string) (int64, error)
+	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
+	ListStalePages(ctx context.Context, req *pagecontract.StalePageListReq) (res *pagecontract.StalePageListResp, err error)
+}
+
 type blockSourceSet struct {
 	blocks        blockcontract.BlockService
-	pages         pagecontract.PageService
+	pages         BlockPagePort
 	templates     contenttemplatecontract.ContentTemplateService
 	presentations presentationcontract.PresentationService
 	projects      projectcontract.ProjectService
@@ -24,7 +31,7 @@ type blockSourceSet struct {
 
 // BlockReferenceSources 是块引用反查需要的跨模块读口。
 type BlockReferenceSources struct {
-	Pages         pagecontract.PageService
+	Pages         BlockPagePort
 	Templates     contenttemplatecontract.ContentTemplateService
 	Presentations presentationcontract.PresentationService
 	Projects      projectcontract.ProjectService

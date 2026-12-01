@@ -31,8 +31,12 @@ type SeoInstancePathReader interface {
 	GetByEntity(context.Context, *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error)
 }
 
+type DraftPageLister interface {
+	ListDrafts(ctx context.Context) ([]pagecontract.PageDraftResp, error)
+}
+
 type SeoTitleExtraSources struct {
-	Pages    pagecontract.PageService
+	Pages    DraftPageLister
 	Contents contentcontract.ContentService
 }
 

@@ -17,9 +17,16 @@ import (
 )
 
 // RegisterExecutors 在 page / presentation 构造完成后接上三个构建执行体：
+// PageBuildExecutorPort 是 build 模块注册页面与菜单失效执行器所需的最小页面端口。
+type PageBuildExecutorPort interface {
+	pagecontract.PageDependencyLookup
+	RunPageBuildJob(ctx context.Context, req *pagecontract.PageBuildJobReq) error
+}
+
+// RegisterExecutors 在构建队列上挂齐所有受支持任务类型的执行体：
 // 页面自动发布、实例重建与菜单失效重建。调用顺序与失败处理归应用启动层。
 func RegisterExecutors(svc *buildservice.Service,
-	pages pagecontract.PageService,
+	pages PageBuildExecutorPort,
 	instances presentationcontract.PresentationService) error {
 	if svc == nil {
 		return nil
@@ -85,7 +92,7 @@ func (m *BuildModule) Setup(p *platform.Platform) {
 }
 
 // RegisterExecutors 在 page/presentation 就位后接上构建执行体。
-func (m *BuildModule) RegisterExecutors(pages pagecontract.PageService,
+func (m *BuildModule) RegisterExecutors(pages PageBuildExecutorPort,
 	instances presentationcontract.PresentationService) error {
 	return RegisterExecutors(m.Service, pages, instances)
 }

@@ -14,7 +14,6 @@ import (
 	navigationmcp "go_wp/internal/module/navigation/inbound/mcp"
 	navsource "go_wp/internal/module/navigation/outbound/source"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/pipeline"
@@ -68,7 +67,7 @@ func NewNavigationModule(c NavigationConfig) *NavigationModule {
 // NavigationWiringDeps 是 navigation 模块的晚接依赖（不与 service 层 NavigationLinkDeps 重名）。
 type NavigationWiringDeps struct {
 	Fanout    *publish.Fanout
-	Pages     pagecontract.PageService
+	Pages     navsource.PageSourceReader
 	Instances presentationcontract.PresentationService
 	Blocks    blockcontract.BlockService
 	Contents  contentcontract.ContentService

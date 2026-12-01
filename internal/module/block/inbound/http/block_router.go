@@ -11,7 +11,6 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	blockmcp "go_wp/internal/module/block/inbound/mcp"
 	blockservice "go_wp/internal/module/block/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -40,7 +39,7 @@ func setupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
 
 // setupBlockPages 挂区块后台页面；它只由 BlockModule.Setup 调用。
 func setupBlockPages(adminPages *gin.RouterGroup, blocks blockcontract.BlockService,
-	projects projectcontract.ProjectService, pages ...pagecontract.PageService) {
+	projects projectcontract.ProjectService, pages ...blockservice.BlockPagePort) {
 	if adminPages == nil {
 		return
 	}
@@ -120,7 +119,7 @@ func (m *BlockModule) Link(d blockservice.BlockLinkDeps) {
 }
 
 // Setup 挂载 block 的 API 端点与后台页面。
-func (m *BlockModule) Setup(p *platform.Platform, pages pagecontract.PageService) {
+func (m *BlockModule) Setup(p *platform.Platform, pages blockservice.BlockPagePort) {
 	setupBlockRoutes(p.API, m.Service)
 	setupBlockPages(p.AdminPages, m.Service, m.projects, pages)
 	if p.Tools != nil {

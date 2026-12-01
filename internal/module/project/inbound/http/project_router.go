@@ -6,7 +6,6 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projecttasks "go_wp/internal/module/project/inbound/tasks"
 	projectservice "go_wp/internal/module/project/service"
@@ -60,11 +59,17 @@ func (m *ProjectModule) Link(d projectservice.ProjectLinkDeps) {
 	m.Service.Link(d)
 }
 
+// ProjectPagePort 是 project 后台页面入口所需的最小页面端口（主题刷新 + i18n 失效标记）。
+type ProjectPagePort interface {
+	PageThemePort
+	PageI18nStalePort
+}
+
 // ProjectSetupDeps 是挂载 project 入口时需要的平台句柄与页面读口。
 type ProjectSetupDeps struct {
 	*platform.Platform
 
-	Pages  pagecontract.PageService
+	Pages  ProjectPagePort
 	Blocks blockcontract.BlockService
 	Dict   sysconfigcontract.DictReader
 }
@@ -77,7 +82,7 @@ func (m *ProjectModule) Setup(d ProjectSetupDeps) {
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
 func setupProjectPages(adminPages, workbenchPages *gin.RouterGroup,
-	svc projectcontract.ProjectService, pages pagecontract.PageService, blocks blockcontract.BlockService,
+	svc projectcontract.ProjectService, pages ProjectPagePort, blocks blockcontract.BlockService,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
 		themes := &themeAdminHandle{projects: svc, pages: pages, blocks: blocks}

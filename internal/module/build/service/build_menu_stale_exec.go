@@ -43,7 +43,7 @@ type menuStaleJob struct {
 // 菜单译文落库后产生的是「导航变了」这一事实：受影响的既有页面与自动发布实例
 // 必须重编，否则线上还挂着旧导航。批次重建与实例收敛的流程归构建侧，
 // 装配层只提供页面与实例的契约。
-func (s *Service) RegisterMenuStaleExecutor(pages pagecontract.PageService,
+func (s *Service) RegisterMenuStaleExecutor(pages pagecontract.PageDependencyLookup,
 	presentations presentationcontract.PresentationService) {
 	if s == nil {
 		return

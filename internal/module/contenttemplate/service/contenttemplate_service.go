@@ -22,6 +22,12 @@ import (
 
 const systemCreator = "00000000-0000-0000-0000-000000000000"
 
+// ImpactPageReader 是内容模板影响面反查所需的最小页面读口。
+type ImpactPageReader interface {
+	pagecontract.PageDependencyLookup
+	ListDrafts(ctx context.Context) (res []pagecontract.PageDraftResp, err error)
+}
+
 type Service struct {
 	m        *contenttemplatemodel.Model
 	project  projectcontract.ProjectService
@@ -30,7 +36,7 @@ type Service struct {
 	invalidator DependencyInvalidator
 
 	// 影响面反查的两个跨模块读口；都未装配时 Impact 回答「不可用」。
-	impactPages     pagecontract.PageService
+	impactPages     ImpactPageReader
 	impactInstances presentationcontract.TemplateImpactReader
 
 	// refs 是删除事务内的引用反查端口；未装配时删除 fail-closed。
@@ -51,7 +57,7 @@ type DependencyInvalidator interface {
 // ContentTemplateLinkDeps 是内容模板的晚接依赖：失效扇出与影响面反查读口。
 type ContentTemplateLinkDeps struct {
 	Invalidator DependencyInvalidator
-	Pages       pagecontract.PageService
+	Pages       ImpactPageReader
 	Instances   presentationcontract.TemplateImpactReader
 }
 

@@ -9,7 +9,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -57,7 +56,7 @@ type ProductPageHandle struct {
 
 	modePort ProductDetailTemplateModePort
 
-	seoPages    pagecontract.PageService
+	seoPages    productservice.DraftPageLister
 	seoContents contentcontract.ContentService
 
 	assignments *assignment.Store
@@ -77,7 +76,7 @@ func NewProductPageHandle(products productcontract.ProductService,
 	templates contenttemplatecontract.ContentTemplateService,
 	instances ProductDetailTemplatePort,
 	modePort ProductDetailTemplateModePort,
-	seoPages pagecontract.PageService,
+	seoPages productservice.DraftPageLister,
 	seoContents contentcontract.ContentService) *ProductPageHandle {
 	return &ProductPageHandle{
 		products: products, reader: reader,

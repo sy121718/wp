@@ -12,7 +12,6 @@ import (
 	contentmcp "go_wp/internal/module/content/inbound/mcp"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -69,7 +68,7 @@ type ContentSetupDeps struct {
 
 	Projects          projectcontract.ProjectService
 	Templates         contenttemplatecontract.ContentTemplateService
-	Pages             pagecontract.PageService
+	Pages             ArticlePagePort
 	Instances         presentationcontract.PresentationService
 	SearchProducts    productcontract.SearchPort
 	PublishedEntities presentationcontract.PublishedEntityIndex
@@ -111,7 +110,7 @@ func registerContentAPI(api *mw.RouteGroup, svc contentcontract.ContentService,
 // translations 可为 nil —— 译文页此时不写译文（读取与管理照常）。
 func registerContentPages(pages *gin.RouterGroup, contents contentcontract.ContentService,
 	projects projectcontract.ProjectService, templates contenttemplatecontract.ContentTemplateService,
-	pageSvc pagecontract.PageService, instances presentationcontract.PresentationService,
+	pageSvc ArticlePagePort, instances presentationcontract.PresentationService,
 	translations *i18n.ContentWriter) {
 	if pages == nil {
 		return

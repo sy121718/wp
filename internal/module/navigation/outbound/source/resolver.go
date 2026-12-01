@@ -15,14 +15,20 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 )
 
+// PageSourceReader 是导航来源解析所需的最小页面读口。
+type PageSourceReader interface {
+	ListPageTitles(ctx context.Context, projectID string) (res []pagecontract.PageTitleResp, err error)
+	Detail(ctx context.Context, req *pagecontract.DetailReq) (res *pagecontract.PageResp, err error)
+}
+
 type Resolver struct {
-	pages     pagecontract.PageService
+	pages     PageSourceReader
 	contents  contentcontract.ContentService
 	instances presentationcontract.PresentationService
 	blocks    blockcontract.BlockService
 }
 
-func New(pages pagecontract.PageService, contents contentcontract.ContentService,
+func New(pages PageSourceReader, contents contentcontract.ContentService,
 	instances presentationcontract.PresentationService, blocks blockcontract.BlockService) *Resolver {
 	return &Resolver{pages: pages, contents: contents, instances: instances, blocks: blocks}
 }

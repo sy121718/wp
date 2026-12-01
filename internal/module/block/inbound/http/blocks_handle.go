@@ -12,6 +12,7 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
 	blockmodel "go_wp/internal/module/block/model"
+	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -61,11 +62,11 @@ type blockPageHandle struct {
 	blocks   blockcontract.BlockService
 	projects projectcontract.ProjectService
 
-	pages pagecontract.PageService
+	pages blockservice.BlockPagePort
 }
 
 func NewBlockPageHandle(blocks blockcontract.BlockService, projects projectcontract.ProjectService,
-	pages ...pagecontract.PageService) *blockPageHandle {
+	pages ...blockservice.BlockPagePort) *blockPageHandle {
 	h := &blockPageHandle{blocks: blocks, projects: projects}
 	if len(pages) > 0 {
 		h.pages = pages[0]

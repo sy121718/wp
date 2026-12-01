@@ -21,8 +21,15 @@ type NavigationPickerPort interface {
 	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)
 }
 
+// PagePreviewPort 是工作台编辑器所需的最小页面端口。
+type PagePreviewPort interface {
+	CompilePreview(ctx context.Context, docJSON []byte, projectID, currentPath, lang string, canvasFrames bool) (html []byte, err error)
+	Detail(ctx context.Context, req *pagecontract.DetailReq) (res *pagecontract.PageResp, err error)
+	ProjectOfPage(ctx context.Context, pageID string) (projectID string, err error)
+}
+
 type Service struct {
-	pages            pagecontract.PageService
+	pages            PagePreviewPort
 	projects         projectcontract.ProjectService
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
@@ -33,7 +40,7 @@ type Service struct {
 
 // New 组合工作台的读取与渲染依赖：全部为别的模块交出的成品能力，
 // 本模块没有自己的表，因此不接数据库句柄。
-func New(pages pagecontract.PageService, projects projectcontract.ProjectService,
+func New(pages PagePreviewPort, projects projectcontract.ProjectService,
 	blocks blockcontract.BlockService, contentTemplates contenttemplatecontract.ContentTemplateService,
 	products productcontract.ProductDataSource) *Service {
 	return &Service{

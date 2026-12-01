@@ -116,6 +116,13 @@ type articlePublishPort interface {
 	PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
 }
 
+// ArticlePagePort 是文章后台页面所需的最小页面端口。
+type ArticlePagePort interface {
+	Create(ctx context.Context, req *pagecontract.CreateReq) (res *pagecontract.PageResp, err error)
+	ListArticleCopies(ctx context.Context, req *pagecontract.ArticleCopyListReq) (res []pagecontract.ArticleCopyResp, err error)
+	ListStalePages(ctx context.Context, req *pagecontract.StalePageListReq) (res *pagecontract.StalePageListResp, err error)
+}
+
 type articlePageHandle struct {
 	contents  contentcontract.ContentService
 	projects  projectcontract.ProjectService
@@ -123,7 +130,7 @@ type articlePageHandle struct {
 
 	instances articlePublishPort
 
-	pages pagecontract.PageService
+	pages ArticlePagePort
 
 	linkLocator presentationcontract.PublishedEntityLocator
 }
@@ -134,7 +141,7 @@ type articlePageHandle struct {
 // 没实现则只给建议不给路径 —— 不再由装配处事后补注入。
 func NewArticlePageHandle(contents contentcontract.ContentService, projects projectcontract.ProjectService,
 	templates contenttemplatecontract.ContentTemplateService, instances articlePublishPort,
-	pages pagecontract.PageService) *articlePageHandle {
+	pages ArticlePagePort) *articlePageHandle {
 	h := &articlePageHandle{
 		contents: contents, projects: projects, templates: templates,
 		instances: instances, pages: pages,

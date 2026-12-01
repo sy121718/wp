@@ -10,7 +10,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
@@ -54,14 +53,19 @@ func buildURLPatternRows(configured map[string]string) []projectdto.URLPatternRo
 	return rows
 }
 
+// PageI18nStalePort 是站点多语言设置保存后标记页面待重建的最小端口。
+type PageI18nStalePort interface {
+	MarkStaleForI18n(ctx context.Context) error
+}
+
 type siteSettingsAdminHandle struct {
 	projects projectcontract.ProjectService
-	pages    pagecontract.PageService
+	pages    PageI18nStalePort
 
 	dict sysconfigcontract.DictReader
 }
 
-func NewSiteSettingsAdminHandle(projects projectcontract.ProjectService, pages pagecontract.PageService, dict sysconfigcontract.DictReader) *siteSettingsAdminHandle {
+func NewSiteSettingsAdminHandle(projects projectcontract.ProjectService, pages PageI18nStalePort, dict sysconfigcontract.DictReader) *siteSettingsAdminHandle {
 	return &siteSettingsAdminHandle{projects: projects, pages: pages, dict: dict}
 }
 
