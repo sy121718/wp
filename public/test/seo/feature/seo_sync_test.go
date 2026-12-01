@@ -157,4 +157,13 @@ func TestSyncProjectStoresGSCAndGA4(t *testing.T) {
 	if err != nil || len(landing) != 1 || landing[0].Key != "/" {
 		t.Fatalf("落地页批次未落库: %v %+v", err, landing)
 	}
+
+	kpiResp, err := svc.TrafficKPI(ctx, projectID, 7)
+	if err != nil || !kpiResp.Metrics.HasGSC || !kpiResp.Metrics.HasGA4 {
+		t.Fatalf("TrafficKPI 应包含 GSC 与 GA4 汇总: %+v err=%v", kpiResp, err)
+	}
+	cmpResp, err := svc.TrafficPagesCompare(ctx, projectID, 7, 10)
+	if err != nil || len(cmpResp.Rows) != 2 {
+		t.Fatalf("TrafficPagesCompare 应合并 / 与 /a 两行页面对照，实际: %+v err=%v", cmpResp, err)
+	}
 }

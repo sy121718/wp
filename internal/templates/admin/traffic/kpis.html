@@ -1,27 +1,142 @@
 {{m := .Metrics}}
+{{h := .Health}}
+{{cmp := .Compare}}
 <div class="stack">
+    <div class="action-row">
+        {{if m.RangeStart != ""}}
+        <span class="badge">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
+        {{end}}
+        {{if h.Known}}
+            {{if h.Grade == "excellent"}}
+            {{include "../partials/badge.html" badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGreat", "优秀")))}}
+            {{else if h.Grade == "good"}}
+            {{include "../partials/badge.html" badge("ok", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthGood", "良好")))}}
+            {{else if h.Grade == "watch"}}
+            {{include "../partials/badge.html" badge("warn", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthWatch", "需关注")))}}
+            {{else}}
+            {{include "../partials/badge.html" badge("danger", sprintf("%s %s · %s", t("trfHealth", "健康分"), h.Score, t("trfHlthRisk", "风险")))}}
+            {{end}}
+        {{else}}
+            {{include "../partials/badge.html" badge("mute", t("trfHlthLack", "健康分待积累"))}}
+        {{end}}
+        {{if cmp.HasSiteVsGA4}}
+        <span class="badge">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
+        {{end}}
+        {{if cmp.HasSearchShare}}
+        <span class="badge">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
+        {{end}}
+        {{if !.GoogleConnected || (!m.GSCBound && !m.GA4Bound)}}
+        <a class="btn" href="/admin/system/google">{{t("trfCfgGoogle", "配置 Google 数据源")}}</a>
+        {{end}}
+    </div>
+
+    {{if h.Known && len(h.Factors) > 0}}
+    <p class="form-hint">
+        {{range i, f := h.Factors}}
+            {{if i > 0}} · {{end}}
+            {{if f == "healthy"}}{{t("trfFacOk", "当前周期无明显异常掉量")}}
+            {{else if f == "gsc_clicks_drop"}}{{t("trfFacClk", "GSC 点击较上一周期下降超 20%")}}
+            {{else if f == "gsc_impr_drop"}}{{t("trfFacImp", "GSC 曝光较上一周期下降超 20%")}}
+            {{else if f == "gsc_ctr_drop"}}{{t("trfFacCtr", "GSC 点击率较上一周期下降超 20%")}}
+            {{else if f == "gsc_pos_worse"}}{{t("trfFacPos", "GSC 平均排名明显下滑")}}
+            {{else if f == "ga4_sess_drop"}}{{t("trfFacGa4", "GA4 会话较上一周期下降超 20%")}}
+            {{else if f == "site_views_drop"}}{{t("trfFacSite", "本站浏览较上一周期下降超 20%")}}
+            {{else if f == "google_unbound"}}{{t("trfFacUnb", "尚未完成 Google 数据源绑定")}}
+            {{else if f == "sync_error"}}{{t("trfFacErr", "最近一次外部同步存在错误")}}
+            {{end}}
+        {{end}}
+    </p>
+    {{end}}
+
+    <h2>{{t("trfSecSite", "本站检测访问")}}</h2>
+    <div class="form-grid">
+        <div class="card card-body">
+            <p class="form-hint">{{t("trfSitePV", "总浏览数")}}</p>
+            <p><strong>{{m.SiteViews}}</strong>{{if m.SiteViewsDelta.Valid}} <span class="form-hint">({{percentChange(m.SiteViewsDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">{{t("trfSiteUV", "独立访客")}}</p>
+            <p><strong>{{m.SiteVisitors}}</strong>{{if m.SiteVisitorsDelta.Valid}} <span class="form-hint">({{percentChange(m.SiteVisitorsDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">{{t("trfSitePaths", "受访路径数")}}</p>
+            <p><strong>{{m.SitePathTotal}}</strong></p>
+        </div>
+        {{if m.HasRecent}}
+        <div class="card card-body">
+            <p class="form-hint">{{t("trfSiteRecent", "最新实时增量")}} ({{m.RecentStart}} — {{m.RecentEnd}})</p>
+            <p><strong>{{m.RecentViews}}</strong> PV / <strong>{{m.RecentUV}}</strong> UV</p>
+        </div>
+        {{end}}
+    </div>
+
+    <h2>{{t("trfSecGoogle", "Google 搜索与统计")}}</h2>
     {{if m.HasGSC || m.HasGA4}}
     <div class="form-grid">
         {{if m.HasGSC}}
-        <div class="card card-body"><p class="form-hint">{{t("trfClicks", "点击")}}</p><p>{{sprintf("%.0f", m.GSCClicks)}}</p></div>
-        <div class="card card-body"><p class="form-hint">{{t("trfImpr", "曝光")}}</p><p>{{sprintf("%.0f", m.GSCImpressions)}}</p></div>
-        <div class="card card-body"><p class="form-hint">{{t("trfCtr", "点击率")}}</p><p>{{sprintf("%.1f%%", (m.GSCCTR * 100))}}</p></div>
-        <div class="card card-body"><p class="form-hint">{{t("trfPos", "平均排名")}}</p><p>{{sprintf("%.1f", m.GSCPosition)}}</p></div>
+        <div class="card card-body">
+            <p class="form-hint">GSC {{t("trfClicks", "点击")}}</p>
+            <p><strong>{{fixed(m.GSCClicks, 0)}}</strong>{{if m.GSCClicksDelta.Valid}} <span class="form-hint">({{percentChange(m.GSCClicksDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">GSC {{t("trfImpr", "曝光")}}</p>
+            <p><strong>{{fixed(m.GSCImpressions, 0)}}</strong>{{if m.GSCImprDelta.Valid}} <span class="form-hint">({{percentChange(m.GSCImprDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">GSC {{t("trfCtr", "点击率")}}</p>
+            <p><strong>{{percent(m.GSCCTR * 100, 1)}}</strong>{{if m.GSCCTRDelta.Valid}} <span class="form-hint">({{percentChange(m.GSCCTRDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">GSC {{t("trfPos", "平均排名")}}</p>
+            <p><strong>{{fixed(m.GSCPosition, 1)}}</strong>{{if m.GSCPositionDelta.Valid}} <span class="form-hint">({{if m.GSCPositionDelta.Value > 0}}+{{end}}{{fixed(m.GSCPositionDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        {{else if !m.GSCBound}}
+        <div class="card card-body">
+            <p class="form-hint">GSC</p>
+            <p class="form-hint">{{t("trfGscUnbound", "未绑定 GSC 属性")}}</p>
+        </div>
         {{end}}
+
         {{if m.HasGA4}}
-        <div class="card card-body"><p class="form-hint">{{t("trfSessions", "会话")}}</p><p>{{sprintf("%.0f", m.GA4Sessions)}}</p></div>
-        <div class="card card-body"><p class="form-hint">{{t("trfUsers", "日均用户")}}</p><p>{{sprintf("%.0f", m.GA4Users)}}</p></div>
-        <div class="card card-body"><p class="form-hint">{{t("trfViews", "浏览量")}}</p><p>{{sprintf("%.0f", m.GA4Views)}}</p></div>
+        <div class="card card-body">
+            <p class="form-hint">GA4 {{t("trfSessions", "会话")}}</p>
+            <p><strong>{{fixed(m.GA4Sessions, 0)}}</strong>{{if m.GA4SessionsDelta.Valid}} <span class="form-hint">({{percentChange(m.GA4SessionsDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">GA4 {{t("trfUsers", "日均用户")}}</p>
+            <p><strong>{{fixed(m.GA4Users, 0)}}</strong>{{if m.GA4UsersDelta.Valid}} <span class="form-hint">({{percentChange(m.GA4UsersDelta.Value, 1)}})</span>{{end}}</p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">GA4 {{t("trfViews", "浏览量")}}</p>
+            <p><strong>{{fixed(m.GA4Views, 0)}}</strong></p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">GA4 {{t("trfEngaged", "互动会话")}}</p>
+            <p><strong>{{fixed(m.GA4Engaged, 0)}}</strong></p>
+        </div>
+        <div class="card card-body">
+            <p class="form-hint">GA4 {{t("trfKeyEvents", "关键事件")}}</p>
+            <p><strong>{{fixed(m.GA4KeyEvents, 0)}}</strong></p>
+        </div>
+        {{else if !m.GA4Bound}}
+        <div class="card card-body">
+            <p class="form-hint">GA4</p>
+            <p class="form-hint">{{t("trfGa4Unbound", "未绑定 GA4 属性")}}</p>
+        </div>
         {{end}}
     </div>
     {{else}}
-    <p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
+    <p class="form-hint">
+        {{if !m.GSCBound && !m.GA4Bound}}{{t("trfNoGoogle", "尚未绑定 Google GSC 或 GA4 属性，绑定并同步后即可与本站访问同屏对比。")}}
+        {{else}}{{t("trfWaitSync", "已绑定 Google 属性，点击右上角同步数据拉取对比指标。")}}{{end}}
+    </p>
     {{end}}
 
     {{if .Sync}}
     <p class="form-hint">
-        {{range _, s := .Sync}}
-        {{if s.Provider == "gsc"}}GSC{{else}}GA4{{end}}：
+        {{range i, s := .Sync}}
+        {{if i > 0}} · {{end}}
+        {{if s.Provider == "gsc"}}GSC{{else}}GA4{{end}}:
         {{if s.Status == "complete"}}{{t("trfOk", "已完成")}}{{else if s.Status == "partial"}}{{t("trfPartial", "部分完成")}}{{else if s.Status == "running"}}{{t("trfRunning", "同步中")}}{{else if s.Status == "error"}}{{t("trfError", "失败")}}{{else}}{{t("trfIdle", "未同步")}}{{end}}
         {{if s.LastSyncAt}} · {{t("trfLastSync", "最近同步")}} {{s.LastSyncAt}}{{end}}
         {{end}}

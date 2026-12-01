@@ -29,9 +29,14 @@ func NewSettingsHandle(svc *seoservice.Service) *SettingsHandle {
 	return &SettingsHandle{svc: svc}
 }
 
-// GooglePage 渲染 Google OAuth 客户端配置。
+// GooglePage 渲染 Google OAuth 客户端配置与本站 GSC/GA4 属性绑定。
 func (h *SettingsHandle) GooglePage(c *gin.Context) {
-	data, err := h.svc.GoogleSettings(c.Request.Context())
+	query, err := binding.ParseQuery[seodto.GoogleSettingsQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.GoogleSettings(c.Request.Context(), query.Project)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return

@@ -5,6 +5,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	seotasks "go_wp/internal/module/seo/inbound/tasks"
 	seoservice "go_wp/internal/module/seo/service"
@@ -19,6 +20,7 @@ type SeoConfig struct {
 	DB           *gorm.DB
 	CipherSecret string
 	Projects     projectcontract.ProjectService
+	Analytics    analyticscontract.TrafficReader
 }
 
 // SeoModule 是 seo 模块的装配结果。
@@ -28,7 +30,9 @@ type SeoModule struct {
 
 // NewSeoModule 构造 SEO/流量服务。
 func NewSeoModule(c SeoConfig) *SeoModule {
-	return &SeoModule{Service: seoservice.NewService(c.DB, c.CipherSecret, c.Projects)}
+	svc := seoservice.NewService(c.DB, c.CipherSecret, c.Projects)
+	svc.SetAnalytics(c.Analytics)
+	return &SeoModule{Service: svc}
 }
 
 // Setup 挂载 SEO/流量后台页面；P1 只有系统配置下的连接页。
@@ -60,6 +64,8 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.KPIs)
 	pages.GET("/traffic/trend", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.Trend)
+	pages.GET("/traffic/pages-compare", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.PagesCompare)
 	pages.GET("/traffic/top-queries", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopQueries)
 	pages.GET("/traffic/top-pages", view.HTMLFragment,

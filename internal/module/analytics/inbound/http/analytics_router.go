@@ -80,19 +80,13 @@ func setupAnalyticsRoutes(engine *gin.Engine, api *mw.RouteGroup, adminPages *gi
 	setupAnalyticsPages(adminPages, svc, projects)
 }
 
-// setupAnalyticsPages 挂载访问统计与 SEO 控制台页面；它只由 setupAnalyticsRoutes 调用。
+// setupAnalyticsPages 挂载 SEO 控制台页面；访问统计已并入 /admin/traffic。
 func setupAnalyticsPages(pages *gin.RouterGroup, analytics analyticscontract.AnalyticsService,
 	projects projectcontract.ProjectService) {
 	if pages == nil {
 		return
 	}
-	analyticsPages := NewAnalyticsPageHandle(analytics, projects)
-	pages.GET("/analytics",
-		mw.PageAuthz("/api/analytics/summary"),
-		analyticsPages.AnalyticsPage)
-
 	seoPages := NewSEOPageHandle(analytics, projects)
-
 	pages.GET("/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		seoPages.SEOPage)

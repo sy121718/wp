@@ -14,16 +14,6 @@ import (
 	text "go_wp/pkg/view/jet"
 )
 
-func articleLayoutData(base gin.H) gin.H {
-	lang := "zh-CN"
-	base["csrf_token"] = "test-token"
-	base["lang"] = lang
-	base["t"] = templates.TranslateFunc(lang)
-	base["langs"] = templates.LanguageOptions(lang)
-	base["lang_redirect"] = "/admin/analytics"
-	return base
-}
-
 func renderAdminTemplate(t *testing.T, name string, data gin.H) string {
 	t.Helper()
 	gin.SetMode(gin.TestMode)

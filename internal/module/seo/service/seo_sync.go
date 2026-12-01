@@ -42,13 +42,17 @@ type ga4APIResponse struct {
 }
 
 // SyncProject 同步一个工程的 GSC/GA4 绑定；返回第一个失败原因。
+// 按天指标同步覆盖当前周期与上一周期（2*days），以支持双周期环比计算。
 func (s *Service) SyncProject(ctx context.Context, projectID string, days int) error {
-	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	resolved, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	if resolved == "" {
 		return seoenums.Err(seoenums.ErrProjectBad)
 	}
 	days = clampSyncDays(days)
-	bindings, err := s.Bindings(ctx, projectID)
+	bindings, err := s.Bindings(ctx, resolved)
 	if err != nil {
 		return err
 	}
@@ -77,15 +81,15 @@ func (s *Service) SyncProject(ctx context.Context, projectID string, days int) e
 	if err != nil {
 		return err
 	}
-	start, end := s.googleReportRange(days)
+	start, end, prevStart, _ := s.googleReportPeriods(days)
 	var firstErr error
 	if props[seoenums.ProviderGSC] != "" {
-		if _, err := s.syncGSC(ctx, token, projectID, props[seoenums.ProviderGSC], start, end); err != nil && firstErr == nil {
+		if _, err := s.syncGSC(ctx, token, resolved, props[seoenums.ProviderGSC], prevStart, start, end); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
 	if props[seoenums.ProviderGA4] != "" {
-		if err := s.syncGA4(ctx, token, projectID, props[seoenums.ProviderGA4], start, end); err != nil && firstErr == nil {
+		if err := s.syncGA4(ctx, token, resolved, props[seoenums.ProviderGA4], prevStart, start, end); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
@@ -106,15 +110,15 @@ func (s *Service) SyncAll(ctx context.Context, days int) {
 	}
 }
 
-func (s *Service) syncGSC(ctx context.Context, token, projectID, property string, start, end time.Time) (bool, error) {
+func (s *Service) syncGSC(ctx context.Context, token, projectID, property string, dailyStart, start, end time.Time) (bool, error) {
 	s.markSync(ctx, projectID, seoenums.ProviderGSC, "running", "")
-	daily, raw, err := s.gscFetch(ctx, token, property, "date", start, end, 1000)
+	daily, raw, err := s.gscFetch(ctx, token, property, "date", dailyStart, end, 1000)
 	if err != nil {
 		s.markSync(ctx, projectID, seoenums.ProviderGSC, "error", err.Error())
 		return false, fmt.Errorf("GSC 搜索表现读取失败: %w", err)
 	}
 	metrics, rows := gscDaily(daily)
-	if err := s.storeGSCCollection(ctx, projectID, "daily", []string{"date"}, start, end, rows, raw); err != nil {
+	if err := s.storeGSCCollection(ctx, projectID, "daily", []string{"date"}, dailyStart, end, rows, raw); err != nil {
 		return false, err
 	}
 	if err := s.m.UpsertDailyMetrics(ctx, projectID, metrics); err != nil {
@@ -151,17 +155,17 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 	return partial, nil
 }
 
-func (s *Service) syncGA4(ctx context.Context, token, projectID, property string, start, end time.Time) error {
+func (s *Service) syncGA4(ctx context.Context, token, projectID, property string, dailyStart, start, end time.Time) error {
 	s.markSync(ctx, projectID, seoenums.ProviderGA4, "running", "")
 	property = strings.TrimPrefix(strings.TrimSpace(property), "properties/")
 	daily, raw, err := s.ga4Fetch(ctx, token, property, []string{"date"},
-		[]string{"sessions", "totalUsers", "screenPageViews"}, start, end, 1000)
+		[]string{"sessions", "totalUsers", "screenPageViews", "engagedSessions", "keyEvents"}, dailyStart, end, 1000)
 	if err != nil {
 		s.markSync(ctx, projectID, seoenums.ProviderGA4, "error", err.Error())
 		return fmt.Errorf("GA4 流量读取失败: %w", err)
 	}
 	metrics, rows := ga4Daily(daily, property)
-	if err := s.storeGA4Collection(ctx, projectID, "daily", []string{"date"}, start, end, rows, raw); err != nil {
+	if err := s.storeGA4Collection(ctx, projectID, "daily", []string{"date"}, dailyStart, end, rows, raw); err != nil {
 		return err
 	}
 	if err := s.m.UpsertDailyMetrics(ctx, projectID, metrics); err != nil {
@@ -169,7 +173,7 @@ func (s *Service) syncGA4(ctx context.Context, token, projectID, property string
 	}
 
 	landing, raw, err := s.ga4Fetch(ctx, token, property, []string{"landingPage"},
-		[]string{"sessions", "totalUsers"}, start, end, 100)
+		[]string{"sessions", "totalUsers", "engagedSessions", "keyEvents"}, start, end, 100)
 	if err != nil {
 		s.markSync(ctx, projectID, seoenums.ProviderGA4, "partial", "")
 		return nil
@@ -374,7 +378,7 @@ func gscDetailRows(resp gscAPIResponse, dimension string) []seomodel.GSCRow {
 }
 
 func ga4Daily(resp ga4APIResponse, property string) ([]seomodel.DailyMetric, []seomodel.GA4Row) {
-	metrics := make([]seomodel.DailyMetric, 0, len(resp.Rows)*3)
+	metrics := make([]seomodel.DailyMetric, 0, len(resp.Rows)*5)
 	rows := make([]seomodel.GA4Row, 0, len(resp.Rows))
 	for i, row := range resp.Rows {
 		if len(row.DimensionValues) == 0 {
@@ -385,7 +389,7 @@ func ga4Daily(resp ga4APIResponse, property string) ([]seomodel.DailyMetric, []s
 			continue
 		}
 		values := make(map[string]any)
-		for j, name := range []string{"sessions", "totalUsers", "screenPageViews"} {
+		for j, name := range []string{"sessions", "totalUsers", "screenPageViews", "engagedSessions", "keyEvents"} {
 			if j >= len(row.MetricValues) || strings.TrimSpace(row.MetricValues[j].Value) == "" {
 				continue
 			}
@@ -413,7 +417,7 @@ func ga4LandingRows(resp ga4APIResponse, property string) []seomodel.GA4Row {
 			continue
 		}
 		values := make(map[string]any)
-		for j, name := range []string{"sessions", "totalUsers"} {
+		for j, name := range []string{"sessions", "totalUsers", "engagedSessions", "keyEvents"} {
 			if j >= len(row.MetricValues) || strings.TrimSpace(row.MetricValues[j].Value) == "" {
 				continue
 			}
@@ -437,15 +441,23 @@ func (s *Service) markSync(ctx context.Context, projectID, provider, status, err
 	_ = s.m.UpdateBindingSync(ctx, projectID, provider, status, truncate(errMsg, 500), s.now())
 }
 
-func (s *Service) googleReportRange(days int) (time.Time, time.Time) {
+// googleReportPeriods 返回按 Google PT 时区对齐到昨天的当前周期 [start, end] 与上一周期 [prevStart, prevEnd]。
+func (s *Service) googleReportPeriods(days int) (start, end, prevStart, prevEnd time.Time) {
 	days = clampSyncDays(days)
 	loc, err := time.LoadLocation("America/Los_Angeles")
 	if err != nil {
 		loc = time.UTC
 	}
-	end := s.now().In(loc).AddDate(0, 0, -1)
-	start := end.AddDate(0, 0, -(days - 1))
-	return dateOnly(start), dateOnly(end)
+	end = dateOnly(s.now().In(loc).AddDate(0, 0, -1))
+	start = end.AddDate(0, 0, -(days - 1))
+	prevEnd = start.AddDate(0, 0, -1)
+	prevStart = prevEnd.AddDate(0, 0, -(days - 1))
+	return start, end, prevStart, prevEnd
+}
+
+func (s *Service) googleReportRange(days int) (time.Time, time.Time) {
+	start, end, _, _ := s.googleReportPeriods(days)
+	return start, end
 }
 
 func clampSyncDays(days int) int {

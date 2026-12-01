@@ -1,17 +1,5 @@
 package analyticsdto
 
-// AnalyticsPageQuery 是访问统计页的查询串。
-//
-// Page / Limit 用字符串承接：非法或缺失由页面统一回落到默认分页，不因一个坏参数拒绝整页。
-type AnalyticsPageQuery struct {
-	View    string `form:"view"`
-	Project string `form:"project"`
-	From    string `form:"from"`
-	To      string `form:"to"`
-	Page    string `form:"page"`
-	Limit   string `form:"limit"`
-}
-
 // SEOPageQuery 是 SEO 控制台的查询串。
 type SEOPageQuery struct {
 	Project string `form:"project"`

@@ -30,7 +30,6 @@ var pendingControllerMethods = map[string]bool{
 	"internal/module/admin/inbound/http/admin_router.go:SetupRoutes":                               true,
 	"internal/module/admin/inbound/http/admin_router.go:setupAdminPages":                           true,
 	"internal/module/ai/inbound/http/ai_router.go:setupAIRoutes":                                   true,
-	"internal/module/analytics/inbound/http/analytics_handle.go:AnalyticsPage":                     true,
 	"internal/module/content/inbound/http/article_translations_handle.go:SaveArticleTranslations":  true,
 	"internal/module/content/inbound/http/article_translations_handle.go:build":                    true,
 	"internal/module/content/inbound/http/content_router.go:registerContentPages":                  true,

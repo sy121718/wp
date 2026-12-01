@@ -120,7 +120,6 @@ INSERT INTO public.sys_menus VALUES
 	(70, 'masterdata:change_list', '变更记录', 95, 2, '/admin/masterdata/changes', 'view.masterdata.changes', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:55.238929+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(89, 'order:list', '订单管理', 96, 2, '/admin/orders', 'view.order', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.270502+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(90, 'order:coupon_list', '优惠码', 96, 2, '/admin/coupons', 'view.order.coupon', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.270502+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(91, 'analytics:view', '访问统计', 238, 2, '/admin/analytics', 'view.analytics', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.281225+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(93, 'page:redirect_view', '重定向管理', 238, 2, '/admin/page-redirects', 'view.page.redirects', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.520069+08', 0, '2026-11-21 00:00:00+00', NULL, NULL),
 	(71, 'mail:account_list', '邮箱管理', 122, 2, '/admin/mail', 'view.mail', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.2406+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(99, 'admin:list', '管理员', 94, 2, '/admin/administrators', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
@@ -318,7 +317,6 @@ INSERT INTO public.sys_menus VALUES
 INSERT INTO public.sys_menus VALUES
 	(247, 'analytics:view', '搜索表现', 238, 2, '/admin/traffic/search', '', '', 'search', 1, 0, 0, 1, 1, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-UPDATE public.sys_menus SET sort_order = 3, update_time = '2026-11-23 00:00:00+00' WHERE id = 91 AND sort_order <> 3;
 UPDATE public.sys_menus SET sort_order = 4, update_time = '2026-11-23 00:00:00+00' WHERE id = 111 AND sort_order <> 4;
 UPDATE public.sys_menus SET sort_order = 7, update_time = '2026-11-23 00:00:00+00' WHERE id = 93 AND sort_order <> 7;
 

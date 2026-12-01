@@ -19,14 +19,14 @@ func NewTrafficHandle(svc *seoservice.Service) *TrafficHandle {
 	return &TrafficHandle{svc: svc}
 }
 
-// Page 渲染流量总览页壳；各区块由独立接口加载。
+// Page 渲染流量总览页壳及本站细分维度面板；双源对比区块由局部接口加载。
 func (h *TrafficHandle) Page(c *gin.Context) {
 	query, err := binding.ParseQuery[seodto.TrafficQuery](c)
 	if err != nil {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.TrafficPage(c.Request.Context(), query.Project, query.Days)
+	data, err := h.svc.TrafficPage(c.Request.Context(), query)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -34,34 +34,49 @@ func (h *TrafficHandle) Page(c *gin.Context) {
 	view.RenderPage(c, "admin/traffic/overview.html", data)
 }
 
-// KPIs 渲染 KPI 与同步状态区块。
+// KPIs 渲染双源对比 KPI、环比、站点健康度与同步状态区块。
 func (h *TrafficHandle) KPIs(c *gin.Context) {
 	query, err := binding.ParseQuery[seodto.TrafficQuery](c)
 	if err != nil {
 		view.FailParam(c, "seo")
 		return
 	}
-	kpi, syncFacts, err := h.svc.TrafficKPI(c.Request.Context(), query.Project, query.Days)
+	data, err := h.svc.TrafficKPI(c.Request.Context(), query.Project, query.Days)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/kpis.html", &seodto.TrafficKPIResp{Metrics: *kpi, Sync: syncFacts})
+	view.RenderFragment(c, "admin/traffic/kpis.html", data)
 }
 
-// Trend 渲染每日趋势区块。
+// Trend 渲染同轴每日对比趋势区块。
 func (h *TrafficHandle) Trend(c *gin.Context) {
 	query, err := binding.ParseQuery[seodto.TrafficQuery](c)
 	if err != nil {
 		view.FailParam(c, "seo")
 		return
 	}
-	points, err := h.svc.TrafficTrend(c.Request.Context(), query.Project, query.Days)
+	data, err := h.svc.TrafficTrend(c.Request.Context(), query.Project, query.Days)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/trend.html", &seodto.TrafficTrendResp{Points: points})
+	view.RenderFragment(c, "admin/traffic/trend.html", data)
+}
+
+// PagesCompare 渲染「本站路径访问 vs GSC 页面表现 vs GA4 落地页会话」对照表区块。
+func (h *TrafficHandle) PagesCompare(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.TrafficQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.TrafficPagesCompare(c.Request.Context(), query.Project, query.Days, 20)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/pages_compare.html", data)
 }
 
 // SearchPage 渲染搜索表现页壳。
@@ -71,7 +86,7 @@ func (h *TrafficHandle) SearchPage(c *gin.Context) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.TrafficPage(c.Request.Context(), query.Project, query.Days)
+	data, err := h.svc.TrafficSearchPage(c.Request.Context(), query.Project, query.Days)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return

@@ -1,6 +1,6 @@
 # 流量与内容
 
-对应页面 `/admin/analytics`（访问统计）、`/admin/pages`（页面）、`/admin/articles`（文章）。
+对应页面 `/admin/traffic`（流量总览）、`/admin/pages`（页面）、`/admin/articles`（文章）。
 目前**没有流量/内容工具** —— 这些数字要请用户到对应页面看。
 
 ## 访问统计（analytics）

@@ -82,8 +82,8 @@
            选了工程才带 project 参数 —— 不带会落到统计页的默认工程上，等于换了个站点看。 *}
         {{pathsEmptyTitle := t("admin.seo.paths.empty", "当前站点还没有可展示的访问数据。")}}
         {{pathsEmptyDesc := t("admin.seo.paths.empty_desc", "页面被访问后，这里按浏览量列出前 30 天的路径。")}}
-        {{pathsEmptyLabel := t("admin.seo.paths.empty.action", "去访问统计")}}
-        {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "actionHref", "/admin/analytics" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
+        {{pathsEmptyLabel := t("trfGoOverview", "去流量总览")}}
+        {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "actionHref", "/admin/traffic" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
         {{end}}
     </section>
 

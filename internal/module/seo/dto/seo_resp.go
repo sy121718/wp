@@ -9,6 +9,9 @@ type GoogleSettingsPageResp struct {
 	Status     string
 	Configured bool
 	Connected  bool
+	Projects   []ProjectOption
+	Selected   string
+	Bindings   TrafficBindingsFacts
 }
 
 // DataForSEOSettingsPageResp 是「DataForSEO」页的视图事实。
@@ -56,52 +59,156 @@ type ProjectOption struct {
 	Name string
 }
 
-// TrafficPageResp 是流量总览页壳的数据。
-type TrafficPageResp struct {
-	Projects []ProjectOption
-	Selected string
-	Days     int
+// SitePathRow 是本站检测访问的路径明细行。
+type SitePathRow struct {
+	Path     string
+	Views    int64
+	Visitors int64
 }
 
-// TrafficKPI 是一次区间的合计事实。
+// SiteRankRow 是本站检测访问的维度排行（来源域 / 设备分类 / 语言）。
+type SiteRankRow struct {
+	Value    string
+	Views    int64
+	Visitors int64
+}
+
+// TrafficPageResp 是流量总览页壳及底部细分维度面板的数据。
+type TrafficPageResp struct {
+	Projects             []ProjectOption
+	Selected             string
+	Days                 int
+	ViewMode             string
+	RangeFrom            string
+	RangeTo              string
+	SiteTotal            int64
+	SiteVisitors         int64
+	PathTotal            int64
+	Paths                []SitePathRow
+	Referrers            []SiteRankRow
+	UAClasses            []SiteRankRow
+	Langs                []SiteRankRow
+	RankLimit            int
+	BreakdownUnavailable bool
+	Pagination           pagination.Page
+	TopQueries           []TrafficTopRow
+}
+
+// Paging 返回路径分页事实。
+func (v *TrafficPageResp) Paging() pagination.Page {
+	return v.Pagination
+}
+
+// TrafficHealthFact 是推导出的站点流量健康度事实（0-100 分与结构化信号码）。
+type TrafficHealthFact struct {
+	Known   bool
+	Score   int
+	Grade   string
+	Factors []string
+}
+
+// TrafficCompareFact 是本站检测访问与 Google 侧的跨源对照事实。
+type TrafficCompareFact struct {
+	HasSiteVsGA4      bool
+	ViewsDiff         int64
+	SiteToGA4Ratio    float64
+	HasSearchShare    bool
+	ClickVisitorShare float64
+}
+
+// DeltaFact 是指标相对上一周期的变化值（百分比或排名提升位数）；Valid 为假表示无上一周期基数。
+type DeltaFact struct {
+	Valid bool
+	Value float64
+}
+
+// TrafficKPI 是一次对齐区间的双源合计与上一周期环比事实。
 type TrafficKPI struct {
-	HasGSC         bool
-	GSCClicks      float64
-	GSCImpressions float64
-	GSCCTR         float64
-	GSCPosition    float64
-	HasGA4         bool
-	GA4Sessions    float64
-	GA4Users       float64
-	GA4Views       float64
+	RangeStart  string
+	RangeEnd    string
+	PrevStart   string
+	PrevEnd     string
+	HasRecent   bool
+	RecentStart string
+	RecentEnd   string
+	RecentViews int64
+	RecentUV    int64
+
+	HasSite           bool
+	SiteViews         int64
+	PrevSiteViews     int64
+	SiteViewsDelta    DeltaFact
+	SiteVisitors      int64
+	PrevSiteVisitors  int64
+	SiteVisitorsDelta DeltaFact
+	SitePathTotal     int64
+
+	GSCBound           bool
+	HasGSC             bool
+	GSCClicks          float64
+	PrevGSCClicks      float64
+	GSCClicksDelta     DeltaFact
+	GSCImpressions     float64
+	PrevGSCImpressions float64
+	GSCImprDelta       DeltaFact
+	GSCCTR             float64
+	PrevGSCCTR         float64
+	GSCCTRDelta        DeltaFact
+	GSCPosition        float64
+	PrevGSCPosition    float64
+	GSCPositionDelta   DeltaFact
+
+	GA4Bound         bool
+	HasGA4           bool
+	GA4Sessions      float64
+	PrevGA4Sessions  float64
+	GA4SessionsDelta DeltaFact
+	GA4Users         float64
+	PrevGA4Users     float64
+	GA4UsersDelta    DeltaFact
+	GA4Views         float64
+	GA4Engaged       float64
+	GA4KeyEvents     float64
 }
 
 // TrafficSyncFact 是同步状态事实。
 type TrafficSyncFact struct {
 	Provider   string
+	Property   string
 	Status     string
 	LastSyncAt string
 	SyncError  string
 }
 
-// TrafficKPIResp 是 KPI 区块数据。
+// TrafficKPIResp 是 KPI 与双源对比区块数据。
 type TrafficKPIResp struct {
-	Metrics TrafficKPI
-	Sync    []TrafficSyncFact
+	Metrics         TrafficKPI
+	Health          TrafficHealthFact
+	Compare         TrafficCompareFact
+	GoogleConnected bool
+	Sync            []TrafficSyncFact
 }
 
-// TrafficTrendPoint 是趋势的一天。
+// TrafficTrendPoint 是同轴每日对比的一天；GSCReady/GA4Ready 为假表示外部源未出数或未接入。
 type TrafficTrendPoint struct {
 	Day            string
+	HasSite        bool
+	SiteViews      int64
+	SiteVisitors   int64
+	GSCReady       bool
 	GSCClicks      float64
 	GSCImpressions float64
+	GA4Ready       bool
 	GA4Sessions    float64
 	GA4Users       float64
 }
 
 // TrafficTrendResp 是趋势区块数据。
 type TrafficTrendResp struct {
-	Points []TrafficTrendPoint
+	Points   []TrafficTrendPoint
+	HasSite  bool
+	GSCBound bool
+	GA4Bound bool
 }
 
 // TrafficTopRow 是查询/页面排行的一行。
@@ -121,14 +228,41 @@ type TrafficTopResp struct {
 
 // TrafficLandingRow 是落地页排行的一行。
 type TrafficLandingRow struct {
-	Key      string
-	Sessions float64
-	Users    float64
+	Key       string
+	Sessions  float64
+	Users     float64
+	Engaged   float64
+	KeyEvents float64
 }
 
 // TrafficLandingResp 是落地页排行区块数据。
 type TrafficLandingResp struct {
 	Rows []TrafficLandingRow
+}
+
+// TrafficPageCompareRow 是单页「本站访问 vs GSC 搜索 vs GA4 落地页」归一化对照行。
+type TrafficPageCompareRow struct {
+	Path           string
+	HasSite        bool
+	SiteViews      int64
+	SiteVisitors   int64
+	HasGSC         bool
+	GSCClicks      float64
+	GSCImpressions float64
+	GSCCTR         float64
+	GSCPosition    float64
+	HasGA4         bool
+	GA4Sessions    float64
+	GA4Users       float64
+	GA4KeyEvents   float64
+}
+
+// TrafficPageCompareResp 是页面级流量对照表区块数据。
+type TrafficPageCompareResp struct {
+	Rows     []TrafficPageCompareRow
+	HasSite  bool
+	GSCBound bool
+	GA4Bound bool
 }
 
 // TrafficBindingsFacts 是站点设置里「流量绑定」片段的数据事实。
@@ -139,6 +273,7 @@ type TrafficBindingsFacts struct {
 	GSCOptions      []PropertyOption
 	GA4Options      []PropertyOption
 	GoogleConnected bool
+	PropsLoadFailed bool
 }
 
 // IndexingPageResp 是索引收录页壳的数据。

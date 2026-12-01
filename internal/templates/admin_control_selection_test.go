@@ -24,7 +24,7 @@ func adminTemplatePath(t *testing.T, name string) string {
 			if walkErr != nil || d.IsDir() {
 				return nil
 			}
-			if filepath.Base(p) == name && found == "" {
+			if (filepath.Base(p) == name || p == "admin/"+name) && found == "" {
 				found = p
 			}
 			return nil

@@ -1,0 +1,37 @@
+<h2>{{t("trfPageCmp", "页面流量对照")}}</h2>
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfPageCmp", "页面流量对照")}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>{{t("trfColPath", "页面路径")}}</th>
+            <th>{{t("trfSitePV", "总浏览数")}}</th>
+            <th>{{t("trfSiteUV", "独立访客")}}</th>
+            <th>GSC {{t("trfClicks", "点击")}}</th>
+            <th>GSC {{t("trfImpr", "曝光")}}</th>
+            <th>GSC {{t("trfCtr", "点击率")}}</th>
+            <th>GSC {{t("trfPos", "平均排名")}}</th>
+            <th>GA4 {{t("trfSessions", "会话")}}</th>
+            <th>GA4 {{t("trfKeyEvents", "关键事件")}}</th>
+        </tr></thead>
+        <tbody>
+            {{if len(.Rows) == 0}}
+            <tr><td colspan="9" class="cell-wrap">
+                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+            </td></tr>
+            {{else}}
+            {{range _, r := .Rows}}
+            <tr>
+                <td><code>{{r.Path}}</code></td>
+                <td>{{if r.HasSite}}{{r.SiteViews}}{{else}}—{{end}}</td>
+                <td>{{if r.HasSite}}{{r.SiteVisitors}}{{else}}—{{end}}</td>
+                <td>{{if r.HasGSC}}{{fixed(r.GSCClicks, 0)}}{{else}}—{{end}}</td>
+                <td>{{if r.HasGSC}}{{fixed(r.GSCImpressions, 0)}}{{else}}—{{end}}</td>
+                <td>{{if r.HasGSC}}{{percent(r.GSCCTR * 100, 1)}}{{else}}—{{end}}</td>
+                <td>{{if r.HasGSC}}{{fixed(r.GSCPosition, 1)}}{{else}}—{{end}}</td>
+                <td>{{if r.HasGA4}}{{fixed(r.GA4Sessions, 0)}}{{else}}—{{end}}</td>
+                <td>{{if r.HasGA4}}{{fixed(r.GA4KeyEvents, 0)}}{{else}}—{{end}}</td>
+            </tr>
+            {{end}}
+            {{end}}
+        </tbody>
+    </table>
+</div>

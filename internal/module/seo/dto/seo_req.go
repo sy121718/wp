@@ -1,5 +1,10 @@
 package seodto
 
+// GoogleSettingsQuery 是 Google 授权页的查询串。
+type GoogleSettingsQuery struct {
+	Project string `form:"project"`
+}
+
 // GoogleClientReq 是 Google OAuth 客户端配置表单。
 type GoogleClientReq struct {
 	ClientID     string `form:"client_id" binding:"required,max=200"`
@@ -24,9 +29,9 @@ type TrafficBindingsQuery struct {
 	Project string `form:"project"`
 }
 
-// TrafficBindingsReq 是工程 GSC/GA4 属性绑定表单。
+// TrafficBindingsReq 是工程 GSC/GA4 属性绑定表单；单站未传 project 时由服务端取默认工程。
 type TrafficBindingsReq struct {
-	Project     string `form:"project" binding:"required"`
+	Project     string `form:"project" binding:"omitempty,max=64"`
 	GSCProperty string `form:"gsc_property" binding:"max=300"`
 	GA4Property string `form:"ga4_property" binding:"max=100"`
 }
@@ -35,11 +40,14 @@ type TrafficBindingsReq struct {
 type TrafficQuery struct {
 	Project string `form:"project"`
 	Days    int    `form:"days" binding:"omitempty,gte=1,lte=90"`
+	View    string `form:"view" binding:"omitempty,max=32"`
+	Page    string `form:"page" binding:"omitempty,max=16"`
+	Limit   string `form:"limit" binding:"omitempty,max=16"`
 }
 
-// TrafficSyncReq 是触发同步的表单。
+// TrafficSyncReq 是触发同步的表单；单站未传 project 时由服务端取默认工程。
 type TrafficSyncReq struct {
-	Project string `form:"project" binding:"required"`
+	Project string `form:"project" binding:"omitempty,max=64"`
 	Days    int    `form:"days" binding:"omitempty,gte=1,lte=90"`
 }
 

@@ -11,12 +11,16 @@
         </div>
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/search">
+                {{if len(.Projects) > 1}}
                 <label class="sr-only" for="search-project">{{t("trfProject", "工程")}}</label>
                 <select class="form-select" id="search-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
+                {{else}}
+                <input type="hidden" name="project" value="{{sel}}">
+                {{end}}
                 <label class="sr-only" for="search-days">{{t("trfDays", "天数")}}</label>
                 <select class="form-select" id="search-days" name="days">
                     <option value="7"{{if days == 7}} selected{{end}}>{{t("trfDays7", "近 7 天")}}</option>

@@ -32,7 +32,6 @@ var groupFTemplates = []string{
 	"admin/system/role_form.html",
 	"admin/system/menu_form.html",
 	"admin/system/datarule_config_editor.html",
-	"admin/analytics/analytics.html",
 }
 
 // 取词只认执行期 t(...)；旧数据键与 tr/tf/tn 别名已退役。

@@ -23,7 +23,7 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/admin/inbound/http/permissions_handle.go":                      {offenders: 1, max: 8},
 	"internal/module/admin/inbound/http/roles_handle.go":                            {offenders: 1, max: 7},
 	"internal/module/ai/inbound/http/ai_fab_handle.go":                              {offenders: 1, max: 9},
-	"internal/module/analytics/inbound/http/analytics_handle.go":                    {offenders: 2, max: 20},
+	"internal/module/analytics/inbound/http/analytics_handle.go":                    {offenders: 1, max: 7},
 	"internal/module/analytics/inbound/http/seo_handle.go":                          {offenders: 1, max: 12},
 	"internal/module/block/inbound/http/block_handle.go":                            {offenders: 2, max: 7},
 	"internal/module/block/inbound/http/blocks_handle.go":                           {offenders: 3, max: 16},

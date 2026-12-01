@@ -5,19 +5,38 @@
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 {{days := .Days}}
+{{if days <= 0}}{{days = 28}}{{end}}
+{{viewMode := "paths"}}
+{{if isset(.ViewMode) && .ViewMode != ""}}{{viewMode = .ViewMode}}{{end}}
+{{isQueries := viewMode == "queries"}}
+{{isPaths := viewMode == "paths"}}
+{{isReferrers := viewMode == "referrers"}}
+{{isUA := viewMode == "ua"}}
+{{isLangs := viewMode == "langs"}}
+{{topQueries := .TopQueries}}
+{{paths := .Paths}}
+{{referrers := .Referrers}}
+{{uaClasses := .UAClasses}}
+{{langs := .Langs}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row"><h1>{{t("trfTitle", "流量总览")}}</h1></div>
         </div>
+        {{if sel != ""}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic">
+                <input type="hidden" name="view" value="{{viewMode}}" data-view-input>
+                {{if len(.Projects) > 1}}
                 <label class="sr-only" for="traffic-project">{{t("trfProject", "工程")}}</label>
                 <select class="form-select" id="traffic-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
+                {{else}}
+                <input type="hidden" name="project" value="{{sel}}">
+                {{end}}
                 <label class="sr-only" for="traffic-days">{{t("trfDays", "天数")}}</label>
                 <select class="form-select" id="traffic-days" name="days">
                     <option value="7"{{if days == 7}} selected{{end}}>{{t("trfDays7", "近 7 天")}}</option>
@@ -37,8 +56,19 @@
                 <button type="submit" class="btn btn-primary">{{t("trfSync", "同步数据")}}</button>
             </form>
         </div>
+        {{end}}
     </header>
 
+    {{if len(.Projects) == 0}}
+    <section class="card card-body">
+        {{include "../partials/empty_state.html" map(
+            "title", t("trfNoProject", "还没有站点工程"),
+            "actionHref", "/admin/pages",
+            "actionLabel", t("trfGoPages", "去页面管理"))}}
+    </section>
+    {{end}}
+
+    {{if sel != ""}}
     <section class="card card-body" hx-get="/admin/traffic/kpis?project={{sel}}&days={{days}}"
              hx-trigger="load" hx-target="this" hx-swap="innerHTML">
         <p class="form-hint">…</p>
@@ -49,19 +79,162 @@
         <p class="form-hint">…</p>
     </section>
 
-    <section class="card card-body" hx-get="/admin/traffic/top-queries?project={{sel}}&days={{days}}"
+    <section class="card card-body" hx-get="/admin/traffic/pages-compare?project={{sel}}&days={{days}}"
              hx-trigger="load" hx-target="this" hx-swap="innerHTML">
         <p class="form-hint">…</p>
     </section>
 
-    <section class="card card-body" hx-get="/admin/traffic/top-pages?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
+    {{rankEmptyTitle := t("trfEmpty", "暂无数据")}}
+    {{if isset(.BreakdownUnavailable) && .BreakdownUnavailable}}
+    {{rankEmptyTitle = t("trfRetainHint", "该时间段的访问明细已过保留期并被清理，维度分布暂不可用；按天与路径汇总仍然有效。")}}
+    {{end}}
 
-    <section class="card card-body" hx-get="/admin/traffic/landing?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("trfDimTitle", "搜索词与访问维度明细")}}</span></div>
+        <div class="tabs" data-tabs>
+            <div class="tab-list" role="tablist" aria-label="{{t("trfDimTitle", "搜索词与访问维度明细")}}">
+                <button type="button" class="tab" role="tab" id="trf-tab-queries" aria-controls="trf-panel-queries"
+                        aria-selected="{{if isQueries}}true{{else}}false{{end}}" tabindex="{{if isQueries}}0{{else}}-1{{end}}">{{t("trfTopQ", "热门查询")}}</button>
+                <button type="button" class="tab" role="tab" id="trf-tab-paths" aria-controls="trf-panel-paths"
+                        aria-selected="{{if isPaths}}true{{else}}false{{end}}" tabindex="{{if isPaths}}0{{else}}-1{{end}}">{{t("trfTabPaths", "全部路径")}}</button>
+                <button type="button" class="tab" role="tab" id="trf-tab-referrers" aria-controls="trf-panel-referrers"
+                        aria-selected="{{if isReferrers}}true{{else}}false{{end}}" tabindex="{{if isReferrers}}0{{else}}-1{{end}}">{{t("trfTabRef", "来源域")}}</button>
+                <button type="button" class="tab" role="tab" id="trf-tab-ua" aria-controls="trf-panel-ua"
+                        aria-selected="{{if isUA}}true{{else}}false{{end}}" tabindex="{{if isUA}}0{{else}}-1{{end}}">{{t("trfTabUA", "设备分类")}}</button>
+                <button type="button" class="tab" role="tab" id="trf-tab-langs" aria-controls="trf-panel-langs"
+                        aria-selected="{{if isLangs}}true{{else}}false{{end}}" tabindex="{{if isLangs}}0{{else}}-1{{end}}">{{t("trfTabLang", "语言")}}</button>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="trf-panel-queries" aria-labelledby="trf-tab-queries" {{if !isQueries}}hidden{{end}}>
+                <div class="table-wrap table-scroll" tabindex="0">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>{{t("trfColQuery", "搜索词")}}</th>
+                            <th>{{t("trfClicks", "点击")}}</th>
+                            <th>{{t("trfImpr", "曝光")}}</th>
+                            <th>{{t("trfCtr", "点击率")}}</th>
+                            <th>{{t("trfPos", "平均排名")}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{if len(topQueries) == 0}}
+                            <tr><td colspan="5" class="cell-wrap">
+                                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                            </td></tr>
+                            {{else}}
+                            {{range _, q := topQueries}}
+                            <tr>
+                                <td>{{q.Key}}</td>
+                                <td>{{fixed(q.Clicks, 0)}}</td>
+                                <td>{{fixed(q.Impressions, 0)}}</td>
+                                <td>{{percent(q.CTR * 100, 1)}}</td>
+                                <td>{{fixed(q.Position, 1)}}</td>
+                            </tr>
+                            {{end}}
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="trf-panel-paths" aria-labelledby="trf-tab-paths" {{if !isPaths}}hidden{{end}}>
+                <div class="table-wrap table-scroll" tabindex="0">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>{{t("trfColPath", "页面路径")}}</th>
+                            <th>{{t("trfSitePV", "总浏览数")}}</th>
+                            <th>{{t("trfSiteUV", "独立访客")}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{if len(paths) == 0}}
+                            <tr><td colspan="3" class="cell-wrap">
+                                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                            </td></tr>
+                            {{else}}
+                            {{range _, p := paths}}
+                            <tr><td><code>{{p.Path}}</code></td><td>{{p.Views}}</td><td>{{p.Visitors}}</td></tr>
+                            {{end}}
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+                {{if isset(.Pagination)}}
+                {{trfPg := .Pagination}}
+                {{pgPath := "/admin/traffic"}}{{if isset(.["req_path"])}}{{pgPath = .["req_path"]}}{{end}}
+                {{trfPg = trfPg.WithBase(queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths"))}}
+                {{include "../partials/pagination.html" paginationProps(trfPg, .["req_path"])}}
+                {{end}}
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="trf-panel-referrers" aria-labelledby="trf-tab-referrers" {{if !isReferrers}}hidden{{end}}>
+                <div class="table-wrap table-scroll" tabindex="0">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>{{t("trfTabRef", "来源域")}}</th>
+                            <th>{{t("trfSitePV", "总浏览数")}}</th>
+                            <th>{{t("trfSiteUV", "独立访客")}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{if len(referrers) == 0}}
+                            <tr><td colspan="3" class="cell-wrap">
+                                {{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}
+                            </td></tr>
+                            {{else}}
+                            {{range _, r := referrers}}
+                            <tr><td>{{if r.Value == ""}}<span class="muted">{{t("trfRefNone", "直接访问 / 无来源")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td>{{r.Views}}</td><td>{{r.Visitors}}</td></tr>
+                            {{end}}
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="trf-panel-ua" aria-labelledby="trf-tab-ua" {{if !isUA}}hidden{{end}}>
+                <div class="table-wrap table-scroll" tabindex="0">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>{{t("trfTabUA", "设备分类")}}</th>
+                            <th>{{t("trfSitePV", "总浏览数")}}</th>
+                            <th>{{t("trfSiteUV", "独立访客")}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{if len(uaClasses) == 0}}
+                            <tr><td colspan="3" class="cell-wrap">
+                                {{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}
+                            </td></tr>
+                            {{else}}
+                            {{range _, r := uaClasses}}
+                            <tr><td><code>{{r.Value}}</code></td><td>{{r.Views}}</td><td>{{r.Visitors}}</td></tr>
+                            {{end}}
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="trf-panel-langs" aria-labelledby="trf-tab-langs" {{if !isLangs}}hidden{{end}}>
+                <div class="table-wrap table-scroll" tabindex="0">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>{{t("trfTabLang", "语言")}}</th>
+                            <th>{{t("trfSitePV", "总浏览数")}}</th>
+                            <th>{{t("trfSiteUV", "独立访客")}}</th>
+                        </tr></thead>
+                        <tbody>
+                            {{if len(langs) == 0}}
+                            <tr><td colspan="3" class="cell-wrap">
+                                {{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}
+                            </td></tr>
+                            {{else}}
+                            {{range _, r := langs}}
+                            <tr><td>{{if r.Value == ""}}<span class="muted">{{t("trfLangNone", "未上报")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td>{{r.Views}}</td><td>{{r.Visitors}}</td></tr>
+                            {{end}}
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </section>
+    {{end}}
 </div>
 {{end}}

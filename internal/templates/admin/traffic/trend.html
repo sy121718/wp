@@ -1,27 +1,33 @@
 <h2>{{t("trfTrend", "每日趋势")}}</h2>
-{{if .Points}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfTrend", "每日趋势")}}">
     <table class="data-table">
         <thead><tr>
             <th>{{t("trfDay", "日期")}}</th>
-            <th>{{t("trfClicks", "点击")}}</th>
-            <th>{{t("trfImpr", "曝光")}}</th>
-            <th>{{t("trfSessions", "会话")}}</th>
-            <th>{{t("trfUsers", "日均用户")}}</th>
+            <th>{{t("trfSitePV", "总浏览数")}}</th>
+            <th>{{t("trfSiteUV", "独立访客")}}</th>
+            <th>GSC {{t("trfClicks", "点击")}}</th>
+            <th>GSC {{t("trfImpr", "曝光")}}</th>
+            <th>GA4 {{t("trfSessions", "会话")}}</th>
+            <th>GA4 {{t("trfUsers", "日均用户")}}</th>
         </tr></thead>
         <tbody>
+            {{if len(.Points) == 0}}
+            <tr><td colspan="7" class="cell-wrap">
+                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+            </td></tr>
+            {{else}}
             {{range _, p := .Points}}
             <tr>
                 <td>{{p.Day}}</td>
-                <td>{{sprintf("%.0f", p.GSCClicks)}}</td>
-                <td>{{sprintf("%.0f", p.GSCImpressions)}}</td>
-                <td>{{sprintf("%.0f", p.GA4Sessions)}}</td>
-                <td>{{sprintf("%.0f", p.GA4Users)}}</td>
+                <td>{{if p.HasSite}}{{p.SiteViews}}{{else}}—{{end}}</td>
+                <td>{{if p.HasSite}}{{p.SiteVisitors}}{{else}}—{{end}}</td>
+                <td>{{if p.GSCReady}}{{fixed(p.GSCClicks, 0)}}{{else}}—{{end}}</td>
+                <td>{{if p.GSCReady}}{{fixed(p.GSCImpressions, 0)}}{{else}}—{{end}}</td>
+                <td>{{if p.GA4Ready}}{{fixed(p.GA4Sessions, 0)}}{{else}}—{{end}}</td>
+                <td>{{if p.GA4Ready}}{{fixed(p.GA4Users, 0)}}{{else}}—{{end}}</td>
             </tr>
+            {{end}}
             {{end}}
         </tbody>
     </table>
 </div>
-{{else}}
-<p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
-{{end}}

@@ -1,23 +1,29 @@
 <h2>{{t("trfTopL", "热门落地页")}}</h2>
-{{if .Rows}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfTopL", "热门落地页")}}">
     <table class="data-table">
         <thead><tr>
-            <th>{{t("trfKey", "查询/页面")}}</th>
+            <th>{{t("trfColPath", "页面路径")}}</th>
             <th>{{t("trfSessions", "会话")}}</th>
             <th>{{t("trfUsers", "日均用户")}}</th>
+            <th>{{t("trfEngaged", "互动会话")}}</th>
+            <th>{{t("trfKeyEvents", "关键事件")}}</th>
         </tr></thead>
         <tbody>
+            {{if len(.Rows) == 0}}
+            <tr><td colspan="5" class="cell-wrap">
+                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+            </td></tr>
+            {{else}}
             {{range _, r := .Rows}}
             <tr>
                 <td>{{r.Key}}</td>
-                <td>{{sprintf("%.0f", r.Sessions)}}</td>
-                <td>{{sprintf("%.0f", r.Users)}}</td>
+                <td>{{fixed(r.Sessions, 0)}}</td>
+                <td>{{fixed(r.Users, 0)}}</td>
+                <td>{{fixed(r.Engaged, 0)}}</td>
+                <td>{{fixed(r.KeyEvents, 0)}}</td>
             </tr>
+            {{end}}
             {{end}}
         </tbody>
     </table>
 </div>
-{{else}}
-<p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
-{{end}}

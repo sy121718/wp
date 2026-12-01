@@ -8,13 +8,31 @@ import (
 	seoenums "go_wp/internal/module/seo/enums"
 )
 
+// resolveProjectID 解析显式工程 ID；单站未传时回落首个站点工程。
+func (s *Service) resolveProjectID(ctx context.Context, projectID string) (string, error) {
+	if id := strings.TrimSpace(projectID); id != "" {
+		return id, nil
+	}
+	projects, err := s.ProjectOptions(ctx)
+	if err != nil {
+		return "", err
+	}
+	if len(projects) > 0 {
+		return projects[0].ID, nil
+	}
+	return "", nil
+}
+
 // Bindings 返回工程已保存的 GSC/GA4 属性绑定。
 func (s *Service) Bindings(ctx context.Context, projectID string) ([]seodto.TrafficBindingRow, error) {
-	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	resolved, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	if resolved == "" {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
-	rows, err := s.m.GetBindings(ctx, projectID)
+	rows, err := s.m.GetBindings(ctx, resolved)
 	if err != nil {
 		return nil, err
 	}
@@ -32,21 +50,28 @@ func (s *Service) Bindings(ctx context.Context, projectID string) ([]seodto.Traf
 	return out, nil
 }
 
-// TrafficBindings 汇总工程绑定与 Google 可选属性，供站点设置片段直接渲染。
+// TrafficBindings 汇总工程绑定与 Google 可选属性，供站点设置与授权页直接渲染。
+// 上游属性列表拉取失败时保留已保存绑定并标记 PropsLoadFailed，回退手填框而不中断页面。
 func (s *Service) TrafficBindings(ctx context.Context, projectID string) (*seodto.TrafficBindingsFacts, error) {
-	rows, err := s.Bindings(ctx, projectID)
+	resolved, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	props, err := s.GoogleProperties(ctx)
+	if resolved == "" {
+		return nil, seoenums.Err(seoenums.ErrProjectBad)
+	}
+	rows, err := s.Bindings(ctx, resolved)
 	if err != nil {
 		return nil, err
 	}
-	facts := &seodto.TrafficBindingsFacts{
-		ProjectID:       strings.TrimSpace(projectID),
-		GSCOptions:      props.GSC,
-		GA4Options:      props.GA4,
-		GoogleConnected: props.Connected,
+	facts := &seodto.TrafficBindingsFacts{ProjectID: resolved}
+	props, perr := s.GoogleProperties(ctx)
+	if perr != nil {
+		facts.PropsLoadFailed = true
+	} else if props != nil {
+		facts.GSCOptions = props.GSC
+		facts.GA4Options = props.GA4
+		facts.GoogleConnected = props.Connected
 	}
 	for _, row := range rows {
 		switch row.Provider {
@@ -61,11 +86,14 @@ func (s *Service) TrafficBindings(ctx context.Context, projectID string) (*seodt
 
 // SaveBindings 在同一个工程事务里保存 GSC/GA4 属性；空值表示未绑定。
 func (s *Service) SaveBindings(ctx context.Context, projectID, gscProperty, ga4Property string) error {
-	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	resolved, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	if resolved == "" {
 		return seoenums.Err(seoenums.ErrProjectBad)
 	}
-	return s.m.SaveBindings(ctx, projectID, map[string]string{
+	return s.m.SaveBindings(ctx, resolved, map[string]string{
 		seoenums.ProviderGSC: strings.TrimSpace(gscProperty),
 		seoenums.ProviderGA4: strings.TrimSpace(ga4Property),
 	})

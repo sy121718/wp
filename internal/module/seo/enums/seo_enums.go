@@ -22,6 +22,25 @@ const (
 	StatusError        = "error"
 )
 
+// 站点流量健康度等级与异常因子标识（纯事实码，展示文案由模板取词）。
+const (
+	HealthInsufficient = "insufficient"
+	HealthExcellent    = "excellent"
+	HealthGood         = "good"
+	HealthWatch        = "watch"
+	HealthRisk         = "risk"
+
+	FactorHealthy        = "healthy"
+	FactorGSCClicksDrop  = "gsc_clicks_drop"
+	FactorGSCImprDrop    = "gsc_impr_drop"
+	FactorGSCCTRDrop     = "gsc_ctr_drop"
+	FactorGSCPosWorse    = "gsc_pos_worse"
+	FactorGA4SessDrop    = "ga4_sess_drop"
+	FactorSiteViewsDrop  = "site_views_drop"
+	FactorGoogleUnbound  = "google_unbound"
+	FactorSyncError      = "sync_error"
+)
+
 // 业务错误 key：声明只在这里给，文案由词库/模板取词。
 const (
 	ErrNoCipher          = "seoNoCipher"

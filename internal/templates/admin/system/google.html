@@ -3,11 +3,25 @@
 {{block topbarTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+{{b := .Bindings}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row"><h1>{{t("seoGoogle", "Google 授权")}}</h1></div>
         </div>
+        {{if len(.Projects) > 1}}
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/system/google">
+                <label class="sr-only" for="google-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="google-project" name="project" onchange="this.form.submit()">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+        </div>
+        {{end}}
     </header>
 
     <section class="card card-body">
@@ -50,5 +64,19 @@
             {{include "../partials/form_actions.html" map("form", "seo-google-form", "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
         </form>
     </section>
+
+    {{if sel != ""}}
+    <section class="card card-body">
+        {{include "traffic_bindings.html" map(
+            "csrf_token", csrf,
+            "ProjectID", b.ProjectID,
+            "GSCProperty", b.GSCProperty,
+            "GA4Property", b.GA4Property,
+            "GSCOptions", b.GSCOptions,
+            "GA4Options", b.GA4Options,
+            "GoogleConnected", b.GoogleConnected,
+            "PropsLoadFailed", b.PropsLoadFailed)}}
+    </section>
+    {{end}}
 </div>
 {{end}}

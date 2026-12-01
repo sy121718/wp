@@ -126,10 +126,6 @@ func newAnalyticsAuthzEngine(t *testing.T) *gin.Engine {
 		c.Set("user_id", analyticsAuthzTestUserID)
 		c.Next()
 	})
-	engine.GET("/admin/analytics",
-		mw.PageAuthz("/api/analytics/summary"),
-		pageview.Slot(analyticshttp.AnalyticsPageTemplate, pageview.RenderPage),
-		analyticshttp.NewAnalyticsPageHandle(authzAnalytics{}, authzProjects{}).AnalyticsPage)
 	engine.GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
@@ -141,7 +137,7 @@ func TestAnalyticsPagesReturnJSON403WithoutPolicy(t *testing.T) {
 	newAnalyticsAuthzEnv(t)
 	engine := newAnalyticsAuthzEngine(t)
 
-	for _, target := range []string{"/admin/analytics", "/admin/seo"} {
+	for _, target := range []string{"/admin/seo"} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, target, nil)
 		req.Header.Set("Accept-Language", "zh-CN")
@@ -165,16 +161,13 @@ func TestAnalyticsPagesReturnJSON403WithoutPolicy(t *testing.T) {
 	}
 }
 
-func TestAnalyticsPageRendersAfterPolicyGranted(t *testing.T) {
+func TestSEOPageRendersAfterPolicyGranted(t *testing.T) {
 	db := newAnalyticsAuthzEnv(t)
 	engine := newAnalyticsAuthzEngine(t)
 
 	sub := strconv.FormatInt(analyticsAuthzTestUserID, 10)
-	// 与 pkg/casbin/casbin.go 的 model 对齐：p = sub, obj, act, code，
-	// 匹配式是 r.sub == p.sub && r.obj == p.obj && r.act == p.act，
-	// 所以 v0=user_id、v1=obj、v2=act、v3=权限点，v4/v5 留空。
 	if err := db.Exec(`INSERT INTO sys_casbin_rule (ptype, v0, v1, v2, v3, v4, v5)
-		VALUES ('p', ?, '/api/analytics/summary', 'GET', 'analytics:view', '', '')
+		VALUES ('p', ?, '/api/seo/audit', 'POST', 'seo:audit', '', '')
 		ON CONFLICT (ptype, v0, v1, v2, v3, v4, v5) DO NOTHING`, sub).Error; err != nil {
 		t.Fatalf("补写策略失败: %v", err)
 	}
@@ -183,7 +176,7 @@ func TestAnalyticsPageRendersAfterPolicyGranted(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/analytics?project=p-1", nil))
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/seo?project=p-1", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("有策略后应 200 渲染，实际 %d：%s", rec.Code, rec.Body.String())
 	}
@@ -193,20 +186,20 @@ func TestAnalyticsPageRendersAfterPolicyGranted(t *testing.T) {
 }
 
 // 未登录（没有 user_id）是 401，不是 403：身份缺失与权限不足是两件事。
-func TestAnalyticsPageWithoutIdentityReturnsJSON401(t *testing.T) {
+func TestSEOPageWithoutIdentityReturnsJSON401(t *testing.T) {
 	newAnalyticsAuthzEnv(t)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/analytics",
-		mw.PageAuthz("/api/analytics/summary"),
-		pageview.Slot(analyticshttp.AnalyticsPageTemplate, pageview.RenderPage),
-		analyticshttp.NewAnalyticsPageHandle(authzAnalytics{}, authzProjects{}).AnalyticsPage)
+	engine.GET("/admin/seo",
+		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
+		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
+		analyticshttp.NewSEOPageHandle(authzAnalytics{}, authzProjects{}).SEOPage)
 
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/analytics", nil))
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/seo", nil))
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("没有身份时应给 401，实际 %d：%s", rec.Code, rec.Body.String())
 	}

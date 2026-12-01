@@ -13,8 +13,8 @@ func TestAdminEmptyActionI18nKeysSeeded(t *testing.T) {
 
 	wantKeys := map[string]string{
 		"admin.roles.perm.empty.action":                   "grant_menu_tree.html",
-		"admin.seo.paths.empty.action":                    "seo.html",
-		"admin.analytics.empty.action":                    "analytics.html",
+		"trfGoOverview":                                   "seo.html",
+		"trfGoPages":                                      "traffic/overview.html",
 		"admin.mail.automation_run.timeline.empty.action": "mail_automation_run.html",
 		"admin.mail.campaign.empty.action":                "mail_campaign.html",
 		"admin.redirect.empty.action":                     "page_redirects.html",
@@ -130,42 +130,40 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		}
 	})
 
-	t.Run("seo/热门路径→去访问统计（带工程参数）", func(t *testing.T) {
+	t.Run("seo/热门路径→去流量总览（带工程参数）", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/analytics/seo", map[string]any{
 			"Projects":        []any{map[string]any{"ID": "pr1", "Name": "官网"}},
 			"SelectedProject": "pr1", "Paths": []any{}, "HasPaths": false,
 			"Buttons": map[string]any{"seo.audit": true},
 		})
 
-		assertEmptyActions(t, "seo", out, 1, `href="/admin/analytics?project=pr1"`)
+		assertEmptyActions(t, "seo", out, 1, `href="/admin/traffic?project=pr1"`)
 	})
 
-	t.Run("analytics/还没有工程→刻意不给动作（句子里已有链接）", func(t *testing.T) {
-		out := renderAdminEmptyProbe(t, "admin/analytics/analytics", analyticsProbeData(map[string]any{
-			"Projects": []any{}, "SelectedProject": "",
-		}))
-		assertEmptyActions(t, "analytics/noProject", out, 0, "")
-		if !strings.Contains(out, `href="/admin/pages"`) {
-			t.Error("analytics：无工程档的句内「页面管理」链接应仍在")
+	t.Run("traffic/还没有工程→给去页面管理动作", func(t *testing.T) {
+		out := renderAdminEmptyProbe(t, "admin/traffic/overview.html", map[string]any{
+			"Projects": []any{}, "Selected": "", "Days": 28,
+			"TopQueries": []any{}, "Paths": []any{}, "Referrers": []any{},
+			"UAClasses": []any{}, "Langs": []any{},
+		})
+		assertEmptyActions(t, "traffic/noProject", out, 1, `href="/admin/pages"`)
+	})
+
+	t.Run("traffic/明细被保留期清理→展示保留期清理说明", func(t *testing.T) {
+		out := renderAdminEmptyProbe(t, "admin/traffic/overview.html", map[string]any{
+			"Projects":             []any{map[string]any{"ID": "pr1", "Name": "官网"}},
+			"Selected":             "pr1",
+			"Days":                 28,
+			"TopQueries":           []any{},
+			"Paths":                []any{},
+			"Referrers":            []any{},
+			"UAClasses":            []any{},
+			"Langs":                []any{},
+			"BreakdownUnavailable": true,
+		})
+		if !strings.Contains(out, "保留期") {
+			t.Error("traffic/retention：保留期清理后应在维度榜空态说明原因")
 		}
-	})
-
-	t.Run("analytics/五张维度表都空→各给一处动作", func(t *testing.T) {
-		out := renderAdminEmptyProbe(t, "admin/analytics/analytics", analyticsProbeData(map[string]any{
-			"Projects":        []any{map[string]any{"ID": "pr1", "Name": "官网"}},
-			"SelectedProject": "pr1",
-		}))
-
-		assertEmptyActions(t, "analytics/empty", out, 5, `href="/admin/pages"`)
-	})
-
-	t.Run("analytics/明细被保留期清理→三个维度榜不给动作", func(t *testing.T) {
-		out := renderAdminEmptyProbe(t, "admin/analytics/analytics", analyticsProbeData(map[string]any{
-			"Projects":        []any{map[string]any{"ID": "pr1", "Name": "官网"}},
-			"SelectedProject": "pr1", "Total": 12, "BreakdownUnavailable": true,
-		}))
-
-		assertEmptyActions(t, "analytics/retention", out, 2, `href="/admin/pages"`)
 	})
 
 	t.Run("mail_automation_run→刷新", func(t *testing.T) {

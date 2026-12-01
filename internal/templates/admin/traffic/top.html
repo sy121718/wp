@@ -1,5 +1,4 @@
 <h2>{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else if .Kind == "page"}}{{t("trfTopP", "热门页面")}}{{else if .Kind == "country"}}{{t("trfTopC", "热门国家")}}{{else}}{{t("trfTopD", "热门设备")}}{{end}}</h2>
-{{if .Rows}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else if .Kind == "page"}}{{t("trfTopP", "热门页面")}}{{else if .Kind == "country"}}{{t("trfTopC", "热门国家")}}{{else}}{{t("trfTopD", "热门设备")}}{{end}}">
     <table class="data-table">
         <thead><tr>
@@ -10,18 +9,21 @@
             <th>{{t("trfPos", "平均排名")}}</th>
         </tr></thead>
         <tbody>
+            {{if len(.Rows) == 0}}
+            <tr><td colspan="5" class="cell-wrap">
+                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+            </td></tr>
+            {{else}}
             {{range _, r := .Rows}}
             <tr>
                 <td>{{r.Key}}</td>
-                <td>{{sprintf("%.0f", r.Clicks)}}</td>
-                <td>{{sprintf("%.0f", r.Impressions)}}</td>
-                <td>{{sprintf("%.1f%%", (r.CTR * 100))}}</td>
-                <td>{{sprintf("%.1f", r.Position)}}</td>
+                <td>{{fixed(r.Clicks, 0)}}</td>
+                <td>{{fixed(r.Impressions, 0)}}</td>
+                <td>{{percent(r.CTR * 100, 1)}}</td>
+                <td>{{fixed(r.Position, 1)}}</td>
             </tr>
+            {{end}}
             {{end}}
         </tbody>
     </table>
 </div>
-{{else}}
-<p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
-{{end}}

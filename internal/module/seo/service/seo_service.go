@@ -9,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
@@ -24,7 +25,8 @@ type Service struct {
 	m            *seomodel.Model
 	cipherSecret string
 
-	projects projectcontract.ProjectService
+	projects  projectcontract.ProjectService
+	analytics analyticscontract.TrafficReader
 
 	httpClient   *http.Client
 	authURL      string
@@ -76,6 +78,13 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 
 		dataForSEOBaseURL: "https://api.dataforseo.com/",
 		jobRuns:           make(map[string]*jobRun),
+	}
+}
+
+// SetAnalytics 注入本站访问汇总只读端口，用于流量总览双源对比与维度明细。
+func (s *Service) SetAnalytics(analytics analyticscontract.TrafficReader) {
+	if s != nil {
+		s.analytics = analytics
 	}
 }
 
@@ -152,25 +161,37 @@ type dataForSEOSecret struct {
 	Password string `json:"api_password"`
 }
 
-// GoogleSettings 返回 Google OAuth 客户端配置和连接状态。
-func (s *Service) GoogleSettings(ctx context.Context) (*seodto.GoogleSettingsPageResp, error) {
+// GoogleSettings 返回 Google OAuth 客户端配置、连接状态及本站 GSC/GA4 属性绑定。
+func (s *Service) GoogleSettings(ctx context.Context, projectID string) (*seodto.GoogleSettingsPageResp, error) {
+	projects, err := s.ProjectOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := strings.TrimSpace(projectID)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
 	conn, err := s.m.GetConnection(ctx, seoenums.ProviderGoogle)
 	if err != nil {
 		return nil, err
 	}
-	resp := &seodto.GoogleSettingsPageResp{}
-	if conn == nil {
-		return resp, nil
+	resp := &seodto.GoogleSettingsPageResp{Projects: projects, Selected: selected}
+	if conn != nil {
+		creds, cerr := s.loadGoogleCredentials(conn)
+		if cerr != nil {
+			return nil, cerr
+		}
+		resp.ClientID, _ = conn.PublicConfig["client_id"].(string)
+		resp.HasSecret = creds.ClientSecret != ""
+		resp.Status = conn.Status
+		resp.Connected = creds.RefreshToken != ""
+		resp.Configured = resp.ClientID != "" && creds.ClientSecret != ""
 	}
-	creds, err := s.loadGoogleCredentials(conn)
-	if err != nil {
-		return nil, err
+	if selected != "" {
+		if bindings, berr := s.TrafficBindings(ctx, selected); berr == nil && bindings != nil {
+			resp.Bindings = *bindings
+		}
 	}
-	resp.ClientID, _ = conn.PublicConfig["client_id"].(string)
-	resp.HasSecret = creds.ClientSecret != ""
-	resp.Status = conn.Status
-	resp.Connected = creds.RefreshToken != ""
-	resp.Configured = resp.ClientID != "" && creds.ClientSecret != ""
 	return resp, nil
 }
 

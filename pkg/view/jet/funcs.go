@@ -21,6 +21,7 @@ import (
 
 func injectGlobals(set *jet.Set) {
 	set.AddGlobal("money", money)
+	set.AddGlobal("fixed", fixed)
 	set.AddGlobal("percent", percent)
 	set.AddGlobal("dateTime", dateTime)
 	set.AddGlobal("date", date)
@@ -125,6 +126,17 @@ func money(cents any, symbol string) string {
 		body = "-0"
 	}
 	return symbol + body + "." + fmt.Sprintf("%02d", frac)
+}
+
+func fixed(v any, digits int) string {
+	f := toFloat64("fixed", v)
+	if digits < 0 {
+		digits = 0
+	}
+	if digits > 6 {
+		digits = 6
+	}
+	return strconv.FormatFloat(f, 'f', digits, 64)
 }
 
 func percent(v any, digits int) string {
