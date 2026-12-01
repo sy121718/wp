@@ -249,6 +249,9 @@ type PurchaseDeps struct {
 	MasterData  masterdatacontract.MasterDataService
 	Catalog     purchasecontract.VariantCatalog
 	Assignables assignment.Directory
+
+	// Attachments 校验收货凭证存在性；由启动层把媒体库端口注入。
+	Attachments purchasecontract.AttachmentResolver
 }
 
 // PurchaseModule 是 purchase 模块的装配结果。
@@ -259,8 +262,10 @@ type PurchaseModule struct {
 
 // NewPurchaseModule 构造 purchase 服务。
 func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
+	svc := purchaseservice.NewService(d.Core.DB, d.Core.Projects, d.Stock, d.VariantCost, d.MasterData)
+	svc.SetAttachmentResolver(d.Attachments)
 	return &PurchaseModule{
-		Service: purchaseservice.NewService(d.Core.DB, d.Core.Projects, d.Stock, d.VariantCost, d.MasterData),
+		Service: svc,
 		Deps:    d,
 	}
 }
@@ -302,7 +307,7 @@ func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseSer
 		pageview.HTMLFragment, purchases.PurchaseAssignSave)
 	pages.GET("/inventory/purchases/new", mw.PageAuthzAs("/api/inventory/purchase/create", "POST"), purchases.PurchaseNewPage)
 	pages.GET("/inventory/purchases/detail", mw.PageAuthz("/api/inventory/purchase/get"), purchases.PurchaseDetailPage)
-	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), purchases.PurchaseReceiptPage)
+	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), pageview.HTMLFragment, purchases.PurchaseReceiptPage)
 	pages.GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), purchases.PurchaseProductionPage)
 
 	pages.POST("/inventory/purchases/create", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/create"), pageview.HTMLFragment, purchases.PurchaseCreate)

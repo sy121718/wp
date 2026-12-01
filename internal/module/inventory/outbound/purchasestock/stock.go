@@ -39,14 +39,15 @@ func (s *Stock) ChangeStockTx(ctx context.Context, tx *gorm.DB, req *purchasecon
 		})
 	}
 	return s.batch.ChangeStockTxWithBatch(ctx, tx, &inventorydto.ChangeStockReq{
-		ProjectID:  req.ProjectID,
-		Direction:  req.Direction,
-		ReasonCode: req.ReasonCode,
-		SourceType: req.SourceType,
-		SourceRef:  req.SourceRef,
-		Remark:     req.Remark,
-		OperatorID: req.OperatorID,
-		Lines:      lines,
+		ProjectID:    req.ProjectID,
+		Direction:    req.Direction,
+		ReasonCode:   req.ReasonCode,
+		SourceType:   req.SourceType,
+		SourceRef:    req.SourceRef,
+		Remark:       req.Remark,
+		OperatorID:   req.OperatorID,
+		WeightedCost: req.WeightedCost,
+		Lines:        lines,
 	})
 }
 

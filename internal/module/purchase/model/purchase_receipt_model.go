@@ -26,7 +26,11 @@ type ReceiptEntity struct {
 	OperatorID      string          `gorm:"column:operator_id;not null"`
 	ReceivedAt      time.Time       `gorm:"column:received_at;not null"`
 	Metadata        json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
-	CreatedAt       time.Time       `gorm:"column:create_time;not null"`
+
+	// AttachmentIDs 是收货凭证（媒体库附件 id 数组）；空数组 = 无凭证。
+	AttachmentIDs json.RawMessage `gorm:"column:attachment_ids;type:jsonb;not null"`
+
+	CreatedAt time.Time `gorm:"column:create_time;not null"`
 }
 
 func (ReceiptEntity) TableName() string { return "inventory_purchase_receipts" }

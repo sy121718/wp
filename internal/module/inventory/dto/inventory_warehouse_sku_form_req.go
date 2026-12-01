@@ -29,6 +29,8 @@ type WarehouseSKUFormReq struct {
 
 	CostBaseCurrency string `form:"costBaseCurrency"`
 	CostFXRate       string `form:"costFxRate"`
+
+	AlertThreshold string `form:"alertThreshold"`
 }
 
 func (r *WarehouseSKUFormReq) ValidStatus() bool {
@@ -62,6 +64,7 @@ func (r *WarehouseSKUFormReq) CreateReq() *CreateStockReq {
 		CostCurrency:     strings.TrimSpace(r.CostCurrency),
 		CostBaseCurrency: strings.TrimSpace(r.CostBaseCurrency),
 		CostFXRate:       formFloatPtr(r.CostFXRate),
+		AlertThreshold:   formInt(r.AlertThreshold, 0),
 	}
 }
 
@@ -80,6 +83,7 @@ func (r *WarehouseSKUFormReq) UpdateReq() *UpdateStockReq {
 		CostCurrency:     strings.TrimSpace(r.CostCurrency),
 		CostBaseCurrency: strings.TrimSpace(r.CostBaseCurrency),
 		CostFXRate:       formFloatPtr(r.CostFXRate),
+		AlertThreshold:   formIntPtr(r.AlertThreshold),
 	}
 }
 
@@ -102,6 +106,18 @@ func (r *StockStatusFormReq) StatusReq() *UpdateStockStatusReq {
 		ID:        strings.TrimSpace(r.ID),
 		Status:    r.StatusValue(),
 	}
+}
+
+func formIntPtr(v string) *int {
+	raw := strings.TrimSpace(v)
+	if raw == "" {
+		return nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return nil
+	}
+	return &n
 }
 
 func formFloatPtr(v string) *float64 {

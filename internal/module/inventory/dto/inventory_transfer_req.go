@@ -13,13 +13,14 @@ type TransferLineReq struct {
 }
 
 type CreateTransferReq struct {
-	ProjectID       string            `form:"projectId" json:"projectId"`
-	FromWarehouseID string            `form:"fromWarehouseId" json:"fromWarehouseId" binding:"required"`
-	ToWarehouseID   string            `form:"toWarehouseId" json:"toWarehouseId" binding:"required"`
-	Remark          string            `form:"remark" json:"remark"`
-	OperatorID      int64             `form:"operatorId" json:"operatorId"`
-	RequestID       string            `form:"requestId" json:"requestId"`
-	Lines           []TransferLineReq `form:"lines" json:"lines" binding:"required"`
+	ProjectID       string `form:"projectId" json:"projectId"`
+	FromWarehouseID string `form:"fromWarehouseId" json:"fromWarehouseId" binding:"required"`
+	// ToWarehouseID 可留空：留空 = 目标仓签收时再定。
+	ToWarehouseID string            `form:"toWarehouseId" json:"toWarehouseId"`
+	Remark        string            `form:"remark" json:"remark"`
+	OperatorID    int64             `form:"operatorId" json:"operatorId"`
+	RequestID     string            `form:"requestId" json:"requestId"`
+	Lines         []TransferLineReq `form:"lines" json:"lines" binding:"required"`
 
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
 }
@@ -61,8 +62,10 @@ type TransferShipReq struct {
 }
 
 type TransferReceiveReq struct {
-	ProjectID     string  `form:"projectId" json:"projectId"`
-	ID            string  `form:"id" json:"id" binding:"required"`
+	ProjectID string `form:"projectId" json:"projectId"`
+	ID        string `form:"id" json:"id" binding:"required"`
+	// ToWarehouseID 是签收落仓：发起时没定目标仓就必须在这里给出。
+	ToWarehouseID string  `form:"toWarehouseId" json:"toWarehouseId"`
 	Remark        string  `form:"remark" json:"remark"`
 	OperatorID    int64   `form:"operatorId" json:"operatorId"`
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`

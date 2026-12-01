@@ -81,6 +81,7 @@ func applicationJSONDeclarations() ([]byte, error) {
 		typeSource{typ: reflect.TypeFor[projectdto.GlobalPanelReq]()},
 		typeSource{typ: reflect.TypeFor[workbenchdto.DiagnosticsReq]()},
 		typeSource{typ: reflect.TypeFor[inventorydto.CreateTransferReq]()},
+		typeSource{typ: reflect.TypeFor[inventorydto.StockImportCommitReq]()},
 		typeSource{typ: reflect.TypeFor[navigationdto.UpdateEnvelope](), name: "NavigationTranslationsReq"},
 		typeSource{typ: reflect.TypeFor[aidto.SaveModelsReq]()},
 		typeSource{typ: reflect.TypeFor[productdto.UpdateReq](), name: "ProductUpdateReq"},

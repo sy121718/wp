@@ -6,7 +6,7 @@ CREATE TABLE public.inventory_transfers (
     project_id uuid NOT NULL,
     transfer_no text NOT NULL,
     from_warehouse_id uuid NOT NULL,
-    to_warehouse_id uuid NOT NULL,
+    to_warehouse_id uuid,
     status text DEFAULT 'pending'::text NOT NULL,
     remark text DEFAULT ''::text NOT NULL,
     create_by bigint DEFAULT 0 NOT NULL,
@@ -26,7 +26,8 @@ CREATE TABLE public.inventory_transfers (
     rejected_at timestamp with time zone,
     rejected_name text DEFAULT ''::text NOT NULL,
     rejected_reason text DEFAULT ''::text NOT NULL,
-    CONSTRAINT ck_inventory_transfers_diff_wh CHECK ((from_warehouse_id <> to_warehouse_id)),
+    CONSTRAINT ck_inventory_transfers_diff_wh CHECK (((to_warehouse_id IS NULL) OR (from_warehouse_id <> to_warehouse_id))),
+    CONSTRAINT ck_inventory_transfers_to_on_received CHECK (((status <> 'completed'::text) OR (to_warehouse_id IS NOT NULL))),
     CONSTRAINT ck_inventory_transfers_status CHECK ((status = ANY (ARRAY['requested'::text, 'pending'::text, 'in_transit'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text])))
 );
 
@@ -53,6 +54,8 @@ CREATE INDEX idx_inventory_transfers_status ON public.inventory_transfers USING 
 COMMENT ON TABLE public.inventory_transfers IS '调拨单（仓库间移库）：pending → in_transit → completed，或 pending → cancelled';
 
 COMMENT ON COLUMN public.inventory_transfers.status IS '调拨单状态：requested 待审批 / pending 待出货 / in_transit 在途 / completed 已完成 / rejected 已驳回 / cancelled 已取消';
+
+COMMENT ON COLUMN public.inventory_transfers.to_warehouse_id IS '目标仓：发起时不预设（NULL = 未定），签收时必须给出并写入；completed 状态下非空';
 
 COMMENT ON COLUMN public.inventory_transfers.request_id IS '幂等键：空串 = 没有幂等键；非空时同工程唯一';
 

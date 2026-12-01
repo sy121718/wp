@@ -56,6 +56,10 @@ type changeItem struct {
 	sourceRef  string
 	remark     string
 	operatorID string
+
+	// operatorName 是操作人姓名快照，attachmentIDs 是本次变动凭证；两者都写进流水留痕。
+	operatorName  string
+	attachmentIDs []int64
 }
 
 type changeOutcome struct {
@@ -77,11 +81,13 @@ const (
 )
 
 type changeMeta struct {
-	reason     *inventorymodel.ReasonEntity
-	sourceType string
-	sourceRef  string
-	remark     string
-	operatorID string
+	reason        *inventorymodel.ReasonEntity
+	sourceType    string
+	sourceRef     string
+	remark        string
+	operatorID    string
+	operatorName  string
+	attachmentIDs []int64
 }
 
 func (s *Service) ChangeStock(ctx context.Context, req *inventorydto.ChangeStockReq) (res *inventorydto.StockChangeResp, err error) {
@@ -156,12 +162,13 @@ func (s *Service) changeStockTrackingPolicyTx(ctx context.Context, tx *gorm.DB, 
 		return nil, "", "", err
 	}
 	meta := changeMeta{reason: reason, sourceType: req.SourceType, sourceRef: req.SourceRef,
-		remark: req.Remark, operatorID: req.OperatorID}
+		remark: req.Remark, operatorID: req.OperatorID, operatorName: req.OperatorName,
+		attachmentIDs: req.AttachmentIDs}
 	items, err := s.buildChangeItems(ctx, projectID, direction, req.WarehouseID, req.Lines, meta)
 	if err != nil {
 		return nil, "", "", err
 	}
-	if out, err = s.applyStockChangesOn(ctx, tx, projectID, items, trackOverride, policy); err != nil {
+	if out, err = s.applyStockChangesOn(ctx, tx, projectID, items, trackOverride, policy, req.WeightedCost); err != nil {
 		return nil, "", "", err
 	}
 	return out, projectID, direction, nil
@@ -199,7 +206,8 @@ func (s *Service) deductStockTx(ctx context.Context, tx *gorm.DB, req *inventory
 		return nil, "", err
 	}
 	meta := changeMeta{reason: reason, sourceType: req.SourceType, sourceRef: req.SourceRef,
-		remark: req.Remark, operatorID: req.OperatorID}
+		remark: req.Remark, operatorID: req.OperatorID, operatorName: req.OperatorName,
+		attachmentIDs: req.AttachmentIDs}
 
 	lines, aerr := s.assignDeductWarehouses(ctx, projectID, inventoryenums.DirectionOut, req.WarehouseID, req.Lines)
 	if aerr != nil {
@@ -209,7 +217,7 @@ func (s *Service) deductStockTx(ctx context.Context, tx *gorm.DB, req *inventory
 	if err != nil {
 		return nil, "", err
 	}
-	if out, err = s.applyStockChangesOn(ctx, tx, projectID, items, nil, stockPolicyExplicit); err != nil {
+	if out, err = s.applyStockChangesOn(ctx, tx, projectID, items, nil, stockPolicyExplicit, req.WeightedCost); err != nil {
 		return nil, "", err
 	}
 	return out, projectID, nil
@@ -345,20 +353,22 @@ func (s *Service) buildChangeItems(ctx context.Context, projectID, direction, de
 			return nil, cerr
 		}
 		items = append(items, changeItem{
-			key:        key,
-			variantID:  variantID,
-			direction:  direction,
-			quantity:   quantity,
-			cost:       cost,
-			projectID:  wh.ProjectID,
-			productID:  strings.TrimSpace(line.ProductID),
-			skuCode:    key.skuCode,
-			reason:     meta.reason,
-			warehouse:  wh,
-			sourceType: meta.sourceType,
-			sourceRef:  meta.sourceRef,
-			remark:     meta.remark,
-			operatorID: meta.operatorID,
+			key:           key,
+			variantID:     variantID,
+			direction:     direction,
+			quantity:      quantity,
+			cost:          cost,
+			projectID:     wh.ProjectID,
+			productID:     strings.TrimSpace(line.ProductID),
+			skuCode:       key.skuCode,
+			reason:        meta.reason,
+			warehouse:     wh,
+			sourceType:    meta.sourceType,
+			sourceRef:     meta.sourceRef,
+			remark:        meta.remark,
+			operatorID:    meta.operatorID,
+			operatorName:  meta.operatorName,
+			attachmentIDs: meta.attachmentIDs,
 		})
 	}
 	return items, nil
@@ -399,13 +409,13 @@ func (s *Service) resolveLineStockKey(ctx context.Context, projectID string, wh 
 }
 
 func (s *Service) applyStockChangesOn(ctx context.Context, tx *gorm.DB, projectID string, items []changeItem,
-	trackOverride map[stockKey]bool, policy stockPolicy) (out *changeOutcome, err error) {
+	trackOverride map[stockKey]bool, policy stockPolicy, weighted bool) (out *changeOutcome, err error) {
 	if tx != nil {
-		return s.applyStockChangesTx(ctx, tx, projectID, items, trackOverride, policy)
+		return s.applyStockChangesTx(ctx, tx, projectID, items, trackOverride, policy, weighted)
 	}
 	err = s.m.Transaction(ctx, func(t *gorm.DB) error {
 		var e error
-		out, e = s.applyStockChangesTx(ctx, t, projectID, items, trackOverride, policy)
+		out, e = s.applyStockChangesTx(ctx, t, projectID, items, trackOverride, policy, weighted)
 		return e
 	})
 	if err != nil {
@@ -415,7 +425,7 @@ func (s *Service) applyStockChangesOn(ctx context.Context, tx *gorm.DB, projectI
 }
 
 func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectID string, items []changeItem,
-	trackOverride map[stockKey]bool, policy stockPolicy) (out *changeOutcome, err error) {
+	trackOverride map[stockKey]bool, policy stockPolicy, weighted bool) (out *changeOutcome, err error) {
 	if len(items) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrStockLinesRequired)
 	}
@@ -592,14 +602,23 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			}
 		}
 
+		// 成本回写：默认显式覆盖（最近一次写入为准，这是「显式改价」的语义）；
+		// 采购收货这类调用方要求加权时，按移动加权平均合并，避免高价进货把旧库存成本冲掉。
 		for _, k := range keys {
 			cost, ok := costs[k]
 			if !ok {
 				continue
 			}
-			if err := s.m.UpdateStockCostTx(ctx, tx, locked[k].ID, cost, now); err != nil {
+			prev := locked[k]
+			final := cost
+			if weighted {
+				inQty := inboundQuantityOf(items, k)
+				final = movingAverageUnitCost(qtyBeforeOf(prev, items, k), prev.CostPrice, inQty, cost)
+			}
+			if err := s.m.UpdateStockCostTx(ctx, tx, prev.ID, final, now); err != nil {
 				return err
 			}
+			prev.CostPrice = &final
 		}
 		return s.m.CreateMovementsTx(ctx, tx, out.movements)
 	}()
@@ -643,8 +662,9 @@ func movementOf(it changeItem, e *inventorymodel.StockEntity, before, after, del
 		StockName:     e.Name,
 		StockImageURL: e.ImageURL,
 		SourceType:    it.sourceType, SourceRef: it.sourceRef,
-		Remark: it.remark, OperatorID: it.operatorID,
-		BatchID: batchID, CreatedAt: now,
+		Remark: it.remark, OperatorID: it.operatorID, OperatorName: it.operatorName,
+		AttachmentIDs: attachmentIDsJSON(it.attachmentIDs),
+		BatchID:       batchID, CreatedAt: now,
 	}
 	if it.reason != nil {
 		code, id := it.reason.Code, it.reason.ID
@@ -660,6 +680,73 @@ func movementOf(it changeItem, e *inventorymodel.StockEntity, before, after, del
 		m.UnitCost = &value
 	}
 	return m
+}
+
+// attachmentIDsJSON 把凭证 id 收成 JSONB 数组；空集合落空数组，不落 null。
+// decodeAttachmentIDs 把流水的 JSONB 凭证数组读回 id 列表；坏值按空处理，不让一条历史行打断整页。
+func decodeAttachmentIDs(raw json.RawMessage) []int64 {
+	if len(raw) == 0 {
+		return []int64{}
+	}
+	out := make([]int64, 0, 4)
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return []int64{}
+	}
+	return out
+}
+
+func attachmentIDsJSON(ids []int64) json.RawMessage {
+	clean := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if id > 0 {
+			clean = append(clean, id)
+		}
+	}
+	raw, err := json.Marshal(clean)
+	if err != nil {
+		return json.RawMessage("[]")
+	}
+	return raw
+}
+
+// qtyBeforeOf 还原「本次变动之前」该货行的在库量。
+// 变更循环已把 e.Quantity 改成变动后的值，这里按方向把本次数量退回去；
+// 调整方向的 quantity 是目标绝对量，退回无意义，直接取变动后的值（调整通常不带显式成本）。
+func qtyBeforeOf(e *inventorymodel.StockEntity, items []changeItem, k stockKey) int {
+	qty := e.Quantity
+	for _, it := range items {
+		if it.key != k {
+			continue
+		}
+		switch it.direction {
+		case inventoryenums.DirectionIn:
+			qty -= it.quantity
+		case inventoryenums.DirectionOut:
+			qty += it.quantity
+		}
+	}
+	return qty
+}
+
+// inboundQuantityOf 汇总本次该货行的入库件数（只有入库参与加权分母）。
+func inboundQuantityOf(items []changeItem, k stockKey) int {
+	n := 0
+	for _, it := range items {
+		if it.key == k && it.direction == inventoryenums.DirectionIn {
+			n += it.quantity
+		}
+	}
+	return n
+}
+
+// movingAverageUnitCost 计算移动加权平均单位成本。
+// 旧在库 <= 0 或旧价为空 = 没有可加权基数，直接取本次入库价。
+func movingAverageUnitCost(prevQty int, prevCost *float64, inQty int, inCost float64) float64 {
+	if prevQty <= 0 || prevCost == nil || *prevCost < 0 || inQty <= 0 {
+		return inCost
+	}
+	total := float64(prevQty)*(*prevCost) + float64(inQty)*inCost
+	return total / float64(prevQty+inQty)
 }
 
 func uniqueSortedKeys(items []changeItem) []stockKey {
@@ -826,7 +913,8 @@ func toMovementResp(r *inventorymodel.MovementRow) *inventorydto.MovementResp {
 		StockID:   inventorymodel.PtrString(r.StockID),
 		StockName: r.StockName, StockImageURL: r.StockImageURL,
 		SourceType: r.SourceType, SourceRef: r.SourceRef,
-		Remark: r.Remark, OperatorID: r.OperatorID, BatchID: r.BatchID,
+		Remark: r.Remark, OperatorID: r.OperatorID, OperatorName: r.OperatorName,
+		AttachmentIDs: decodeAttachmentIDs(r.AttachmentIDs), BatchID: r.BatchID,
 
 		UnitCost:  r.UnitCost,
 		CreatedAt: r.CreatedAt.Format(time.RFC3339),
@@ -847,7 +935,8 @@ func toMovementRespFromEntity(m *inventorymodel.MovementEntity) *inventorydto.Mo
 		StockID:    inventorymodel.PtrString(m.StockID),
 		StockName:  m.StockName, StockImageURL: m.StockImageURL,
 		SourceType: m.SourceType, SourceRef: m.SourceRef,
-		Remark: m.Remark, OperatorID: m.OperatorID, BatchID: m.BatchID,
+		Remark: m.Remark, OperatorID: m.OperatorID, OperatorName: m.OperatorName,
+		AttachmentIDs: decodeAttachmentIDs(m.AttachmentIDs), BatchID: m.BatchID,
 		UnitCost:  m.UnitCost,
 		CreatedAt: m.CreatedAt.Format(time.RFC3339),
 	}

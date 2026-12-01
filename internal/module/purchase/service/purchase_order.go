@@ -72,13 +72,16 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 	if req.AsDraft {
 		status = purchaseenums.PurchaseStatusDraft
 	}
+	shippingFee, taxFee, otherFee := feeOrZero(req.ShippingFee), feeOrZero(req.TaxFee), feeOrZero(req.OtherFee)
 	order := &purchasemodel.PurchaseOrderEntity{
 		ID: orderID, ProjectID: projectID, Code: code,
 		SourceID: source.ID, WarehouseID: wh.ID,
 		Status:    status,
 		OrderedAt: now, ExpectedAt: normalizeTime(req.ExpectedAt.TimePtr()),
 		Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-		Metadata: json.Or(req.Metadata, "{}"), CreatedAt: now, UpdatedAt: now,
+		Metadata:    json.Or(req.Metadata, "{}"),
+		ShippingFee: shippingFee, TaxFee: taxFee, OtherFee: otherFee,
+		CreatedAt: now, UpdatedAt: now,
 	}
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.m.CreatePurchaseOrderTx(ctx, tx, order, lines)
@@ -144,6 +147,15 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 	}
 	if req.Metadata != nil {
 		order.Metadata = json.Or(req.Metadata, "{}")
+	}
+	if req.ShippingFee != nil {
+		order.ShippingFee = feeOrZero(req.ShippingFee)
+	}
+	if req.TaxFee != nil {
+		order.TaxFee = feeOrZero(req.TaxFee)
+	}
+	if req.OtherFee != nil {
+		order.OtherFee = feeOrZero(req.OtherFee)
 	}
 
 	var lines []*purchasemodel.PurchaseLineEntity
@@ -701,6 +713,10 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 	if req.ReceivedAt != nil {
 		receivedAt = req.ReceivedAt.Time().UTC()
 	}
+	attachmentIDs, aerr := s.resolveReceiptAttachments(ctx, projectID, req.AttachmentIDs)
+	if aerr != nil {
+		return nil, aerr
+	}
 
 	var (
 		receipt    *purchasemodel.ReceiptEntity
@@ -760,6 +776,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 		items = make([]*purchasemodel.ReceiptItemEntity, 0, len(req.Lines))
 		stockLines = make([]purchasecontract.StockLine, 0, len(req.Lines))
 		seenLineIDs := make(map[string]struct{}, len(req.Lines))
+		totalQty := 0
 		for _, row := range req.Lines {
 			lineID := strings.TrimSpace(row.LineID)
 			if _, exists := seenLineIDs[lineID]; exists {
@@ -808,6 +825,21 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 				SKUCode: skuCode, WarehouseID: wh.ID, Quantity: row.Quantity,
 				CostPrice: &lineCost,
 			})
+			totalQty += row.Quantity
+		}
+
+		// 到岸成本：整单运费 / 税费 / 其他费按本批到货件数平均分摊，得到单位到岸成本。
+		// 件数比例分摊是唯一站得住的规则 —— 按金额分摊会让「贵的行多摊」，
+		// 那是会计假设，不是物流事实；报关 / 运费按件收更接近实际。
+		landedPerUnit := (locked.ShippingFee + locked.TaxFee + locked.OtherFee) / float64(max(totalQty, 1))
+		// 只把到岸成本算进「库存行成本」（成本真源），不改入库单行的成交单价：
+		// 行单价是供货商报价（账要对得上），运费税费是另外一笔账，两者别混。
+		for i := range stockLines {
+			if stockLines[i].CostPrice == nil {
+				continue
+			}
+			v := *stockLines[i].CostPrice + landedPerUnit
+			stockLines[i].CostPrice = &v
 		}
 
 		fresh, lerr := s.m.ListPurchaseLinesTx(ctx, tx, locked.ID, projectID)
@@ -822,7 +854,8 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			SourceID: source.ID, WarehouseID: wh.ID, RequestID: requestID,
 			Status: purchaseenums.ReceiptStatusPending,
 			Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-			ReceivedAt: receivedAt, Metadata: json.Or(nil, "{}"), CreatedAt: now,
+			ReceivedAt: receivedAt, Metadata: json.Or(nil, "{}"),
+			AttachmentIDs: receiptAttachmentIDsJSON(attachmentIDs), CreatedAt: now,
 		}
 		if cerr := s.m.CreateReceiptTx(ctx, tx, receipt, items); cerr != nil {
 			return cerr
@@ -836,7 +869,9 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			ReasonCode: reasonCodePurchaseIn,
 			SourceType: purchaseenums.MovementSourcePurchaseOrder, SourceRef: locked.Code,
 			Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-			Lines: stockLines,
+			// 采购收货按移动加权平均合并成本：旧库存 + 新到货价加权，而不是直接覆盖。
+			WeightedCost: true,
+			Lines:        stockLines,
 		})
 		if cerr != nil {
 			return cerr
@@ -923,7 +958,8 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 		SourceID: source.ID, WarehouseID: wh.ID, RequestID: requestID,
 		Status: purchaseenums.ReceiptStatusPending,
 		Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-		ReceivedAt: receivedAt, Metadata: json.Or(nil, "{}"), CreatedAt: now,
+		ReceivedAt: receivedAt, Metadata: json.Or(nil, "{}"),
+		AttachmentIDs: receiptAttachmentIDsJSON(nil), CreatedAt: now,
 	}
 	item := &purchasemodel.ReceiptItemEntity{
 		ID: uuid.NewString(), ReceiptID: receiptID, ProjectID: projectID, LineID: nil,
@@ -1101,6 +1137,7 @@ func (s *Service) receiptResp(ctx context.Context, e *purchasemodel.ReceiptEntit
 			CostUpdated: it.CostUpdated, CostError: it.CostError,
 		})
 	}
+	resp.AttachmentIDs = decodeReceiptAttachmentIDs(e.AttachmentIDs)
 	return resp, nil
 }
 
@@ -1153,4 +1190,56 @@ func (s *Service) warehouseNames(ctx context.Context, projectID string) map[stri
 		return map[string]string{}
 	}
 	return names
+}
+
+// feeOrZero 把可选费用收成非负数值；负数按 0 处理（schema 同为 >= 0）。
+func feeOrZero(v *float64) float64 {
+	if v == nil || *v < 0 {
+		return 0
+	}
+	return *v
+}
+
+// resolveReceiptAttachments 校验收货凭证：给了就必须在媒体库里真实存在。
+// 本批不强制「至少一张」（任务书把强制凭证放在订单出库那一环）；
+// 采购收货允许先录数量、凭证后补，这里只保证写进单据的引用都真的指向一张图。
+func (s *Service) resolveReceiptAttachments(ctx context.Context, projectID string, ids []int64) ([]int64, error) {
+	out := make([]int64, 0, len(ids))
+	seen := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		if id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		if s.attachments != nil {
+			if _, err := s.attachments.ResolveAttachment(ctx, projectID, id); err != nil {
+				if strings.Contains(err.Error(), "ErrAttachmentNotFound") {
+					return nil, purchaseenums.Err(purchaseenums.ErrAttachmentNotFound)
+				}
+				return nil, err
+			}
+		}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
+func receiptAttachmentIDsJSON(ids []int64) json.RawMessage {
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return json.RawMessage("[]")
+	}
+	return raw
+}
+
+// decodeReceiptAttachmentIDs 把回执的 JSONB 凭证数组读回 id 列表；坏值按空处理。
+func decodeReceiptAttachmentIDs(raw json.RawMessage) []int64 {
+	if len(raw) == 0 {
+		return []int64{}
+	}
+	out := make([]int64, 0, 4)
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return []int64{}
+	}
+	return out
 }

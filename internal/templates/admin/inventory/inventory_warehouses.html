@@ -20,7 +20,11 @@
 
     {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.warehouse_create"])}}
-                <a class="btn btn-sm btn-primary" href="/admin/inventory/warehouses/new?project={{selectedProject}}">＋ {{ t("admin.inventory.create.submit", "新建仓库") }}</a>
+                <button type="button" class="btn btn-sm btn-primary"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/warehouses/new?project={{selectedProject}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("admin.inventory.create.submit", "新建仓库") }}">＋ {{ t("admin.inventory.create.submit", "新建仓库") }}</button>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
@@ -51,17 +55,13 @@
                     <input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}">
                 </th>
                 <th>{{ t("admin.inventory.label.name", "仓库名称") }}</th>
-                <th>{{ t("admin.inventory.col.type", "类型") }}</th>
                 <th>{{ t("admin.inventory.label.code", "短码") }}</th>
-                <th>{{ t("admin.inventory.col.status", "状态") }}</th>
-                <th>{{ t("admin.inventory.ph.sort", "排序") }}</th>
-                <th>{{ t("admin.inventory.warehouse.col.deductPriority", "扣减优先级") }}</th>
                 <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
             </tr>
             </thead>
             <tbody>
             {{if len(.Warehouses) == 0}}
-            <tr><td colspan="8" class="cell-wrap">
+            <tr><td colspan="4" class="cell-wrap">
                 <div class="empty-state">
                     <p class="empty-title">{{ t("admin.inventory.list.emptyHeading", "还没有仓库") }}</p>
                 </div>
@@ -72,18 +72,24 @@
                 <td class="col-check">
                     <input type="checkbox" name="ids" value="{{w.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
                 </td>
+                {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
                 <td data-label="{{ t("admin.inventory.label.name", "仓库名称") }}">
-                    {{w.Name}}
-                    {{if w.IsDefault}}{{badge("info", t("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}
+                    <div class="cell-stack">
+                        <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code>{{if w.IsDefault}} {{badge("info", t("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}</span>
+                        <span class="move-meta">
+                            {{if w.Type == "self"}}{{ t("admin.inventory.warehouse.type.self", "自营仓") }}{{else if w.Type == "third_party"}}{{ t("admin.inventory.warehouse.type.third_party", "第三方仓") }}{{else if w.Type == "virtual"}}{{ t("admin.inventory.warehouse.type.virtual", "虚拟仓") }}{{else}}{{w.Type}}{{end}}{{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}} · {{if w.Status == "active"}}{{ t("admin.inventory.status.active", "启用中") }}{{else if w.Status == "disabled"}}{{ t("admin.inventory.status.disabled", "已停用") }}{{else}}{{w.Status}}{{end}} · {{ t("admin.inventory.warehouse.col.deductPriority", "扣减优先级") }} {{w.DeductPriority}}
+                        </span>
+                    </div>
                 </td>
-                <td data-label="{{ t("admin.inventory.col.type", "类型") }}">{{if w.Type == "self"}}{{ t("admin.inventory.warehouse.type.self", "自营仓") }}{{else if w.Type == "third_party"}}{{ t("admin.inventory.warehouse.type.third_party", "第三方仓") }}{{else if w.Type == "virtual"}}{{ t("admin.inventory.warehouse.type.virtual", "虚拟仓") }}{{else}}{{w.Type}}{{end}}{{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} <span class="move-meta">{{w.ThirdParty.Provider}}</span>{{end}}{{end}}</td>
                 <td data-label="{{ t("admin.inventory.label.code", "短码") }}"><code>{{w.Code}}</code></td>
-                <td data-label="{{ t("admin.inventory.col.status", "状态") }}">{{if w.Status == "active"}}{{ t("admin.inventory.status.active", "启用中") }}{{else if w.Status == "disabled"}}{{ t("admin.inventory.status.disabled", "已停用") }}{{else}}{{w.Status}}{{end}}</td>
-                <td data-label="{{ t("admin.inventory.ph.sort", "排序") }}">{{w.Sort}}</td>
-                <td data-label="{{ t("admin.inventory.warehouse.col.deductPriority", "扣减优先级") }}">{{w.DeductPriority}}</td>
                 <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
+                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}&amp;warehouseId={{w.ID}}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
                     {{if isset(.Buttons["inventory.warehouse_update"])}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}">{{ t("admin.common.action.edit", "编辑") }}</a>
+                    <button type="button" class="btn btn-sm btn-ghost"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
                     {{end}}
                     {{if not w.IsDefault}}
                     <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm">{{ t("admin.inventory.setDefault", "设为默认仓") }}</button>

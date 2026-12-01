@@ -26,6 +26,11 @@ type CreatePurchaseOrderReq struct {
 	AsDraft     bool              `json:"asDraft" form:"asDraft"`
 	Metadata    json.RawMessage   `json:"metadata" form:"metadata"`
 	Lines       []PurchaseLineReq `json:"lines" form:"lines"`
+
+	// 整单额外费用（元）：收货时按件数分摊进单位到岸成本。
+	ShippingFee *float64 `json:"shippingFee" form:"shippingFee"`
+	TaxFee      *float64 `json:"taxFee" form:"taxFee"`
+	OtherFee    *float64 `json:"otherFee" form:"otherFee"`
 }
 
 type UpdatePurchaseOrderReq struct {
@@ -40,6 +45,11 @@ type UpdatePurchaseOrderReq struct {
 	Metadata        json.RawMessage   `json:"metadata" form:"metadata"`
 	ReplaceLines    bool              `json:"replaceLines" form:"replaceLines"`
 	Lines           []PurchaseLineReq `json:"lines" form:"lines"`
+
+	// 整单额外费用；留空 = 不改。它们只在收货时参与单位到岸成本的分摊。
+	ShippingFee *float64 `json:"shippingFee" form:"shippingFee"`
+	TaxFee      *float64 `json:"taxFee" form:"taxFee"`
+	OtherFee    *float64 `json:"otherFee" form:"otherFee"`
 }
 
 // PurchaseAssignFormReq 是采购单分配表单：管理员与角色都可多选。
@@ -81,6 +91,9 @@ type RegisterReceiptReq struct {
 	OperatorID  string           `json:"operatorId" form:"operatorId"`
 	ReceivedAt  *utils.JSONTime  `json:"receivedAt" form:"receivedAt"`
 	Lines       []ReceiptLineReq `json:"lines" form:"lines" binding:"required"`
+
+	// AttachmentIDs 是收货凭证（媒体库附件 id）；收货必须有凭证。
+	AttachmentIDs []int64 `json:"attachmentIds" form:"attachmentIds"`
 }
 
 type ProductionInboundReq struct {

@@ -16,7 +16,7 @@ type TransferEntity struct {
 	ProjectID       string     `gorm:"column:project_id;not null"`
 	TransferNo      string     `gorm:"column:transfer_no;not null"`
 	FromWarehouseID string     `gorm:"column:from_warehouse_id;not null"`
-	ToWarehouseID   string     `gorm:"column:to_warehouse_id;not null"`
+	ToWarehouseID   *string    `gorm:"column:to_warehouse_id"`
 	Status          string     `gorm:"column:status;not null"`
 	Remark          string     `gorm:"column:remark;not null"`
 	CreateBy        int64      `gorm:"column:create_by;not null"`
@@ -183,7 +183,7 @@ type TransferListRow struct {
 	Status          string    `gorm:"column:status"`
 	Remark          string    `gorm:"column:remark"`
 	FromWarehouseID string    `gorm:"column:from_warehouse_id"`
-	ToWarehouseID   string    `gorm:"column:to_warehouse_id"`
+	ToWarehouseID   *string   `gorm:"column:to_warehouse_id"`
 	FromCode        string    `gorm:"column:from_code"`
 	FromName        string    `gorm:"column:from_name"`
 	ToCode          string    `gorm:"column:to_code"`
@@ -216,7 +216,8 @@ func (m *Model) ListTransfers(ctx context.Context, f TransferListFilter, limit, 
 				"tw.code AS to_code, tw.name AS to_name, "+
 				"COALESCE(i.item_count, 0) AS item_count, COALESCE(i.total_quantity, 0) AS total_quantity").
 			Joins("JOIN inventory_warehouses AS fw ON fw.id = t.from_warehouse_id").
-			Joins("JOIN inventory_warehouses AS tw ON tw.id = t.to_warehouse_id").
+			// 目标仓在签收前可能未定：必须 LEFT JOIN，否则未定单在列表里整行消失。
+			Joins("LEFT JOIN inventory_warehouses AS tw ON tw.id = t.to_warehouse_id").
 			Joins("LEFT JOIN (SELECT transfer_id, COUNT(*) AS item_count, SUM(quantity) AS total_quantity "+
 				"FROM inventory_transfer_items GROUP BY transfer_id) AS i ON i.transfer_id = t.id").
 			Where("t.project_id = ?", f.ProjectID)

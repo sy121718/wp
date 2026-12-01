@@ -80,6 +80,17 @@ type PurchaseReceiptPageResp struct {
 
 	RequestID string
 	ListQuery string
+
+	// Warehouses 是收货落仓候选：换仓收货时从这里选。
+	Warehouses []ReceiptWarehouseOption
+}
+
+// ReceiptWarehouseOption 是收货仓下拉项。
+type ReceiptWarehouseOption struct {
+	ID        string
+	Code      string
+	Name      string
+	IsDefault bool
 }
 
 // PurchaseProductionPageResp 是生产入库页的渲染数据。

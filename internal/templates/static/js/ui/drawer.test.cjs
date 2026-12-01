@@ -121,3 +121,16 @@ test('重复扫描不重复注册页面级监听，空错误区在打开时清�
     assert.equal(s.status.children.length, 0);
     assert.equal(s.status.hidden, true);
 });
+
+// 宽抽屉是发起处声明、抽屉控件搬到全局外壳上的属性：外壳只有一份，
+// 每条抽屉打开时必须重设，否则上一条的 wide 会漏到下一条普通抽屉上。
+test('data-drawer-size=wide 随发起处搬到外壳，下一条普通抽屉必须清掉', () => {
+    const s = setup();
+    s.trigger.attrs['data-drawer-size'] = 'wide';
+    s.click(s.trigger);
+    assert.equal(s.drawer.attrs['data-drawer-size'], 'wide');
+    s.close();
+    delete s.trigger.attrs['data-drawer-size'];
+    s.click(s.trigger);
+    assert.equal(s.drawer.attrs['data-drawer-size'], undefined);
+});

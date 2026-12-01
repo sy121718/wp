@@ -67,10 +67,12 @@ func TestInventoryStockCostFromReceipt(t *testing.T) {
 	mustReceiveLine(t, f, order1.ID, order1.Lines[0].ID, 10, "cost-receipt-1")
 	mustStockCost(t, f, v.ID, wh.ID, 12.50)
 
+	// 第二次进货按移动加权平均合并：(10×12.50 + 4×9.75) / 14 = 11.71，
+	// 不是被新到货价直接覆盖 —— 仓里那 10 件旧货的成本没有变。
 	order2 := mustPurchaseOrder(t, f, "PO-COST-2", source.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 4, 9.75)})
 	mustReceiveLine(t, f, order2.ID, order2.Lines[0].ID, 4, "cost-receipt-2")
-	mustStockCost(t, f, v.ID, wh.ID, 9.75)
+	mustStockCost(t, f, v.ID, wh.ID, 11.71)
 
 	order3 := mustPurchaseOrder(t, f, "PO-COST-3", source.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 2, 15.25)})
@@ -82,10 +84,12 @@ func TestInventoryStockCostFromReceipt(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("按到货价登记入库失败: %v", err)
 	}
-	mustStockCost(t, f, v.ID, wh.ID, 20.50)
+	// 第三次用加权口径：(14×11.71 + 2×20.50) / 16 = 12.81。
+	mustStockCost(t, f, v.ID, wh.ID, 12.81)
 
+	// 商品侧 cost_price 只跟「最近一次进货成交价」走，不跟库存加权成本走。
 	if got := variantCostIn(t, f, v.ID); got == nil || *got != 20.50 {
-		t.Fatalf("商品侧成本价回写应保持 20.50，实际 %v", got)
+		t.Fatalf("商品侧成本价应为最近一次进货价 20.50，实际 %v", got)
 	}
 
 	if got := f.stockQty(t, v.ID, wh.ID); got != 16 {

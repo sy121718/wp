@@ -556,13 +556,14 @@ func TestInventoryChangeHTTPAndAdminPage(t *testing.T) {
 		t.Fatalf("盘点调整到 8 后真源应为 8，实际 %d", got)
 	}
 
+	// 三合一抽屉里「入库」是合法方向：手工入库按本次增加量记流水。
 	rec = postForm(engine, "/admin/inventory/stock/change", url.Values{
 		"projectId": {f.projectID}, "variantId": {v.ID}, "warehouseId": {wh.ID},
-		"direction": {"in"}, "quantity": {"5"}, "reasonCode": {"purchase_in"}, "remark": {"试图直接入库"},
+		"direction": {"in"}, "quantity": {"5"}, "reasonCode": {"purchase_in"}, "remark": {"手工入库 5 件"},
 	})
-	assertInventoryJump(t, rec, "err")
-	if got := f.stockQty(t, v.ID, wh.ID); got != 8 {
-		t.Fatalf("被拒绝的入库不应改动真源，实际 %d", got)
+	assertInventoryJump(t, rec, "ok")
+	if got := f.stockQty(t, v.ID, wh.ID); got != 13 {
+		t.Fatalf("入库 5 后真源应为 8+5=13，实际 %d", got)
 	}
 
 	rec = postForm(engine, "/admin/inventory/stock/change", url.Values{

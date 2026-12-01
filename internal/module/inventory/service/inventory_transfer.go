@@ -60,13 +60,18 @@ func (s *Service) CreateTransfer(ctx context.Context, req *inventorydto.CreateTr
 	if err != nil {
 		return nil, err
 	}
-	toWh, err := s.resolveWarehouse(ctx, projectID, req.ToWarehouseID)
-	if err != nil {
-		return nil, err
-	}
-	if fromWh.ID == toWh.ID {
-
-		return nil, inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)
+	// 目标仓发起时可不预设：签收时再定（谁收货谁选仓，比申请时拍脑袋更准）。
+	// 若申请时就给了，仍要校验它存在、启用且不是源仓本身。
+	var toWarehouseID *string
+	if toID := strings.TrimSpace(req.ToWarehouseID); toID != "" {
+		toWh, werr := s.resolveWarehouse(ctx, projectID, toID)
+		if werr != nil {
+			return nil, werr
+		}
+		if fromWh.ID == toWh.ID {
+			return nil, inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)
+		}
+		toWarehouseID = &toWh.ID
 	}
 	if len(req.Lines) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrTransferLinesRequired)
@@ -95,7 +100,7 @@ func (s *Service) CreateTransfer(ctx context.Context, req *inventorydto.CreateTr
 		}
 		return s.m.CreateTransferTx(ctx, tx, &inventorymodel.TransferEntity{
 			ID: transferID, ProjectID: projectID, TransferNo: no,
-			FromWarehouseID: fromWh.ID, ToWarehouseID: toWh.ID,
+			FromWarehouseID: fromWh.ID, ToWarehouseID: toWarehouseID,
 			Status: TransferStatusRequested, Remark: strings.TrimSpace(req.Remark),
 			CreateBy: req.OperatorID, RequestID: requestID,
 
@@ -280,7 +285,7 @@ func (s *Service) transferOutTx(ctx context.Context, tx *gorm.DB, e *inventorymo
 	return s.DeductStockTx(ctx, tx, &inventorydto.DeductStockReq{
 		ProjectID: e.ProjectID, ReasonCode: "transfer_out",
 		SourceType: "transfer", SourceRef: e.TransferNo,
-		Remark: "调拨出库 → " + e.ToWarehouseID,
+		Remark: "调拨出库 → " + derefWarehouseID(e.ToWarehouseID),
 		Lines:  claimLines,
 	})
 }
@@ -320,6 +325,23 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 		if e.Status != TransferStatusInTransit {
 			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 		}
+		// 签收人定目标仓：发起时没定、或审批时改过，都以签收这次为准。
+		// 目标仓没定就收货，等于货落地却没处入账，必须在写库存之前拦住。
+		toID := strings.TrimSpace(req.ToWarehouseID)
+		if toID == "" && e.ToWarehouseID != nil {
+			toID = *e.ToWarehouseID
+		}
+		if toID == "" {
+			return inventoryenums.Err(inventoryenums.ErrTransferToWarehouseRequired)
+		}
+		toWh, werr := s.resolveWarehouse(ctx, projectID, toID)
+		if werr != nil {
+			return werr
+		}
+		if toWh.ID == e.FromWarehouseID {
+			return inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)
+		}
+		e.ToWarehouseID = &toWh.ID
 		items, ierr := s.m.ListTransferItemsTx(ctx, tx, projectID, e.ID)
 		if ierr != nil {
 			return ierr
@@ -354,7 +376,11 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 
 func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
 	items []*inventorymodel.TransferItemEntity) error {
-	rows, err := s.m.ListStocksByWarehouseTx(ctx, tx, e.ProjectID, e.ToWarehouseID)
+	toWarehouseID := derefWarehouseID(e.ToWarehouseID)
+	if toWarehouseID == "" {
+		return inventoryenums.Err(inventoryenums.ErrTransferToWarehouseRequired)
+	}
+	rows, err := s.m.ListStocksByWarehouseTx(ctx, tx, e.ProjectID, toWarehouseID)
 	if err != nil {
 		return err
 	}
@@ -388,7 +414,7 @@ func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymod
 		}
 
 		toCreate = append(toCreate, &inventorymodel.StockEntity{
-			ID: uuid.NewString(), ProjectID: e.ProjectID, WarehouseID: e.ToWarehouseID,
+			ID: uuid.NewString(), ProjectID: e.ProjectID, WarehouseID: toWarehouseID,
 
 			ProductID: srcProductID(srcRows, it.StockID), VariantID: it.VariantID,
 			SKUCode: it.SKUCode, TrackQuantity: true, Quantity: it.Quantity,
@@ -442,7 +468,11 @@ func (s *Service) ApproveTransfer(ctx context.Context, req *inventorydto.Transfe
 		if lerr := s.assertTransferAvailableTx(ctx, tx, e, items); lerr != nil {
 			return lerr
 		}
-		if toID := strings.TrimSpace(req.ToWarehouseID); toID != "" && toID != e.ToWarehouseID {
+		currentTo := ""
+		if e.ToWarehouseID != nil {
+			currentTo = *e.ToWarehouseID
+		}
+		if toID := strings.TrimSpace(req.ToWarehouseID); toID != "" && toID != currentTo {
 			toWh, werr := s.resolveWarehouse(ctx, projectID, toID)
 			if werr != nil {
 				return werr
@@ -450,7 +480,7 @@ func (s *Service) ApproveTransfer(ctx context.Context, req *inventorydto.Transfe
 			if toWh.ID == e.FromWarehouseID {
 				return inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)
 			}
-			e.ToWarehouseID = toWh.ID
+			e.ToWarehouseID = &toWh.ID
 		}
 		e.Status = TransferStatusPending
 		e.ApprovedBy = req.OperatorID
@@ -741,15 +771,17 @@ func (s *Service) transferRespTx(ctx context.Context, tx *gorm.DB, projectID, id
 	row := &inventorydto.TransferRowResp{
 		ID: e.ID, TransferNo: e.TransferNo, Status: e.Status,
 		Remark:          e.Remark,
-		FromWarehouseID: e.FromWarehouseID, ToWarehouseID: e.ToWarehouseID,
+		FromWarehouseID: e.FromWarehouseID, ToWarehouseID: derefWarehouseID(e.ToWarehouseID),
 		CreateTime: e.CreateTime.Format(time.RFC3339),
 	}
 
 	if wh, werr := s.resolveWarehouse(ctx, projectID, e.FromWarehouseID); werr == nil {
 		row.FromCode, row.FromName = wh.Code, wh.Name
 	}
-	if wh, werr := s.resolveWarehouse(ctx, projectID, e.ToWarehouseID); werr == nil {
-		row.ToCode, row.ToName = wh.Code, wh.Name
+	if toID := derefWarehouseID(e.ToWarehouseID); toID != "" {
+		if wh, werr := s.resolveWarehouse(ctx, projectID, toID); werr == nil {
+			row.ToCode, row.ToName = wh.Code, wh.Name
+		}
 	}
 	if e.ShippedAt != nil {
 		row.ShippedAt = e.ShippedAt.Format(time.RFC3339)
@@ -863,7 +895,7 @@ func toTransferRowResp(r *inventorymodel.TransferListRow) *inventorydto.Transfer
 		ID: r.ID, TransferNo: r.TransferNo, Status: r.Status,
 		Remark:          r.Remark,
 		FromWarehouseID: r.FromWarehouseID, FromCode: r.FromCode, FromName: r.FromName,
-		ToWarehouseID: r.ToWarehouseID, ToCode: r.ToCode, ToName: r.ToName,
+		ToWarehouseID: derefWarehouseID(r.ToWarehouseID), ToCode: r.ToCode, ToName: r.ToName,
 		ItemCount: r.ItemCount, TotalQuantity: r.TotalQuantity,
 		CreateTime: r.CreateTime.Format(time.RFC3339),
 	}
@@ -894,6 +926,15 @@ func orJoinRemark(existing, extra string) string {
 	}
 	return existing + "；" + extra
 }
+
+// derefWarehouseID 取目标仓 id：未定目标仓时为空串，读取方据此判「还没定」。
+func derefWarehouseID(id *string) string {
+	if id == nil {
+		return ""
+	}
+	return strings.TrimSpace(*id)
+}
+
 
 func mapTransferNotFound(err error) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {

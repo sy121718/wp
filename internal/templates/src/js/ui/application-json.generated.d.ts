@@ -115,6 +115,13 @@ export interface CreateTransferReq {
     attachmentIds: Array<number> | null;
 }
 
+export interface StockImportCommitReq {
+    projectId: string;
+    warehouseId: string;
+    remark: string;
+    rows: Array<StockImportCommitRow> | null;
+}
+
 export interface NavigationTranslationsReq {
     action: string;
     project: string;
@@ -261,6 +268,14 @@ export interface AutomationPosition {
 export interface TransferLineReq {
     stockId: string;
     quantity: number;
+}
+
+export interface StockImportCommitRow {
+    stockId: string;
+    skuCode: string;
+    name: string;
+    targetQuantity: number;
+    createNew: boolean;
 }
 
 export interface TranslationWriteRow {

@@ -217,6 +217,7 @@
         if (wasHidden) returnFocus = document.activeElement as HTMLElement | null;
         resetBody();
         setTitle(opener);
+        setSize(opener);
         var state = drawerState();
         // 历史前进后退或直达恢复都不再写历史，只让界面与当前落点一致。
         var mode: 'none' | 'push' | 'replace' = (popping || restoring) ? 'none' : (opts.history || (wasHidden ? 'push' : 'replace'));
@@ -237,6 +238,14 @@
 
     function setTitle(opener: HTMLElement) {
         if (titleEl) titleEl.textContent = opener.getAttribute('data-drawer-title') || '';
+    }
+
+    // 抽屉宽度由发起处声明：data-drawer-size="wide" 走宽抽屉（明细表 / 分栏表单），
+    // 其余保持基座默认宽度。外壳是全局唯一实例，每次打开都要重设，不能遗留上一条的宽度。
+    function setSize(opener: HTMLElement) {
+        var size = (opener.getAttribute('data-drawer-size') || '').trim();
+        if (size === 'wide') drawer.setAttribute('data-drawer-size', 'wide');
+        else drawer.removeAttribute('data-drawer-size');
     }
 
     function showDrawer() {

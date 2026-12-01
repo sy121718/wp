@@ -175,6 +175,12 @@ type CreateStockReq struct {
 	CostCurrency     string   `json:"costCurrency" form:"costCurrency"`
 	CostBaseCurrency string   `json:"costBaseCurrency" form:"costBaseCurrency"`
 	CostFXRate       *float64 `json:"costFxRate" form:"costFxRate"`
+
+	// AlertThreshold 是低库存预警阈值（0 = 不按阈值预警，只按缺货判定）。
+	AlertThreshold int `json:"alertThreshold" form:"alertThreshold"`
+	// OperatorID / OperatorName 由控制器注入（身份只从会话取），用于初始数量入库流水的操作人留痕。
+	OperatorID   string `json:"-" form:"-"`
+	OperatorName string `json:"-" form:"-"`
 }
 
 type UpdateStockReq struct {
@@ -192,6 +198,8 @@ type UpdateStockReq struct {
 	CostCurrency     string   `json:"costCurrency" form:"costCurrency"`
 	CostBaseCurrency string   `json:"costBaseCurrency" form:"costBaseCurrency"`
 	CostFXRate       *float64 `json:"costFxRate" form:"costFxRate"`
+	// AlertThreshold 留空 = 不改；0 = 关闭阈值预警。
+	AlertThreshold *int `json:"alertThreshold" form:"alertThreshold"`
 }
 
 type UpdateStockStatusReq struct {
@@ -228,26 +236,36 @@ type StockChangeLineReq struct {
 }
 
 type ChangeStockReq struct {
-	ProjectID   string               `json:"projectId" form:"projectId"`
-	WarehouseID string               `json:"warehouseId" form:"warehouseId"`
-	Direction   string               `json:"direction" form:"direction" binding:"required"`
-	ReasonCode  string               `json:"reasonCode" form:"reasonCode" binding:"required"`
-	SourceType  string               `json:"sourceType" form:"sourceType"`
-	SourceRef   string               `json:"sourceRef" form:"sourceRef"`
-	Remark      string               `json:"remark" form:"remark"`
-	OperatorID  string               `json:"operatorId" form:"operatorId"`
-	Lines       []StockChangeLineReq `json:"lines" form:"lines" binding:"required"`
+	ProjectID   string `json:"projectId" form:"projectId"`
+	WarehouseID string `json:"warehouseId" form:"warehouseId"`
+	Direction   string `json:"direction" form:"direction" binding:"required"`
+	ReasonCode  string `json:"reasonCode" form:"reasonCode" binding:"required"`
+	SourceType  string `json:"sourceType" form:"sourceType"`
+	SourceRef   string `json:"sourceRef" form:"sourceRef"`
+	Remark      string `json:"remark" form:"remark"`
+	OperatorID  string `json:"operatorId" form:"operatorId"`
+	// OperatorName 是操作人姓名快照，写进流水留痕（人离职 / 改名后仍能读懂当时是谁）。
+	OperatorName string `json:"operatorName" form:"operatorName"`
+	// AttachmentIDs 是本次变动的凭证（媒体库附件 id）；手工出入库 / 盘点要求至少一张。
+	AttachmentIDs []int64 `json:"attachmentIds" form:"attachmentIds"`
+	// WeightedCost 为 true 时显式成本按移动加权平均合并到库存行；
+	// 缺省 false = 直接覆盖（显式改价）。采购收货走加权，手工改价走覆盖。
+	WeightedCost bool                 `json:"weightedCost" form:"weightedCost"`
+	Lines        []StockChangeLineReq `json:"lines" form:"lines" binding:"required"`
 }
 
 type DeductStockReq struct {
-	ProjectID   string               `json:"projectId" form:"projectId"`
-	WarehouseID string               `json:"warehouseId" form:"warehouseId"`
-	ReasonCode  string               `json:"reasonCode" form:"reasonCode" binding:"required"`
-	SourceType  string               `json:"sourceType" form:"sourceType"`
-	SourceRef   string               `json:"sourceRef" form:"sourceRef"`
-	Remark      string               `json:"remark" form:"remark"`
-	OperatorID  string               `json:"operatorId" form:"operatorId"`
-	Lines       []StockChangeLineReq `json:"lines" form:"lines" binding:"required"`
+	ProjectID     string               `json:"projectId" form:"projectId"`
+	WarehouseID   string               `json:"warehouseId" form:"warehouseId"`
+	ReasonCode    string               `json:"reasonCode" form:"reasonCode" binding:"required"`
+	SourceType    string               `json:"sourceType" form:"sourceType"`
+	SourceRef     string               `json:"sourceRef" form:"sourceRef"`
+	Remark        string               `json:"remark" form:"remark"`
+	OperatorID    string               `json:"operatorId" form:"operatorId"`
+	OperatorName  string               `json:"operatorName" form:"operatorName"`
+	AttachmentIDs []int64              `json:"attachmentIds" form:"attachmentIds"`
+	WeightedCost  bool                 `json:"weightedCost" form:"weightedCost"`
+	Lines         []StockChangeLineReq `json:"lines" form:"lines" binding:"required"`
 }
 
 type ListMovementReq struct {

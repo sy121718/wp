@@ -54,8 +54,34 @@
 
     {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.stock_create"])}}
-                <a class="btn btn-sm btn-primary" href="/admin/inventory/skus/new?project={{selectedProject}}">＋ {{ t("admin.inventory.stock_skus.create", "新建仓库 SKU") }}</a>
+                <button type="button" class="btn btn-sm btn-primary"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/skus/new?project={{selectedProject}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("admin.inventory.stock_skus.create", "新建仓库 SKU") }}">＋ {{ t("admin.inventory.stock_skus.create", "新建仓库 SKU") }}</button>
                 {{end}}
+                {{if isset(.Buttons["inventory.stock_change"])}}
+                <button type="button" class="btn btn-sm btn-ghost"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=in{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("invActIn", "入库") }}">{{ t("invActIn", "入库") }}</button>
+                <button type="button" class="btn btn-sm btn-ghost"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=out{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("invActOut", "出库") }}">{{ t("invActOut", "出库") }}</button>
+                <button type="button" class="btn btn-sm btn-ghost"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;direction=adjust{{if filterWarehouse}}&amp;warehouseId={{filterWarehouse}}{{end}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("invActAdjust", "盘点调整") }}">{{ t("invActAdjust", "盘点调整") }}</button>
+                {{end}}
+                <button type="button" class="btn btn-sm btn-ghost"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("admin.inventory.transfers.create", "发起调拨单") }}">{{ t("admin.inventory.transfers.create", "发起调拨单") }}</button>
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/skus">
                     <label class="sr-only" for="sk-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
@@ -75,11 +101,11 @@
             <tr>
                 <th>{{ t("admin.inventory.stock_skus.col.item", "货品") }}</th>
                 <th>{{ t("admin.inventory.sku.col.warehouse", "仓库") }}</th>
-                <th>{{ t("admin.inventory.sku.col.qty", "数量") }}</th>
+                <th>{{ t("admin.inventory.sku.col.qty", "在库·可售·预占") }}</th>
+                <th>{{ t("invColAlert", "预警阈值") }}</th>
                 <th>{{ t("admin.inventory.stock_skus.col.cost", "成本 / 运费") }}</th>
                 <th>{{ t("admin.inventory.stock_skus.col.variants", "被商品引用") }}</th>
                 <th>{{ t("admin.inventory.col.status", "状态") }}</th>
-                <th>{{ t("admin.inventory.sku.col.updatedAt", "更新时间") }}</th>
                 <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
             </tr>
             </thead>
@@ -93,6 +119,7 @@
             <tr>
                 <td data-label="{{ t("admin.inventory.stock_skus.col.item", "货品") }}">
                     <div class="cell-stack">
+                        {{if r.ImageURL}}<img class="cell-thumb" src="{{r.ImageURL}}" alt="" loading="lazy">{{end}}
                         {{if r.Name}}<span class="cell-title">{{r.Name}}</span>{{end}}
                         <code>{{r.SKUCode}}</code>
                         {{if r.ExternalSKU}}<span class="move-meta">{{ t("admin.inventory.sku.col.externalSku", "外部编码") }} {{r.ExternalSKU}}</span>{{end}}
@@ -103,10 +130,11 @@
                     {{r.WarehouseName}} <code>{{r.WarehouseCode}}</code>
                     {{if r.IsDefault}}{{badge("info", t("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory.sku.col.qty", "数量") }}">
+                <td data-label="{{ t("admin.inventory.sku.col.qty", "在库·可售·预占") }}">
                     {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("admin.inventory.stock.unlimited", "无限") }}{{end}}
                     {{if r.TrackQuantity}}<span class="move-meta">{{ t("admin.inventory.sku.col.reserved", "预占") }} {{r.ReservedQuantity}} · {{ t("admin.inventory.sku.col.available", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
                 </td>
+                <td data-label="{{ t("invColAlert", "预警阈值") }}">{{if r.AlertThreshold}}{{r.AlertThreshold}}{{else}}—{{end}}</td>
                 <td data-label="{{ t("admin.inventory.stock_skus.col.cost", "成本 / 运费") }}">
                     {{r.CostText}}
                     {{if r.CurrencyText}}<span class="move-meta">{{r.CurrencyText}}</span>{{end}}
@@ -125,10 +153,13 @@
                     {{if r.Status == "disabled"}}{{badge("mute", t("admin.inventory.status.disabled", "已停用"))}}
                     {{else}}{{badge("success", t("admin.inventory.status.active", "启用中"))}}{{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory.sku.col.updatedAt", "更新时间") }}">{{formatTime(r.UpdatedAt)}}</td>
                 <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
                     {{if isset(.Buttons["inventory.stock_update"])}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus/edit?project={{selectedProject}}&amp;id={{r.ID}}&amp;warehouseId={{r.WarehouseID}}&amp;sku={{r.SKUCode}}">{{ t("admin.common.action.edit", "编辑") }}</a>
+                    <button type="button" class="btn btn-sm btn-ghost"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/skus/edit?project={{selectedProject}}&amp;id={{r.ID}}&amp;warehouseId={{r.WarehouseID}}&amp;sku={{r.SKUCode}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
                     {{end}}
                     {{if isset(.Buttons["inventory.stock_update"])}}
                     <button type="submit" form="sk-toggle-{{r.ID}}" class="btn btn-sm">

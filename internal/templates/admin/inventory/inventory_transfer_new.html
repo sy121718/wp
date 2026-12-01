@@ -1,67 +1,47 @@
-{* admin/inventory/inventory_transfer_new.html — 发起调拨申请。 *}
-{{extends "../layout.html"}}
-{{block pageTitle()}}{{t("admin.inventory.transfers.create", "发起调拨申请")}}{{end}}
-{{block topbarTitle()}}{{t("admin.inventory.transfers.title", "调拨单")}}{{end}}
-{{block body()}}
-{{csrf := .["csrf_token"]}}
-{{selectedProject := .SelectedProject}}
-{{cancelHref := queryURL("/admin/inventory/transfers", "project", selectedProject)}}
-<div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.inventory.transfers.create", "发起调拨申请"))}}
+{* admin/inventory/inventory_transfer_new.html — 发起调拨申请的抽屉片段（单根 data-drawer-fragment；明细行由全局 UI 脚本铺成 JSON 请求）。 *}
+<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/create"
+      hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+      data-write-builder="inventory-transfer" data-write-close="[data-drawer]" data-write-reload
+      hx-disable="findAll button:not(:disabled)">
+    <div data-write-result></div>
+    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="tr-from">{{t("admin.inventory.transfers.fromWarehouse", "源仓")}}</label>
+            <select class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
+                <option value="">{{t("admin.inventory.create.warehousePh", "选择仓库")}}</option>
+                {{range _, w := .Warehouses}}
+                <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
+                {{end}}
+            </select>
         </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="{{cancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+        <div class="form-field">
+            <label class="form-label" for="tr-to">{{t("admin.inventory.transfers.toWarehouse", "目标仓")}}</label>
+            <select class="form-select" id="tr-to" name="toWarehouseId">
+                <option value="">{{t("admin.inventory.transfers.toWhLater", "签收时再定")}}</option>
+                {{range _, w := .Warehouses}}
+                <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
+                {{end}}
+            </select>
+            <p class="hint">{{t("admin.inventory.transfers.sameWarehouseHint", "可以不预设：谁签收谁定落货仓。预设时源仓与目标仓不能相同。")}}</p>
         </div>
-    </header>
-
-    <section class="card card-body">
-        <form data-write hx-post="/api/inventory/transfer/create" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-builder="inventory-transfer">
-            <div data-write-result></div>
-            {{include "../partials/csrf_field.html" map("csrf", csrf)}}
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="tr-from">{{t("admin.inventory.transfers.fromWarehouse", "源仓")}}</label>
-                    <select class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
-                        <option value="">{{t("admin.inventory.create.warehousePh", "选择仓库")}}</option>
-                        {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="tr-to">{{t("admin.inventory.transfers.toWarehouse", "目标仓")}}</label>
-                    <select class="form-select" id="tr-to" name="toWarehouseId" required>
-                        <option value="">{{t("admin.inventory.create.warehousePh", "选择仓库")}}</option>
-                        {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-                        {{end}}
-                    </select>
-                    <p class="hint">{{t("admin.inventory.transfers.sameWarehouseHint", "源仓与目标仓不能相同 —— 自己搬给自己不是调拨。目标仓在同意时还能改。")}}</p>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{t("admin.inventory.transfers.lines", "调拨明细")}}</label>
-                <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
-                    <div data-transfer-lines-body></div>
-                    <p class="hint" data-transfer-lines-empty hidden>{{t("admin.inventory.transfers.linesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
-                    <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("admin.inventory.transfers.lineAdd", "加一行")}}</button>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="tr-create-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
-                <input class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-            </div>
-            <div class="form-actions">
-                <a class="btn btn-ghost" href="{{cancelHref}}">{{ t("admin.common.action.cancel", "取消") }}</a>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.createSubmit", "提交申请")}}</button>
-            </div>
-        </form>
-    </section>
-</div>
-<script defer src="/static/js/ui/transfer_lines.js"></script>
-<script defer src="/static/js/ui/inventory_transfer.js"></script>
-{{end}}
+    </div>
+    <div class="form-group">
+        <label class="form-label req">{{t("admin.inventory.transfers.lines", "调拨明细")}}</label>
+        <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
+            <div data-transfer-lines-body></div>
+            <p class="hint" data-transfer-lines-empty hidden>{{t("admin.inventory.transfers.linesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
+            <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("admin.inventory.transfers.lineAdd", "加一行")}}</button>
+        </div>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="tr-create-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
+        <input class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.createSubmit", "提交申请")}}</button>
+    </div>
+</form>

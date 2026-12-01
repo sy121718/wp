@@ -13,8 +13,12 @@ CREATE TABLE public.inventory_purchase_orders (
     remark text DEFAULT ''::text NOT NULL,
     operator_id text DEFAULT ''::text NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    shipping_fee numeric(12,2) DEFAULT 0 NOT NULL,
+    tax_fee numeric(12,2) DEFAULT 0 NOT NULL,
+    other_fee numeric(12,2) DEFAULT 0 NOT NULL,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_purchase_orders_created_at_not_null NOT NULL,
     update_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_purchase_orders_updated_at_not_null NOT NULL,
+    CONSTRAINT ck_inventory_purchase_orders_fees CHECK (((shipping_fee >= (0)::numeric) AND (tax_fee >= (0)::numeric) AND (other_fee >= (0)::numeric))),
     CONSTRAINT inventory_purchase_orders_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'ordered'::text, 'partial'::text, 'received'::text, 'exception'::text, 'finished'::text, 'cancelled'::text])))
 );
 
@@ -49,5 +53,11 @@ ALTER TABLE ONLY public.inventory_purchase_orders
 
 -- @phase comment
 COMMENT ON TABLE public.inventory_purchase_orders IS '采购单头（来源 = inventory_sources 货源，issue #18）';
+
+COMMENT ON COLUMN public.inventory_purchase_orders.shipping_fee IS '整单运费：收货时按各批到货件数分摊进单位到岸成本，不直接计入任何行单价';
+
+COMMENT ON COLUMN public.inventory_purchase_orders.tax_fee IS '整单税费：收货时按件数分摊进单位到岸成本';
+
+COMMENT ON COLUMN public.inventory_purchase_orders.other_fee IS '整单其他费用（报关 / 保险等）：收货时按件数分摊进单位到岸成本';
 
 COMMENT ON COLUMN public.inventory_purchase_orders.status IS 'draft 草稿（未下单，不可收货）/ ordered 已下单待收货 / partial 部分到货 / received 已到货 / exception 异常（暂停收货，可解除）/ finished 提前关单 / cancelled 取消';

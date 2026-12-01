@@ -18,11 +18,14 @@ type StockChangeFormReq struct {
 	SKUCode     string `form:"skuCode"`
 	ProductID   string `form:"productId"`
 	Quantity    string `form:"quantity"`
+	// AttachmentIDs 是本次手工出入库 / 盘点调整的凭证（媒体库附件 id）。
+	AttachmentIDs []int64 `form:"attachmentIds"`
 }
 
 func (r *StockChangeFormReq) ValidDirection() bool {
 	direction := strings.TrimSpace(r.Direction)
-	return direction == inventoryenums.DirectionAdjust || direction == inventoryenums.DirectionOut
+	return direction == inventoryenums.DirectionIn ||
+		direction == inventoryenums.DirectionAdjust || direction == inventoryenums.DirectionOut
 }
 
 func (r *StockChangeFormReq) RemarkValue() string { return strings.TrimSpace(r.Remark) }
@@ -47,8 +50,9 @@ func (r *StockChangeFormReq) ChangeReq(operatorID string) *ChangeStockReq {
 		ReasonCode:  strings.TrimSpace(r.ReasonCode),
 		SourceType:  strings.TrimSpace(r.SourceType),
 		SourceRef:   strings.TrimSpace(r.SourceRef),
-		Remark:      strings.TrimSpace(r.Remark),
-		OperatorID:  operatorID,
+		Remark:        strings.TrimSpace(r.Remark),
+		OperatorID:    operatorID,
+		AttachmentIDs: r.AttachmentIDs,
 		Lines: []StockChangeLineReq{{
 			VariantID: strings.TrimSpace(r.VariantID),
 			SKUCode:   strings.TrimSpace(r.SKUCode),

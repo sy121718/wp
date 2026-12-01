@@ -1,69 +1,98 @@
-{* 采购单登记入库页：整单一次提交，默认填满剩余量。 *}
-{{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}
-{{block body()}}
-{{csrf := .["csrf_token"]}}
-{{selectedProject := .SelectedProject}}
+{* admin/purchase/purchase_receipt.html — 采购收货宽抽屉片段。
+   单根元素 + data-drawer-fragment；逐行填本次数量与到货价，选出落仓并上传凭证。
+   到岸成本（整单运费/税费/其他费）由服务端按本批件数分摊进库存行成本。 *}
 {{o := .Order}}
-{{detailHref := "/admin/inventory/purchases/detail?project=" + selectedProject + "&id=" + o.ID}}
-<div class="stack purchase-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.inventory_purchases.receipt.open", "登记入库"))}}
-            <p class="page-sub">
-                {{ t("admin.inventory_purchases.detail.orderedLead", "下单时间 ") }}{{o.OrderedAt}}
-                {{ t("admin.inventory_purchases.detail.operatorLead", " · 操作人 ") }}{{if o.OperatorID != ""}}{{o.OperatorID}}{{else}}—{{end}}
-                {{ t("admin.inventory_purchases.detail.remarkLead", " · 备注 ") }}{{o.Remark}}
-            </p>
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="{{detailHref}}">← {{ t("admin.inventory_purchases.col.code", "采购单号") }} {{o.Code}}</a>
-        </div>
-    </header>
+<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
+      method="post" hx-post="/admin/inventory/purchases/receipt?{{ .ListQuery }}"
+      hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+      hx-disable="findAll button:not(:disabled)" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="orderId" value="{{ o.ID }}">
+    <input type="hidden" name="requestId" value="{{ .RequestID }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
 
-    <section class="card card-body">
-        {{if len(o.Lines) == 0}}
-        <p class="hint">{{ t("admin.inventory_purchases.receipt.noLines", "这张采购单没有采购行。") }}</p>
-        {{else}}
-        <form data-write method="post" hx-target="find [data-write-result]"
-              hx-post="/admin/inventory/purchases/receipt?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="orderId" value="{{o.ID}}">
-            <input type="hidden" name="requestId" value="{{.RequestID}}">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            {{range _, l := o.Lines}}
-            <div class="receipt-row">
-                <div class="receipt-head">
-                    <code>{{l.SKUCode}}</code>
-                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.qty", "采购数量") }} {{l.Quantity}}</span>
-                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.received", "已入库") }} {{l.ReceivedQuantity}}</span>
-                    <span class="badge badge-{{l.OutstandingTone}}">{{ t("admin.inventory_purchases.col.outstanding", "未入库") }} {{l.OutstandingQuantity}}</span>
-                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.unitPrice", "单价") }} {{l.UnitPrice}}</span>
-                </div>
-                <input type="hidden" name="lineId" value="{{l.ID}}">
-                {{if l.Open}}
-                <div class="form-inline">
-                    <input type="number" class="form-input" name="quantity" value="{{l.OutstandingQuantity}}" inputmode="numeric" step="1" min="0" max="{{l.OutstandingQuantity}}" aria-label="{{ t("admin.inventory_purchases.receipt.phQty", "本次数量") }}">
-                    <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ t("admin.inventory_purchases.receipt.phUnitPrice", "本次到货价（留空 = 采购价）") }}" inputmode="decimal" step="0.01" min="0.01">
-                </div>
-                {{else}}
-                <p class="hint">{{ t("admin.inventory_purchases.receipt.full", "已收满") }}</p>
-                {{end}}
-            </div>
+    <p class="perm-intro">
+        <code>{{ o.Code }}</code>
+        {{ t("admin.inventory_purchases.detail.orderedLead", "下单时间 ") }}{{ o.OrderedAt }}
+        {{if o.Remark}} {{ t("admin.inventory_purchases.detail.remarkLead", " · 备注 ") }}{{ o.Remark }}{{end}}
+    </p>
+
+    {{if len(o.Lines) == 0}}
+    <p class="hint">{{ t("admin.inventory_purchases.receipt.noLines", "这张采购单没有采购行。") }}</p>
+    {{else}}
+
+    <div class="form-group">
+        <label class="form-label" for="prc-warehouse">{{ t("admin.inventory_purchases.receipt.warehouse", "收货仓") }}</label>
+        <select class="form-select" id="prc-warehouse" name="warehouseId">
+            <option value="">{{ t("admin.inventory_purchases.receipt.warehouseKeep", "沿用采购单上的仓") }}</option>
+            {{range _, w := .Warehouses}}
+            <option value="{{ w.ID }}">{{ w.Name }}（{{ w.Code }}）{{ if w.IsDefault }}· {{ t("admin.inventory.defaultWarehouse", "默认仓") }}{{ end }}</option>
             {{end}}
-            {{include "../partials/form_actions.html" map(
-                "form", "",
-                "cancelHref", detailHref,
-                "cancelLabel", t("admin.common.action.cancel", "取消"),
-                "saveLabel", t("admin.inventory_purchases.receipt.submitAll", "确认收货"),
-                "allowed", isset(.Buttons["inventory.purchase_receipt"]))}}
-            <p class="hint">{{ t("admin.inventory_purchases.receipt.submitHint", "本次到货默认填满剩余量；留 0 的行本次不收。") }}</p>
-        </form>
-        {{end}}
-    </section>
-</div>
-{{end}}
+        </select>
+    </div>
+
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table data-table-wide">
+            <thead>
+            <tr>
+                <th>{{ t("admin.inventory_purchases.col.sku", "SKU") }}</th>
+                <th>{{ t("admin.inventory_purchases.col.qty", "采购数量") }}</th>
+                <th>{{ t("admin.inventory_purchases.col.received", "已入库") }}</th>
+                <th>{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}</th>
+                <th>{{ t("admin.inventory_purchases.receipt.phQty", "本次数量") }}</th>
+                <th>{{ t("admin.inventory_purchases.receipt.phUnitPrice", "本次到货价") }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{range _, l := o.Lines}}
+            <tr>
+                <td data-label="{{ t("admin.inventory_purchases.col.sku", "SKU") }}"><code>{{ l.SKUCode }}</code></td>
+                <td data-label="{{ t("admin.inventory_purchases.col.qty", "采购数量") }}">{{ l.Quantity }}</td>
+                <td data-label="{{ t("admin.inventory_purchases.col.received", "已入库") }}">{{ l.ReceivedQuantity }}</td>
+                <td data-label="{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}">{{ l.OutstandingQuantity }}</td>
+                <td data-label="{{ t("admin.inventory_purchases.receipt.phQty", "本次数量") }}">
+                    <input type="hidden" name="lineId" value="{{ l.ID }}">
+                    {{if l.Open}}
+                    <input type="number" class="form-input" name="quantity" value="{{ l.OutstandingQuantity }}"
+                           inputmode="numeric" step="1" min="0" max="{{ l.OutstandingQuantity }}">
+                    {{else}}
+                    <span class="move-meta">{{ t("admin.inventory_purchases.receipt.full", "已收满") }}</span>
+                    {{end}}
+                </td>
+                <td data-label="{{ t("admin.inventory_purchases.receipt.phUnitPrice", "本次到货价") }}">
+                    {{if l.Open}}
+                    <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ l.UnitPrice }}"
+                           inputmode="decimal" step="0.01" min="0.01">
+                    {{end}}
+                </td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">{{ t("admin.inventory_purchases.receipt.voucher", "收货凭证") }}</label>
+        <div class="attach-pick" data-attach-pick>
+            <div class="attach-grid" data-attach-grid></div>
+            <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
+            <button type="button" class="btn btn-sm" data-attach-add>{{ t("admin.inventory.transfers.attachAdd", "从媒体库选凭证") }}</button>
+            <div data-attach-values data-attach-name="attachmentIds"></div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="prc-remark">{{ t("admin.inventory_purchases.remark", "备注") }}</label>
+        <input class="form-input" id="prc-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    </div>
+
+    <p class="hint">{{ t("admin.inventory_purchases.receipt.submitHint", "本次到货默认填满剩余量；留 0 的行本次不收。整单运费/税费/其他费按本批件数摊进单位成本。") }}</p>
+
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("admin.inventory_purchases.receipt.submitAll", "确认收货") }}</button>
+    </div>
+    {{end}}
+</form>

@@ -123,13 +123,13 @@ func (h *inventoryPageHandle) stockSKUFormPage(c *gin.Context) (*inventorydto.St
 	}, selected, strings.TrimSpace(query.ID), strings.TrimSpace(query.WarehouseID), strings.TrimSpace(query.SKU)
 }
 
-// InventoryStockSKUNewPage 渲染仓库 SKU 新建页。
+// InventoryStockSKUNewPage 渲染仓库 SKU 新建抽屉片段。
 func (h *inventoryPageHandle) InventoryStockSKUNewPage(c *gin.Context) {
 	d, _, _, _, _ := h.stockSKUFormPage(c)
 	if d == nil {
 		return
 	}
-	pageview.RenderPage(c, InventoryStockSKUNewPageTemplate, d)
+	pageview.RenderFragment(c, InventoryStockSKUNewPageTemplate, d)
 }
 
 // InventoryStockSKUEditPage 渲染仓库 SKU 编辑页：行事实由仓库 SKU 详情读口给出。
@@ -155,7 +155,7 @@ func (h *inventoryPageHandle) InventoryStockSKUEditPage(c *gin.Context) {
 			d.IsEdit = true
 			d.HasRow = true
 			d.Row = row
-			pageview.RenderPage(c, InventoryStockSKUEditPageTemplate, d)
+			pageview.RenderFragment(c, InventoryStockSKUEditPageTemplate, d)
 			return
 		}
 	}

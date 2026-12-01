@@ -58,13 +58,16 @@ func (r *PurchaseCreateFormReq) LineAt(i int) (sku, quantity, unitPrice string) 
 }
 
 type PurchaseReceiptFormReq struct {
-	ProjectID string   `form:"projectId"`
-	OrderID   string   `form:"orderId"`
-	RequestID string   `form:"requestId"`
-	Remark    string   `form:"remark"`
-	LineID    []string `form:"lineId"`
-	Quantity  []string `form:"quantity"`
-	UnitPrice []string `form:"unitPrice"`
+	ProjectID   string   `form:"projectId"`
+	OrderID     string   `form:"orderId"`
+	WarehouseID string   `form:"warehouseId"`
+	RequestID   string   `form:"requestId"`
+	Remark      string   `form:"remark"`
+	LineID      []string `form:"lineId"`
+	Quantity    []string `form:"quantity"`
+	UnitPrice   []string `form:"unitPrice"`
+	// AttachmentIDs 是收货凭证（媒体库附件 id）。
+	AttachmentIDs []int64 `form:"attachmentIds"`
 }
 
 func (r *PurchaseReceiptFormReq) RegisterReq(operatorID string) *RegisterReceiptReq {
@@ -85,12 +88,14 @@ func (r *PurchaseReceiptFormReq) RegisterReq(operatorID string) *RegisterReceipt
 		lines = append(lines, line)
 	}
 	return &RegisterReceiptReq{
-		ProjectID:  strings.TrimSpace(r.ProjectID),
-		OrderID:    strings.TrimSpace(r.OrderID),
-		RequestID:  strings.TrimSpace(r.RequestID),
-		Remark:     strings.TrimSpace(r.Remark),
-		OperatorID: operatorID,
-		Lines:      lines,
+		ProjectID:     strings.TrimSpace(r.ProjectID),
+		OrderID:       strings.TrimSpace(r.OrderID),
+		WarehouseID:   strings.TrimSpace(r.WarehouseID),
+		RequestID:     strings.TrimSpace(r.RequestID),
+		Remark:        strings.TrimSpace(r.Remark),
+		OperatorID:    operatorID,
+		AttachmentIDs: r.AttachmentIDs,
+		Lines:         lines,
 	}
 }
 

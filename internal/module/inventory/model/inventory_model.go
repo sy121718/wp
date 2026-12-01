@@ -65,6 +65,9 @@ type StockEntity struct {
 	Status string `gorm:"column:status;not null;default:active"`
 	Remark string `gorm:"column:remark;not null"`
 
+	// AlertThreshold 是低库存预警阈值：可售 <= 本值（且本值 > 0）时计入低库存预警。
+	AlertThreshold int `gorm:"column:alert_threshold;not null;default:0"`
+
 	Metadata  json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
 	CreatedAt time.Time       `gorm:"column:create_time;not null"`
 	UpdatedAt time.Time       `gorm:"column:update_time;not null"`
@@ -486,6 +489,7 @@ type WarehouseSKURow struct {
 	Status           string    `gorm:"column:status"`
 	Remark           string    `gorm:"column:remark"`
 	CostPrice        *float64  `gorm:"column:cost_price"`
+	AlertThreshold   int       `gorm:"column:alert_threshold"`
 	CreatedAt        time.Time `gorm:"column:create_time"`
 	UpdatedAt        time.Time `gorm:"column:update_time"`
 }
@@ -506,7 +510,7 @@ func warehouseSKUsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 
 			"s.cost_price, s.update_time, " +
 			"s.name, s.image_url, s.barcode, s.freight_price, s.cost_currency, s.cost_base_currency, " +
-			"s.cost_fx_rate, s.status, s.remark, s.create_time, " +
+			"s.cost_fx_rate, s.status, s.remark, s.alert_threshold, s.create_time, " +
 			"w.code AS warehouse_code, w.name AS warehouse_name, w.is_default AS is_default, " +
 			"(s.variant_id IS NOT NULL) AS has_variant").
 		Joins("JOIN inventory_warehouses AS w ON w.id = s.warehouse_id")

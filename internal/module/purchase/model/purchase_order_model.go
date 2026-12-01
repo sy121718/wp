@@ -24,8 +24,15 @@ type PurchaseOrderEntity struct {
 	Remark      string          `gorm:"column:remark;not null"`
 	OperatorID  string          `gorm:"column:operator_id;not null"`
 	Metadata    json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
-	CreatedAt   time.Time       `gorm:"column:create_time;not null"`
-	UpdatedAt   time.Time       `gorm:"column:update_time;not null"`
+
+	// ShippingFee / TaxFee / OtherFee 是整单额外费用（元）：收货时按件数分摊进单位到岸成本，
+	// 不直接改任何行单价（行单价仍是供货商报价）。
+	ShippingFee float64 `gorm:"column:shipping_fee;not null;default:0"`
+	TaxFee      float64 `gorm:"column:tax_fee;not null;default:0"`
+	OtherFee    float64 `gorm:"column:other_fee;not null;default:0"`
+
+	CreatedAt time.Time `gorm:"column:create_time;not null"`
+	UpdatedAt time.Time `gorm:"column:update_time;not null"`
 }
 
 func (PurchaseOrderEntity) TableName() string { return "inventory_purchase_orders" }

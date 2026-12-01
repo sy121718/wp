@@ -16,7 +16,11 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{cancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
             {{if isset(.Buttons["inventory.stock_change"])}}
-            <a class="btn btn-primary" href="/admin/inventory/adjust?project={{selectedProject}}&amp;sku={{sku}}">{{ t("admin.inventory.adjust.actionLabel", "库存调整（盘点 / 报损）") }}</a>
+            <button type="button" class="btn btn-primary"
+                    data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;sku={{sku}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("admin.inventory.adjust.actionLabel", "库存调整（盘点 / 报损）") }}">{{ t("admin.inventory.adjust.actionLabel", "库存调整（盘点 / 报损）") }}</button>
             {{end}}
         </div>
     </header>

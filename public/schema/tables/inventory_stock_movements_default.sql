@@ -26,6 +26,8 @@ CREATE TABLE public.inventory_stock_movements_default (
     stock_id uuid,
     stock_name text DEFAULT ''::text CONSTRAINT inventory_stock_movements_stock_name_not_null NOT NULL,
     stock_image_url text DEFAULT ''::text CONSTRAINT inventory_stock_movements_stock_image_url_not_null NOT NULL,
+    operator_name text DEFAULT ''::text CONSTRAINT inventory_stock_movements_operator_name_not_null NOT NULL,
+    attachment_ids jsonb DEFAULT '[]'::jsonb CONSTRAINT inventory_stock_movements_attachment_ids_not_null NOT NULL,
     CONSTRAINT inventory_stock_movements_after_check CHECK ((quantity_after >= 0)),
     CONSTRAINT inventory_stock_movements_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text, 'adjust'::text]))),
     CONSTRAINT inventory_stock_movements_quantity_check CHECK ((quantity > 0))

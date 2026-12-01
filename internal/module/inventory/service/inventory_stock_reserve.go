@@ -94,17 +94,25 @@ type reserveTarget struct {
 
 func (s *Service) reserveTargets(ctx context.Context, projectID string,
 	lines []inventorydto.ReserveStockLine) (targets []*reserveTarget, err error) {
+	for i := range lines {
+		if strings.TrimSpace(lines[i].VariantID) == "" {
+			return nil, inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
+		}
+		if lines[i].Quantity <= 0 {
+			return nil, inventoryenums.Err(inventoryenums.ErrStockQuantityInvalid)
+		}
+	}
+	// 未指定仓库的行按扣减优先级跨仓拆分；这里拿到的是带仓的行。
+	lines, err = s.assignReserveWarehouses(ctx, projectID, lines)
+	if err != nil {
+		return nil, err
+	}
+
 	byKey := make(map[stockKey]*reserveTarget, len(lines))
 	order := make([]stockKey, 0, len(lines))
 	for i := range lines {
 		line := lines[i]
 		variantID := strings.TrimSpace(line.VariantID)
-		if variantID == "" {
-			return nil, inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
-		}
-		if line.Quantity <= 0 {
-			return nil, inventoryenums.Err(inventoryenums.ErrStockQuantityInvalid)
-		}
 		wh, werr := s.resolveWarehouse(ctx, projectID, strings.TrimSpace(line.WarehouseID))
 		if werr != nil {
 			return nil, werr
@@ -136,6 +144,72 @@ func (s *Service) reserveTargets(ctx context.Context, projectID string,
 		targets = append(targets, byKey[k])
 	}
 	return targets, nil
+}
+
+// assignReserveWarehouses 给未指定仓库的预占行按扣减优先级（deduct_priority ASC，
+// 同优先级按仓码）跨仓拆分；显式指定仓库的行原样保留。
+//
+// 为什么必须支持未指定：订单抓单 / 代客建单只认变体，不先选仓；
+// 让调用方先查默认仓再填进来，等于把「默认仓」重新升级成硬依赖 ——
+// 默认仓停用或缺失时整单预占失败，而货明明摆在别的仓里。
+func (s *Service) assignReserveWarehouses(ctx context.Context, projectID string,
+	lines []inventorydto.ReserveStockLine) (out []inventorydto.ReserveStockLine, err error) {
+	hasPending := false
+	variantIDs := make([]string, 0, len(lines))
+	seen := make(map[string]bool, len(lines))
+	for i := range lines {
+		if strings.TrimSpace(lines[i].WarehouseID) != "" {
+			continue
+		}
+		hasPending = true
+		v := strings.TrimSpace(lines[i].VariantID)
+		if v != "" && !seen[v] {
+			seen[v] = true
+			variantIDs = append(variantIDs, v)
+		}
+	}
+	if !hasPending {
+		return lines, nil
+	}
+	candidates, err := s.deductCandidatesOf(ctx, projectID, variantIDs)
+	if err != nil {
+		return nil, err
+	}
+	avail := make(map[string][]deductCandidate, len(variantIDs))
+	for _, c := range candidates {
+		if c == nil || c.variantID == "" || !c.trackQuantity {
+			continue
+		}
+		avail[c.variantID] = append(avail[c.variantID], *c)
+	}
+	out = make([]inventorydto.ReserveStockLine, len(lines))
+	copy(out, lines)
+
+	cursor := make(map[string]int, len(variantIDs))
+	for i := range lines {
+		if strings.TrimSpace(lines[i].WarehouseID) != "" {
+			continue
+		}
+		line := lines[i]
+		v := strings.TrimSpace(line.VariantID)
+		pieces, aerr := allocatePieces(avail[v], cursor[v], line.Quantity)
+		if aerr != nil {
+			return nil, aerr
+		}
+		cursor[v] += line.Quantity
+
+		out[i].WarehouseID = pieces[0].warehouseID
+		out[i].SKUCode = pieces[0].skuCode
+		out[i].Quantity = pieces[0].take
+		for _, p := range pieces[1:] {
+			extra := line
+			extra.WarehouseID = p.warehouseID
+			extra.SKUCode = p.skuCode
+			extra.Quantity = p.take
+			out = append(out, extra)
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) applyReservations(ctx context.Context, tx *gorm.DB, projectID string,

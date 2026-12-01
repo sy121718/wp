@@ -165,9 +165,12 @@ type WarehouseSKUResp struct {
 	ImageURL         string   `json:"imageUrl"`
 	Barcode          string   `json:"barcode"`
 	Remark           string   `json:"remark"`
-	Status           string   `json:"status"`
-	CreatedAt        string   `json:"createdAt"`
-	UpdatedAt        string   `json:"updatedAt"`
+
+	// AlertThreshold 是低库存预警阈值（0 = 不按阈值预警）。
+	AlertThreshold int    `json:"alertThreshold"`
+	Status         string `json:"status"`
+	CreatedAt      string `json:"createdAt"`
+	UpdatedAt      string `json:"updatedAt"`
 }
 
 type MovementResp struct {
@@ -186,18 +189,20 @@ type MovementResp struct {
 	SKUCode       string `json:"skuCode"`
 	Direction     string `json:"direction"`
 
-	Quantity       int    `json:"quantity"`
-	Delta          int    `json:"delta"`
-	QuantityBefore int    `json:"quantityBefore"`
-	QuantityAfter  int    `json:"quantityAfter"`
-	ReasonID       string `json:"reasonId"`
-	ReasonCode     string `json:"reasonCode"`
-	ReasonName     string `json:"reasonName"`
-	SourceType     string `json:"sourceType"`
-	SourceRef      string `json:"sourceRef"`
-	Remark         string `json:"remark"`
-	OperatorID     string `json:"operatorId"`
-	BatchID        string `json:"batchId"`
+	Quantity       int     `json:"quantity"`
+	Delta          int     `json:"delta"`
+	QuantityBefore int     `json:"quantityBefore"`
+	QuantityAfter  int     `json:"quantityAfter"`
+	ReasonID       string  `json:"reasonId"`
+	ReasonCode     string  `json:"reasonCode"`
+	ReasonName     string  `json:"reasonName"`
+	SourceType     string  `json:"sourceType"`
+	SourceRef      string  `json:"sourceRef"`
+	Remark         string  `json:"remark"`
+	OperatorID     string  `json:"operatorId"`
+	OperatorName   string  `json:"operatorName"`
+	AttachmentIDs  []int64 `json:"attachmentIds"`
+	BatchID        string  `json:"batchId"`
 
 	UnitCost  *float64 `json:"unitCost"`
 	CreatedAt string   `json:"createdAt"`

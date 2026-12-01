@@ -60,6 +60,10 @@ const (
 	ErrReceiptOrderDone      = "ErrReceiptOrderDone"
 	ErrReceiptRequestInvalid = "ErrReceiptRequestInvalid"
 
+	// 收货凭证：至少一张，且每张都在媒体库里存在。
+	ErrAttachmentRequired = "ErrAttachReq"
+	ErrAttachmentNotFound = "ErrAttachMissing"
+
 	ErrProductionSourceNotInternal = "ErrProductionSourceNotInternal"
 	ErrProductionVariantRequired   = "ErrProductionVariantRequired"
 	ErrProductionCostInvalid       = "ErrProductionCostInvalid"
@@ -190,6 +194,8 @@ var errStatuses = map[string]int{
 	ErrPurchaseStatusNotReceivable:    http.StatusConflict,
 	ErrReceiptOverReceive:             http.StatusConflict,
 	ErrReceiptOrderDone:               http.StatusConflict,
+	ErrAttachmentRequired:             http.StatusBadRequest,
+	ErrAttachmentNotFound:             http.StatusNotFound,
 }
 
 func Err(key string) error {

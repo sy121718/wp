@@ -1,119 +1,113 @@
-{* admin/inventory/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收动作页。 *}
-{{extends "../layout.html"}}
-{{block pageTitle()}}{{if .Action == "approve"}}{{t("admin.inventory.transfers.approveTitle", "同意这次调拨")}}{{else if .Action == "reject"}}{{t("admin.inventory.transfers.rejectTitle", "驳回这次调拨")}}{{else if .Action == "ship"}}{{t("admin.inventory.transfers.ship", "出货（需凭证）")}}{{else}}{{t("admin.inventory.transfers.receive", "签收（需凭证）")}}{{end}}{{end}}
-{{block topbarTitle()}}{{t("admin.inventory.transfers.title", "调拨单")}}{{end}}
-{{block body()}}
-{{csrf := .["csrf_token"]}}
-{{selectedProject := .SelectedProject}}
-{{cancelHref := queryURL("/admin/inventory/transfers", "project", selectedProject)}}
+{* admin/inventory/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收抽屉片段（单根 data-drawer-fragment）。 *}
 {{tr := .Transfer}}
-<div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", tr.TransferNo)}}
-            <p class="page-sub"><code>{{tr.FromCode}}</code> → <code>{{tr.ToCode}}</code> · {{tr.TotalQuantity}} {{t("admin.inventory.transfers.units", "件")}}</p>
+{{if .Action == "approve"}}
+<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/approve" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+    <div data-write-result></div>
+    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="id" value="{{tr.ID}}">
+    <p class="hint">{{t("admin.inventory.transfers.approveHint", "同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。")}}</p>
+    <div class="form-group">
+        <label class="form-label" for="tr-approve-to">{{t("admin.inventory.transfers.approveToWh", "目标仓（可改）")}}</label>
+        <select class="form-select" id="tr-approve-to" name="toWarehouseId">
+            <option value="">{{t("admin.inventory.transfers.approveKeepTo", "沿用申请时的目标仓")}}</option>
+            {{range _, w := .Warehouses}}
+            <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
+            {{end}}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="tr-approve-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
+        <input class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.approveSubmit", "确认同意")}}</button>
+    </div>
+</form>
+{{else if .Action == "reject"}}
+<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/reject" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+    <div data-write-result></div>
+    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="id" value="{{tr.ID}}">
+    <div class="form-group">
+        <label class="form-label req" for="tr-reject-reason">{{t("admin.inventory.transfers.rejectReason", "驳回理由")}}</label>
+        <textarea class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" placeholder="{{t("admin.inventory.transfers.rejectReasonPh", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+        <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{t("admin.inventory.transfers.rejectSubmit", "确认驳回")}}</button>
+    </div>
+</form>
+{{else if .Action == "ship"}}
+<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/ship" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+    <div data-write-result></div>
+    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="id" value="{{tr.ID}}">
+    <div class="form-group">
+        <label class="form-label req">{{t("admin.inventory.transfers.attachments", "出货凭证")}}</label>
+        <p class="hint">{{t("admin.inventory.transfers.shipAttachHint", "至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。")}}</p>
+        <div class="attach-pick" data-attach-pick>
+            <div class="attach-grid" data-attach-grid></div>
+            <p class="attach-empty" data-attach-empty>{{t("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
+            <button type="button" class="btn btn-sm" data-attach-add>{{t("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
+            <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/inventory/transfers/detail?project={{selectedProject}}&amp;id={{tr.ID}}">← {{ t("admin.inventory.transfers.col.no", "单号") }} {{tr.TransferNo}}</a>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="tr-ship-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
+        <input class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.shipSubmit", "确认出货")}}</button>
+    </div>
+</form>
+{{else}}
+<form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/receive" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">
+    <div data-write-result></div>
+    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="id" value="{{tr.ID}}">
+    <div class="form-group">
+        <label class="form-label req" for="tr-receive-to">{{t("admin.inventory.transfers.toWarehouse", "目标仓")}}</label>
+        <select class="form-select" id="tr-receive-to" name="toWarehouseId" required>
+            {{if tr.ToCode}}
+            <option value="{{tr.ToWarehouseID}}" selected>{{tr.ToName}} ({{tr.ToCode}})</option>
+            {{else}}
+            <option value="">{{t("admin.inventory.transfers.receiveToPh", "选一个落货仓")}}</option>
+            {{end}}
+            {{range _, w := .Warehouses}}
+            {{if w.ID != tr.FromWarehouseID}}
+            <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
+            {{end}}
+            {{end}}
+        </select>
+        <p class="hint">{{t("admin.inventory.transfers.receiveToHint", "发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。")}}</p>
+    </div>
+    <div class="form-group">
+        <label class="form-label req">{{t("admin.inventory.transfers.attachments", "签收凭证")}}</label>
+        <p class="hint">{{t("admin.inventory.transfers.receiveAttachHint", "至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。")}}</p>
+        <div class="attach-pick" data-attach-pick>
+            <div class="attach-grid" data-attach-grid></div>
+            <p class="attach-empty" data-attach-empty>{{t("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
+            <button type="button" class="btn btn-sm" data-attach-add>{{t("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
+            <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
-    </header>
-
-    <section class="card card-body">
-        {{if .Action == "approve"}}
-        <form data-write hx-post="/api/inventory/transfer/approve" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <div data-write-result></div>
-            {{include "../partials/csrf_field.html" map("csrf", csrf)}}
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{tr.ID}}">
-            <p class="hint">{{t("admin.inventory.transfers.approveHint", "同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。")}}</p>
-            <div class="form-group">
-                <label class="form-label" for="tr-approve-to">{{t("admin.inventory.transfers.approveToWh", "目标仓（可改）")}}</label>
-                <select class="form-select" id="tr-approve-to" name="toWarehouseId">
-                    <option value="">{{t("admin.inventory.transfers.approveKeepTo", "沿用申请时的目标仓")}}</option>
-                    {{range _, w := .Warehouses}}
-                    <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-                    {{end}}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="tr-approve-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
-                <input class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-            </div>
-            <div class="form-actions">
-                <a class="btn btn-ghost" href="{{cancelHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.approveSubmit", "确认同意")}}</button>
-            </div>
-        </form>
-        {{else if .Action == "reject"}}
-        <form data-write hx-post="/api/inventory/transfer/reject" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <div data-write-result></div>
-            {{include "../partials/csrf_field.html" map("csrf", csrf)}}
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{tr.ID}}">
-            <div class="form-group">
-                <label class="form-label req" for="tr-reject-reason">{{t("admin.inventory.transfers.rejectReason", "驳回理由")}}</label>
-                <textarea class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" placeholder="{{t("admin.inventory.transfers.rejectReasonPh", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
-            </div>
-            <div class="form-actions">
-                <a class="btn btn-ghost" href="{{cancelHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
-                <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{t("admin.inventory.transfers.rejectSubmit", "确认驳回")}}</button>
-            </div>
-        </form>
-        {{else if .Action == "ship"}}
-        <form data-write hx-post="/api/inventory/transfer/ship" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <div data-write-result></div>
-            {{include "../partials/csrf_field.html" map("csrf", csrf)}}
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{tr.ID}}">
-            <div class="form-group">
-                <label class="form-label req">{{t("admin.inventory.transfers.attachments", "出货凭证")}}</label>
-                <p class="hint">{{t("admin.inventory.transfers.shipAttachHint", "至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。")}}</p>
-                <div class="attach-pick" data-attach-pick>
-                    <div class="attach-grid" data-attach-grid></div>
-                    <p class="attach-empty" data-attach-empty>{{t("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
-                    <button type="button" class="btn btn-sm" data-attach-add>{{t("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
-                    <div data-attach-values data-attach-name="attachmentIds"></div>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="tr-ship-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
-                <input class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-            </div>
-            <div class="form-actions">
-                <a class="btn btn-ghost" href="{{cancelHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.shipSubmit", "确认出货")}}</button>
-            </div>
-        </form>
-        {{else}}
-        <form data-write hx-post="/api/inventory/transfer/receive" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <div data-write-result></div>
-            {{include "../partials/csrf_field.html" map("csrf", csrf)}}
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{tr.ID}}">
-            <div class="form-group">
-                <label class="form-label req">{{t("admin.inventory.transfers.attachments", "签收凭证")}}</label>
-                <p class="hint">{{t("admin.inventory.transfers.receiveAttachHint", "至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。")}}</p>
-                <div class="attach-pick" data-attach-pick>
-                    <div class="attach-grid" data-attach-grid></div>
-                    <p class="attach-empty" data-attach-empty>{{t("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
-                    <button type="button" class="btn btn-sm" data-attach-add>{{t("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
-                    <div data-attach-values data-attach-name="attachmentIds"></div>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="tr-receive-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
-                <input class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
-            </div>
-            <div class="form-actions">
-                <a class="btn btn-ghost" href="{{cancelHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.receiveSubmit", "确认签收")}}</button>
-            </div>
-        </form>
-        {{end}}
-    </section>
-</div>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="tr-receive-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
+        <input class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.receiveSubmit", "确认签收")}}</button>
+    </div>
+</form>
 {{end}}

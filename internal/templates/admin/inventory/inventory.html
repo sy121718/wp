@@ -25,10 +25,18 @@
         </form>
         {{end}}
         {{if isset(.Buttons["inventory.warehouse_create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/inventory/warehouses/new?project={{selectedProject}}">＋ {{ t("admin.inventory.create.submit", "新建仓库") }}</a>
+        <button type="button" class="btn btn-sm btn-primary"
+                data-drawer-open data-drawer-size="wide"
+                hx-get="/admin/inventory/warehouses/new?project={{selectedProject}}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{ t("admin.inventory.create.submit", "新建仓库") }}">＋ {{ t("admin.inventory.create.submit", "新建仓库") }}</button>
         {{end}}
         {{if isset(.Buttons["inventory.stock_change"])}}
-        <a class="btn btn-sm btn-ghost" href="/admin/inventory/adjust?project={{selectedProject}}">{{ t("admin.inventory.adjust.actionLabel", "库存调整（盘点 / 报损）") }}</a>
+        <button type="button" class="btn btn-sm btn-ghost"
+                data-drawer-open data-drawer-size="wide"
+                hx-get="/admin/inventory/adjust?project={{selectedProject}}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{ t("admin.inventory.adjust.actionLabel", "库存调整（盘点 / 报损）") }}">{{ t("admin.inventory.adjust.actionLabel", "库存调整（盘点 / 报损）") }}</button>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

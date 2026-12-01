@@ -48,12 +48,15 @@ type inventoryPageHandle struct {
 	projects  projectcontract.ProjectLister
 
 	products productcontract.VariantOptionsReader
+
+	// importService 与 inventory 是同一实例：这里只为批量导入的契约方法留一个显式名字。
+	importService inventorycontract.InventoryService
 }
 
 // NewInventoryPageHandle 构造库存页面控制器。
 func NewInventoryPageHandle(inventory inventorycontract.InventoryService,
 	projects projectcontract.ProjectLister, products productcontract.VariantOptionsReader) *inventoryPageHandle {
-	return &inventoryPageHandle{inventory: inventory, projects: projects, products: products}
+	return &inventoryPageHandle{inventory: inventory, projects: projects, products: products, importService: inventory}
 }
 
 // InventoryPage 渲染库存概览：仓库列表带库存汇总，点击进入该仓的 SKU 列表。
@@ -195,7 +198,7 @@ func (h *inventoryPageHandle) InventoryStockDetailPage(c *gin.Context) {
 	pageview.RenderPage(c, InventoryStockDetailPageTemplate, data)
 }
 
-// InventoryAdjustPage 渲染库存调整（盘点 / 报损）独立页。
+// InventoryAdjustPage 渲染库存调整（盘点 / 报损 / 入库）抽屉片段。
 func (h *inventoryPageHandle) InventoryAdjustPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
 	if err != nil {
@@ -224,14 +227,36 @@ func (h *inventoryPageHandle) InventoryAdjustPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	pageview.RenderPage(c, InventoryAdjustPageTemplate, &inventorydto.InventoryAdjustPageResp{
-		Projects:         projectOptions(projects),
-		SelectedProject:  selected,
-		Warehouses:       warehouses,
-		VariantOptions:   options,
-		AdjustReasons:    adjustReasonOptions(reasons),
-		AdjustDirections: adjustDirectionOptions(),
-		ListQuery:        binding.ListQuery(c, inventoryStockBackKeys...),
+	directions := adjustDirectionOptions()
+	reasons = adjustReasonOptions(reasons)
+	if d := strings.TrimSpace(query.Direction); d != "" {
+		for _, o := range directions {
+			if o.Value == d {
+				directions = []inventorydto.OptionResp{o}
+				break
+			}
+		}
+		// 预填方向时只留同方向的原因：服务端要求原因方向与变动方向一致，
+		// 把异方向选项留着只会让提交后在错误区里报「方向不匹配」。
+		matched := make([]inventorydto.ReasonRowResp, 0, len(reasons))
+		for _, r := range reasons {
+			if r.Direction == d {
+				matched = append(matched, r)
+			}
+		}
+		reasons = matched
+	}
+	pageview.RenderFragment(c, InventoryAdjustPageTemplate, &inventorydto.InventoryAdjustPageResp{
+		Projects:          projectOptions(projects),
+		SelectedProject:   selected,
+		Warehouses:        warehouses,
+		VariantOptions:    options,
+		AdjustReasons:     reasons,
+		AdjustDirections:  directions,
+		SelectedVariant:   strings.TrimSpace(query.VariantID),
+		SelectedWarehouse: strings.TrimSpace(query.WarehouseID),
+		SelectedDirection: strings.TrimSpace(query.Direction),
+		ListQuery:         binding.ListQuery(c, inventoryStockBackKeys...),
 	})
 }
 

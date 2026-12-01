@@ -21,6 +21,7 @@ import (
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	batchsheet "go_wp/internal/module/inventory/outbound/batchsheet"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
@@ -131,6 +132,7 @@ func (a *assembly) linkModules(w *moduleWiring) {
 	w.inventories.Link(inventoryhttp.InventoryDeps{
 		Products:               products,
 		VariantWarehouseStocks: products,
+		SheetReader:            batchsheet.New(w.media.Service),
 	})
 	w.media.Link(mediaservice.MediaLinkDeps{
 		Page: pageSvc, Presentation: instances,

@@ -22,6 +22,7 @@
         return {
             projectId: String(fields.get('projectId') || ''),
             fromWarehouseId: String(fields.get('fromWarehouseId') || ''),
+            // 留空 = 签收时再定目标仓：服务端 DTO 的 toWarehouseId 不再是必填。
             toWarehouseId: String(fields.get('toWarehouseId') || ''),
             remark: String(fields.get('remark') || ''),
             lines: lines

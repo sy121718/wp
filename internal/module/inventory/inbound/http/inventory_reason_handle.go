@@ -198,7 +198,8 @@ func adjustReasonOptions(reasons []inventorydto.ReasonRowResp) (out []inventoryd
 		if r.Status != inventoryenums.StatusActive {
 			continue
 		}
-		if r.Direction != inventoryenums.DirectionAdjust && r.Direction != inventoryenums.DirectionOut {
+		if r.Direction != inventoryenums.DirectionAdjust && r.Direction != inventoryenums.DirectionOut &&
+			r.Direction != inventoryenums.DirectionIn {
 			continue
 		}
 		out = append(out, r)
@@ -216,8 +217,12 @@ func directionOptions() []inventorydto.OptionResp {
 }
 
 // adjustDirectionOptions 只交值与顺序；标签由模板按请求语言取词。
+//
+// 入库（in）用于 SKU 工作台「入库」动作：service 的 ChangeStock 已支持 DirectionIn，
+// 这条抽屉走的就是「三合一」的简化版（选方向 = 入库）。
 func adjustDirectionOptions() []inventorydto.OptionResp {
 	return []inventorydto.OptionResp{
+		{Value: inventoryenums.DirectionIn},
 		{Value: inventoryenums.DirectionAdjust},
 		{Value: inventoryenums.DirectionOut},
 	}

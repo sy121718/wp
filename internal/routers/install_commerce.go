@@ -15,6 +15,7 @@ import (
 	"go_wp/internal/module/order/outbound/currencydict"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	purchasemediaatt "go_wp/internal/module/purchase/outbound/mediaatt"
 	userhttp "go_wp/internal/module/user/inbound/http"
 )
 
@@ -74,6 +75,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		MasterData:  w.masterdata.Service,
 		Catalog:     purchasestock.NewCatalog(products, inventories),
 		Assignables: w.assignables,
+		Attachments: purchasemediaatt.New(w.media.Service),
 	})
 
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{

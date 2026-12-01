@@ -67,6 +67,8 @@ type MovementRowResp struct {
 	SourceRef      string
 	Remark         string
 	OperatorID     string
+	OperatorName   string
+	AttachmentIDs  []int64
 	BatchID        string
 
 	UnitCostText string
@@ -240,6 +242,11 @@ type InventoryAdjustPageResp struct {
 
 	AdjustReasons    []ReasonRowResp
 	AdjustDirections []OptionResp
+
+	// 抽屉可通过 query 预填方向 / SKU / 仓库（如概览页「入库」「出库」动作）。
+	SelectedVariant   string
+	SelectedWarehouse string
+	SelectedDirection string
 
 	ListQuery string
 }

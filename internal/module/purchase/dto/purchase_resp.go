@@ -72,6 +72,9 @@ type ReceiptResp struct {
 	CostUpdated bool               `json:"costUpdated"`
 	Idempotent  bool               `json:"idempotent"`
 	Items       []*ReceiptItemResp `json:"items"`
+
+	// AttachmentIDs 是收货凭证（媒体库附件 id）；空表示未上传。
+	AttachmentIDs []int64 `json:"attachmentIds"`
 }
 
 type PurchaseHistoryResp struct {

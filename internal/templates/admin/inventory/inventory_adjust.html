@@ -1,87 +1,77 @@
-{* admin/inventory/inventory_adjust.html — 库存调整（盘点 / 报损）独立页。 *}
-{{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.inventory.adjust.title", "库存调整（盘点 / 报损）") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory.title", "库存管理") }}{{end}}
-{{block body()}}
-{{csrf := .["csrf_token"]}}
-{{selectedProject := .SelectedProject}}
-{{cancelHref := queryURL("/admin/inventory", "project", selectedProject)}}
-<div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map(
-                "title", t("admin.inventory.adjust.title", "库存调整（盘点 / 报损）"))}}
+{* admin/inventory/inventory_adjust.html — 库存调整（盘点 / 报损 / 入库）抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
+{{selectedVariant := .SelectedVariant}}
+{{selectedWarehouse := .SelectedWarehouse}}
+{{selectedDirection := .SelectedDirection}}
+<form data-drawer-fragment class="perm-drawer" id="inventory-adjust-form" data-write method="post"
+      action="/admin/inventory/stock/change?{{ .ListQuery }}" class="form-stack"
+      hx-post="/admin/inventory/stock/change?{{ .ListQuery }}" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload hx-sync="this:drop"
+      hx-disable="findAll button:not(:disabled)">
+    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="adj-sku">{{ t("admin.inventory.change.labelSku", "SKU") }}</label>
+            <select class="form-select" id="adj-sku" name="variantId" required>
+                <option value="">{{ t("admin.inventory.change.optionPick", "（选择要变动的 SKU）") }}</option>
+                {{range _, o := .VariantOptions}}
+                <option value="{{o.VariantID}}" {{if o.VariantID == selectedVariant}}selected{{end}}>{{o.Label}}</option>
+                {{end}}
+            </select>
         </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="{{cancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+        <div class="form-field">
+            <label class="form-label" for="adj-warehouse">{{ t("admin.inventory.change.labelWarehouse", "仓库") }}</label>
+            <select class="form-select" id="adj-warehouse" name="warehouseId">
+                <option value="">{{ t("admin.inventory.change.optionWarehouse", "（默认仓）") }}</option>
+                {{range _, w := .Warehouses}}
+                <option value="{{w.ID}}" {{if w.ID == selectedWarehouse}}selected{{end}}>{{w.Name}}（{{w.Code}}）{{if w.IsDefault}}{{ t("admin.inventory.change.warehouseDefaultSuffix", "· 默认仓") }}{{end}}</option>
+                {{end}}
+            </select>
         </div>
-    </header>
-
-    <section class="card card-body">
-        <form data-write method="post" action="/admin/inventory/stock/change?{{ .ListQuery }}" class="form-stack"
-              hx-post="/admin/inventory/stock/change?{{ .ListQuery }}" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="adj-sku">{{ t("admin.inventory.change.labelSku", "SKU") }}</label>
-                    <select class="form-select" id="adj-sku" name="variantId" required>
-                        <option value="">{{ t("admin.inventory.change.optionPick", "（选择要变动的 SKU）") }}</option>
-                        {{range _, o := .VariantOptions}}
-                        <option value="{{o.VariantID}}">{{o.Label}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="adj-warehouse">{{ t("admin.inventory.change.labelWarehouse", "仓库") }}</label>
-                    <select class="form-select" id="adj-warehouse" name="warehouseId">
-                        <option value="">{{ t("admin.inventory.change.optionWarehouse", "（默认仓）") }}</option>
-                        {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）{{if w.IsDefault}}{{ t("admin.inventory.change.warehouseDefaultSuffix", "· 默认仓") }}{{end}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="adj-direction">{{ t("admin.inventory.moves.col.direction", "方向") }}</label>
-                    <select class="form-select" id="adj-direction" name="direction" required>
-                        {{range _, d := .AdjustDirections}}
-                        <option value="{{d.Value}}">{{if d.Value == "adjust"}}{{ t("admin.inventory.adjust.direction.adjust", "盘点（填目标绝对量）")}}{{else if d.Value == "out"}}{{ t("admin.inventory.adjust.direction.out", "报损（填本次减少量）")}}{{else}}{{d.Value}}{{end}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="adj-qty">{{ t("admin.inventory.change.labelQuantity", "数量") }}</label>
-                    <input class="form-input" id="adj-qty" type="number" name="quantity" placeholder="{{ t("admin.inventory.change.phQty", "调整填目标量") }}" inputmode="numeric" step="1" min="0" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="adj-reason">{{ t("admin.inventory.change.labelReason", "变动原因") }}</label>
-                    <select class="form-select" id="adj-reason" name="reasonCode" required>
-                        <option value="">{{ t("admin.inventory.change.optionReason", "（选择原因）") }}</option>
-                        {{range _, r := .AdjustReasons}}
-                        <option value="{{r.Code}}">[{{if r.Direction == "in"}}{{ t("admin.inventory.direction.in", "入库") }}{{else if r.Direction == "out"}}{{ t("admin.inventory.direction.out", "出库") }}{{else if r.Direction == "adjust"}}{{ t("admin.inventory.direction.adjust", "调整") }}{{else}}{{r.Direction}}{{end}}] {{ t(r.Name, r.Code) }}（{{r.Code}}）</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="adj-source">{{ t("admin.inventory.change.labelSourceRef", "来源引用") }}</label>
-                    <input class="form-input" id="adj-source" type="text" name="sourceRef" placeholder="{{ t("admin.inventory.change.phSourceRef", "单据号等") }}" autocomplete="off">
-                </div>
-                <div class="form-field form-field--wide">
-                    <label class="form-label req" for="adj-remark">{{ t("admin.inventory.change.labelRemark", "备注") }}</label>
-                    <input class="form-input" id="adj-remark" type="text" name="remark" placeholder="{{ t("admin.inventory.adjust.phRemark", "必填：说明这次调整的依据") }}" required autocomplete="off">
-                </div>
+        <div class="form-field">
+            <label class="form-label req" for="adj-direction">{{ t("admin.inventory.moves.col.direction", "方向") }}</label>
+            <select class="form-select" id="adj-direction" name="direction" required>
+                {{range _, d := .AdjustDirections}}
+                <option value="{{d.Value}}" {{if d.Value == selectedDirection}}selected{{end}}>{{if d.Value == "adjust"}}{{ t("admin.inventory.adjust.direction.adjust", "盘点（填目标绝对量）")}}{{else if d.Value == "out"}}{{ t("admin.inventory.adjust.direction.out", "报损（填本次减少量）")}}{{else if d.Value == "in"}}{{ t("invDirIn", "入库（填本次增加量）")}}{{else}}{{d.Value}}{{end}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="adj-qty">{{ t("admin.inventory.change.labelQuantity", "数量") }}</label>
+            <input class="form-input" id="adj-qty" type="number" name="quantity" placeholder="{{ t("admin.inventory.change.phQty", "调整填目标量") }}" inputmode="numeric" step="1" min="0" required>
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="adj-reason">{{ t("admin.inventory.change.labelReason", "变动原因") }}</label>
+            <select class="form-select" id="adj-reason" name="reasonCode" required>
+                <option value="">{{ t("admin.inventory.change.optionReason", "（选择原因）") }}</option>
+                {{range _, r := .AdjustReasons}}
+                <option value="{{r.Code}}">[{{if r.Direction == "in"}}{{ t("admin.inventory.direction.in", "入库") }}{{else if r.Direction == "out"}}{{ t("admin.inventory.direction.out", "出库") }}{{else if r.Direction == "adjust"}}{{ t("admin.inventory.direction.adjust", "调整") }}{{else}}{{r.Direction}}{{end}}] {{ t(r.Name, r.Code) }}（{{r.Code}}）</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="adj-source">{{ t("admin.inventory.change.labelSourceRef", "来源引用") }}</label>
+            <input class="form-input" id="adj-source" type="text" name="sourceRef" placeholder="{{ t("admin.inventory.change.phSourceRef", "单据号等") }}" autocomplete="off">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label req">{{ t("admin.inventory.transfers.attachments", "凭证") }}</label>
+            <p class="hint">{{ t("invAttachHint", "手工出入库与盘点调整都要求上传凭证（出库单 / 盘点表照片）。没有凭证的调整事后无法证明货是谁动过的。") }}</p>
+            <div class="attach-pick" data-attach-pick>
+                <div class="attach-grid" data-attach-grid></div>
+                <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("admin.inventory.transfers.attachAdd", "从媒体库选凭证") }}</button>
+                <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
-            {{include "../partials/form_actions.html" map(
-                "form", "",
-                "cancelHref", cancelHref,
-                "cancelLabel", t("admin.common.action.cancel", "取消"),
-                "saveLabel", t("admin.inventory.change.submit", "提交变动"),
-                "allowed", isset(.Buttons["inventory.stock_change"]))}}
-        </form>
-    </section>
-</div>
-{{end}}
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label req" for="adj-remark">{{ t("admin.inventory.change.labelRemark", "备注") }}</label>
+            <input class="form-input" id="adj-remark" type="text" name="remark" placeholder="{{ t("admin.inventory.adjust.phRemark", "必填：说明这次调整的依据") }}" required autocomplete="off">
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
+        {{if isset(.Buttons["inventory.stock_change"])}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.inventory.change.submit", "提交变动") }}</button>{{end}}
+    </div>
+</form>

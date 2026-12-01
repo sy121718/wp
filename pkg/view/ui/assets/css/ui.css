@@ -363,6 +363,9 @@
     transform: translateX(100%);
     transition: transform var(--ui-motion-base);
 }
+/* 宽抽屉（明细行 / 左右分栏表单）：发起处写 data-drawer-size="wide"，抽屉控件搬到外壳上。
+   桌面 920px 较默认 560px 放得下明细表，窄视口仍按 92vw 封顶不越界。 */
+.drawer[data-drawer-size="wide"] { width: min(920px, 92vw); }
 /* display:flex 会覆盖浏览器默认的 [hidden]，关闭后必须立即退出布局与命中测试。 */
 .drawer[hidden], .drawer-mask[hidden] { display: none; }
 /* RTL 抽屉基座（审计 I18N-02）：定位端点/边框/对齐已改成逻辑属性，自动跟随方向；

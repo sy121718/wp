@@ -1,87 +1,70 @@
-{* admin/inventory/inventory_stock_sku_edit.html — 仓库 SKU 编辑页：编码与所在仓不可改，数量走库存调整。 *}
-{{extends "../layout.html"}}
-{{block pageTitle()}}{{ .Row.SKUCode }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory.stock_skus.title", "仓库商品 SKU") }}{{end}}
-{{block body()}}
-{{csrf := .["csrf_token"]}}
-{{selectedProject := .SelectedProject}}
-{{cancelHref := queryURL("/admin/inventory/skus", "project", selectedProject)}}
+{* admin/inventory/inventory_stock_sku_edit.html — 仓库 SKU 编辑抽屉片段：编码与所在仓不可改，数量走库存调整。 *}
 {{r := .Row}}
-<div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", r.SKUCode)}}
-            <p class="page-sub">{{r.WarehouseName}} · <code>{{r.SKUCode}}</code></p>
+<form data-drawer-fragment class="perm-drawer" id="stock-sku-edit-form" data-write method="post"
+      action="/admin/inventory/stock/update?{{ .ListQuery }}"
+      hx-post="/admin/inventory/stock/update?{{ .ListQuery }}" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload hx-sync="this:drop"
+      hx-disable="findAll button:not(:disabled)">
+    <div data-write-result hidden></div>
+    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="id" value="{{r.ID}}">
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <p class="hint">{{ t("admin.inventory.stock_skus.identityHint", "仓与编码不可改（它们是这条货的身份）") }}</p>
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-name">{{ t("admin.inventory.stock_skus.name", "商品名称") }}</label>
+            <input class="form-input" id="sku-edit-name" type="text" name="name" value="{{r.Name}}" autocomplete="off" maxlength="200">
         </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="{{cancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-external">{{ t("admin.inventory.sku.col.externalSku", "外部编码") }}</label>
+            <input class="form-input" id="sku-edit-external" type="text" name="externalSku" value="{{r.ExternalSKU}}" autocomplete="off" maxlength="128">
         </div>
-    </header>
-
-    <section class="card card-body">
-        <form data-write id="stock-sku-edit-form" method="post" action="/admin/inventory/stock/update?{{ .ListQuery }}"
-              hx-post="/admin/inventory/stock/update?{{ .ListQuery }}" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" data-write-next="{{cancelHref}}" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{r.ID}}">
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <p class="hint">{{ t("admin.inventory.stock_skus.identityHint", "仓与编码不可改（它们是这条货的身份）") }}</p>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-name">{{ t("admin.inventory.stock_skus.name", "商品名称") }}</label>
-                    <input class="form-input" id="sku-edit-name" type="text" name="name" value="{{r.Name}}" autocomplete="off" maxlength="200">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-external">{{ t("admin.inventory.sku.col.externalSku", "外部编码") }}</label>
-                    <input class="form-input" id="sku-edit-external" type="text" name="externalSku" value="{{r.ExternalSKU}}" autocomplete="off" maxlength="128">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-barcode">{{ t("admin.inventory.stock_skus.barcode", "条码") }}</label>
-                    <input class="form-input" id="sku-edit-barcode" type="text" name="barcode" value="{{r.Barcode}}" autocomplete="off" maxlength="64">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-image">{{ t("admin.inventory.stock_skus.imageUrl", "图片地址") }}</label>
-                    <input class="form-input" id="sku-edit-image" type="text" name="imageUrl" value="{{r.ImageURL}}" autocomplete="off" maxlength="512">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-cost">{{ t("admin.inventory.stock_skus.cost", "成本价") }}</label>
-                    <input class="form-input" id="sku-edit-cost" type="text" name="costPrice" value="{{r.CostText}}" inputmode="decimal" autocomplete="off">
-                    <p class="hint">{{ t("admin.inventory.stock_skus.costHint", "留空 = 尚未核算（会显示 —，不是 0）；填 0 是显式的零成本。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-freight">{{ t("admin.inventory.stock_skus.col.freight", "运费") }}</label>
-                    <input class="form-input" id="sku-edit-freight" type="text" name="freightPrice" value="{{r.FreightText}}" inputmode="decimal" autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-currency">{{ t("admin.inventory.stock_skus.costCurrency", "成本币种") }}</label>
-                    <input class="form-input" id="sku-edit-currency" type="text" name="costCurrency" value="{{r.CurrencyText}}" autocomplete="off" maxlength="8">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-fx">{{ t("admin.inventory.stock_skus.fxRate", "汇率") }}</label>
-                    <input class="form-input" id="sku-edit-fx" type="text" name="costFxRate" value="{{r.FXText}}" inputmode="decimal" autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="sku-edit-status">{{ t("admin.inventory.col.status", "状态") }}</label>
-                    <select class="form-select" id="sku-edit-status" name="status">
-                        {{range _, o := .StatusOptions}}
-                        <option value="{{o.Value}}" {{if o.Value == r.Status}}selected{{end}}>{{if o.Value == "active"}}{{t("admin.inventory.status.active", "启用中")}}{{else if o.Value == "disabled"}}{{t("admin.inventory.status.disabled", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field form-field--wide">
-                    <label class="form-label" for="sku-edit-remark">{{ t("admin.inventory.stock_skus.remark", "备注") }}</label>
-                    <textarea class="form-textarea" id="sku-edit-remark" name="remark" rows="2" maxlength="500">{{r.Remark}}</textarea>
-                </div>
-            </div>
-            {{include "../partials/form_actions.html" map(
-                "form", "stock-sku-edit-form",
-                "cancelHref", cancelHref,
-                "cancelLabel", t("admin.common.action.cancel", "取消"),
-                "saveLabel", t("admin.common.action.save", "保存"),
-                "allowed", isset(.Buttons["inventory.stock_update"]))}}
-        </form>
-    </section>
-</div>
-{{end}}
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-barcode">{{ t("admin.inventory.stock_skus.barcode", "条码") }}</label>
+            <input class="form-input" id="sku-edit-barcode" type="text" name="barcode" value="{{r.Barcode}}" autocomplete="off" maxlength="64">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-image">{{ t("admin.inventory.stock_skus.imageUrl", "图片地址") }}</label>
+            <input class="form-input" id="sku-edit-image" type="text" name="imageUrl" value="{{r.ImageURL}}" autocomplete="off" maxlength="512">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-alert">{{ t("invAlert", "预警阈值") }}</label>
+            <input class="form-input" id="sku-edit-alert" type="number" name="alertThreshold" inputmode="numeric" step="1" min="0" value="{{if r.AlertThreshold}}{{r.AlertThreshold}}{{end}}" placeholder="{{ t("invAlertPh", "留空 = 不改；填 0 = 关闭阈值预警") }}">
+            <p class="hint">{{ t("invAlertHint", "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。") }}</p>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-cost">{{ t("admin.inventory.stock_skus.cost", "成本价") }}</label>
+            <input class="form-input" id="sku-edit-cost" type="text" name="costPrice" value="{{r.CostText}}" inputmode="decimal" autocomplete="off">
+            <p class="hint">{{ t("admin.inventory.stock_skus.costHint", "留空 = 尚未核算（会显示 —，不是 0）；填 0 是显式的零成本。") }}</p>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-freight">{{ t("admin.inventory.stock_skus.col.freight", "运费") }}</label>
+            <input class="form-input" id="sku-edit-freight" type="text" name="freightPrice" value="{{r.FreightText}}" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-currency">{{ t("admin.inventory.stock_skus.costCurrency", "成本币种") }}</label>
+            <input class="form-input" id="sku-edit-currency" type="text" name="costCurrency" value="{{r.CurrencyText}}" autocomplete="off" maxlength="8">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-fx">{{ t("admin.inventory.stock_skus.fxRate", "汇率") }}</label>
+            <input class="form-input" id="sku-edit-fx" type="text" name="costFxRate" value="{{r.FXText}}" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-edit-status">{{ t("admin.inventory.col.status", "状态") }}</label>
+            <select class="form-select" id="sku-edit-status" name="status">
+                {{range _, o := .StatusOptions}}
+                <option value="{{o.Value}}" {{if o.Value == r.Status}}selected{{end}}>{{if o.Value == "active"}}{{t("admin.inventory.status.active", "启用中")}}{{else if o.Value == "disabled"}}{{t("admin.inventory.status.disabled", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="sku-edit-remark">{{ t("admin.inventory.stock_skus.remark", "备注") }}</label>
+            <textarea class="form-textarea" id="sku-edit-remark" name="remark" rows="2" maxlength="500">{{r.Remark}}</textarea>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
+        {{if isset(.Buttons["inventory.stock_update"])}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.common.action.save", "保存") }}</button>{{end}}
+    </div>
+</form>

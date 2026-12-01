@@ -108,6 +108,8 @@ type InventoryDeps struct {
 	Attachments            inventorycontract.AttachmentResolver
 	Products               productcontract.VariantOptionsReader
 	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
+	// SheetReader 读媒体库表格附件（Excel 批量导入用）；由启动层注入。
+	SheetReader inventorycontract.SheetReader
 }
 
 // InventoryModule 是 inventory 模块的装配结果：Service 供其他模块共享。
@@ -134,6 +136,7 @@ func (m *InventoryModule) Link(d InventoryDeps) {
 	}
 	m.Service.Link(inventoryservice.InventoryLinkDeps{
 		VariantWarehouseStocks: d.VariantWarehouseStocks,
+		SheetReader:            d.SheetReader,
 	})
 }
 
@@ -160,22 +163,31 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 	inventoryPages := NewInventoryPageHandle(svc, project, products)
 
 	pages.GET("/inventory", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryPage)
-	pages.GET("/inventory/adjust", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryAdjustPage)
+	pages.GET("/inventory/adjust", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), pageview.HTMLFragment, inventoryPages.InventoryAdjustPage)
 	pages.GET("/inventory/stock", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockDetailPage)
 
 	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage)
-	pages.GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage)
-	pages.GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage)
+	pages.GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseNewPage)
+	pages.GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseEditPage)
 
 	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage)
 	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage)
 	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage)
 
 	pages.GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage)
-	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage)
-	pages.GET("/inventory/skus/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockSKUEditPage)
+	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), pageview.HTMLFragment, inventoryPages.InventoryStockSKUNewPage)
+	pages.GET("/inventory/skus/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), pageview.HTMLFragment, inventoryPages.InventoryStockSKUEditPage)
 
 	pages.GET("/inventory/movements", mw.PageAuthz("/api/inventory/movement/list"), inventoryPages.InventoryMovementsPage)
+
+	// Excel 批量更新库存：预览出核对表（宽抽屉），提交整批同一事务。
+	// 两个端点都是 HTML 片段（HTMX 两步），因此跟本模块其它写端点一样挂在 /admin 下。
+	pages.POST("/inventory/skus/batch-import/preview",
+		builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment,
+		inventoryPages.InventoryStockImportPreview)
+	pages.POST("/inventory/skus/batch-import/commit",
+		builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment,
+		inventoryPages.InventoryStockImportCommit)
 
 	pages.POST("/inventory/warehouse/create", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/create"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseCreate)
 	pages.POST("/inventory/warehouse/update", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseUpdate)
@@ -194,12 +206,20 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 	pages.POST("/inventory/reason/update", builtin.CasbinMiddlewareForPath("/api/inventory/reason/update"), pageview.HTMLFragment, inventoryPages.InventoryReasonUpdate)
 	pages.POST("/inventory/reasons/bulk-status", builtin.CasbinMiddlewareForPath("/api/inventory/reason/update"), pageview.HTMLFragment, inventoryPages.InventoryReasonsBulkStatus)
 
+	setupInventoryTransferPages(pages, svc, project, inventoryPages)
+}
+
+// setupInventoryTransferPages 挂调拨与批量导入页面。
+// 拆出来只为让两个装配函数都留在控制器方法长度上限内；装配语义与主函数一致。
+func setupInventoryTransferPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService,
+	project projectcontract.ProjectLister, inventoryPages *inventoryPageHandle) {
 	transferPages := NewInventoryTransferPageHandle(svc, project, inventoryPages.listWarehouses)
 	pages.GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage)
 	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage)
-	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage)
+	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), pageview.HTMLFragment, transferPages.InventoryTransferNewPage)
 	pages.GET("/inventory/transfers/action/:action",
 		builtin.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
+		pageview.HTMLFragment,
 		transferPages.InventoryTransferActionPage)
 }
 

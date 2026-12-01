@@ -229,13 +229,26 @@ func (h *purchasePageHandle) PurchaseReceiptPage(c *gin.Context) {
 		purchaseFail(c, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotReceivable))
 		return
 	}
-	pageview.RenderPage(c, PurchaseReceiptPageTemplate, &purchasedto.PurchaseReceiptPageResp{
+	warehouses, werr := h.stock.Warehouses(c.Request.Context(), selected)
+	if werr != nil {
+		purchaseFail(c, werr)
+		return
+	}
+	options := make([]purchasedto.ReceiptWarehouseOption, 0, len(warehouses))
+	for _, w := range warehouses {
+		options = append(options, purchasedto.ReceiptWarehouseOption{
+			ID: w.ID, Code: w.Code, Name: w.Name, IsDefault: w.IsDefault,
+		})
+	}
+	// 收货抽屉：宽抽屉装下逐行数量 / 到货价 + 落仓与凭证。
+	pageview.RenderFragment(c, PurchaseReceiptPageTemplate, &purchasedto.PurchaseReceiptPageResp{
 		Projects:        projects,
 		SelectedProject: selected,
 		Order:           purchaseOrderRowView(order),
 		HasOrder:        true,
 		RequestID:       uuid.NewString(),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+		Warehouses:      options,
 	})
 }
 

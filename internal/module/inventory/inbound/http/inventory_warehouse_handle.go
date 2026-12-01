@@ -73,16 +73,16 @@ func (h *inventoryPageHandle) warehouseFormPage(c *gin.Context) (*inventorydto.W
 	}, selected, strings.TrimSpace(query.ID)
 }
 
-// InventoryWarehouseNewPage 渲染仓库新建页。
+// InventoryWarehouseNewPage 渲染仓库新建抽屉片段。
 func (h *inventoryPageHandle) InventoryWarehouseNewPage(c *gin.Context) {
 	d, _, _ := h.warehouseFormPage(c)
 	if d == nil {
 		return
 	}
-	pageview.RenderPage(c, InventoryWarehouseNewPageTemplate, d)
+	pageview.RenderFragment(c, InventoryWarehouseNewPageTemplate, d)
 }
 
-// InventoryWarehouseEditPage 渲染仓库编辑页：仓库事实由 service 读取。
+// InventoryWarehouseEditPage 渲染仓库编辑抽屉片段：仓库事实由 service 读取。
 func (h *inventoryPageHandle) InventoryWarehouseEditPage(c *gin.Context) {
 	d, selected, id := h.warehouseFormPage(c)
 	if d == nil {
@@ -103,7 +103,7 @@ func (h *inventoryPageHandle) InventoryWarehouseEditPage(c *gin.Context) {
 	d.HasRow = true
 	d.Row = warehouseRow(wh)
 	d.SelectedProject = wh.ProjectID
-	pageview.RenderPage(c, InventoryWarehouseEditPageTemplate, d)
+	pageview.RenderFragment(c, InventoryWarehouseEditPageTemplate, d)
 }
 
 func (h *inventoryPageHandle) InventoryWarehouseCreate(c *gin.Context) {

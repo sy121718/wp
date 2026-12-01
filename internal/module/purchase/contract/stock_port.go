@@ -31,7 +31,9 @@ type StockChange struct {
 	SourceRef  string
 	Remark     string
 	OperatorID string
-	Lines      []StockLine
+	// WeightedCost 要求库存服务把显式成本按移动加权平均合并（采购收货用）。
+	WeightedCost bool
+	Lines        []StockLine
 }
 
 type WarehouseOption struct {

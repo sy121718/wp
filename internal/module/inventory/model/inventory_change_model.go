@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 )
 
@@ -53,6 +54,10 @@ type MovementEntity struct {
 	Remark        string `gorm:"column:remark;not null"`
 	OperatorID    string `gorm:"column:operator_id;not null"`
 
+	// OperatorName 是操作人姓名快照；AttachmentIDs 是本次变动凭证（媒体库附件 id）。
+	OperatorName  string          `gorm:"column:operator_name;not null"`
+	AttachmentIDs json.RawMessage `gorm:"column:attachment_ids;type:jsonb;not null"`
+
 	UnitCost  *float64  `gorm:"column:unit_cost"`
 	BatchID   string    `gorm:"column:batch_id;not null"`
 	CreatedAt time.Time `gorm:"column:create_time;not null"`
@@ -88,6 +93,9 @@ type MovementRow struct {
 	SourceRef     string `gorm:"column:source_ref"`
 	Remark        string `gorm:"column:remark"`
 	OperatorID    string `gorm:"column:operator_id"`
+	OperatorName  string `gorm:"column:operator_name"`
+
+	AttachmentIDs json.RawMessage `gorm:"column:attachment_ids"`
 
 	UnitCost  *float64  `gorm:"column:unit_cost"`
 	BatchID   string    `gorm:"column:batch_id"`
@@ -190,7 +198,7 @@ func movementRowsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 			"mv.stock_id, mv.stock_name, mv.stock_image_url, " +
 			"mv.direction, mv.quantity, mv.delta, mv.quantity_before, mv.quantity_after, " +
 			"mv.reason_id, mv.reason_code, mv.parent_variant_id, mv.source_type, mv.source_ref, " +
-			"mv.remark, mv.operator_id, mv.unit_cost, mv.batch_id, mv.create_time, " +
+			"mv.remark, mv.operator_id, mv.operator_name, mv.unit_cost, mv.batch_id, mv.create_time, " +
 			"w.code AS warehouse_code, w.name AS warehouse_name, " +
 			"COALESCE(r.name, '') AS reason_name").
 		Joins("JOIN inventory_warehouses AS w ON w.id = mv.warehouse_id").

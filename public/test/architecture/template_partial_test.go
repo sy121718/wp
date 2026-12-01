@@ -19,7 +19,7 @@ const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state.html
 // 150 → 81：本轮把「字面量档位 + 单个 t(...) label」的状态徽标迁到公共片段
 // （69 处），预算随收口同步下调；只剩带额外属性 / 嵌套子元素 / 动态拼接 / 计数的
 // 特例，它们不是徽标形态，不能硬套片段。
-const badgeBudget = 81
+const badgeBudget = 77
 
 const badgePartial = "pkg/view/ui/templates/admin/partials/badge.html"
 

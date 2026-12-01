@@ -24,6 +24,9 @@ type Service struct {
 	variantCost productcontract.VariantCostPort
 
 	changes masterdatacontract.MasterDataService
+
+	// attachments 校验收货凭证的存在性；由启动层注入（媒体库归属媒体模块）。
+	attachments purchasecontract.AttachmentResolver
 }
 
 // NewService 交出采购服务：库表、工程、库存批次端口、成本价写回与主数据变更
@@ -41,6 +44,13 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
 }
 
 var _ purchasecontract.PurchaseService = (*Service)(nil)
+
+// SetAttachmentResolver 接上媒体库凭证解析端口；缺省时收货按「凭证未校验」处理。
+func (s *Service) SetAttachmentResolver(r purchasecontract.AttachmentResolver) {
+	if s != nil {
+		s.attachments = r
+	}
+}
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
 	if s == nil || s.project == nil {

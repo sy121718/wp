@@ -96,7 +96,8 @@ func movementRowResp(m *inventorydto.MovementResp) inventorydto.MovementRowResp 
 		QuantityBefore: m.QuantityBefore, QuantityAfter: m.QuantityAfter,
 		ReasonName: m.ReasonName, ReasonCode: m.ReasonCode,
 		SourceType: m.SourceType, SourceRef: m.SourceRef, Remark: m.Remark,
-		OperatorID: m.OperatorID, BatchID: m.BatchID,
+		OperatorID: m.OperatorID, OperatorName: m.OperatorName,
+		AttachmentIDs: m.AttachmentIDs, BatchID: m.BatchID,
 		UnitCostText: money.FormatYuanOrDash(m.UnitCost),
 		CreatedAt:    m.CreatedAt,
 	}

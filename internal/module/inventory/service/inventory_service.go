@@ -30,6 +30,9 @@ type Service struct {
 	refs productcontract.VariantWarehouseStockPort
 
 	attachments inventorycontract.AttachmentResolver
+
+	// sheetReader 读取媒体库里已入库的表格附件（Excel 导入用）。
+	sheetReader inventorycontract.SheetReader
 }
 
 // NewService 交出库存服务：数据库与跨模块契约在构造时给齐，model 由本构造函数组合。
@@ -46,11 +49,17 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecr
 // InventoryLinkDeps 是库存模块的晚接依赖。
 type InventoryLinkDeps struct {
 	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
+
+	// SheetReader 读媒体库表格附件；缺省时 Excel 导入按「文件不可读」处理。
+	SheetReader inventorycontract.SheetReader
 }
 
 // Link 接齐库存的晚接端口；由 inventory 模块入口在商品模块就位后调用。
 func (s *Service) Link(d InventoryLinkDeps) {
 	s.refs = d.VariantWarehouseStocks
+	if d.SheetReader != nil {
+		s.sheetReader = d.SheetReader
+	}
 }
 
 var (

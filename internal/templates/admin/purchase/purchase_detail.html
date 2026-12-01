@@ -90,7 +90,7 @@
             </form>
             {{end}}
             {{if .CanReceipt}}
-            <a class="btn btn-primary" href="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</a>
+            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</button>
             {{end}}
             {{if .CanResume}}
             <form data-write method="post" hx-post="/admin/inventory/purchases/resume?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>

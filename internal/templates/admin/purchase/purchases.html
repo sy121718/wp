@@ -128,7 +128,7 @@
                 <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
                     <a class="btn btn-sm" href="/admin/inventory/purchases/detail?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.orders.action.view", "查看详情") }}</a>
                     {{if o.Status == "ordered" || o.Status == "partial"}}
-                    <a class="btn btn-sm btn-primary" href="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</a>
+                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</button>
                     {{end}}
                 </td>
             </tr>

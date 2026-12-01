@@ -41,7 +41,11 @@
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=listTitle)}}
-                <a class="btn btn-sm btn-primary" href="/admin/inventory/transfers/new?project={{selectedProject}}">＋ {{ t("admin.inventory.transfers.create", "发起调拨申请") }}</a>
+                <button type="button" class="btn btn-sm btn-primary"
+                        data-drawer-open data-drawer-size="wide"
+                        hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("admin.inventory.transfers.create", "发起调拨申请") }}">＋ {{ t("admin.inventory.transfers.create", "发起调拨申请") }}</button>
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/transfers">
                     <label class="sr-only" for="tr-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
@@ -97,14 +101,30 @@
                 <td class="col-actions" data-label="{{t("admin.common.col.actions", "操作")}}">
                     <a class="btn btn-sm" href="/admin/inventory/transfers/detail?project={{selectedProject}}&amp;id={{r.ID}}">{{t("admin.orders.action.view", "查看详情")}}</a>
                     {{if r.Status == "requested"}}
-                    <a class="btn btn-sm btn-primary" href="/admin/inventory/transfers/action/approve?project={{selectedProject}}&amp;id={{r.ID}}">{{t("admin.inventory.transfers.approve", "同意")}}</a>
-                    <a class="btn btn-sm btn-danger" href="/admin/inventory/transfers/action/reject?project={{selectedProject}}&amp;id={{r.ID}}">{{t("admin.inventory.transfers.reject", "驳回")}}</a>
+                    <button type="button" class="btn btn-sm btn-primary"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/transfers/action/approve?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{t("admin.inventory.transfers.approve", "同意")}}">{{t("admin.inventory.transfers.approve", "同意")}}</button>
+                    <button type="button" class="btn btn-sm btn-danger"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/transfers/action/reject?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{t("admin.inventory.transfers.reject", "驳回")}}">{{t("admin.inventory.transfers.reject", "驳回")}}</button>
                     {{end}}
                     {{if r.Status == "pending"}}
-                    <a class="btn btn-sm btn-primary" href="/admin/inventory/transfers/action/ship?project={{selectedProject}}&amp;id={{r.ID}}">{{t("admin.inventory.transfers.ship", "出货")}}</a>
+                    <button type="button" class="btn btn-sm btn-primary"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/transfers/action/ship?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{t("admin.inventory.transfers.ship", "出货")}}">{{t("admin.inventory.transfers.ship", "出货")}}</button>
                     {{end}}
                     {{if r.Status == "in_transit"}}
-                    <a class="btn btn-sm btn-primary" href="/admin/inventory/transfers/action/receive?project={{selectedProject}}&amp;id={{r.ID}}">{{t("admin.inventory.transfers.receive", "签收")}}</a>
+                    <button type="button" class="btn btn-sm btn-primary"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/transfers/action/receive?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{t("admin.inventory.transfers.receive", "签收")}}">{{t("admin.inventory.transfers.receive", "签收")}}</button>
                     {{end}}
                 </td>
             </tr>

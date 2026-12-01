@@ -90,6 +90,9 @@ const (
 	ErrItemNotInSourceWarehouse = "ErrItemNotInSourceWarehouse"
 	ErrTransferStatusInvalid    = "ErrTransferStatusInvalid"
 
+	// ErrTransferToWarehouseRequired 签收时必须给出目标仓（发起时可以不预设）。
+	ErrTransferToWarehouseRequired = "ErrTrToWhRequired"
+
 	ErrTransferRejectReasonRequired = "ErrTransferRejectReasonRequired"
 	ErrTransferRejectReasonTooLong  = "ErrTransferRejectReasonTooLong"
 
@@ -123,6 +126,15 @@ const (
 	ErrStockImageTooLong   = "ErrStockImageTooLong"
 
 	ErrReserveUnderflow = "ErrReserveUnderflow"
+
+	// Excel 批量更新库存。
+	ErrImportFileEmpty       = "ErrImpFileEmpty"
+	ErrImportFileTooLarge    = "ErrImpFileBig"
+	ErrImportFileTypeInvalid = "ErrImpFileType"
+	ErrImportFileUnreadable  = "ErrImpFileBad"
+	ErrImportRowsRequired    = "ErrImpRowsEmpty"
+	ErrImportRowsTooMany     = "ErrImpRowsMax"
+	ErrImportBelowReserved   = "ErrImpUnderResv"
 )
 
 const (
@@ -168,6 +180,9 @@ const (
 	MovementSourceOrderShipment = "order_shipment"
 
 	MovementSourceProductForm = "product_form"
+
+	// MovementSourceBatchImport 表示这次变动来自 Excel 批量更新库存（整批盘点）。
+	MovementSourceBatchImport = "batch_import"
 )
 
 var errStatuses = map[string]int{
@@ -177,23 +192,31 @@ var errStatuses = map[string]int{
 	ErrStockNotFound:        http.StatusNotFound,
 	ErrReasonNotFound:       http.StatusNotFound,
 
-	ErrWarehouseCodeTaken:         http.StatusConflict,
-	ErrWarehouseSKUCodeTaken:      http.StatusConflict,
-	ErrWarehouseIsDefault:         http.StatusConflict,
-	ErrWarehouseHasStock:          http.StatusConflict,
-	ErrWarehouseDisabled:          http.StatusConflict,
-	ErrStockInsufficient:          http.StatusConflict,
-	ErrReasonCodeTaken:            http.StatusConflict,
-	ErrReasonBuiltin:              http.StatusConflict,
-	ErrTransferNotFound:           http.StatusNotFound,
-	ErrTransferSameWarehouse:      http.StatusConflict,
-	ErrItemNotInSourceWarehouse:   http.StatusConflict,
-	ErrTransferStatusInvalid:      http.StatusConflict,
-	ErrAttachmentRequired:         http.StatusBadRequest,
-	ErrAttachmentNotFound:         http.StatusNotFound,
-	ErrStockNotEnough:             http.StatusConflict,
-	ErrExternalSKUProductConflict: http.StatusConflict,
-	ErrReserveUnderflow:           http.StatusConflict,
+	ErrWarehouseCodeTaken:          http.StatusConflict,
+	ErrWarehouseSKUCodeTaken:       http.StatusConflict,
+	ErrWarehouseIsDefault:          http.StatusConflict,
+	ErrWarehouseHasStock:           http.StatusConflict,
+	ErrWarehouseDisabled:           http.StatusConflict,
+	ErrStockInsufficient:           http.StatusConflict,
+	ErrReasonCodeTaken:             http.StatusConflict,
+	ErrReasonBuiltin:               http.StatusConflict,
+	ErrTransferNotFound:            http.StatusNotFound,
+	ErrTransferSameWarehouse:       http.StatusConflict,
+	ErrItemNotInSourceWarehouse:    http.StatusConflict,
+	ErrTransferStatusInvalid:       http.StatusConflict,
+	ErrTransferToWarehouseRequired: http.StatusUnprocessableEntity,
+	ErrAttachmentRequired:          http.StatusBadRequest,
+	ErrAttachmentNotFound:          http.StatusNotFound,
+	ErrStockNotEnough:              http.StatusConflict,
+	ErrExternalSKUProductConflict:  http.StatusConflict,
+	ErrReserveUnderflow:            http.StatusConflict,
+	ErrImportFileEmpty:             http.StatusBadRequest,
+	ErrImportFileTooLarge:          http.StatusRequestEntityTooLarge,
+	ErrImportFileTypeInvalid:       http.StatusBadRequest,
+	ErrImportFileUnreadable:        http.StatusBadRequest,
+	ErrImportRowsRequired:          http.StatusBadRequest,
+	ErrImportRowsTooMany:           http.StatusBadRequest,
+	ErrImportBelowReserved:         http.StatusConflict,
 }
 
 func Err(key string) error {
@@ -215,6 +238,7 @@ const (
 	DetailStockBarcodeLimit = "admin.inventory.err.stockBarcodeLimit"
 	DetailStockRemarkLimit  = "admin.inventory.err.stockRemarkLimit"
 	DetailStockImageLimit   = "admin.inventory.err.stockImageLimit"
+	DetailImportReserved    = "admin.inventory.err.importReserved"
 )
 
 var ErrDetailFallbacks = map[string]string{
@@ -223,4 +247,5 @@ var ErrDetailFallbacks = map[string]string{
 	DetailStockBarcodeLimit: "上限 {max} 个字符",
 	DetailStockRemarkLimit:  "上限 {max} 个字符",
 	DetailStockImageLimit:   "上限 {max} 个字符",
+	DetailImportReserved:    "SKU {sku} 已被预占 {reserved} 件，目标在库不能低于它",
 }

@@ -124,7 +124,7 @@ func (h *inventoryTransferPageHandle) InventoryTransferDetailPage(c *gin.Context
 	})
 }
 
-// InventoryTransferNewPage 渲染调拨单创建页。
+// InventoryTransferNewPage 渲染调拨单创建抽屉片段。
 func (h *inventoryTransferPageHandle) InventoryTransferNewPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
 	if err != nil {
@@ -135,7 +135,7 @@ func (h *inventoryTransferPageHandle) InventoryTransferNewPage(c *gin.Context) {
 	if !ok {
 		return
 	}
-	pageview.RenderPage(c, InventoryTransferNewPageTemplate, &inventorydto.TransferCreatePageResp{
+	pageview.RenderFragment(c, InventoryTransferNewPageTemplate, &inventorydto.TransferCreatePageResp{
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
@@ -165,7 +165,7 @@ func (h *inventoryTransferPageHandle) InventoryTransferActionPage(c *gin.Context
 		inventoryFail(c, derr)
 		return
 	}
-	pageview.RenderPage(c, InventoryTransferActionPageTemplate, &inventorydto.TransferActionPageResp{
+	pageview.RenderFragment(c, InventoryTransferActionPageTemplate, &inventorydto.TransferActionPageResp{
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,

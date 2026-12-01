@@ -90,6 +90,15 @@ type InventoryService interface {
 	ResolveVariantWarehouseCosts(ctx context.Context, projectID string, refs []inventorydto.VariantWarehouseCostRef) (out []inventorydto.VariantWarehouseCost, err error)
 
 	VariantHasStockMovement(ctx context.Context, projectID, variantID string) (exists bool, err error)
+
+	// ParseStockImportAttachment 从媒体库读表格附件并匹配仓库 SKU，返回预览行。
+	ParseStockImportAttachment(ctx context.Context, projectID, warehouseID string, attachmentID int64) (res *inventorydto.StockImportPreviewResp, err error)
+
+	// ParseStockImportFile 直接解析表格内容（测试与内部复用），不经过媒体库。
+	ParseStockImportFile(ctx context.Context, projectID, warehouseID, fileName string, content []byte) (res *inventorydto.StockImportPreviewResp, err error)
+
+	// CommitStockImport 整批校准在库并写盘点流水：任一行失败整批回滚。
+	CommitStockImport(ctx context.Context, req *inventorydto.StockImportCommitReq) (res *inventorydto.StockImportCommitResp, err error)
 }
 
 type (

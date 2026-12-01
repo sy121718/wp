@@ -91,6 +91,70 @@ func newTransferFixture(t *testing.T) (*invFixture, *inventorydto.WarehouseResp,
 	return f, from, to
 }
 
+// 发起时不预设目标仓：签收那一步选仓并把货写进该仓；未指定仓的签收必须被拦住。
+func TestTransferTargetChosenAtReceive(t *testing.T) {
+	f := newInvFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	f.createWarehouse(t, "DF", "默认仓", true)
+	from := f.createWarehouse(t, "SZ", "苏州仓", false)
+	to := f.createWarehouse(t, "SH", "上海仓", false)
+	p := mustProduct(t, f, "调拨签选定仓")
+	v := f.firstVariant(t, p.ID)
+	changeIn(t, f, p, v, from.ID, 5, "purchase_in")
+	stockID := f.transferStockID(t, v.ID, from.ID)
+
+	created, err := f.inventory.CreateTransfer(ctx, &inventorydto.CreateTransferReq{
+		ProjectID: f.projectID, FromWarehouseID: from.ID,
+		Lines: []inventorydto.TransferLineReq{{StockID: stockID, Quantity: 2}},
+	})
+	if err != nil {
+		t.Fatalf("不预设目标仓的发起应成功，实际 %v", err)
+	}
+	if created.ToWarehouseID != "" {
+		t.Fatalf("未预设目标仓时 ToWarehouseID 应为空，实际 %q", created.ToWarehouseID)
+	}
+	if _, err := f.inventory.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
+		ProjectID: f.projectID, ID: created.ID,
+	}); err != nil {
+		t.Fatalf("审批未定目标仓的调拨应成功（签收再定），实际 %v", err)
+	}
+	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
+		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1},
+	}); err != nil {
+		t.Fatalf("出货失败: %v", err)
+	}
+	if got := f.stockQty(t, v.ID, from.ID); got != 3 {
+		t.Fatalf("出货后源仓应剩 3 件，实际 %d", got)
+	}
+
+	// 签收不带目标仓：必须拒绝，且货不能落到任何仓。
+	if _, err := f.inventory.ReceiveTransfer(ctx, &inventorydto.TransferReceiveReq{
+		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1},
+	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferToWarehouseRequired)) {
+		t.Fatalf("未指定目标仓的签收应报 ErrTransferToWarehouseRequired，实际 %v", err)
+	}
+	if got := f.stockQty(t, v.ID, to.ID); got != 0 {
+		t.Fatalf("签收被拒时目标仓不得入货，实际 %d 件", got)
+	}
+
+	// 签收选目标仓：货进该仓，单据落 completed。
+	done, err := f.inventory.ReceiveTransfer(ctx, &inventorydto.TransferReceiveReq{
+		ProjectID: f.projectID, ID: created.ID, ToWarehouseID: to.ID, AttachmentIDs: []int64{1},
+	})
+	if err != nil {
+		t.Fatalf("带目标仓的签收应成功，实际 %v", err)
+	}
+	if done.Status != "completed" || done.ToWarehouseID != to.ID {
+		t.Fatalf("签收后应 completed 且目标仓为 SH，实际 %q / %q", done.Status, done.ToWarehouseID)
+	}
+	if got := f.stockQty(t, v.ID, to.ID); got != 2 {
+		t.Fatalf("签收后目标仓应到 2 件，实际 %d", got)
+	}
+}
+
 func TestTransferSameWarehouseRejected(t *testing.T) {
 	f, from, _ := newTransferFixture(t)
 	if f == nil {

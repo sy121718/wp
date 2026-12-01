@@ -26,6 +26,8 @@ CREATE TABLE public.inventory_stock_movements (
     stock_id uuid,
     stock_name text DEFAULT ''::text NOT NULL,
     stock_image_url text DEFAULT ''::text NOT NULL,
+    operator_name text DEFAULT ''::text NOT NULL,
+    attachment_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
     CONSTRAINT inventory_stock_movements_after_check CHECK ((quantity_after >= 0)),
     CONSTRAINT inventory_stock_movements_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text, 'adjust'::text]))),
     CONSTRAINT inventory_stock_movements_quantity_check CHECK ((quantity > 0))
@@ -76,3 +78,7 @@ COMMENT ON COLUMN public.inventory_stock_movements.stock_id IS '这条变动动�
 COMMENT ON COLUMN public.inventory_stock_movements.stock_name IS '流水写入时刻的货品名称快照（货行主档 name，迁移 642）';
 
 COMMENT ON COLUMN public.inventory_stock_movements.stock_image_url IS '流水写入时刻的货品图片快照（货行主档 image_url，迁移 642）；空串 = 没图';
+
+COMMENT ON COLUMN public.inventory_stock_movements.operator_name IS '操作人姓名快照：operator_id 是登录凭证 id，人会离职 / 改名，流水要能独立读懂当时是谁操作的';
+
+COMMENT ON COLUMN public.inventory_stock_movements.attachment_ids IS '本次变动关联的凭证附件 id（sys_attachment.id 数组）；空数组 = 无凭证。文件本身归媒体库，流水只存引用';

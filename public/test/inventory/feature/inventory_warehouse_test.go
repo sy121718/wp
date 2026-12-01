@@ -754,6 +754,7 @@ func newInventoryPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
 			"inventory.warehouse_delete": true, "inventory.reason_create": true,
 
 			"inventory.stock_change": true, "inventory.reason_update": true,
+			"inventory.stock_create": true, "inventory.transfer_create": true,
 		})
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
@@ -764,13 +765,13 @@ func newInventoryPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), handle.InventoryMovementsPage)
-	engine.GET("/admin/inventory/adjust", pageview.Slot(inventoryhttp.InventoryAdjustPageTemplate, pageview.RenderPage), handle.InventoryAdjustPage)
+	engine.GET("/admin/inventory/adjust", pageview.HTMLFragment, handle.InventoryAdjustPage)
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
 	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
 
 	engine.GET("/admin/inventory/warehouses", pageview.Slot(inventoryhttp.InventoryWarehousesPageTemplate, pageview.RenderPage), handle.InventoryWarehousesPage)
-	engine.GET("/admin/inventory/warehouses/new", pageview.Slot(inventoryhttp.InventoryWarehouseNewPageTemplate, pageview.RenderPage), handle.InventoryWarehouseNewPage)
-	engine.GET("/admin/inventory/warehouses/edit", pageview.Slot(inventoryhttp.InventoryWarehouseEditPageTemplate, pageview.RenderPage), handle.InventoryWarehouseEditPage)
+	engine.GET("/admin/inventory/warehouses/new", pageview.HTMLFragment, handle.InventoryWarehouseNewPage)
+	engine.GET("/admin/inventory/warehouses/edit", pageview.HTMLFragment, handle.InventoryWarehouseEditPage)
 	engine.GET("/admin/inventory/reasons", pageview.Slot(inventoryhttp.InventoryReasonsPageTemplate, pageview.RenderPage), handle.InventoryReasonsPage)
 	engine.GET("/admin/inventory/reasons/new", pageview.Slot(inventoryhttp.InventoryReasonNewPageTemplate, pageview.RenderPage), handle.InventoryReasonNewPage)
 	engine.GET("/admin/inventory/reasons/edit", pageview.Slot(inventoryhttp.InventoryReasonEditPageTemplate, pageview.RenderPage), handle.InventoryReasonEditPage)

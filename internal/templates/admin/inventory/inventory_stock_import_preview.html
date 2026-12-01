@@ -1,0 +1,86 @@
+{* admin/inventory/inventory_stock_import_preview.html — Excel 批量更新库存第二步：核对表片段。
+   单根元素 + data-drawer-fragment；表格是「原表行 → 匹配到谁 → 目标在库 → 差额」，
+   用户逐行确认后整批提交（一个事务，任一失败全部回滚）。 *}
+<form data-drawer-fragment data-write data-write-builder="inventory-stock-import"
+      hx-post="/admin/inventory/skus/batch-import/commit" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+      data-write-close="[data-drawer]" data-write-reload class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    <input type="hidden" name="projectId" value="{{ .ProjectID }}">
+    <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
+    <input type="hidden" name="fileName" value="{{ .FileName }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+
+    <p class="perm-intro">
+        {{ t("admin.inventory.import.lead", "文件：") }}<code>{{ .FileName }}</code>
+        {{ t("admin.inventory.import.toWarehouse", " · 目标仓：") }}<code>{{ .WarehouseName }}</code>
+        （{{ .WarehouseCode }}）
+    </p>
+
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table data-table-wide">
+            <thead>
+            <tr>
+                <th>{{ t("admin.inventory.import.col.row", "行") }}</th>
+                <th>{{ t("admin.inventory.import.col.raw", "表中的编码 / 名称") }}</th>
+                <th>{{ t("admin.inventory.import.col.matched", "匹配到的仓库 SKU") }}</th>
+                <th>{{ t("admin.inventory.import.col.current", "当前在库") }}</th>
+                <th>{{ t("admin.inventory.import.col.target", "目标在库") }}</th>
+                <th>{{ t("admin.inventory.import.col.delta", "差额") }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{range _, r := .Rows}}
+            <tr>
+                <td data-label="{{ t("admin.inventory.import.col.row", "行") }}">{{ r.Index }}</td>
+                <td data-label="{{ t("admin.inventory.import.col.raw", "表中的编码 / 名称") }}">
+                    <div class="cell-stack">
+                        {{if r.RawSKU}}<code>{{ r.RawSKU }}</code>{{end}}
+                        {{if r.RawName}}<span class="move-meta">{{ r.RawName }}</span>{{end}}
+                    </div>
+                </td>
+                <td data-label="{{ t("admin.inventory.import.col.matched", "匹配到的仓库 SKU") }}">
+                    {{if r.MatchedStockID}}
+                    <code>{{ r.MatchedSKU }}</code>
+                    {{if r.MatchedBy == "fuzzy"}}{{badge("warning", t("admin.inventory.import.fuzzy", "模糊匹配"))}}{{end}}
+                    {{if r.MatchedName}}<span class="move-meta">{{ r.MatchedName }}</span>{{end}}
+                    <input type="hidden" name="stockId" value="{{ r.MatchedStockID }}">
+                    {{else}}
+                    {{badge("mute", t("admin.inventory.import.unmatched", "未匹配"))}}
+                    <label class="checkbox">
+                        <input type="checkbox" name="createNew" value="1" checked>
+                        {{ t("admin.inventory.import.createNew", "显式新建仓库 SKU") }}
+                    </label>
+                    <input type="hidden" name="skuCode" value="{{ r.RawSKU }}">
+                    <input type="hidden" name="name" value="{{ r.RawName }}">
+                    {{end}}
+                </td>
+                <td data-label="{{ t("admin.inventory.import.col.current", "当前在库") }}">
+                    {{if r.MatchedStockID}}{{ r.CurrentQuantity }}{{else}}—{{end}}
+                </td>
+                <td data-label="{{ t("admin.inventory.import.col.target", "目标在库") }}">
+                    <input type="number" class="form-input" name="targetQuantity"
+                           value="{{ r.RawQuantity }}" inputmode="numeric" step="1" min="0">
+                </td>
+                <td data-label="{{ t("admin.inventory.import.col.delta", "差额") }}">
+                    {{if r.MatchedStockID}}
+                    {{if r.Delta > 0}}+{{ r.Delta }}{{else}}{{ r.Delta }}{{end}}
+                    {{else}}—{{end}}
+                </td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="imp-remark">{{ t("admin.inventory.import.remark", "盘点备注") }}</label>
+        <input class="form-input" id="imp-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    </div>
+
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("admin.inventory.import.submit", "整批更新库存") }}</button>
+    </div>
+</form>

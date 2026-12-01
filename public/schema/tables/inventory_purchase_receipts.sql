@@ -16,6 +16,7 @@ CREATE TABLE public.inventory_purchase_receipts (
     operator_id text DEFAULT ''::text NOT NULL,
     received_at timestamp with time zone DEFAULT now() NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    attachment_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_purchase_receipts_created_at_not_null NOT NULL,
     CONSTRAINT inventory_purchase_receipts_kind_check CHECK ((kind = ANY (ARRAY['purchase'::text, 'production'::text]))),
     CONSTRAINT inventory_purchase_receipts_order_kind_check CHECK (((kind = 'purchase'::text) = (order_id IS NOT NULL))),
@@ -56,5 +57,7 @@ ALTER TABLE ONLY public.inventory_purchase_receipts
 
 -- @phase comment
 COMMENT ON TABLE public.inventory_purchase_receipts IS '入库单头：purchase 采购收货（必有采购单）/ production 自家工厂生产入库（无采购单，成本手工）';
+
+COMMENT ON COLUMN public.inventory_purchase_receipts.attachment_ids IS '收货凭证附件 id（sys_attachment.id 数组）；空数组 = 无凭证。文件归媒体库，这里只存引用';
 
 COMMENT ON COLUMN public.inventory_purchase_receipts.request_id IS '幂等键：工程内唯一，重复提交命中既有入库单，不会重复入库';

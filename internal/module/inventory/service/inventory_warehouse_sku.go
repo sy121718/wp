@@ -112,6 +112,12 @@ func (s *Service) UpdateStock(ctx context.Context, req *inventorydto.UpdateStock
 		if status != "" {
 			patch["status"] = status
 		}
+		if req.AlertThreshold != nil {
+			if *req.AlertThreshold < 0 {
+				return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+			}
+			patch["alert_threshold"] = *req.AlertThreshold
+		}
 		if uerr := s.m.UpdateStockFieldsTx(ctx, tx, req.ID, projectID, patch); uerr != nil {
 			return uerr
 		}
@@ -304,15 +310,16 @@ func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWa
 			SKUCode: r.SKUCode, ExternalSKU: r.ExternalSKU, Barcode: r.Barcode,
 			Name: r.Name, ImageURL: r.ImageURL,
 			ReservedQuantity: r.ReservedQuantity, AvailableQuantity: r.AvailableQuantity,
-			TrackQuantity: r.TrackQuantity,
-			CostText:      moneyTextOr(r.CostPrice),
-			FreightText:   moneyTextOr(r.FreightPrice),
-			CurrencyText:  currencyPairText(r.CostCurrency, r.CostBaseCurrency),
-			FXText:        fxTextOf(r.CostFXRate, r.CostCurrency, r.CostBaseCurrency),
-			FXMissing:     isFXMissing(r.CostFXRate, r.CostCurrency, r.CostBaseCurrency),
-			Status:        r.Status,
-			Remark:        r.Remark,
-			UpdatedAt:     r.UpdatedAt,
+			TrackQuantity:  r.TrackQuantity,
+			CostText:       moneyTextOr(r.CostPrice),
+			FreightText:    moneyTextOr(r.FreightPrice),
+			CurrencyText:   currencyPairText(r.CostCurrency, r.CostBaseCurrency),
+			FXText:         fxTextOf(r.CostFXRate, r.CostCurrency, r.CostBaseCurrency),
+			FXMissing:      isFXMissing(r.CostFXRate, r.CostCurrency, r.CostBaseCurrency),
+			Status:         r.Status,
+			Remark:         r.Remark,
+			AlertThreshold: r.AlertThreshold,
+			UpdatedAt:      r.UpdatedAt,
 		}
 
 		if r.TrackQuantity {

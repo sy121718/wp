@@ -219,7 +219,7 @@ func TestInventoryAdjustEntryOnPage(t *testing.T) {
 
 	listBody := httptestGet(engine, "/admin/inventory?project="+f.projectID).Body.String()
 	for _, want := range []string{
-		"库存概览", "库存调整（盘点 / 报损）", "href=\"/admin/inventory/adjust?",
+		"库存概览", "库存调整（盘点 / 报损）", `hx-get="/admin/inventory/adjust?`,
 		"苏州仓", `href="/admin/inventory/skus?project=` + f.projectID + "&amp;warehouseId=" + wh.ID,
 	} {
 		if !strings.Contains(listBody, want) {
@@ -240,13 +240,14 @@ func TestInventoryAdjustEntryOnPage(t *testing.T) {
 		}
 	}
 
+	// 调整抽屉是片段：标题与「提交变动」在发起页按钮上，片段本身只有表单字段。
 	adjustBody := httptestGet(engine, "/admin/inventory/adjust?project="+f.projectID).Body.String()
 	for _, want := range []string{
-		"库存调整（盘点 / 报损）", "action=\"/admin/inventory/stock/change?",
+		"action=\"/admin/inventory/stock/change?",
 		"盘点（填目标绝对量）", "报损（填本次减少量）",
 	} {
 		if !strings.Contains(adjustBody, want) {
-			t.Fatalf("库存调整页缺少 %q", want)
+			t.Fatalf("库存调整抽屉缺少 %q", want)
 		}
 	}
 

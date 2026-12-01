@@ -15251,4 +15251,142 @@ INSERT INTO public.sys_i18n VALUES
 	(15596, 'agnext', 'en-US', 'Next', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/arcgallery/arcgallery.jet')
  ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15596, true);
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15597, 'ErrTrToWhRequired', 'zh-CN', '签收前必须选定目标仓', 422, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15598, 'ErrTrToWhRequired', 'en-US', 'Pick the destination warehouse before receiving', 422, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15599, 'admin.inventory.transfers.toWhLater', 'zh-CN', '签收时再定', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_transfer_new.html'),
+	(15600, 'admin.inventory.transfers.toWhLater', 'en-US', 'Decide when receiving', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_transfer_new.html'),
+	(15601, 'admin.inventory.transfers.receiveToPh', 'zh-CN', '选一个落货仓', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_transfer_action.html'),
+	(15602, 'admin.inventory.transfers.receiveToPh', 'en-US', 'Choose the receiving warehouse', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_transfer_action.html'),
+	(15603, 'admin.inventory.transfers.receiveToHint', 'zh-CN', '发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_transfer_action.html'),
+	(15604, 'admin.inventory.transfers.receiveToHint', 'en-US', 'If no destination was set at creation, set it here: the stock is booked into whichever warehouse receives it.', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_transfer_action.html')
+ON CONFLICT DO NOTHING;
+
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15605, 'admin.inventory.import.lead', 'zh-CN', '文件：', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15606, 'admin.inventory.import.lead', 'en-US', 'File: ', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15607, 'admin.inventory.import.toWarehouse', 'zh-CN', ' · 目标仓：', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15608, 'admin.inventory.import.toWarehouse', 'en-US', ' · Target warehouse: ', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15609, 'admin.inventory.import.col.row', 'zh-CN', '行', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15610, 'admin.inventory.import.col.row', 'en-US', 'Row', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15611, 'admin.inventory.import.col.raw', 'zh-CN', '表中的编码 / 名称', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15612, 'admin.inventory.import.col.raw', 'en-US', 'Sheet code / name', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15613, 'admin.inventory.import.col.matched', 'zh-CN', '匹配到的仓库 SKU', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15614, 'admin.inventory.import.col.matched', 'en-US', 'Matched warehouse SKU', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15615, 'admin.inventory.import.col.current', 'zh-CN', '当前在库', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15616, 'admin.inventory.import.col.current', 'en-US', 'Current on hand', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15617, 'admin.inventory.import.col.target', 'zh-CN', '目标在库', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15618, 'admin.inventory.import.col.target', 'en-US', 'Target on hand', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15619, 'admin.inventory.import.col.delta', 'zh-CN', '差额', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15620, 'admin.inventory.import.col.delta', 'en-US', 'Delta', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15621, 'admin.inventory.import.fuzzy', 'zh-CN', '模糊匹配', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15622, 'admin.inventory.import.fuzzy', 'en-US', 'Fuzzy match', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15623, 'admin.inventory.import.unmatched', 'zh-CN', '未匹配', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15624, 'admin.inventory.import.unmatched', 'en-US', 'Unmatched', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15625, 'admin.inventory.import.createNew', 'zh-CN', '显式新建仓库 SKU', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15626, 'admin.inventory.import.createNew', 'en-US', 'Create warehouse SKU', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15627, 'admin.inventory.import.remark', 'zh-CN', '盘点备注', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15628, 'admin.inventory.import.remark', 'en-US', 'Stocktake note', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15629, 'admin.inventory.import.submit', 'zh-CN', '整批更新库存', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15630, 'admin.inventory.import.submit', 'en-US', 'Apply to stock', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_import_preview.html'),
+	(15631, 'ErrImpFileEmpty', 'zh-CN', '没有收到表格文件', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15632, 'ErrImpFileEmpty', 'en-US', 'No spreadsheet received', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15633, 'ErrImpFileBig', 'zh-CN', '表格文件超过 10MB 上限', 413, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15634, 'ErrImpFileBig', 'en-US', 'Spreadsheet exceeds the 10MB limit', 413, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15635, 'ErrImpFileType', 'zh-CN', '只支持 .xlsx 与 .csv 表格', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15636, 'ErrImpFileType', 'en-US', 'Only .xlsx and .csv are supported', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15637, 'ErrImpFileBad', 'zh-CN', '表格读不出来，请检查文件格式', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15638, 'ErrImpFileBad', 'en-US', 'The spreadsheet could not be read', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15639, 'ErrImpRowsEmpty', 'zh-CN', '表格里没有任何数据行', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15640, 'ErrImpRowsEmpty', 'en-US', 'The spreadsheet has no data rows', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15641, 'ErrImpRowsMax', 'zh-CN', '单次最多导入 2000 行', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15642, 'ErrImpRowsMax', 'en-US', 'At most 2000 rows per import', 400, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15643, 'ErrImpUnderResv', 'zh-CN', '目标在库低于已被预占的数量', 409, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15644, 'ErrImpUnderResv', 'en-US', 'Target on hand is below the reserved quantity', 409, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15645, 'admin.inventory.err.importReserved', 'zh-CN', 'SKU {sku} 已被预占 {reserved} 件，目标在库不能低于它', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(15646, 'admin.inventory.err.importReserved', 'en-US', 'SKU {sku} has {reserved} reserved; target cannot be lower', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/module/inventory/enums')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15647, 'workbench.ui.tree.searchToggle', 'zh-CN', '搜索结构树', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'workbench', 'pkg/builder/editor/templates/editor/navigator.html'),
+	(15648, 'workbench.ui.tree.searchToggle', 'en-US', 'Search structure tree', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'workbench', 'pkg/builder/editor/templates/editor/navigator.html')
+ON CONFLICT DO NOTHING;
+
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15649, 'admin.inventory_purchases.receipt.warehouse', 'zh-CN', '收货仓', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15650, 'admin.inventory_purchases.receipt.warehouse', 'en-US', 'Receiving warehouse', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15651, 'admin.inventory_purchases.receipt.warehouseKeep', 'zh-CN', '沿用采购单上的仓', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15652, 'admin.inventory_purchases.receipt.warehouseKeep', 'en-US', 'Keep the order warehouse', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15653, 'admin.inventory_purchases.receipt.voucher', 'zh-CN', '收货凭证', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15654, 'admin.inventory_purchases.receipt.voucher', 'en-US', 'Receiving voucher', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html')
+ON CONFLICT DO NOTHING;
+
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15655, 'admin.inventory_purchases.col.sku', 'zh-CN', 'SKU', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15656, 'admin.inventory_purchases.col.sku', 'en-US', 'SKU', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15657, 'admin.inventory_purchases.remark', 'zh-CN', '备注', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html'),
+	(15658, 'admin.inventory_purchases.remark', 'en-US', 'Remark', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'purchase', 'internal/templates/admin/purchase/purchase_receipt.html')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15659, 'qtydec', 'zh-CN', '减少数量', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/addtocart/add_to_cart.jet'),
+	(15660, 'qtydec', 'en-US', 'Decrease quantity', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/addtocart/add_to_cart.jet'),
+	(15661, 'qtyinc', 'zh-CN', '增加数量', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/addtocart/add_to_cart.jet'),
+	(15662, 'qtyinc', 'en-US', 'Increase quantity', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/addtocart/add_to_cart.jet'),
+	(15663, 'buynowbtn', 'zh-CN', '立即购买', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/addtocart/add_to_cart.jet'),
+	(15664, 'buynowbtn', 'en-US', 'Buy now', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/addtocart/add_to_cart.jet'),
+	(15665, 'pgempty', 'zh-CN', '暂无商品图片', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15666, 'pgempty', 'en-US', 'No product images', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15667, 'pgthumb', 'zh-CN', '商品缩略图导航', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15668, 'pgthumb', 'en-US', 'Product thumbnails', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15669, 'pgzoom', 'zh-CN', '放大查看', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15670, 'pgzoom', 'en-US', 'Zoom image', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15671, 'pgclose', 'zh-CN', '关闭大图预览', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15672, 'pgclose', 'en-US', 'Close preview', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productgallery/product_gallery.jet'),
+	(15673, 'psrating', 'zh-CN', '商品评分', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15674, 'psrating', 'en-US', 'Product rating', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15675, 'psreviews', 'zh-CN', '条评价', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15676, 'psreviews', 'en-US', 'reviews', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15677, 'pssku', 'zh-CN', 'SKU：', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15678, 'pssku', 'en-US', 'SKU:', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15679, 'pscopied', 'zh-CN', '已复制链接', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15680, 'pscopied', 'en-US', 'Link copied', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15681, 'psshare', 'zh-CN', '分享商品', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15682, 'psshare', 'en-US', 'Share product', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productsummary/product_summary.jet'),
+	(15683, 'pspecaria', 'zh-CN', '商品规格参数', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productspecs/product_specs.jet'),
+	(15684, 'pspecaria', 'en-US', 'Product specifications', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productspecs/product_specs.jet'),
+	(15685, 'pspecempty', 'zh-CN', '暂无规格参数', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productspecs/product_specs.jet'),
+	(15686, 'pspecempty', 'en-US', 'No specifications', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/productspecs/product_specs.jet'),
+	(15687, 'ptsempty', 'zh-CN', '暂无详情内容', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/producttabssection/product_tabs_section.jet'),
+	(15688, 'ptsempty', 'en-US', 'No details', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/producttabssection/product_tabs_section.jet'),
+	(15689, 'ptsaria', 'zh-CN', '商品详情选项卡', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/producttabssection/product_tabs_section.jet'),
+	(15690, 'ptsaria', 'en-US', 'Product detail tabs', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'site', 'internal/builder/extensions/producttabssection/product_tabs_section.jet')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15691, 'invDirIn', 'zh-CN', '入库（填本次增加量）', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_adjust.html'),
+	(15692, 'invDirIn', 'en-US', 'Inbound (enter the added quantity)', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_adjust.html'),
+	(15693, 'invAttachHint', 'zh-CN', '手工出入库与盘点调整都要求上传凭证（出库单 / 盘点表照片）。没有凭证的调整事后无法证明货是谁动过的。', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_adjust.html'),
+	(15694, 'invAttachHint', 'en-US', 'Manual stock in/out and stocktake adjustments both require voucher attachments (delivery notes / stocktake photos). Without them you cannot prove later who moved the goods.', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_adjust.html'),
+	(15695, 'invActIn', 'zh-CN', '入库', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15696, 'invActIn', 'en-US', 'Stock in', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15697, 'invActOut', 'zh-CN', '出库', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15698, 'invActOut', 'en-US', 'Stock out', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15699, 'invActAdjust', 'zh-CN', '盘点调整', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15700, 'invActAdjust', 'en-US', 'Stocktake adjustment', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15701, 'invAlert', 'zh-CN', '预警阈值', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_sku_new.html'),
+	(15702, 'invAlert', 'en-US', 'Alert threshold', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_sku_new.html'),
+	(15703, 'invAlertHint', 'zh-CN', '可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_sku_new.html'),
+	(15704, 'invAlertHint', 'en-US', 'When available stock drops to or below this value it counts as a low-stock alert; set 0 to disable threshold alerts.', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_sku_new.html'),
+	(15705, 'invAlertPh', 'zh-CN', '留空 = 不改；填 0 = 关闭阈值预警', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_sku_edit.html'),
+	(15706, 'invAlertPh', 'en-US', 'Blank = unchanged; 0 = disable threshold alerts', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_sku_edit.html'),
+	(15707, 'invColAlert', 'zh-CN', '预警阈值', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15708, 'invColAlert', 'en-US', 'Alert threshold', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_stock_skus.html'),
+	(15709, 'invEnterSkus', 'zh-CN', '进入该仓 SKU', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_warehouses.html'),
+	(15710, 'invEnterSkus', 'en-US', 'View this warehouse SKUs', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_warehouses.html')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15710, true);

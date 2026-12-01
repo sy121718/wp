@@ -25,6 +25,8 @@ CREATE TABLE public.inventory_stocks (
     cost_fx_rate numeric(18,8),
     status text DEFAULT 'active'::text NOT NULL,
     remark text DEFAULT ''::text NOT NULL,
+    alert_threshold integer DEFAULT 0 NOT NULL,
+    CONSTRAINT ck_inventory_stocks_alert_threshold CHECK ((alert_threshold >= 0)),
     CONSTRAINT ck_inventory_stocks_cost_currency CHECK (((btrim(cost_currency) <> ''::text) AND (btrim(cost_base_currency) <> ''::text))),
     CONSTRAINT ck_inventory_stocks_cost_fx_rate CHECK (((cost_fx_rate IS NULL) OR (cost_fx_rate > (0)::numeric))),
     CONSTRAINT ck_inventory_stocks_freight_nonneg CHECK ((freight_price >= (0)::numeric)),
@@ -107,5 +109,7 @@ COMMENT ON COLUMN public.inventory_stocks.cost_fx_rate IS '成本换算汇率（
 COMMENT ON COLUMN public.inventory_stocks.status IS '货行状态（642）：disabled 不再出现在「从仓库选」候选里，但历史流水与已建立的变体引用照旧可读';
 
 COMMENT ON COLUMN public.inventory_stocks.remark IS '备注（642）';
+
+COMMENT ON COLUMN public.inventory_stocks.alert_threshold IS '低库存预警阈值：可售 <= 本值（且本值 > 0）时计入低库存预警；0 = 不按阈值预警，只按缺货判定';
 
 COMMENT ON INDEX public.idx_inventory_stocks_warehouse_nonzero IS '删仓守卫：非零库存计数（审计 IDX-008）';
