@@ -299,6 +299,9 @@ func (s *Service) pageDependencyKeys(ctx context.Context, page *pagemodel.PageEn
 			for _, src := range s.collectionSourcesOf(ctx, parsed.Root) {
 				add(publish.DepKey{Kind: publish.DepKindContentCollection, Key: "collection:" + src})
 			}
+			for _, ref := range builder.CollectBoundEntities(parsed.Root) {
+				add(publish.DirectContentKey(ref.EntityType, ref.EntityID))
+			}
 		}
 	}
 	out := make([]publish.Dependency, 0, len(keys))

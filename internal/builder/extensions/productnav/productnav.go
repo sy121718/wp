@@ -24,9 +24,9 @@ type Props struct {
 	DemoCategory  string `json:"demoCategory,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例分类"`
 	DemoTitle     string `json:"demoTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例商品名"`
 	DemoPrevTitle string `json:"demoPrevTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例上一件标题"`
-	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"image,showif=dataMode:static,sec=content,label=示例上一件缩略图"`
+	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例上一件缩略图"`
 	DemoNextTitle string `json:"demoNextTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例下一件标题"`
-	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"image,showif=dataMode:static,sec=content,label=示例下一件缩略图"`
+	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例下一件缩略图"`
 
 	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停高亮色"`
 	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`

@@ -23,10 +23,10 @@ type Props struct {
 
 	DemoPrevTitle string `json:"demoPrevTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例上一篇标题"`
 	DemoPrevURL   string `json:"demoPrevUrl,omitempty" ct:"url,maxlen=200,showif=dataMode:static,sec=content,label=示例上一篇链接"`
-	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"image,showif=dataMode:static,sec=content,label=示例上一篇缩略图"`
+	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例上一篇缩略图"`
 	DemoNextTitle string `json:"demoNextTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例下一篇标题"`
 	DemoNextURL   string `json:"demoNextUrl,omitempty" ct:"url,maxlen=200,showif=dataMode:static,sec=content,label=示例下一篇链接"`
-	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"image,showif=dataMode:static,sec=content,label=示例下一篇缩略图"`
+	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例下一篇缩略图"`
 
 	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
 	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`

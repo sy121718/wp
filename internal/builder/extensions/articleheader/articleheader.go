@@ -38,7 +38,7 @@ type Props struct {
 	DemoAuthor   string `json:"demoAuthor,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例作者"`
 	DemoDate     string `json:"demoDate,omitempty" ct:"string,maxlen=30,showif=dataMode:static,sec=content,label=示例日期"`
 	DemoReadMins string `json:"demoReadMins,omitempty" ct:"string,maxlen=12,showif=dataMode:static,sec=content,label=示例阅读分钟数"`
-	DemoImage    string `json:"demoImage,omitempty" ct:"image,showif=dataMode:static,sec=content,label=示例头图"`
+	DemoImage    string `json:"demoImage,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例头图"`
 
 	TitleColor string             `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
 	BadgeBg    string             `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=分类徽标底色"`

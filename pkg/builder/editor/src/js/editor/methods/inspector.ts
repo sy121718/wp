@@ -5,6 +5,7 @@ import { geometryField, commitGeometryEdit } from '../geometry-inspector.js';
 // 控件函数已按功能拆分到 methods/controls/*（base/color/corners/spacing/media/text/repeater/misc）。
 import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from '../core.js';
 import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from './controls/misc.js';
+import { attachDynamicBindings } from './controls/dynamic-binding.js';
 import { inspectorTabOf } from '../experience.js';
 import { renderActionTargets, renderHeadingLink } from '../actions.js';
 import type { InspectorContext } from '../actions.js';
@@ -651,6 +652,7 @@ export const inspectorMethods = {
                 self.fetchInspectorPanel(node, panel, function () {
                     self.arrangeInspector(ctx);
                     fillInspectorSlots(ctx);
+                    attachDynamicBindings(ctx);
                     // 原生字段与复杂字段使用同一个公共下拉。
                     upgradeNativeSelects(ctx);
                     renderInspectorExtras(ctx);
@@ -745,7 +747,7 @@ export const inspectorMethods = {
                         });
                         // 分段单选的按钮不是表单控件，disabled 盖不到它们：
                         // 这里一并置灰，否则锁定后点按钮仍会高亮，看起来像改成功了。
-                        ctx.panel.querySelectorAll<HTMLButtonElement>('.wb-field-seg .wb-seg-btn, .wb-field-hideon .wb-hideon-btn').forEach(function (btn) {
+                        ctx.panel.querySelectorAll<HTMLButtonElement>('.wb-field-seg .wb-seg-btn, .wb-field-hideon .wb-hideon-btn, .wb-dyn-btn, .wb-dyn-clear').forEach(function (btn) {
                             btn.disabled = true;
                         });
                         ctx.panel.querySelectorAll<HTMLElement>('.wb-inspector-actions button').forEach(function (btn) {

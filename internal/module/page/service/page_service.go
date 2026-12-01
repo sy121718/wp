@@ -55,6 +55,8 @@ type Service struct {
 
 	navigation pipeline.NavigationTreeReader
 
+	entities core.EntitySourceRegistry
+
 	media mediacontract.MediaService
 
 	structureTemplates pipeline.StructureTemplatePort
@@ -130,6 +132,7 @@ type PageLinkDeps struct {
 	Blueprints        blueprintcontract.BlueprintService
 	BuildQueue        pagecontract.BuildQueueEnqueuer
 	Products          productcontract.ProductDataSource
+	Entities          core.EntitySourceRegistry
 	StructureTemplate pipeline.StructureTemplatePort
 	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 	Presentation      presentationcontract.PageLinkPeer
@@ -149,6 +152,9 @@ func (s *Service) Link(d PageLinkDeps) {
 	}
 	if d.Products != nil {
 		s.productDS = d.Products
+	}
+	if d.Entities != nil {
+		s.entities = d.Entities
 	}
 	if d.StructureTemplate != nil {
 		s.structureTemplates = d.StructureTemplate

@@ -760,6 +760,9 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	if s.productDS != nil {
 		opts = append(opts, builder.WithProductDataSource(s.productDS))
 	}
+	if s.entities != nil {
+		opts = append(opts, builder.WithEntitySourceRegistry(s.entities))
+	}
 
 	if s.checkoutCountries != nil {
 		if countries := s.checkoutCountries(ctx, lang); len(countries) > 0 {

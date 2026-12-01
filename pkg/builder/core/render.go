@@ -28,6 +28,10 @@ type RenderContext struct {
 
 	Content ContentResolver
 
+	Entities src.EntitySourceRegistry
+
+	entityCache *entityResolverCache
+
 	Block BlockResolver
 
 	BlockStack []string
@@ -130,6 +134,74 @@ type ImageDefaults struct {
 }
 
 type ContentResolver = src.ContentResolver
+
+type entityResolverCache struct {
+	resolvers map[string]ContentResolver
+}
+
+// InitEntityCache 初始化编译期共享的指定实体解析缓存（跨 RepeatedCopy 复用）。
+func (c *RenderContext) InitEntityCache() {
+	if c != nil && c.entityCache == nil {
+		c.entityCache = &entityResolverCache{resolvers: map[string]ContentResolver{}}
+	}
+}
+
+// ResolveEntityField 通过白名单实体数据源按 (entityType, entityID, field) 解析动态字段值。
+func (c *RenderContext) ResolveEntityField(entityType, entityID, field string) (string, error) {
+	entityType = strings.TrimSpace(entityType)
+	entityID = strings.TrimSpace(entityID)
+	field = strings.TrimSpace(field)
+	if entityID == "" || field == "" {
+		return "", nil
+	}
+	fieldName := field
+	if prefix, rest, ok := strings.Cut(field, "."); ok {
+		if entityType == "" {
+			entityType = prefix
+		} else if prefix != entityType {
+			return "", fmt.Errorf("绑定字段 %q 与目标实体类型 %q 不符", field, entityType)
+		}
+		fieldName = rest
+	}
+	if entityType == "" || fieldName == "" {
+		return "", fmt.Errorf("字段绑定格式不完整: %q", field)
+	}
+	if c == nil || c.Entities == nil {
+		return "", fmt.Errorf("%w，无法解析指定实体 %s/%s 的字段 %q", ErrContentResolverRequired, entityType, entityID, field)
+	}
+	if !c.Entities.IsValidType(entityType) {
+		return "", fmt.Errorf("未知的实体类型 %q（绑定 %s.%s）", entityType, entityType, fieldName)
+	}
+	allowed := false
+	for _, f := range c.Entities.FieldWhitelist(entityType) {
+		if f == fieldName {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		return "", fmt.Errorf("字段 %s.%s 不在数据源字段白名单内", entityType, fieldName)
+	}
+	cacheKey := entityType + ":" + entityID
+	var resolver ContentResolver
+	if c.entityCache != nil {
+		resolver = c.entityCache.resolvers[cacheKey]
+	}
+	if resolver == nil {
+		var err error
+		resolver, err = c.Entities.ResolverFor(c.Context, entityType, entityID)
+		if err != nil {
+			return "", err
+		}
+		if c.entityCache != nil && resolver != nil {
+			c.entityCache.resolvers[cacheKey] = resolver
+		}
+	}
+	if resolver == nil {
+		return "", nil
+	}
+	return resolver.ResolveString(entityType + "." + fieldName)
+}
 
 type BlockResolver interface {
 	ResolveBlockRoot(blockID string) ([]*Node, error)

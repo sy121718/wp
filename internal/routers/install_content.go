@@ -51,6 +51,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			Blueprints:        w.blueprints.Service,
 			BuildQueue:        w.builds.Service,
 			Products:          w.products.Service,
+			Entities:          w.content.Entities,
 			StructureTemplate: ctports.NewStructureTemplate(w.templates.Service),
 			CheckoutCountries: countries.Countries,
 		},

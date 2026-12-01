@@ -685,6 +685,22 @@ export interface ArticleSearchQuery {
     ids?: string[];
 }
 
+/** 商品条目：动态字段指定商品选择器要用的事实。 */
+export interface ProductOption {
+    id: string;
+    name: string;
+    slug: string;
+    defaultImage?: string;
+}
+
+/** 商品搜索入参。 */
+export interface ProductSearchQuery {
+    projectId?: string;
+    q: string;
+    limit?: number;
+    ids?: string[];
+}
+
 /**
  * 宿主适配器：应用实现、编辑器消费的唯一窄端口。
  *
@@ -705,6 +721,8 @@ export interface EditorHost {
     cloneBlock: (block: BlockSummary) => unknown;
     /** 文章选择器：按标题搜索文章，或按 id 回填已选项（缺省时控件明说不可用）。 */
     searchArticles?: (query: ArticleSearchQuery) => Promise<ArticleOption[]>;
+    /** 商品选择器：按名称搜索商品，或按 id 回填已选项。 */
+    searchProducts?: (query: ProductSearchQuery) => Promise<ProductOption[]>;
     [key: string]: unknown;
 }
 

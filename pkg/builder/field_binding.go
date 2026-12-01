@@ -2,10 +2,17 @@ package builder
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"go_wp/pkg/builder/core"
 )
+
+// BoundEntityRef 描述节点级绑定中显式指定的具体实体（用于发布依赖追踪）。
+type BoundEntityRef struct {
+	EntityType string
+	EntityID   string
+}
 
 func CollectFieldRefs(p *Page) (refs []core.FieldRef, err error) {
 	if p == nil {
@@ -50,6 +57,34 @@ func collectFieldRefsOfNode(n *core.Node, collectionSource string) (refs []core.
 		}
 		refs = append(refs, sub...)
 	}
+	if len(n.Bindings) > 0 {
+		keys := make([]string, 0, len(n.Bindings))
+		for k := range n.Bindings {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			b := n.Bindings[k]
+			field := strings.TrimSpace(b.Field)
+			if field == "" {
+				continue
+			}
+			entType := strings.TrimSpace(b.EntityType)
+			fieldName := field
+			if prefix, rest, ok := strings.Cut(field, "."); ok {
+				if entType == "" {
+					entType = prefix
+				}
+				fieldName = rest
+			}
+			refs = append(refs, core.FieldRef{
+				EntityType:       entType,
+				EntityID:         strings.TrimSpace(b.EntityID),
+				Field:            fieldName,
+				CollectionSource: collectionSource,
+			})
+		}
+	}
 	for _, c := range n.Children {
 		sub, cerr := collectFieldRefsOfNode(c, collectionSource)
 		if cerr != nil {
@@ -84,7 +119,7 @@ func ValidateFieldRefs(p *Page, entityType string, reg core.EntitySourceRegistry
 		if src := core.CollectionEntityType(ref.CollectionSource); src != "" {
 			target, fromCollection = src, true
 		}
-		if target != "" && ref.EntityType != target {
+		if ref.EntityID == "" && target != "" && ref.EntityType != target {
 			if fromCollection {
 				return fmt.Errorf("字段绑定 %s.%s 不属于集合源 %s 的数据源（跨数据源绑定被拒绝）",
 					ref.EntityType, ref.Field, target)
@@ -97,6 +132,49 @@ func ValidateFieldRefs(p *Page, entityType string, reg core.EntitySourceRegistry
 		}
 	}
 	return nil
+}
+
+// CollectBoundEntities 收集页面树中显式指定 EntityID 的节点绑定，供发布依赖追踪。
+func CollectBoundEntities(roots []*core.Node) []BoundEntityRef {
+	seen := map[[2]string]bool{}
+	var out []BoundEntityRef
+	var walk func([]*core.Node)
+	walk = func(nodes []*core.Node) {
+		for _, n := range nodes {
+			if n == nil {
+				continue
+			}
+			for _, b := range n.Bindings {
+				id := strings.TrimSpace(b.EntityID)
+				if id == "" {
+					continue
+				}
+				entType := strings.TrimSpace(b.EntityType)
+				if entType == "" {
+					if prefix, _, ok := strings.Cut(strings.TrimSpace(b.Field), "."); ok {
+						entType = prefix
+					}
+				}
+				if entType == "" {
+					continue
+				}
+				key := [2]string{entType, id}
+				if !seen[key] {
+					seen[key] = true
+					out = append(out, BoundEntityRef{EntityType: entType, EntityID: id})
+				}
+			}
+			walk(n.Children)
+		}
+	}
+	walk(roots)
+	slices.SortFunc(out, func(a, b BoundEntityRef) int {
+		if a.EntityType != b.EntityType {
+			return strings.Compare(a.EntityType, b.EntityType)
+		}
+		return strings.Compare(a.EntityID, b.EntityID)
+	})
+	return out
 }
 
 func fieldAllowed(whitelist []string, field string) bool {

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -11,6 +12,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/utils"
 )
 
@@ -34,26 +36,17 @@ type Service struct {
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
 	products         productcontract.ProductDataSource
+	searchProducts   productcontract.SearchPort
 	navigations      NavigationPickerPort
 	articles         contentcontract.ArticleOptionPort
 }
 
-// New 组合工作台的读取与渲染依赖：全部为别的模块交出的成品能力，
-// 本模块没有自己的表，因此不接数据库句柄。
-func New(pages PagePreviewPort, projects projectcontract.ProjectReader,
-	blocks blockcontract.BlockService, contentTemplates contenttemplatecontract.ContentTemplateService,
-	products productcontract.ProductDataSource) *Service {
-	return &Service{
-		pages: pages, projects: projects, blocks: blocks,
-		contentTemplates: contentTemplates, products: products,
-	}
-}
-
-// WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器与文章选项读口。
+// WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器、文章选项与商品搜索读口。
 type WorkbenchLinkDeps struct {
 	Navigation NavigationPickerPort
 	// Articles 是检查器文章选择器的读口（content 模块交出的能力）。
-	Articles contentcontract.ArticleOptionPort
+	Articles      contentcontract.ArticleOptionPort
+	ProductSearch productcontract.SearchPort
 }
 
 // Link 接齐工作台的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -66,6 +59,20 @@ func (s *Service) Link(d WorkbenchLinkDeps) {
 	}
 	if d.Articles != nil {
 		s.articles = d.Articles
+	}
+	if d.ProductSearch != nil {
+		s.searchProducts = d.ProductSearch
+	}
+}
+
+// New 组合工作台的读取与渲染依赖：全部为别的模块交出的成品能力，
+// 本模块没有自己的表，因此不接数据库句柄。
+func New(pages PagePreviewPort, projects projectcontract.ProjectReader,
+	blocks blockcontract.BlockService, contentTemplates contenttemplatecontract.ContentTemplateService,
+	products productcontract.ProductDataSource) *Service {
+	return &Service{
+		pages: pages, projects: projects, blocks: blocks,
+		contentTemplates: contentTemplates, products: products,
 	}
 }
 
@@ -113,4 +120,98 @@ func (s *Service) ArticleSearchItems(ctx context.Context, keyword string, ids []
 		})
 	}
 	return items, nil
+}
+
+// ProductsReady 表示商品搜索读口或集合数据源已接好。
+func (s *Service) ProductsReady() bool {
+	return s != nil && (s.searchProducts != nil || s.products != nil)
+}
+
+// ProductSearchItems 按关键词或显式 IDs 返回商品搜索条目，供检查器动态绑定与预览切换器使用。
+func (s *Service) ProductSearchItems(ctx context.Context, projectID, keyword string, ids []string,
+	limit int) ([]workbenchdto.ProductSearchItem, error) {
+	if !s.ProductsReady() {
+		return nil, nil
+	}
+	pid := strings.TrimSpace(projectID)
+	if pid != "" {
+		ctx = core.WithBuildProjectID(ctx, pid)
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 20
+	}
+	if len(ids) > 0 && s.products != nil {
+		rows, err := s.products.ResolveCollection(ctx, "product", map[string]string{
+			"ids": strings.Join(ids, ","),
+		})
+		if err != nil {
+			return nil, err
+		}
+		items := make([]workbenchdto.ProductSearchItem, 0, len(rows))
+		for _, row := range rows {
+			items = append(items, workbenchdto.ProductSearchItem{
+				ID:           strVal(row["id"]),
+				Name:         strVal(row["name"]),
+				Slug:         strVal(row["slug"]),
+				DefaultImage: strVal(row["defaultImage"]),
+			})
+		}
+		return items, nil
+	}
+	if s.searchProducts != nil && pid != "" {
+		hits, err := s.searchProducts.SearchPublishedProducts(ctx, pid, strings.TrimSpace(keyword), limit)
+		if err != nil {
+			return nil, err
+		}
+		items := make([]workbenchdto.ProductSearchItem, 0, len(hits))
+		for _, h := range hits {
+			if h == nil {
+				continue
+			}
+			items = append(items, workbenchdto.ProductSearchItem{
+				ID:           h.ID,
+				Name:         h.Name,
+				Slug:         h.Slug,
+				DefaultImage: h.DefaultImage,
+			})
+		}
+		return items, nil
+	}
+	if s.products != nil && pid != "" {
+		var rows []map[string]any
+		if pager, ok := s.products.(core.CollectionPager); ok {
+			page, err := pager.ResolveCollectionPage(ctx, "product", core.CollectionQuery{Limit: limit})
+			if err != nil {
+				return nil, err
+			}
+			rows = page.Items
+		} else {
+			all, err := s.products.ResolveCollection(ctx, "product", nil)
+			if err != nil {
+				return nil, err
+			}
+			if len(all) > limit {
+				all = all[:limit]
+			}
+			rows = all
+		}
+		items := make([]workbenchdto.ProductSearchItem, 0, len(rows))
+		for _, row := range rows {
+			items = append(items, workbenchdto.ProductSearchItem{
+				ID:           strVal(row["id"]),
+				Name:         strVal(row["name"]),
+				Slug:         strVal(row["slug"]),
+				DefaultImage: strVal(row["defaultImage"]),
+			})
+		}
+		return items, nil
+	}
+	return []workbenchdto.ProductSearchItem{}, nil
+}
+
+func strVal(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return ""
 }

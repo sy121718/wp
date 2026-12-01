@@ -486,7 +486,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "producttabs", typ: "core.productTabs", props: `{"dataMode":"static","heading":"推荐好物","tabs":[{"title":"热销","limit":2}]}`, want: []string{"data-product-tabs-showcase", "推荐好物", "热销"}},
 	{name: "productcategories", typ: "core.productCategories", props: `{"dataMode":"static","heading":"按品类选购","items":[{"name":"耳机","slug":"headphones"}]}`, want: []string{"sky-pcat", "按品类选购", "耳机"}},
 	{name: "productbrands", typ: "core.productBrands", props: `{"dataMode":"static","heading":"合作矩阵","items":[{"name":"SONIC","slug":"sonic"}]}`, want: []string{"sky-pbrand", "合作矩阵", "SONIC"}},
-	{name: "producthotspot", typ: "core.productHotspot", props: `{"sceneImage":"/s.jpg","spots":[{"title":"台灯","x":40,"y":50,"price":"299"}]}`, want: []string{"data-product-hotspot", "台灯", "¥299"}},
+	{name: "producthotspot", typ: "core.productHotspot", props: `{"sceneImage":"https://example.test/s.jpg","spots":[{"title":"台灯","x":40,"y":50,"price":"299"}]}`, want: []string{"data-product-hotspot", "台灯", "¥299"}},
 	{name: "catalogexplorer", typ: "core.catalogExplorer", props: `{"dataMode":"static","heading":"精选目录"}`, want: []string{"data-catalog-explorer", "精选目录", "Studio Pro"}},
 	{name: "productnav", typ: "core.productNav", props: `{"dataMode":"static","demoTitle":"旗舰耳机"}`, want: []string{"sky-pnv", "旗舰耳机", "上一件"}},
 	{name: "articletags", typ: "core.articleTags", props: `{"dataMode":"static","demoTags":"设计,性能"}`, want: []string{"data-article-tags", "#设计", "#性能"}},

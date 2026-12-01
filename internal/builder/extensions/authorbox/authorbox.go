@@ -25,7 +25,7 @@ type Props struct {
 	Name     string `json:"name,omitempty" ct:"string,maxlen=60,sec=content,label=作者名称(或兜底)"`
 	Role     string `json:"role,omitempty" ct:"string,maxlen=60,sec=content,label=头衔/职位"`
 	Bio      string `json:"bio,omitempty" ct:"textarea,maxlen=400,sec=content,label=个人简介"`
-	Avatar   string `json:"avatar,omitempty" ct:"image,sec=content,label=作者头像"`
+	Avatar   string `json:"avatar,omitempty" ct:"media,sec=content,label=作者头像"`
 	LinkURL  string `json:"linkUrl,omitempty" ct:"url,maxlen=200,sec=content,label=主页链接"`
 	LinkText string `json:"linkText,omitempty" ct:"string,maxlen=24,sec=content,label=主页链接文字"`
 

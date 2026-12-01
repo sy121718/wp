@@ -1,0 +1,115 @@
+package builder
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
+)
+
+// applyNodeBindings 在编译期将节点级统一动态绑定（node.Bindings）解析并注入到克隆节点的 props 副本。
+// 原始文档保持不变；若某绑定勾选了 HideWhenEmpty 且解析结果为空，则将副本节点 Hidden 置为 true。
+func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, error) {
+	if node == nil || len(node.Bindings) == 0 {
+		return node, nil
+	}
+	keys := make([]string, 0, len(node.Bindings))
+	for k := range node.Bindings {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+
+	propsMap := map[string]any{}
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &propsMap); err != nil {
+			return nil, fmt.Errorf("节点 %s props 解析失败: %w", node.ID, err)
+		}
+	}
+
+	copied := *node
+	changed := false
+
+	for _, propKey := range keys {
+		b := node.Bindings[propKey]
+		field := strings.TrimSpace(b.Field)
+		if field == "" {
+			continue
+		}
+		var (
+			val string
+			err error
+		)
+		entityID := strings.TrimSpace(b.EntityID)
+		if entityID != "" {
+			if ctx == nil {
+				return nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
+			}
+			val, err = ctx.ResolveEntityField(b.EntityType, entityID, field)
+		} else {
+			if ctx == nil || ctx.Content == nil {
+				return nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
+			}
+			val, err = ctx.Content.ResolveString(field)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("节点 %s 解析字段 %q 失败: %w", node.ID, field, err)
+		}
+
+		if strings.TrimSpace(val) == "" {
+			if b.HideWhenEmpty {
+				copied.Hidden = true
+				continue
+			}
+			if b.Fallback == "" {
+				continue
+			}
+			setBoundPropValue(propsMap, node.Type, propKey, b.Fallback)
+			changed = true
+			continue
+		}
+
+		setBoundPropValue(propsMap, node.Type, propKey, b.Before+val+b.After)
+		changed = true
+	}
+
+	if changed {
+		raw, err := json.Marshal(propsMap)
+		if err != nil {
+			return nil, fmt.Errorf("节点 %s 注入动态属性失败: %w", node.ID, err)
+		}
+		copied.Props = raw
+	}
+	return &copied, nil
+}
+
+func setBoundPropValue(props map[string]any, nodeType, path, value string) {
+	if props == nil || path == "" {
+		return
+	}
+	parts := strings.Split(path, ".")
+	cur := props
+	for i := 0; i < len(parts)-1; i++ {
+		part := parts[i]
+		next, ok := cur[part].(map[string]any)
+		if !ok {
+			next = map[string]any{}
+			cur[part] = next
+		}
+		cur = next
+	}
+	leaf := parts[len(parts)-1]
+	// core.image 的 src 字段采用 {desktop, tablet, mobile} 响应式结构；写入 desktop 让三端自然继承。
+	if existing, ok := cur[leaf].(map[string]any); ok {
+		if _, hasDesktop := existing["desktop"]; hasDesktop || (nodeType == "core.image" && path == "src") {
+			existing["desktop"] = value
+			return
+		}
+	}
+	if nodeType == "core.image" && path == "src" {
+		cur[leaf] = map[string]any{"desktop": value}
+		return
+	}
+	cur[leaf] = value
+}

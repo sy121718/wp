@@ -665,6 +665,43 @@ type ControlSchema struct {
 
 	// ShowIf 透传给浏览器：检查器要按当前节点值决定显隐，不能只靠服务端渲染那一刻的状态。
 	ShowIf []ShowIfCondition `json:"showIf,omitempty"`
+
+	// DynamicKind 声明该控件支持的节点级动态绑定类别（text/image/url/gallery），空表示不支持。
+	DynamicKind string `json:"dynamicKind,omitempty"`
+}
+
+func inferDynamicKind(c Control) string {
+	if c.Hidden {
+		return ""
+	}
+	if c.Section != "" && c.Section != "content" {
+		return ""
+	}
+	switch c.Key {
+	case "anchorId", "id", "customId", "className", "blockId", "mode", "tag",
+		"titleTag", "headingTag", "dataMode", "action", "target", "rel",
+		"loading", "fetchPriority", "imageSize", "imageRatio", "currency",
+		"collectionSource", "layout", "display", "columns", "effect", "align",
+		"objectFit", "objectPosition":
+		return ""
+	}
+	switch c.Kind {
+	case ControlMedia:
+		return "image"
+	case ControlKind("mediaList"):
+		return "gallery"
+	case ControlURL:
+		return "url"
+	case ControlString, ControlText, ControlRichText:
+		lower := strings.ToLower(c.Key)
+		if c.Key == "value" || lower == "link" || lower == "href" || lower == "url" ||
+			strings.HasSuffix(lower, "link") || strings.HasSuffix(lower, "url") {
+			return "url"
+		}
+		return "text"
+	default:
+		return ""
+	}
 }
 
 func SchemaJSON(props any) (data []byte, err error) {
@@ -682,7 +719,7 @@ func SchemaJSON(props any) (data []byte, err error) {
 			Key: c.Key, Kind: string(c.Kind), Label: c.Label, Section: sec, Default: c.Default,
 			Min: c.Min, Max: c.Max, Step: c.Step, MaxLen: c.MaxLen, Numeric: c.Numeric, Unit: c.Unit, Options: c.Options, Hidden: c.Hidden,
 			Placeholder: c.Placeholder, Help: c.Help,
-			ShowIf: c.ShowIf,
+			ShowIf: c.ShowIf, DynamicKind: inferDynamicKind(c),
 		}
 		buckets[sec] = append(buckets[sec], item)
 	}

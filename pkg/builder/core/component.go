@@ -7,12 +7,24 @@ import (
 	"sort"
 )
 
+// PropBinding 描述节点属性上的统一动态字段绑定（自由输入 ↔ 动态实体字段）。
+type PropBinding struct {
+	Field         string `json:"field"`
+	EntityType    string `json:"entityType,omitempty"`
+	EntityID      string `json:"entityId,omitempty"`
+	Before        string `json:"before,omitempty"`
+	After         string `json:"after,omitempty"`
+	Fallback      string `json:"fallback,omitempty"`
+	HideWhenEmpty bool   `json:"hideWhenEmpty,omitzero"`
+}
+
 type Node struct {
 	ID       string                  `json:"id"`
 	Type     string                  `json:"type"`
 	Props    json.RawMessage         `json:"props"`
 	Children []*Node                 `json:"children"`
 	Actions  map[string]ActionTarget `json:"actions,omitempty"`
+	Bindings map[string]PropBinding  `json:"bindings,omitempty"`
 
 	Name string `json:"name,omitempty"`
 
@@ -152,6 +164,26 @@ func validateNodeLocal(node *Node, ids map[string]bool) (Component, error) {
 	} else {
 		localErr = comp.Validate(node, ids)
 	}
+	if localErr != nil && errors.Is(localErr, ErrIncompleteNode) && len(node.Bindings) > 0 {
+		if patched, ok := cloneNodeWithBindingPlaceholders(node); ok {
+			retryIDs := make(map[string]bool, len(ids))
+			for k, v := range ids {
+				if k != node.ID {
+					retryIDs[k] = v
+				}
+			}
+			var retryErr error
+			if isCompound(comp) {
+				retryErr = comp.(selfValidator).ValidateSelf(patched, retryIDs)
+			} else {
+				retryErr = comp.Validate(patched, retryIDs)
+			}
+			if retryErr == nil {
+				ids[node.ID] = true
+			}
+			localErr = retryErr
+		}
+	}
 	if localErr != nil && !errors.Is(localErr, ErrIncompleteNode) {
 		return comp, localErr
 	}
@@ -202,4 +234,53 @@ func validateChildren(node *Node, ids map[string]bool, incomplete map[string]boo
 
 type SpecProvider interface {
 	PropsSpec() any
+}
+
+func cloneNodeWithBindingPlaceholders(node *Node) (*Node, bool) {
+	if node == nil || len(node.Bindings) == 0 {
+		return nil, false
+	}
+	propsMap := map[string]any{}
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &propsMap); err != nil {
+			return nil, false
+		}
+	}
+	applied := false
+	for path, b := range node.Bindings {
+		if b.Field == "" {
+			continue
+		}
+		ph := "placeholder"
+		if existing, exists := propsMap[path]; exists {
+			if m, ok := existing.(map[string]any); ok {
+				if _, hasDesktop := m["desktop"]; hasDesktop || (node.Type == "core.image" && path == "src") {
+					m["desktop"] = "https://placeholder.invalid/img.jpg"
+					applied = true
+					continue
+				}
+			}
+		}
+		if node.Type == "core.image" && path == "src" {
+			propsMap["src"] = map[string]any{"desktop": "https://placeholder.invalid/img.jpg"}
+			applied = true
+			continue
+		}
+		if path == "value" || path == "buttonLink" || path == "link" || path == "url" ||
+			path == "imageSrc" || path == "mediaImage" || path == "sceneImage" || path == "avatar" {
+			ph = "https://placeholder.invalid/item"
+		}
+		propsMap[path] = ph
+		applied = true
+	}
+	if !applied {
+		return nil, false
+	}
+	raw, err := json.Marshal(propsMap)
+	if err != nil {
+		return nil, false
+	}
+	copied := *node
+	copied.Props = raw
+	return &copied, true
 }

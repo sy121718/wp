@@ -57,6 +57,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 		return nil, fmt.Errorf("nodeView: 不支持的组件类型 %q", node.Type)
 	}
 	node = applyContentTranslation(node, ctx.ContentTranslate)
+	node, err = applyNodeBindings(node, ctx)
+	if err != nil {
+		return nil, err
+	}
 	view, err = buildView(node, topLevel, ctx)
 	if err == nil && view == nil {
 		return nil, fmt.Errorf("节点 %s 的组件 %q 未返回视图", node.ID, node.Type)

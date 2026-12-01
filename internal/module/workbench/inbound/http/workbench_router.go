@@ -107,6 +107,9 @@ func setupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
 
 	// 检查器「指定文章」选择器的标题搜索：只读文章标题，守卫与保存同权。
 	g.POST("/workbench/article-search", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.ArticleSearch)
+
+	// 检查器动态绑定与预览切换器的商品搜索：只读商品基础信息，守卫与保存同权。
+	g.POST("/workbench/product-search", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.ProductSearch)
 }
 
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
@@ -136,7 +139,8 @@ type WorkbenchDeps struct {
 	Instances   presentationcontract.PresentationService
 	Blueprints  blueprintcontract.BlueprintService
 	// Articles 是文章选择器的读口（content 模块交出的能力）。
-	Articles contentcontract.ArticleOptionPort
+	Articles      contentcontract.ArticleOptionPort
+	ProductSearch productcontract.SearchPort
 
 	Orders     OverviewOrderPort
 	Analytics  OverviewAnalyticsPort
@@ -159,7 +163,7 @@ func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
 		projects = d.Core.Projects
 	}
 	svc := workbenchservice.New(d.Pages, projects, d.Blocks, d.Templates, d.Products)
-	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles})
+	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles, ProductSearch: d.ProductSearch})
 	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints)
 	h.SetInstanceOverrideDeps(d.Instances)
 	h.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)

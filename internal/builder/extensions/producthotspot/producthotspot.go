@@ -21,7 +21,7 @@ type HotspotItem struct {
 }
 
 type Props struct {
-	SceneImage  string        `json:"sceneImage,omitempty" ct:"image,sec=content,label=场景主图"`
+	SceneImage  string        `json:"sceneImage,omitempty" ct:"media,sec=content,label=场景主图"`
 	SceneAlt    string        `json:"sceneAlt,omitempty" ct:"string,maxlen=100,sec=content,label=场景主图说明"`
 	Currency    string        `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
 	Spots       []HotspotItem `json:"spots,omitempty"`

@@ -22,6 +22,8 @@ type EntityFieldSource interface {
 type FieldRef struct {
 	EntityType string
 
+	EntityID string
+
 	Field string
 
 	CollectionSource string

@@ -92,6 +92,7 @@ type CompileOption func(*compileConfig)
 
 type compileConfig struct {
 	content    core.ContentResolver
+	entities   core.EntitySourceRegistry
 	block      core.BlockResolver
 	set        *jet.Set
 	action     core.ActionResolver
@@ -166,6 +167,10 @@ func WithDegradeCollector(collector *DegradeCollector) CompileOption {
 
 func WithContentResolver(r core.ContentResolver) CompileOption {
 	return func(c *compileConfig) { c.content = r }
+}
+
+func WithEntitySourceRegistry(reg core.EntitySourceRegistry) CompileOption {
+	return func(c *compileConfig) { c.entities = reg }
 }
 
 func WithSiteLinkResolver(fn func(logicalPath string) string) CompileOption {
@@ -494,7 +499,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 
 	var htmlBuf strings.Builder
 	ctx := &core.RenderContext{
-		CSS: &b, Context: buildCtx, Content: cfg.content, Block: cfg.block,
+		CSS: &b, Context: buildCtx, Content: cfg.content, Entities: cfg.entities, Block: cfg.block,
 		IncompleteNodes: incompleteIDs,
 		AllowIncomplete: cfg.mode != CompileModePublish,
 		Collection:      cfg.collection,
@@ -522,6 +527,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		ctx.Forms = cfg.forms
 	}
 	ctx.Block = snapshotBlockReads(ctx.Block)
+	ctx.InitEntityCache()
 	ctx.SetUsageRecorder(cfg.usage)
 
 	ctx.SetRefFailureHandler(refFailureHandler(cfg))

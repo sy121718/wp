@@ -255,6 +255,9 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 	if s.productDS != nil {
 		compileOpts = append(compileOpts, builder.WithProductDataSource(s.productDS))
 	}
+	if s.registry != nil {
+		compileOpts = append(compileOpts, builder.WithEntitySourceRegistry(s.registry))
+	}
 
 	if s.checkoutCountries != nil {
 		if countries := s.checkoutCountries(ctx, lang); len(countries) > 0 {

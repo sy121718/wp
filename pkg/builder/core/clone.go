@@ -19,6 +19,12 @@ func CloneNodes(nodes []*Node, idOf func(string) string) []*Node {
 				copy.Actions[key] = target
 			}
 		}
+		if node.Bindings != nil {
+			copy.Bindings = make(map[string]PropBinding, len(node.Bindings))
+			for key, binding := range node.Bindings {
+				copy.Bindings[key] = binding
+			}
+		}
 		copy.Children = make([]*Node, len(node.Children))
 		for i, child := range node.Children {
 			copy.Children[i] = copyNode(child)

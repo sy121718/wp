@@ -36,6 +36,7 @@ export interface NodeJSON {
     props: unknown;
     children: Array<NodeJSON | null> | null;
     actions?: Record<string, ActionTarget>;
+    bindings?: Record<string, PropBinding>;
     name?: string;
     hidden: boolean;
     locked: boolean;
@@ -58,6 +59,7 @@ export interface ControlSchema {
     placeholder?: string;
     help?: string;
     showIf?: Array<ShowIfCondition>;
+    dynamicKind?: string;
 }
 
 export interface PaletteSpec {
@@ -130,6 +132,16 @@ export interface ActionTarget {
     partKey?: string;
     url?: string;
     newTab?: boolean;
+}
+
+export interface PropBinding {
+    field: string;
+    entityType?: string;
+    entityId?: string;
+    before?: string;
+    after?: string;
+    fallback?: string;
+    hideWhenEmpty?: boolean;
 }
 
 export interface ControlOption {

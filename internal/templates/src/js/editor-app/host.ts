@@ -10,6 +10,8 @@ import type {
   ArticleOption,
   ArticleSearchQuery,
   EditorHost,
+  ProductOption,
+  ProductSearchQuery,
 } from "../../../../../pkg/builder/editor/src/js/editor/core.js";
 import type {
   CloneReq,
@@ -321,6 +323,36 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               title: item.title,
               slug: item.slug,
               updatedAt: Number(item.updatedAt || 0),
+            };
+          });
+        });
+    },
+    searchProducts: function (
+      query: ProductSearchQuery,
+    ): Promise<ProductOption[]> {
+      return fetch("/workbench/product-search", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: csrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          projectId: query.projectId || meta.projectId || "",
+          q: query.q || "",
+          limit: query.limit || 20,
+          ids: query.ids || [],
+        }),
+      })
+        .then(function (r: Response) {
+          return r.json();
+        })
+        .then(function (j: WPHTTP<ProductOption[]> | null) {
+          if (!j || (j.code && j.code >= 400))
+            throw new Error((j && j.message) || "商品搜索失败，请稍后重试。");
+          return (j.data || []).map(function (item: ProductOption): ProductOption {
+            return {
+              id: item.id,
+              name: item.name,
+              slug: item.slug,
+              defaultImage: item.defaultImage || "",
             };
           });
         });
