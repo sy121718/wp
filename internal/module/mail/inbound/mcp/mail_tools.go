@@ -116,13 +116,13 @@ func templatesText(list []*maildto.TemplateItem) string {
 }
 
 type campaignSaveArgs struct {
-	ID            uint64   `json:"id"`
-	Name          string   `json:"name"`
-	AccountID     uint64   `json:"accountId"`
-	TemplateID    uint64   `json:"templateId"`
-	Subject       string   `json:"subject"`
-	SegmentID     uint64   `json:"segmentId"`
-	VariablesJSON string   `json:"variablesJson"`
+	ID            uint64 `json:"id"`
+	Name          string `json:"name"`
+	AccountID     uint64 `json:"accountId"`
+	TemplateID    uint64 `json:"templateId"`
+	Subject       string `json:"subject"`
+	SegmentID     uint64 `json:"segmentId"`
+	VariablesJSON string `json:"variablesJson"`
 }
 
 func parseCampaignVariables(raw string) (map[string]any, error) {

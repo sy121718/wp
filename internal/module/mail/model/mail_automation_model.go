@@ -58,7 +58,6 @@ type MailAutomationEntity struct {
 
 	TriggerFrequency string `gorm:"column:trigger_frequency"`
 
-
 	Definition JSONMap    `gorm:"column:definition;type:jsonb"`
 	Status     string     `gorm:"column:status"`
 	Version    int        `gorm:"column:version"`

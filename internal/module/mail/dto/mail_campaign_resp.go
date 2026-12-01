@@ -1,19 +1,19 @@
 package maildto
 
 type CampaignItem struct {
-	ID          uint64   `json:"id"`
-	Name        string   `json:"name"`
-	Status      string   `json:"status"`
-	AccountID   uint64   `json:"accountId"`
-	TemplateID  uint64   `json:"templateId"`
-	SegmentID   uint64   `json:"segmentId"`
-	Subject     string   `json:"subject"`
-	TotalCount  int      `json:"totalCount"`
-	SentCount   int      `json:"sentCount"`
-	FailedCount int      `json:"failedCount"`
-	StartedAt   string   `json:"startedAt"`
-	FinishedAt  string   `json:"finishedAt"`
-	CreateTime  string   `json:"createTime"`
+	ID          uint64 `json:"id"`
+	Name        string `json:"name"`
+	Status      string `json:"status"`
+	AccountID   uint64 `json:"accountId"`
+	TemplateID  uint64 `json:"templateId"`
+	SegmentID   uint64 `json:"segmentId"`
+	Subject     string `json:"subject"`
+	TotalCount  int    `json:"totalCount"`
+	SentCount   int    `json:"sentCount"`
+	FailedCount int    `json:"failedCount"`
+	StartedAt   string `json:"startedAt"`
+	FinishedAt  string `json:"finishedAt"`
+	CreateTime  string `json:"createTime"`
 }
 
 type CampaignListResp struct {
