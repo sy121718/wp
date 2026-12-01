@@ -58,7 +58,7 @@ func NewCommentModule(c CommentConfig) *CommentModule {
 }
 
 // Setup 挂载 comment 的 API 与后台页面。
-func (m *CommentModule) Setup(p *platform.Platform, projects projectcontract.ProjectService) {
+func (m *CommentModule) Setup(p *platform.Platform, projects projectcontract.ProjectLister) {
 	setupCommentRoutes(p.API, p.AdminPages, m.Service, projects)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {

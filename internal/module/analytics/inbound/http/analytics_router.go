@@ -27,7 +27,7 @@ const (
 // AnalyticsConfig 是 analytics 模块构造自身所需的依赖。
 type AnalyticsConfig struct {
 	DB       *gorm.DB
-	Projects projectcontract.ProjectService
+	Projects projectcontract.ProjectLister
 	Pepper   string
 }
 
@@ -48,7 +48,7 @@ func NewAnalyticsModule(c AnalyticsConfig) *AnalyticsModule {
 }
 
 // Setup 是 analytics 模块唯一入口：采集、汇总与后台页面都在这里一次挂完。
-func (m *AnalyticsModule) Setup(p *platform.Platform, projects projectcontract.ProjectService) {
+func (m *AnalyticsModule) Setup(p *platform.Platform, projects projectcontract.ProjectLister) {
 	if p == nil || m == nil || m.Service == nil {
 		return
 	}
@@ -63,7 +63,7 @@ func (m *AnalyticsModule) Setup(p *platform.Platform, projects projectcontract.P
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
 // 打点盐、后台循环、MCP 工具都由启动层负责，这里不读配置。
 func setupAnalyticsRoutes(engine *gin.Engine, api *mw.RouteGroup, adminPages *gin.RouterGroup,
-	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectService) {
+	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister) {
 	handle := NewHandle(svc)
 
 	if engine != nil {
@@ -82,7 +82,7 @@ func setupAnalyticsRoutes(engine *gin.Engine, api *mw.RouteGroup, adminPages *gi
 
 // setupAnalyticsPages 挂载 SEO 控制台页面；访问统计已并入 /admin/traffic。
 func setupAnalyticsPages(pages *gin.RouterGroup, analytics analyticscontract.AnalyticsService,
-	projects projectcontract.ProjectService) {
+	projects projectcontract.ProjectLister) {
 	if pages == nil {
 		return
 	}

@@ -29,11 +29,11 @@ const (
 type Service struct {
 	m         *skillmodel.Model
 	knowledge knowledgecontract.SearchService
-	projects  projectcontract.ProjectService
+	projects  projectcontract.ProjectLister
 }
 
 // New 构造技能服务。
-func New(db *gorm.DB, knowledge knowledgecontract.SearchService, projects projectcontract.ProjectService) *Service {
+func New(db *gorm.DB, knowledge knowledgecontract.SearchService, projects projectcontract.ProjectLister) *Service {
 	return &Service{m: skillmodel.New(db), knowledge: knowledge, projects: projects}
 }
 

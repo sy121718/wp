@@ -62,10 +62,7 @@ func (s *Service) TrafficSearchPage(ctx context.Context, projectID string, days 
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := pickProjectOption(projectID, projects)
 	return &seodto.TrafficPageResp{
 		Projects: projects,
 		Selected: selected,

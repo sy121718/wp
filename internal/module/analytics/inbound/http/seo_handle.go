@@ -1,8 +1,6 @@
 package analyticshttp
 
 import (
-	"strings"
-
 	"github.com/gin-gonic/gin"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -17,12 +15,12 @@ const SEOPageTemplate = "admin/analytics/seo.html"
 
 type seoPageHandle struct {
 	analytics analyticscontract.AnalyticsService
-	projects  projectcontract.ProjectService
+	projects  projectcontract.ProjectLister
 }
 
 // NewSEOPageHandle 构造 SEO 控制台控制器。
 func NewSEOPageHandle(analytics analyticscontract.AnalyticsService,
-	projects projectcontract.ProjectService) *seoPageHandle {
+	projects projectcontract.ProjectLister) *seoPageHandle {
 	return &seoPageHandle{analytics: analytics, projects: projects}
 }
 
@@ -47,10 +45,7 @@ func (h *seoPageHandle) SEOPage(c *gin.Context) {
 		Paths:    []analyticsdto.PathCount{},
 	}
 
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	view.SelectedProject = selected
 
 	if selected != "" && h.analytics != nil {

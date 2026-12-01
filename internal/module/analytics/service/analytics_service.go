@@ -30,12 +30,12 @@ type Service struct {
 
 	now func() time.Time
 
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 
 	retention projectcontract.RetentionPolicyReader
 }
 
-func (s *Service) setProjects(projects projectcontract.ProjectService) {
+func (s *Service) setProjects(projects projectcontract.ProjectLister) {
 	if s == nil || projects == nil {
 		return
 	}
@@ -63,7 +63,7 @@ func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 	return ids, nil
 }
 
-func NewService(db *gorm.DB, projects projectcontract.ProjectService, pepper string) *Service {
+func NewService(db *gorm.DB, projects projectcontract.ProjectLister, pepper string) *Service {
 	s := &Service{m: analyticsmodel.NewModel(db), pepper: pepper, now: func() time.Time { return time.Now().UTC() }}
 	s.setProjects(projects)
 	return s

@@ -14,7 +14,7 @@ import (
 // KnowledgeConfig 是知识库模块的依赖。
 type KnowledgeConfig struct {
 	DB       *gorm.DB
-	Projects projectcontract.ProjectService
+	Projects projectcontract.ProjectLister
 }
 
 // KnowledgeModule 是知识库装配结果。

@@ -49,12 +49,12 @@ type EmbeddingAI interface {
 // Service 是工程级知识库。
 type Service struct {
 	m        *knowledgemodel.Model
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 	ai       EmbeddingAI
 }
 
 // New 构造知识库服务。
-func New(db *gorm.DB, projects projectcontract.ProjectService) *Service {
+func New(db *gorm.DB, projects projectcontract.ProjectLister) *Service {
 	return &Service{m: knowledgemodel.New(db), projects: projects}
 }
 

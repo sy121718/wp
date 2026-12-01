@@ -50,10 +50,7 @@ func (s *Service) TasksPage(ctx context.Context, projectID string) (*seodto.Task
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := pickProjectOption(projectID, projects)
 	resp := &seodto.TasksPageResp{
 		Projects: projects, Selected: selected,
 		Jobs: []seodto.JobRow{}, Budgets: []seodto.BudgetView{}, Tasks: []seodto.TaskRow{},
@@ -106,10 +103,7 @@ func (s *Service) ReviewPage(ctx context.Context, projectID string) (*seodto.Rev
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := pickProjectOption(projectID, projects)
 	resp := &seodto.ReviewPageResp{
 		Projects: projects, Selected: selected,
 		Approvals: []seodto.ApprovalRow{}, Verdicts: []seodto.VerdictRow{}, Tasks: []seodto.TaskRow{},

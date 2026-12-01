@@ -19,7 +19,7 @@ import (
 type SeoConfig struct {
 	DB           *gorm.DB
 	CipherSecret string
-	Projects     projectcontract.ProjectService
+	Projects     projectcontract.ProjectLister
 	Analytics    analyticscontract.TrafficReader
 }
 

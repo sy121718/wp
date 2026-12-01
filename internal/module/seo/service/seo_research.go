@@ -69,10 +69,7 @@ func (s *Service) KeywordsPage(ctx context.Context, projectID string) (*seodto.R
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := pickProjectOption(projectID, projects)
 	resp := &seodto.ResearchPageResp{
 		Projects: projects, Selected: selected, Actions: researchCatalog,
 		Runs: []seodto.ResearchRunRow{}, Limit: 20, Country: "United States", Language: "en",

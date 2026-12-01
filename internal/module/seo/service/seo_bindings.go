@@ -17,10 +17,7 @@ func (s *Service) resolveProjectID(ctx context.Context, projectID string) (strin
 	if err != nil {
 		return "", err
 	}
-	if len(projects) > 0 {
-		return projects[0].ID, nil
-	}
-	return "", nil
+	return pickProjectOption("", projects), nil
 }
 
 // Bindings 返回工程已保存的 GSC/GA4 属性绑定。

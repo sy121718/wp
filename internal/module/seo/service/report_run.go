@@ -29,10 +29,7 @@ func (s *Service) ReportsPage(ctx context.Context, projectID string) (*seodto.Re
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := pickProjectOption(projectID, projects)
 	resp := &seodto.ReportsPageResp{
 		Projects: projects, Selected: selected, Reports: ReportCatalog(),
 		Runs: []seodto.ReportRunRow{}, Limit: 20, MinImpr: 100,

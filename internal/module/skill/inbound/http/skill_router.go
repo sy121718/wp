@@ -19,7 +19,7 @@ import (
 type SkillConfig struct {
 	DB        *gorm.DB
 	Knowledge knowledgecontract.SearchService
-	Projects  projectcontract.ProjectService
+	Projects  projectcontract.ProjectLister
 }
 
 // SkillModule 是技能模块装配结果。

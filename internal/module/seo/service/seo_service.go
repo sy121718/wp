@@ -25,7 +25,7 @@ type Service struct {
 	m            *seomodel.Model
 	cipherSecret string
 
-	projects  projectcontract.ProjectService
+	projects  projectcontract.ProjectLister
 	analytics analyticscontract.TrafficReader
 
 	httpClient   *http.Client
@@ -54,7 +54,7 @@ type Service struct {
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
-func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectService) *Service {
+func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectLister) *Service {
 	return &Service{
 		m:            seomodel.New(db),
 		projects:     projects,
@@ -116,7 +116,7 @@ type ServiceOptions struct {
 }
 
 // NewServiceWithOptions 在默认构造上覆盖端点/客户端/时钟。
-func NewServiceWithOptions(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectService, opts ServiceOptions) *Service {
+func NewServiceWithOptions(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectLister, opts ServiceOptions) *Service {
 	s := NewService(db, cipherSecret, projects)
 	if opts.HTTPClient != nil {
 		s.httpClient = opts.HTTPClient
@@ -167,10 +167,7 @@ func (s *Service) GoogleSettings(ctx context.Context, projectID string) (*seodto
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := pickProjectOption(projectID, projects)
 	conn, err := s.m.GetConnection(ctx, seoenums.ProviderGoogle)
 	if err != nil {
 		return nil, err
@@ -329,4 +326,14 @@ func (s *Service) encrypt(value any) (string, error) {
 		return "", err
 	}
 	return crypto.Encrypt(string(raw), s.cipherSecret)
+}
+
+func pickProjectOption(raw string, projects []seodto.ProjectOption) string {
+	if id := strings.TrimSpace(raw); id != "" {
+		return id
+	}
+	if len(projects) > 0 {
+		return projects[0].ID
+	}
+	return ""
 }

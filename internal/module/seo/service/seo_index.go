@@ -39,10 +39,7 @@ func (s *Service) IndexingPage(ctx context.Context, projectID string, runID int6
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := pickProjectOption(projectID, projects)
 	return &seodto.IndexingPageResp{Projects: projects, Selected: selected, Run: runID}, nil
 }
 
