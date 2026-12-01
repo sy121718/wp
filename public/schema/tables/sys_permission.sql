@@ -487,4 +487,11 @@ INSERT INTO public.sys_permission VALUES
 	(695, 'inventory:my_purchases', '我的采购', 'inventory', '/admin/my/purchases', 'GET', 1, '只看分配给我或我的角色的采购单', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00'),
 	(696, 'contenttemplate:my_list', '我的内容模板', 'contenttemplate', '/admin/my/content-templates', 'GET', 1, '只看分配给我或我的角色的内容模板', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 696, true);
+
+INSERT INTO public.sys_permission VALUES
+	(697, 'fx:settings_view', '查看币种与汇率设置', 'fx', '/api/fx/settings/get', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(698, 'fx:settings_save', '修改币种与汇率设置', 'fx', '/api/fx/settings/save', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(699, 'fx:rate_add', '手工新增汇率', 'fx', '/api/fx/rate/add', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(700, 'fx:pending_resolve', '确认或忽略待确认汇率', 'fx', '/api/fx/pending/resolve', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 700, true);

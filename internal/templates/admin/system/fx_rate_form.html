@@ -1,0 +1,33 @@
+{* admin/system/fx_rate_form.html — 「手工新增汇率」抽屉片段（追加式：只新增，不改历史）。 *}
+<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
+      method="post" action="/admin/system/fx/rate" hx-post="/admin/system/fx/rate"
+      hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+      hx-disable="findAll button:not(:disabled)" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    <input type="hidden" name="projectId" value="{{ .Project }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="fxr-base">{{ t("fxColBase", "基准币种") }}</label>
+            <input class="form-input" id="fxr-base" type="text" name="baseCode" value="{{ .Base }}" maxlength="8" required autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="fxr-quote">{{ t("fxColQuote", "计价币种") }}</label>
+            <input class="form-input" id="fxr-quote" type="text" name="quoteCode" value="{{ .Quote }}" maxlength="8" required autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="fxr-rate">{{ t("fxColRate", "汇率") }}</label>
+            <input class="form-input" id="fxr-rate" type="text" name="rate" inputmode="decimal" required autocomplete="off">
+            <p class="hint">{{ t("fxRateHint", "1 单位基准币种 = 该数量的计价币种；必须是正数。") }}</p>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="fxr-at">{{ t("fxColAt", "生效时间") }}</label>
+            <input class="form-input" id="fxr-at" type="text" name="effectiveAt" placeholder="{{ t("fxAtPh", "留空 = 现在（RFC3339）") }}" autocomplete="off">
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("fxAddRate", "手工新增汇率") }}</button>
+    </div>
+</form>

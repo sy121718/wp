@@ -6,6 +6,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
+	fxcontract "go_wp/internal/module/fx/contract"
+	fxhttp "go_wp/internal/module/fx/inbound/http"
+	"go_wp/internal/module/fx/outbound/ecb"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	"go_wp/internal/module/inventory/outbound/mediaatt"
 	"go_wp/internal/module/inventory/outbound/orderstock"
@@ -38,6 +41,13 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	settings := w.sysconfig.Service
 	users := w.users.Service
 	stock := orderstock.New(inventories)
+
+	// 汇率基础层：先构造，供 order 与后续模块只读调用。
+	w.fx = fxhttp.NewFxModule(fxhttp.FxDeps{
+		Core:      w.core,
+		SysConfig: settings,
+		Providers: []fxcontract.RateProvider{ecb.New()},
+	})
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
 		Core:            w.core,
 		Product:         products,
@@ -49,6 +59,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		WarehouseSource: orderstock.NewWarehouseSource(inventories),
 		StockProbe:      orderstock.NewShipProbe(inventories, products),
 		Currencies:      currencydict.New(settings),
+		FX:              w.fx.Service,
 		Membership:      members,
 		LinkMembership:  w.membership.LinkPurchaseSource(),
 		Products:        products,

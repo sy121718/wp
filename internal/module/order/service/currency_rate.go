@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	fxcontract "go_wp/internal/module/fx/contract"
+	fxenums "go_wp/internal/module/fx/enums"
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
 )
@@ -16,20 +18,24 @@ func (s *Service) GetRate(ctx context.Context, req *orderdto.GetRateReq) (res *o
 	if req == nil {
 		return nil, errors.New("参数不合法")
 	}
-	e, gerr := s.orders.GetRate(ctx, req.BaseCode, req.QuoteCode)
+	if s.fx == nil {
+		return nil, errors.New("汇率服务未装配")
+	}
+	rate, gerr := s.fx.RateAt(ctx, &fxcontract.RateAtReq{
+		ProjectID: req.ProjectID, Base: req.BaseCode, Quote: req.QuoteCode,
+	})
 	if gerr != nil {
-		if errors.Is(gerr, ordermodel.ErrCurrencyRateNotFound) {
-
+		if errors.Is(gerr, fxenums.Err(fxenums.ErrRateNotFound)) {
+			// 保留旧行为：未找到时回零值，页面据此提示「未设置汇率」。
 			return &orderdto.RateResp{BaseCode: strings.ToUpper(strings.TrimSpace(req.BaseCode)),
 				QuoteCode: strings.ToUpper(strings.TrimSpace(req.QuoteCode))}, nil
 		}
 		return nil, gerr
 	}
 	return &orderdto.RateResp{
-		BaseCode: e.BaseCode, QuoteCode: e.QuoteCode,
-
-		Rate:   trimDecimalZeros(e.Rate),
-		RateAt: e.RateAt.Format(time.RFC3339), Source: e.Source,
+		BaseCode: rate.BaseCode, QuoteCode: rate.QuoteCode,
+		Rate:   trimDecimalZeros(rate.Rate),
+		RateAt: rate.EffectiveAt, Source: rate.Source,
 	}, nil
 }
 
@@ -47,17 +53,18 @@ func (s *Service) SetRate(ctx context.Context, req *orderdto.SetRateReq) (res *o
 	if !ok || rate.Sign() <= 0 {
 		return nil, errors.New("汇率必须是正数")
 	}
-	e := &ordermodel.CurrencyRateEntity{
-		BaseCode: base, QuoteCode: quote,
-
-		Rate:   formatRate(rate),
-		RateAt: time.Now().UTC(),
-		Source: "manual",
+	if s.fx == nil {
+		return nil, errors.New("汇率服务未装配")
 	}
-	if err := s.orders.UpsertRate(ctx, e); err != nil {
+	if _, err := s.fx.AddManualRate(ctx, &fxcontract.AddManualRateReq{
+		ProjectID: req.ProjectID, Base: base, Quote: quote, Rate: formatRate(rate),
+		OperatorID: req.OperatorID, OperatorName: req.OperatorName,
+	}); err != nil {
 		return nil, err
 	}
-	return s.GetRate(ctx, &orderdto.GetRateReq{BaseCode: base, QuoteCode: quote})
+	return s.GetRate(ctx, &orderdto.GetRateReq{
+		ProjectID: req.ProjectID, BaseCode: base, QuoteCode: quote,
+	})
 }
 
 func convertCents(cents int64, rate *big.Rat) int64 {
@@ -93,7 +100,10 @@ func (s *Service) orderFXSnapshot(ctx context.Context, orderCurrency, baseCurren
 
 		return "", ""
 	}
-	e, err := s.orders.GetRate(ctx, orderCurrency, baseCurrency)
+	if s.fx == nil {
+		return "", ""
+	}
+	e, err := s.fx.RateAt(ctx, &fxcontract.RateAtReq{Base: orderCurrency, Quote: baseCurrency})
 	if err != nil || e == nil || strings.TrimSpace(e.Rate) == "" {
 		return "", ""
 	}

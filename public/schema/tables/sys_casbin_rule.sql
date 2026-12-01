@@ -460,4 +460,11 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(419, 'p', '1', '/admin/my/purchases', 'GET', 'inventory:my_purchases', NULL, NULL),
 	(420, 'p', '1', '/admin/my/content-templates', 'GET', 'contenttemplate:my_list', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 420, true);
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(8374, 'p', '1', '/api/fx/settings/get', 'GET', 'fx:settings_view', NULL, NULL),
+	(8375, 'p', '1', '/api/fx/settings/save', 'POST', 'fx:settings_save', NULL, NULL),
+	(8376, 'p', '1', '/api/fx/rate/add', 'POST', 'fx:rate_add', NULL, NULL),
+	(8377, 'p', '1', '/api/fx/pending/resolve', 'POST', 'fx:pending_resolve', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8377, true);

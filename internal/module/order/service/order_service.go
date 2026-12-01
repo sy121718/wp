@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	fxcontract "go_wp/internal/module/fx/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderenums "go_wp/internal/module/order/enums"
@@ -48,6 +49,9 @@ type Service struct {
 	stockProbe ordercontract.ShipStockProbe
 
 	currencies ordercontract.CurrencyLister
+
+	// fx 是汇率只读契约（基础层）：order 不再自持汇率表。
+	fx fxcontract.Service
 }
 
 // ServiceDeps 是构造订单服务所需的全部依赖。
@@ -63,7 +67,10 @@ type ServiceDeps struct {
 	WarehouseSource ordercontract.ReturnWarehouseSource
 	StockProbe      ordercontract.ShipStockProbe
 	Currencies      ordercontract.CurrencyLister
-	Membership      membershipcontract.Reader
+
+	// FX 是汇率只读契约（基础层 fx）；由启动层注入。
+	FX         fxcontract.Service
+	Membership membershipcontract.Reader
 }
 
 // NewService 交出订单服务：库表在内部组合，跨模块端口与平台能力全部是构造实参。
@@ -82,7 +89,7 @@ func NewService(d ServiceDeps) *Service {
 		product: d.Product, stock: d.Stock, stockRowLocator: d.StockRows, guest: d.Guest,
 		webhooks: d.Webhooks, projects: d.Projects, warehouses: d.Warehouses,
 		warehouseSource: d.WarehouseSource, stockProbe: d.StockProbe,
-		currencies: d.Currencies, membership: d.Membership,
+		currencies: d.Currencies, membership: d.Membership, fx: d.FX,
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
+	fxcontract "go_wp/internal/module/fx/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	ordermcp "go_wp/internal/module/order/inbound/mcp"
@@ -195,6 +196,8 @@ type OrderDeps struct {
 	Assignables      assignment.Directory
 	StockAlerts      func(ctx context.Context, projectID string) (int, error)
 	PublicMiddleware []gin.HandlerFunc
+	// FX 是汇率只读契约（基础层）；order 不再自持汇率表。
+	FX fxcontract.Service
 }
 
 // OrderModule 是 order 模块的装配结果：Service 供其他模块共享。
@@ -223,6 +226,7 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		StockProbe:      d.StockProbe,
 		Currencies:      d.Currencies,
 		Membership:      d.Membership,
+		FX:              d.FX,
 	})
 	d.LinkMembership(svc)
 	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}

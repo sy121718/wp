@@ -19,6 +19,7 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
+	fxhttp "go_wp/internal/module/fx/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	batchsheet "go_wp/internal/module/inventory/outbound/batchsheet"
@@ -89,6 +90,7 @@ type moduleWiring struct {
 	inventories *inventoryhttp.InventoryModule
 	membership  *membershiphttp.MembershipModule
 	orders      *orderhttp.OrderModule
+	fx          *fxhttp.FxModule
 	purchases   *purchasehttp.PurchaseModule
 	carts       *carthttp.CartModule
 
@@ -203,6 +205,7 @@ func (a *assembly) setupModules(w *moduleWiring) {
 	w.ai.Setup()
 	w.admin.Setup()
 	w.sysconfig.Setup()
+	w.fx.Setup()
 	w.artifacts.Setup()
 	w.publications.Setup()
 	w.blueprints.Setup()
@@ -263,6 +266,7 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, w.page.Tasks()...)
 	a.tasks = append(a.tasks, w.presentations.Tasks()...)
 	a.tasks = append(a.tasks, w.orders.Tasks()...)
+	a.tasks = append(a.tasks, w.fx.Tasks()...)
 	// product.outbox 消费依赖失效事件，排在其它任务之后启动。
 	a.tasks = append(a.tasks, w.products.Tasks()...)
 }

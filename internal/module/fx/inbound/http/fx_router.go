@@ -1,0 +1,70 @@
+package fxhttp
+
+import (
+	"net/http"
+
+	"go_wp/internal/appcore"
+	"go_wp/internal/middleware/builtin"
+	fxcontract "go_wp/internal/module/fx/contract"
+	fxtasks "go_wp/internal/module/fx/inbound/tasks"
+	fxservice "go_wp/internal/module/fx/service"
+	projectcontract "go_wp/internal/module/project/contract"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/lifecycle"
+	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
+)
+
+// FxDeps 是 fx 模块装配依赖。
+type FxDeps struct {
+	Core      *appcore.Core
+	Providers []fxcontract.RateProvider
+	SysConfig sysconfigcontract.ConfigReader
+	// AdminPages 由业务侧（设置页）读取本服务，这里不重复暴露。
+}
+
+// FxModule 是 fx 模块装配结果。
+type FxModule struct {
+	Service *fxservice.Service
+
+	core *appcore.Core
+}
+
+func NewFxModule(d FxDeps) *FxModule {
+	var projects projectcontract.ProjectResolver
+	if d.Core != nil {
+		projects = d.Core.Projects
+	}
+	svc := fxservice.NewService(fxservice.Deps{
+		DB: d.Core.DB, Projects: projects, SysConfig: d.SysConfig,
+		Providers: d.Providers,
+	})
+	return &FxModule{Service: svc, core: d.Core}
+}
+
+// Setup 挂 fx 的页面与写端点（「币种与汇率」设置页）。
+func (m *FxModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	if p.AdminPages == nil {
+		return
+	}
+	h := NewFxSettingsHandle(m.Service, m.core.Projects)
+	p.AdminPages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage)
+	p.AdminPages.GET("/system/fx/rate-form",
+		builtin.CasbinMiddlewareForPathAs("/api/fx/rate/add", http.MethodPost),
+		pageview.HTMLFragment, h.FxRateForm)
+	p.AdminPages.POST("/system/fx/settings", builtin.CasbinMiddlewareForPath("/api/fx/settings/save"), pageview.HTMLFragment, h.SaveSettings)
+	p.AdminPages.POST("/system/fx/rate", builtin.CasbinMiddlewareForPath("/api/fx/rate/add"), pageview.HTMLFragment, h.AddRate)
+	p.AdminPages.POST("/system/fx/pending", builtin.CasbinMiddlewareForPath("/api/fx/pending/resolve"), pageview.HTMLFragment, h.ResolvePending)
+}
+
+// Tasks 交出汇率同步后台循环。
+func (m *FxModule) Tasks() []lifecycle.BackgroundTask {
+	if m == nil || m.Service == nil {
+		return nil
+	}
+	return fxtasks.Tasks(m.Service)
+}

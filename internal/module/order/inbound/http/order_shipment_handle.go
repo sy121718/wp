@@ -2,6 +2,7 @@ package orderhttp
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -174,6 +175,9 @@ func (h *Handle) SetCurrencyRate(c *gin.Context) {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
 		return
 	}
+	// 操作人身份只从会话取，不接受客户端绑定。
+	req.OperatorID = strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
+	req.OperatorName = builtin.OperatorName(c)
 	res, err := h.svc.SetRate(c.Request.Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, 400, "order", err)

@@ -299,4 +299,8 @@ INSERT INTO public.sys_menu_permission VALUES
 	(257, 267, 'inventory:transfer_create', '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 257, true);
+INSERT INTO public.sys_menu_permission VALUES
+	(258, 268, 'fx:settings_view', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 258, true);

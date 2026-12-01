@@ -385,4 +385,8 @@ INSERT INTO public.sys_menus VALUES
 	(266, 'order:carrier_list', '承运商管理', 96, 2, '/admin/order-carriers', '', '', '', 1, 0, 0, 1, 4, '承运商：名称 / 编码 / 电话 / 状态', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'admin.orders.carriers.title')
 	ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 267, true);
+INSERT INTO public.sys_menus VALUES
+	(268, 'fx:settings_view', '币种与汇率', 239, 2, '/admin/system/fx', '', '', 'coins', 1, 0, 0, 1, 5, '主币种 / 追加式汇率历史 / 每日自动同步与待确认', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'fxTitle')
+	ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 268, true);

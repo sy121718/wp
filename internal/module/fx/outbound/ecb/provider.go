@@ -1,0 +1,118 @@
+// Package ecb 是默认汇率提供方：从欧洲央行公开汇率接口取 EUR 基准的日汇率。
+//
+// 为什么默认用 ECB：无需密钥、每日更新、口径公开。它只发布以 EUR 为基准的汇率，
+// 所以取任意 A→B 需要先换到 EUR 再换回来（A→EUR→B）；这里做两步换算。
+// 失败必须显式返回错误：调用方据此写失败日志并沿用上一条有效汇率，
+// 不能静默返回 1。
+package ecb
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"math/big"
+	"net/http"
+	"strings"
+	"time"
+
+	fxcontract "go_wp/internal/module/fx/contract"
+	json "go_wp/pkg/jsonx"
+)
+
+const endpoint = "https://api.frankfurter.app/latest"
+
+type Provider struct {
+	client *http.Client
+	url    string
+}
+
+var _ fxcontract.RateProvider = (*Provider)(nil)
+
+func New() *Provider {
+	return &Provider{client: &http.Client{Timeout: 15 * time.Second}, url: endpoint}
+}
+
+// NewWithURL 供测试注入桩地址。
+func NewWithURL(url string) *Provider {
+	return &Provider{client: &http.Client{Timeout: 15 * time.Second}, url: url}
+}
+
+func (p *Provider) Name() string { return "ecb" }
+
+type latestResp struct {
+	Base  string             `json:"base"`
+	Rates map[string]float64 `json:"rates"`
+}
+
+func (p *Provider) Fetch(ctx context.Context, base, quote string) (string, error) {
+	base = strings.ToUpper(strings.TrimSpace(base))
+	quote = strings.ToUpper(strings.TrimSpace(quote))
+	if base == "" || quote == "" {
+		return "", errors.New("ecb: 币种代码缺失")
+	}
+	if base == quote {
+		return "1", nil
+	}
+	rates, err := p.latest(ctx)
+	if err != nil {
+		return "", err
+	}
+	// A→B = (A→EUR) * (EUR→B)。A→EUR 是 1 / (EUR→A)。
+	toBase, err := perEuro(rates, base)
+	if err != nil {
+		return "", err
+	}
+	toQuote, err := perEuro(rates, quote)
+	if err != nil {
+		return "", err
+	}
+	// 以字符串小数给出，交由服务端校验正数。
+	r := new(big.Rat).Quo(big.NewRat(1, 1), toBase) // 1 单位 base = 1/toBase 单位 EUR
+	r.Mul(r, toQuote)
+	f, _ := r.Float64()
+	return fmt.Sprintf("%.8f", f), nil
+}
+
+// perEuro 取「1 EUR 兑多少 code」。
+func perEuro(rates map[string]float64, code string) (*big.Rat, error) {
+	if code == "EUR" {
+		return big.NewRat(1, 1), nil
+	}
+	v, ok := rates[code]
+	if !ok || v <= 0 {
+		return nil, fmt.Errorf("ecb: 缺少币种 %s 的汇率", code)
+	}
+	r := new(big.Rat).SetFloat64(v)
+	if r == nil {
+		return nil, fmt.Errorf("ecb: 汇率解析失败 %s", code)
+	}
+	return r, nil
+}
+
+func (p *Provider) latest(ctx context.Context) (map[string]float64, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.url, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("ecb: 上游返回 %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return nil, err
+	}
+	var out latestResp
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, err
+	}
+	if len(out.Rates) == 0 {
+		return nil, errors.New("ecb: 上游汇率表为空")
+	}
+	return out.Rates, nil
+}

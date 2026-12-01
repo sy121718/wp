@@ -1,0 +1,183 @@
+{* admin/system/fx_settings.html — 「币种与汇率」设置页：三张卡片（同步参数 / 汇率历史 / 同步日志与待确认）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
+{{block topbarTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{base := .BaseCurrency}}
+{{quote := .QuoteCurrency}}
+{{st := .Settings}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("fxTitle", "币种与汇率"))}}
+            <p class="page-sub">{{ t("fxSub", "汇率是追加式历史：新汇率只影响之后的单据，已冻结单据的汇率不变。") }}</p>
+        </div>
+        {{if len(.Projects) > 1}}
+        <div class="page-actions">
+            <form class="page-context form-inline" method="get" action="/admin/system/fx">
+                <select class="form-select" name="project" onchange="this.form.submit()">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+        </div>
+        {{end}}
+    </header>
+
+    {* 卡片 1：主币种与自动同步参数 *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("fxCardSync", "主币种与自动同步") }}</h2>
+        <p class="page-sub">{{ t("fxBaseCur", "站点主币种：") }}<strong>{{base}}</strong>（{{ t("fxBaseHint", "在「系统设置 → 交易默认值」里修改") }}）</p>
+        <form data-write method="post" action="/admin/system/fx/settings"
+              hx-post="/admin/system/fx/settings" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="checkbox"><input type="checkbox" name="autoSyncEnabled" value="1" {{if st.AutoSyncEnabled}}checked{{end}}> {{ t("fxAutoSync", "启用每日自动同步") }}</label>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="fx-provider">{{ t("fxProvider", "汇率提供方") }}</label>
+                    <input class="form-input" id="fx-provider" type="text" name="provider" value="{{st.Provider}}" autocomplete="off" maxlength="32">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="fx-dev">{{ t("fxDeviation", "偏离阈值（%）") }}</label>
+                    <input class="form-input" id="fx-dev" type="number" name="deviationThresholdPct" value="{{st.DeviationThresholdPct}}" min="1" max="100" step="1">
+                    <p class="hint">{{ t("fxDevHint", "新汇率相对上一条偏离超过该值时暂不入表，转待人工确认。") }}</p>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="fx-stale">{{ t("fxStaleDays", "过期告警天数") }}</label>
+                    <input class="form-input" id="fx-stale" type="number" name="staleAlertDays" value="{{st.StaleAlertDays}}" min="0" step="1">
+                </div>
+                <div class="form-field">
+                    <label class="checkbox"><input type="checkbox" name="blockOnStale" value="1" {{if st.BlockOnStale}}checked{{end}}> {{ t("fxBlockStale", "过期时阻断使用") }}</label>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
+        </form>
+    </section>
+
+    {* 卡片 2：汇率历史（只读）+ 手工新增 *}
+    <section class="card card-body">
+        <div class="list-card-head">
+            <h2 class="card-title">{{ t("fxHistory", "汇率历史") }} · {{base}} → {{quote}}</h2>
+            <button type="button" class="btn btn-sm btn-primary"
+                    data-drawer-open hx-get="/admin/system/fx/rate-form?project={{selectedProject}}&amp;base={{base}}&amp;quote={{quote}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("fxAddRate", "手工新增汇率") }}">＋ {{ t("fxAddRate", "手工新增汇率") }}</button>
+        </div>
+        <p class="page-sub">{{ t("fxHistoryHint", "只读：汇率不可编辑或删除，新值只能追加。") }}</p>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>{{ t("fxColAt", "生效时间") }}</th>
+                    <th>{{ t("fxColRate", "汇率") }}</th>
+                    <th>{{ t("fxColSource", "来源") }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{if len(.Rates) == 0}}
+                <tr><td colspan="3" class="cell-wrap">{{ t("fxNoRates", "还没有该币对的汇率记录") }}</td></tr>
+                {{else}}
+                {{range _, r := .Rates}}
+                <tr>
+                    <td data-label="{{ t("fxColAt", "生效时间") }}">{{ r.EffectiveAt }}</td>
+                    <td data-label="{{ t("fxColRate", "汇率") }}"><code>{{ r.Rate }}</code></td>
+                    <td data-label="{{ t("fxColSource", "来源") }}">{{if r.Source == "auto"}}{{ t("fxSrcAuto", "自动同步") }}{{else}}{{ t("fxSrcManual", "手工录入") }}{{end}}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {* 卡片 3：同步日志与待人工确认 *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("fxLogs", "同步日志与待确认") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>{{ t("fxColDay", "同步日") }}</th>
+                    <th>{{ t("fxColPair", "币对") }}</th>
+                    <th>{{ t("fxColRate", "汇率") }}</th>
+                    <th>{{ t("fxColDev", "偏离") }}</th>
+                    <th>{{ t("fxColStatus", "状态") }}</th>
+                    <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{if len(.SyncLogs) == 0}}
+                <tr><td colspan="6" class="cell-wrap">{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
+                {{else}}
+                {{range _, l := .SyncLogs}}
+                <tr>
+                    <td data-label="{{ t("fxColDay", "同步日") }}">{{ l.SyncDay }}</td>
+                    <td data-label="{{ t("fxColPair", "币对") }}"><code>{{ l.BaseCode }}/{{ l.QuoteCode }}</code></td>
+                    <td data-label="{{ t("fxColRate", "汇率") }}">{{if l.Rate}}{{ l.Rate }}{{else}}—{{end}}</td>
+                    <td data-label="{{ t("fxColDev", "偏离") }}">{{if l.DeviationPct}}{{ l.DeviationPct }}%{{else}}—{{end}}</td>
+                    <td data-label="{{ t("fxColStatus", "状态") }}">
+                        {{if l.Status == "ok"}}{{badge("success", t("fxStOk", "成功"))}}
+                        {{else if l.Status == "failed"}}{{badge("danger", t("fxStFail", "失败"))}}
+                        {{else if l.Status == "pending_review"}}{{badge("warning", t("fxStPending", "待确认"))}}
+                        {{else if l.Status == "approved"}}{{badge("info", t("fxStApproved", "已确认"))}}
+                        {{else}}{{badge("mute", t("fxStIgnored", "已忽略"))}}{{end}}
+                    </td>
+                    <td class="col-actions" data-label="{{ t("commonActions", "操作") }}">
+                        {{if l.Status == "pending_review"}}
+                        <button type="submit" form="fx-approve-{{ l.ID }}" class="btn btn-sm btn-primary">{{ t("fxApprove", "确认入表") }}</button>
+                        <button type="submit" form="fx-ignore-{{ l.ID }}" class="btn btn-sm btn-ghost">{{ t("fxIgnore", "忽略") }}</button>
+                        {{else}}—{{end}}
+                    </td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{range _, l := .SyncLogs}}
+        {{if l.Status == "pending_review"}}
+        <form data-write id="fx-approve-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
+              hx-post="/admin/system/fx/pending" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="logId" value="{{ l.ID }}">
+            <input type="hidden" name="approve" value="1">
+        </form>
+        <form data-write id="fx-ignore-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
+              hx-post="/admin/system/fx/pending" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="logId" value="{{ l.ID }}">
+            <input type="hidden" name="approve" value="0">
+        </form>
+        {{end}}
+        {{end}}
+    </section>
+
+    {* 最近设置改动 *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("fxAudits", "最近设置改动") }}</h2>
+        {{if len(.Audits) == 0}}
+        <p class="page-sub">{{ t("fxNoAudits", "还没有设置改动记录") }}</p>
+        {{else}}
+        <ul class="list-plain">
+            {{range _, a := .Audits}}
+            <li>{{ a.CreateTime }} · {{ a.OperatorName }} · <code>{{ a.SettingKey }}</code>：{{ a.OldValue }} → {{ a.NewValue }}</li>
+            {{end}}
+        </ul>
+        {{end}}
+    </section>
+</div>
+{{end}}
