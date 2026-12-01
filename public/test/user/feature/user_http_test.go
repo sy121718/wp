@@ -14,6 +14,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
@@ -48,9 +49,12 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	// 访客会话存储、登录探针与访客面路由都从 user 模块入口装配。
 	users := userservice.NewService(db, mail, "go_wp")
 	userhttp.SetVisitorLoginProbe(users)
-	userMod := userhttp.NewUserModule(userhttp.UserConfig{DB: db, Mail: mail, SiteName: "go_wp"})
 	p := &platform.Platform{Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
-	if err := userMod.Setup(userhttp.UserSetupDeps{Platform: p}); err != nil {
+	userMod := userhttp.NewUserModule(userhttp.UserDeps{
+		Core: &appcore.Core{Platform: &platform.Platform{DB: db, Router: p.Router, API: p.API, Registry: p.Registry}},
+		Mail: mail, SiteName: "go_wp",
+	})
+	if err := userMod.Setup(); err != nil {
 		t.Fatalf("装配 user 模块失败: %v", err)
 	}
 	return &userHTTPEnv{router: router, db: db, mail: mail}

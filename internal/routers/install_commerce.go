@@ -19,7 +19,6 @@ import (
 )
 
 func (a *assembly) installCommerce(w *moduleWiring) {
-	db := a.db
 	projects := w.projects.Service
 
 	w.products = producthttp.NewProductModule(producthttp.ProductDeps{
@@ -27,12 +26,12 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 	products := w.products.Service
 
-	w.inventories = inventoryhttp.NewInventoryModule(inventoryhttp.InventoryConfig{
-		DB: db, Projects: projects, CipherSecret: w.secret, Attachments: mediaatt.New(w.media.Service),
+	w.inventories = inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{
+		Core: w.core, CipherSecret: w.secret, Attachments: mediaatt.New(w.media.Service),
 	})
 	inventories := w.inventories.Service
 
-	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipConfig{DB: db, Projects: projects})
+	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{Core: w.core})
 	members := w.membership.Service
 
 	settings := w.sysconfig.Service
@@ -68,16 +67,25 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 
 	w.purchaseStock = purchasestock.New(inventories, inventories, inventories)
-	w.purchases = purchasehttp.NewPurchaseModule(purchasehttp.PurchaseConfig{
-		DB:          db,
-		Projects:    projects,
+	w.purchases = purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{
+		Core:        w.core,
 		Stock:       w.purchaseStock,
 		VariantCost: products,
 		MasterData:  w.masterdata.Service,
+		Catalog:     purchasestock.NewCatalog(products, inventories),
+		Assignables: w.assignables,
 	})
 
-	w.carts = carthttp.NewCartModule(carthttp.CartConfig{
-		Orders: w.orders.Service, Product: products, Availability: products,
-		Membership: members, ShippingPolicy: projects,
+	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
+		Core:           w.core,
+		Orders:         w.orders.Service,
+		Product:        products,
+		Availability:   products,
+		Membership:     members,
+		ShippingPolicy: projects,
+		PublicMiddleware: []gin.HandlerFunc{
+			userhttp.VisitorIdentityMiddleware(users),
+			userhttp.VisitorCSRFMiddleware(),
+		},
 	})
 }

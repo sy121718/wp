@@ -16,6 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 
+	"go_wp/internal/appcore"
 	cartcontract "go_wp/internal/module/cart/contract"
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	"go_wp/internal/module/cart/outbound/mockpaypal"
@@ -61,19 +62,23 @@ func TestPublishedCartBrowser(t *testing.T) {
 			engine.HTMLRender = templates.NewJetHTMLRender("", false)
 			engine.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }), func(c *gin.Context) { view.AttachScope(c); c.Next() })
 			app := &platform.Platform{Router: engine}
+			core := &appcore.Core{Platform: app}
 			// 访客先由生产会话路由签发 cookie 与令牌，后续读写沿用同一个用户服务。
-			users := &userhttp.UserModule{Service: f.users}
-			if err := users.Setup(userhttp.UserSetupDeps{Platform: app}); err != nil {
+			users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Core: core}}
+			if err := users.Setup(); err != nil {
 				t.Fatal(err)
 			}
-			mod := &carthttp.CartModule{Service: f.cart}
-			mod.Setup(carthttp.CartSetupDeps{
-				Platform: app,
-				PublicMiddleware: []gin.HandlerFunc{
-					userhttp.VisitorIdentityMiddleware(users.Service),
-					userhttp.VisitorCSRFMiddleware(),
+			mod := &carthttp.CartModule{
+				Service: f.cart,
+				Deps: carthttp.CartDeps{
+					Core: core,
+					PublicMiddleware: []gin.HandlerFunc{
+						userhttp.VisitorIdentityMiddleware(users.Service),
+						userhttp.VisitorCSRFMiddleware(),
+					},
 				},
-			})
+			}
+			mod.Setup()
 			engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
 			publishCartBrowserPage(t, f, current.id, other.id, engine)
 			server := httptest.NewServer(engine)

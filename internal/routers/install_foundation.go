@@ -28,7 +28,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	a.attachAdminGroups(w)
 	w.assignables = assignables.New(w.admin.Service)
 
-	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectConfig{DB: db})
+	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Core: w.core})
 	projects := w.projects.Service
 	w.core.Projects = projects
 
@@ -42,8 +42,8 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	w.mail = mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: w.secret, Assignables: w.assignables})
 	w.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookConfig{DB: db, Secret: w.secret})
 
-	w.users = userhttp.NewUserModule(userhttp.UserConfig{
-		DB: db, Mail: w.mail.Service, SiteName: w.appName,
+	w.users = userhttp.NewUserModule(userhttp.UserDeps{
+		Core: w.core, Mail: w.mail.Service, SiteName: w.appName,
 	})
 	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigConfig{
 		DB: db,

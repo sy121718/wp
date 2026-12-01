@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -21,7 +21,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -173,50 +172,80 @@ func visitorLoginProbe(svc usercontract.UserService) func(*gin.Context) bool {
 	}
 }
 
-// UserConfig 是 user 模块构造自身所需的依赖。
-type UserConfig struct {
-	DB *gorm.DB
+// UserDeps 是 user 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type UserDeps struct {
+	Core *appcore.Core
 
 	Mail     usercontract.MailSender
 	SiteName string
-}
-
-// UserModule 是 user 模块的装配结果。
-type UserModule struct {
-	Service *userservice.Service
-}
-
-// NewUserModule 构造 user 服务。
-func NewUserModule(c UserConfig) *UserModule {
-	return &UserModule{Service: userservice.NewService(c.DB, c.Mail, c.SiteName)}
-}
-
-// UserSetupDeps 是挂载 user 入口时需要的平台句柄与客户页读口。
-type UserSetupDeps struct {
-	*platform.Platform
 
 	Orders          ordercontract.CustomerOrderSummaryReader
 	Growth          ordercontract.CustomerGrowthReader
 	Segments        ordercontract.CustomerSegmentReader
 	Rfm             ordercontract.CustomerRfmReader
 	Cohort          ordercontract.CustomerCohortReader
-	Projects        projectcontract.ProjectLister
 	Membership      membershipcontract.Reader
 	MembershipAdmin membershipcontract.AssignmentAdminPort
 	MembershipTiers membershipcontract.TierAdminPort
 }
 
+// UserModule 是 user 模块的装配结果。
+type UserModule struct {
+	Service *userservice.Service
+	Deps    UserDeps
+}
+
+// NewUserModule 构造 user 服务。
+func NewUserModule(d UserDeps) *UserModule {
+	return &UserModule{
+		Service: userservice.NewService(d.Core.DB, d.Mail, d.SiteName),
+		Deps:    d,
+	}
+}
+
+// Link 接齐客户后台页所需的晚接端口。
+func (m *UserModule) Link(d UserDeps) {
+	if d.Orders != nil {
+		m.Deps.Orders = d.Orders
+	}
+	if d.Growth != nil {
+		m.Deps.Growth = d.Growth
+	}
+	if d.Segments != nil {
+		m.Deps.Segments = d.Segments
+	}
+	if d.Rfm != nil {
+		m.Deps.Rfm = d.Rfm
+	}
+	if d.Cohort != nil {
+		m.Deps.Cohort = d.Cohort
+	}
+	if d.Membership != nil {
+		m.Deps.Membership = d.Membership
+	}
+	if d.MembershipAdmin != nil {
+		m.Deps.MembershipAdmin = d.MembershipAdmin
+	}
+	if d.MembershipTiers != nil {
+		m.Deps.MembershipTiers = d.MembershipTiers
+	}
+}
+
 // Setup 是 user 模块唯一入口：访客会话、访客面、后台 API、客户页面与工具都从这里挂。
-func (m *UserModule) Setup(d UserSetupDeps) error {
+func (m *UserModule) Setup() error {
+	if m == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil {
+		return nil
+	}
 	if err := SetupVisitorSessionStore(); err != nil {
 		return err
 	}
-	setupUserRoutes(d.Router, d.API, m.Service)
+	p := m.Deps.Core.Platform
+	setupUserRoutes(p.Router, p.API, m.Service)
 	SetVisitorLoginProbe(m.Service)
-	setupCustomerPages(d.AdminPages, m.Service, d.Orders, d.Projects, d.Membership,
-		d.Growth, d.Segments, d.Rfm, d.Cohort, d.MembershipAdmin, d.MembershipTiers)
-	if d.Tools != nil {
-		if err := m.RegisterTools(d.Tools); err != nil {
+	setupCustomerPages(p.AdminPages, m.Service, m.Deps.Orders, m.Deps.Core.Projects, m.Deps.Membership,
+		m.Deps.Growth, m.Deps.Segments, m.Deps.Rfm, m.Deps.Cohort, m.Deps.MembershipAdmin, m.Deps.MembershipTiers)
+	if p.Tools != nil {
+		if err := m.RegisterTools(p.Tools); err != nil {
 			return err
 		}
 	}

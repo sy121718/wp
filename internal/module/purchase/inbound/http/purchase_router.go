@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -17,7 +18,6 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
@@ -240,36 +240,29 @@ func (h *Handle) ListPurchaseHistory(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
 }
 
-// PurchaseConfig 是 purchase 模块构造自身所需的依赖。
-type PurchaseConfig struct {
-	DB *gorm.DB
+// PurchaseDeps 是 purchase 模块唯一的装配依赖声明。
+type PurchaseDeps struct {
+	Core *appcore.Core
 
-	Projects    projectcontract.ProjectResolver
 	Stock       purchasecontract.StockPort
 	VariantCost productcontract.VariantCostPort
 	MasterData  masterdatacontract.MasterDataService
+	Catalog     purchasecontract.VariantCatalog
+	Assignables assignment.Directory
 }
 
 // PurchaseModule 是 purchase 模块的装配结果。
 type PurchaseModule struct {
 	Service *purchaseservice.Service
+	Deps    PurchaseDeps
 }
 
 // NewPurchaseModule 构造 purchase 服务。
-func NewPurchaseModule(c PurchaseConfig) *PurchaseModule {
+func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
 	return &PurchaseModule{
-		Service: purchaseservice.NewService(c.DB, c.Projects, c.Stock, c.VariantCost, c.MasterData),
+		Service: purchaseservice.NewService(d.Core.DB, d.Core.Projects, d.Stock, d.VariantCost, d.MasterData),
+		Deps:    d,
 	}
-}
-
-// PurchaseSetupDeps 是挂载 purchase 入口时需要的平台句柄与页面读口。
-type PurchaseSetupDeps struct {
-	*platform.Platform
-
-	Stock       purchasecontract.StockPort
-	Projects    projectcontract.ProjectLister
-	Catalog     purchasecontract.VariantCatalog
-	Assignables assignment.Directory
 }
 
 // setupPurchasePages 挂采购后台页面组：变体下拉目录由应用启动层构造后传入
@@ -332,7 +325,11 @@ func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseSer
 }
 
 // Setup 挂载 purchase 的 API 与后台页面。
-func (m *PurchaseModule) Setup(d PurchaseSetupDeps) {
-	setupPurchaseRoutes(d.API, m.Service)
-	setupPurchasePages(d.AdminPages, m.Service, d.Stock, d.Projects, d.Catalog, d.Assignables, d.DB)
+func (m *PurchaseModule) Setup() {
+	if m == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil {
+		return
+	}
+	p := m.Deps.Core.Platform
+	setupPurchaseRoutes(p.API, m.Service)
+	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Stock, m.Deps.Core.Projects, m.Deps.Catalog, m.Deps.Assignables, p.DB)
 }

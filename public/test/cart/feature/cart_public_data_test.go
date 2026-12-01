@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	userservice "go_wp/internal/module/user/service"
 	mw "go_wp/pkg/middleware"
@@ -42,9 +43,12 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	t.Cleanup(func() { _ = auth.Close() })
 	router := gin.New()
 	users := userservice.NewService(f.db, f.mail, "go_wp")
-	userMod := userhttp.NewUserModule(userhttp.UserConfig{DB: f.db, Mail: f.mail, SiteName: "go_wp"})
-	p := &platform.Platform{Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
-	if err := userMod.Setup(userhttp.UserSetupDeps{Platform: p}); err != nil {
+	p := &platform.Platform{DB: f.db, Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
+	userMod := userhttp.NewUserModule(userhttp.UserDeps{
+		Core: &appcore.Core{Platform: p},
+		Mail: f.mail, SiteName: "go_wp",
+	})
+	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)
 	}
 	cartGroup := mw.NewRouteGroupIn(mw.NewRegistry(), router.Group("/api/site/cart",

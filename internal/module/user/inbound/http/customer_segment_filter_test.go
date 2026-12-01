@@ -345,6 +345,14 @@ func (f *fakeAssignments) CountAssignments(_ context.Context, _ *membershipdto.C
 	return int64(len(f.rows)), nil
 }
 
+func (f *fakeAssignments) ListAssignmentsPage(ctx context.Context, req *membershipdto.ListAssignmentsReq) (*membershipdto.AssignmentPageResp, error) {
+	rows, err := f.ListAssignments(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return &membershipdto.AssignmentPageResp{Items: rows, Total: int64(len(rows)), Page: 1, Size: req.Size}, nil
+}
+
 func TestCustomersPageTierFiltersByIDList(t *testing.T) {
 	assignments := &fakeAssignments{rows: []*membershipdto.AssignmentResp{
 		{UserID: 501}, {UserID: 502},

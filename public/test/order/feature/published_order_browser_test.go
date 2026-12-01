@@ -83,8 +83,8 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	r.Use(view.FailureMiddleware(view.RenderFailure), func(c *gin.Context) { jet.AttachScope(c); c.Next() })
 	reg := mw.NewRegistry()
 	p := &platform.Platform{Router: r, API: mw.NewRouteGroupIn(reg, r.Group("/api")), Registry: reg}
-	users := &userhttp.UserModule{Service: f.users}
-	if err := users.Setup(userhttp.UserSetupDeps{Platform: p}); err != nil {
+	users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Core: &appcore.Core{Platform: p}}}
+	if err := users.Setup(); err != nil {
 		t.Fatal(err)
 	}
 	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Core: &appcore.Core{Platform: p}, PublicMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup()

@@ -2,8 +2,8 @@ package projecthttp
 
 import (
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -12,7 +12,6 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -39,24 +38,55 @@ func setupProjectAPI(g *mw.RouteGroup, svc *projectservice.Service) {
 	group.POST("/update", handle.Update)
 }
 
-// ProjectConfig 是 project 模块构造自身所需的依赖。
-type ProjectConfig struct {
-	DB *gorm.DB
+// ProjectDeps 是 project 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type ProjectDeps struct {
+	Core *appcore.Core
+
+	StructureTemplates projectcontract.StructureTemplateOptionsPort
+	TemplateExistence  projectcontract.TemplateExistenceTxReader
+	LocaleRetire       projectcontract.LocaleRetirePort
+	Pages              ProjectPagePort
+	Blocks             blockcontract.BlockService
+	Dict               sysconfigcontract.DictReader
 }
 
 // ProjectModule 是 project 模块的装配结果。
 type ProjectModule struct {
 	Service *projectservice.Service
+
+	core   *appcore.Core
+	pages  ProjectPagePort
+	blocks blockcontract.BlockService
+	dict   sysconfigcontract.DictReader
 }
 
 // NewProjectModule 构造 project 服务。
-func NewProjectModule(c ProjectConfig) *ProjectModule {
-	return &ProjectModule{Service: projectservice.NewService(c.DB)}
+func NewProjectModule(d ProjectDeps) *ProjectModule {
+	return &ProjectModule{
+		Service: projectservice.NewService(d.Core.DB),
+		core:    d.Core,
+		pages:   d.Pages,
+		blocks:  d.Blocks,
+		dict:    d.Dict,
+	}
 }
 
-// Link 接齐 project 的晚接端口。
-func (m *ProjectModule) Link(d projectservice.ProjectLinkDeps) {
-	m.Service.Link(d)
+// Link 接齐 project 的晚接端口与页面读口。
+func (m *ProjectModule) Link(d ProjectDeps) {
+	if d.Pages != nil {
+		m.pages = d.Pages
+	}
+	if d.Blocks != nil {
+		m.blocks = d.Blocks
+	}
+	if d.Dict != nil {
+		m.dict = d.Dict
+	}
+	m.Service.Link(projectservice.ProjectLinkDeps{
+		StructureTemplates: d.StructureTemplates,
+		TemplateExistence:  d.TemplateExistence,
+		LocaleRetire:       d.LocaleRetire,
+	})
 }
 
 // ProjectPagePort 是 project 后台页面入口所需的最小页面端口（主题刷新 + i18n 失效标记）。
@@ -65,19 +95,14 @@ type ProjectPagePort interface {
 	PageI18nStalePort
 }
 
-// ProjectSetupDeps 是挂载 project 入口时需要的平台句柄与页面读口。
-type ProjectSetupDeps struct {
-	*platform.Platform
-
-	Pages  ProjectPagePort
-	Blocks blockcontract.BlockService
-	Dict   sysconfigcontract.DictReader
-}
-
 // Setup 是 project 模块唯一入口：API、后台页面与工作台面板都从这里挂。
-func (m *ProjectModule) Setup(d ProjectSetupDeps) {
-	setupProjectAPI(d.API, m.Service)
-	setupProjectPages(d.AdminPages, d.WorkbenchPages, m.Service, d.Pages, d.Blocks, d.Dict)
+func (m *ProjectModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	setupProjectAPI(p.API, m.Service)
+	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.pages, m.blocks, m.dict)
 }
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go_wp/config"
+	"go_wp/internal/appcore"
 	"go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -14,7 +15,6 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 
 	"github.com/gin-gonic/gin"
@@ -47,43 +47,44 @@ func resolvePurposeSecret(configKey, purpose, sessionSecret string) string {
 	return sessionSecret
 }
 
-// CartConfig 是 cart 模块构造自身所需的依赖。
-type CartConfig struct {
-	Orders         ordercontract.OrderService
-	Product        productcontract.VariantSnapshotPort
-	Availability   productcontract.VariantAvailabilityLookupPort
-	Membership     membershipcontract.Reader
-	ShippingPolicy projectcontract.ShippingPolicyReader
+// CartDeps 是 cart 模块唯一的装配依赖声明。
+type CartDeps struct {
+	Core *appcore.Core
+
+	Orders           ordercontract.OrderService
+	Product          productcontract.VariantSnapshotPort
+	Availability     productcontract.VariantAvailabilityLookupPort
+	Membership       membershipcontract.Reader
+	ShippingPolicy   projectcontract.ShippingPolicyReader
+	PublicMiddleware []gin.HandlerFunc
 }
 
 // CartModule 是 cart 模块的装配结果。
 type CartModule struct {
 	Service *cartservice.Service
+	Deps    CartDeps
 }
 
 // NewCartModule 构造 cart 服务；两个密钥由模块入口自行解析。
-func NewCartModule(c CartConfig) *CartModule {
+func NewCartModule(d CartDeps) *CartModule {
 	cookieSecret, callbackSecret := ResolveSecrets()
-	return &CartModule{Service: cartservice.NewService(
-		c.Orders, c.Product, c.Availability,
-		mockpaypal.New(callbackSecret), cookieSecret,
-		c.Membership, c.ShippingPolicy,
-	)}
-}
-
-// CartSetupDeps 是挂载 cart 入口时需要的平台句柄。
-type CartSetupDeps struct {
-	*platform.Platform
-
-	PublicMiddleware []gin.HandlerFunc
+	return &CartModule{
+		Service: cartservice.NewService(
+			d.Orders, d.Product, d.Availability,
+			mockpaypal.New(callbackSecret), cookieSecret,
+			d.Membership, d.ShippingPolicy,
+		),
+		Deps: d,
+	}
 }
 
 // Setup 是 cart 模块唯一入口：访客公开面与支付回调都在这里挂。
-func (m *CartModule) Setup(d CartSetupDeps) {
-	if d.Platform == nil || m == nil || m.Service == nil || d.Router == nil {
+func (m *CartModule) Setup() {
+	if m == nil || m.Service == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil || m.Deps.Core.Router == nil {
 		return
 	}
-	g := mw.NewRouteGroupIn(d.Registry, d.Router.Group("/api/site/cart", d.PublicMiddleware...))
+	p := m.Deps.Core.Platform
+	g := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/cart", m.Deps.PublicMiddleware...))
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90
 	g.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
@@ -99,5 +100,5 @@ func (m *CartModule) Setup(d CartSetupDeps) {
 	post("/clear", h.Clear)
 	post("/checkout", h.Checkout)
 
-	d.Router.POST("/payment/callback", NewCallbackHandle(m.Service).PaymentCallback)
+	p.Router.POST("/payment/callback", NewCallbackHandle(m.Service).PaymentCallback)
 }

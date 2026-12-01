@@ -3,8 +3,6 @@ package routers
 import (
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
@@ -23,8 +21,6 @@ import (
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
-	"go_wp/internal/module/inventory/outbound/purchasestock"
-	inventoryservice "go_wp/internal/module/inventory/service"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
@@ -38,7 +34,6 @@ import (
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
-	projectservice "go_wp/internal/module/project/service"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
@@ -133,7 +128,8 @@ func (a *assembly) linkModules(w *moduleWiring) {
 	instances := w.presentations.Service
 	pageSvc := w.pageSvc
 
-	w.inventories.Link(inventoryservice.InventoryLinkDeps{
+	w.inventories.Link(inventoryhttp.InventoryDeps{
+		Products:               products,
 		VariantWarehouseStocks: products,
 	})
 	w.media.Link(mediaservice.MediaLinkDeps{
@@ -172,10 +168,20 @@ func (a *assembly) linkModules(w *moduleWiring) {
 		Contents:    w.content.Service,
 		Assignables: w.assignables,
 	})
-	w.projects.Link(projectservice.ProjectLinkDeps{
+	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: ctports.NewStructureTemplateOptions(templates),
 		TemplateExistence:  templates,
 		LocaleRetire:       pageSvc,
+		Pages:              pageSvc,
+		Blocks:             blocks,
+		Dict:               w.sysconfig.Service,
+	})
+	w.users.Link(userhttp.UserDeps{
+		Orders: orders, Growth: orders, Segments: orders,
+		Rfm: orders, Cohort: orders,
+		Membership:      w.membership.Service,
+		MembershipAdmin: w.membership.Service,
+		MembershipTiers: w.membership.Service,
 	})
 	w.workbench.Link(workbenchservice.WorkbenchLinkDeps{
 		Navigation: navigation,
@@ -190,15 +196,6 @@ func (a *assembly) linkModules(w *moduleWiring) {
 
 func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 	projects := w.projects.Service
-	products := w.products.Service
-	inventories := w.inventories.Service
-	orders := w.orders.Service
-	members := w.membership.Service
-	users := w.users.Service
-	settings := w.sysconfig.Service
-	blocks := w.blocks.Service
-	instances := w.presentations.Service
-	pageSvc := w.pageSvc
 
 	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
 	w.knowledge.SetAI(w.ai.Service)
@@ -211,15 +208,9 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 	w.blueprints.Setup(p)
 	w.builds.Setup(p)
 	w.masterdata.Setup(p)
-	w.membership.Setup(p)
+	w.membership.Setup()
 	w.orders.Setup()
-	w.carts.Setup(carthttp.CartSetupDeps{
-		Platform: p,
-		PublicMiddleware: []gin.HandlerFunc{
-			userhttp.VisitorIdentityMiddleware(users),
-			userhttp.VisitorCSRFMiddleware(),
-		},
-	})
+	w.carts.Setup()
 	w.content.Setup()
 	w.comments.Setup(p, projects)
 	w.analytics.Setup(p, projects)
@@ -227,31 +218,15 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 	w.knowledge.Setup(p)
 	w.skill.Setup(p)
 	w.workbench.Setup()
-	if err := w.users.Setup(userhttp.UserSetupDeps{
-		Platform: p,
-		Orders:   orders, Growth: orders, Segments: orders,
-		Rfm: orders, Cohort: orders,
-		Projects: projects, Membership: members,
-		MembershipAdmin: members, MembershipTiers: members,
-	}); err != nil {
+	if err := w.users.Setup(); err != nil {
 		panic(err)
 	}
-	w.projects.Setup(projecthttp.ProjectSetupDeps{
-		Platform: p, Pages: pageSvc, Blocks: blocks, Dict: settings,
-	})
+	w.projects.Setup()
 	w.media.Setup()
 	w.mail.Setup(p)
 	w.webhooks.Setup(p)
-	w.inventories.Setup(inventoryhttp.InventorySetupDeps{
-		Platform: p, Projects: projects, Products: products,
-	})
-	w.purchases.Setup(purchasehttp.PurchaseSetupDeps{
-		Platform:    p,
-		Stock:       w.purchaseStock,
-		Projects:    projects,
-		Catalog:     purchasestock.NewCatalog(products, inventories),
-		Assignables: w.assignables,
-	})
+	w.inventories.Setup()
+	w.purchases.Setup()
 	w.products.Setup()
 	w.templates.Setup()
 	w.blocks.Setup()
@@ -266,7 +241,7 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 		builtin.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
 
-	if err := w.builds.RegisterExecutors(pageSvc, instances); err != nil {
+	if err := w.builds.RegisterExecutors(w.pageSvc, w.presentations.Service); err != nil {
 		panic(err)
 	}
 }

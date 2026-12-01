@@ -2,8 +2,8 @@ package membershiphttp
 
 import (
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -76,33 +75,26 @@ func setupMembershipPages(pages *gin.RouterGroup, svc membershipcontract.Members
 
 }
 
-// MembershipProjectPort 是会员模块所需的最小工程端口（服务校验与重算 + 页面选择器）。
-type MembershipProjectPort interface {
-	membershipservice.MembershipProjectPort
-	projectcontract.ProjectLister
-}
-
-// MembershipConfig 是 membership 模块构造自身所需的依赖。
-type MembershipConfig struct {
-	DB       *gorm.DB
-	Projects MembershipProjectPort
+// MembershipDeps 是 membership 模块构造与挂载所需的依赖。
+type MembershipDeps struct {
+	Core *appcore.Core
 }
 
 // MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。
 type MembershipModule struct {
 	Service *membershipservice.Service
 
-	tasks    []lifecycle.BackgroundTask
-	projects projectcontract.ProjectLister
+	core  *appcore.Core
+	tasks []lifecycle.BackgroundTask
 }
 
 // NewMembershipModule 构造 membership 服务；消费额来源由 order 模块入口回接。
-func NewMembershipModule(c MembershipConfig) *MembershipModule {
-	svc := membershipservice.NewService(c.DB, c.Projects)
+func NewMembershipModule(d MembershipDeps) *MembershipModule {
+	svc := membershipservice.NewService(d.Core.DB, d.Core.Projects)
 	return &MembershipModule{
-		Service:  svc,
-		tasks:    membershiptasks.Tasks(svc),
-		projects: c.Projects,
+		Service: svc,
+		core:    d.Core,
+		tasks:   membershiptasks.Tasks(svc),
 	}
 }
 
@@ -114,11 +106,12 @@ func (m *MembershipModule) LinkPurchaseSource() membershipcontract.PurchaseSourc
 }
 
 // Setup 挂载 membership 的 API 端点与后台页面。
-func (m *MembershipModule) Setup(p *platform.Platform) {
-	if p == nil || m == nil || m.Service == nil {
+func (m *MembershipModule) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
 		return
 	}
-	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
+	p := m.core.Platform
+	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.core.Projects)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("membership 工具注册失败: " + err.Error())

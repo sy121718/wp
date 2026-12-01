@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -15,7 +15,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -101,46 +100,53 @@ func RegisterInventoryTools(tools *mcp.Registry, idem mcp.IdempotencyStore,
 	}
 }
 
-// InventoryConfig 是 inventory 模块构造自身所需的依赖。
-type InventoryConfig struct {
-	DB *gorm.DB
+// InventoryDeps 是 inventory 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type InventoryDeps struct {
+	Core *appcore.Core
 
-	Projects     projectcontract.ProjectResolver
-	CipherSecret string
-	Attachments  inventorycontract.AttachmentResolver
+	CipherSecret           string
+	Attachments            inventorycontract.AttachmentResolver
+	Products               productcontract.VariantOptionsReader
+	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
 }
 
 // InventoryModule 是 inventory 模块的装配结果：Service 供其他模块共享。
 type InventoryModule struct {
 	Service *inventoryservice.Service
+
+	core     *appcore.Core
+	products productcontract.VariantOptionsReader
 }
 
 // NewInventoryModule 构造 inventory 服务；商品侧端口由 Link 在商品就位后接入。
-func NewInventoryModule(c InventoryConfig) *InventoryModule {
+func NewInventoryModule(d InventoryDeps) *InventoryModule {
 	return &InventoryModule{
-		Service: inventoryservice.NewService(c.DB, c.Projects, c.CipherSecret, c.Attachments),
+		Service:  inventoryservice.NewService(d.Core.DB, d.Core.Projects, d.CipherSecret, d.Attachments),
+		core:     d.Core,
+		products: d.Products,
 	}
 }
 
-// Link 接齐 inventory 的晚接端口。
-func (m *InventoryModule) Link(d inventoryservice.InventoryLinkDeps) {
-	m.Service.Link(d)
-}
-
-// InventorySetupDeps 是挂载 inventory 入口时需要的平台句柄与页面读口。
-type InventorySetupDeps struct {
-	*platform.Platform
-
-	Projects projectcontract.ProjectLister
-	Products productcontract.VariantOptionsReader
+// Link 接齐 inventory 的晚接端口与页面读口。
+func (m *InventoryModule) Link(d InventoryDeps) {
+	if d.Products != nil {
+		m.products = d.Products
+	}
+	m.Service.Link(inventoryservice.InventoryLinkDeps{
+		VariantWarehouseStocks: d.VariantWarehouseStocks,
+	})
 }
 
 // Setup 是 inventory 模块唯一出口：API 与后台页面都在这里一次挂完。
-func (m *InventoryModule) Setup(d InventorySetupDeps) {
-	setupInventoryRoutes(d.API, m.Service, d.Projects)
-	setupInventoryPages(d.AdminPages, m.Service, d.Projects, d.Products)
-	if d.Tools != nil {
-		m.RegisterTools(d.Tools, d.Idem)
+func (m *InventoryModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	setupInventoryRoutes(p.API, m.Service, m.core.Projects)
+	setupInventoryPages(p.AdminPages, m.Service, m.core.Projects, m.products)
+	if p.Tools != nil {
+		m.RegisterTools(p.Tools, p.Idem)
 	}
 }
 
