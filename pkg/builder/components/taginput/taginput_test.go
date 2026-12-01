@@ -49,3 +49,10 @@ func TestValidateTooMany(t *testing.T) {
 		t.Fatal("超上限应报错")
 	}
 }
+
+func TestTagInputEmptyPlaceholderAriaLabel(t *testing.T) {
+	tpl, ok := core.OwnedTemplate("taginput")
+	if !ok || !strings.Contains(tpl, `t("taginputlabel"`) {
+		t.Fatalf("模板缺少空 placeholder 时的 aria-label 兜底取词")
+	}
+}

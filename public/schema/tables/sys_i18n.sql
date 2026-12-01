@@ -15146,7 +15146,9 @@ INSERT INTO public.sys_i18n VALUES
 	(15495, 'rangelow', 'zh-CN', '下限', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/rangeslider/rangeslider.jet'),
 	(15496, 'rangelow', 'en-US', 'Minimum', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/rangeslider/rangeslider.jet'),
 	(15497, 'treemenu', 'zh-CN', '树状菜单', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/treemenu/treemenu.jet'),
-	(15498, 'treemenu', 'en-US', 'Tree menu', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/treemenu/treemenu.jet')
+	(15498, 'treemenu', 'en-US', 'Tree menu', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/treemenu/treemenu.jet'),
+	(15499, 'taginputlabel', 'zh-CN', '添加标签', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/taginput/taginput.jet'),
+	(15500, 'taginputlabel', 'en-US', 'Add tag', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/taginput/taginput.jet')
  ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15498, true);
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15500, true);

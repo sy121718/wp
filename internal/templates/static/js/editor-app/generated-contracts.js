@@ -482,7 +482,6 @@ export const paletteSpec = {
             "hint": "顶部促销/通知条",
             "category": "basic",
             "defaultProps": {
-                "bgColor": "#0d1738",
                 "height": 36,
                 "marquee": false,
                 "text": "限时优惠，全场包邮"

@@ -1,4 +1,4 @@
 {* 标签输入：已有标签 + 输入框；回车成新标签，标签上的 × 可删。
    填了字段名时用隐藏 input 提交逗号分隔的标签值。 *}
 {{ removeLabel := .V.RemoveLabel }}<div class="{{ .Classes }} sky-ti" data-tag-input>{{ range _, tag := .V.Tags }}<span class="sky-ti-tag"><span class="sky-ti-text">{{ tag.Label }}</span><button type="button" class="sky-ti-x" aria-label="{{ removeLabel }} {{ tag.Label }}">×</button></span>
-{{ end }}<input class="sky-ti-input" type="text" placeholder="{{ .V.Placeholder }}" aria-label="{{ .V.Placeholder }}">{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ range i, tag := .V.Tags }}{{ if i }},{{ end }}{{ tag.Label }}{{ end }}">{{ end }}</div>
+{{ end }}<label class="sky-sr-only" for="sky-ti-{{ .NodeID }}">{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("taginputlabel", "添加标签") }}{{ end }}</label><input class="sky-ti-input" id="sky-ti-{{ .NodeID }}" type="text" placeholder="{{ .V.Placeholder }}" aria-label="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("taginputlabel", "添加标签") }}{{ end }}">{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ range i, tag := .V.Tags }}{{ if i }},{{ end }}{{ tag.Label }}{{ end }}">{{ end }}</div>

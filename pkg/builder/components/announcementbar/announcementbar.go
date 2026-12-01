@@ -30,7 +30,7 @@ func (c *Component) PropsSpec() any         { return &Props{} }
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
-		DefaultProps: map[string]any{"text": "限时优惠，全场包邮", "bgColor": "#0d1738", "height": 36, "marquee": false},
+		DefaultProps: map[string]any{"text": "限时优惠，全场包邮", "height": 36, "marquee": false},
 		DisplayName:  "公告条", Hint: "顶部促销/通知条",
 	}
 }
