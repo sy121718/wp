@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
 	accordionpkg "go_wp/pkg/builder/components/accordion"
 	textpkg "go_wp/pkg/builder/components/text"
 	"go_wp/pkg/builder/core"

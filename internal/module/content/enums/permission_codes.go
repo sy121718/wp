@@ -5,9 +5,9 @@ package contentenums
 
 const (
 	ContentCollections = "content:collections"
-	ContentCreate = "content:create"
-	ContentDelete = "content:delete"
-	ContentGet = "content:get"
-	ContentList = "content:list"
-	ContentUpdate = "content:update"
+	ContentCreate      = "content:create"
+	ContentDelete      = "content:delete"
+	ContentGet         = "content:get"
+	ContentList        = "content:list"
+	ContentUpdate      = "content:update"
 )

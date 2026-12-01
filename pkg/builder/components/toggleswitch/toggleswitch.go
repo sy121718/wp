@@ -118,9 +118,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		h = 18
 	}
 	vars := map[string]string{
-		"width":      strconv.Itoa(w) + "px",
-		"height":     strconv.Itoa(h) + "px",
-		"knob":       strconv.Itoa(h-8) + "px",
+		"width":       strconv.Itoa(w) + "px",
+		"height":      strconv.Itoa(h) + "px",
+		"knob":        strconv.Itoa(h-8) + "px",
 		"on_color":    colorOr(p.OnColor, "var(--sky-c-primary, #2563eb)"),
 		"off_color":   colorOr(p.OffColor, "rgba(0,0,0,.16)"),
 		"label_color": colorOr(p.LabelColor, "var(--sky-c-text, #111827)"),

@@ -4,7 +4,7 @@ package buildenums
 // 值不改；HTTP/MCP/令牌等跨入口共用同一份常量。
 
 const (
-	BuildJobs = "build:jobs"
+	BuildJobs  = "build:jobs"
 	BuildQueue = "build:queue"
 	BuildRetry = "build:retry"
 )

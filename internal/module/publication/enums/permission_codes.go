@@ -5,5 +5,5 @@ package pubenums
 
 const (
 	PublicationReceiptsPending = "publication:receipts_pending"
-	PublicationSEOAudit = "publication:seo_audit"
+	PublicationSEOAudit        = "publication:seo_audit"
 )

@@ -1,8 +1,8 @@
 package presets
 
 import (
-	"go_wp/pkg/builder"
 	_ "embed"
+	"go_wp/pkg/builder"
 	"strings"
 	"testing"
 

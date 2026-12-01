@@ -23,7 +23,7 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string   { return Type }
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -89,8 +89,8 @@ var numbadgeCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"bg":  orDefault(p.BgColor, "var(--sky-c-danger, #dc2626)"),
-		"dot": core.BoolVar(p.Dot),
+		"bg":         orDefault(p.BgColor, "var(--sky-c-danger, #dc2626)"),
+		"dot":        core.BoolVar(p.Dot),
 		"text_color": orDefault(p.TextColor, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, numbadgeCSS, vars); err != nil {

@@ -26,9 +26,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"fromLabel", "toLabel"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -97,7 +97,7 @@ var currencyswapCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"accent": orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"accent":  orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
 		"card_bg": orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
 		"amount":  orDefault(p.AmountColor, "var(--sky-c-text, #111827)"),
 	}

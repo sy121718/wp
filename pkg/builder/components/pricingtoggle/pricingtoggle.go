@@ -25,9 +25,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"monthlyLabel", "yearlyLabel", "badge"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -98,7 +98,7 @@ var pricingtoggleCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"active":      orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 		"price_color": orDefault(p.PriceColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, pricingtoggleCSS, vars); err != nil {

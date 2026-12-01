@@ -6,7 +6,6 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"strings"
-
 )
 
 type Authorizer func(ctx context.Context, userID int64, perm string) (bool, error)

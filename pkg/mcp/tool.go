@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	json "go_wp/pkg/jsonx"
-
 )
 
 type Result struct {
@@ -21,11 +20,11 @@ type Tool struct {
 	handler func(ctx context.Context, args json.RawMessage) (Result, error)
 }
 
-func (t Tool) Name() string                { return t.name }
-func (t Tool) Title() string               { return t.title }
-func (t Tool) Description() string         { return t.desc }
-func (t Tool) Schema() Schema              { return t.schema }
-func (t Tool) Permission() string { return t.perm }
+func (t Tool) Name() string        { return t.name }
+func (t Tool) Title() string       { return t.title }
+func (t Tool) Description() string { return t.desc }
+func (t Tool) Schema() Schema      { return t.schema }
+func (t Tool) Permission() string  { return t.perm }
 
 func (t Tool) SchemaJSON() (json.RawMessage, error) {
 	return json.Marshal(t.schema)

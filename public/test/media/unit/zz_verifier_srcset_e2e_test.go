@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
 	"go_wp/pkg/upload"
 )
 

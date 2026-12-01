@@ -15,7 +15,7 @@ import (
 var translateSeeds = map[string]map[string]string{
 	"ErrAdminNotFound": {"zh-CN": "管理员不存在", "en-US": "Admin not found"},
 	"ErrAccountLocked": {"zh-CN": "账号已被锁定，请 %s 后重试", "en-US": "Account locked, retry in %s"},
-	"sysErrBadParam": {"zh-CN": "请求参数错误", "en-US": "Invalid parameters"},
+	"sysErrBadParam":   {"zh-CN": "请求参数错误", "en-US": "Invalid parameters"},
 
 	"ErrTestIntPlaceholder": {"zh-CN": "已失败 %d 次，请稍后再试", "en-US": "Failed %d times, retry later"},
 
@@ -25,9 +25,9 @@ var translateSeeds = map[string]map[string]string{
 var translateHttpCodes = map[string]int{
 	"ErrAdminNotFound":      404,
 	"ErrAccountLocked":      423,
-	"sysErrBadParam":      400,
+	"sysErrBadParam":        400,
 	"ErrTestIntPlaceholder": 429,
-	"uiOpSuccess": 200,
+	"uiOpSuccess":           200,
 }
 
 var (

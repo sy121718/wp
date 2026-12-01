@@ -3,9 +3,9 @@ package rating
 import (
 	_ "embed"
 	"fmt"
-	"strings"
 	"math"
 	"strconv"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )

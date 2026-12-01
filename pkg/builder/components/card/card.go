@@ -1,10 +1,10 @@
 package card
 
 import (
-	"strings"
 	_ "embed"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -89,11 +89,11 @@ func orDefault(v, fallback string) string {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"card_bg":   orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
-		"title":     orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
-		"text":      orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),
-		"btn_bg":    orDefault(p.ButtonColor, "var(--sky-c-primary, #2563eb)"),
-		"btn_text":  orDefault(p.ButtonTextColor, "var(--sky-c-on-primary, #fff)"),
+		"card_bg":  orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
+		"title":    orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
+		"text":     orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),
+		"btn_bg":   orDefault(p.ButtonColor, "var(--sky-c-primary, #2563eb)"),
+		"btn_text": orDefault(p.ButtonTextColor, "var(--sky-c-on-primary, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, cardCSS, vars); err != nil {
 

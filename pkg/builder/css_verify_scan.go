@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	CSSGuardComponentsDir  = "pkg/builder/components"
+	CSSGuardComponentsDir = "pkg/builder/components"
 
 	CSSGuardExtensionsDir = "internal/builder/extensions"
 

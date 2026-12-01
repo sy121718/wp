@@ -10,14 +10,14 @@ import (
 )
 
 type View struct {
-	Trigger      string
-	HasTrigger   bool
-	Title        string
-	Content      string
-	Role         string
-	CloseText    string
-	Overlay      bool
-	Visible      bool
+	Trigger    string
+	HasTrigger bool
+	Title      string
+	Content    string
+	Role       string
+	CloseText  string
+	Overlay    bool
+	Visible    bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }

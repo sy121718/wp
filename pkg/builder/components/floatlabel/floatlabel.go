@@ -22,9 +22,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label", "placeholder"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -87,7 +87,7 @@ var floatlabelCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"active":    orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"active":     orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 		"text_color": orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
 		"box_bg":     orDefault(p.BoxBg, "var(--sky-c-surface, #fff)"),
 	}

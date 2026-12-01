@@ -18,7 +18,10 @@ func parseProps(t *testing.T, raw string) *Props {
 }
 
 func TestDisplayCap(t *testing.T) {
-	cases := []struct{ count, max int; want string }{
+	cases := []struct {
+		count, max int
+		want       string
+	}{
 		{8, 99, "8"}, {99, 99, "99"}, {100, 99, "99+"}, {5, 0, "5"},
 	}
 	for _, c := range cases {

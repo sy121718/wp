@@ -36,6 +36,5 @@ func BuildLang(ctx context.Context) string {
 
 type EntitySourceRegistry = src.EntitySourceRegistry
 
-
 // NewEntitySourceRegistry 构造实体来源注册表。
 func NewEntitySourceRegistry() EntitySourceRegistry { return src.NewRegistry() }

@@ -20,4 +20,3 @@ const (
 )
 
 func Err(key string) error { return facing.New(key) }
-

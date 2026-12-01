@@ -91,7 +91,9 @@ func TestIncompletePreviewStillRejectsInvalidNodes(t *testing.T) {
 			p.Root[0].Children[0].Props = json.RawMessage(`{"advanced":{"width":{"desktop":"bad; color:red"}}}`)
 		}},
 		{"空轮播的非法属性", func(p *Page) { p.Root[0].Children[2].Props = json.RawMessage(`{"perView":{"desktop":99}}`) }},
-		{"空轮播的非法高级属性", func(p *Page) { p.Root[0].Children[2].Props = json.RawMessage(`{"advanced":{"width":{"desktop":"bad"}}}`) }},
+		{"空轮播的非法高级属性", func(p *Page) {
+			p.Root[0].Children[2].Props = json.RawMessage(`{"advanced":{"width":{"desktop":"bad"}}}`)
+		}},
 		{"容器非法布局", func(p *Page) { p.Root[0].Props = json.RawMessage(`{"tag":"section","layout":{"engine":"bad"}}`) }},
 		{"页签标签数量不匹配", func(p *Page) {
 			p.Root[0].Type = "core.tabs"

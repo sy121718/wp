@@ -22,9 +22,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"title", "actionText"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -103,8 +103,8 @@ var emptystateCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"icon_size": fmt.Sprintf("%dpx", iconSize(p)),
-		"icon_color": orDefault(p.IconColor, "var(--sky-c-text-mute, #6b7280)"),
+		"icon_size":    fmt.Sprintf("%dpx", iconSize(p)),
+		"icon_color":   orDefault(p.IconColor, "var(--sky-c-text-mute, #6b7280)"),
 		"title_color":  orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
 		"action_color": orDefault(p.ActionColor, "var(--sky-c-primary, #2563eb)"),
 	}

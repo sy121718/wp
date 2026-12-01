@@ -179,7 +179,9 @@ type dirFile struct {
 
 func (f *dirFile) Stat() (fs.FileInfo, error) { return dirInfo{}, nil }
 func (f *dirFile) Close() error               { return nil }
-func (f *dirFile) Read([]byte) (int, error)   { return 0, &fs.PathError{Op: "read", Path: ".", Err: fs.ErrInvalid} }
+func (f *dirFile) Read([]byte) (int, error) {
+	return 0, &fs.PathError{Op: "read", Path: ".", Err: fs.ErrInvalid}
+}
 func (f *dirFile) ReadDir(n int) ([]fs.DirEntry, error) {
 	if f.done {
 		return nil, nil

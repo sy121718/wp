@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 )
 
 type stubResolver struct {

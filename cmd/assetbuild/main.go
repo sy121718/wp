@@ -540,16 +540,16 @@ func buildEditorBundle(root string, overlay map[string][]byte) ([]byte, error) {
 // 不是模块；entry 是仓库相对路径，out 仅用于 sourcefile 标注。
 func buildInlineBundle(root, entryRel, out string) ([]byte, error) {
 	res := api.Build(api.BuildOptions{
-		EntryPoints:       []string{filepath.Join(root, entryRel)},
-		AbsWorkingDir:     root,
-		Bundle:            true,
-		Format:            api.FormatIIFE,
-		Platform:          api.PlatformBrowser,
-		Target:            api.ES2022,
-		Charset:           api.CharsetUTF8,
-		LegalComments:     api.LegalCommentsNone,
-		Write:             false,
-		LogLevel:          api.LogLevelWarning,
+		EntryPoints:   []string{filepath.Join(root, entryRel)},
+		AbsWorkingDir: root,
+		Bundle:        true,
+		Format:        api.FormatIIFE,
+		Platform:      api.PlatformBrowser,
+		Target:        api.ES2022,
+		Charset:       api.CharsetUTF8,
+		LegalComments: api.LegalCommentsNone,
+		Write:         false,
+		LogLevel:      api.LogLevelWarning,
 	})
 	if len(res.Errors) > 0 {
 		for _, e := range res.Errors {

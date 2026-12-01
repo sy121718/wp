@@ -17,9 +17,9 @@ type RatioView struct {
 }
 
 type View struct {
-	Src   string
-	Alt   string
-	Label string
+	Src    string
+	Alt    string
+	Label  string
 	Ratios []RatioView
 	// DefaultW/H 是默认画幅的像素尺寸（内联给初始状态）。
 	DefaultW int

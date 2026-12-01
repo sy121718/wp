@@ -57,4 +57,3 @@ func (g *RouteGroup) GET(relativePath string, handlers ...gin.HandlerFunc) gin.I
 func (g *RouteGroup) POST(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {
 	return g.RouterGroup.POST(relativePath, handlers...)
 }
-

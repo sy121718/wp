@@ -9,9 +9,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	view "go_wp/pkg/view"
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/pkg/safepath"
+	view "go_wp/pkg/view"
 
 	admindto "go_wp/internal/module/admin/dto"
 )

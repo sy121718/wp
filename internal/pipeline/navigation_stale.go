@@ -1,9 +1,9 @@
 package pipeline
 
 import (
-	"go_wp/pkg/publish"
 	"context"
 	"errors"
+	"go_wp/pkg/publish"
 
 	navigationcontract "go_wp/internal/module/navigation/contract"
 )

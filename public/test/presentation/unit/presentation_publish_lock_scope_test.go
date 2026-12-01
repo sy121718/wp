@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"go_wp/pkg/builder/core"
 	contentdto "go_wp/internal/module/content/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	"go_wp/pkg/builder/core"
 )
 
 var errCompileNotOverlapped = errors.New(

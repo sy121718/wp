@@ -55,8 +55,12 @@ func (e *NodeInvalidError) Error() string {
 	// 定位事实只取服务端已知的安全字段，不拼入组件内部原文（避免泄漏实现细节）。
 	if e.NodeID != "" {
 		location := "节点 " + e.NodeID
-		if e.Field != "" { location += " 字段 " + e.Field }
-		if e.Expected != "" { location += " 期望 " + e.Expected }
+		if e.Field != "" {
+			location += " 字段 " + e.Field
+		}
+		if e.Expected != "" {
+			location += " 期望 " + e.Expected
+		}
 		return location + ": " + e.Err.Error()
 	}
 	return fmt.Sprintf("顶级节点 %d: %v", e.Index, e.Err)

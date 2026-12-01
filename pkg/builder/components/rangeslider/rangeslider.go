@@ -25,7 +25,7 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string   { return Type }
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -37,9 +37,9 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Min  int `json:"min,omitempty" ct:"int,sec=content,label=最小值"`
-	Max  int `json:"max,omitempty" ct:"int,sec=content,label=最大值"`
-	Low  int `json:"low,omitempty" ct:"int,sec=content,label=下限"`
+	Min int `json:"min,omitempty" ct:"int,sec=content,label=最小值"`
+	Max int `json:"max,omitempty" ct:"int,sec=content,label=最大值"`
+	Low int `json:"low,omitempty" ct:"int,sec=content,label=下限"`
 
 	High int `json:"high,omitempty" ct:"int,sec=content,label=上限"`
 
@@ -47,7 +47,7 @@ type Props struct {
 
 	Prefix string `json:"prefix,omitempty" ct:"text,maxlen=10,sec=content,label=数值前缀"`
 
-	LowName  string `json:"lowName,omitempty" ct:"text,maxlen=40,sec=content,label=下限字段名"`
+	LowName string `json:"lowName,omitempty" ct:"text,maxlen=40,sec=content,label=下限字段名"`
 
 	HighName string `json:"highName,omitempty" ct:"text,maxlen=40,sec=content,label=上限字段名"`
 
@@ -109,8 +109,8 @@ var rangesliderCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"track": orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
-		"fill":  orDefault(p.FillColor, "var(--sky-c-primary, #2563eb)"),
+		"track":     orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"fill":      orDefault(p.FillColor, "var(--sky-c-primary, #2563eb)"),
 		"handle_bg": orDefault(p.HandleColor, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, rangesliderCSS, vars); err != nil {

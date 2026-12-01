@@ -9,12 +9,12 @@ import (
 )
 
 type View struct {
-	Trigger string
-	Title   string
-	Content string
-	HasTitle bool
+	Trigger   string
+	Title     string
+	Content   string
+	HasTitle  bool
 	CloseText string
-	Overlay  bool
+	Overlay   bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }

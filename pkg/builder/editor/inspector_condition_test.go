@@ -38,11 +38,30 @@ const conditionalSchema = `[
 ]`
 
 func TestGeometryResponsiveCondition(t *testing.T) {
- schema:=`[{"key":"advanced.position","kind":"rselect"},{"key":"advanced.offsetX","kind":"rsize","showIf":[{"key":"advanced.position","values":["absolute","relative","fixed"]}]}]`
- for _,tc:=range []struct{device string; hidden bool}{{"desktop",false},{"tablet",true},{"mobile",true}} {
- sections,err:=editor.BuildInspectorSections(context.Background(),editor.InspectorInput{Device:tc.device,Node:&editor.DocNode{ID:"n",Type:"core.heading",Props:json.RawMessage(`{"advanced":{"position":{"desktop":"absolute","tablet":"static"}}}`)},Schemas:map[string]json.RawMessage{"core.heading":json.RawMessage(schema)}})
- if err!=nil {t.Fatal(err)}; found:=false;for _,s:=range sections{for _,f:=range s.Fields{if f.Key=="advanced.offsetX" {found=true;if f.CondHidden!=tc.hidden {t.Fatalf("%s hidden=%v",tc.device,f.CondHidden)}}}};if !found {t.Fatal("缺少偏移字段")}
- }
+	schema := `[{"key":"advanced.position","kind":"rselect"},{"key":"advanced.offsetX","kind":"rsize","showIf":[{"key":"advanced.position","values":["absolute","relative","fixed"]}]}]`
+	for _, tc := range []struct {
+		device string
+		hidden bool
+	}{{"desktop", false}, {"tablet", true}, {"mobile", true}} {
+		sections, err := editor.BuildInspectorSections(context.Background(), editor.InspectorInput{Device: tc.device, Node: &editor.DocNode{ID: "n", Type: "core.heading", Props: json.RawMessage(`{"advanced":{"position":{"desktop":"absolute","tablet":"static"}}}`)}, Schemas: map[string]json.RawMessage{"core.heading": json.RawMessage(schema)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, s := range sections {
+			for _, f := range s.Fields {
+				if f.Key == "advanced.offsetX" {
+					found = true
+					if f.CondHidden != tc.hidden {
+						t.Fatalf("%s hidden=%v", tc.device, f.CondHidden)
+					}
+				}
+			}
+		}
+		if !found {
+			t.Fatal("缺少偏移字段")
+		}
+	}
 }
 func TestConditionalFieldHiddenByDefault(t *testing.T) {
 	fields := conditionalFields(t, conditionalSchema, `{}`)

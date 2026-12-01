@@ -22,9 +22,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -98,7 +98,7 @@ var checktickCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"size":   fmt.Sprintf("%dpx", sizeOf(p)),
+		"size":        fmt.Sprintf("%dpx", sizeOf(p)),
 		"active":      orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 		"label_color": orDefault(p.LabelColor, "var(--sky-c-text, #111827)"),
 	}

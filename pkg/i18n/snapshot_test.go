@@ -25,8 +25,8 @@ func TestSnapshotFreezesCache(t *testing.T) {
 
 func TestSnapshotFallbackChain(t *testing.T) {
 	withCache(t, map[string]map[string]string{
-		"videoembed": {"zh-CN": "视频"},
-		"site.component.only.fr":     {"fr-FR": "Vidéo"},
+		"videoembed":             {"zh-CN": "视频"},
+		"site.component.only.fr": {"fr-FR": "Vidéo"},
 	})
 	en := Snapshot("en-US")
 	if got := en("videoembed", "原中文"); got != "视频" {

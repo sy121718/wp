@@ -26,7 +26,7 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string   { return Type }
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -38,17 +38,17 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Value int `json:"value,omitempty" ct:"int,sec=content,label=初始值"`
-	Min   int `json:"min,omitempty" ct:"int,sec=content,label=最小值"`
-	Max   int `json:"max,omitempty" ct:"int,sec=content,label=最大值"`
-	Step  int `json:"step,omitempty" ct:"int,min=1,max=100,sec=content,label=步长"`
-	Name  string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名"`
-	Width int `json:"width,omitempty" ct:"int,min=90,max=400,sec=style,label=总宽度(px)"`
+	Value       int    `json:"value,omitempty" ct:"int,sec=content,label=初始值"`
+	Min         int    `json:"min,omitempty" ct:"int,sec=content,label=最小值"`
+	Max         int    `json:"max,omitempty" ct:"int,sec=content,label=最大值"`
+	Step        int    `json:"step,omitempty" ct:"int,min=1,max=100,sec=content,label=步长"`
+	Name        string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名"`
+	Width       int    `json:"width,omitempty" ct:"int,min=90,max=400,sec=style,label=总宽度(px)"`
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
 
 	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=数值颜色"`
 
-	BoxBg string `json:"boxBg,omitempty" ct:"color,maxlen=200,sec=style,label=底色"`
+	BoxBg    string             `json:"boxBg,omitempty" ct:"color,maxlen=200,sec=style,label=底色"`
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -108,8 +108,8 @@ var numberstepperCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"width":  strconv.Itoa(widthOf(p)) + "px",
-		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"width":      strconv.Itoa(widthOf(p)) + "px",
+		"active":     orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 		"text_color": orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
 		"box_bg":     orDefault(p.BoxBg, "var(--sky-c-surface, #fff)"),
 	}

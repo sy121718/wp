@@ -98,9 +98,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		color = "var(--sky-c-primary, #2563eb)"
 	}
 	vars := map[string]string{
-		"width": fmt.Sprintf("%d%%", percent(p)),
-		"color": color,
-		"track": orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"width":       fmt.Sprintf("%d%%", percent(p)),
+		"color":       color,
+		"track":       orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
 		"label_color": orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, progressCSS, vars); err != nil {

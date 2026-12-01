@@ -9,10 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	view "go_wp/pkg/view"
 	"go_wp/internal/middleware/adminctx"
 	admindto "go_wp/internal/module/admin/dto"
 	"go_wp/internal/templates"
+	view "go_wp/pkg/view"
 )
 
 func prepareRenderNavTree() []admindto.MenuTreeNode {

@@ -4,6 +4,6 @@ package commentenums
 // 值不改；HTTP/MCP/令牌等跨入口共用同一份常量。
 
 const (
-	CommentList = "comment:list"
+	CommentList   = "comment:list"
 	CommentReview = "comment:review"
 )

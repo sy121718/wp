@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	view "go_wp/pkg/view"
 	"go_wp/internal/middleware/adminctx"
 	admindto "go_wp/internal/module/admin/dto"
+	view "go_wp/pkg/view"
 )
 
 type sidebarStub struct {

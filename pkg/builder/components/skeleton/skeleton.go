@@ -114,7 +114,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"radius":      fmt.Sprintf("%dpx", radiusOf(p)),
 		"base":        orDefault(p.BaseColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
 		"shimmer":     core.BoolVar(p.Shimmer),
-		"highlight": orDefault(p.HighlightColor, "rgba(255,255,255,.35)"),
+		"highlight":   orDefault(p.HighlightColor, "rgba(255,255,255,.35)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, skeletonCSS, vars); err != nil {
 		panic(fmt.Sprintf("skeleton 组件样式解析失败: %v", err))

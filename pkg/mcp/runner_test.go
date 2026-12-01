@@ -5,7 +5,6 @@ import (
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"testing"
-
 )
 
 func countingRegistry(t *testing.T, calls *int) *Registry {

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
 )
 
 func TestDetailsFoldSurvivesImportAndExport(t *testing.T) {

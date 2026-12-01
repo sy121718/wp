@@ -31,9 +31,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label", "alt"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -140,9 +140,9 @@ var aspectswitchCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"accent":     orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
-		"track":      orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
-		"btn_text":   orDefault(p.BtnTextColor, "var(--sky-c-text-mute, #6b7280)"),
+		"accent":   orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"track":    orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"btn_text": orDefault(p.BtnTextColor, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, aspectswitchCSS, vars); err != nil {
 		panic(fmt.Sprintf("aspectswitch 组件样式解析失败: %v", err))

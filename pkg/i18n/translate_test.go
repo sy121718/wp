@@ -11,7 +11,7 @@ func withCache(t *testing.T, data map[string]map[string]string) {
 func TestTranslateFallbackChain(t *testing.T) {
 	withCache(t, map[string]map[string]string{
 		"site.component.gallery.prev": {"zh-CN": "上一张", "en-US": "Previous"},
-		"videoembed":  {"zh-CN": "视频"},
+		"videoembed":                  {"zh-CN": "视频"},
 	})
 
 	if got := Translate("site.component.gallery.prev", "原中文", "en-US"); got != "Previous" {

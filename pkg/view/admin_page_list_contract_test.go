@@ -60,7 +60,7 @@ func TestPrepareViewKeepsExplicitPagination(t *testing.T) {
 	explicit := pagination.Page{Total: 7, Page: 1, Limit: 5, Base: "/hand-written"}
 	data := prepareView(c, gin.H{
 		PaginationKey: explicit,
-		"Rows":             0,
+		"Rows":        0,
 	})
 	got, ok := data[PaginationKey].(pagination.Page)
 	if !ok || got.Base != "/hand-written" || got.Total != 7 {

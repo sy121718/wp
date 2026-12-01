@@ -155,8 +155,8 @@ var workbenchShortFallbacks = map[string]string{
 	workbenchenums.InspectorDirLeft:           "左",
 	workbenchenums.InspectorPhClasses:         "逗号或空格分隔，禁 sky- 前缀",
 	// 这条占位同时用于三端样式覆盖与「自定义 CSS」：两处都只接受声明。
-	workbenchenums.InspectorPhCSSDecls: "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333",
-	workbenchenums.InspectorPhDimension:       "如 16px / 1.5rem",
+	workbenchenums.InspectorPhCSSDecls:  "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333",
+	workbenchenums.InspectorPhDimension: "如 16px / 1.5rem",
 
 	workbenchenums.InspectorNavAny:              "（不限）",
 	workbenchenums.InspectorNavKindHeader:       "页眉",

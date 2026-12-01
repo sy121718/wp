@@ -18,11 +18,11 @@ type Component struct {
 
 // Runtime 按「关键组件优先、失败逆序回滚」的顺序管理组件。
 type Runtime struct {
-	mu        sync.Mutex
-	components []Component
-	preparers  []func()
+	mu          sync.Mutex
+	components  []Component
+	preparers   []func()
 	initialized []Component
-	inited    bool
+	inited      bool
 }
 
 // New 构造生命周期运行时。

@@ -27,9 +27,11 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return []string{"title", "content", "trigger", "closeText"} }
-func (c *Component) PropsSpec() any         { return &Props{} }
+func (c *Component) Type() string { return Type }
+func (c *Component) Translatable() []string {
+	return []string{"title", "content", "trigger", "closeText"}
+}
+func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{

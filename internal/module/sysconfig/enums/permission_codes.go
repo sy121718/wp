@@ -4,7 +4,7 @@ package sysconfigenums
 // 值不改；HTTP/MCP/令牌等跨入口共用同一份常量。
 
 const (
-	SysConfigGet = "sysconfig:get"
-	SysConfigSave = "sysconfig:save"
+	SysConfigGet        = "sysconfig:get"
+	SysConfigSave       = "sysconfig:save"
 	SysConfigSystemSave = "sysconfig:system_save"
 )

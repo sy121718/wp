@@ -6,8 +6,8 @@ package userenums
 const (
 	UserCustomerBulkStatus = "user:customer_bulk_status"
 	UserCustomerBulkUnlock = "user:customer_bulk_unlock"
-	UserCustomerDetail = "user:customer_detail"
-	UserCustomerList = "user:customer_list"
-	UserCustomerStatus = "user:customer_status"
-	UserCustomerUnlock = "user:customer_unlock"
+	UserCustomerDetail     = "user:customer_detail"
+	UserCustomerList       = "user:customer_list"
+	UserCustomerStatus     = "user:customer_status"
+	UserCustomerUnlock     = "user:customer_unlock"
 )
