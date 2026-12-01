@@ -1,0 +1,331 @@
+package userhttp
+
+import (
+	"context"
+	"github.com/gin-gonic/gin"
+	membershipdto "go_wp/internal/module/membership/dto"
+	orderdto "go_wp/internal/module/order/dto"
+	userdto "go_wp/internal/module/user/dto"
+	userenums "go_wp/internal/module/user/enums"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/pagination"
+	pageview "go_wp/pkg/view"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+func (h *customerPageHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+	if f.RfmSegment == "" {
+		return nil, customerMsg{}
+	}
+
+	if h.rfm == nil || h.projects == nil {
+		return nil, customerRfmSegmentUnavailableLabel.msg()
+	}
+	list, perr := h.projects.List(ctx)
+	if perr != nil {
+		return nil, customerRfmSegmentUnavailableLabel.msg()
+	}
+	if len(list) == 0 {
+
+		return []int64{}, customerMsg{}
+	}
+	from, to := customerSegmentWindow(f, time.Now())
+	res, err := h.rfm.CustomerRfmSegmentIDsByRange(ctx, &orderdto.CustomerRfmSegmentIDsReq{
+		ProjectID: list[0].ID,
+		From:      from,
+		To:        to,
+		Segment:   f.RfmSegment,
+
+		Limit: customerSegmentFilterLimit,
+	})
+	if err != nil {
+		return nil, customerRfmSegmentUnavailableLabel.msg()
+	}
+	ids := res.UserIDs
+	if ids == nil {
+		ids = []int64{}
+	}
+	return ids, customerMsg{}
+}
+
+func intersectCustomerIDs(a, b []int64) []int64 {
+	switch {
+	case a == nil && b == nil:
+		return nil
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	}
+	inA := make(map[int64]bool, len(a))
+	for _, id := range a {
+		inA[id] = true
+	}
+	out := make([]int64, 0, len(b))
+	for _, id := range b {
+		if inA[id] {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+const (
+	membershipFilterPageSize = 200
+
+	membershipFilterMaxPages = 5
+)
+
+var membershipFilterTruncatedLabel = userLabel{
+	userenums.KeyCustomerFilterTierTruncated,
+	"该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
+}
+
+func (h *customerPageHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+	if f.TierID <= 0 {
+		return nil, customerMsg{}
+	}
+	if h.membershipAdmin == nil || h.projects == nil {
+		return nil, membershipFilterUnavailableLabel.msg()
+	}
+	list, perr := h.projects.List(ctx)
+	if perr != nil {
+		return nil, membershipFilterUnavailableLabel.msg()
+	}
+	if len(list) == 0 {
+
+		return []int64{}, customerMsg{}
+	}
+	ids := make([]int64, 0, membershipFilterPageSize)
+	for page := 1; page <= membershipFilterMaxPages; page++ {
+		rows, err := h.membershipAdmin.ListAssignments(ctx, &membershipdto.ListAssignmentsReq{
+			ProjectID: list[0].ID,
+			TierID:    f.TierID,
+			Page:      page,
+			Size:      membershipFilterPageSize,
+		})
+		if err != nil {
+			return nil, membershipFilterUnavailableLabel.msg()
+		}
+		for _, row := range rows {
+			ids = append(ids, int64(row.UserID))
+		}
+		if len(rows) < membershipFilterPageSize {
+			return ids, customerMsg{}
+		}
+	}
+
+	return nil, membershipFilterTruncatedLabel.msg()
+}
+
+var membershipFilterUnavailableLabel = userLabel{
+	userenums.KeyCustomerFilterTierUnavailable,
+	"按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。",
+}
+
+func (h *customerPageHandle) membershipTierOptions(ctx context.Context) []userdto.MembershipTierOptionResp {
+	out := []userdto.MembershipTierOptionResp{}
+	if h.membershipTiers == nil || h.projects == nil {
+		return out
+	}
+	list, perr := h.projects.List(ctx)
+	if perr != nil || len(list) == 0 {
+		return out
+	}
+	tiers, err := h.membershipTiers.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: list[0].ID})
+	if err != nil {
+		return out
+	}
+	for _, t := range tiers {
+
+		out = append(out, userdto.MembershipTierOptionResp{ID: strconv.FormatInt(t.ID, 10), Name: t.Name})
+	}
+	return out
+}
+
+const customerRfmPath = "/admin/customers/rfm"
+
+var customerRfmTitleLabel = userLabel{userenums.KeyCustomerRfmTitle, "RFM 分析"}
+
+func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
+	res *orderdto.CustomerRfmResp, rows []userdto.CustomerRfmRowResp,
+	segment string, page, limit int, total int64, errMsg customerMsg) *userdto.CustomerRfmPageResp {
+	view := &userdto.CustomerRfmPageResp{
+		Title:       title,
+		Path:        customerRfmPath,
+		Range:       rng,
+		Segment:     segment,
+		ErrKey:      errMsg.Key,
+		ErrFallback: errMsg.Fallback,
+		HasErr:      !errMsg.Empty(),
+		Rows:        toAnySlice(rows),
+		Page:        page,
+		Limit:       limit,
+		Total:       total,
+
+		RfmReady: res != nil,
+
+		SegmentTabs: []userdto.RfmSegmentTabResp{},
+	}
+	if res == nil {
+		return view
+	}
+	view.Customers = res.Customers
+	view.Vip = res.Vip
+	view.Potential = res.Potential
+	view.LowValue = res.LowValue
+	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng)
+	return view
+}
+
+func customerRfmSegmentTabs(res *orderdto.CustomerRfmResp, active string, rng userdto.CustomerOverviewRangeResp) []userdto.RfmSegmentTabResp {
+	if res == nil {
+		return nil
+	}
+	mk := func(key, labelKey, label string, count int64) userdto.RfmSegmentTabResp {
+		url := customerRfmPath + "?" + customerRangeQuery(rng)
+		if key != "" {
+			url += "&segment=" + key
+		}
+
+		return userdto.RfmSegmentTabResp{
+			Key: key, LabelKey: labelKey, Label: label,
+			Count: count, Active: key == active, URL: url,
+		}
+	}
+	return []userdto.RfmSegmentTabResp{
+		mk("", userenums.KeyCustomerRfmTabAll, "全部", res.Customers),
+		mk("vip", userenums.KeyCustomerRfmSegmentVip, "高价值", res.Vip),
+		mk("potential", userenums.KeyCustomerRfmSegmentPotential, "潜力", res.Potential),
+		mk("low_value", userenums.KeyCustomerRfmSegmentLowValue, "一般", res.LowValue),
+	}
+}
+
+func customerRfmPageSegment(v string) string {
+	switch v {
+	case "vip", "potential", "low_value":
+		return v
+	}
+	return ""
+}
+
+func (h *customerPageHandle) CustomerRfmPage(c *gin.Context) {
+	ctx := c.Request.Context()
+	query, err := binding.ParseQuery[userdto.CustomerRfmPageQuery](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
+		return
+	}
+	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
+	segment := customerRfmPageSegment(query.Segment)
+	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
+	if limit > 0 && limit > rfmMaxPageSize {
+		limit = rfmMaxPageSize
+	}
+
+	var res *orderdto.CustomerRfmResp
+	var errMsg customerMsg
+	switch {
+	case h.rfm == nil:
+		errMsg = customerRfmUnavailableLabel.msg()
+	case h.projects == nil:
+		errMsg = customerRfmUnavailableLabel.msg()
+	default:
+		list, perr := h.projects.List(ctx)
+		if perr != nil {
+			errMsg = customerRfmUnavailableLabel.msg()
+			break
+		}
+		if len(list) == 0 {
+
+			errMsg = customerMsg{}
+			break
+		}
+		out, rerr := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{
+			ProjectID: list[0].ID,
+			From:      rng.From,
+			To:        rng.To,
+			Segment:   segment,
+			Page:      page,
+			Limit:     limit,
+		})
+		if rerr != nil {
+			errMsg = customerRfmUnavailableLabel.msg()
+		} else {
+			res = out
+			if out != nil {
+				if out.Page > 0 {
+					page = out.Page
+				}
+				if out.Limit > 0 {
+					limit = out.Limit
+				}
+			}
+		}
+	}
+
+	rows := h.customerRfmRows(ctx, res)
+	var total int64
+	if res != nil {
+		total = res.Total
+	}
+	view := customerRfmPageData(customerLabelText(c, customerRfmTitleLabel), rng, res,
+		rows, segment, page, limit, total, errMsg)
+
+	rfnBase := customerRfmPath + "?" + customerRangeQuery(rng)
+	if segment != "" {
+		rfnBase += "&segment=" + segment
+	}
+	view.Pagination = pagination.Page{Total: total, Page: page, Limit: limit, Base: rfnBase}
+	pageview.RenderPage(c, CustomerRfmPageTemplate, view)
+}
+
+func (h *customerPageHandle) customerRfmRows(ctx context.Context, res *orderdto.CustomerRfmResp) []userdto.CustomerRfmRowResp {
+	if res == nil || len(res.Items) == 0 {
+		return nil
+	}
+	names := map[int64]userdto.CustomerRfmRowResp{}
+	if h.users != nil {
+		ids := make([]int64, 0, len(res.Items))
+		for _, it := range res.Items {
+			ids = append(ids, it.UserID)
+		}
+		if list, err := h.users.ListCustomers(ctx, &userdto.CustomerListReq{
+			UserIDs: ids, Limit: len(ids),
+		}); err == nil && list != nil {
+			for _, c := range list.List {
+				names[int64(c.ID)] = userdto.CustomerRfmRowResp{Name: c.DisplayName, Email: c.Email}
+			}
+		}
+	}
+	rows := make([]userdto.CustomerRfmRowResp, 0, len(res.Items))
+	for _, it := range res.Items {
+		row := userdto.CustomerRfmRowResp{
+			UserID:        it.UserID,
+			LastOrderAt:   it.LastOrderAt,
+			RecencyDays:   it.RecencyDays,
+			Frequency:     it.Frequency,
+			MonetaryLabel: it.MonetaryLabel,
+			RScore:        it.RScore,
+			FScore:        it.FScore,
+			MScore:        it.MScore,
+			TotalScore:    it.TotalScore,
+			Segment:       it.Segment,
+		}
+		if info, ok := names[it.UserID]; ok {
+			row.Name = info.Name
+			row.Email = info.Email
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+const rfmMaxPageSize = 200
+
+var customerRfmUnavailableLabel = userLabel{
+	userenums.KeyCustomerRfmUnavailable,
+	"RFM 分析暂时不可用（数据没接上），请稍后再试。",
+}
