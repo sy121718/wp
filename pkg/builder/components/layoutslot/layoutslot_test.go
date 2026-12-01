@@ -27,6 +27,7 @@ func TestValidateSlotIncompleteSemantics(t *testing.T) {
 		{name: "块 ID 超长", props: `{"slot":"header","blockId":"` + strings.Repeat("a", 65) + `"}`, incomplete: false, wantContains: "超长"},
 		{name: "非法 props 类型", props: `{"slot":[]}`, incomplete: false, wantContains: "props 反序列化失败"},
 		{name: "完整配置", props: `{"slot":"footer","blockId":"b1"}`, incomplete: false},
+		{name: "弹窗槽位配置", props: `{"slot":"popup","blockId":"b1"}`, incomplete: false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

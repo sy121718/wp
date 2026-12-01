@@ -58,11 +58,12 @@ func TestExpandStructureSlotsNoBindingsIsNoop(t *testing.T) {
 func TestExpandStructureSlotsOrder(t *testing.T) {
 	root := []*core.Node{node("body1", "BODY")}
 	got := expandStructureSlots(root, []StructureSlot{
+		{Slot: SlotPopup, BlockID: "p1"},
 		{Slot: SlotFooter, BlockID: "f1"},
 		{Slot: SlotHeader, BlockID: "h1"},
 	})
-	if len(got) != 3 {
-		t.Fatalf("应插入 2 个槽位节点，实际 %d 个节点", len(got))
+	if len(got) != 4 {
+		t.Fatalf("应插入 3 个槽位节点，实际 %d 个节点", len(got))
 	}
 	if got[0].Type != "core.layoutSlot" || got[len(got)-1].Type != "core.layoutSlot" {
 		t.Fatalf("槽位节点应在首尾，实际首=%s 尾=%s", got[0].Type, got[len(got)-1].Type)
@@ -72,8 +73,8 @@ func TestExpandStructureSlotsOrder(t *testing.T) {
 	if !strings.Contains(string(first), "h1") {
 		t.Fatalf("首个槽位应是页眉（绑定 h1），实际 %s", first)
 	}
-	if !strings.Contains(string(last), "f1") {
-		t.Fatalf("末个槽位应是页脚（绑定 f1），实际 %s", last)
+	if !strings.Contains(string(last), "p1") {
+		t.Fatalf("末个槽位应是全站弹窗（绑定 p1），实际 %s", last)
 	}
 	if got[1].ID != "body1" {
 		t.Fatalf("主体节点应保持原位，实际 %s", got[1].ID)

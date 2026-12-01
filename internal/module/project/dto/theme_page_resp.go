@@ -75,12 +75,14 @@ type ThemeSettingsPageResp struct {
 	HeaderTemplateID       string
 	FooterTemplateID       string
 	AnnouncementTemplateID string
+	PopupTemplateID        string
 
 	SlotTemplates map[string]string
 
 	HeaderTemplateOptions       []StructureTemplateOptionResp
 	FooterTemplateOptions       []StructureTemplateOptionResp
 	AnnouncementTemplateOptions []StructureTemplateOptionResp
+	PopupTemplateOptions        []StructureTemplateOptionResp
 
 	Err facing.Msg
 }

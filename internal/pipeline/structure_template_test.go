@@ -155,3 +155,27 @@ func TestStructureSlotDependenciesTolerantOnUnavailableTemplate(t *testing.T) {
 		t.Fatalf("模板不可用时不应登记依赖，实际: %+v", deps)
 	}
 }
+
+func TestStructureSlotsPopupSlotExpandsAndTracksDependency(t *testing.T) {
+	diags := builder.NewDegradeCollector()
+	res, err := BuildStructureSlots(context.Background(), StructureSlotInput{
+		Port: stubPort{docs: map[string][]byte{
+			"tpl-popup": templateDoc("pop1", "首单礼遇"),
+		}},
+		ProjectID:   "p1",
+		Structure:   builder.StructureBindings{SlotTemplates: map[string]string{builder.SlotPopup: "tpl-popup"}},
+		Inner:       stubBlocks{},
+		Mode:        builder.CompileModePublish,
+		Diagnostics: diags,
+	})
+	if err != nil {
+		t.Fatalf("popup 槽位构建失败: %v", err)
+	}
+	if len(res.Slots) != 1 || res.Slots[0].Slot != builder.SlotPopup || res.Slots[0].BlockID != layoutslot.StructureTemplateRef("tpl-popup") {
+		t.Fatalf("popup 槽位展开异常: %+v", res.Slots)
+	}
+	wantKey := publish.ContentTemplateKey("tpl-popup").Key
+	if len(res.Deps) != 1 || res.Deps[0].Kind != publish.DepKindContentTemplate || res.Deps[0].Key != wantKey {
+		t.Fatalf("popup 槽位应登记 content_template 依赖: %+v", res.Deps)
+	}
+}

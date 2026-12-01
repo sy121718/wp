@@ -368,5 +368,7 @@ INSERT INTO public.sys_i18n VALUES
 	(16013, 'themeAnnTpl', 'zh-CN', '公告条模板', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
 	(16014, 'themeAnnTpl', 'en-US', 'Announcement Template', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
 	(16015, 'themeStructHint', 'zh-CN', '页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
-	(16016, 'themeStructHint', 'en-US', 'Headers, footers, and announcements are all managed via Content Templates; click Customize to edit in the visual workbench.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html')
+	(16016, 'themeStructHint', 'en-US', 'Headers, footers, and announcements are all managed via Content Templates; click Customize to edit in the visual workbench.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16041, 'themePopupTpl', 'zh-CN', '全站弹窗模板', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html'),
+	(16042, 'themePopupTpl', 'en-US', 'Popup Template', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'project', 'internal/templates/admin/project/theme_settings.html')
 ON CONFLICT DO NOTHING;

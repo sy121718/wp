@@ -101,3 +101,37 @@ func TestOwnedTemplateAndEnhance(t *testing.T) {
 		t.Fatal("增强产物未注册为增强块（页面会静默失去交互）")
 	}
 }
+
+func TestPopupTriggerAndFrequencyValidationAndView(t *testing.T) {
+	c := &Component{}
+	node := func(raw string) *core.Node {
+		return &core.Node{ID: "dlg1", Type: Type, Props: []byte(raw)}
+	}
+	if err := c.Validate(node(`{"title":"x","triggerMode":"shake"}`), map[string]bool{}); err == nil {
+		t.Fatal("非法 triggerMode 应报错")
+	}
+	if err := c.Validate(node(`{"title":"x","triggerMode":"delay","triggerDelaySec":301}`), map[string]bool{}); err == nil {
+		t.Fatal("超出 delay 上限应报错")
+	}
+	if err := c.Validate(node(`{"title":"x","triggerMode":"scroll","triggerScrollPct":101}`), map[string]bool{}); err == nil {
+		t.Fatal("超出 scroll 上限应报错")
+	}
+	if err := c.Validate(node(`{"title":"x","frequencyMode":"hourly"}`), map[string]bool{}); err == nil {
+		t.Fatal("非法 frequencyMode 应报错")
+	}
+	if err := c.Validate(node(`{"title":"x","frequencyMode":"days","frequencyDays":400}`), map[string]bool{}); err == nil {
+		t.Fatal("超出 frequencyDays 上限应报错")
+	}
+	validJSON := `{"title":"首单立减","hideTrigger":true,"triggerMode":"delay","triggerDelaySec":3,"frequencyMode":"days","frequencyDays":7,"popupKey":"welcome-offer"}`
+	if err := c.Validate(node(validJSON), map[string]bool{}); err != nil {
+		t.Fatalf("合法自动弹窗应通过校验: %v", err)
+	}
+	v := BuildView(parseProps(t, validJSON))
+	if !v.AutoTrigger || v.TriggerMode != "delay" || v.TriggerDelaySec != 3 || v.FrequencyMode != "days" || v.FrequencyDays != 7 || v.PopupKey != "welcome-offer" {
+		t.Fatalf("自动弹窗视图字段异常: %+v", v)
+	}
+	manual := BuildView(parseProps(t, `{"title":"手动","triggerMode":"manual"}`))
+	if manual.AutoTrigger {
+		t.Fatalf("manual 模式不应标记为 AutoTrigger: %+v", manual)
+	}
+}

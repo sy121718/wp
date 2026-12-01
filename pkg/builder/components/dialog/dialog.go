@@ -80,6 +80,13 @@ type Props struct {
 
 	TriggerColor string `json:"triggerColor,omitempty" ct:"color,maxlen=200,sec=style,label=触发按钮颜色"`
 
+	TriggerMode      string `json:"triggerMode,omitempty" ct:"select,=仅手动触发,delay=延迟自动弹出,scroll=滚动百分比触发,exit=桌面端移出顶部触发,default=,sec=content,label=自动触发方式"`
+	TriggerDelaySec  int    `json:"triggerDelaySec,omitempty" ct:"slider,min=0,max=300,step=1,sec=content,label=延迟秒数,showif=triggerMode:delay"`
+	TriggerScrollPct int    `json:"triggerScrollPct,omitempty" ct:"slider,min=0,max=100,step=5,sec=content,label=滚动触发百分比(%),showif=triggerMode:scroll"`
+	FrequencyMode    string `json:"frequencyMode,omitempty" ct:"select,=每次都弹,session=每次会话一次,once=永久仅一次,days=按天数间隔,default=,sec=content,label=频控策略"`
+	FrequencyDays    int    `json:"frequencyDays,omitempty" ct:"int,min=0,max=365,sec=content,label=间隔天数,showif=frequencyMode:days"`
+	PopupKey         string `json:"popupKey,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗频控标识(留空自动取ID)"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -124,6 +131,25 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	}
 	if w := strings.TrimSpace(p.Width); w != "" && !core.IsSafeCSSValue(w) {
 		return fmt.Errorf("节点 %s: 面板宽度 %q 不安全", node.ID, p.Width)
+	}
+	switch strings.TrimSpace(p.TriggerMode) {
+	case "", "manual", "delay", "scroll", "exit":
+	default:
+		return fmt.Errorf("节点 %s: 自动触发方式 %q 无效", node.ID, p.TriggerMode)
+	}
+	if p.TriggerDelaySec < 0 || p.TriggerDelaySec > 300 {
+		return fmt.Errorf("节点 %s: 延迟秒数 %d 超出 0~300", node.ID, p.TriggerDelaySec)
+	}
+	if p.TriggerScrollPct < 0 || p.TriggerScrollPct > 100 {
+		return fmt.Errorf("节点 %s: 滚动触发百分比 %d 超出 0~100", node.ID, p.TriggerScrollPct)
+	}
+	switch strings.TrimSpace(p.FrequencyMode) {
+	case "", "always", "session", "once", "days":
+	default:
+		return fmt.Errorf("节点 %s: 频控策略 %q 无效", node.ID, p.FrequencyMode)
+	}
+	if p.FrequencyDays < 0 || p.FrequencyDays > 365 {
+		return fmt.Errorf("节点 %s: 频控天数 %d 超出 0~365", node.ID, p.FrequencyDays)
 	}
 	if strings.TrimSpace(p.Title) == "" && len(node.Children) == 0 {
 		return fmt.Errorf("%w: 节点 %s: 对话框需要标题或内部子组件", core.ErrIncompleteNode, node.ID)

@@ -67,6 +67,7 @@ func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
 		"structureTemplateFields": {"1"},
 		"headerTemplateId":        {""},
 		"announcementTemplateId":  {"tpl-a"},
+		"popupTemplateId":         {"tpl-p"},
 		"images.lazyLoad":         {"off"},
 		"images.skeleton":         {"true"},
 		"colors.primary":          {"#3d444f"},
@@ -88,6 +89,7 @@ func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
 	cases := []struct{ key, got, want string }{
 		{"id", form.ID, values.Get("id")},
 		{"announcementTemplateId", form.AnnouncementTemplateID, values.Get("announcementTemplateId")},
+		{"popupTemplateId", form.PopupTemplateID, values.Get("popupTemplateId")},
 		{"structureTemplateFields", form.StructureTemplateFields, values.Get("structureTemplateFields")},
 		{"headerTemplateId", form.HeaderTemplateID, values.Get("headerTemplateId")},
 		{"images.lazyLoad", form.ImagesLazyLoad, values.Get("images.lazyLoad")},

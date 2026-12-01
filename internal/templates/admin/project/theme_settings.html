@@ -159,15 +159,32 @@
                             {{end}}
                         </div>
                     </div>
+                    <div class="form-field">
+                        <label class="form-label" for="tsf-popupTemplateId">{{ t("themePopupTpl", "全站弹窗模板") }}</label>
+                        <select id="tsf-popupTemplateId" name="popupTemplateId" class="form-select">
+                            <option value="">{{ t("themeStructNone", "（未绑定）") }}</option>
+                            {{if isset(.PopupTemplateOptions)}}{{range _, o := .PopupTemplateOptions}}
+                            <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
+                            {{end}}{{end}}
+                        </select>
+                        {{chosen := ""}}{{if isset(.PopupTemplateOptions)}}{{range _, o := .PopupTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
+                        <div class="form-inline" data-block-customize="popupTemplateId" data-entity-type="popup" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
+                            {{if chosen}}
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "popup", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            {{else}}
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            {{end}}
+                        </div>
+                    </div>
                 </div>
                 <p class="text-mute text-sm">{{ t("themeStructHint", "页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。") }}</p>
                 </div>
             </details>
             {* 哨兵域与槽位回传域**留在 <details> 之外**：`<details>` 收起不影响表单提交（只有 disabled 才排除字段）。 *}
             <input type="hidden" name="structureTemplateFields" value="1">
-            {* 其余槽位（如后续全站弹窗 popup）的模板绑定仍原样回传，跳过已由 announcementTemplateId 接管的 announcement。 *}
+            {* 其余槽位的模板绑定仍原样回传，跳过已由具名字段接管的 announcement 与 popup。 *}
             {{if isset(.SlotTemplates)}}
-              {{range slot, id := .SlotTemplates}}{{if slot != "announcement"}}
+              {{range slot, id := .SlotTemplates}}{{if slot != "announcement" && slot != "popup"}}
             <input type="hidden" name="slotTemplateSlot" value="{{slot}}">
             <input type="hidden" name="slotTemplateID" value="{{id}}">
               {{end}}{{end}}
@@ -204,9 +221,9 @@
         }
         var form = document.getElementById('theme-settings-form');
         if (!form) return;
-        // 三个结构模板槽位：name 对应 headerTemplateId / footerTemplateId / announcementTemplateId。
-        var templateSlots = ['headerTemplateId', 'footerTemplateId', 'announcementTemplateId'];
-        var fields = form.querySelectorAll('input[name*="."], select[name="headerTemplateId"], select[name="footerTemplateId"], select[name="announcementTemplateId"]');
+        // 四个结构模板槽位：name 对应 headerTemplateId / footerTemplateId / announcementTemplateId / popupTemplateId。
+        var templateSlots = ['headerTemplateId', 'footerTemplateId', 'announcementTemplateId', 'popupTemplateId'];
+        var fields = form.querySelectorAll('input[name*="."], select[name="headerTemplateId"], select[name="footerTemplateId"], select[name="announcementTemplateId"], select[name="popupTemplateId"]');
         for (var i = 0; i < fields.length; i++) {
             var el = fields[i];
             var key = el.getAttribute('name');

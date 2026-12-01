@@ -16,6 +16,7 @@ const (
 	SlotAnnouncement = "announcement"
 	SlotHeader       = "header"
 	SlotFooter       = "footer"
+	SlotPopup        = "popup"
 )
 
 const structureTemplateRefPrefix = "__structure_template__"
@@ -103,6 +104,8 @@ func PositionOf(slot string) int {
 		return -10
 	case SlotFooter:
 		return 10
+	case SlotPopup:
+		return 200
 	default:
 		return 0
 	}

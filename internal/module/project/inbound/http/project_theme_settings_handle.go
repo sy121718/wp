@@ -385,6 +385,7 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 	data.FooterTemplateID = s.FooterTemplateID
 	data.SlotTemplates = s.SlotTemplates
 	data.AnnouncementTemplateID = s.SlotTemplates["announcement"]
+	data.PopupTemplateID = s.SlotTemplates["popup"]
 
 	if opts, oerr := h.projects.StructureTemplateOptions(ctx, theme.ProjectID); oerr != nil {
 		logger.Scene("theme").With("theme_id", themeID).Error(oerr, "读取结构模板候选失败（下拉候选为空，页面其余部分照常）")
@@ -402,6 +403,9 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 			case "announcement":
 				view.Selected = o.ID == data.AnnouncementTemplateID
 				data.AnnouncementTemplateOptions = append(data.AnnouncementTemplateOptions, view)
+			case "popup":
+				view.Selected = o.ID == data.PopupTemplateID
+				data.PopupTemplateOptions = append(data.PopupTemplateOptions, view)
 			case "header":
 				view.Selected = o.ID == data.HeaderTemplateID
 				data.HeaderTemplateOptions = append(data.HeaderTemplateOptions, view)
@@ -515,6 +519,8 @@ func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
 	}
 	slotTemplates = applyNamedSlotTemplate(slotTemplates, "announcement",
 		form.StructureTemplateFields, form.AnnouncementTemplateID, data.AnnouncementTemplateID)
+	slotTemplates = applyNamedSlotTemplate(slotTemplates, "popup",
+		form.StructureTemplateFields, form.PopupTemplateID, data.PopupTemplateID)
 
 	settingsJSON, err := json.Marshal(themeSettingsJSON{
 		ThemeSettings: *ts,
@@ -594,20 +600,27 @@ func themeSettingsEchoForm(c *gin.Context, data *themeSettingsData) {
 	data.HeaderTemplateID = structureTemplateFormValue(sentinel, values.Get("headerTemplateId"), data.HeaderTemplateID)
 	data.FooterTemplateID = structureTemplateFormValue(sentinel, values.Get("footerTemplateId"), data.FooterTemplateID)
 	data.AnnouncementTemplateID = structureTemplateFormValue(sentinel, values.Get("announcementTemplateId"), data.AnnouncementTemplateID)
+	data.PopupTemplateID = structureTemplateFormValue(sentinel, values.Get("popupTemplateId"), data.PopupTemplateID)
 	themeSettingsMarkTemplateSelected(data.HeaderTemplateOptions, data.HeaderTemplateID)
 	themeSettingsMarkTemplateSelected(data.FooterTemplateOptions, data.FooterTemplateID)
 	themeSettingsMarkTemplateSelected(data.AnnouncementTemplateOptions, data.AnnouncementTemplateID)
+	themeSettingsMarkTemplateSelected(data.PopupTemplateOptions, data.PopupTemplateID)
 	// 回显只按原始表单读静态平行数组；配不上时不改显示值（不制造假回显）。
 	if slots, err := echoThemeSlotTemplates(values); err == nil && slots != nil {
 		data.SlotTemplates = slots
 	}
-	if data.AnnouncementTemplateID != "" {
-		if data.SlotTemplates == nil {
-			data.SlotTemplates = map[string]string{}
+	for slot, val := range map[string]string{
+		"announcement": data.AnnouncementTemplateID,
+		"popup":        data.PopupTemplateID,
+	} {
+		if val != "" {
+			if data.SlotTemplates == nil {
+				data.SlotTemplates = map[string]string{}
+			}
+			data.SlotTemplates[slot] = val
+		} else if strings.TrimSpace(sentinel) == "1" {
+			delete(data.SlotTemplates, slot)
 		}
-		data.SlotTemplates["announcement"] = data.AnnouncementTemplateID
-	} else if strings.TrimSpace(sentinel) == "1" {
-		delete(data.SlotTemplates, "announcement")
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 const (
 	SlotHeader = layoutslot.SlotHeader
 	SlotFooter = layoutslot.SlotFooter
+	SlotPopup  = layoutslot.SlotPopup
 )
 
 type StructureSlot struct {

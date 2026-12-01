@@ -47,6 +47,7 @@ type ThemeSettingsFormReq struct {
 	HeaderTemplateID        string `form:"headerTemplateId"`
 	FooterTemplateID        string `form:"footerTemplateId"`
 	AnnouncementTemplateID  string `form:"announcementTemplateId"`
+	PopupTemplateID         string `form:"popupTemplateId"`
 	StructureTemplateFields string `form:"structureTemplateFields"`
 
 	ImagesLazyLoad string `form:"images.lazyLoad"`

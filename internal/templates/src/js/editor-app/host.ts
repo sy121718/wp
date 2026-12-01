@@ -200,6 +200,12 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               ? themeSlots.announcement
               : ""),
         },
+        {
+          label: "全站弹窗",
+          id:
+            (struct.slotTemplates && struct.slotTemplates.popup) ||
+            (typeof themeSlots.popup === "string" ? themeSlots.popup : ""),
+        },
       ];
       var out: Array<{ label: string; id: string; name: string }> = [];
       slots.forEach(function (s) {
@@ -233,6 +239,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         header: "页眉",
         footer: "页脚",
         announcement: "公告条",
+        popup: "全站弹窗",
       };
       var label = labels[slot.slot] || slot.slot;
       var refName = "";

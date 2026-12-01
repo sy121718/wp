@@ -30,6 +30,7 @@ func themeGlobalBlockPageData(t *testing.T) map[string]any {
 	data["HeaderTemplateID"] = ""
 	data["FooterTemplateID"] = ""
 	data["AnnouncementTemplateID"] = ""
+	data["PopupTemplateID"] = ""
 	data["HeaderTemplateOptions"] = []map[string]any{
 		{"ID": "tpl-h", "Name": "站点页眉", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
 	}
@@ -38,6 +39,9 @@ func themeGlobalBlockPageData(t *testing.T) map[string]any {
 	}
 	data["AnnouncementTemplateOptions"] = []map[string]any{
 		{"ID": "tpl-a", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
+	}
+	data["PopupTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-p", "Name": "全站弹窗", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
 	}
 	return data
 }
@@ -98,6 +102,9 @@ func TestThemeGlobalBlockCustomizeFollowsRealFields(t *testing.T) {
 	data["AnnouncementTemplateOptions"] = []map[string]any{
 		{"ID": "tpl-a", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
 	}
+	data["PopupTemplateOptions"] = []map[string]any{
+		{"ID": "tpl-p", "Name": "全站弹窗", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
+	}
 
 	out := renderThemeGlobalBlockPage(t, data)
 
@@ -105,10 +112,11 @@ func TestThemeGlobalBlockCustomizeFollowsRealFields(t *testing.T) {
 		"headerTemplateId":       {"tpl-h", "header"},
 		"footerTemplateId":       {"tpl-f", "footer"},
 		"announcementTemplateId": {"tpl-a", "announcement"},
+		"popupTemplateId":        {"tpl-p", "popup"},
 	}
 	hosts := themeCustomizeHosts(t, out)
 	if len(hosts) != len(want) {
-		t.Fatalf("三个槽位应各有一个自定义入口，实际 %d 个: %v", len(hosts), keysOfStringMap(hosts))
+		t.Fatalf("四个槽位应各有一个自定义入口，实际 %d 个: %v", len(hosts), keysOfStringMap(hosts))
 	}
 	for slot, pair := range want {
 		id, entType := pair[0], pair[1]
@@ -163,7 +171,7 @@ func TestThemeGlobalBlockCustomizeDisabledWithoutCandidate(t *testing.T) {
 			tc.patch(data)
 			hosts := themeCustomizeHosts(t, renderThemeGlobalBlockPage(t, data))
 
-			for _, slot := range []string{"headerTemplateId", "footerTemplateId", "announcementTemplateId"} {
+			for _, slot := range []string{"headerTemplateId", "footerTemplateId", "announcementTemplateId", "popupTemplateId"} {
 				body, ok := hosts[slot]
 				if !ok {
 					t.Fatalf("槽位 %s 缺少自定义入口", slot)
