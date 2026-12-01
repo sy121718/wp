@@ -22,6 +22,7 @@ CREATE TABLE public.mail_logs (
     error_message text,
     retry_count integer DEFAULT 0 NOT NULL,
     sent_at timestamp with time zone,
+    delivered_at timestamp with time zone,
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     campaign_id bigint,
     contact_id bigint
@@ -45,6 +46,8 @@ CREATE INDEX idx_mail_logs_create_time ON public.mail_logs USING btree (create_t
 CREATE INDEX idx_mail_logs_status ON public.mail_logs USING btree (status);
 
 CREATE INDEX idx_mail_logs_to_email ON public.mail_logs USING btree (to_email);
+
+CREATE INDEX idx_mail_logs_account_sent ON public.mail_logs USING btree (account_id, sent_at) WHERE (sent_at IS NOT NULL);
 
 -- @phase comment
 COMMENT ON COLUMN public.mail_logs.sent_at IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';

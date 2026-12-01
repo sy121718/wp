@@ -14,7 +14,11 @@ type AccountItem struct {
 	Username       string `json:"username"`
 	Encryption     string `json:"encryption"`
 	RatePerHour    int    `json:"ratePerHour"`
+	DailyLimit     int    `json:"dailyLimit"`
+	BounceBreakPct int    `json:"bounceBreakPct"`
+	DomainGapSec   int    `json:"domainGapSec"`
 	Status         int    `json:"status"`
+	PauseReason    string `json:"pauseReason"`
 	HasPassword    bool   `json:"hasPassword"`
 	Incomplete     bool   `json:"incomplete"`
 	LastCheckAt    string `json:"lastCheckAt"`

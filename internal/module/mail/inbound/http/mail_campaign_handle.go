@@ -3,6 +3,8 @@ package mailhttp
 import (
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -10,6 +12,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/sitetz"
 	pageview "go_wp/pkg/view"
 )
 
@@ -174,9 +177,38 @@ func (h *mailPageHandle) MailCampaignStart(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
+	campaignID := mailIDOfText(form.ID)
+	if strings.TrimSpace(form.ScheduleAt) != "" {
+		at, perr := time.ParseInLocation("2006-01-02T15:04", strings.TrimSpace(form.ScheduleAt), sitetz.Location())
+		if perr != nil {
+			pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
+			return
+		}
+		if err := h.mail.ScheduleCampaign(c.Request.Context(), campaignID, at); err != nil {
+			pageview.FailScene(c, mailErrScene, err)
+			return
+		}
+		pageview.Success(c)
+		return
+	}
 	if _, err := h.mail.StartCampaign(c.Request.Context(), &maildto.StartCampaignReq{
-		CampaignID: mailIDOfText(form.ID),
+		CampaignID: campaignID,
 	}); err != nil {
+		pageview.FailScene(c, mailErrScene, err)
+		return
+	}
+	pageview.Success(c)
+}
+
+// MailCampaignCancelSchedule 把定时活动退回草稿（HTML 片段出口）。
+func (h *mailPageHandle) MailCampaignCancelSchedule(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	form, err := binding.ParseForm[maildto.MailIDForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
+		return
+	}
+	if err := h.mail.CancelSchedule(c.Request.Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}

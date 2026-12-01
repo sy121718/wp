@@ -14,7 +14,11 @@ type SaveAccountReq struct {
 	Password    string `form:"password" json:"password"`
 	Encryption  string `form:"encryption" json:"encryption"`
 	RatePerHour int    `form:"ratePerHour" json:"ratePerHour"`
-	OperatorID  uint64 `form:"-" json:"-"`
+	// 发送风控阈值：0 表示该项不启用。
+	DailyLimit     int    `form:"dailyLimit" json:"dailyLimit"`
+	BounceBreakPct int    `form:"bounceBreakPct" json:"bounceBreakPct"`
+	DomainGapSec   int    `form:"domainGapSec" json:"domainGapSec"`
+	OperatorID     uint64 `form:"-" json:"-"`
 }
 
 type TestSendReq struct {

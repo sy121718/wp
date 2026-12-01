@@ -718,3 +718,33 @@ func (m *MailModel) ListRecipients(ctx context.Context, campaignID uint64, offse
 		Order("l.id DESC").Offset(offset).Limit(limit).Scan(&list).Error
 	return list, total, err
 }
+
+// ClaimScheduledCampaigns 抢占到点的定时活动：事务内 FOR UPDATE SKIP LOCKED 选中，
+// 再逐行置 sending。多实例并发扫描时同一行只会被一方锁到，其余实例跳过。
+func (m *MailModel) ClaimScheduledCampaigns(ctx context.Context, now time.Time, limit int) (ids []uint64, err error) {
+	if limit < 1 {
+		return nil, nil
+	}
+	err = m.Transaction(ctx, func(tx *gorm.DB) error {
+		var rows []*MailCampaignEntity
+		if qerr := m.txOr(ctx, tx).Model(&MailCampaignEntity{}).
+			Where("status = ? AND scheduled_at IS NOT NULL AND scheduled_at <= ?", CampaignStatusScheduled, now).
+			Order("scheduled_at").
+			Limit(limit).
+			Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
+			Find(&rows).Error; qerr != nil {
+			return qerr
+		}
+		ids = ids[:0]
+		for _, r := range rows {
+			if uerr := m.txOr(ctx, tx).Model(&MailCampaignEntity{}).
+				Where("id = ? AND status = ?", r.ID, CampaignStatusScheduled).
+				Updates(map[string]any{"status": CampaignStatusSending, "update_time": now}).Error; uerr != nil {
+				return uerr
+			}
+			ids = append(ids, r.ID)
+		}
+		return nil
+	})
+	return ids, err
+}

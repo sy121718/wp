@@ -1,0 +1,168 @@
+package mailservice
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"time"
+
+	mailenums "go_wp/internal/module/mail/enums"
+	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/lifecycle"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/utils"
+)
+
+// ScheduleCampaign 把草稿活动排到指定时刻发送（scheduled 状态）。
+func (s *Service) ScheduleCampaign(ctx context.Context, campaignID uint64, at time.Time) error {
+	if campaignID == 0 || at.IsZero() {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	c, err := s.m.GetCampaign(ctx, campaignID)
+	if err != nil {
+		return mailenums.Err(mailenums.ErrCampaignNotFound)
+	}
+	if c.Status != mailmodel.CampaignStatusDraft && c.Status != mailmodel.CampaignStatusFailed {
+		return mailenums.Err(mailenums.ErrCampaignNotDraft)
+	}
+	return s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
+		"status":       mailmodel.CampaignStatusScheduled,
+		"scheduled_at": at,
+		"update_time":  time.Now(),
+	})
+}
+
+// CancelSchedule 把定时活动退回草稿（只允许 scheduled → draft）。
+func (s *Service) CancelSchedule(ctx context.Context, campaignID uint64) error {
+	if campaignID == 0 {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	c, err := s.m.GetCampaign(ctx, campaignID)
+	if err != nil {
+		return mailenums.Err(mailenums.ErrCampaignNotFound)
+	}
+	if c.Status != mailmodel.CampaignStatusScheduled {
+		return mailenums.Err(mailenums.ErrCampaignNotDraft)
+	}
+	return s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
+		"status": mailmodel.CampaignStatusDraft, "scheduled_at": nil, "update_time": time.Now(),
+	})
+}
+
+// LaunchScheduledCampaigns 扫描到点的定时活动，用原子抢占转为 sending 并入队展开。
+// 同一活动被多个实例同时扫到也只有一个能抢到（UPDATE ... WHERE status='scheduled' RETURNING）。
+func (s *Service) LaunchScheduledCampaigns(ctx context.Context, now time.Time, limit int) (launched int, err error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	ids, err := s.m.ClaimScheduledCampaigns(ctx, now, limit)
+	if err != nil {
+		return 0, err
+	}
+	for _, id := range ids {
+		// 定时到点重新校验：模板可渲染、目标人数 > 0、账号可用。
+		if rerr := s.revalidateAndStart(ctx, id); rerr != nil {
+			logger.Scene("mail").With("campaign_id", id).Error(rerr, "定时活动到点校验失败，已置为失败")
+			_ = s.m.UpdateCampaignFields(ctx, id, map[string]any{
+				"status": mailmodel.CampaignStatusFailed, "update_time": time.Now(),
+			})
+			continue
+		}
+		launched++
+	}
+	return launched, nil
+}
+
+// revalidateAndStart 在活动已抢占为 sending 后重新核对并入队展开。
+func (s *Service) revalidateAndStart(ctx context.Context, campaignID uint64) error {
+	c, err := s.m.GetCampaign(ctx, campaignID)
+	if err != nil {
+		return err
+	}
+	tpl, terr := s.m.GetTemplateByID(ctx, c.TemplateID)
+	if terr != nil {
+		return mailenums.Err(mailenums.ErrTemplateNotFound)
+	}
+	baseVars := map[string]any{}
+	for k, v := range c.Variables {
+		baseVars[k] = v
+	}
+	campHTML, campText := bodyOf(tpl)
+	if _, _, _, rerr := RenderTemplate(tpl.Subject, campHTML, campText, withSampleVars(baseVars)); rerr != nil {
+		return rerr
+	}
+	total, err := s.m.CountSubscribedByTags(ctx, c.TargetTags)
+	if err != nil {
+		return err
+	}
+	if total == 0 {
+		return mailenums.Err(mailenums.ErrCampaignNoRecipient)
+	}
+	if err = s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
+		"started_at": time.Now(), "total_count": total, "sent_count": 0, "failed_count": 0,
+	}); err != nil {
+		return err
+	}
+	if qerr := enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: campaignID, AfterID: 0}); qerr != nil {
+		return qerr
+	}
+	return nil
+}
+
+const (
+	mailScheduleTickInterval = time.Minute
+	mailScheduleTickLimit    = 20
+	mailScheduleTickTimeout  = 30 * time.Second
+)
+
+// StartMailScheduleScheduler 启动定时活动扫描；返回的 stop 取消循环并等待在途一轮结束。
+func StartMailScheduleScheduler(ctx context.Context, svc *Service) func() {
+	if utils.IsTestProcess() {
+		return func() {}
+	}
+	return startMailScheduleScheduler(ctx, svc, mailScheduleTickInterval)
+}
+
+// StartMailScheduleSchedulerWithInterval 与上同，显式指定间隔（测试与运维用）。
+func StartMailScheduleSchedulerWithInterval(ctx context.Context, svc *Service, interval time.Duration) func() {
+	return startMailScheduleScheduler(ctx, svc, interval)
+}
+
+func startMailScheduleScheduler(ctx context.Context, svc *Service, interval time.Duration) func() {
+	if svc == nil {
+		return func() {}
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if interval <= 0 {
+		interval = mailScheduleTickInterval
+	}
+	loopCtx, cancelLoop := context.WithCancel(ctx)
+	wait := lifecycle.PeriodicTask{
+		Interval: interval,
+		Timeout:  mailScheduleTickTimeout,
+		Round: func(runCtx context.Context) {
+			n, err := svc.LaunchScheduledCampaigns(runCtx, time.Now(), mailScheduleTickLimit)
+			if err != nil {
+				logger.Scene("mail").Error(err, "定时活动扫描失败（下一轮重试）")
+				return
+			}
+			if n > 0 {
+				logger.Scene("mail").With("launched", n).Info("定时活动到点，已入队展开")
+			}
+		},
+		OnPanic: func(r any) {
+			logger.Scene("mail").Error(fmt.Errorf("panic: %v", r),
+				"定时活动扫描单轮 panic（已收敛，下一轮照常；不影响进程）")
+		},
+	}.Start(loopCtx)
+
+	var stopOnce sync.Once
+	return func() {
+		stopOnce.Do(func() {
+			cancelLoop()
+			wait()
+		})
+	}
+}

@@ -7,7 +7,7 @@ import (
 	"go_wp/pkg/lifecycle"
 )
 
-// Tasks 交出邮件的保留期清理与自动化推进两个周期任务。
+// Tasks 交出邮件的保留期清理、自动化推进与定时活动扫描三个周期任务。
 func Tasks(svc *mailservice.Service) []lifecycle.BackgroundTask {
 	if svc == nil {
 		return nil
@@ -18,6 +18,9 @@ func Tasks(svc *mailservice.Service) []lifecycle.BackgroundTask {
 		}},
 		{Name: "mail.automation", Start: func(ctx context.Context) func() {
 			return mailservice.StartMailAutomationScheduler(ctx, svc)
+		}},
+		{Name: "mail.campaign_schedule", Start: func(ctx context.Context) func() {
+			return mailservice.StartMailScheduleScheduler(ctx, svc)
 		}},
 	}
 }

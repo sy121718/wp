@@ -24,19 +24,22 @@ type MailIDsForm struct {
 }
 
 type MailAccountSaveForm struct {
-	ID          string `form:"id"`
-	Name        string `form:"name"`
-	Purpose     string `form:"purpose"`
-	FromName    string `form:"from_name"`
-	FromEmail   string `form:"from_email"`
-	ReplyTo     string `form:"reply_to"`
-	Provider    string `form:"provider"`
-	Host        string `form:"host"`
-	Port        string `form:"port"`
-	Username    string `form:"username"`
-	Password    string `form:"password"`
-	Encryption  string `form:"encryption"`
-	RatePerHour string `form:"rate_per_hour"`
+	ID             string `form:"id"`
+	Name           string `form:"name"`
+	Purpose        string `form:"purpose"`
+	FromName       string `form:"from_name"`
+	FromEmail      string `form:"from_email"`
+	ReplyTo        string `form:"reply_to"`
+	Provider       string `form:"provider"`
+	Host           string `form:"host"`
+	Port           string `form:"port"`
+	Username       string `form:"username"`
+	Password       string `form:"password"`
+	Encryption     string `form:"encryption"`
+	RatePerHour    string `form:"rate_per_hour"`
+	DailyLimit     string `form:"daily_limit"`
+	BounceBreakPct string `form:"bounce_break_pct"`
+	DomainGapSec   string `form:"domain_gap_sec"`
 }
 
 type MailAccountTestForm struct {
@@ -112,8 +115,10 @@ type MailCampaignSaveForm struct {
 	Subject    string `form:"subject"`
 }
 
+// MailCampaignStartForm 是启动活动的表单：schedule_at 非空时按定时发送，否则立即发送。
 type MailCampaignStartForm struct {
-	ID string `form:"id"`
+	ID         string `form:"id"`
+	ScheduleAt string `form:"schedule_at"`
 }
 
 type MailAutomationStatusForm struct {

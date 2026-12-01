@@ -77,7 +77,22 @@
                     <label class="form-label" for="acc-rate">{{t("admin.mail.account_form.rate", "每小时上限") }}</label>
                     <input class="form-input" id="acc-rate" type="number" name="rate_per_hour" value="{{if .Account}}{{a.RatePerHour}}{{else}}0{{end}}" inputmode="numeric">
                 </div>
+                <div class="form-field">
+                    <label class="form-label" for="acc-daily">{{t("mailAccDaily", "每日上限（0 = 不限制）") }}</label>
+                    <input class="form-input" id="acc-daily" type="number" name="daily_limit" value="{{if .Account}}{{a.DailyLimit}}{{else}}0{{end}}" inputmode="numeric">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="acc-bounce">{{t("mailAccBounce", "退信率熔断阈值 %（0 = 不启用）") }}</label>
+                    <input class="form-input" id="acc-bounce" type="number" name="bounce_break_pct" value="{{if .Account}}{{a.BounceBreakPct}}{{else}}0{{end}}" inputmode="numeric">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="acc-gap">{{t("mailAccGap", "同域最小间隔秒（0 = 不启用）") }}</label>
+                    <input class="form-input" id="acc-gap" type="number" name="domain_gap_sec" value="{{if .Account}}{{a.DomainGapSec}}{{else}}0{{end}}" inputmode="numeric">
+                </div>
             </div>
+            {{if .Account}}{{if a.PauseReason != ""}}
+            <p class="badge badge-warning" role="alert">{{t("mailAccPaused", "账号已暂停：")}}{{t(a.PauseReason, a.PauseReason)}}</p>
+            {{end}}{{end}}
             {{include "../partials/form_actions.html" map(
                 "form", "mail-account-form",
                 "cancelHref", .CancelHref,

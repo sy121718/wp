@@ -94,6 +94,80 @@ func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput
 	return in, nil
 }
 
+// acquireMarketingSlot 对营销发送执行限速与风控：返回 >0 的等待时长表示被限速延后。
+// 判定需要的账号统计全部走聚合 SQL，不把日志拉进内存；命中熔断时把账号置 paused。
+func (s *Service) acquireMarketingSlot(ctx context.Context, in OutboundInput, logID uint64) (time.Duration, error) {
+	acc, err := s.m.GetAccount(ctx, in.AccountID)
+	if err != nil {
+		return 0, nil
+	}
+	now := time.Now()
+	wait, err := s.rateAcquire(ctx, in.AccountID, acc.RatePerHour, now)
+	if err != nil || wait > 0 {
+		return wait, err
+	}
+	decision, derr := s.checkRiskForAccount(ctx, acc, in, now)
+	if derr != nil {
+		return 0, derr
+	}
+	if !decision.Allow {
+		// 被风控拦截的日志落 failed，error_kind 只存原因 key，文案由模板取词。
+		_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
+			"status": mailmodel.LogStatusFailed, "error_kind": decision.Reason,
+		})
+		if decision.Reason == RiskReasonBounceBreak {
+			_ = s.m.PauseAccount(ctx, acc.ID, decision.Reason, now)
+		}
+		return 0, errRiskBlocked
+	}
+	return 0, nil
+}
+
+// checkRiskForAccount 拉取账号统计事实并调用纯函数 CheckRisk。
+func (s *Service) checkRiskForAccount(ctx context.Context, acc *mailmodel.MailAccountEntity, in OutboundInput, now time.Time) (RiskDecision, error) {
+	sentToday, err := s.m.CountSentSince(ctx, acc.ID, startOfDay(now))
+	if err != nil {
+		return RiskDecision{}, err
+	}
+	sent24h, bounced24h, err := s.m.SentAndBounced24h(ctx, acc.ID, now.Add(-24*time.Hour))
+	if err != nil {
+		return RiskDecision{}, err
+	}
+	lastDomain, err := s.m.LastSentAtToDomain(ctx, acc.ID, EmailDomain(in.To))
+	if err != nil {
+		return RiskDecision{}, err
+	}
+	sameKey, err := s.m.SentSameKeySince(ctx, acc.ID, in.To, in.Subject, now.Add(-riskDuplicateWindow))
+	if err != nil {
+		return RiskDecision{}, err
+	}
+	return CheckRisk(RiskInput{
+		SentToday:        int(sentToday),
+		Sent24h:          int(sent24h),
+		Bounced24h:       int(bounced24h),
+		LastSentToDomain: lastDomain,
+		To:               in.To,
+		Duplicate:        sameKey,
+		Now:              now,
+		Policy: RiskPolicy{
+			DailyLimit:     acc.DailyLimit,
+			BounceBreakPct: acc.BounceBreakPct,
+			DomainGap:      time.Duration(acc.DomainGapSec) * time.Second,
+		},
+	}), nil
+}
+
+func startOfDay(now time.Time) time.Time {
+	y, m, d := now.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+}
+
+// errRiskBlocked 表示发送被风控拦截（日志已落 failed）。
+var errRiskBlocked = errors.New("发送被发送风控拦截")
+
+// riskDuplicateWindow 是同账号同收件人同主题的去重窗口。
+const riskDuplicateWindow = 10 * time.Minute
+
 // unsubscribeURL 签发退订 token 并拼出站点绝对退订地址。
 func (s *Service) unsubscribeURL(p maildto.TrackPayload) (string, error) {
 	base, err := trackingBaseURL()
@@ -334,6 +408,16 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 			return nil, qerr
 		}
 		return &maildto.SendResult{LogID: logID, To: to, Queued: true}, nil
+	}
+	// 营销口径在同步兜底下不绕过限速与风控：事务邮件不受营销限速约束。
+	if in.Purpose == SendPurposeMarketing {
+		if wait, rerr := s.acquireMarketingSlot(ctx, in, logID); rerr != nil {
+			return nil, rerr
+		} else if wait > 0 {
+			// 无队列时无法延迟重投：明确报错而不静默丢弃，操作者可改用队列或稍后再试。
+			_ = s.MarkLogEnqueueFailed(ctx, logID, in.CampaignID, "限速：需要等待 "+wait.String())
+			return nil, errRateLimited
+		}
 	}
 	outcome, derr := s.DeliverSync(ctx, in, logID)
 	// 同步兜底约定：日志已落，临时失败（连接超时等）不向调用方当业务失败抛出；

@@ -102,19 +102,22 @@ func (h *mailPageHandle) MailAccountSave(c *gin.Context) {
 		return
 	}
 	req := &maildto.SaveAccountReq{
-		ID:          mailIDOfText(form.ID),
-		Name:        form.Name,
-		Purpose:     form.Purpose,
-		FromName:    form.FromName,
-		FromEmail:   form.FromEmail,
-		ReplyTo:     form.ReplyTo,
-		Provider:    form.Provider,
-		Host:        form.Host,
-		Port:        int(mailIDOfText(form.Port)),
-		Username:    form.Username,
-		Password:    form.Password,
-		Encryption:  form.Encryption,
-		RatePerHour: int(mailIDOfText(form.RatePerHour)),
+		ID:             mailIDOfText(form.ID),
+		Name:           form.Name,
+		Purpose:        form.Purpose,
+		FromName:       form.FromName,
+		FromEmail:      form.FromEmail,
+		ReplyTo:        form.ReplyTo,
+		Provider:       form.Provider,
+		Host:           form.Host,
+		Port:           int(mailIDOfText(form.Port)),
+		Username:       form.Username,
+		Password:       form.Password,
+		Encryption:     form.Encryption,
+		RatePerHour:    int(mailIDOfText(form.RatePerHour)),
+		DailyLimit:     int(mailIDOfText(form.DailyLimit)),
+		BounceBreakPct: int(mailIDOfText(form.BounceBreakPct)),
+		DomainGapSec:   int(mailIDOfText(form.DomainGapSec)),
 	}
 	if req.ID > 0 {
 		_, err = h.mail.UpdateAccount(c.Request.Context(), req)

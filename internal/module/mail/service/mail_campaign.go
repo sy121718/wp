@@ -478,6 +478,21 @@ func handleMailSend(db *gorm.DB, cipherSecret string) queue.Handler {
 		if logRow.ContactID != nil {
 			in.ContactID = *logRow.ContactID
 		}
+		// 活动日志在队列路径上按营销口径做限速与风控：取不到令牌不算失败，延迟重投。
+		if campaignID > 0 {
+			in.Purpose = SendPurposeMarketing
+			wait, rerr := svc.acquireMarketingSlot(ctx, in, p.LogID)
+			if rerr != nil && !errors.Is(rerr, errRiskBlocked) {
+				return rerr
+			}
+			if wait > 0 {
+				return mailSendTask.EnqueueAt(time.Now().Add(wait), p)
+			}
+			if errors.Is(rerr, errRiskBlocked) {
+				_ = svc.m.IncrCampaignCountsTx(ctx, nil, campaignID, 0, 1)
+				return nil
+			}
+		}
 		_, derr := svc.DeliverSync(ctx, in, p.LogID)
 		if derr != nil {
 			// 临时错误返回给队列重试；重试耗尽后由 asynq 归档，日志保留 failed。

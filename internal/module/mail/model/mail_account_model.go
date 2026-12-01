@@ -42,6 +42,7 @@ const (
 const (
 	AccountStatusDisabled = 0
 	AccountStatusEnabled  = 1
+	AccountStatusPaused   = 2
 )
 
 const (
@@ -59,6 +60,7 @@ const (
 const (
 	LogStatusPending    = "pending"
 	LogStatusSent       = "sent"
+	LogStatusDelivered  = "delivered"
 	LogStatusFailed     = "failed"
 	LogStatusSuppressed = "suppressed"
 )
@@ -78,7 +80,11 @@ type MailAccountEntity struct {
 	PasswordCipher *string    `gorm:"column:password_cipher"`
 	Encryption     string     `gorm:"column:encryption"`
 	RatePerHour    int        `gorm:"column:rate_per_hour"`
+	DailyLimit     int        `gorm:"column:daily_limit"`
+	BounceBreakPct int        `gorm:"column:bounce_break_pct"`
+	DomainGapSec   int        `gorm:"column:domain_gap_sec"`
 	Status         int        `gorm:"column:status"`
+	PauseReason    *string    `gorm:"column:pause_reason"`
 	LastCheckAt    *time.Time `gorm:"column:last_check_at"`
 	LastCheckError *string    `gorm:"column:last_check_error"`
 	CreateTime     *time.Time `gorm:"column:create_time;autoCreateTime"`
@@ -125,6 +131,7 @@ type MailLogEntity struct {
 	ErrorMessage  *string    `gorm:"column:error_message"`
 	RetryCount    int        `gorm:"column:retry_count"`
 	SentAt        *time.Time `gorm:"column:sent_at"`
+	DeliveredAt   *time.Time `gorm:"column:delivered_at"`
 	CreateTime    *time.Time `gorm:"column:create_time;autoCreateTime"`
 }
 
@@ -470,4 +477,80 @@ func (m *MailModel) DeleteTemplate(ctx context.Context, key, locale string) (err
 	return m.tx(ctx).
 		Where("template_key = ? AND locale = ?", strings.TrimSpace(key), strings.TrimSpace(locale)).
 		Delete(&MailTemplateEntity{}).Error
+}
+
+// ---- 发送风控与限速的统计查询 ----
+
+// CountSentSince 统计账号在 since 之后的成功发送量（走 (account_id, sent_at) 索引）。
+func (m *MailModel) CountSentSince(ctx context.Context, accountID uint64, since time.Time) (count int64, err error) {
+	err = m.tx(ctx).Model(&MailLogEntity{}).
+		Where("account_id = ? AND sent_at >= ? AND status = ?", accountID, since, LogStatusSent).
+		Count(&count).Error
+	return count, err
+}
+
+// SentAndBounced24h 一次聚合出近 24 小时的发送量与退信量（退信以 contact 退信状态或 bounce 事件近似）。
+func (m *MailModel) SentAndBounced24h(ctx context.Context, accountID uint64, since time.Time) (sent, bounced int64, err error) {
+	type row struct {
+		Sent    int64
+		Bounced int64
+	}
+	var r row
+	var sq struct{ Total int64 }
+	if err = m.tx(ctx).Model(&MailLogEntity{}).
+		Select("COUNT(*) AS total").
+		Where("account_id = ? AND create_time >= ?", accountID, since).
+		Scan(&sq).Error; err != nil {
+		return 0, 0, err
+	}
+	var bq struct{ Total int64 }
+	if err = m.tx(ctx).Model(&MailLogEntity{}).
+		Select("COUNT(*) AS total").
+		Where("account_id = ? AND create_time >= ? AND status = ?", accountID, since, LogStatusFailed).
+		Where("error_kind IN ?", []string{"permanent", "bounce"}).
+		Scan(&bq).Error; err != nil {
+		return 0, 0, err
+	}
+	r.Sent, r.Bounced = sq.Total, bq.Total
+	return r.Sent, r.Bounced, nil
+}
+
+// LastSentAtToDomain 返回账号最近一次发往指定收件域的时刻；没有记录返回零值。
+func (m *MailModel) LastSentAtToDomain(ctx context.Context, accountID uint64, domain string) (at time.Time, err error) {
+	if strings.TrimSpace(domain) == "" {
+		return time.Time{}, nil
+	}
+	var rows []time.Time
+	err = m.tx(ctx).Model(&MailLogEntity{}).
+		Where("account_id = ? AND status = ?", accountID, LogStatusSent).
+		Where("lower(split_part(to_email, '@', 2)) = lower(?)", domain).
+		Order("sent_at DESC").Limit(1).Pluck("sent_at", &rows).Error
+	if err != nil || len(rows) == 0 {
+		return time.Time{}, err
+	}
+	return rows[0], nil
+}
+
+// SentSameKeySince 统计窗口内是否已发过「账号+收件人+主题」的邮件（去重）。
+func (m *MailModel) SentSameKeySince(ctx context.Context, accountID uint64, to, subject string, since time.Time) (exists bool, err error) {
+	var count int64
+	err = m.tx(ctx).Model(&MailLogEntity{}).
+		Where("account_id = ? AND lower(to_email) = lower(?) AND lower(subject) = lower(?) AND create_time >= ?",
+			accountID, strings.TrimSpace(to), strings.TrimSpace(subject), since).
+		Count(&count).Error
+	return count > 0, err
+}
+
+// PauseAccount 把账号置为 paused 并记录原因（人工恢复）。
+func (m *MailModel) PauseAccount(ctx context.Context, id uint64, reason string, at time.Time) (err error) {
+	return m.tx(ctx).Model(&MailAccountEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"status": AccountStatusPaused, "pause_reason": strings.TrimSpace(reason), "update_time": at,
+	}).Error
+}
+
+// ResumeAccount 把账号恢复为启用并清空暂停原因。
+func (m *MailModel) ResumeAccount(ctx context.Context, id uint64, at time.Time) (err error) {
+	return m.tx(ctx).Model(&MailAccountEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"status": AccountStatusEnabled, "pause_reason": nil, "update_time": at,
+	}).Error
 }

@@ -2,6 +2,7 @@ package mailcontract
 
 import (
 	"context"
+	"time"
 
 	maildto "go_wp/internal/module/mail/dto"
 )
@@ -48,6 +49,9 @@ type MailService interface {
 	DeleteCampaign(ctx context.Context, id uint64) error
 	DeleteCampaigns(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error)
 	StartCampaign(ctx context.Context, req *maildto.StartCampaignReq) (*maildto.StartCampaignResp, error)
+
+	ScheduleCampaign(ctx context.Context, campaignID uint64, at time.Time) error
+	CancelSchedule(ctx context.Context, campaignID uint64) error
 
 	CampaignReport(ctx context.Context, campaignID uint64, page, pageSize int) (*maildto.CampaignReport, error)
 

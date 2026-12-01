@@ -37,6 +37,9 @@ func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq
 		Encryption:     normalizeEncryption(req.Encryption),
 		Status:         mailmodel.AccountStatusEnabled,
 		RatePerHour:    req.RatePerHour,
+		DailyLimit:     req.DailyLimit,
+		BounceBreakPct: req.BounceBreakPct,
+		DomainGapSec:   req.DomainGapSec,
 		PasswordCipher: &cipher,
 	}
 	if v := strings.TrimSpace(req.FromName); v != "" {
@@ -76,16 +79,19 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 		return nil, mailenums.Err(mailenums.ErrAccountNotFound)
 	}
 	fields := map[string]any{
-		"name":          strings.TrimSpace(req.Name),
-		"from_email":    strings.TrimSpace(req.FromEmail),
-		"provider":      normalizeProvider(req.Provider),
-		"encryption":    normalizeEncryption(req.Encryption),
-		"rate_per_hour": req.RatePerHour,
-		"from_name":     nullable(req.FromName),
-		"reply_to":      nullable(req.ReplyTo),
-		"host":          nullable(req.Host),
-		"username":      nullable(req.Username),
-		"update_time":   time.Now(),
+		"name":             strings.TrimSpace(req.Name),
+		"from_email":       strings.TrimSpace(req.FromEmail),
+		"provider":         normalizeProvider(req.Provider),
+		"encryption":       normalizeEncryption(req.Encryption),
+		"rate_per_hour":    req.RatePerHour,
+		"daily_limit":      req.DailyLimit,
+		"bounce_break_pct": req.BounceBreakPct,
+		"domain_gap_sec":   req.DomainGapSec,
+		"from_name":        nullable(req.FromName),
+		"reply_to":         nullable(req.ReplyTo),
+		"host":             nullable(req.Host),
+		"username":         nullable(req.Username),
+		"update_time":      time.Now(),
 	}
 	if req.Port > 0 {
 		fields["port"] = req.Port
@@ -287,18 +293,24 @@ func describeSendError(err error) (kind string, msg string) {
 
 func accountItemOf(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
 	item := &maildto.AccountItem{
-		ID:          e.ID,
-		Name:        e.Name,
-		Purpose:     e.Purpose,
-		IsDefault:   e.IsDefault,
-		FromEmail:   e.FromEmail,
-		Provider:    e.Provider,
-		Encryption:  e.Encryption,
-		RatePerHour: e.RatePerHour,
-		Status:      e.Status,
+		ID:             e.ID,
+		Name:           e.Name,
+		Purpose:        e.Purpose,
+		IsDefault:      e.IsDefault,
+		FromEmail:      e.FromEmail,
+		Provider:       e.Provider,
+		Encryption:     e.Encryption,
+		RatePerHour:    e.RatePerHour,
+		DailyLimit:     e.DailyLimit,
+		BounceBreakPct: e.BounceBreakPct,
+		DomainGapSec:   e.DomainGapSec,
+		Status:         e.Status,
 
 		HasPassword: e.PasswordCipher != nil && *e.PasswordCipher != "",
 		Incomplete:  e.Host == nil || e.Port == nil,
+	}
+	if e.PauseReason != nil {
+		item.PauseReason = *e.PauseReason
 	}
 	if e.FromName != nil {
 		item.FromName = *e.FromName
