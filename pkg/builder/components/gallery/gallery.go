@@ -53,68 +53,68 @@ type Item struct {
 }
 
 type Columns struct {
-	Desktop int `json:"desktop,omitempty"`
-	Tablet  int `json:"tablet,omitempty"`
-	Mobile  int `json:"mobile,omitempty"`
+	Desktop int `json:"desktop,omitempty" ct:"select,1=1列,2=2列,3=3列,4=4列,5=5列,6=6列,7=7列,8=8列,sec=layout,label=桌面列数,showif=mode:grid"`
+	Tablet  int `json:"tablet,omitempty" ct:"select,1=1列,2=2列,3=3列,4=4列,5=5列,6=6列,7=7列,8=8列,sec=layout,label=平板列数,showif=mode:grid"`
+	Mobile  int `json:"mobile,omitempty" ct:"select,1=1列,2=2列,3=3列,4=4列,5=5列,6=6列,7=7列,8=8列,sec=layout,label=手机列数,showif=mode:grid"`
 }
 
 type SlidesPerView struct {
-	Desktop float64 `json:"desktop,omitempty"`
-	Tablet  float64 `json:"tablet,omitempty"`
-	Mobile  float64 `json:"mobile,omitempty"`
+	Desktop float64 `json:"desktop,omitempty" ct:"number,min=1,max=8,sec=content,label=桌面端每屏张数,showif=mode:carousel"`
+	Tablet  float64 `json:"tablet,omitempty" ct:"number,min=1,max=8,sec=content,label=平板端每屏张数,showif=mode:carousel"`
+	Mobile  float64 `json:"mobile,omitempty" ct:"number,min=1,max=8,sec=content,label=手机端每屏张数,showif=mode:carousel"`
 }
 
 type Carousel struct {
-	Autoplay      bool          `json:"autoplay,omitempty"`
-	Interval      int           `json:"interval,omitempty"`
-	Infinite      bool          `json:"infinite,omitempty"`
-	PauseOnHover  bool          `json:"pauseOnHover,omitempty"`
-	SlidesPerView SlidesPerView `json:"slidesPerView,omitempty"`
-	Arrows        bool          `json:"arrows,omitempty"`
-	Dots          bool          `json:"dots,omitempty"`
+	Autoplay      bool          `json:"autoplay,omitempty" ct:"bool,sec=content,label=自动播放,showif=mode:carousel"`
+	Interval      int           `json:"interval,omitempty" ct:"int,min=1000,max=60000,step=500,sec=content,label=播放间隔(ms),showif=mode:carousel"`
+	Infinite      bool          `json:"infinite,omitempty" ct:"bool,sec=content,label=循环播放,showif=mode:carousel"`
+	PauseOnHover  bool          `json:"pauseOnHover,omitempty" ct:"bool,sec=content,label=悬停暂停,showif=mode:carousel"`
+	SlidesPerView SlidesPerView `json:"slidesPerView,omitempty" ct:"group"`
+	Arrows        bool          `json:"arrows,omitempty" ct:"bool,sec=content,label=显示左右箭头,showif=mode:carousel"`
+	Dots          bool          `json:"dots,omitempty" ct:"bool,sec=content,label=显示指示圆点,showif=mode:carousel"`
 
-	FirstEagerOff bool `json:"firstEagerOff,omitempty" ct:"bool,sec=content,label=关闭首图优先加载"`
+	FirstEagerOff bool `json:"firstEagerOff,omitempty" ct:"bool,sec=content,label=关闭首图优先加载,showif=mode:carousel"`
 }
 
 type Grid struct {
-	Columns   Columns `json:"columns,omitempty"`
-	ColumnGap string  `json:"columnGap,omitempty"`
-	RowGap    string  `json:"rowGap,omitempty"`
+	Columns   Columns `json:"columns,omitempty" ct:"group"`
+	ColumnGap string  `json:"columnGap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=列间距,showif=mode:grid"`
+	RowGap    string  `json:"rowGap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=行间距,showif=mode:grid"`
 }
 
 type Hover struct {
-	Scale    string `json:"scale,omitempty"`
-	Overlay  string `json:"overlay,omitempty"`
-	Deepen   bool   `json:"deepen,omitempty"`
-	Duration string `json:"duration,omitempty"`
+	Scale    string `json:"scale,omitempty" ct:"safe,maxlen=20,sec=style,label=悬停缩放比例,placeholder=如 1.05"`
+	Overlay  string `json:"overlay,omitempty" ct:"color,maxlen=100,sec=style,label=悬停遮罩色"`
+	Deepen   bool   `json:"deepen,omitempty" ct:"bool,sec=style,label=悬停加深阴影"`
+	Duration string `json:"duration,omitempty" ct:"dimension,maxlen=20,sec=style,label=悬停过渡时长,placeholder=300ms"`
 }
 
 type Binding struct {
-	Field       string `json:"field,omitempty"`
-	Fallback    bool   `json:"fallback,omitempty"`
-	Placeholder string `json:"placeholder,omitempty"`
+	Field       string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=图集绑定字段"`
+	Fallback    bool   `json:"fallback,omitempty" ct:"bool,sec=content,label=空值回退静态图集"`
+	Placeholder string `json:"placeholder,omitempty" ct:"media,maxlen=500,sec=content,label=空值占位图"`
 }
 
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	Binding *Binding `json:"binding,omitempty"`
+	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
 	Mode string `json:"mode,omitempty" ct:"select,grid=网格,carousel=轮播,default=grid,sec=content,label=展示模式"`
 
-	Grid Grid `json:"grid,omitempty"`
+	Grid Grid `json:"grid,omitempty" ct:"group"`
 
-	Carousel Carousel `json:"carousel,omitempty"`
+	Carousel Carousel `json:"carousel,omitempty" ct:"group"`
 
 	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,original=原图,1:1=1:1,4:3=4:3,16:9=16:9,3:2=3:2,3:4=3:4,default=original,sec=style,label=宽高比"`
 	ObjectFit   string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,default=cover,sec=style,label=填充方式"`
-	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style"`
-	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=style"`
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=100,sec=style"`
-	Hover       Hover  `json:"hover,omitempty"`
+	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=圆角"`
+	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=边框宽度"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=100,sec=style,label=边框颜色"`
+	Hover       Hover  `json:"hover,omitempty" ct:"group"`
 
 	ClickAction string `json:"clickAction,omitempty" ct:"select,lightbox=灯箱放大,link=打开链接,none=无,default=lightbox,sec=content,label=点击动作"`
-	DefaultLink string `json:"defaultLink,omitempty" ct:"url,sec=content"`
+	DefaultLink string `json:"defaultLink,omitempty" ct:"url,sec=content,label=默认链接"`
 	CaptionMode string `json:"captionMode,omitempty" ct:"select,none=不显示,below=图下方,hover=悬停显示,default=none,sec=style,label=说明方式"`
 
 	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
@@ -211,8 +211,8 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Hover.Scale != "" && !core.IsSafeCSSValue(p.Hover.Scale) {
 		return fmt.Errorf("无效的缩放值: %q", p.Hover.Scale)
 	}
-	if p.Hover.Overlay != "" && p.Hover.Overlay != "dark" && p.Hover.Overlay != "light" {
-		return fmt.Errorf("无效的遮罩类型: %q（仅 dark/light）", p.Hover.Overlay)
+	if p.Hover.Overlay != "" && p.Hover.Overlay != "dark" && p.Hover.Overlay != "light" && !core.IsSafeCSSValue(p.Hover.Overlay) {
+		return fmt.Errorf("无效的遮罩颜色: %q", p.Hover.Overlay)
 	}
 	if p.Hover.Duration != "" && !core.IsSafeCSSValue(p.Hover.Duration) {
 		return fmt.Errorf("无效的过渡时长: %q", p.Hover.Duration)
@@ -284,9 +284,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	switch p.Hover.Overlay {
 	case "dark":
 		overlayColor = "rgba(0,0,0,0.35)"
+	case "light":
+		overlayColor = "rgba(255,255,255,0.35)"
 	case "":
 	default:
-		overlayColor = "rgba(255,255,255,0.35)"
+		overlayColor = p.Hover.Overlay
 	}
 
 	vars := map[string]string{

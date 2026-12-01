@@ -41,14 +41,14 @@ var formSpecs = map[string]formSpec{
 }
 
 type Props struct {
-	Mode string `json:"mode,omitempty"`
+	Mode string `json:"mode,omitempty" ct:"select,login=登录,register=注册,forgot=找回密码,reset=重置密码,account=我的账号,profile=账号资料,preference=账号偏好,password=修改密码,sessions=登录设备,default=account,sec=content,label=功能视图"`
 
 	Title       string `json:"title,omitempty" ct:"text,maxlen=30,sec=content,label=标题"`
 	Description string `json:"description,omitempty" ct:"textarea,maxlen=240,sec=content,label=说明"`
 
 	ShowTitle bool `json:"showTitle,omitempty" ct:"bool,sec=content,label=显示标题"`
 
-	Next string `json:"next,omitempty"`
+	Next string `json:"next,omitempty" ct:"string,maxlen=200,sec=content,label=登录后跳转地址"`
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=主色"`
 

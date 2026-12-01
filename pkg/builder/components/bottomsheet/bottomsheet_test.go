@@ -63,3 +63,9 @@ func TestOverlayRendersBackdropStyles(t *testing.T) {
 		t.Fatal("应登记 data-bottom-sheet 特征")
 	}
 }
+
+func TestBottomSheetEnhanceClosesOnCloseButton(t *testing.T) {
+	if !strings.Contains(enhanceJS, ".sky-bs-backdrop, .sky-bs-close") {
+		t.Fatalf("底部抽屉增强脚本未监听 .sky-bs-close 点击关闭:\n%s", enhanceJS)
+	}
+}

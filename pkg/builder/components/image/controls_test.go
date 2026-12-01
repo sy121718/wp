@@ -118,16 +118,55 @@ func TestImageSchemaJSONCarriesShowIf(t *testing.T) {
 	}
 }
 
-// 图片地址走手写面板（三端对象），不能再以扁平 media 控件进 schema ——
-// 否则检查器里会出现两个选图入口。
-func TestImageSourceNotInSchema(t *testing.T) {
+// 图片地址、CSS 滤镜、悬停缩放与 CMS 绑定全部由 schema 声明，且滑杆 0~100 全域合法。
+func TestImageSourceAndMissingPanelsInSchema(t *testing.T) {
 	controls, err := core.ParseControls(&Props{})
 	if err != nil {
 		t.Fatalf("解析控件失败: %v", err)
 	}
+	src := controlByKey(t, controls, "src")
+	if src.Kind != core.ControlMedia || src.Section != "content" || src.Label != "图片" {
+		t.Fatalf("src 控件不符: %+v", src)
+	}
 	for _, c := range controls {
-		if c.Key == "src" || strings.HasPrefix(c.Key, "src.") {
-			t.Fatalf("图片地址不应出现在 schema 控件里: %q", c.Key)
+		if strings.HasPrefix(c.Key, "src.") {
+			t.Fatalf("src 不应拆成子字段重复进 schema: %q", c.Key)
+		}
+	}
+
+	for _, key := range []string{
+		"filters.brightness", "filters.contrast", "filters.saturation",
+		"filters.grayscale", "filters.blur",
+	} {
+		ctl := controlByKey(t, controls, key)
+		if ctl.Kind != core.ControlSlider || ctl.Min != 0 || ctl.Max != 100 || ctl.Section != "style" || ctl.Label == "" {
+			t.Errorf("滤镜控件 %s 不符合预期: %+v", key, ctl)
+		}
+	}
+
+	for _, key := range []string{"hover.scale", "hover.restoreColor", "hover.duration"} {
+		if ctl := controlByKey(t, controls, key); ctl.Label == "" || ctl.Section != "style" {
+			t.Errorf("悬停控件 %s 缺少标签或分组错误: %+v", key, ctl)
+		}
+	}
+	for _, key := range []string{"binding.field", "binding.fallback", "altBinding.field", "altBinding.fallback"} {
+		if ctl := controlByKey(t, controls, key); ctl.Label == "" || ctl.Section != "content" {
+			t.Errorf("绑定控件 %s 缺少标签或分组错误: %+v", key, ctl)
+		}
+	}
+
+	// 验证滤镜滑杆在 0、50、100 下均可通过 ValidateSpec 与 validateExtra。
+	for _, v := range []int{0, 1, 50, 100} {
+		p := &Props{
+			Src:     Sources{Desktop: "https://example.com/a.png"},
+			Filters: Filters{Brightness: v, Contrast: v, Saturation: v, Grayscale: v, Blur: v},
+			Hover:   Hover{Scale: "1.05", RestoreColor: true, Duration: "300ms"},
+		}
+		if err := core.ValidateSpec(p, "img1"); err != nil {
+			t.Fatalf("滤镜值 %d 未通过 ValidateSpec: %v", v, err)
+		}
+		if err := validateExtra(p, "img1"); err != nil {
+			t.Fatalf("滤镜值 %d 未通过 validateExtra: %v", v, err)
 		}
 	}
 }

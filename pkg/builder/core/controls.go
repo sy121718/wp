@@ -182,7 +182,8 @@ type Control struct {
 	// 空表示无条件显示 —— 既有组件不受影响。
 	ShowIf []ShowIfCondition `json:"showIf,omitempty"`
 
-	goName string
+	goName    string
+	keyPrefix string
 }
 
 func ParseControls(props any) (controls []Control, err error) {
@@ -190,6 +191,7 @@ func ParseControls(props any) (controls []Control, err error) {
 	if err != nil {
 		return nil, err
 	}
+	resolveShowIfRefs(controls)
 	if err = validateShowIfRefs(controls); err != nil {
 		return nil, err
 	}
@@ -243,14 +245,50 @@ func parseControls(props any, keyPrefix, goPrefix string) (controls []Control, e
 		}
 		c.Key = keyPrefix + c.Key
 		c.goName = goPrefix + c.goName
-
-		// 组内字段的 showif 引用的是同组内字段时是相对写法，跟控件 key 一起加前缀。
-		for i := range c.ShowIf {
-			c.ShowIf[i].Key = keyPrefix + c.ShowIf[i].Key
-		}
+		c.keyPrefix = keyPrefix
 		controls = append(controls, c)
 	}
 	return controls, nil
+}
+
+// resolveShowIfRefs 解析嵌套组内字段的 showif 引用路径：
+// 优先按当前组及父组前缀就近匹配同组字段，若不存在则回退匹配顶层字段，
+// 让嵌套组既能写同组相对条件（如 source:builtin），也能引用顶层模式开关（如 mode:grid）。
+func resolveShowIfRefs(controls []Control) {
+	byKey := make(map[string]bool, len(controls))
+	for _, c := range controls {
+		byKey[c.Key] = true
+	}
+	for i := range controls {
+		prefix := controls[i].keyPrefix
+		if prefix == "" {
+			continue
+		}
+		for j := range controls[i].ShowIf {
+			rawKey := controls[i].ShowIf[j].Key
+			p := prefix
+			resolved := ""
+			for p != "" {
+				if byKey[p+rawKey] {
+					resolved = p + rawKey
+					break
+				}
+				trimmed := strings.TrimSuffix(p, ".")
+				if idx := strings.LastIndexByte(trimmed, '.'); idx >= 0 {
+					p = trimmed[:idx+1]
+				} else {
+					p = ""
+				}
+			}
+			if resolved != "" {
+				controls[i].ShowIf[j].Key = resolved
+			} else if byKey[rawKey] {
+				controls[i].ShowIf[j].Key = rawKey
+			} else {
+				controls[i].ShowIf[j].Key = prefix + rawKey
+			}
+		}
+	}
 }
 
 // parseShowIf 解析一条条件显示判据：key:v1|v2。

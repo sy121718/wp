@@ -160,3 +160,30 @@ func TestCompileCSSInvalidWeight(t *testing.T) {
 		t.Errorf("非法字重不应输出 font-weight 声明\n%s", css)
 	}
 }
+
+func TestHeadingControlsReachSchema(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("ParseControls 失败: %v", err)
+	}
+	byKey := map[string]core.Control{}
+	for _, c := range controls {
+		byKey[c.Key] = c
+	}
+	for _, key := range []string{
+		"anchorId", "text", "binding.field", "binding.fallback",
+		"weight", "letterSpacing", "decor.decoration", "decor.decorationColor",
+		"color", "lineClamp",
+	} {
+		ctl, ok := byKey[key]
+		if !ok || ctl.Label == "" {
+			t.Errorf("标题控件 %q 缺失或缺少中文标签: %+v", key, ctl)
+		}
+	}
+	for _, w := range []string{"700", "bold"} {
+		raw := []byte(`{"text":"标题","weight":"` + w + `"}`)
+		if err := Widget.Validate(&core.Node{ID: "h1", Type: Type, Props: raw}, map[string]bool{}); err != nil {
+			t.Fatalf("weight=%q 应通过完整节点校验: %v", w, err)
+		}
+	}
+}

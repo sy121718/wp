@@ -5,7 +5,7 @@ import type { ControlContext } from './base.js';
 import { normalizeAssetURL } from '../../core.js';
 import type { Control } from '../../contracts.js';
 import { createMediaField } from './media-field.js';
-import { responsiveMediaField } from './responsive.js';
+import { currentDevice, readResponsive, responsiveMediaField } from './responsive.js';
 
 /** 图库条目：字段按后端 []item 的形状读写。 */
 interface GalleryItem {
@@ -23,7 +23,27 @@ export function mediaControl(ctx: ControlContext, label: string, path: string, _
     // 走带设备切换器与非桌面端「继承」重置的三端媒体控件，避免把对象当字符串产生 "[object Object]"。
     if ((ctx.node.type === 'core.image' && path === 'props.src') ||
         (val !== null && typeof val === 'object' && !Array.isArray(val))) {
+        var isImageSrc = ctx.node.type === 'core.image' && path === 'props.src';
+        if (isImageSrc) {
+            ctx.panel.setAttribute('data-wb-image-src', '');
+        }
         responsiveMediaField(ctx, label, path);
+        if (isImageSrc) {
+            var device = currentDevice(ctx);
+            var hintText = '';
+            if (device !== 'desktop' && readResponsive(ctx, path, device) === '') {
+                hintText = '本端未设置时使用桌面图片。';
+            } else if (device === 'desktop' && readResponsive(ctx, path, 'desktop') === '' &&
+                (readResponsive(ctx, path, 'tablet') !== '' || readResponsive(ctx, path, 'mobile') !== '')) {
+                hintText = '宽屏未设置时使用平板/手机图片。';
+            }
+            if (hintText) {
+                var p = document.createElement('p');
+                p.className = 'wb-hint';
+                p.textContent = hintText;
+                ctx.panel.appendChild(p);
+            }
+        }
         return;
     }
     createMediaField(ctx, label, path, val, function (url) { commit(ctx, path, url); });
@@ -321,25 +341,47 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         return row;
     }
 
+    // 单张替换：优先走单选媒体库，宿主只有多选时取第一张。
+    function pickSingle(onPick: (url: string) => void): boolean {
+        var documentAtOpen = ctx.self.doc;
+        var nodeAtOpen = ctx.self.findNode(ctx.node.id);
+        function accept(url: string): void {
+            if (!active() || ctx.self.doc !== documentAtOpen || ctx.self.findNode(ctx.node.id) !== nodeAtOpen) { return; }
+            if (url) { onPick(url); }
+        }
+        if (typeof ctx.self.openMediaPicker === 'function') {
+            ctx.self.openMediaPicker(function (url) { accept(url || ''); });
+            return true;
+        }
+        if (typeof ctx.self.openMediaPickerMulti === 'function') {
+            ctx.self.openMediaPickerMulti(function (urls) { accept(Array.isArray(urls) && urls.length ? urls[0] : ''); });
+            return true;
+        }
+        return false;
+    }
+
     function detail(item: GalleryItem, idx: number): HTMLElement {
         var box = document.createElement('div'); box.className = 'wb-gallery-detail';
-        // 空条目（老数据或外部写入）没有缩略图可点，详情区给它一个补选入口 —— 否则只能删掉重加。
-        if (!item.url) {
-            var pickRow = document.createElement('div'); pickRow.className = 'wb-gallery-drow';
-            var pickBtn = document.createElement('button');
-            pickBtn.type = 'button'; pickBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-            pickBtn.textContent = '选择图片';
-            pickBtn.addEventListener('click', function () {
-                pick(function (urls) {
-                    if (!urls.length) { return; }
-                    item.url = urls[0];
-                    save();
-                    reload();
-                });
+        box.appendChild(detailInput('图片地址', 'url', item.url || '', 'https://… 或 /storage/…', function (v) {
+            item.url = v.trim();
+            save();
+            render();
+        }));
+        var pickRow = document.createElement('div'); pickRow.className = 'wb-gallery-drow';
+        var pickCap = document.createElement('span'); pickCap.className = 'wb-gallery-dlabel'; pickCap.textContent = '媒体库';
+        var pickBtn = document.createElement('button');
+        pickBtn.type = 'button'; pickBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+        pickBtn.textContent = item.url ? '更换图片' : '选择图片';
+        pickBtn.addEventListener('click', function () {
+            pickSingle(function (url) {
+                item.url = url;
+                save();
+                render();
             });
-            pickRow.appendChild(pickBtn);
-            box.appendChild(pickRow);
-        }
+        });
+        pickRow.appendChild(pickCap);
+        pickRow.appendChild(pickBtn);
+        box.appendChild(pickRow);
         box.appendChild(detailInput('替代文字', 'text', item.alt || '', '给读屏与搜索用的一句话', function (v) { item.alt = v; save(); }));
         box.appendChild(detailInput('说明文字', 'text', item.caption || '', '显示在图下方的说明', function (v) { item.caption = v; save(); }));
         box.appendChild(detailInput('链接', 'url', item.link || '', 'https://', function (v) { item.link = v; save(); }));
@@ -365,23 +407,4 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         if (selected >= 0 && items[selected]) { root.appendChild(detail(items[selected], selected)); }
     }
     render();
-}
-
-// 轮播首图优先加载开关（默认开启：首图立即加载 + fetchpriority=high，压 LCP）
-export function carouselFirstEagerControl(ctx: ControlContext): void {
-    var label = document.createElement('label');
-    label.className = 'wb-field wb-field-check';
-    var box = document.createElement('input');
-    box.type = 'checkbox';
-    box.checked = !get(ctx, 'props.carousel.firstEagerOff');
-    box.addEventListener('change', function () {
-        var existing = get(ctx, 'props.carousel');
-        var c = (existing && typeof existing === 'object' ? existing : {}) as Record<string, unknown>;
-        c.firstEagerOff = !box.checked;
-        commit(ctx, 'props.carousel', c);
-    });
-    var txt = document.createElement('span');
-    txt.textContent = '首图优先加载（LCP）';
-    label.appendChild(box); label.appendChild(txt);
-    ctx.panel.appendChild(label);
 }

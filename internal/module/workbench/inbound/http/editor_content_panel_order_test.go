@@ -38,14 +38,12 @@ func TestContentPanelsHoistedBeforeFields(t *testing.T) {
 	atInto := strings.Index(text[atContent:], "into(ctx, contentGroup, function () {")
 	atHoist := indexOfCodeLine(text[atContent:], "hoistContentPanels(contentGroup, fieldMark)")
 	atParam := indexOfCodeLine(text[atContent:], "if (perViewParams) sliderPanel(ctx);")
-	atEager := indexOfCodeLine(text[atContent:], "if (eagerParams) carouselFirstEagerControl(ctx);")
 	atSlides := indexOfCodeLine(text[atContent:], "slideListPanel(ctx, contentGroup, sliderHost)")
 	for name, idx := range map[string]int{
-		"into(contentGroup)":     atInto,
-		"hoistContentPanels":     atHoist,
-		"sliderPanel(参数)":        atParam,
-		"carouselFirstEager(参数)": atEager,
-		"slideListPanel":         atSlides,
+		"into(contentGroup)": atInto,
+		"hoistContentPanels": atHoist,
+		"sliderPanel(参数)":    atParam,
+		"slideListPanel":     atSlides,
 	} {
 		if idx < 0 {
 			t.Fatalf("content 分支缺少 %s（被注释掉也算缺）", name)
@@ -57,20 +55,14 @@ func TestContentPanelsHoistedBeforeFields(t *testing.T) {
 	if !(atHoist < atParam) {
 		t.Errorf("「每屏显示数」是参数，必须延后到搬完之后渲染：hoist=%d param=%d", atHoist, atParam)
 	}
-	if !(atHoist < atEager) {
-		t.Errorf("「首图优先加载」是参数，必须延后到搬完之后渲染：hoist=%d eager=%d", atHoist, atEager)
-	}
 	if !(atHoist < atSlides) {
 		t.Errorf("轮播屏列表要在内容面板之上，必须在搬完之后插入：hoist=%d slides=%d", atHoist, atSlides)
 	}
 
-	// 两个参数控件不能再留在字段渲染段里（否则会跟着内容面板一起上移）。
+	// 参数控件不能留在字段渲染段里（否则会跟着内容面板一起上移）。
 	first := text[atContent : atContent+atHoist]
 	if strings.Contains(first, "if (ctx.node.type === 'core.slider') sliderPanel(ctx);") {
 		t.Errorf("sliderPanel 仍在字段渲染段里，会跟着内容面板上移")
-	}
-	if strings.Contains(first, "carouselFirstEagerControl(ctx);") {
-		t.Errorf("carouselFirstEagerControl 仍在字段渲染段里，会跟着内容面板上移")
 	}
 }
 

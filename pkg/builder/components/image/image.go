@@ -85,35 +85,34 @@ type Align struct {
 }
 
 type Filters struct {
-	Brightness int `json:"brightness,omitempty"`
-	Contrast   int `json:"contrast,omitempty"`
-	Saturation int `json:"saturation,omitempty"`
-	Grayscale  int `json:"grayscale,omitempty"`
-	Blur       int `json:"blur,omitempty"`
+	Brightness int `json:"brightness,omitempty" ct:"slider,min=0,max=100,sec=style,label=亮度(%)"`
+	Contrast   int `json:"contrast,omitempty" ct:"slider,min=0,max=100,sec=style,label=对比度(%)"`
+	Saturation int `json:"saturation,omitempty" ct:"slider,min=0,max=100,sec=style,label=饱和度(%)"`
+	Grayscale  int `json:"grayscale,omitempty" ct:"slider,min=0,max=100,sec=style,label=灰阶(%)"`
+	Blur       int `json:"blur,omitempty" ct:"slider,min=0,max=100,sec=style,label=模糊度"`
 }
 
 type Hover struct {
-	Scale string `json:"scale,omitempty"`
+	Scale string `json:"scale,omitempty" ct:"safe,maxlen=20,sec=style,label=悬停缩放比例,placeholder=如 1.05"`
 
-	RestoreColor bool `json:"restoreColor,omitempty"`
+	RestoreColor bool `json:"restoreColor,omitempty" ct:"bool,sec=style,label=悬停恢复原色"`
 
-	Duration string `json:"duration,omitempty"`
+	Duration string `json:"duration,omitempty" ct:"dimension,maxlen=20,sec=style,label=悬停过渡时长,placeholder=300ms"`
 }
 
 type Binding struct {
 	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段"`
-	Fallback string `json:"fallback,omitempty"`
+	Fallback string `json:"fallback,omitempty" ct:"media,maxlen=500,sec=content,label=空值回退图片"`
 }
 
 type AltBinding struct {
 	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=alt 字段"`
-	Fallback string `json:"fallback,omitempty"`
+	Fallback string `json:"fallback,omitempty" ct:"string,maxlen=500,sec=content,label=alt 回退文案"`
 }
 
 type Props struct {
-	// 图片地址：三端各一张（桌面为默认与回退）。控件由编辑器面板手写渲染 ——
-	// 媒体选择器要吃「三端对象」形状，通用 media 控件只认扁平字符串路径。
-	Src Sources `json:"src,omitempty"`
+	// 图片地址：三端各一张（桌面为默认与回退），经 mediaControl 自动挂载三端选图控件。
+	Src Sources `json:"src,omitempty" ct:"media,sec=content,label=图片"`
 
 	Alt string `json:"alt,omitempty" ct:"string,maxlen=500,sec=content,label=替代文字"`
 
@@ -129,8 +128,8 @@ type Props struct {
 
 	BorderRadius string `json:"borderRadius,omitempty" ct:"safe,maxlen=30,sec=style,label=圆角"`
 
-	Filters Filters `json:"filters,omitempty"`
-	Hover   Hover   `json:"hover,omitempty"`
+	Filters Filters `json:"filters,omitempty" ct:"group"`
+	Hover   Hover   `json:"hover,omitempty" ct:"group"`
 
 	Loading       string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
 	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级"`
@@ -141,9 +140,9 @@ type Props struct {
 	LinkTarget string `json:"linkTarget,omitempty" ct:"select,blank=新窗口,self=当前窗口,default=self,sec=content,label=打开方式,showif=clickAction:link"`
 	LinkRel    string `json:"linkRel,omitempty" ct:"select,nofollow=加 nofollow,none=默认,default=none,sec=content,label=链接关系,showif=clickAction:link"`
 
-	Binding *Binding `json:"binding,omitempty" sec:"content"`
+	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
-	AltBinding *AltBinding `json:"altBinding,omitempty" sec:"content"`
+	AltBinding *AltBinding `json:"altBinding,omitempty" ct:"group"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

@@ -30,7 +30,7 @@ func (c *Component) PropsSpec() any         { return &Props{} }
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
-		DefaultProps: map[string]any{"text": "限时优惠，全场包邮", "height": 36, "marquee": false},
+		DefaultProps: map[string]any{"text": "限时优惠，全场包邮", "height": 36, "marquee": false, "speed": 20},
 		DisplayName:  "公告条", Hint: "顶部促销/通知条",
 	}
 }
@@ -48,7 +48,7 @@ type Props struct {
 	// Marquee 开启后文案水平循环滚动；关闭时静态居中。
 	Marquee bool `json:"marquee,omitempty" ct:"bool,sec=style,label=滚动播放"`
 
-	Speed int `json:"speed,omitempty" ct:"int,min=4,max=120,showif=marquee:1,sec=style,label=滚动一圈秒数"`
+	Speed int `json:"speed,omitempty" ct:"int,min=4,max=120,showif=marquee:true,sec=style,label=滚动一圈秒数"`
 
 	FontSize int `json:"fontSize,omitempty" ct:"int,min=10,max=32,sec=style,label=字号(px)"`
 

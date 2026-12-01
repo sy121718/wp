@@ -84,31 +84,31 @@ type State struct {
 }
 
 type Block struct {
-	Desktop bool `json:"desktop,omitempty"`
-	Tablet  bool `json:"tablet,omitempty"`
-	Mobile  bool `json:"mobile,omitempty"`
+	Desktop bool `json:"desktop,omitempty" ct:"bool,sec=layout,label=桌面端全宽按钮"`
+	Tablet  bool `json:"tablet,omitempty" ct:"bool,sec=layout,label=平板端全宽按钮"`
+	Mobile  bool `json:"mobile,omitempty" ct:"bool,sec=layout,label=手机端全宽按钮"`
 }
 
 type Binding struct {
-	Field string `json:"field,omitempty"`
+	Field string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=链接绑定字段,showif=action:link"`
 }
 
 type Props struct {
-	Text string `json:"text,omitempty" ct:"string,maxlen=200,sec=content"`
+	Text string `json:"text,omitempty" ct:"string,maxlen=200,sec=content,label=按钮文字"`
 
-	Binding *Binding `json:"binding,omitempty"`
+	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
 	Action string `json:"action,omitempty" ct:"select,internal=站内链接,external=外部链接,anchor=页内锚点,native=电话/邮件,modal=弹窗,link=自定义链接,default=external,sec=content,label=点击动作"`
 
-	Value string `json:"value,omitempty" ct:"string,maxlen=500,sec=content"`
+	Value string `json:"value,omitempty" ct:"string,maxlen=500,sec=content,label=目标地址"`
 
 	Target string `json:"target,omitempty" ct:"select,self=当前窗口,blank=新窗口,sec=content,label=打开方式"`
 
 	Rel string `json:"rel,omitempty" ct:"select,none=默认,nofollow=加 nofollow,sponsored=赞助链接,sec=content,label=链接关系"`
 
-	FontSize      string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style"`
+	FontSize      string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号"`
 	FontWeight    string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,800=特粗,sec=style,label=字重"`
-	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style"`
+	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距"`
 	Transform     string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换"`
 
 	Icon *Icon `json:"icon,omitempty" ct:"group"`
@@ -143,8 +143,8 @@ type Props struct {
 	HoverColor string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色"`
 
 	LineHeight string `json:"lineHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=行高"`
-	Block      Block  `json:"block,omitempty"`
-	Variant    string `json:"variant,omitempty" ct:"select,solid,outline,ghost,default=solid,sec=style"`
+	Block      Block  `json:"block,omitempty" ct:"group"`
+	Variant    string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,ghost=透明幽灵,default=solid,sec=style,label=按钮形态"`
 
 	Normal State `json:"normal,omitempty"`
 	Hover  State `json:"hover,omitempty"`

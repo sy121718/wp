@@ -39,7 +39,7 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Icon string `json:"icon,omitempty" ct:"select,,check=对勾,star=星形,arrow=箭头,shield=盾牌,truck=卡车,cross=叉形,sec=content,label=图标"`
+	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=图标"`
 
 	MediaImage string `json:"mediaImage,omitempty" ct:"media,sec=content,label=图片"`
 

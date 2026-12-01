@@ -79,3 +79,22 @@ func TestCompileCSSIncludesFragmentStyles(t *testing.T) {
 		}
 	}
 }
+
+func TestUserFormsControlsReachSchema(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("ParseControls 失败: %v", err)
+	}
+	byKey := map[string]core.Control{}
+	for _, c := range controls {
+		byKey[c.Key] = c
+	}
+	mode, ok := byKey["mode"]
+	if !ok || mode.Kind != core.ControlSelect || mode.Default != ModeAccount || len(mode.Options) != 9 || mode.Label != "功能视图" {
+		t.Fatalf("mode 控件声明不符: %+v", mode)
+	}
+	next, ok := byKey["next"]
+	if !ok || next.Kind != core.ControlString || next.MaxLen != 200 || next.Label != "登录后跳转地址" {
+		t.Fatalf("next 控件声明不符: %+v", next)
+	}
+}

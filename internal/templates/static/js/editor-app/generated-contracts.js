@@ -99,27 +99,6 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
-    "core.dragsort": {
-        "type": "core.dragsort",
-        "alignKey": "items",
-        "field": "label",
-        "noun": "项",
-        "label": "名称",
-        "addText": "+ 添加项",
-        "extra": [
-            {
-                "key": "value",
-                "label": "提交值",
-                "kind": "text"
-            },
-            {
-                "key": "link",
-                "label": "链接（可选）",
-                "kind": "url"
-            }
-        ],
-        "plain": true
-    },
     "core.fabmenu": {
         "type": "core.fabmenu",
         "alignKey": "actions",
@@ -346,15 +325,6 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
-    "core.pullrefresh": {
-        "type": "core.pullrefresh",
-        "alignKey": "items",
-        "field": "label",
-        "noun": "条目",
-        "label": "内容",
-        "addText": "+ 添加条目",
-        "plain": true
-    },
     "core.segmented": {
         "type": "core.segmented",
         "alignKey": "items",
@@ -396,22 +366,6 @@ export const alignedRepeaters = {
         "noun": "步骤",
         "label": "步骤名",
         "addText": "+ 添加步骤",
-        "plain": true
-    },
-    "core.swipedelete": {
-        "type": "core.swipedelete",
-        "alignKey": "items",
-        "field": "label",
-        "noun": "行",
-        "label": "文字",
-        "addText": "+ 添加一行",
-        "extra": [
-            {
-                "key": "value",
-                "label": "提交值",
-                "kind": "text"
-            }
-        ],
         "plain": true
     },
     "core.tabs": {
@@ -484,6 +438,7 @@ export const paletteSpec = {
             "defaultProps": {
                 "height": 36,
                 "marquee": false,
+                "speed": 20,
                 "text": "限时优惠，全场包邮"
             }
         },
@@ -550,19 +505,6 @@ export const paletteSpec = {
                 "slidesToScroll": 1,
                 "staticItems": [],
                 "titleTag": "h3"
-            }
-        },
-        "core.aspectswitch": {
-            "type": "core.aspectswitch",
-            "displayName": "等面积画幅",
-            "hint": "切换画幅不变形",
-            "category": "basic",
-            "defaultProps": {
-                "alt": "示例图片",
-                "area": 120000,
-                "label": "画幅",
-                "ratio": "4:3",
-                "src": "/static/img/aspect-sample.svg"
             }
         },
         "core.avatarsel": {
@@ -831,20 +773,6 @@ export const paletteSpec = {
                 "suffix": "+"
             }
         },
-        "core.currencyswap": {
-            "type": "core.currencyswap",
-            "displayName": "币种兑换",
-            "hint": "上下互换翻转",
-            "category": "basic",
-            "defaultProps": {
-                "fromAmount": "1000",
-                "fromCurrency": "CNY",
-                "fromLabel": "付出",
-                "toAmount": "138.5",
-                "toCurrency": "USD",
-                "toLabel": "得到"
-            }
-        },
         "core.dialog": {
             "type": "core.dialog",
             "displayName": "对话框",
@@ -900,49 +828,6 @@ export const paletteSpec = {
                 ],
                 "magnify": 1.6,
                 "size": "56px"
-            }
-        },
-        "core.dragsort": {
-            "type": "core.dragsort",
-            "displayName": "拖拽排序",
-            "hint": "拖动重排列表",
-            "category": "basic",
-            "defaultProps": {
-                "gap": 8,
-                "handle": true,
-                "items": [
-                    {
-                        "label": "第一项"
-                    },
-                    {
-                        "label": "第二项"
-                    },
-                    {
-                        "label": "第三项"
-                    }
-                ]
-            }
-        },
-        "core.emptystate": {
-            "type": "core.emptystate",
-            "displayName": "空状态",
-            "hint": "无内容时的引导",
-            "category": "basic",
-            "defaultProps": {
-                "icon": "inbox",
-                "title": "暂无内容"
-            }
-        },
-        "core.errorfield": {
-            "type": "core.errorfield",
-            "displayName": "错误提示输入",
-            "hint": "错误时震动",
-            "category": "basic",
-            "defaultProps": {
-                "error": "请输入有效的邮箱地址",
-                "inputType": "email",
-                "label": "邮箱",
-                "showError": true
             }
         },
         "core.fabmenu": {
@@ -1299,16 +1184,6 @@ export const paletteSpec = {
                 "style": "icon"
             }
         },
-        "core.loader": {
-            "type": "core.loader",
-            "displayName": "加载指示",
-            "hint": "纯 CSS 加载动画（九种形态）",
-            "category": "basic",
-            "defaultProps": {
-                "size": "32px",
-                "variant": "spinner"
-            }
-        },
         "core.magneticoptions": {
             "type": "core.magneticoptions",
             "displayName": "磁力选项",
@@ -1434,17 +1309,6 @@ export const paletteSpec = {
                 "title": "我的订单"
             }
         },
-        "core.pager": {
-            "type": "core.pager",
-            "displayName": "分页器",
-            "hint": "页码翻页 / 轮播箭头 / 轮播圆点",
-            "category": "basic",
-            "defaultProps": {
-                "current": 1,
-                "total": 8,
-                "variant": "numbers"
-            }
-        },
         "core.pricingtoggle": {
             "type": "core.pricingtoggle",
             "displayName": "价格切换",
@@ -1546,25 +1410,6 @@ export const paletteSpec = {
                 "label": "完成度",
                 "max": 100,
                 "value": 60
-            }
-        },
-        "core.pullrefresh": {
-            "type": "core.pullrefresh",
-            "displayName": "下拉刷新",
-            "hint": "下拉触发刷新",
-            "category": "basic",
-            "defaultProps": {
-                "items": [
-                    {
-                        "label": "最新动态一"
-                    },
-                    {
-                        "label": "最新动态二"
-                    },
-                    {
-                        "label": "最新动态三"
-                    }
-                ]
             }
         },
         "core.quote": {
@@ -1674,16 +1519,6 @@ export const paletteSpec = {
                 "title": "站内导航"
             }
         },
-        "core.skeleton": {
-            "type": "core.skeleton",
-            "displayName": "骨架屏",
-            "hint": "加载占位",
-            "category": "basic",
-            "defaultProps": {
-                "avatar": true,
-                "lines": 3
-            }
-        },
         "core.slider": {
             "type": "core.slider",
             "displayName": "轮播",
@@ -1756,25 +1591,6 @@ export const paletteSpec = {
                     },
                     {
                         "label": "完成"
-                    }
-                ]
-            }
-        },
-        "core.swipedelete": {
-            "type": "core.swipedelete",
-            "displayName": "滑动删除",
-            "hint": "左滑露出删除",
-            "category": "basic",
-            "defaultProps": {
-                "items": [
-                    {
-                        "label": "消息一"
-                    },
-                    {
-                        "label": "消息二"
-                    },
-                    {
-                        "label": "消息三"
                     }
                 ]
             }

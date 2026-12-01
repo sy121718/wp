@@ -124,9 +124,10 @@ export { flushGeometryEdits } from './src/js/editor/geometry-inspector.ts';
 export { inspectorMethods } from './src/js/editor/methods/inspector.ts';
 export { shortcutsMethods } from './src/js/editor/methods/shortcuts.ts';
 export { panelsMethods } from './src/js/editor/methods/panels.ts';
-export { mediaControl } from './src/js/editor/methods/controls/media.ts';
+export { mediaControl, galleryItemsPanel } from './src/js/editor/methods/controls/media.ts';
 export { createMediaField } from './src/js/editor/methods/controls/media-field.ts';
 export { rtextControl } from './src/js/editor/methods/controls/spacing.ts';
+export { checkoutFormPanel } from './src/js/editor/methods/controls/structured.ts';
 `
 	res := api.Build(api.BuildOptions{
 		Stdin: &api.StdinOptions{
@@ -562,8 +563,10 @@ const {
   shortcutsMethods,
   panelsMethods,
   mediaControl,
+  galleryItemsPanel,
   createMediaField,
   rtextControl,
+  checkoutFormPanel,
 } = bundle;
 
 let fetchedHTML = '';
@@ -954,6 +957,81 @@ function createEditHarness(id, type, props) {
     assert.strictEqual(backBtn.hidden, false, '切换到属性面板时应显示「← 组件库」按钮');
     wb.showPanel('library');
     assert.strictEqual(backBtn.hidden, true, '回到组件库面板时应隐藏「← 组件库」按钮');
+  }
+
+  // =========================================================================
+  // 5. 画廊单图详情：支持直填修改图片地址 + 媒体库「更换图片」且保持展开态
+  // =========================================================================
+  {
+    body.replaceChildren();
+    const panel = makeElement('DIV');
+    body.appendChild(panel);
+    let pickedUrl = '';
+    const galWb = createEditHarness('g1', 'core.gallery', {
+      items: [{ url: 'https://cdn.test/old.jpg', alt: '原图' }],
+    });
+    galWb.openMediaPicker = function(cb) { cb(pickedUrl); };
+    galleryItemsPanel({ panel, node: galWb.findNode('g1'), self: galWb }, 'props.items');
+
+    // 点击第 1 张缩略图展开详情区
+    const firstCell = panel.querySelector('[data-wb-gallery-idx="0"]');
+    assert.ok(firstCell, '应渲染第 1 张缩略图格子');
+    firstCell.click();
+
+    const detail = panel.querySelector('.wb-gallery-detail');
+    assert.ok(detail, '点击格子应展开详情区');
+    const urlInput = detail.querySelectorAll('input').find(i => i.value === 'https://cdn.test/old.jpg');
+    assert.ok(urlInput, '详情区应提供当前图片地址单行输入框');
+    urlInput.value = 'https://cdn.test/pasted.jpg';
+    urlInput.dispatchEvent(new Event('change'));
+    assert.strictEqual(galWb.findNode('g1').props.items[0].url, 'https://cdn.test/pasted.jpg', '直填图片地址应写回 items[0].url');
+
+    // 点击「更换图片」从媒体库替换并保持详情展开
+    const replaceBtn = panel.querySelectorAll('button').find(b => b.textContent === '更换图片');
+    assert.ok(replaceBtn, '已有图条目应提供「更换图片」按钮');
+    pickedUrl = 'https://cdn.test/replaced.jpg';
+    replaceBtn.click();
+    assert.strictEqual(galWb.findNode('g1').props.items[0].url, 'https://cdn.test/replaced.jpg', '更换图片应更新 items[0].url');
+    assert.ok(panel.querySelector('.wb-gallery-detail'), '更换图片后当前图片详情仍保持展开');
+    assert.strictEqual(await flushGeometryEdits(galWb), true);
+  }
+
+  // =========================================================================
+  // 6. 结算表单面板：必填项防移除、可选字段启用/停用/调序/改标签
+  // =========================================================================
+  {
+    body.replaceChildren();
+    const panel = makeElement('DIV');
+    body.appendChild(panel);
+    const cfWb = createEditHarness('cf1', 'core.checkoutForm', {});
+    cfWb.syncInspector = function() {
+      panel.replaceChildren();
+      checkoutFormPanel({ panel, node: this.findNode('cf1'), self: this });
+    };
+    cfWb.syncInspector();
+
+    // 启用默认未勾选的「收货人」（shipName）
+    const addShipName = panel.querySelectorAll('button').find(b => b.textContent === '+ 收货人');
+    assert.ok(addShipName, '应列出默认未开启的可选字段「+ 收货人」');
+    addShipName.click();
+    await flushGeometryEdits(cfWb);
+    let fields = cfWb.findNode('cf1').props.fields;
+    assert.ok(fields.some(f => f.key === 'shipName'), '点击启用后 props.fields 应包含 shipName');
+    for (const reqKey of ['email', 'name', 'phone', 'address']) {
+      assert.ok(fields.some(f => f.key === reqKey), '契约必填项不得丢失: ' + reqKey);
+    }
+
+    // 修改「收货人」的显示标签与必填开关
+    const shipLabelInput = panel.querySelector('[aria-label="收货人显示标签"]');
+    assert.ok(shipLabelInput, '应渲染收货人显示标签输入框');
+    shipLabelInput.value = '收件人姓名';
+    shipLabelInput.dispatchEvent(new Event('change'));
+    await flushGeometryEdits(cfWb);
+    const shipItem = cfWb.findNode('cf1').props.fields.find(f => f.key === 'shipName');
+    assert.strictEqual(shipItem.label, '收件人姓名');
+
+    const emailReq = panel.querySelector('[aria-label="邮箱必填"]');
+    assert.strictEqual(emailReq.disabled, true, '契约强制必填项的必填复选框应锁定不可取消');
   }
 })().catch(err => {
   console.error(err);

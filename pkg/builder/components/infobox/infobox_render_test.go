@@ -119,3 +119,31 @@ func TestInfoboxWholeLinkName(t *testing.T) {
 		})
 	}
 }
+
+func TestInfoboxIconControlAndLegacyIcons(t *testing.T) {
+	controls, err := core.ParseControls(&infobox.Props{})
+	if err != nil {
+		t.Fatalf("ParseControls 失败: %v", err)
+	}
+	var iconCtl *core.Control
+	for i := range controls {
+		if controls[i].Key == "icon" {
+			iconCtl = &controls[i]
+			break
+		}
+	}
+	if iconCtl == nil || iconCtl.Kind != core.ControlIcon {
+		t.Fatalf("infobox.icon 应升级为 ControlIcon，实际: %+v", iconCtl)
+	}
+
+	for _, name := range []string{"check", "star", "arrow", "shield", "truck", "cross", "sparkles"} {
+		raw, _ := json.Marshal(infobox.Props{Icon: name, Title: "标题"})
+		if err := (&infobox.Component{}).Validate(&core.Node{ID: "ib1", Type: infobox.Type, Props: raw}, map[string]bool{}); err != nil {
+			t.Fatalf("图标 %q 未通过校验: %v", name, err)
+		}
+		v := infobox.BuildView(&infobox.Props{Icon: name, Title: "标题"}, nil)
+		if !v.HasIcon || !strings.Contains(v.IconSVG, "<svg") {
+			t.Fatalf("图标 %q 未渲染出 SVG: %+v", name, v)
+		}
+	}
+}

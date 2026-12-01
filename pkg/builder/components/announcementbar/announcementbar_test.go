@@ -69,3 +69,33 @@ func TestOwnedTemplate(t *testing.T) {
 		t.Fatal("公告条模板未注册或缺少文案/轨道绑定")
 	}
 }
+
+func TestAnnouncementBarSpeedShowIfTrueAndDefault(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("ParseControls 失败: %v", err)
+	}
+	var speed *core.Control
+	for i := range controls {
+		if controls[i].Key == "speed" {
+			speed = &controls[i]
+			break
+		}
+	}
+	if speed == nil {
+		t.Fatal("缺少 speed 控件")
+	}
+	if got := core.ShowIfExpr(speed.ShowIf); got != "marquee:true" {
+		t.Fatalf("speed showif = %q，期望 marquee:true", got)
+	}
+	if !core.ShowIfVisible(speed.ShowIf, map[string]string{"marquee": "true"}) {
+		t.Fatal("marquee=true 时 speed 应显示")
+	}
+	if core.ShowIfVisible(speed.ShowIf, map[string]string{"marquee": "false"}) {
+		t.Fatal("marquee=false 时 speed 应隐藏")
+	}
+	meta := (&Component{}).Palette()
+	if got, ok := meta.DefaultProps["speed"].(int); !ok || got != 20 {
+		t.Fatalf("DefaultProps.speed = %v，期望 20", meta.DefaultProps["speed"])
+	}
+}

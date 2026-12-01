@@ -232,3 +232,245 @@ export function formPanel(ctx: ControlContext): void {
     }); });
     const hint = document.createElement('p'); hint.className = 'wb-hint'; hint.textContent = '提交字段名用于接收数据；提交地址由发布管线自动生成，无需手填。'; wrap.appendChild(hint);
 }
+
+/** 结算表单字段项（与 checkoutform.Field 序列化形状一致）。 */
+interface CheckoutFieldItem {
+    key: string;
+    label?: string;
+    required?: boolean;
+    placeholder?: string;
+}
+
+/** 结算表单组件的 props。 */
+interface CheckoutFormProps {
+    fields?: CheckoutFieldItem[];
+    collectBilling?: boolean;
+}
+
+/** 订单契约允许收集的结算字段目录（与 order/contract/data_source.go CheckoutFormFields 对齐）。 */
+interface CheckoutCatalogEntry {
+    key: string;
+    label: string;
+    group: string;
+    mandatory: boolean;
+    defaultOn: boolean;
+}
+
+const CHECKOUT_GROUP_LABELS: Record<string, string> = {
+    contact: '联系信息',
+    shipping: '收货地址',
+    billing: '账单地址',
+};
+
+const CHECKOUT_FIELD_CATALOG: CheckoutCatalogEntry[] = [
+    { key: 'email', label: '邮箱', group: 'contact', mandatory: true, defaultOn: true },
+    { key: 'name', label: '姓名', group: 'contact', mandatory: true, defaultOn: true },
+    { key: 'phone', label: '电话', group: 'contact', mandatory: true, defaultOn: true },
+    { key: 'shipName', label: '收货人', group: 'shipping', mandatory: false, defaultOn: false },
+    { key: 'shipPhone', label: '收货电话', group: 'shipping', mandatory: false, defaultOn: false },
+    { key: 'country', label: '国家/地区', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'province', label: '省/州', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'city', label: '城市', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'district', label: '区/县', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'address', label: '详细地址', group: 'shipping', mandatory: true, defaultOn: true },
+    { key: 'zip', label: '邮编', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'remark', label: '订单备注', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'billName', label: '账单姓名', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billPhone', label: '账单电话', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billCountry', label: '账单国家/地区', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billProvince', label: '账单省/州', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billCity', label: '账单城市', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billDistrict', label: '账单区/县', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billAddress', label: '账单详细地址', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billZip', label: '账单邮编', group: 'billing', mandatory: false, defaultOn: true },
+];
+
+function normalizeCheckoutFields(raw: CheckoutFieldItem[] | undefined): CheckoutFieldItem[] {
+    const byKey = new Map<string, CheckoutCatalogEntry>();
+    CHECKOUT_FIELD_CATALOG.forEach(entry => { byKey.set(entry.key, entry); });
+    if (!Array.isArray(raw) || raw.length === 0) {
+        return CHECKOUT_FIELD_CATALOG.filter(entry => entry.defaultOn).map(entry => ({ key: entry.key }));
+    }
+    const seen = new Set<string>();
+    const out: CheckoutFieldItem[] = [];
+    raw.forEach(item => {
+        const key = String((item && item.key) || '').trim();
+        if (!byKey.has(key) || seen.has(key)) return;
+        seen.add(key);
+        const clean: CheckoutFieldItem = { key: key };
+        if (item.label && item.label.trim()) clean.label = Array.from(item.label.trim()).slice(0, 60).join('');
+        if (item.placeholder && item.placeholder.trim()) clean.placeholder = Array.from(item.placeholder.trim()).slice(0, 120).join('');
+        if (item.required && !byKey.get(key)!.mandatory) clean.required = true;
+        out.push(clean);
+    });
+    // 契约必填字段不可缺失，自动兜底补齐。
+    CHECKOUT_FIELD_CATALOG.forEach(entry => {
+        if (entry.mandatory && !seen.has(entry.key)) {
+            seen.add(entry.key);
+            out.push({ key: entry.key });
+        }
+    });
+    return out;
+}
+
+export function checkoutFormPanel(ctx: ControlContext): void {
+    heading(ctx, '结算字段');
+    const mountedDocument = ctx.self.doc;
+    const mountedNode = ctx.self.findNode(ctx.node.id);
+    const wrap = document.createElement('div');
+    ctx.panel.appendChild(wrap);
+    const propsView = (mountedNode?.props || {}) as CheckoutFormProps;
+    const currentList = normalizeCheckoutFields(propsView.fields);
+    const byKey = new Map<string, CheckoutCatalogEntry>();
+    CHECKOUT_FIELD_CATALOG.forEach(entry => { byKey.set(entry.key, entry); });
+    const stateHolder = ctx.self as unknown as { _checkoutEditingKey?: string };
+
+    function active(): boolean {
+        return wrap.isConnected && ctx.self.doc === mountedDocument &&
+            ctx.self.findNode(ctx.node.id) === mountedNode &&
+            ctx.self.selectedId === ctx.node.id && !mountedNode?.locked;
+    }
+
+    function applyChange(mutator: (next: CheckoutFieldItem[]) => void): void {
+        if (!active() || !mountedNode) return;
+        const nextProps = clone(mountedNode.props || {}) as CheckoutFormProps;
+        const working = normalizeCheckoutFields(nextProps.fields);
+        mutator(working);
+        nextProps.fields = normalizeCheckoutFields(working);
+        if (JSON.stringify(nextProps.fields) === JSON.stringify(propsView.fields)) return;
+        commit({ ...ctx, node: mountedNode }, 'props', nextProps);
+        ctx.self.syncInspector();
+    }
+
+    currentList.forEach((item, index) => {
+        const meta = byKey.get(item.key)!;
+        const group = document.createElement('details');
+        group.className = 'wb-form-field';
+        group.open = stateHolder._checkoutEditingKey ? stateHolder._checkoutEditingKey === item.key : index === 0;
+        const summary = document.createElement('summary');
+        const groupTag = CHECKOUT_GROUP_LABELS[meta.group] || meta.group;
+        summary.textContent = (index + 1) + '. ' + (item.label || meta.label) + ' · ' + groupTag + (meta.mandatory ? '（必填）' : '');
+        group.appendChild(summary);
+        group.addEventListener('toggle', () => {
+            if (active() && group.open) stateHolder._checkoutEditingKey = item.key;
+        });
+
+        const panel = document.createElement('div');
+        panel.className = 'wb-form-field-body';
+        group.appendChild(panel);
+
+        // 自定义标签
+        const labelRow = document.createElement('label');
+        labelRow.className = 'wb-field';
+        const labelCap = document.createElement('span');
+        labelCap.textContent = '显示标签';
+        const labelInput = document.createElement('input');
+        labelInput.type = 'text';
+        labelInput.maxLength = 60;
+        labelInput.placeholder = meta.label;
+        labelInput.value = item.label || '';
+        labelInput.disabled = !!mountedNode?.locked;
+        labelInput.setAttribute('aria-label', meta.label + '显示标签');
+        labelInput.addEventListener('change', () => {
+            if (!labelInput.isConnected || !active()) return;
+            applyChange(next => {
+                const target = next.find(f => f.key === item.key);
+                if (target) target.label = labelInput.value.trim();
+            });
+        });
+        labelRow.append(labelCap, labelInput);
+        panel.appendChild(labelRow);
+
+        // 占位提示
+        const phRow = document.createElement('label');
+        phRow.className = 'wb-field';
+        const phCap = document.createElement('span');
+        phCap.textContent = '占位提示';
+        const phInput = document.createElement('input');
+        phInput.type = 'text';
+        phInput.maxLength = 120;
+        phInput.placeholder = '选填提示文字';
+        phInput.value = item.placeholder || '';
+        phInput.disabled = !!mountedNode?.locked;
+        phInput.setAttribute('aria-label', meta.label + '占位提示');
+        phInput.addEventListener('change', () => {
+            if (!phInput.isConnected || !active()) return;
+            applyChange(next => {
+                const target = next.find(f => f.key === item.key);
+                if (target) target.placeholder = phInput.value.trim();
+            });
+        });
+        phRow.append(phCap, phInput);
+        panel.appendChild(phRow);
+
+        // 必填开关（契约必填字段不可关闭）
+        const reqRow = document.createElement('label');
+        reqRow.className = 'wb-field';
+        reqRow.textContent = meta.mandatory ? '必填（订单契约强制）' : '设为必填';
+        const reqCheck = document.createElement('input');
+        reqCheck.type = 'checkbox';
+        reqCheck.checked = meta.mandatory || !!item.required;
+        reqCheck.disabled = meta.mandatory || !!mountedNode?.locked;
+        reqCheck.setAttribute('aria-label', meta.label + '必填');
+        reqCheck.addEventListener('change', () => {
+            if (!reqCheck.isConnected || !active() || meta.mandatory) return;
+            applyChange(next => {
+                const target = next.find(f => f.key === item.key);
+                if (target) target.required = reqCheck.checked;
+            });
+        });
+        reqRow.appendChild(reqCheck);
+        panel.appendChild(reqRow);
+
+        const tools = document.createElement('div');
+        tools.className = 'wb-structured-actions';
+        action(tools, '上移', () => {
+            if (!active()) return;
+            stateHolder._checkoutEditingKey = item.key;
+            applyChange(next => {
+                const idx = next.findIndex(f => f.key === item.key);
+                if (idx > 0) next.splice(idx - 1, 0, next.splice(idx, 1)[0]);
+            });
+        }, index === 0 || !!mountedNode?.locked);
+        action(tools, '下移', () => {
+            if (!active()) return;
+            stateHolder._checkoutEditingKey = item.key;
+            applyChange(next => {
+                const idx = next.findIndex(f => f.key === item.key);
+                if (idx >= 0 && idx < next.length - 1) next.splice(idx + 1, 0, next.splice(idx, 1)[0]);
+            });
+        }, index === currentList.length - 1 || !!mountedNode?.locked);
+        const rmBtn = action(tools, '停用字段', () => {
+            if (!active() || meta.mandatory) return;
+            applyChange(next => {
+                const idx = next.findIndex(f => f.key === item.key);
+                if (idx >= 0) next.splice(idx, 1);
+            });
+        }, meta.mandatory || !!mountedNode?.locked);
+        if (meta.mandatory) rmBtn.title = '该字段为结算必填项，不能移除';
+        panel.appendChild(tools);
+        wrap.appendChild(group);
+    });
+
+    const activeKeys = new Set(currentList.map(f => f.key));
+    const available = CHECKOUT_FIELD_CATALOG.filter(entry => !activeKeys.has(entry.key));
+    if (available.length > 0) {
+        const addBar = document.createElement('div');
+        addBar.className = 'wb-structured-actions';
+        available.forEach(entry => {
+            action(addBar, '+ ' + entry.label, () => {
+                if (!active()) return;
+                stateHolder._checkoutEditingKey = entry.key;
+                applyChange(next => { next.push({ key: entry.key }); });
+            }, !!mountedNode?.locked);
+        });
+        wrap.appendChild(addBar);
+    }
+
+    if (!propsView.collectBilling && currentList.some(f => byKey.get(f.key)?.group === 'billing')) {
+        const billingHint = document.createElement('p');
+        billingHint.className = 'wb-hint';
+        billingHint.textContent = '账单地址组字段将在勾选「收集账单地址」后展示在前台。';
+        wrap.appendChild(billingHint);
+    }
+}

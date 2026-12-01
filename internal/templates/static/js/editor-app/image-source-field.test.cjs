@@ -1,24 +1,23 @@
-// core.image 检查器「图片地址」回归守卫（node:test + vm，无浏览器、无依赖）。
+// core.image 检查器「图片」控件回归守卫（node:test + vm，无浏览器、无依赖）。
 //
-// 背景：imageSourceField 在 renderInspectorExtras 的 content 分支里执行时，ctx.panel
-// 已经被 into() 切到「内容」分组本身；sectionFor 当年只用 querySelector 查后代，
-// 于是又建了一个同名 <details> 塞进分组内部 —— 用户看到「内容 1」与「内容」并存、
-// 图片地址落进默认折叠的空壳里，入口等于消失。
+// 背景：core.image 的 src 统一由 schema 的 ct:"media" 经 mediaControl 渲染三端选图控件，
+// 替代旧的 misc.imageSourceField 手写双轨实现，彻底消除双份图片选择器风险。
 //
-// 这里用最小 DOM 桩跑真实产物（pkg/builder/editor/assets/js/.../misc.js），断言：
-//   1. ctx.panel 就是该分组时，sectionFor 返回它本身，不新建分组；
-//   2. 图片地址控件落在「内容」分组的第一个字段位置（summary 之后），分组强制展开；
-//   3. 重复执行（morph 后再渲染一轮）不会多出第二份 holder。
+// 这里直接加载 TS 源并在最小 DOM 桩里验证：
+//   1. ctx.panel 就是该分组时，sectionFor 返回它本身，不新建嵌套分组；
+//   2. mediaControl 在 core.image 的 props.src slot 上设置 data-wb-image-src 并挂载三端选图与回退提示；
+//   3. misc.ts 不再包含重复手写的 imageSourceField。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { stripTypeScriptTypes } = require('node:module');
 
-const MISC = path.join(__dirname, '..', '..', '..', '..', '..',
-    'pkg/builder/editor/assets/js/editor/methods/controls/misc.js');
+const ROOT = path.join(__dirname, '..', '..', '..', '..', '..');
+const MISC_TS = path.join(ROOT, 'pkg/builder/editor/src/js/editor/methods/controls/misc.ts');
+const MEDIA_TS = path.join(ROOT, 'pkg/builder/editor/src/js/editor/methods/controls/media.ts');
 
-// ---- 最小 DOM 桩：只实现 misc.js 这几条路径用到的 API ----
 function kebab(name) {
     return name.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
 }
@@ -113,28 +112,12 @@ class El {
     }
 }
 
-function buildPanel() {
-    const panel = new El('div');
-    const section = new El('details');
-    section.setAttribute('data-wb-section', 'content');
-    const summary = new El('summary');
-    summary.className = 'wb-inspector-section';
-    summary.textContent = '内容';
-    section.appendChild(summary);
-    panel.appendChild(section);
-    // 服务端既有字段：替代文字（图片地址必须排在它前面）
-    const alt = new El('div');
-    alt.className = 'wb-field';
-    alt.setAttribute('data-wb-path', 'alt');
-    section.appendChild(alt);
-    return { panel, section, alt };
-}
-
-function loadMisc() {
-    const source = fs.readFileSync(MISC, 'utf8')
+function loadModule(tsFile) {
+    const raw = fs.readFileSync(tsFile, 'utf8')
         .replace(/^import[\s\S]*?;\n/gm, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
         .replace(/^export\s+function\s/gm, 'function ');
+    const js = stripTypeScriptTypes(raw);
     const context = vm.createContext({
         console,
         Proxy,
@@ -145,109 +128,68 @@ function loadMisc() {
         Object,
         JSON,
         Math,
+        structuredClone,
         document: { createElement: (tag) => new El(tag), querySelector: () => null },
         window: {},
     });
-    vm.runInContext(source, context, { filename: MISC });
+    vm.runInContext(js, context, { filename: tsFile });
     return context;
 }
 
-function ctxFor(panel, node) {
-    return { panel, node, self: { device: 'desktop' } };
+function buildSlotPanel() {
+    const panel = new El('div');
+    const section = new El('details');
+    section.open = true;
+    section.setAttribute('data-wb-section', 'content');
+    const summary = new El('summary');
+    summary.className = 'wb-inspector-section';
+    summary.textContent = '内容';
+    section.appendChild(summary);
+    const slot = new El('div');
+    slot.className = 'wb-field-slot';
+    slot.setAttribute('data-wb-slot', 'src');
+    section.appendChild(slot);
+    const alt = new El('div');
+    alt.className = 'wb-field';
+    alt.setAttribute('data-wb-path', 'alt');
+    section.appendChild(alt);
+    panel.appendChild(section);
+    return { panel, section, slot, alt };
 }
 
-// 图片组件的选图控件只做「往 ctx.panel 里放一个字段」这一件事，这里用桩替换。
-function stubMediaField(misc) {
-    misc.responsiveMediaField = function (ctx) {
+test('sectionFor 命中的是 ctx.panel 本身时不新建分组，且不再保留重复手写的 imageSourceField', () => {
+    const misc = loadModule(MISC_TS);
+    assert.equal(typeof misc.imageSourceField, 'undefined', 'imageSourceField 应已移除，统一由 schema mediaControl 承担');
+    const { panel, section } = buildSlotPanel();
+    const got = misc.sectionFor({ panel: section, node: { type: 'core.image', props: {} }, self: { device: 'desktop' } }, 'content', '内容');
+    assert.equal(got, section);
+    assert.equal(panel.querySelectorAll('[data-wb-section]').length, 1, '不得出现第二个内容分组');
+});
+
+test('mediaControl 在 core.image 的 src 槽位渲染唯一三端选图容器并附带回退提示', () => {
+    const media = loadModule(MEDIA_TS);
+    media.get = (ctx, p) => p === 'props.src' ? ctx.node.props.src : undefined;
+    media.currentDevice = (ctx) => ctx.self.device || 'desktop';
+    media.readResponsive = (ctx, _p, device) => {
+        const cur = ctx.node.props.src;
+        return (cur && cur[device]) || '';
+    };
+    media.responsiveMediaField = function (ctx) {
         const wrap = new El('div');
         wrap.className = 'wb-field wb-field-media';
         wrap.setAttribute('data-wb-path', 'props.src');
         ctx.panel.appendChild(wrap);
     };
-}
 
-test('sectionFor 命中的是 ctx.panel 本身时不新建分组', () => {
-    const misc = loadMisc();
-    const { panel, section } = buildPanel();
-    const got = misc.sectionFor(ctxFor(section, { type: 'core.image', props: {} }), 'content', '内容');
-    assert.equal(got, section);
-    assert.equal(panel.querySelectorAll('[data-wb-section]').length, 1, '不得出现第二个内容分组');
-});
+    const { section, slot } = buildSlotPanel();
+    const ctx = { panel: slot, node: { type: 'core.image', props: { src: { desktop: 'a.jpg', tablet: '' } } }, self: { device: 'tablet' } };
+    media.mediaControl(ctx, '图片', 'props.src', { key: 'src', kind: 'media' });
 
-test('图片地址位于内容分组第一个字段位置，且分组展开', () => {
-    const misc = loadMisc();
-    stubMediaField(misc);
-    misc.currentDevice = () => 'desktop';
-    misc.readResponsive = (ctx, _p, device) => {
-        const cur = ctx.node.props.src;
-        return (cur && cur[device]) || '';
-    };
-
-    const { panel, section } = buildPanel();
-    const ctx = ctxFor(section, { type: 'core.image', props: { src: { desktop: '' } } });
-    misc.imageSourceField(ctx);
-
-    assert.equal(panel.querySelectorAll('[data-wb-section]').length, 1, '内容分组必须只有一个');
-    const holder = section.querySelector('[data-wb-image-src]');
-    assert.ok(holder, '缺少图片地址容器');
-    assert.equal(section.children[0].tagName, 'SUMMARY');
-    assert.equal(section.children[1], holder, '图片地址必须是分组内第一个字段');
-    assert.equal(holder.nextSibling.getAttribute('data-wb-path'), 'alt', '图片地址必须排在替代文字之前');
-    assert.equal(section.open, true, '内容分组必须默认展开');
-    assert.ok(holder.querySelector('[data-wb-path="props.src"]'), '缺少图片地址控件本身');
-});
-
-test('平板端为空时提示回退桌面', () => {
-    const misc = loadMisc();
-    stubMediaField(misc);
-    misc.currentDevice = () => 'tablet';
-    misc.readResponsive = (ctx, _p, device) => {
-        const cur = ctx.node.props.src;
-        return (cur && cur[device]) || '';
-    };
-    const { section } = buildPanel();
-    misc.imageSourceField(ctxFor(section, { type: 'core.image', props: { src: { desktop: 'a.jpg' } } }));
-    const holder = section.querySelector('[data-wb-image-src]');
-    assert.ok(holder.textContent === '' && holder.querySelector('[data-wb-hint]') === null);
+    assert.equal(section.querySelectorAll('[data-wb-image-src]').length, 1, '图片选择器容器只应有一份');
+    assert.equal(section.children[1], slot, 'src 槽位位于 summary 之后、alt 之前');
+    assert.ok(slot.querySelector('[data-wb-path="props.src"]'), '缺少三端媒体控件');
     const texts = [];
     const walk = (el) => { texts.push(el.textContent); for (const c of el.children) walk(c); };
-    walk(holder);
-    assert.ok(texts.includes('本端未设置时使用桌面图片。'), '平板端为空时缺少回退提示');
-});
-
-test('重复渲染不产生第二份图片地址', () => {
-    const misc = loadMisc();
-    stubMediaField(misc);
-    misc.currentDevice = () => 'tablet';
-    misc.readResponsive = () => '';
-    const { panel, section } = buildPanel();
-    const ctx = ctxFor(section, { type: 'core.image', props: { src: { desktop: 'a.jpg' } } });
-    misc.imageSourceField(ctx);
-    misc.imageSourceField(ctx);
-    assert.equal(panel.querySelectorAll('[data-wb-section]').length, 1);
-    assert.equal(section.querySelectorAll('[data-wb-image-src]').length, 1, 'holder 只应有一份');
-});
-
-// 片段证据：DOM_DUMP=1 时打印「内容」分组的字段顺序（报告与人工核对用，默认静默）。
-test('内容分组字段顺序片段', () => {
-    const misc = loadMisc();
-    stubMediaField(misc);
-    misc.currentDevice = () => 'desktop';
-    misc.readResponsive = (ctx, _p, device) => {
-        const cur = ctx.node.props.src;
-        return (cur && cur[device]) || '';
-    };
-    const { section } = buildPanel();
-    misc.imageSourceField(ctxFor(section, { type: 'core.image', props: { src: { desktop: '' } } }));
-    const lines = [];
-    const walk = (el, depth) => {
-        const attrs = [...el.attributes.entries()].map(([k, v]) => k + '="' + v + '"').join(' ');
-        const label = el.textContent ? ' ' + el.textContent : '';
-        lines.push('  '.repeat(depth) + '<' + el.tagName.toLowerCase() + (attrs ? ' ' + attrs : '') + '>' + label);
-        for (const child of el.children) walk(child, depth + 1);
-    };
-    walk(section, 0);
-    const dump = lines.join('\n');
-    if (process.env.DOM_DUMP) console.log(dump);
-    assert.ok(dump.includes('data-wb-image-src'), '片段里必须有图片地址容器');
+    walk(slot);
+    assert.ok(texts.includes('本端未设置时使用桌面图片。'), '平板端为空时应提示回退桌面图片');
 });

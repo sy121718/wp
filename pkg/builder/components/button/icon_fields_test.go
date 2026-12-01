@@ -109,3 +109,31 @@ func TestIconPositionAcceptsFourDirections(t *testing.T) {
 		t.Error("非法位置应报错")
 	}
 }
+
+func TestButtonBlockAndBindingControlsReachSchema(t *testing.T) {
+	items, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("解析控件失败: %v", err)
+	}
+	byKey := map[string]core.Control{}
+	for _, c := range items {
+		byKey[c.Key] = c
+	}
+	for _, key := range []string{
+		"text", "value", "fontSize", "letterSpacing", "variant",
+		"block.desktop", "block.tablet", "block.mobile", "binding.field",
+	} {
+		ctl, ok := byKey[key]
+		if !ok || ctl.Label == "" {
+			t.Fatalf("按钮控件 %q 缺失或无中文标签: %+v", key, ctl)
+		}
+	}
+	if got := core.ShowIfExpr(byKey["binding.field"].ShowIf); got != "action:link" {
+		t.Errorf("binding.field 的 showif = %q，期望 action:link", got)
+	}
+	for _, opt := range byKey["variant"].Options {
+		if opt.Label == "" {
+			t.Errorf("variant 选项 %q 缺少中文标签", opt.Value)
+		}
+	}
+}

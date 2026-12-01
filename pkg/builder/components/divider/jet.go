@@ -24,7 +24,7 @@ func BuildView(p *Props) View {
 		if p.Inset.Kind == InsetText {
 			v.IsText = true
 			v.InsetText = p.Inset.Text
-		} else if inner, ok := core.IconInner(insetIconNames[p.Inset.IconName]); ok {
+		} else if inner, ok := resolveInsetIconInner(p.Inset.IconName); ok {
 			v.InsetIconContent = inner
 		}
 	}

@@ -107,3 +107,74 @@ func TestGalleryCSSContainerQuery(t *testing.T) {
 		t.Errorf("容器查询应落在 sky-auto 层，缺少 %q\n%s", want, b.ContainerQueryCSS())
 	}
 }
+
+func TestGalleryInspectorControlsAndCustomOverlay(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("ParseControls 失败: %v", err)
+	}
+	byKey := map[string]core.Control{}
+	for _, c := range controls {
+		byKey[c.Key] = c
+	}
+
+	gridKeys := []string{
+		"grid.columns.desktop", "grid.columns.tablet", "grid.columns.mobile",
+		"grid.columnGap", "grid.rowGap",
+	}
+	for _, k := range gridKeys {
+		ctl, ok := byKey[k]
+		if !ok {
+			t.Fatalf("缺少网格控件 %q", k)
+		}
+		if ctl.Section != "layout" || ctl.Label == "" || core.ShowIfExpr(ctl.ShowIf) != "mode:grid" {
+			t.Errorf("网格控件 %s 声明不符: %+v", k, ctl)
+		}
+		if strings.HasPrefix(k, "grid.columns.") && !ctl.Numeric {
+			t.Errorf("%s 应标记为 Numeric 整型枚举", k)
+		}
+	}
+
+	carouselKeys := []string{
+		"carousel.autoplay", "carousel.interval", "carousel.infinite", "carousel.pauseOnHover",
+		"carousel.slidesPerView.desktop", "carousel.slidesPerView.tablet", "carousel.slidesPerView.mobile",
+		"carousel.arrows", "carousel.dots", "carousel.firstEagerOff",
+	}
+	for _, k := range carouselKeys {
+		ctl, ok := byKey[k]
+		if !ok {
+			t.Fatalf("缺少轮播控件 %q", k)
+		}
+		if ctl.Label == "" || core.ShowIfExpr(ctl.ShowIf) != "mode:carousel" {
+			t.Errorf("轮播控件 %s 声明不符: %+v", k, ctl)
+		}
+	}
+
+	for _, k := range []string{
+		"hover.scale", "hover.overlay", "hover.deepen", "hover.duration",
+		"binding.field", "binding.fallback", "binding.placeholder",
+		"radius", "borderWidth", "borderColor", "defaultLink",
+	} {
+		ctl, ok := byKey[k]
+		if !ok || ctl.Label == "" {
+			t.Errorf("控件 %s 缺失或无中文标签: %+v", k, ctl)
+		}
+	}
+
+	// 验证自定义遮罩颜色在校验与 CSS 编译中均合法生效。
+	p := &Props{
+		Items: []Item{{URL: "https://example.com/1.jpg"}},
+		Hover: Hover{Overlay: "rgba(17,24,39,0.5)", Scale: "1.05", Deepen: true, Duration: "250ms"},
+	}
+	if err := core.ValidateSpec(p, "g1"); err != nil {
+		t.Fatalf("ValidateSpec 失败: %v", err)
+	}
+	if err := validateExtra(p, "g1"); err != nil {
+		t.Fatalf("validateExtra 失败: %v", err)
+	}
+	var b core.CSSBuckets
+	compileCSS("g1", p, &b)
+	if !strings.Contains(b.String(), "background: rgba(17,24,39,0.5);") {
+		t.Errorf("自定义遮罩颜色未写入 CSS:\n%s", b.String())
+	}
+}

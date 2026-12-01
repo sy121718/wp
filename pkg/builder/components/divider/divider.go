@@ -40,15 +40,15 @@ type Inset struct {
 
 	Text string `json:"text,omitempty" ct:"text,maxlen=50,sec=content,label=文案,showif=kind:text"`
 
-	FontSize   string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号"`
-	FontWeight string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重"`
-	Color      string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=嵌入颜色"`
+	FontSize   string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号,showif=kind:text|icon"`
+	FontWeight string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重,showif=kind:text"`
+	Color      string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=嵌入颜色,showif=kind:text|icon"`
 
-	IconName string `json:"iconName,omitempty" ct:"select,star=星形,diamond=菱形,dot=圆点,sec=content,label=图标样式,showif=kind:icon"`
+	IconName string `json:"iconName,omitempty" ct:"icon,sec=content,label=嵌入图标,showif=kind:icon"`
 
-	Position string `json:"position,omitempty" ct:"select,center=居中,left=靠左,right=靠右,default=center,sec=content,label=位置"`
+	Position string `json:"position,omitempty" ct:"select,center=居中,left=靠左,right=靠右,default=center,sec=content,label=位置,showif=kind:text|icon"`
 
-	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=间距"`
+	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=间距,showif=kind:text|icon"`
 }
 
 type Props struct {
@@ -84,6 +84,18 @@ var Widget = core.Atom[Props]{
 	},
 }
 
+// resolveInsetIconInner 解析镶嵌图标 SVG 内部路径：兼容历史别名（dot → circle），其余直取唯一图标库。
+func resolveInsetIconInner(name string) (string, bool) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return "", false
+	}
+	if mapped, ok := insetIconNames[trimmed]; ok {
+		return core.IconInner(mapped)
+	}
+	return core.IconInner(trimmed)
+}
+
 func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Weight != "" && !core.IsSafeCSSValue(p.Weight) {
 		return fmt.Errorf("无效的线粗: %q", p.Weight)
@@ -95,8 +107,8 @@ func validateExtra(p *Props, nodeID string) (err error) {
 		return fmt.Errorf("文本嵌入必须提供文案")
 	}
 	if p.Inset.Kind == InsetIcon {
-		if _, ok := insetIconNames[p.Inset.IconName]; !ok {
-			return fmt.Errorf("无效的内置图标: %q（仅 star/diamond/dot）", p.Inset.IconName)
+		if _, ok := resolveInsetIconInner(p.Inset.IconName); !ok {
+			return fmt.Errorf("无效的内置图标: %q", p.Inset.IconName)
 		}
 	}
 	if p.Inset.Spacing != "" && !core.IsSafeCSSValue(p.Inset.Spacing) {

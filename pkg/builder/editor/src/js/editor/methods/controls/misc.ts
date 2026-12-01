@@ -10,21 +10,21 @@ import { colorControl } from './color.js';
 import { datetimeControl } from './datetime.js';
 import { cornersControl } from './corners.js';
 import { responsiveGradientField } from './gradient.js';
-import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl, ralignControl } from './spacing.js';
+import { dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl, ralignControl } from './spacing.js';
 import {
     responsiveSizeControl, responsiveNumberField, responsiveSegmentField,
     responsiveSelectField, responsiveMediaField, responsiveMediaListField,
     readResponsive, readResponsiveList, writeResponsive, currentDevice,
 } from './responsive.js';
 import { DEFAULT_GRADIENT } from './gradient.js';
-import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from './media.js';
+import { mediaControl, mediaListControl, galleryItemsPanel } from './media.js';
 import { imagecarouselPanel } from './imagecarousel.js';
 import { infoboxcarouselPanel } from './infoboxcarousel.js';
 import { workflowPanel } from './workflow.js';
 import { articlePickerControl } from './articlepicker.js';
 import { richTextField, typographyPanel, iconPopupPicker } from './text.js';
-import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel, treemenuPanel } from './repeater.js';
-import { tablePanel, formPanel } from './structured.js';
+import { listPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel, treemenuPanel } from './repeater.js';
+import { tablePanel, formPanel, checkoutFormPanel } from './structured.js';
 import { slideRowsOf, slideRowIndexOf, duplicateInsertIndex } from '../../slide-list.js';
 import type { SlideRow } from '../../slide-list.js';
 import type { ComponentNode } from '../../contracts.js';
@@ -410,44 +410,6 @@ export function containerBackgroundPanel(ctx: ControlContext): void {
     filterBackgroundSchemaFields(panel, type);
 }
 
-/**
- * imageSourceField 图片源（core.image）：三端各一张图，桌面为默认与回退。
- * 字段形状是 {desktop,tablet,mobile} 对象而非常规扁平字符串，通用 media 控件只认
- * 字符串路径，故在这里手写；交互与容器背景面板同一套（设备切换器 + 媒体库）。
- * 未设置的端不输出 <source>，浏览器只下载命中后的那一张。
- */
-export function imageSourceField(ctx: ControlContext): void {
-    var group = sectionFor(ctx, 'content', '内容');
-    var device = currentDevice(ctx);
-    var holder = document.createElement('div');
-    holder.setAttribute('data-wb-image-src', '');
-    into(ctx, holder, function () {
-        responsiveMediaField(ctx, '图片地址', 'props.src');
-        function hint(text: string): void {
-            var p = document.createElement('p');
-            p.className = 'wb-hint';
-            p.textContent = text;
-            ctx.panel.appendChild(p);
-        }
-        if (device !== 'desktop' && readResponsive(ctx, 'props.src', device) === '') {
-            hint('本端未设置时使用桌面图片。');
-        } else if (device === 'desktop' && readResponsive(ctx, 'props.src', 'desktop') === '') {
-            // 编译端 Base() 的兜底顺序是 桌面 → 平板 → 手机，这里同步告知作者。
-            if (readResponsive(ctx, 'props.src', 'tablet') !== '' || readResponsive(ctx, 'props.src', 'mobile') !== '') {
-                hint('宽屏未设置时使用平板/手机图片。');
-            }
-        }
-    });
-    // morph 会保留上一轮插入的节点：先摘掉旧的，避免重复一份。
-    var old = group.querySelector('[data-wb-image-src]');
-    if (old) old.remove();
-    // 上传/选图是作者进这页的第一件事：固定排在分组内第一个字段位置，并保证分组可见。
-    var summary = group.querySelector(':scope > summary');
-    var anchor: Node | null = summary ? summary.nextSibling : group.firstChild;
-    group.insertBefore(holder, anchor);
-    group.open = true;
-}
-
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
 export function containerLayout(ctx: ControlContext): void {
     field(ctx, '排版方式', 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function (c: ControlContext, value: unknown) {
@@ -470,24 +432,6 @@ export function containerLayout(ctx: ControlContext): void {
 }
 // container 视觉面板。
 // 容器背景/边框/圆角/阴影/布局/动效均已统一到 schema 驱动的折叠区块，无需手写面板。
-
-// divider 嵌入元素面板（Inset 嵌套结构未走 ct 顶层声明）。
-export function dividerInset(ctx: ControlContext): void {
-    heading(ctx, '嵌入元素');
-    field(ctx, '嵌入类型', 'props.inset.kind', 'select', [['none', '无'], ['text', '文本'], ['icon', '图标']]);
-    field(ctx, '嵌入文本', 'props.inset.text', 'input');
-    field(ctx, '图标样式', 'props.inset.iconName', 'select', [['star', '星形'], ['diamond', '菱形'], ['dot', '圆点']]);
-    field(ctx, '嵌入位置', 'props.inset.position', 'segment', [['center', '居中'], ['left', '靠左'], ['right', '靠右']]);
-    unitInput(ctx, '两侧留白', 'props.inset.spacing', undefined);
-}
-
-// divider 嵌入文本样式。
-export function dividerInsetStyle(ctx: ControlContext): void {
-    heading(ctx, '嵌入文本样式');
-    field(ctx, '字号', 'props.inset.fontSize', 'input');
-    field(ctx, '字重', 'props.inset.fontWeight', 'select', [['', '（默认）'], ['400', '常规'], ['500', '中等'], ['600', '半粗'], ['700', '粗体']]);
-    field(ctx, '颜色', 'props.inset.color', 'input');
-}
 
 // slider 轮播面板：每屏显示数（三端）+ 开关组。
 export function sliderPanel(ctx: ControlContext): void {
@@ -924,7 +868,6 @@ function hoistContentPanels(group: Element, fieldMark: Element | null): void {
 export function renderInspectorExtras(ctx: ControlContext): void {
     if (ctx.self.tab === 'style') {
         if (ctx.node.type === 'core.container') containerBackgroundPanel(ctx);
-        if (ctx.node.type === 'core.divider') into(ctx, sectionFor(ctx, 'style', '基础'), dividerInsetStyle);
         if (ctx.node.type === 'core.heading' || ctx.node.type === 'core.text') {
             into(ctx, sectionFor(ctx, 'style', '基础'), function () { typographyPanel(ctx, 'props.typography'); });
         }
@@ -941,19 +884,16 @@ export function renderInspectorExtras(ctx: ControlContext): void {
         var contentGroup = sectionFor(ctx, 'content', '内容');
         var sliderHost = findSliderHost(ctx);
         // 参数控件不是「内容数据」，不能跟着内容面板一起上移：
-        // 每屏显示数、轮播首图优先级都属行为参数，留在 schema 字段区。
+        // 每屏显示数属行为参数，留在 schema 字段区。
         var perViewParams = ctx.node.type === 'core.slider';
-        var eagerParams = ctx.node.type === 'core.gallery' && get(ctx, 'props.mode') === 'carousel';
         // 字段区末尾：into 之前分组里已有的节点全是服务端按 schema 渲染的控件。
         var fieldMark = contentGroup.lastElementChild;
         into(ctx, contentGroup, function () {
-            if (ctx.node.type === 'core.image') imageSourceField(ctx);
-            if (ctx.node.type === 'core.divider') dividerInset(ctx);
             if (ctx.node.type === 'core.list') listPanel(ctx);
-            if (ctx.node.type === 'core.infobox') infoboxPanel(ctx);
             if (ctx.node.type === 'core.faq') faqPanel(ctx);
             if (ctx.node.type === 'core.table') tablePanel(ctx);
             if (ctx.node.type === 'core.form') formPanel(ctx);
+            if (ctx.node.type === 'core.checkoutForm') checkoutFormPanel(ctx);
             if (ctx.node.type === 'core.social_buttons') socialPanel(ctx);
             if (ctx.node.type === 'core.nav') navPanel(ctx);
             if (ctx.node.type === 'core.treemenu') treemenuPanel(ctx);
@@ -975,7 +915,6 @@ export function renderInspectorExtras(ctx: ControlContext): void {
         hoistContentPanels(contentGroup, fieldMark);
         into(ctx, contentGroup, function () {
             if (perViewParams) sliderPanel(ctx);
-            if (eagerParams) carouselFirstEagerControl(ctx);
         });
         // 轮播屏列表压在所有内容面板之上（紧跟「元素名称」）：作者打开轮播或其中一屏，
         // 第一眼要看到的是屏导航，不是「自动播放间隔」。

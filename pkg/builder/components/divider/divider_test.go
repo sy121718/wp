@@ -25,9 +25,11 @@ func TestValidateExtra(t *testing.T) {
 		{"宽度注入非法", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "50%;"}}}, true},
 		{"text 嵌入缺文案", &Props{Inset: inset(InsetText)}, true},
 		{"text 嵌入有文案", &Props{Inset: Inset{Kind: InsetText, Text: "或"}}, false},
-		{"icon 嵌入合法", &Props{Inset: Inset{Kind: InsetIcon, IconName: "star"}}, false},
+		{"icon 嵌入合法(旧值 star)", &Props{Inset: Inset{Kind: InsetIcon, IconName: "star"}}, false},
+		{"icon 嵌入合法(旧值 dot)", &Props{Inset: Inset{Kind: InsetIcon, IconName: "dot"}}, false},
+		{"icon 嵌入合法(全量图标库)", &Props{Inset: Inset{Kind: InsetIcon, IconName: "sparkles"}}, false},
 		{"icon 嵌入缺图标", &Props{Inset: inset(InsetIcon)}, true},
-		{"icon 嵌入非法图标", &Props{Inset: Inset{Kind: InsetIcon, IconName: "x"}}, true},
+		{"icon 嵌入非法图标", &Props{Inset: Inset{Kind: InsetIcon, IconName: "no-such-icon-xyz"}}, true},
 		{"嵌入间距非法", &Props{Inset: Inset{Kind: InsetText, Text: "或", Spacing: "10px;"}}, true},
 		{"嵌入字号合法", &Props{Inset: Inset{Kind: InsetText, Text: "或", FontSize: "14px"}}, false},
 		{"嵌入字号注入非法", &Props{Inset: Inset{Kind: InsetText, Text: "或", FontSize: "1em;"}}, true},
@@ -151,5 +153,30 @@ func TestTranslatableFieldResolvesNestedInsetText(t *testing.T) {
 	}
 	if meta.Kind != core.ControlText || meta.MaxLen != 50 {
 		t.Fatalf("text 元数据 = %+v，期望 text/50", meta)
+	}
+}
+
+func TestDividerIconControlAndFullCatalogRender(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("ParseControls 失败: %v", err)
+	}
+	var found bool
+	for _, c := range controls {
+		if c.Key == "inset.iconName" {
+			found = true
+			if c.Kind != core.ControlIcon || core.ShowIfExpr(c.ShowIf) != "inset.kind:icon" {
+				t.Fatalf("inset.iconName 控件不符: %+v", c)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("缺少 inset.iconName 控件")
+	}
+	for _, name := range []string{"star", "diamond", "dot", "sparkles"} {
+		v := BuildView(&Props{Inset: Inset{Kind: InsetIcon, IconName: name}})
+		if !v.IsInset || v.IsText || strings.TrimSpace(v.InsetIconContent) == "" {
+			t.Fatalf("图标 %q 未渲染出 SVG 路径: %+v", name, v)
+		}
 	}
 }

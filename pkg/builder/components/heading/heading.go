@@ -15,39 +15,39 @@ const Type = "core.heading"
 const maxTextLen = 500
 
 type DecorProps struct {
-	Decoration string `json:"decoration,omitempty" ct:"select,none=无,underline=下划线,line-through=删除线,label=文字装饰"`
+	Decoration string `json:"decoration,omitempty" ct:"select,none=无,underline=下划线,line-through=删除线,sec=style,label=文字装饰"`
 
-	DecorationColor string `json:"decorationColor,omitempty" ct:"color,maxlen=100"`
+	DecorationColor string `json:"decorationColor,omitempty" ct:"color,maxlen=100,sec=style,label=装饰线颜色"`
 }
 
 type Binding struct {
 	Field string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段"`
 
-	Fallback string `json:"fallback,omitempty" ct:"text,maxlen=500"`
+	Fallback string `json:"fallback,omitempty" ct:"text,maxlen=500,sec=content,label=绑定回退文案"`
 }
 
 type Props struct {
-	AnchorID string `json:"anchorId,omitempty"`
+	AnchorID string `json:"anchorId,omitempty" ct:"string,maxlen=64,sec=content,label=页内锚点ID,placeholder=如 section-about"`
 
-	Text string `json:"text,omitempty" ct:"text,maxlen=500,sec=content"`
+	Text string `json:"text,omitempty" ct:"text,maxlen=500,sec=content,label=标题文本"`
 
-	Binding *Binding `json:"binding,omitempty"`
+	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
 	Tag string `json:"tag,omitempty" ct:"select,h1=一级标题,h2=二级标题,h3=三级标题,h4=四级标题,h5=五级标题,h6=六级标题,div=区块,span=行内,default=h2,sec=content,label=语义标签"`
 
 	Typography core.TextStyle `json:"typography,omitempty"`
 
-	Weight string `json:"weight,omitempty" ct:"string,maxlen=10,sec=style"`
+	Weight string `json:"weight,omitempty" ct:"select,300=细体(300),400=常规(400),500=中等(500),600=半粗(600),700=粗体(700),800=特粗(800),900=重黑(900),100=极细(100),200=纤细(200),regular=常规(旧),medium=中等(旧),semibold=半粗(旧),bold=粗体(旧),sec=style,label=字重"`
 
-	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style"`
+	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距"`
 
 	Transform string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换"`
 
-	Decor DecorProps `json:"decor,omitempty"`
+	Decor DecorProps `json:"decor,omitempty" ct:"group"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色"`
 
-	LineClamp int `json:"lineClamp,omitempty" ct:"slider,min=0,max=6,step=1,sec=style"`
+	LineClamp int `json:"lineClamp,omitempty" ct:"slider,min=0,max=6,step=1,sec=style,label=最多显示行数"`
 
 	// TextShadow* 文字阴影：偏移与模糊都是「数值 + 单位」，颜色独立。
 	// 旧版是 subtle/strong 两档写死的预设，作者调不出想要的效果；

@@ -123,36 +123,6 @@ export function listPanel(ctx: ControlContext): void {
   ctx.panel.appendChild(add);
 }
 
-// infobox 信息框面板：仅图标选择（其余字段 schema 驱动）。
-export function infoboxPanel(ctx: ControlContext): void {
-  heading(ctx, "图标 / 图片");
-  // 弹层选择：内联网格会把上千个图标全部铺开、占满面板；
-  // 改为「点击当前图标 → 弹出选择器」（含搜索 + 分类切换），选中回填。
-  var cur =
-    get(ctx, "props.icon") == null ? "" : String(get(ctx, "props.icon"));
-  var ipo = iconPopupPicker(
-    ctx,
-    "图标",
-    cur,
-    function (v) {
-      commit(ctx, "props.icon", v);
-      ipo.refresh(v);
-    },
-    { allowEmpty: true },
-  );
-  var wrap = document.createElement("div");
-  wrap.className = "wb-field";
-  var cap = document.createElement("label");
-  cap.textContent = "图标";
-  wrap.appendChild(cap);
-  var box = document.createElement("div");
-  box.className = "wb-icon-pop-wrap";
-  box.appendChild(ipo.btn);
-  box.appendChild(ipo.pop);
-  wrap.appendChild(box);
-  ctx.panel.appendChild(wrap);
-}
-
 // faq 常见问题面板：问题 / 答案（富文本）/ 默认展开。
 // Items 为数组字段且无 ct tag（schema 反射不递归数组），故答案与展开态在此手写。
 export function faqPanel(ctx: ControlContext): void {

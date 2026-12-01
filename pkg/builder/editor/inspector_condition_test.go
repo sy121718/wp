@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/editor"
 	json "go_wp/pkg/jsonx"
 )
@@ -115,5 +116,45 @@ func TestInspectorTemplateRendersConditionAndRatio(t *testing.T) {
 		if !strings.Contains(tpl, want) {
 			t.Errorf("检查器模板缺少 %q", want)
 		}
+	}
+}
+
+// 嵌套 ct:"group" 内的 showif：同组字段就近加前缀，外层顶层字段自动回退解析。
+func TestNestedGroupShowIfResolvesOuterAndSiblingKeys(t *testing.T) {
+	type innerCols struct {
+		Desktop int `json:"desktop,omitempty" ct:"select,1=1列,2=2列,sec=layout,label=桌面列数,showif=mode:grid"`
+	}
+	type gridGroup struct {
+		Columns innerCols `json:"columns,omitempty" ct:"group"`
+		Gap     string    `json:"gap,omitempty" ct:"dimension,sec=layout,label=列间距,showif=mode:grid"`
+	}
+	type iconGroup struct {
+		Source string `json:"source,omitempty" ct:"select,builtin=内置,media=图片,default=builtin,sec=content,label=来源"`
+		Name   string `json:"name,omitempty" ct:"string,sec=content,label=图标名,showif=source:builtin"`
+	}
+	type sampleProps struct {
+		Mode string    `json:"mode,omitempty" ct:"select,grid=网格,carousel=轮播,default=grid,sec=content,label=模式"`
+		Grid gridGroup `json:"grid,omitempty" ct:"group"`
+		Icon iconGroup `json:"icon,omitempty" ct:"group"`
+	}
+
+	raw, err := core.SchemaJSON(&sampleProps{})
+	if err != nil {
+		t.Fatalf("SchemaJSON 解析嵌套 showif 失败: %v", err)
+	}
+	fieldsGrid := conditionalFields(t, string(raw), `{}`)
+	if fieldsGrid["grid.columns.desktop"].ShowIf != "mode:grid" || fieldsGrid["grid.columns.desktop"].CondHidden {
+		t.Fatalf("默认 mode=grid 下嵌套列数应引用顶层 mode 且显示: %+v", fieldsGrid["grid.columns.desktop"])
+	}
+	if fieldsGrid["icon.name"].ShowIf != "icon.source:builtin" || fieldsGrid["icon.name"].CondHidden {
+		t.Fatalf("同组相对条件应解析为 icon.source:builtin 且显示: %+v", fieldsGrid["icon.name"])
+	}
+
+	fieldsCarousel := conditionalFields(t, string(raw), `{"mode":"carousel","icon":{"source":"media"}}`)
+	if !fieldsCarousel["grid.columns.desktop"].CondHidden || !fieldsCarousel["grid.gap"].CondHidden {
+		t.Fatalf("mode=carousel 下网格组字段应隐藏: %+v / %+v", fieldsCarousel["grid.columns.desktop"], fieldsCarousel["grid.gap"])
+	}
+	if !fieldsCarousel["icon.name"].CondHidden {
+		t.Fatalf("icon.source=media 下 icon.name 应隐藏: %+v", fieldsCarousel["icon.name"])
 	}
 }
