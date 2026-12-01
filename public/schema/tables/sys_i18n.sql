@@ -15389,4 +15389,9 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, 
 	(15710, 'invEnterSkus', 'en-US', 'View this warehouse SKUs', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_warehouses.html')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15710, true);
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(15711, 'admin.inventory.movements.voucher', 'zh-CN', '凭证', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_movements.html'),
+	(15712, 'admin.inventory.movements.voucher', 'en-US', 'Vouchers', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'inventory', 'internal/templates/admin/inventory/inventory_movements.html')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15712, true);
