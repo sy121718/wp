@@ -9,8 +9,10 @@ export function createMediaField(
 ): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-media';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
-    var current = normalizeAssetURL(val);
-    var raw = val == null ? '' : String(val);
+    // 只接受字符串值：传入对象时绝不执行 String(obj) 产生 "[object Object]" 填进输入框。
+    var raw = typeof val === 'string' ? val.trim() : '';
+    var current = raw ? normalizeAssetURL(raw) : '';
+    var safeStatic = !current && /^\/static\/[A-Za-z0-9./_-]+$/.test(raw) ? raw : '';
     var header = document.createElement('div'); header.className = 'wb-media-header';
     var box = document.createElement('button'); box.type = 'button'; box.className = 'wb-media-field';
     box.setAttribute('aria-label', '从媒体库选择：' + label);
@@ -35,13 +37,14 @@ export function createMediaField(
         if (url && kind === 'image') { img.src = url; img.classList.remove('is-empty'); }
         tip.textContent = url ? ({image:'',video:'视频',audio:'音频',file:'文件'}[kind]) : '选择';
         var filename = '';
-        try { filename = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch (e) { /* 未选资源 */ }
-        name.textContent = filename || '尚未选择媒体'; name.title = url || '';
+        try { filename = decodeURIComponent(new URL(url, typeof window !== 'undefined' && window.location ? window.location.origin : 'https://example.invalid').pathname.split('/').pop() || ''); } catch (e) { /* 未选资源 */ }
+        name.textContent = (url ? filename : '') || '尚未选择媒体'; name.title = url || '';
         clear.disabled = !url;
     }
     function apply(value: unknown) {
-        var url = value ? normalizeAssetURL(value) : '';
-        if (value && !url) {
+        var str = typeof value === 'string' ? value.trim() : '';
+        var url = str ? (normalizeAssetURL(str) || (/^\/static\/[A-Za-z0-9./_-]+$/.test(str) ? str : '')) : '';
+        if (str && !url) {
             ext.setCustomValidity('请填写有效的完整 HTTP(S) 媒体地址'); ext.reportValidity(); return;
         }
         ext.setCustomValidity('');
@@ -52,5 +55,5 @@ export function createMediaField(
     clear.addEventListener('click', function () { apply(''); });
     ext.addEventListener('input', function () { ext.setCustomValidity(''); });
     ext.addEventListener('change', function () { apply(ext.value.trim()); });
-    wrap.appendChild(ext); preview(current); ctx.panel.appendChild(wrap);
+    wrap.appendChild(ext); preview(current || safeStatic); ctx.panel.appendChild(wrap);
 }

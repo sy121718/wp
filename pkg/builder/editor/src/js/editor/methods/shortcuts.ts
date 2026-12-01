@@ -40,10 +40,20 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 // activeElement 的静态类型是 Element；isContentEditable 定义在 HTMLElement 上。
                 var ae = document.activeElement as HTMLElement | null;
                 var inField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'
-                    || ae.isContentEditable || (ae.closest && ae.closest('.wbs')));
+                    || ae.tagName === 'TRIX-EDITOR' || ae.isContentEditable
+                    || (ae.closest && ae.closest('.wbs, trix-editor')));
                 if (inField) return;
                 if (!mod) {
-                    if (e.key === 'Delete' || e.key === 'Backspace') { this.deleteSelected(); e.preventDefault(); }
+                    if (e.key === 'Delete' || e.key === 'Backspace') {
+                        // 防误删保护：焦点在按钮、富文本、左侧检查器面板或弹层内时，退格/删除绝不删画布组件；
+                        // 仅焦点在画布、结构树节点行或 body 时响应快捷键删节点。
+                        var inNonCanvas = !!(ae && (
+                            ae.tagName === 'BUTTON' || ae.tagName === 'TRIX-EDITOR' ||
+                            ae.tagName === 'SUMMARY' || ae.tagName === 'A' ||
+                            (ae.closest && ae.closest('#wb-inspector, .wb-modal, #wb-media-modal, dialog[open], [role="dialog"]'))
+                        ));
+                        if (!inNonCanvas) { this.deleteSelected(); e.preventDefault(); }
+                    }
                     if (e.key === 'Escape') {
                         var parent = this.findParent(this.selectedId);
                         if (parent) this.select(parent.id);
@@ -185,7 +195,8 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
                         var ae = document.activeElement as HTMLElement | null;
                         var inField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'
-                            || ae.isContentEditable || (ae.closest && ae.closest('.wbs')));
+                            || ae.tagName === 'TRIX-EDITOR' || ae.isContentEditable
+                            || (ae.closest && ae.closest('.wbs, trix-editor')));
                         if (inField) return;
                         // 结构树收起时先把它露出来，再展开搜索。
                         if (treeSearch!.closest('.is-hidden')) { self.toggleNavigator(true); }

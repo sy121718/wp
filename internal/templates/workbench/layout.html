@@ -102,7 +102,7 @@
 
         {* ===== 左侧面板：工具提供的组件库 / 元素编辑区域 + 应用业务面板 ===== *}
         <aside class="wb-inspector" id="wb-inspector">
-            <div class="wb-sidebar-top"><span>{{t("workbench.ui.library.heading", "组件库")}}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector" aria-label="{{t("workbench.ui.action.collapsePreview", "收起面板并预览")}}">‹ {{t("workbench.ui.action.collapse", "收起")}}</button></div>
+            <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{t("workbench.ui.library.heading", "组件库")}}</button><span>{{t("workbench.ui.library.heading", "组件库")}}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector" aria-label="{{t("workbench.ui.action.collapsePreview", "收起面板并预览")}}">‹ {{t("workbench.ui.action.collapse", "收起")}}</button></div>
             {{include "../editor/library_panel.html" .}}
             {{include "../editor/edit_panel.html" .}}
             {* 页面设置视图：SEO / 版心 / body class。

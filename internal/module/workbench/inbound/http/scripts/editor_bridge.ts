@@ -226,6 +226,7 @@ function eventElement(target: EventTarget | null): Element | null {
     '.wb-slot{outline:1px dashed rgba(139,92,246,.5);outline-offset:2px;}',
     '.wb-slot:hover{outline:2px dashed #8b5cf6;}',
     '.wb-slot[data-sky-degrade]{min-height:44px;box-sizing:border-box;}',
+    '.sky-preview-notice{display:none!important;}',
   ].join('');
   document.head.appendChild(style);
 

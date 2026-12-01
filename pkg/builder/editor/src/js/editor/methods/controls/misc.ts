@@ -113,7 +113,7 @@ export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
         var afterSel: AfterCommit | null = null;
         if (ctx.node.type === 'core.text' && ctl.key === 'mode') afterSel = modeAfter;
         if (ctl.key === 'collectionSource') afterSel = function (c) { if (c.self.syncInspector) c.self.syncInspector(); };
-        field(ctx, label, path, 'select', choices, afterSel);
+        field(ctx, label, path, 'select', choices, afterSel, ctl.numeric ? { number: true } : null);
     } else if (ctl.kind === 'cssdecls') {
         // CSS 声明编辑：三端覆盖与「自定义 CSS」共用。
         // 只写声明、不写选择器 —— 作用域由编译端限定到当前节点（.sky-c-<id>），
@@ -140,8 +140,17 @@ export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
         cw.appendChild(quick);
         ctx.panel.appendChild(cw);
         return;
-    } else if (ctl.kind === 'text') {
+    } else if (ctl.kind === 'textarea') {
         field(ctx, label, path, 'textarea');
+    } else if (ctl.kind === 'text') {
+        if (ctl.maxLen && ctl.maxLen > 0 && ctl.maxLen <= 120) {
+            var textExtra: { maxLen: number; placeholder?: string; hint?: string } = { maxLen: ctl.maxLen };
+            if (ctl.placeholder) textExtra.placeholder = ctl.placeholder;
+            if (ctl.help) textExtra.hint = ctl.help;
+            field(ctx, label, path, 'input', null, null, textExtra);
+        } else {
+            field(ctx, label, path, 'textarea');
+        }
     } else if (ctl.kind === 'int' || ctl.kind === 'slider') {
         // slider 声明额外并联一个滑块（拖动调参）；int 仍是纯数字输入。
         field(ctx, label, path, 'number', null, null, {

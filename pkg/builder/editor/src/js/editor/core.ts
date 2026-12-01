@@ -95,12 +95,13 @@ export function morphHTML(el: Element | null | undefined, html: string): void {
         if (!el) return;
         var lib = window.Idiomorph;
         if (lib && typeof lib.morph === 'function') {
-            // <details> 折叠态保留：检查器分组是原生 <details open>，服务端 open 由
-            // s.Open（分组内有自定义值）决定。用户手动折叠后重渲染时，若分组键
-            // （data-wb-section）没变，就拦下 open 属性更新，让用户的折叠态留住；
-            // 分组键变了（切到另一组件、分组集合不同）则不拦，服务端默认展开语义照常生效，
-            // 避免「新组件该展开的分组因为上个组件的折叠态而藏起来」。
-            var keepClosed = new WeakSet<Node>();
+            // <details> 开合态与聚焦控件保护：检查器分组是原生 <details>，服务端 open 由
+            // s.Open 决定。同一组件重渲染（分组键 data-wb-section 相同）时，不论用户是
+            // 手动折叠还是手动展开（如点开了「背景」「边框」），都拦下 open 属性覆盖；
+            // 同时拦下当前聚焦输入控件的 value 属性重写，避免打字期间光标复位。
+            var keepSectionOpen = new WeakSet<Node>();
+            var keepFocusedValue = new WeakSet<Node>();
+            var activeEl = typeof document !== 'undefined' ? document.activeElement : null;
             var options = {
                 morphStyle: 'innerHTML',
                 callbacks: {
@@ -108,14 +109,19 @@ export function morphHTML(el: Element | null | undefined, html: string): void {
                         var oldSection = oldNode.getAttribute && oldNode.getAttribute('data-wb-section');
                         var newSection = newNode.getAttribute && newNode.getAttribute('data-wb-section');
                         if (oldNode && newNode && oldNode.nodeName === 'DETAILS' && newNode.nodeName === 'DETAILS'
-                            && oldSection && oldSection === newSection
-                            && !(oldNode as HTMLDetailsElement).open) {
-                            keepClosed.add(oldNode);
+                            && oldSection && oldSection === newSection) {
+                            keepSectionOpen.add(oldNode);
+                        }
+                        var oldPath = oldNode.getAttribute && oldNode.getAttribute('data-wb-path');
+                        var newPath = newNode.getAttribute && newNode.getAttribute('data-wb-path');
+                        if (activeEl && oldNode === activeEl && oldPath && oldPath === newPath && oldNode.nodeName === newNode.nodeName) {
+                            keepFocusedValue.add(oldNode);
                         }
                         return true;
                     },
                     beforeAttributeUpdated: function (name: string, node: Node) {
-                        if (name === 'open' && keepClosed.has(node)) return false;
+                        if (name === 'open' && keepSectionOpen.has(node)) return false;
+                        if (name === 'value' && keepFocusedValue.has(node)) return false;
                         return true;
                     }
                 }

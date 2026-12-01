@@ -25,6 +25,7 @@ export interface FieldExtra {
     min?: number;
     max?: number;
     step?: number;
+    maxLen?: number;
     range?: boolean;
     number?: boolean;
     /** 输入框占位符（ct tag 的 placeholder=）。 */
@@ -71,15 +72,38 @@ export interface FieldContract {
 }
 
 export function fieldContract(node: ComponentNode, path: string, value: unknown): FieldContract {
-    var raw = value == null ? '' : String(value).trim();
-    if (!raw) return { error: '' };
     var field = path.replace(/^props\./, '');
     // 媒体地址中的逗号是采集包常见形态（如 Cloudinary 的 f_auto,dpr_1.0），
     // 前端放行原样；这里只挡脚本协议与空白/引号注入，不挡逗号。
+    // 三端响应式媒体对象（如 core.image 的 props.src = { desktop, tablet, mobile }）
+    // 必须逐端取字符串校验，绝不能对整个对象 String(value) 产生 "[object Object]" 误报含空格。
     if (/(^|\.)(src|bgImage|bgVideoPoster|url|link)(\.|$)/.test(field)) {
-        if (/[\s"'<>`;]/.test(raw)) return { error: '地址不能含空格或引号，请检查粘贴内容' };
-        if (/^(javascript|data|vbscript):/i.test(raw)) return { error: '不支持该协议，请使用 http(s) 地址或站内路径' };
+        var checkMediaUrl = function (u: string): string {
+            var trimmed = u.trim();
+            if (!trimmed) return '';
+            if (/[\s"'<>`;]/.test(trimmed)) return '地址不能含空格或引号，请检查粘贴内容';
+            if (/^(javascript|data|vbscript):/i.test(trimmed)) return '不支持该协议，请使用 http(s) 地址或站内路径';
+            return '';
+        };
+        if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+            var map = value as Record<string, unknown>;
+            var keys = Object.keys(map);
+            for (var i = 0; i < keys.length; i++) {
+                var entry = map[keys[i]];
+                if (typeof entry === 'string') {
+                    var entryErr = checkMediaUrl(entry);
+                    if (entryErr) return { error: entryErr };
+                } else if (entry != null) {
+                    return { error: '媒体地址格式无效' };
+                }
+            }
+            return { error: '' };
+        }
+        var mediaRaw = typeof value === 'string' ? value : (value == null ? '' : String(value));
+        return { error: checkMediaUrl(mediaRaw) };
     }
+    var raw = value == null ? '' : String(value).trim();
+    if (!raw) return { error: '' };
     if (node.type === 'core.button' && field === 'value') {
         var action = String(((node.props as Record<string, unknown> | undefined) || {})['action'] || '');
         if (action === 'internal' && /^https?:\/\//i.test(raw)) {
@@ -268,7 +292,7 @@ export function field(
         var pairs = (choices || []).map(function (ch): [string | number, string] { return [ch[0], ch[1]]; });
         wrap.appendChild(window.WBUI.select.create(pairs, get(ctx, path) == null ? '' : String(get(ctx, path)), {
             key: path, label: label,
-            onChange: function (v) { commit(ctx, path, extra && extra.number ? Number(v) : v, after); }
+            onChange: function (v) { commit(ctx, path, extra && extra.number ? (v === '' ? 0 : Number(v)) : v, after); }
         }).root);
         ctx.panel.appendChild(wrap);
         return;
@@ -298,6 +322,7 @@ export function field(
         if (extra.min !== undefined) numeric.min = String(extra.min);
         if (extra.max !== undefined) numeric.max = String(extra.max);
         if (extra.step !== undefined) numeric.step = String(extra.step);
+        if (extra.maxLen !== undefined && extra.maxLen > 0) input.maxLength = extra.maxLen;
     }
     if (extra && extra.placeholder) input.placeholder = extra.placeholder;
     input.value = get(ctx, path) == null ? '' : String(get(ctx, path));
@@ -372,12 +397,13 @@ export function checkbox(ctx: ControlContext, label: string, path: string): void
 // 分段按钮组(WP 式):短枚举平铺,点选即提交,当前值高亮。
 export function segmentedField(
     ctx: ControlContext, label: string, path: string,
-    ctl: { options?: SegmentedOption[]; default?: string }, after?: AfterCommit | null,
+    ctl: { options?: SegmentedOption[]; default?: string; numeric?: boolean }, after?: AfterCommit | null,
 ): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-seg';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var seg = document.createElement('div'); seg.className = 'wb-seg';
-    var current = get(ctx, path) == null ? '' : String(get(ctx, path));
+    var rawCur = get(ctx, path);
+    var current = rawCur == null || (ctl.numeric && rawCur === 0) ? '' : String(rawCur);
     var buttons: HTMLButtonElement[] = [];
     // 选项支持 {value,label} 对象（ct tag 声明中文标签）或纯字符串。
     (ctl.options || []).forEach(function (o) {
@@ -389,7 +415,8 @@ export function segmentedField(
         b.title = value;
         if (value === current || (!current && ctl.default && value === ctl.default)) b.classList.add('is-active');
         b.addEventListener('click', function () {
-            commit(ctx, path, value, after);
+            var nextVal: unknown = ctl.numeric ? (value === '' ? 0 : Number(value)) : value;
+            commit(ctx, path, nextVal, after);
             buttons.forEach(function (x) { x.classList.toggle('is-active', x === b); });
         });
         buttons.push(b);

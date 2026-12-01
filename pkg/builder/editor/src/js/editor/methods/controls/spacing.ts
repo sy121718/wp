@@ -1,6 +1,8 @@
 import { effective } from '../../geometry.js';
 // editor/methods/controls/spacing.js — 间距/尺寸/响应式数值控件（从 methods/inspector.js 提取）。
 
+import { wbColorPicker } from '../../core.js';
+import type { ColorPickerOptions } from '../../core.js';
 import { commit, get, iconInto } from './base.js';
 import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
@@ -459,7 +461,7 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
     ctx.panel.appendChild(wrap);
 }
 
-// rtextControl 三端文本值（后端 Responsive{desktop,tablet,mobile}，如容器内距 "10px 20px"）。
+// rtextControl 三端文本值（后端 Responsive{desktop,tablet,mobile}，如三端颜色、宽高比、容器内距等）。
 export function rtextControl(ctx: ControlContext, label: string, path: string, ctl: Control, placeholder?: string): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var device = currentDevice(ctx);
@@ -467,8 +469,33 @@ export function rtextControl(ctx: ControlContext, label: string, path: string, c
         hasValue: function (d: string) { return readResponsive(ctx, path, d as typeof device) !== ''; },
         onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
     })));
+    if (/(^|\.)(color|backgroundColor|overlay)$/i.test(path)) {
+        var own = readResponsive(ctx, path, device);
+        var inherited = !own && path.startsWith('props.advanced.') ? effective(get(ctx, path), device) : '';
+        var cpTimer: ReturnType<typeof setTimeout> | null = null;
+        var cpOptions: ColorPickerOptions = {
+            value: own,
+            placeholder: placeholder || ctl.placeholder || '#rrggbb / var(--sky-c-…)',
+            onInput: function (v, final) {
+                if (cpTimer) { clearTimeout(cpTimer); cpTimer = null; }
+                var next = v.trim();
+                if (final) { writeResponsive(ctx, path, device, next); return; }
+                cpTimer = setTimeout(function () { cpTimer = null; writeResponsive(ctx, path, device, next); }, 150);
+            },
+        };
+        if (inherited) cpOptions.preview = inherited;
+        wrap.appendChild(wbColorPicker(cpOptions));
+        ctx.panel.appendChild(wrap);
+        return;
+    }
     var input = document.createElement('input'); input.type = 'text';
-    input.placeholder = placeholder || 'CSS 值，如 10px 20px / auto';
+    if (placeholder || ctl.placeholder) {
+        input.placeholder = (placeholder || ctl.placeholder) as string;
+    } else if (/aspectRatio$/i.test(path)) {
+        input.placeholder = '如 16 / 9、4 / 3、auto';
+    } else {
+        input.placeholder = 'CSS 值，如 10px 20px / auto';
+    }
     input.value = path.startsWith("props.advanced.")?effective(get(ctx,path),device):readResponsive(ctx, path, device);
     input.addEventListener('change', function () { writeResponsive(ctx, path, device, input.value.trim()); });
     wrap.appendChild(input);

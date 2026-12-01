@@ -519,18 +519,28 @@ export function responsiveMediaField(ctx: ControlContext, label: string, path: s
     wrap.appendChild(ext);
 
     function preview(url: string): void {
-        var src = normalizeAssetURL(url) || url;
+        var src = url ? (normalizeAssetURL(url) || url) : '';
         if (src) {
             img.src = src; img.classList.remove('is-empty'); box.classList.add('has-image');
         } else {
             img.removeAttribute('src'); img.classList.add('is-empty'); box.classList.remove('has-image');
         }
         var filename = '';
-        try { filename = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch (e) { /* 未选资源 */ }
-        name.textContent = filename || '尚未选择媒体'; name.title = url || '';
-        clear.disabled = !url;
+        if (src) {
+            try { filename = decodeURIComponent(new URL(src, typeof window !== 'undefined' && window.location ? window.location.origin : 'https://example.invalid').pathname.split('/').pop() || ''); } catch (e) { /* 未选资源 */ }
+        }
+        name.textContent = filename || '尚未选择媒体'; name.title = src || '';
+        clear.disabled = !src;
     }
-    function apply(url: string): void {
+    function apply(rawUrl: unknown): void {
+        var trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+        var url = trimmed ? (normalizeAssetURL(trimmed) || (/^\/static\/[A-Za-z0-9./_-]+$/.test(trimmed) ? trimmed : '')) : '';
+        if (trimmed && !url) {
+            ext.setCustomValidity('请填写有效的完整 HTTP(S) 媒体地址');
+            ext.reportValidity();
+            return;
+        }
+        ext.setCustomValidity('');
         writeResponsive(ctx, path, device, url);
         ext.value = url; preview(url);
     }
@@ -540,6 +550,7 @@ export function responsiveMediaField(ctx: ControlContext, label: string, path: s
     box.addEventListener('click', choose);
     pick.addEventListener('click', choose);
     clear.addEventListener('click', function () { apply(''); });
+    ext.addEventListener('input', function () { ext.setCustomValidity(''); });
     ext.addEventListener('change', function () { apply(ext.value.trim()); });
     preview(current);
     ctx.panel.appendChild(wrap);

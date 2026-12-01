@@ -39,7 +39,9 @@
 .wb-body .wb-btn { gap: 6px; }
 .wb-main { display: flex; flex: 1; min-height: 0; position: relative; }
 .wb-inspector { width: min(296px, 85vw); flex: 0 0 min(296px, 85vw); min-width: 0; background: var(--sky-c-surface); border-right: 1px solid var(--sky-c-border); display: flex; flex-direction: column; overflow: hidden; }
-.wb-sidebar-top { display: flex; align-items: center; justify-content: space-between; flex: none; height: 49px; padding: 0 18px; border-bottom: 1px solid var(--sky-c-border); font-weight: 600; }
+.wb-sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: 49px; padding: 0 18px; border-bottom: 1px solid var(--sky-c-border); font-weight: 600; }
+.wb-sidebar-top > span { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-back-lib { flex: none; border: 1px solid var(--sky-c-border); border-radius: 6px; background: var(--sky-c-bg); color: var(--sky-c-text-secondary); font-size: var(--ui-fs-xs); font-weight: 500; padding: 4px 8px; cursor: pointer; white-space: nowrap; }
 .wb-collapse { border: 0; background: none; color: var(--sky-c-text-mute); font-size: var(--ui-fs-xs); cursor: pointer; padding: 8px 0 8px 10px; }
 .wb-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 14px; padding: 16px; }
 .wb-panel[hidden] { display: none; }
@@ -135,6 +137,7 @@
 .wb-sidebar-restore { position: fixed; left: 0; top: 50%; z-index: 60; width: 26px; height: 64px; border: 1px solid var(--sky-c-border); border-left: 0; border-radius: 0 7px 7px 0; background: var(--sky-c-surface); color: var(--sky-c-text); cursor: pointer; box-shadow: 2px 0 10px #00000008; font-size: var(--ui-fs-xl); }
 @media (hover: hover) {
     .wb-document-options button:hover, .wb-document-options a:hover, .wb-node:hover { background: var(--sky-c-bg-hover); }
+    .wb-back-lib:hover { border-color: var(--sky-c-primary); color: var(--sky-c-text); background: var(--sky-c-bg-hover); }
     .wb-node:hover .wb-node-actions { display: inline-flex; }
     .wb-body .wb-btn-primary:hover { background: #36363a; }
 }
@@ -1168,8 +1171,10 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 /* ---- 数值滑块行：ct:"slider" 字段渲染成「滑块 + 数字输入」双联 ----
    滑块负责拖动调参（120ms 防抖提交），数字框负责精确键入，两者双向同步。 */
 .wb-range-row { display: flex; align-items: center; gap: 8px; }
+.wb-field .wb-range-row input.wb-range,
 .wb-range-row .wb-range {
-    flex: 1 1 auto; min-width: 0; margin: 0; height: 4px;
+    flex: 1 1 auto; min-width: 0; width: auto; min-height: 0; margin: 0; padding: 0;
+    border: 0; background: transparent; height: 4px;
     accent-color: var(--sky-c-primary, #3d444f); cursor: pointer;
 }
 .wb-range-row input[type="number"] { flex: 0 0 76px; width: min(100%, 76px); }

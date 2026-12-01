@@ -112,6 +112,9 @@ check('按钮 anchor #id 归一为裸 ID', anchorNorm.error === '' && anchorNorm
 check('按钮 anchor 裸 ID 放行', m.fieldContractError(button('anchor'), 'props.value', 'demo'), false);
 check('图片 URL 含逗号放行', m.fieldContractError(image, 'props.src.desktop', 'https://cdn.test/f_auto,w_800/x.jpg'), false);
 check('图片 URL 脚本协议被挡', m.fieldContractError(image, 'props.src.desktop', 'javascript:alert(1)'), true);
+check('三端媒体对象合法地址放行', m.fieldContractError(image, 'props.src', { desktop: 'http://127.0.0.1:8080/storage/155.png', tablet: '', mobile: '' }), false);
+check('三端媒体对象含空格被挡', m.fieldContractError(image, 'props.src', { desktop: 'https://cdn.test/has space.png', tablet: '', mobile: '' }), true);
+check('三端媒体对象脚本协议被挡', m.fieldContractError(image, 'props.src', { desktop: 'https://cdn.test/ok.png', mobile: 'javascript:alert(1)' }), true);
 console.log(JSON.stringify(cases));
 `
 

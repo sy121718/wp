@@ -3,7 +3,7 @@
 <section class="wb-panel" id="wb-panel-edit" aria-label="{{ .["t"]("workbench.ui.edit.ariaLabel", "组件编辑") }}" hidden>
     <div class="wb-panel-head wb-edit-head">
         <div><span class="wb-eyebrow">{{ .["t"]("workbench.ui.edit.editing", "正在编辑") }}</span><strong id="wb-edit-title">{{ .["t"]("workbench.ui.library.tabComponents", "组件") }}</strong><span id="wb-edit-subtitle" class="wb-element-id"></span></div>
-        <button type="button" class="wb-icon-btn" id="wb-back-library" aria-label="{{ .["t"]("workbench.ui.edit.openLibrary", "打开组件库") }}" title="{{ .["t"]("workbench.ui.edit.openLibrary", "打开组件库") }}"><span data-wb-icon="x" aria-hidden="true"></span></button>
+        <button type="button" class="wb-icon-btn" data-wb-view="library" aria-label="{{ .["t"]("workbench.ui.edit.openLibrary", "打开组件库") }}" title="{{ .["t"]("workbench.ui.edit.openLibrary", "打开组件库") }}"><span data-wb-icon="x" aria-hidden="true"></span></button>
     </div>
     <div class="wb-tabs" role="tablist" aria-label="{{ .["t"]("workbench.ui.edit.ariaLabel", "组件编辑") }}">
         <button type="button" role="tab" aria-selected="true" data-tab="content" class="is-active"><span class="wb-tab-icon" data-wb-icon="file-text" aria-hidden="true"></span><span class="wb-tab-label">{{ .["t"]("workbench.ui.edit.tabContent", "内容") }}</span></button>

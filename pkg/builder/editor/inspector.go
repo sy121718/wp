@@ -163,8 +163,10 @@ type InspectorSchemaItem struct {
 	Min     int    `json:"min"`
 	Max     int    `json:"max"`
 	Step    int    `json:"step"`
-	MaxLen  int    `json:"maxLen"`
-	Unit    string `json:"unit"`
+	MaxLen      int    `json:"maxLen"`
+	Numeric     bool   `json:"numeric"`
+	Unit        string `json:"unit"`
+	Placeholder string `json:"placeholder"`
 	Options []struct {
 		Value string `json:"value"`
 		Label string `json:"label"`
@@ -240,6 +242,8 @@ type InspectorField struct {
 	Min         int
 	Max         int
 	Step        int
+	MaxLen      int
+	Numeric     bool
 	Placeholder string
 	Inputs      []InspectorSubInput
 
@@ -460,7 +464,11 @@ func sectionInTab(section, tab string) bool {
 }
 
 func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[string]any, in InspectorInput) InspectorField {
-	f := InspectorField{Key: ctl.Key, Label: ctl.Label, Min: ctl.Min, Max: ctl.Max, Step: ctl.Step}
+	f := InspectorField{
+		Key: ctl.Key, Label: ctl.Label,
+		Min: ctl.Min, Max: ctl.Max, Step: ctl.Step,
+		MaxLen: ctl.MaxLen, Placeholder: ctl.Placeholder,
+	}
 	if f.Label == "" {
 		f.Label = ctl.Key
 	}
@@ -505,6 +513,19 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.Bool = value == "true"
 	case "select":
 		f.UI = "select"
+		f.Numeric = ctl.Numeric
+		if ctl.Numeric && value == "0" {
+			hasZero := false
+			for _, o := range ctl.Options {
+				if o.Value == "0" {
+					hasZero = true
+					break
+				}
+			}
+			if !hasZero {
+				value = ""
+			}
+		}
 		f.Value = value
 		for _, o := range ctl.Options {
 			f.Options = append(f.Options, InspectorOption{Value: o.Value, Label: o.Label, Selected: o.Value == value})
@@ -516,18 +537,35 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		if ok, needDefault := segmentPlan(f.Options); ok {
 			f.UI = "segment"
 			f.SegmentDefault = needDefault && ctl.Default == ""
+		} else {
+			f.SegmentDefault = noEmptyOption(f.Options) && ctl.Default == ""
 		}
 	case "datetime":
 		f.UI = "datetime"
 		f.Value = inspectorDateTimeValue(value)
-	case "text", "textarea":
+	case "textarea":
 		f.UI = "textarea"
+		f.Value = value
+	case "text":
+		// 短文本（按钮文案、标签、价格、短标题等，maxlen 1..120）用单行输入，
+		// 长段落文案（未限制或超过 120 字符）才用多行文本框。
+		if ctl.MaxLen > 0 && ctl.MaxLen <= 120 {
+			f.UI = "text"
+		} else {
+			f.UI = "textarea"
+		}
 		f.Value = value
 	case "richtext":
 		f.UI = "richtext"
 		f.Slot = "richtext"
 		f.Value = value
-	case "int", "slider", "number":
+	case "slider":
+		f.UI = "slider"
+		f.Value = value
+		if f.Step == 0 {
+			f.Step = 1
+		}
+	case "int", "number":
 		f.UI = "number"
 		f.Value = value
 		if f.Step == 0 {
@@ -569,11 +607,15 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 	case "classes":
 		f.UI = "classes"
 		f.Value = value
-		f.Placeholder = in.Labels.PhClasses
+		if f.Placeholder == "" {
+			f.Placeholder = in.Labels.PhClasses
+		}
 	case "cssdecls":
 		f.UI = "cssdecls"
 		f.Value = value
-		f.Placeholder = in.Labels.PhCSSDecls
+		if f.Placeholder == "" {
+			f.Placeholder = in.Labels.PhCSSDecls
+		}
 	case "media":
 		f.UI = "media"
 		f.Slot = "media"
@@ -586,7 +628,9 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.UI = "dimension"
 		f.Slot = "dimension"
 		f.Value = value
-		f.Placeholder = in.Labels.PhDimension
+		if f.Placeholder == "" {
+			f.Placeholder = in.Labels.PhDimension
+		}
 	case "ratio":
 		// 自定义宽高比：两个正整数输入，存储仍是同一个字符串键（"w / h"）。
 		f.UI = "ratio"

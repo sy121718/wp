@@ -60,6 +60,8 @@ export const panelsMethods = {
         var titles: Record<string, string> = { library: '组件库', edit: '元素属性', settings: '页面设置', global: '全局设置', history: '修订历史', diagnostics: '检查' };
         var heading = document.querySelector('.wb-sidebar-top > span');
         if (heading) heading.textContent = titles[view] || '组件库';
+        var backLib = document.getElementById('wb-back-library');
+        if (backLib) backLib.hidden = (view === 'library');
         document.querySelectorAll<HTMLDetailsElement>('.wb-document-menu[open]').forEach(function (menu) { menu.open = false; });
         var views = ['library', 'edit', 'settings', 'global', 'history', 'diagnostics'];
         views.forEach(function (v) {

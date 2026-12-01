@@ -312,6 +312,7 @@ export const nodesMethods = {
                 var node = this.findNode(id);
                 if (!node) return;
                 this.selectedSlot = null; // 选中普通节点即退出槽位态（两者互斥）
+                this.pendingInsertTarget = null;
                 this.selectedId = id;
  refreshGeometry(this);
                 this.highlightInCanvas(id);

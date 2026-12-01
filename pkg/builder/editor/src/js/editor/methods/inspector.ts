@@ -114,6 +114,34 @@ export const inspectorMethods = {
                 var host = getHost() as unknown as InspectorHost;
                 Promise.resolve(host.fetchInspector(self as unknown as EditorInstance, node)).then(function (html) {
                     if (seq !== self._inspectorReq) return;   // 过期响应：丢弃
+                    // morph 前记录分组开合态与正在聚焦的同路径输入控件：
+                    // arrangeInspector / hoistContentPanels 移动 DOM 子树会导致浏览器自动失焦，
+                    // 且客户端增强可能改写分组 open，需在 morph + done 编排完成后精确恢复。
+                    var prevSections = new Map<string, boolean>();
+                    if (panel.querySelectorAll) {
+                        Array.prototype.forEach.call(panel.querySelectorAll('details.wb-inspector-group[data-wb-section]'), function (d: HTMLDetailsElement) {
+                            var key = d.getAttribute('data-wb-section');
+                            if (key) prevSections.set(key, !!d.open);
+                        });
+                    }
+                    var activeEl = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLElement | null;
+                    var activePath = '';
+                    var selStart: number | null = null;
+                    var selEnd: number | null = null;
+                    var selDir: 'forward' | 'backward' | 'none' | null = null;
+                    if (activeEl && panel.contains && panel.contains(activeEl) && activeEl.getAttribute) {
+                        activePath = activeEl.getAttribute('data-wb-path') || '';
+                        if (activePath) {
+                            try {
+                                var textEl = activeEl as HTMLInputElement | HTMLTextAreaElement;
+                                if (typeof textEl.selectionStart === 'number' && typeof textEl.selectionEnd === 'number') {
+                                    selStart = textEl.selectionStart;
+                                    selEnd = textEl.selectionEnd;
+                                    selDir = textEl.selectionDirection;
+                                }
+                            } catch (e) { /* type=number 等不支持选区读取 */ }
+                        }
+                    }
                     // morph 替换：未变节点（输入框/展开的分组）原地保留，滚动位置与焦点不复位。
                     morphHTML(panel, html);
                     if (done) {
@@ -126,6 +154,29 @@ export const inspectorMethods = {
                             notice.setAttribute('role', 'alert');
                             notice.textContent = '部分编辑控件加载失败，请刷新页面后重试。';
                             panel.prepend(notice);
+                        }
+                    }
+                    if (prevSections.size > 0 && panel.querySelectorAll) {
+                        Array.prototype.forEach.call(panel.querySelectorAll('details.wb-inspector-group[data-wb-section]'), function (d: HTMLDetailsElement) {
+                            if (d.classList && d.classList.contains('is-static')) return;
+                            var key = d.getAttribute('data-wb-section');
+                            if (key && prevSections.has(key)) d.open = prevSections.get(key)!;
+                        });
+                    }
+                    if (activePath && !textFocusRequests.has(self) && panel.querySelector) {
+                        var nextActive = panel.querySelector<HTMLElement>('[data-wb-path="' + activePath.replace(/"/g, '') + '"]');
+                        if (nextActive && !(nextActive as HTMLInputElement).disabled) {
+                            if (document.activeElement !== nextActive && typeof nextActive.focus === 'function') {
+                                try { nextActive.focus({ preventScroll: true }); } catch (e) { nextActive.focus(); }
+                            }
+                            if (selStart !== null && selEnd !== null) {
+                                try {
+                                    var nextText = nextActive as HTMLInputElement | HTMLTextAreaElement;
+                                    if (typeof nextText.setSelectionRange === 'function') {
+                                        nextText.setSelectionRange(selStart, selEnd, selDir || undefined);
+                                    }
+                                } catch (e) { /* 非文本选区控件安全跳过 */ }
+                            }
                         }
                     }
                 }).catch(function () {
@@ -249,6 +300,10 @@ export const inspectorMethods = {
                         });
                         value = ranges.join(',');
                     }
+                    else if (el.hasAttribute && el.hasAttribute('data-wb-numeric')) {
+                        value = el.value === '' ? 0 : Number(el.value);
+                        if (!Number.isFinite(value as number)) return;
+                    }
                     else { value = el.value; }
                     // P2-1：字段契约前置校验。非法组合就地提示并阻止写入，
                     // 不让它进入草稿后在存草稿时才由服务端 422 打回。
@@ -304,11 +359,35 @@ export const inspectorMethods = {
                     commit(carrier as unknown as FieldElement);
                 }
                 // 覆盖式绑定：面板 DOM 每次整块替换，避免监听器累积。
+                function rangeSlider(e: Event): HTMLInputElement | null {
+                    var el = e.target as HTMLInputElement | null;
+                    return el && el.type === 'range' && el.classList && el.classList.contains('wb-range') ? el : null;
+                }
+                function pairedNumber(slider: HTMLInputElement): FieldElement | null {
+                    var row = slider.closest ? slider.closest('.wb-range-row') : null;
+                    return row ? row.querySelector<FieldElement>('input[data-wb-path][data-wb-kind="number"]') : null;
+                }
+                function syncPairedSlider(numEl: FieldElement): void {
+                    var row = numEl.closest ? numEl.closest('.wb-range-row') : null;
+                    var slider = row ? row.querySelector<HTMLInputElement>('input.wb-range') : null;
+                    if (!slider || numEl.value === '') return;
+                    var n = Number(numEl.value);
+                    if (Number.isFinite(n)) slider.value = String(clampNumber(numEl, n));
+                }
                 panel.onchange = function (e) {
                     var part = ratioPart(e);
                     if (part) { commitRatio(part); return; }
+                    var slider = rangeSlider(e);
+                    if (slider) {
+                        var paired = pairedNumber(slider);
+                        if (paired && !slider.disabled) { paired.value = slider.value; commit(paired); }
+                        return;
+                    }
                     var el = e.target && (e.target as Element).closest ? (e.target as Element).closest<FieldElement>('[data-wb-path]') : null;
-                    if (el && panel!.contains(el)) commit(el);
+                    if (el && panel!.contains(el)) {
+                        commit(el);
+                        if (el.getAttribute('data-wb-kind') === 'number') syncPairedSlider(el);
+                    }
                 };
                 // 数值字段不能只等 change：有效输入立即进入草稿，结束编辑只补交未同步的值。
                 // 原生字段共用此入口，不在商品列表等组件内另绑一份事件。
@@ -320,14 +399,26 @@ export const inspectorMethods = {
                 panel.oninput = function (e) {
                     var part = ratioPart(e);
                     if (part) { commitRatio(part); return; }
+                    var slider = rangeSlider(e);
+                    if (slider) {
+                        var paired = pairedNumber(slider);
+                        if (paired && !slider.disabled) { paired.value = slider.value; commit(paired, true); }
+                        return;
+                    }
                     var el = numberField(e);
-                    if (el && !(e as InputEvent).isComposing) commit(el, true);
+                    if (el && !(e as InputEvent).isComposing) {
+                        syncPairedSlider(el);
+                        commit(el, true);
+                    }
                 };
                 panel.onfocusout = function (e) {
                     var part = ratioPart(e);
                     if (part) { commitRatio(part); return; }
                     var el = numberField(e);
-                    if (el) commit(el);
+                    if (el) {
+                        commit(el);
+                        syncPairedSlider(el);
+                    }
                 };
                 panel.oncompositionstart = function (e) {
                     var el = numberField(e);
@@ -443,7 +534,7 @@ export const inspectorMethods = {
                         var segs = ('props.' + hidePath).split('.');
                         for (var i = 0; i < segs.length && cursor != null; i++) { cursor = cursor[segs[i]]; }
                         if (typeof cursor === 'boolean') { current = cursor; }
-                        if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel!.contains(hideBtn)) { return; }
+                        if (!boundNode || self.selectedId !== boundNode.id || !self.findNode(boundNode.id) || !panel!.contains(hideBtn)) { return; }
                         if (boundNode.locked) { return; }
                         // 先压快照再改文档：反过来的话压进去的是「已经隐藏」的状态，
                         // 撤销一次看起来毫无反应（要按两次才回去）。
@@ -456,14 +547,12 @@ export const inspectorMethods = {
                     }
                     var pick = target && target.closest ? target.closest<HTMLElement>('[data-wb-media-pick]') : null;
                     if (pick) {
-                        var key = pick.getAttribute('data-wb-media-pick') as string;
-                        var input = panel!.querySelector<HTMLInputElement>('[data-wb-path="' + key + '"]');
+                        const mediaKey = pick.getAttribute('data-wb-media-pick') as string;
+                        const mediaInput = panel!.querySelector<HTMLInputElement>('[data-wb-path="' + mediaKey.replace(/"/g, '') + '"]');
                         self.openMediaPicker!(function (url) {
-                            if (self.findNode(self.selectedId) !== boundNode || !input || !panel!.contains(input)) return;
-                            if (input) input.value = url;
-                            self.snapshot();
-                            setPath(key, url);
-                            self.renderTree(); self.refreshCanvas(); self.renderUI();
+                            if (!boundNode || self.selectedId !== boundNode.id || !self.findNode(boundNode.id) || !mediaInput || !panel!.contains(mediaInput)) return;
+                            mediaInput.value = url;
+                            commit(mediaInput as unknown as FieldElement);
                         });
                         return;
                     }
@@ -532,7 +621,9 @@ export const inspectorMethods = {
                 if (!panel) return;
                 var node = this.findNode(this.selectedId);
                 var self = this;
-                if (this._inspectorNode !== node) this.invalidateInspector();
+                var prevNode = this._inspectorNode;
+                var sameNode = !!(prevNode && node && prevNode.id === node.id && prevNode.type === node.type);
+                if (!sameNode && (prevNode || node)) this.invalidateInspector();
                 this._inspectorNode = node;
                 if (!node) {
                     // 未选中节点：没有可 morph 的旧内容，保持整块清空 + 占位。

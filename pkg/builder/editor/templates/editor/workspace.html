@@ -3,7 +3,7 @@
    品牌、后台链接、发布按钮与页面/块/模板/实例模式差异也归应用布局。 *}
 <div class="wb-main" id="wb-main">
     <aside class="wb-inspector" id="wb-inspector">
-        <div class="wb-sidebar-top"><span>{{ .["t"]("workbench.ui.library.heading", "组件库") }}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector">‹ {{ .["t"]("workbench.ui.action.collapse", "收起") }}</button></div>
+        <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{ .["t"]("workbench.ui.library.heading", "组件库") }}</button><span>{{ .["t"]("workbench.ui.library.heading", "组件库") }}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector">‹ {{ .["t"]("workbench.ui.action.collapse", "收起") }}</button></div>
         {{include "library_panel.html"}}
         {{include "edit_panel.html"}}
     </aside>

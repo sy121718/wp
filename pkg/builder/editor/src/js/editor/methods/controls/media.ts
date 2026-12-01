@@ -5,6 +5,7 @@ import type { ControlContext } from './base.js';
 import { normalizeAssetURL } from '../../core.js';
 import type { Control } from '../../contracts.js';
 import { createMediaField } from './media-field.js';
+import { responsiveMediaField } from './responsive.js';
 
 /** 图库条目：字段按后端 []item 的形状读写。 */
 interface GalleryItem {
@@ -16,8 +17,16 @@ interface GalleryItem {
     fetchPriority?: string;
 }
 
-export function mediaControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
-    createMediaField(ctx, label, path, get(ctx, path), function (url) { commit(ctx, path, url); });
+export function mediaControl(ctx: ControlContext, label: string, path: string, _ctl: Control): void {
+    var val = get(ctx, path);
+    // 三端响应式媒体对象（如 core.image 的 props.src = { desktop, tablet, mobile }）
+    // 走带设备切换器与非桌面端「继承」重置的三端媒体控件，避免把对象当字符串产生 "[object Object]"。
+    if ((ctx.node.type === 'core.image' && path === 'props.src') ||
+        (val !== null && typeof val === 'object' && !Array.isArray(val))) {
+        responsiveMediaField(ctx, label, path);
+        return;
+    }
+    createMediaField(ctx, label, path, val, function (url) { commit(ctx, path, url); });
 }
 
 // mediaListControl 多图列表（后端 []string，媒体库逐张添加/移除；用于背景轮播）。

@@ -1547,6 +1547,12 @@ export function installGeometry(
     }
     cancel(fresh && g.changed);
     if (!fresh || !g.changed) {
+      suppressClick = false;
+      if (fresh && g.handle === "move" && !self.immersive) {
+        if ((self as { view?: string }).view !== "edit" && typeof self.showEdit === "function") {
+          self.showEdit();
+        }
+      }
       refresh();
       return;
     }

@@ -51,6 +51,7 @@ export interface ControlSchema {
     max: number;
     step: number;
     maxLen: number;
+    numeric?: boolean;
     unit?: string;
     options?: Array<ControlOption>;
     hidden: boolean;

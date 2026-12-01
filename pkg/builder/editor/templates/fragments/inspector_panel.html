@@ -24,7 +24,7 @@
        提交路径；这里让原生控件只做「值载体」，视觉隐藏，按钮负责交互。 *}
     <div class="wb-field wb-field-seg">
         <label>{{f.Label}}</label>
-        <select data-wb-path="{{f.Key}}" data-wb-kind="select" data-wb-native hidden tabindex="-1" aria-hidden="true">
+        <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} data-wb-native hidden tabindex="-1" aria-hidden="true">
             {{if f.SegmentDefault}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</option>{{end}}
             {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{o.Label}}</option>{{end}}
         </select>
@@ -35,8 +35,8 @@
     </div>
     {{else if f.UI == "select"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label>
-        <select data-wb-path="{{f.Key}}" data-wb-kind="select" aria-label="{{f.Label}}">
-            {{if f.Value == ""}}<option value="" selected>{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</option>{{end}}
+        <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} aria-label="{{f.Label}}">
+            {{if f.SegmentDefault || f.Value == ""}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</option>{{end}}
             {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{o.Label}}</option>{{end}}
         </select>
         {{if f.Extra}}
@@ -98,6 +98,8 @@
     <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ .["t"]("workbench.ui.inspector.mediaListPlaceholder", "每行一个图片地址") }}">{{f.Value}}</textarea></div>
     {{else if f.UI == "datetime"}}
     <div class="wb-field"><label>{{f.Label}} (UTC)<input type="datetime-local" data-wb-path="{{f.Key}}" data-wb-kind="datetime" value="{{f.Value}}" step="0.001" aria-label="{{f.Label}} (UTC)"></label></div>
+    {{else if f.UI == "slider"}}
+    <div class="wb-field"><label>{{f.Label}}</label><div class="wb-range-row"><input type="range" class="wb-range" value="{{if f.Value != ""}}{{f.Value}}{{else}}{{f.Min}}{{end}}" min="{{f.Min}}"{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}" aria-label="{{f.Label}}"><input type="number" data-wb-path="{{f.Key}}" data-wb-kind="number" value="{{f.Value}}" min="{{f.Min}}"{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}"></div></div>
     {{else if f.UI == "number"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="number" data-wb-path="{{f.Key}}" data-wb-kind="number" value="{{f.Value}}"{{if f.Min}} min="{{f.Min}}"{{end}}{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}"></div>
     {{else if f.UI == "color"}}
@@ -144,7 +146,7 @@
         </div>
     </div>
     {{else}}
-    <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="text" data-wb-path="{{f.Key}}" data-wb-kind="{{f.UI}}" value="{{f.Value}}"{{if f.Placeholder}} placeholder="{{f.Placeholder}}"{{end}}></div>
+    <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="text" data-wb-path="{{f.Key}}" data-wb-kind="{{f.UI}}" value="{{f.Value}}"{{if f.MaxLen}} maxlength="{{f.MaxLen}}"{{end}}{{if f.Placeholder}} placeholder="{{f.Placeholder}}"{{end}}></div>
     {{end}}
     {{if f.ShowIf}}
     </div>

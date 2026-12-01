@@ -163,6 +163,7 @@ type Control struct {
 	Max     int             `json:"max,omitempty"`
 	Step    int             `json:"step,omitempty"`
 	MaxLen  int             `json:"maxLen,omitempty"`
+	Numeric bool            `json:"numeric,omitzero"`
 	Unit    string          `json:"unit,omitempty"`
 	Options []ControlOption `json:"options,omitempty"`
 
@@ -367,6 +368,15 @@ func parseControlTag(f reflect.StructField, tag string) (c Control, err error) {
 		c.Key = j
 	}
 	c.Kind = ControlKind(strings.TrimSpace(parts[0]))
+	ft := f.Type
+	for ft.Kind() == reflect.Ptr {
+		ft = ft.Elem()
+	}
+	switch ft.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		c.Numeric = true
+	}
 	for _, part := range parts[1:] {
 		part = strings.TrimSpace(part)
 		switch {
@@ -599,6 +609,7 @@ type ControlSchema struct {
 	Max     int             `json:"max,omitempty"`
 	Step    int             `json:"step,omitempty"`
 	MaxLen  int             `json:"maxLen,omitempty"`
+	Numeric bool            `json:"numeric,omitzero"`
 	Unit    string          `json:"unit,omitempty"`
 	Options []ControlOption `json:"options,omitempty"`
 	Hidden  bool            `json:"hidden,omitempty"`
@@ -624,7 +635,7 @@ func SchemaJSON(props any) (data []byte, err error) {
 		}
 		item := ControlSchema{
 			Key: c.Key, Kind: string(c.Kind), Label: c.Label, Section: sec, Default: c.Default,
-			Min: c.Min, Max: c.Max, Step: c.Step, MaxLen: c.MaxLen, Unit: c.Unit, Options: c.Options, Hidden: c.Hidden,
+			Min: c.Min, Max: c.Max, Step: c.Step, MaxLen: c.MaxLen, Numeric: c.Numeric, Unit: c.Unit, Options: c.Options, Hidden: c.Hidden,
 			Placeholder: c.Placeholder, Help: c.Help,
 			ShowIf: c.ShowIf,
 		}
