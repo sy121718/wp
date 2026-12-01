@@ -2,17 +2,13 @@ package mailhttp
 
 import (
 	"fmt"
-	"net/http"
-	"strings"
-	"time"
-
 	"github.com/gin-gonic/gin"
+	"net/http"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/sitetz"
 	pageview "go_wp/pkg/view"
 )
 
@@ -36,24 +32,29 @@ func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 
 // MailCampaignNewPage 渲染邮件活动新建页：账号与模板候选随页交付。
 func (h *mailPageHandle) MailCampaignNewPage(c *gin.Context) {
+	view, err := h.campaignFormView(c)
+	if err != nil {
+		pageview.FailScene(c, mailErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, CampaignFormPageTemplate, view)
+}
+
+// campaignFormView 装配活动新建页的候选数据（账号 / 模板 / 分群）。
+func (h *mailPageHandle) campaignFormView(c *gin.Context) (*maildto.MailCampaignFormPageResp, error) {
 	ctx := c.Request.Context()
 	accounts, err := h.mail.ListAccounts(ctx, "")
 	if err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
 	templates, err := h.mail.ListTemplates(ctx, "")
 	if err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
+		return nil, err
 	}
 	segments, _ := h.mail.ListSegments(ctx, "")
-	pageview.RenderPage(c, CampaignFormPageTemplate, &maildto.MailCampaignFormPageResp{
-		Accounts:   accounts,
-		Templates:  templates,
-		Segments:   segments,
-		CancelHref: mailCampaignsPath,
-	})
+	return &maildto.MailCampaignFormPageResp{
+		Accounts: accounts, Templates: templates, Segments: segments, CancelHref: mailCampaignsPath,
+	}, nil
 }
 
 // MyMailCampaignsPage 渲染分配给我的邮件活动。
@@ -118,7 +119,6 @@ func mailCampaignsErrData(c *gin.Context, err error) *maildto.CampaignsPageResp 
 
 // MailCampaignPage 渲染活动报表页。
 func (h *mailPageHandle) MailCampaignPage(c *gin.Context) {
-	ctx := c.Request.Context()
 	id, hasID := mailQueryID(c)
 	if !hasID {
 		mailJump(c, false, mailCampaignIDRequiredMsg)
@@ -129,23 +129,22 @@ func (h *mailPageHandle) MailCampaignPage(c *gin.Context) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	page := mailPageNumber(crq.Page)
-	report, err := h.mail.CampaignReport(ctx, id, page, mailCampaignsPageSize)
-	if err != nil {
-		mailJump(c, false, mailErrMsg(c, err))
+	report, rerr := h.mail.CampaignReport(c.Request.Context(), id, mailPageNumber(crq.Page), mailCampaignsPageSize)
+	if rerr != nil {
+		mailJump(c, false, mailErrMsg(c, rerr))
 		return
 	}
-	page = report.Page
-	view := &maildto.CampaignReportPageResp{
-		R:    report,
-		Page: page,
-	}
+	pageview.RenderPage(c, CampaignPageTemplate, campaignReportView(report, id))
+}
 
+// campaignReportView 把报表事实与分页事实装进页面数据。
+func campaignReportView(report *maildto.CampaignReport, id uint64) *maildto.CampaignReportPageResp {
+	view := &maildto.CampaignReportPageResp{R: report, Page: report.Page}
 	view.Pagination = pagination.Page{
-		Total: report.Total, Page: page, Limit: mailCampaignsPageSize,
+		Total: report.Total, Page: report.Page, Limit: mailCampaignsPageSize,
 		Base: fmt.Sprintf("/admin/mail/campaign?id=%d", id),
 	}
-	pageview.RenderPage(c, CampaignPageTemplate, view)
+	return view
 }
 
 // MailCampaignSave 保存群发活动（HTML 片段出口）。
@@ -179,24 +178,8 @@ func (h *mailPageHandle) MailCampaignStart(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	campaignID := mailIDOfText(form.ID)
-	if strings.TrimSpace(form.ScheduleAt) != "" {
-		at, perr := time.ParseInLocation("2006-01-02T15:04", strings.TrimSpace(form.ScheduleAt), sitetz.Location())
-		if perr != nil {
-			pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-			return
-		}
-		if err := h.mail.ScheduleCampaign(c.Request.Context(), campaignID, at); err != nil {
-			pageview.FailScene(c, mailErrScene, err)
-			return
-		}
-		pageview.Success(c)
-		return
-	}
-	if _, err := h.mail.StartCampaign(c.Request.Context(), &maildto.StartCampaignReq{
-		CampaignID: campaignID,
-	}); err != nil {
-		pageview.FailScene(c, mailErrScene, err)
+	if serr := h.mail.StartOrScheduleCampaign(c.Request.Context(), mailIDOfText(form.ID), form.ScheduleAt); serr != nil {
+		pageview.FailScene(c, mailErrScene, serr)
 		return
 	}
 	pageview.Success(c)

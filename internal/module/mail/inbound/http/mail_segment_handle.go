@@ -22,26 +22,26 @@ const (
 
 // MailSegmentsPage 渲染分群管理页（列表 + 条件构建器入口）。
 func (h *mailPageHandle) MailSegmentsPage(c *gin.Context) {
-	ctx := c.Request.Context()
 	lq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	page := mailPageNumber(lq.Page)
-	res, serr := h.mail.ListSegmentsPage(ctx, "", page, mailSegmentsPageSize)
+	res, serr := h.mail.ListSegmentsPage(c.Request.Context(), "", mailPageNumber(lq.Page), mailSegmentsPageSize)
 	if serr != nil {
 		pageview.RenderPage(c, SegmentsPageTemplate, &maildto.SegmentsPageResp{Err: mailErrMsg(c, serr), Segments: []any{}})
 		return
 	}
-	view := &maildto.SegmentsPageResp{
-		Segments: toAnyRows(res.Items),
-		Page:     res.Page,
-	}
+	pageview.RenderPage(c, SegmentsPageTemplate, segmentsPageView(res))
+}
+
+// segmentsPageView 装配分群列表页数据（行 + 分页事实）。
+func segmentsPageView(res *maildto.SegmentListResp) *maildto.SegmentsPageResp {
+	view := &maildto.SegmentsPageResp{Segments: toAnyRows(res.Items), Page: res.Page}
 	view.Pagination = pagination.Page{
 		Total: res.Total, Page: res.Page, Limit: mailSegmentsPageSize, Base: "/admin/mail/segments",
 	}
-	pageview.RenderPage(c, SegmentsPageTemplate, view)
+	return view
 }
 
 // MailSegmentSave 保存分群（HTML 片段出口）。

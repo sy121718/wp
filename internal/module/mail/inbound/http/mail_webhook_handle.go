@@ -26,26 +26,25 @@ func NewWebhookHandle(svc mailcontract.ProviderEventService) *webhookHandle {
 // Receive 处理 POST /webhooks/mail/:accountToken：
 // 定位账号 → 验签（失败 401 且不写库）→ 解析 → 入队 → 尽快 200。
 func (h *webhookHandle) Receive(c *gin.Context) {
-	token := strings.TrimSpace(c.Param("accountToken"))
-	if token == "" {
-		c.Status(http.StatusNotFound)
-		return
-	}
-	ctx := c.Request.Context()
-	account, err := h.svc.AccountByWebhookToken(ctx, token)
-	if err != nil || account == nil {
-		c.Status(http.StatusNotFound)
-		return
-	}
-	body, rerr := io.ReadAll(io.LimitReader(c.Request.Body, webhookBodyLimit+1))
-	if rerr != nil || len(body) > webhookBodyLimit {
-		c.Status(http.StatusRequestEntityTooLarge)
-		return
-	}
-	if verr := h.svc.IngestProviderEvent(ctx, account, c.Request, body); verr != nil {
-		// 验签失败与解析失败都返回 401：不泄漏内部原因，也不写库。
-		c.Status(http.StatusUnauthorized)
+	if status := h.receive(c); status != http.StatusOK {
+		c.Status(status)
 		return
 	}
 	c.Status(http.StatusOK)
+}
+
+// receive 执行定位账号 → 读体（限长）→ 验签解析，返回应回给调用方的状态码。
+func (h *webhookHandle) receive(c *gin.Context) int {
+	account, err := h.svc.AccountByWebhookToken(c.Request.Context(), strings.TrimSpace(c.Param("accountToken")))
+	if err != nil || account == nil {
+		return http.StatusNotFound
+	}
+	body, rerr := io.ReadAll(io.LimitReader(c.Request.Body, webhookBodyLimit+1))
+	if rerr != nil || len(body) > webhookBodyLimit {
+		return http.StatusRequestEntityTooLarge
+	}
+	if verr := h.svc.IngestProviderEvent(c.Request.Context(), account, c.Request, body); verr != nil {
+		return http.StatusUnauthorized
+	}
+	return http.StatusOK
 }

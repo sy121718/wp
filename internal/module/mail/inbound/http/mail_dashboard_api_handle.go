@@ -1,9 +1,6 @@
 package mailhttp
 
 import (
-	"strconv"
-	"strings"
-
 	"github.com/gin-gonic/gin"
 
 	maildto "go_wp/internal/module/mail/dto"
@@ -14,19 +11,14 @@ import (
 
 // DashboardAPI 返回近 N 天按日聚合的投递与互动事实（默认排除机器人）。
 func (h *Handle) DashboardAPI(c *gin.Context) {
-	days := 30
-	includeBot := false
-	if raw := strings.TrimSpace(c.Query("days")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil {
-			days = n
-		}
-	}
-	if v := strings.TrimSpace(c.Query("includeBot")); v == "1" || strings.EqualFold(v, "true") {
-		includeBot = true
-	}
-	res, err := h.svc.Dashboard(c.Request.Context(), days, includeBot)
+	q, err := binding.ParseQuery[maildto.DashboardQuery](c)
 	if err != nil {
-		response.ErrorStatusAuto(c, "mail", err)
+		response.ErrorStatusAuto(c, "mail", mailenums.Err(mailenums.ErrInvalidParam))
+		return
+	}
+	res, serr := h.svc.Dashboard(c.Request.Context(), q.Days, q.IncludeBot)
+	if serr != nil {
+		response.ErrorStatusAuto(c, "mail", serr)
 		return
 	}
 	response.Success(c, res)

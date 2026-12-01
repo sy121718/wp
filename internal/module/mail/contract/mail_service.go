@@ -53,6 +53,7 @@ type MailService interface {
 
 	ScheduleCampaign(ctx context.Context, campaignID uint64, at time.Time) error
 	CancelSchedule(ctx context.Context, campaignID uint64) error
+	StartOrScheduleCampaign(ctx context.Context, campaignID uint64, scheduleAt string) error
 
 	CampaignReport(ctx context.Context, campaignID uint64, page, pageSize int) (*maildto.CampaignReport, error)
 

@@ -25,3 +25,8 @@ cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是
 # 原有 12 条工作台预览/检查器/大纲/评分与文章评分、内链建议、导入预览已随路由改造
 # 挂上显式 Casbin 鉴权（CasbinMiddlewareForPath / DeclarePageWrite），不再需要豁免。
 internal/module/presentation/inbound/http/presentation_router.go /submit	站点表单访客收件：发布页面的联系表单提交，调用方是无会话访客 —— 鉴权靠访客 CSRF（VisitorCSRFMiddleware）+ 提交频率限制 + 服务端按发布文档字段白名单校验，无后台权限点可挂（同组惯例见 /api/site/user/*、/api/site/orders/*）
+
+internal/module/mail/inbound/http/mail_router.go /_t/u/:token	公开面：RFC 8058 One-Click 退订。调用方是收件人的邮件客户端，没有后台会话；鉴权靠签名 token 验签（失败 4xx 且不写库）+ 请求体上限，根级访客端点不进 Casbin
+internal/module/mail/inbound/http/mail_router.go /_t/p/:token	公开面：访客偏好中心保存。鉴权靠签名 token 验签，无后台会话，根级访客端点不进 Casbin
+internal/module/mail/inbound/http/mail_router.go /_t/p	公开面：访客偏好中心保存（token 走表单字段），同上
+internal/module/mail/inbound/http/mail_router.go /webhooks/mail/:accountToken	公开面：投递商入站回调。调用方是 SES/SNS，鉴权靠 HMAC 验签（失败 401 且不写库）+ accountToken 随机不可猜 + 请求体上限，不进 Casbin

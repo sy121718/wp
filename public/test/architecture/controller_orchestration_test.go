@@ -43,7 +43,6 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/inventory/inbound/http/inventory_warehouse_handle.go":          {offenders: 2, max: 9},
 	"internal/module/mail/inbound/http/mail_account_handle.go":                      {offenders: 1, max: 7},
 	"internal/module/mail/inbound/http/mail_automation_handle.go":                   {offenders: 3, max: 19},
-	"internal/module/mail/inbound/http/mail_campaign_handle.go":                     {offenders: 1, max: 10},
 	"internal/module/mail/inbound/http/mail_contact_handle.go":                      {offenders: 6, max: 15},
 	"internal/module/mail/inbound/http/mail_handle.go":                              {offenders: 1, max: 9},
 	"internal/module/masterdata/inbound/http/masterdata_handle.go":                  {offenders: 1, max: 39},

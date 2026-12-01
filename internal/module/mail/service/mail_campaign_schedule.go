@@ -3,15 +3,32 @@ package mailservice
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
+	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
 )
+
+// StartOrScheduleCampaign 按 scheduleAt 决定：空则立即启动，非空则按站点时区解析后定时；
+// 时区解析失败返回参数错误。控制器只把表单值交进来，业务分支在这里。
+func (s *Service) StartOrScheduleCampaign(ctx context.Context, campaignID uint64, scheduleAt string) error {
+	if strings.TrimSpace(scheduleAt) == "" {
+		_, err := s.StartCampaign(ctx, &maildto.StartCampaignReq{CampaignID: campaignID})
+		return err
+	}
+	at, perr := time.ParseInLocation("2006-01-02T15:04", strings.TrimSpace(scheduleAt), sitetz.Location())
+	if perr != nil {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	return s.ScheduleCampaign(ctx, campaignID, at)
+}
 
 // ScheduleCampaign 把草稿活动排到指定时刻发送（scheduled 状态）。
 func (s *Service) ScheduleCampaign(ctx context.Context, campaignID uint64, at time.Time) error {

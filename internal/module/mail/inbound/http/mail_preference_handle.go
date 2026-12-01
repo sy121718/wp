@@ -49,21 +49,29 @@ func (h *preferenceHandle) Save(c *gin.Context) {
 		c.String(http.StatusBadRequest, mailVisitorText(c, mailenums.ErrInvalidParam, "请求不合法"))
 		return
 	}
-	action := "subscribe"
-	if strings.TrimSpace(form.Action) == "unsubscribe" {
-		action = "unsubscribe"
-	}
-	token := c.Param("token")
-	if token == "" {
-		token = strings.TrimSpace(form.Token)
-	}
-	if err := h.svc.UpdatePreferences(c.Request.Context(), token, form.ListIDs, action); err != nil {
-		mailVisitorLogError(c, err, "偏好中心保存失败")
+	if serr := h.svc.UpdatePreferences(c.Request.Context(), preferenceToken(c, form.Token), form.ListIDs, preferenceAction(form.Action)); serr != nil {
+		mailVisitorLogError(c, serr, "偏好中心保存失败")
 		c.String(http.StatusBadRequest,
 			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText))
 		return
 	}
 	pageview.SuccessMessage(c, mailPreferenceDoneKey, "偏好已保存。")
+}
+
+// preferenceToken 取路径里的 token，缺失时退回表单字段。
+func preferenceToken(c *gin.Context, formToken string) string {
+	if t := strings.TrimSpace(c.Param("token")); t != "" {
+		return t
+	}
+	return strings.TrimSpace(formToken)
+}
+
+// preferenceAction 归一动作：只认 unsubscribe，其余按 subscribe。
+func preferenceAction(raw string) string {
+	if strings.TrimSpace(raw) == "unsubscribe" {
+		return "unsubscribe"
+	}
+	return "subscribe"
 }
 
 // Confirm 处理 double opt-in 确认链接：把 pending 订阅置为 active。

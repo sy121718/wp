@@ -114,14 +114,8 @@ func (h *Handle) ListDeleteAPI(c *gin.Context) {
 
 // ContactExport 导出联系人个人数据（GDPR，JSON 下载）。
 func (h *Handle) ContactExport(c *gin.Context) {
-	query, err := binding.ParseQuery[maildto.PageQuery](c)
-	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
-	}
-	_ = query
-	id, _ := strconv.ParseUint(strings.TrimSpace(c.Query("id")), 10, 64)
-	if id == 0 {
+	id, perr := strconv.ParseUint(strings.TrimSpace(c.Query("id")), 10, 64)
+	if perr != nil || id == 0 {
 		response.ErrorStatusAuto(c, "mail", mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}

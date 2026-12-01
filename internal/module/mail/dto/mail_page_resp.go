@@ -1,6 +1,8 @@
 package maildto
 
 import (
+	json "go_wp/pkg/jsonx"
+
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 )
@@ -223,4 +225,70 @@ type DomainAuthResult struct {
 	SPFStatus   string `json:"spfStatus"`
 	DKIMStatus  string `json:"dkimStatus"`
 	DMARCStatus string `json:"dmarcStatus"`
+}
+
+// DashboardQuery 是仪表盘查询参数。
+type DashboardQuery struct {
+	Days       int  `form:"days" listquery:"days"`
+	IncludeBot bool `form:"includeBot" listquery:"includeBot"`
+}
+
+// SegmentItem 是分群条目：条件树以 JSON 返回给编辑器。
+type SegmentItem struct {
+	ID            uint64          `json:"id"`
+	Name          string          `json:"name"`
+	ConditionJSON json.RawMessage `json:"conditionJson,omitempty"`
+	Status        string          `json:"status"`
+	MemberCount   int             `json:"memberCount"`
+	CountedAt     string          `json:"countedAt"`
+}
+
+// SegmentListResp 是分群列表。
+type SegmentListResp struct {
+	Items    []SegmentItem `json:"items"`
+	Total    int64         `json:"total"`
+	Page     int           `json:"page"`
+	PageSize int           `json:"pageSize"`
+}
+
+// SegmentPreviewResp 是分群预览结果：人数 + 编译后的条件（不泄漏给前端）。
+type SegmentPreviewResp struct {
+	Total int64 `json:"total"`
+}
+
+// ListItem 是订阅列表条目。
+type ListItem struct {
+	ID          uint64 `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	DoubleOptIn bool   `json:"doubleOptIn"`
+	IsPublic    bool   `json:"isPublic"`
+}
+
+// ListMemberItem 是联系人所属列表及订阅状态。
+type ListMemberItem struct {
+	ListID      uint64 `json:"listId"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
+}
+
+// PreferenceCenterView 是访客偏好中心的渲染事实。
+type PreferenceCenterView struct {
+	Email string
+	Lists []ListMemberItem
+	Token string
+}
+
+// SubscribeResp 是订阅结果：pending 表示需邮件确认（double opt-in）。
+type SubscribeResp struct {
+	Status string `json:"status"`
+}
+
+// SegmentsPageResp 是分群管理页的渲染数据。
+type SegmentsPageResp struct {
+	Segments   []any
+	Page       int
+	Pagination any
+	Err        any
 }
