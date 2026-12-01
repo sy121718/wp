@@ -128,6 +128,7 @@ type ListCarrierReq struct {
 type PendingShipReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 	Keyword   string `form:"keyword" json:"keyword"`
+	Page      int    `form:"page" json:"page"`
 	Offset    int    `form:"offset" json:"offset"`
 	Limit     int    `form:"limit" json:"limit"`
 }

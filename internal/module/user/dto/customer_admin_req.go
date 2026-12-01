@@ -29,6 +29,7 @@ type CustomerListReq struct {
 	LockedOnly bool
 
 	UserIDs []int64
+	Page    int
 	Offset  int
 	Limit   int
 }

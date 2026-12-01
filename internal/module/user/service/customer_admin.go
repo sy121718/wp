@@ -32,9 +32,12 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerDefaultPageSize, customerMaxPageSize)
+	if req.Page > 0 {
+		offset = pagination.PageOffset(req.Page, limit)
+	}
 
 	now := time.Now()
-	list, total, lerr := s.m.List(ctx, usermodel.UserFilter{
+	filter := usermodel.UserFilter{
 		Keyword:        req.Keyword,
 		Status:         req.Status,
 		EmailVerified:  customerEmailVerifiedFilter(req.EmailVerified),
@@ -46,9 +49,22 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 		Now:     now,
 		Offset:  offset,
 		Limit:   limit,
-	})
+	}
+	list, total, lerr := s.m.List(ctx, filter)
 	if lerr != nil {
 		return nil, lerr
+	}
+	page := req.Page
+	if page > 0 {
+		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
+			page = clamped
+			if total > 0 {
+				filter.Offset = pagination.PageOffset(page, limit)
+				if list, total, lerr = s.m.List(ctx, filter); lerr != nil {
+					return nil, lerr
+				}
+			}
+		}
 	}
 	counters, cerr := s.m.CountCustomers(ctx, now)
 	if cerr != nil {
@@ -66,6 +82,9 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 			Verified:   counters.Verified,
 			Unverified: counters.Unverified,
 		},
+	}
+	if req.Page > 0 {
+		res.Page, res.Limit = page, limit
 	}
 	for _, e := range list {
 		res.List = append(res.List, toCustomerResp(e, now))

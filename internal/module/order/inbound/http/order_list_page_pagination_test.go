@@ -30,30 +30,30 @@ type orderPaginationService struct {
 	from, to                          string
 	salesOnly                         bool
 	orderID                           uint64
-	offset, limit, calls              int
+	page, limit, calls                int
 }
 
 func (s *orderPaginationService) ListOrders(_ context.Context, req *orderdto.ListOrderReq) (*orderdto.OrderListResp, error) {
 	s.project, s.status, s.keyword, s.payment = req.ProjectID, req.Status, req.Keyword, req.PaymentMethod
 	s.from, s.to, s.salesOnly = req.From, req.To, req.SalesOnly
-	s.offset, s.limit = req.Offset, req.Limit
+	s.page, s.limit = req.Page, req.Limit
 	s.calls++
 	// 真实服务会回执收敛后的区间；桩原样回带，验证页面链接使用回执值。
-	return &orderdto.OrderListResp{Total: s.total, From: req.From, To: req.To}, s.err
+	return &orderdto.OrderListResp{Total: s.total, From: req.From, To: req.To, Page: req.Page, Limit: req.Limit}, s.err
 }
 
 func (s *orderPaginationService) ListCoupons(_ context.Context, req *orderdto.CouponListReq) (*orderdto.CouponListResp, error) {
 	s.project, s.status, s.keyword = req.ProjectID, req.Status, req.Keyword
-	s.offset, s.limit = req.Offset, req.Limit
+	s.page, s.limit = req.Page, req.Limit
 	s.calls++
-	return &orderdto.CouponListResp{Total: s.total}, s.err
+	return &orderdto.CouponListResp{Total: s.total, Page: req.Page, Limit: req.Limit}, s.err
 }
 
 func (s *orderPaginationService) ListReturns(_ context.Context, req *orderdto.ReturnListReq) (*orderdto.ReturnListResp, error) {
 	s.project, s.status, s.keyword, s.orderID = req.ProjectID, req.Status, req.Keyword, req.OrderID
-	s.offset, s.limit = req.Offset, req.Limit
+	s.page, s.limit = req.Page, req.Limit
 	s.calls++
-	return &orderdto.ReturnListResp{Total: s.total}, s.err
+	return &orderdto.ReturnListResp{Total: s.total, Page: req.Page, Limit: req.Limit}, s.err
 }
 
 type orderPaginationProjects struct {
@@ -128,7 +128,7 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			if fields == nil {
 				t.Fatalf("渲染数据不是 map：%T", renderer.data)
 			}
-			if svc.project != "p-1" || svc.status != "pending" || svc.keyword != "A+&" || svc.offset != 20 || svc.limit != 20 || svc.calls != 1 {
+			if svc.project != "p-1" || svc.status != "pending" || svc.keyword != "A+&" || svc.page != 2 || svc.limit != 20 || svc.calls != 1 {
 				t.Fatalf("request changed: %+v", svc)
 			}
 			if kind == "orders" && svc.payment != "paypal" {
@@ -267,7 +267,7 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 					if svc.calls != 0 || fields["SelectedProject"] != "" {
 						t.Fatalf("queried after project failure: %+v", svc)
 					}
-				} else if svc.calls != 1 || svc.offset != (tc.page-1)*tc.limit || svc.limit != tc.limit {
+				} else if svc.calls != 1 || svc.page != tc.page || svc.limit != tc.limit {
 					t.Fatalf("request window = %+v", svc)
 				}
 				if tc.listErr != nil || tc.projectErr != nil {

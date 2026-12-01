@@ -9,6 +9,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -60,6 +61,20 @@ func (s *Service) detailOf(ctx context.Context, head *ordermodel.OrderEntity) (r
 	return res, nil
 }
 
+func resolveListOffset(page, offset, limit, defaultLimit int) (normLimit, resOffset int) {
+	normLimit = limit
+	if normLimit <= 0 {
+		normLimit = defaultLimit
+	}
+	if page > 0 {
+		return normLimit, pagination.PageOffset(page, normLimit)
+	}
+	if offset < 0 {
+		return normLimit, 0
+	}
+	return normLimit, offset
+}
+
 func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (res *orderdto.OrderListResp, err error) {
 	if req == nil || req.ProjectID == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
@@ -74,7 +89,8 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	if req.SalesOnly && strings.TrimSpace(req.Status) == "" {
 		statuses = ordermodel.DefaultSalesStatuses
 	}
-	list, total, err := s.orders.List(ctx, ordermodel.OrderFilter{
+	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
+	filter := ordermodel.OrderFilter{
 		ProjectID:         req.ProjectID,
 		Status:            req.Status,
 		Statuses:          statuses,
@@ -86,11 +102,24 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 		CreatedFrom:       from,
 		CreatedTo:         to,
 		IDs:               req.IDs,
-		Offset:            req.Offset,
-		Limit:             req.Limit,
-	})
+		Offset:            offset,
+		Limit:             limit,
+	}
+	list, total, err := s.orders.List(ctx, filter)
 	if err != nil {
 		return nil, err
+	}
+	page := req.Page
+	if page > 0 {
+		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
+			page = clamped
+			if total > 0 {
+				filter.Offset = pagination.PageOffset(page, limit)
+				if list, total, err = s.orders.List(ctx, filter); err != nil {
+					return nil, err
+				}
+			}
+		}
 	}
 	counts, err := s.orders.CountByStatus(ctx, req.ProjectID, req.IDs)
 	if err != nil {
@@ -105,6 +134,9 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 		Total:             total,
 		Counts:            counts,
 		FulfillmentCounts: fulfillmentCounts,
+	}
+	if req.Page > 0 {
+		res.Page, res.Limit = page, limit
 	}
 	if from != nil {
 		res.From = from.Format(utils.LayoutDay)

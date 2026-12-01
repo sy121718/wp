@@ -14,6 +14,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/database"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
 )
@@ -494,16 +495,30 @@ func (s *Service) ListReturns(ctx context.Context, req *orderdto.ReturnListReq) 
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	list, total, lerr := s.returns.List(ctx, ordermodel.ReturnFilter{
+	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
+	filter := ordermodel.ReturnFilter{
 		ProjectID: req.ProjectID,
 		Status:    strings.TrimSpace(req.Status),
 		Keyword:   req.Keyword,
 		OrderID:   req.OrderID,
-		Offset:    req.Offset,
-		Limit:     req.Limit,
-	})
+		Offset:    offset,
+		Limit:     limit,
+	}
+	list, total, lerr := s.returns.List(ctx, filter)
 	if lerr != nil {
 		return nil, lerr
+	}
+	page := req.Page
+	if page > 0 {
+		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
+			page = clamped
+			if total > 0 {
+				filter.Offset = pagination.PageOffset(page, limit)
+				if list, total, lerr = s.returns.List(ctx, filter); lerr != nil {
+					return nil, lerr
+				}
+			}
+		}
 	}
 	counts, cerr := s.returns.CountByStatus(ctx, req.ProjectID)
 	if cerr != nil {
@@ -516,6 +531,9 @@ func (s *Service) ListReturns(ctx context.Context, req *orderdto.ReturnListReq) 
 	byReturn := groupReturnItems(items)
 	res = &orderdto.ReturnListResp{
 		List: make([]*orderdto.ReturnResp, 0, len(list)), Total: total, Counts: counts,
+	}
+	if req.Page > 0 {
+		res.Page, res.Limit = page, limit
 	}
 	for _, e := range list {
 		res.List = append(res.List, toReturnResp(e, byReturn[e.ID], nil))

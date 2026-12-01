@@ -12,7 +12,6 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -238,7 +237,7 @@ func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdt
 		res, err := h.svc.ListPendingShip(ctx, &orderdto.PendingShipReq{
 			ProjectID: selected,
 			Keyword:   strings.TrimSpace(query.Keyword),
-			Offset:    pagination.PageOffset(page, limit),
+			Page:      page,
 			Limit:     limit,
 		})
 		if err != nil {
@@ -246,6 +245,12 @@ func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdt
 			pageErr = orderFacingError(c, err)
 		} else if res != nil {
 			rows, total = res.List, res.Total
+			if res.Page > 0 {
+				page = res.Page
+			}
+			if res.Limit > 0 {
+				limit = res.Limit
+			}
 			if rows == nil {
 				rows = []*orderdto.PendingShipRow{}
 			}

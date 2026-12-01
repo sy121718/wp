@@ -14,6 +14,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -191,13 +192,12 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 	if perr != nil {
 		return nil, perr
 	}
-	limit := req.Limit
-	if limit <= 0 || limit > pendingShipPageMax {
-		limit = pendingShipPageDefault
-	}
-	offset := req.Offset
-	if offset < 0 {
-		offset = 0
+	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, pendingShipPageDefault)
+	if limit > pendingShipPageMax {
+		limit = pendingShipPageMax
+		if req.Page > 0 {
+			offset = pagination.PageOffset(req.Page, limit)
+		}
 	}
 	orders, total, lerr := s.orders.ListPendingShipPage(ctx, ordermodel.PendingShipFilter{
 		ProjectID: projectID, Keyword: strings.TrimSpace(req.Keyword),
@@ -205,6 +205,21 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 	})
 	if lerr != nil {
 		return nil, lerr
+	}
+	page := req.Page
+	if page > 0 {
+		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
+			page = clamped
+			if total > 0 {
+				orders, total, lerr = s.orders.ListPendingShipPage(ctx, ordermodel.PendingShipFilter{
+					ProjectID: projectID, Keyword: strings.TrimSpace(req.Keyword),
+					Offset: pagination.PageOffset(page, limit), Limit: limit,
+				})
+				if lerr != nil {
+					return nil, lerr
+				}
+			}
+		}
 	}
 
 	rows := make([]*orderdto.PendingShipRow, 0, len(orders))
@@ -269,7 +284,11 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 		rows = append(rows, row)
 	}
 	s.markPendingShippable(ctx, projectID, rows, probes)
-	return &orderdto.PendingShipPageResp{List: rows, Total: total}, nil
+	out := &orderdto.PendingShipPageResp{List: rows, Total: total}
+	if req.Page > 0 {
+		out.Page, out.Limit = page, limit
+	}
+	return out, nil
 }
 
 func pendingShipBlockReason(line ordercontract.ShipProbeLine, fact ordercontract.ShipAvailability) string {

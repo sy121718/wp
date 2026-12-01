@@ -164,6 +164,9 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 		}
 	}
 	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerRfmDefaultLimit, customerRfmMaxLimit)
+	if req.Page > 0 {
+		offset = pagination.PageOffset(req.Page, limit)
+	}
 
 	summary, err := s.orders.CustomerRfmSummary(ctx, req.ProjectID, from, to)
 	if err != nil {
@@ -172,6 +175,17 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 	rows, total, err := s.orders.CustomerRfmList(ctx, req.ProjectID, from, to, segment, limit, offset)
 	if err != nil {
 		return nil, err
+	}
+	page := req.Page
+	if page > 0 {
+		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
+			page = clamped
+			if total > 0 {
+				if rows, total, err = s.orders.CustomerRfmList(ctx, req.ProjectID, from, to, segment, limit, pagination.PageOffset(page, limit)); err != nil {
+					return nil, err
+				}
+			}
+		}
 	}
 
 	end := to.AddDate(0, 0, -1)
@@ -185,6 +199,9 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 		LowValue:  summary.LowValue,
 		Total:     total,
 		Items:     make([]orderdto.CustomerRfmItem, 0, len(rows)),
+	}
+	if req.Page > 0 {
+		res.Page, res.Limit = page, limit
 	}
 	for _, r := range rows {
 		res.Items = append(res.Items, orderdto.CustomerRfmItem{

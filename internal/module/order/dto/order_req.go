@@ -83,6 +83,7 @@ type ListOrderReq struct {
 	To   string `form:"to"`
 	// SalesOnly 按已成交口径筛选（已付款 / 已发货 / 已完成）；显式 Status 优先。
 	SalesOnly bool    `form:"salesOnly"`
+	Page      int     `form:"page"`
 	Offset    int     `form:"offset"`
 	Limit     int     `form:"limit"`
 	UserID    *uint64 `form:"-"`
@@ -199,6 +200,7 @@ type CouponListReq struct {
 	Keyword   string `form:"keyword" json:"keyword"`
 
 	Status string `form:"status" json:"status"`
+	Page   int    `form:"page" json:"page"`
 	Offset int    `form:"offset" json:"offset"`
 	Limit  int    `form:"limit" json:"limit"`
 	// IDs 是页面可见范围过滤，只由服务端填充。

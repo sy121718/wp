@@ -144,13 +144,19 @@ func (h *couponPageHandle) couponsPage(c *gin.Context, mineOnly bool) {
 			Keyword:   filter.Keyword,
 			Status:    filter.Status,
 			IDs:       ids,
-			Offset:    pagination.PageOffset(page, limit),
+			Page:      page,
 			Limit:     limit,
 		})
 		if lerr != nil {
 			loadErrText = firstNonEmpty(loadErrText, couponFacingError(c, lerr))
 		} else {
 			coupons, total = list.List, list.Total
+			if list.Page > 0 {
+				page = list.Page
+			}
+			if list.Limit > 0 {
+				limit = list.Limit
+			}
 		}
 	}
 

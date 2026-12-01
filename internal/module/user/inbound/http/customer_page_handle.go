@@ -396,13 +396,19 @@ func (h *customerPageHandle) CustomersPage(c *gin.Context) {
 			RegisteredFrom: utils.NewJSONTimePtr(customerPageDayStart(filter.RegisteredFrom)),
 			RegisteredTo:   utils.NewJSONTimePtr(customerPageDayEnd(filter.RegisteredTo)),
 			UserIDs:        filterIDs,
-			Offset:         pagination.PageOffset(page, limit),
+			Page:           page,
 			Limit:          limit,
 		})
 		if err != nil {
 			pageErr = customerMsgFirst(pageErr, customerErrMsg(c, err))
 		} else {
 			list = res
+			if res.Page > 0 {
+				page = res.Page
+			}
+			if res.Limit > 0 {
+				limit = res.Limit
+			}
 		}
 	}
 
@@ -932,13 +938,21 @@ func (h *customerPageHandle) CustomerRfmPage(c *gin.Context) {
 			From:      rng.From,
 			To:        rng.To,
 			Segment:   segment,
+			Page:      page,
 			Limit:     limit,
-			Offset:    pagination.PageOffset(page, limit),
 		})
 		if rerr != nil {
 			errMsg = customerRfmUnavailableLabel.msg()
 		} else {
 			res = out
+			if out != nil {
+				if out.Page > 0 {
+					page = out.Page
+				}
+				if out.Limit > 0 {
+					limit = out.Limit
+				}
+			}
 		}
 	}
 

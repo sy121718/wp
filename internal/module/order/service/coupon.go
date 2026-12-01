@@ -13,6 +13,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -156,12 +157,13 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
+	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
 	f := ordermodel.CouponFilter{
 		ProjectID: req.ProjectID,
 		Keyword:   req.Keyword,
 		IDs:       req.IDs,
-		Offset:    req.Offset,
-		Limit:     req.Limit,
+		Offset:    offset,
+		Limit:     limit,
 	}
 	enabled, disabled, expired, exhausted := ordermodel.CouponStatusEnabled, ordermodel.CouponStatusDisabled, true, true
 	switch strings.ToLower(strings.TrimSpace(req.Status)) {
@@ -181,8 +183,23 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 	if lerr != nil {
 		return nil, lerr
 	}
+	page := req.Page
+	if page > 0 {
+		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
+			page = clamped
+			if total > 0 {
+				f.Offset = pagination.PageOffset(page, limit)
+				if list, total, lerr = s.coupons.List(ctx, f); lerr != nil {
+					return nil, lerr
+				}
+			}
+		}
+	}
 	now := time.Now()
 	res = &orderdto.CouponListResp{List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
+	if req.Page > 0 {
+		res.Page, res.Limit = page, limit
+	}
 	for _, e := range list {
 		res.List = append(res.List, toCouponResp(e, now))
 	}

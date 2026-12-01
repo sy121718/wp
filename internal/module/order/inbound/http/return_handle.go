@@ -100,13 +100,19 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 			Status:    filter.Status,
 			Keyword:   filter.Keyword,
 			OrderID:   filter.OrderID,
-			Offset:    pagination.PageOffset(page, limit),
+			Page:      page,
 			Limit:     limit,
 		})
 		if lerr != nil {
 			loadErrText = firstNonEmpty(loadErrText, orderFacingError(c, lerr))
 		} else {
 			returns, counts, total = list.List, countsFilled(list.Counts, returnStatusValues), list.Total
+			if list.Page > 0 {
+				page = list.Page
+			}
+			if list.Limit > 0 {
+				limit = list.Limit
+			}
 		}
 	}
 

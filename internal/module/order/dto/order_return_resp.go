@@ -76,5 +76,7 @@ type ReturnableResp struct {
 type ReturnListResp struct {
 	List   []*ReturnResp    `json:"list"`
 	Total  int64            `json:"total"`
+	Page   int              `json:"page,omitempty"`
+	Limit  int              `json:"limit,omitempty"`
 	Counts map[string]int64 `json:"counts"`
 }

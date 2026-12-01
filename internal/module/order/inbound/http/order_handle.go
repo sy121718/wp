@@ -338,6 +338,12 @@ func (h *orderPageHandle) ordersPage(c *gin.Context, mineOnly bool) {
 	// 用回执里的生效区间重建链接：起止只给一端时不把另一端补成空参数，
 	// 分页 / 详情返回也不会丢失用户刚选的时间窗。
 	filter.From, filter.To = data.FilterFrom, data.FilterTo
+	if data.Page > 0 {
+		page = data.Page
+	}
+	if data.Limit > 0 {
+		limit = data.Limit
+	}
 	orders := data.Orders
 
 	view := &orderdto.OrderListPageResp{
@@ -467,7 +473,7 @@ func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter
 		To:                filter.To,
 		SalesOnly:         filter.Sales,
 		IDs:               ids,
-		Offset:            pagination.PageOffset(page, limit),
+		Page:              page,
 		Limit:             limit,
 	})
 	if lerr != nil {
@@ -478,6 +484,7 @@ func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter
 	// 用服务端收敛后的区间回填：模板与链接只展示生效值。
 	out.FilterFrom, out.FilterTo = list.From, list.To
 	out.Orders, out.Total = list.List, list.Total
+	out.Page, out.Limit = list.Page, list.Limit
 	out.Counts = countsFilled(list.Counts, orderStatusValues)
 	out.FulfillmentCounts = countsFilled(list.FulfillmentCounts, orderenums.FulfillmentStatuses)
 	return out

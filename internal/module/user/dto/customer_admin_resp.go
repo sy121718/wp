@@ -34,6 +34,8 @@ type CustomerResp struct {
 type CustomerListResp struct {
 	List  []*CustomerResp `json:"list"`
 	Total int64           `json:"total"`
+	Page  int             `json:"page,omitempty"`
+	Limit int             `json:"limit,omitempty"`
 
 	Counters CustomerCounters `json:"counters"`
 }

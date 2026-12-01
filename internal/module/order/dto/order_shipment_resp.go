@@ -68,6 +68,8 @@ type PendingShipRow struct {
 type PendingShipPageResp struct {
 	List  []*PendingShipRow `json:"list"`
 	Total int64             `json:"total"`
+	Page  int               `json:"page,omitempty"`
+	Limit int               `json:"limit,omitempty"`
 }
 
 type ShipFormLine struct {

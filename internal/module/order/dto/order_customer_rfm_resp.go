@@ -34,6 +34,8 @@ type CustomerRfmResp struct {
 	LowValue  int64 `json:"lowValue"`
 
 	Total int64             `json:"total"`
+	Page  int               `json:"page,omitempty"`
+	Limit int               `json:"limit,omitempty"`
 	Items []CustomerRfmItem `json:"items"`
 }
 
