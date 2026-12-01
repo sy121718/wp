@@ -124,6 +124,16 @@ BEGIN
         RETURN COALESCE(NEW, OLD);
     END IF;
 
+    -- 冻结行绝不允许物理删除：即使同事务设了 correction_id 也必须拒。
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'frozen row % % cannot be deleted', doc_type_name, row_id;
+    END IF;
+
+    -- 不允许把冻结列改回 NULL（实质解冻）。
+    IF NEW.frozen_at IS NULL THEN
+        RAISE EXCEPTION 'frozen row % % cannot be unfrozen', doc_type_name, row_id;
+    END IF;
+
     correction_id := NULLIF(current_setting('app.correction_id', true), '');
     IF correction_id IS NULL OR correction_id = '' THEN
         RAISE EXCEPTION 'frozen % is immutable without a correction (doc_type=%)', row_id, doc_type_name;
@@ -138,9 +148,6 @@ BEGIN
         RAISE EXCEPTION 'correction % does not match frozen % %', correction_id, doc_type_name, row_id;
     END IF;
 
-    IF TG_OP = 'DELETE' THEN
-        RETURN OLD;
-    END IF;
     RETURN NEW;
 END;
 $function$;

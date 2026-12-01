@@ -1,7 +1,7 @@
 package correctionhttp
 
 import (
-	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -9,19 +9,11 @@ import (
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	correctioncontract "go_wp/internal/module/correction/contract"
-	correctionenums "go_wp/internal/module/correction/enums"
+	correctiondto "go_wp/internal/module/correction/dto"
 	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
 )
-
-// CorrectForm 是更正抽屉提交的原始表单（字段按 field_<列名> 扁平提交）。
-type CorrectForm struct {
-	ProjectID string `form:"projectId"`
-	DocType   string `form:"docType"`
-	DocID     string `form:"docId"`
-	Reason    string `form:"reason"`
-}
 
 // CorrectionDeps 是 correction 模块的装配依赖。
 type CorrectionDeps struct {
@@ -57,17 +49,19 @@ func (m *CorrectionModule) Setup() {
 
 type correctionHandle struct{ svc correctioncontract.Service }
 
-// Apply 执行一次更正：把 field_<列名> 收成 changes 白名单，交 service 校验与落库。
+// Apply 执行一次更正：平行数组 fieldKey / fieldValue 由 DTO 收成 changes，
+// 白名单由 service 按 DocSpec 校验；控制器只绑定 → 调 service → 出口。
 func (h *correctionHandle) Apply(c *gin.Context) {
-	form, err := binding.ParseForm[CorrectForm](c)
+	form, err := binding.ParseForm[correctiondto.CorrectForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "correction", correctionenums.Err(correctionenums.ErrReasonRequired))
+		pageview.FailParam(c, "correction")
 		return
 	}
 	req := &correctioncontract.CorrectReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), DocType: strings.TrimSpace(form.DocType),
 		DocID: strings.TrimSpace(form.DocID), Reason: strings.TrimSpace(form.Reason),
-		Changes: collectFieldChanges(c), OperatorName: builtin.OperatorName(c),
+		Changes: form.Changes(), AttachmentIDs: form.AttachmentIDs,
+		OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
 	}
 	if _, cerr := h.svc.Correct(c.Request.Context(), req); cerr != nil {
 		pageview.FailScene(c, "correction", cerr)
@@ -76,17 +70,6 @@ func (h *correctionHandle) Apply(c *gin.Context) {
 	pageview.Success(c)
 }
 
-// collectFieldChanges 把 field_<列名> 收成「列名 → 值」；列名白名单由 service 按 DocSpec 校验。
-func collectFieldChanges(c *gin.Context) map[string]string {
-	changes := map[string]string{}
-	for key, vals := range c.Request.Form {
-		if !strings.HasPrefix(key, "field_") || len(vals) == 0 {
-			continue
-		}
-		col := strings.TrimSpace(strings.TrimPrefix(key, "field_"))
-		if col != "" {
-			changes[col] = vals[0]
-		}
-	}
-	return changes
+func operatorIDOf(c *gin.Context) string {
+	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 }

@@ -64,15 +64,26 @@ func (m *Model) LoadRowTx(ctx context.Context, tx *gorm.DB, table, idColumn, fro
 	if len(row) == 0 {
 		return nil, false, gorm.ErrRecordNotFound
 	}
-	frozen := false
-	if v, ok := row[frozenColumn]; ok && v != nil {
-		if sv, ok := v.(string); ok && sv != "" {
-			frozen = true
-		} else if v != nil {
-			frozen = true
-		}
+	return row, frozenValue(row[frozenColumn]), nil
+}
+
+// frozenValue 判定冻结列是否「已冻结」：显式区分类型，
+// 避免空字符串、false、零值时间被误判成已冻结。
+func frozenValue(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case string:
+		return strings.TrimSpace(x) != ""
+	case time.Time:
+		return !x.IsZero()
+	case bool:
+		return x
+	case []byte:
+		return strings.TrimSpace(string(x)) != ""
+	default:
+		return true
 	}
-	return row, frozen, nil
 }
 
 // UpdateRowTx 按白名单字段更新一行；changes 的列名已在 service 校验过白名单。

@@ -203,3 +203,60 @@ func TestCorrectVersionsIncrement(t *testing.T) {
 		t.Fatalf("第二次更正版本应为 2，实际 %d", second.Version)
 	}
 }
+
+// 冻结行带着 correction_id 也不允许物理删除。
+func TestDeleteFrozenRowRejectedEvenWithCorrection(t *testing.T) {
+	db := newDB(t)
+	if db == nil {
+		return
+	}
+	svc := setupFrozenTable(t, db)
+	id := insertRow(t, db, true)
+	// 先做一次合法更正，确保存在匹配的版本行。
+	if _, err := svc.Correct(context.Background(), &correctioncontract.CorrectReq{
+		DocType: testDocType, DocID: id, Reason: "改标题", Changes: map[string]string{"title": "A"},
+	}); err != nil {
+		t.Fatalf("更正失败: %v", err)
+	}
+	var corrID string
+	if err := db.Raw(`SELECT id::text FROM public.doc_corrections WHERE doc_id = ? ORDER BY version DESC LIMIT 1`, id).Scan(&corrID).Error; err != nil {
+		t.Fatalf("取更正 id 失败: %v", err)
+	}
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if serr := tx.Exec(`SELECT set_config('app.correction_id', ?, true)`, corrID).Error; serr != nil {
+			return serr
+		}
+		return tx.Exec(`DELETE FROM public._t_corr_order WHERE id = ?`, id).Error
+	})
+	if err == nil {
+		t.Fatalf("冻结行即使带 correction_id 也不允许 DELETE")
+	}
+}
+
+// 冻结行不允许把 frozen_at 改回 NULL（实质解冻），即使带 correction_id。
+func TestUnfreezeFrozenRowRejected(t *testing.T) {
+	db := newDB(t)
+	if db == nil {
+		return
+	}
+	svc := setupFrozenTable(t, db)
+	id := insertRow(t, db, true)
+	if _, err := svc.Correct(context.Background(), &correctioncontract.CorrectReq{
+		DocType: testDocType, DocID: id, Reason: "改标题", Changes: map[string]string{"title": "A"},
+	}); err != nil {
+		t.Fatalf("更正失败: %v", err)
+	}
+	var corrID string
+	if err := db.Raw(`SELECT id::text FROM public.doc_corrections WHERE doc_id = ? ORDER BY version DESC LIMIT 1`, id).Scan(&corrID).Error; err != nil {
+		t.Fatalf("取更正 id 失败: %v", err)
+	}
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if serr := tx.Exec(`SELECT set_config('app.correction_id', ?, true)`, corrID).Error; serr != nil {
+			return serr
+		}
+		return tx.Exec(`UPDATE public._t_corr_order SET frozen_at = NULL WHERE id = ?`, id).Error
+	})
+	if err == nil {
+		t.Fatalf("冻结行不允许把 frozen_at 改回 NULL")
+	}
+}

@@ -1,12 +1,13 @@
 {* admin/partials/correction_drawer.html — 「更正单据」抽屉外壳。
    阶段 C/E 的冻结单详情页提供入口按钮：
      <button data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide">
-   抽屉内表单提交到该单据所属模块的更正端点（Data.CorrectionAction）。
-   传入：DocType、DocID、ProjectID、CorrectionAction、Fields（[]map key/label/value）、csrf_token。 *}
+   端点固定为 /admin/corrections/apply（写门禁要求字面量）；字段用平行数组
+   fieldKey / fieldValue 扁平提交，列名白名单由服务端按 DocSpec 校验。
+   传入：DocType、DocID、ProjectID、Fields（[]map key/label/value）、csrf_token。 *}
 <template id="tpl-corr-{{ .DocID }}">
     <form data-write data-write-close="[data-drawer]" data-write-reload
-          method="post" action="{{ .CorrectionAction }}"
-          hx-post="{{ .CorrectionAction }}" hx-target="find [data-write-result]"
+          method="post" action="/admin/corrections/apply"
+          hx-post="/admin/corrections/apply" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           class="form-stack">
         <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
@@ -19,8 +20,9 @@
         <div class="form-grid">
             {{range _, f := .Fields}}
             <div class="form-field">
-                <label class="form-label" for="corr-{{ f.Key }}">{{ f.Label }}</label>
-                <input class="form-input" id="corr-{{ f.Key }}" type="text" name="field_{{ f.Key }}" value="{{ f.Value }}" autocomplete="off">
+                <label class="form-label">{{ f.Label }}</label>
+                <input type="hidden" name="fieldKey" value="{{ f.Key }}">
+                <input class="form-input" type="text" name="fieldValue" value="{{ f.Value }}" autocomplete="off">
             </div>
             {{end}}
             <div class="form-field form-field--wide">
