@@ -21,8 +21,9 @@ type Props struct {
 	Placeholder string `json:"placeholder,omitempty" ct:"string,maxlen=100,sec=content,label=输入框占位提示"`
 	PageSize    int    `json:"pageSize,omitempty" ct:"int,min=1,max=50,default=10,sec=content,label=每页评论条数"`
 	EntityType  string `json:"entityType,omitempty" ct:"select,=自动识别,article=文章,product=商品,default=,sec=content,label=目标实体类型"`
-	EntityID    string `json:"entityId,omitempty" ct:"string,maxlen=64,sec=content,label=指定实体ID(留空自动识别)"`
-	LoginURL    string `json:"loginUrl,omitempty" ct:"url,maxlen=200,sec=content,label=访客登录页地址"`
+	EntityID          string `json:"entityId,omitempty" ct:"string,maxlen=64,sec=content,label=指定实体ID(留空自动识别)"`
+	ShowRatingSummary bool   `json:"showRatingSummary,omitempty" ct:"bool,default=false,sec=content,label=显示星级评分分布(商品适用)"`
+	LoginURL          string `json:"loginUrl,omitempty" ct:"url,maxlen=200,sec=content,label=访客登录页地址"`
 
 	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮/高亮主色"`
 	BgColor     string             `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`

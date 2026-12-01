@@ -351,6 +351,16 @@ export const alignedRepeaters = {
                 "key": "description",
                 "label": "简介",
                 "kind": "text"
+            },
+            {
+                "key": "count",
+                "label": "商品数",
+                "kind": "number"
+            },
+            {
+                "key": "subcats",
+                "label": "子分类(名称:slug 逗号分隔)",
+                "kind": "text"
             }
         ],
         "plain": true
@@ -1686,7 +1696,7 @@ export const paletteSpec = {
         "core.productCategories": {
             "type": "core.productCategories",
             "displayName": "商品分类橱窗",
-            "hint": "网格/圆图/胶囊展示商品类目与简介，支持同步商城真实分类目录",
+            "hint": "网格/圆图/胶囊/悬停子分类遮罩展示商品类目与数量角标",
             "category": "basic",
             "defaultProps": {
                 "columns": 4,
@@ -1694,24 +1704,30 @@ export const paletteSpec = {
                 "heading": "按品类选购",
                 "items": [
                     {
+                        "count": 18,
                         "description": "高解析主动降噪",
                         "image": "/static/img/placeholder-card.svg",
                         "name": "无线耳机",
-                        "slug": "headphones"
+                        "slug": "headphones",
+                        "subcats": "头戴降噪:anc,真无线:tws"
                     },
                     {
+                        "count": 12,
                         "description": "工作室参考级声场",
                         "image": "/static/img/compare-before.svg",
                         "name": "桌面音箱",
-                        "slug": "speakers"
+                        "slug": "speakers",
+                        "subcats": "有源监听:monitor,低音炮:subwoofer"
                     },
                     {
+                        "count": 9,
                         "description": "掌心随身高推力",
                         "image": "/static/img/compare-after.svg",
                         "name": "便携解码",
                         "slug": "dacs"
                     },
                     {
+                        "count": 24,
                         "description": "平衡线材与收纳",
                         "image": "/static/img/placeholder-card.svg",
                         "name": "声学配件",
@@ -1719,6 +1735,7 @@ export const paletteSpec = {
                     }
                 ],
                 "limit": 8,
+                "showCount": true,
                 "showDesc": true,
                 "style": "grid"
             }
@@ -1933,6 +1950,7 @@ export const paletteSpec = {
             "category": "basic",
             "defaultProps": {
                 "dataMode": "static",
+                "mobileAccordion": true,
                 "navStyle": "underline",
                 "stickyNav": false,
                 "tabs": [

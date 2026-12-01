@@ -7,19 +7,27 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
+type CategorySubLink struct {
+	Name string
+	Href string
+}
+
 type CategoryCard struct {
-	Name        string
-	Href        string
-	Image       string
-	Description string
+	Name          string
+	Href          string
+	Image         string
+	Description   string
+	Count         int
+	SubCategories []CategorySubLink
 }
 
 type View struct {
-	Heading  string
-	Style    string
-	ShowDesc bool
-	Empty    bool
-	Items    []CategoryCard
+	Heading   string
+	Style     string
+	ShowDesc  bool
+	ShowCount bool
+	Empty     bool
+	Items     []CategoryCard
 }
 
 func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
@@ -28,9 +36,10 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 	}
 	style := effectiveStyle(p)
 	view := View{
-		Heading:  strings.TrimSpace(p.Heading),
-		Style:    style,
-		ShowDesc: p.ShowDesc && style != StylePills,
+		Heading:   strings.TrimSpace(p.Heading),
+		Style:     style,
+		ShowDesc:  p.ShowDesc && style != StylePills,
+		ShowCount: p.ShowCount,
 	}
 	lim := effectiveLimit(p)
 	linkOf := func(slug string) string {
@@ -51,11 +60,28 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 			if name == "" {
 				continue
 			}
+			var subs []CategorySubLink
+			for _, part := range strings.Split(it.Subcats, ",") {
+				part = strings.TrimSpace(part)
+				if part == "" {
+					continue
+				}
+				subName, subSlug := part, ""
+				if i := strings.IndexAny(part, ":="); i > 0 {
+					subName = strings.TrimSpace(part[:i])
+					subSlug = strings.TrimSpace(part[i+1:])
+				}
+				if subName != "" {
+					subs = append(subs, CategorySubLink{Name: subName, Href: linkOf(subSlug)})
+				}
+			}
 			view.Items = append(view.Items, CategoryCard{
-				Name:        name,
-				Href:        linkOf(it.Slug),
-				Image:       strings.TrimSpace(it.Image),
-				Description: strings.TrimSpace(it.Description),
+				Name:          name,
+				Href:          linkOf(it.Slug),
+				Image:         strings.TrimSpace(it.Image),
+				Description:   strings.TrimSpace(it.Description),
+				Count:         it.Count,
+				SubCategories: subs,
 			})
 			if len(view.Items) >= lim {
 				break
@@ -73,16 +99,37 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 	if err != nil {
 		return View{}, fmt.Errorf("读取商品分类失败: %w", err)
 	}
+	childrenByParent := map[string][]CategorySubLink{}
+	var roots []core.CollectionFilterChoice
 	for _, cat := range opts.Categories {
 		slug := strings.TrimSpace(cat.Slug)
 		if slug == "" {
 			slug = strings.TrimSpace(cat.ID)
 		}
+		if pid := strings.TrimSpace(cat.ParentID); pid != "" {
+			childrenByParent[pid] = append(childrenByParent[pid], CategorySubLink{
+				Name: strings.TrimSpace(cat.Name),
+				Href: linkOf(slug),
+			})
+			continue
+		}
+		roots = append(roots, cat)
+	}
+	if len(roots) == 0 {
+		roots = opts.Categories
+	}
+	for _, cat := range roots {
+		slug := strings.TrimSpace(cat.Slug)
+		if slug == "" {
+			slug = strings.TrimSpace(cat.ID)
+		}
 		view.Items = append(view.Items, CategoryCard{
-			Name:        strings.TrimSpace(cat.Name),
-			Href:        linkOf(slug),
-			Image:       strings.TrimSpace(cat.Image),
-			Description: strings.TrimSpace(cat.Description),
+			Name:          strings.TrimSpace(cat.Name),
+			Href:          linkOf(slug),
+			Image:         strings.TrimSpace(cat.Image),
+			Description:   strings.TrimSpace(cat.Description),
+			Count:         cat.Count,
+			SubCategories: childrenByParent[cat.ID],
 		})
 		if len(view.Items) >= lim {
 			break

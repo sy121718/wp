@@ -16,6 +16,8 @@ type CollectionFilterChoice struct {
 	Image string
 
 	Description string
+
+	Count int
 }
 
 type CollectionFilterAttributeGroup struct {

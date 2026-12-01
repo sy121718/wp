@@ -269,3 +269,38 @@ func (m *Model) UpdateDataTx(ctx context.Context, id string, data json.RawMessag
 	})
 	return revision, rows, err
 }
+
+// FindNeighbors 按 create_time 与 id 顺序查紧邻的上一篇/下一篇同类型内容。
+func (m *Model) FindNeighbors(ctx context.Context, entityType, id string, createdAt time.Time) (prev, next *Entity, err error) {
+	if m == nil || m.db == nil || strings.TrimSpace(id) == "" {
+		return nil, nil, nil
+	}
+	var pRow, nRow Entity
+	perr := m.db.WithContext(ctx).Model(&Entity{}).
+		Where("entity_type = ? AND id <> ? AND (create_time < ? OR (create_time = ? AND id < ?))",
+			entityType, id, createdAt, createdAt, id).
+		Order("create_time DESC, id DESC").
+		Limit(1).
+		Take(&pRow).Error
+	if perr == nil {
+		prev = &pRow
+	} else if !isNotFoundErr(perr) {
+		return nil, nil, perr
+	}
+	nerr := m.db.WithContext(ctx).Model(&Entity{}).
+		Where("entity_type = ? AND id <> ? AND (create_time > ? OR (create_time = ? AND id > ?))",
+			entityType, id, createdAt, createdAt, id).
+		Order("create_time ASC, id ASC").
+		Limit(1).
+		Take(&nRow).Error
+	if nerr == nil {
+		next = &nRow
+	} else if !isNotFoundErr(nerr) {
+		return nil, nil, nerr
+	}
+	return prev, next, nil
+}
+
+func isNotFoundErr(err error) bool {
+	return err == gorm.ErrRecordNotFound
+}

@@ -37,6 +37,23 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 	}
 
 	f.ProjectID = core.BuildProjectID(ctx)
+	if relatedID := strings.TrimSpace(filter[productcontract.CollectionFilterRelatedTo]); relatedID != "" {
+		if !isUUID(relatedID) {
+			return nil, 0, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, productcontract.CollectionFilterRelatedTo)
+		}
+		target, gerr := s.m.Get(ctx, relatedID, f.ProjectID)
+		if gerr != nil {
+			if errors.Is(gerr, gorm.ErrRecordNotFound) {
+				return []map[string]any{}, 0, nil
+			}
+			return nil, 0, gerr
+		}
+		relIDs := decodeStrings(target.RelatedIDs)
+		if len(relIDs) == 0 {
+			return []map[string]any{}, 0, nil
+		}
+		f.IDs = relIDs
+	}
 	rows, err := s.m.ListForCollection(ctx, f, limit, offset)
 	if err != nil {
 		return nil, 0, err
@@ -242,6 +259,12 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 		switch k {
 		case productcontract.CollectionFilterStatus:
 			f.Status = v
+		case productcontract.CollectionFilterIDs:
+			ids, err := parseIDList(k, v)
+			if err != nil {
+				return f, err
+			}
+			f.IDs = ids
 		case productcontract.CollectionFilterCategoryID:
 			if !isUUID(v) {
 				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
@@ -437,6 +460,7 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 	if cerr != nil {
 		return out, cerr
 	}
+	catCounts, _ := s.m.CountPublishedByCategory(ctx, projectID)
 	for _, row := range categories {
 		parent := ""
 		if row.ParentID != nil {
@@ -449,6 +473,7 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 			Slug:        strings.TrimSpace(row.Slug),
 			Image:       strings.TrimSpace(row.Image),
 			Description: strings.TrimSpace(row.Description),
+			Count:       catCounts[row.ID],
 		})
 	}
 
@@ -552,7 +577,11 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 		"variants":       variantsJSON(variants),
 		"specs":          specsJSON(p, attrs, loc),
 		"related":        relatedJSON(p, loc),
+		"relatedIds":     strings.TrimSpace(string(p.RelatedIDs)),
 		"tags":           tagsJSON(p, loc),
+	}
+	if sku := strings.TrimSpace(p.SKUCode); sku != "" {
+		out["sku"] = sku
 	}
 	if p != nil && loc != nil {
 		if p.BrandID != nil {
@@ -1022,7 +1051,35 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 		return nil, lerr
 	}
 	values := productFieldValues(e, variants, attrs, loc)
+	if prev, next, nerr := s.m.FindNeighbors(ctx, e.ProjectID, e.ID, e.CreatedAt); nerr == nil {
+		if prev != nil {
+			values["prevProduct"] = buildProductNeighborJSON(prev)
+		}
+		if next != nil {
+			values["nextProduct"] = buildProductNeighborJSON(next)
+		}
+	}
 	return &entityResolver{entityType: entityType, values: s.translateFields(ctx, lang, productcontract.EntityTypeProduct, values)}, nil
+}
+
+func buildProductNeighborJSON(p *productmodel.ProductEntity) string {
+	if p == nil || strings.TrimSpace(p.Slug) == "" {
+		return ""
+	}
+	title := strings.TrimSpace(p.Name)
+	if title == "" {
+		title = strings.TrimSpace(p.Slug)
+	}
+	payload := map[string]string{
+		"title": title,
+		"url":   "/products/" + strings.TrimSpace(p.Slug),
+		"thumb": mediaURL(p.DefaultImage),
+	}
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }
 
 func mapNotFound(err error) error {

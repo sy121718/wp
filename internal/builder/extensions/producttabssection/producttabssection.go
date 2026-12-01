@@ -30,10 +30,11 @@ type ProductTabItem struct {
 }
 
 type Props struct {
-	DataMode  string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
-	NavStyle  string           `json:"navStyle,omitempty" ct:"select,underline=下划线页签,pills=胶囊页签,accordion=手风琴折叠,default=underline,sec=content,label=切换形态"`
-	StickyNav bool             `json:"stickyNav,omitempty" ct:"bool,default=false,sec=content,label=吸顶页签栏"`
-	Tabs      []ProductTabItem `json:"tabs,omitempty"`
+	DataMode        string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
+	NavStyle        string           `json:"navStyle,omitempty" ct:"select,underline=下划线页签,pills=胶囊页签,accordion=手风琴折叠,default=underline,sec=content,label=切换形态"`
+	StickyNav       bool             `json:"stickyNav,omitempty" ct:"bool,default=false,sec=content,label=吸顶页签栏"`
+	MobileAccordion bool             `json:"mobileAccordion,omitempty" ct:"bool,default=true,sec=content,label=手机端自动变手风琴"`
+	Tabs            []ProductTabItem `json:"tabs,omitempty"`
 
 	ActiveColor string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色"`
 	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
@@ -83,9 +84,10 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		Hint:            "产品说明、规格参数与售后政策分栏或折叠切换，支持自动绑定当前商品详情与参数",
 		ValidateExtra:   validateExtra,
 		DefaultProps: map[string]any{
-			"dataMode":  ModeStatic,
-			"navStyle":  NavUnderline,
-			"stickyNav": false,
+			"dataMode":        ModeStatic,
+			"navStyle":        NavUnderline,
+			"stickyNav":       false,
+			"mobileAccordion": true,
 			"tabs": []any{
 				map[string]any{"title": "商品详情", "source": SourceDescription, "content": "<p>高精度声学腔体与严苛品控工艺，呈现细节丰富的自然听感。</p>"},
 				map[string]any{"title": "规格参数", "source": SourceSpecs, "content": "<p>频响范围 10Hz - 40kHz · 阻抗 32Ω · 净重 240g。</p>"},

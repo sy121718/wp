@@ -62,3 +62,9 @@ func TestFilterValueMatchesScalarAndArray(t *testing.T) {
 		t.Fatal("空数组不应命中")
 	}
 }
+
+func TestBuildArticleNeighborJSON(t *testing.T) {
+	if raw := buildArticleNeighborJSON(nil); raw != "" {
+		t.Fatalf("空实体应返回空串，实际 %q", raw)
+	}
+}

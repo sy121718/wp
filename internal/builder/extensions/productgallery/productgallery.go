@@ -14,9 +14,11 @@ const (
 	ModeStatic  = "static"
 	ModeCurrent = "current"
 
-	ThumbBottom = "bottom"
-	ThumbLeft   = "left"
-	ThumbNone   = "none"
+	ThumbBottom   = "bottom"
+	ThumbLeft     = "left"
+	ThumbNone     = "none"
+	ThumbGrid2    = "grid2"
+	ThumbCombined = "combined"
 )
 
 type DemoImageItem struct {
@@ -26,7 +28,7 @@ type DemoImageItem struct {
 
 type Props struct {
 	DataMode       string          `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
-	ThumbPos       string          `json:"thumbPos,omitempty" ct:"select,bottom=底部缩略图,left=左侧缩略图,none=隐藏缩略图,default=bottom,sec=content,label=缩略图位置"`
+	ThumbPos       string          `json:"thumbPos,omitempty" ct:"select,bottom=底部缩略图,left=左侧缩略图,grid2=双列对称网格,combined=1大+2小混排,none=仅单张主图,default=bottom,sec=content,label=画廊布局形态"`
 	MainRatio      string          `json:"mainRatio,omitempty" ct:"select,1:1=1:1 正方,4:5=4:5 竖版,4:3=4:3 横版,16:9=16:9 宽屏,auto=自适应,default=1:1,sec=content,label=主图比例"`
 	EnableZoom     bool            `json:"enableZoom,omitempty" ct:"bool,default=true,sec=content,label=开启主图缩放"`
 	EnableLightbox bool            `json:"enableLightbox,omitempty" ct:"bool,default=true,sec=content,label=点击放大看图"`
@@ -89,7 +91,7 @@ func validateExtra(p *Props, _ string) error {
 		return fmt.Errorf("无效的数据来源 %q", p.DataMode)
 	}
 	switch effectiveThumbPos(p) {
-	case ThumbBottom, ThumbLeft, ThumbNone:
+	case ThumbBottom, ThumbLeft, ThumbNone, ThumbGrid2, ThumbCombined:
 	default:
 		return fmt.Errorf("无效的缩略图位置 %q", p.ThumbPos)
 	}

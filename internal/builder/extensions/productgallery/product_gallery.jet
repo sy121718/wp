@@ -1,6 +1,11 @@
 {* product_gallery.jet — core.productGallery 单品画廊（支持缩略图切换、悬停放大、灯箱与变体联动） *}
 <div class="{{ .Classes }} sky-pg"{{ if .V.HasImages }} data-product-gallery data-thumb-pos="{{ .V.ThumbPos }}"{{ end }}>
 {{ if .V.Empty }}<div class="sky-pg-empty"><p>{{ t("pgempty", "暂无商品图片") }}</p></div>
+{{ else if .V.ThumbPos == "grid2" || .V.ThumbPos == "combined" }}
+<div class="sky-pg-wall is-{{ .V.ThumbPos }}">
+{{ range idx, img := .V.Images }}<figure class="sky-pg-wall-item"{{ if .V.EnableLightbox }} data-pg-wall-open="{{ img.URL }}" data-pg-alt="{{ img.Alt }}" tabindex="0" role="button" aria-label="{{ img.Alt }}"{{ end }}>{{ if idx == 0 && .V.BadgeText }}<span class="sky-pg-badge">{{ .V.BadgeText }}</span>{{ end }}<img src="{{ img.URL }}" alt="{{ img.Alt }}"{{ if idx == 0 }} loading="eager" fetchpriority="high"{{ else }} loading="lazy"{{ end }} decoding="async"></figure>{{ end }}
+</div>
+{{ if .V.EnableLightbox }}<dialog class="sky-pg-lightbox" data-pg-dialog aria-label="{{ t("pgzoom", "放大查看") }}"><button type="button" class="sky-pg-lb-close" data-pg-close aria-label="{{ t("pgclose", "关闭大图预览") }}">×</button><img class="sky-pg-lb-img" data-pg-lb-img src="{{ .V.Main.URL }}" alt="{{ .V.Main.Alt }}"></dialog>{{ end }}
 {{ else }}
 {{ if .V.ShowThumbs && .V.ThumbPos == "left" }}<div class="sky-pg-thumbs is-left" role="tablist" aria-label="{{ t("pgthumb", "商品缩略图导航") }}">{{ range idx, img := .V.Images }}<button type="button" class="sky-pg-thumb{{ if idx == 0 }} is-active{{ end }}" role="tab" aria-selected="{{ if idx == 0 }}true{{ else }}false{{ end }}" data-pg-thumb data-pg-src="{{ img.URL }}" data-pg-alt="{{ img.Alt }}"><img src="{{ img.URL }}" alt="{{ img.Alt }}" loading="lazy" decoding="async"></button>{{ end }}</div>{{ end }}
 <div class="sky-pg-stage"{{ if .V.EnableZoom }} data-pg-zoom="1"{{ end }}{{ if .V.EnableLightbox }} data-pg-lightbox="1"{{ end }}>

@@ -3,7 +3,6 @@ package commenthttp
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -12,19 +11,21 @@ import (
 	commentenums "go_wp/internal/module/comment/enums"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 // PublicList 返回指定实体已过审的公开评论列表（访客只读接口）。
 func (h *Handle) PublicList(c *gin.Context) {
 	req, err := binding.ParseQuery[commentdto.ListReq](c)
 	if err != nil {
-		response.ErrorStatusAuto(c, "comment", commentenums.Err(commentenums.ErrInvalidParam))
+		pageview.FailParam(c, "comment")
 		return
 	}
 	res, err := h.svc.ListApproved(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "comment", err)
+		pageview.FailScene(c, "comment", err)
 		return
 	}
 	response.Success(c, res)
@@ -34,16 +35,25 @@ func (h *Handle) PublicList(c *gin.Context) {
 func (h *Handle) PublicSubmit(c *gin.Context) {
 	req, err := binding.ParseJSON[commentdto.PublicSubmitReq](c)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "comment", commentenums.Err(commentenums.ErrInvalidParam))
+		pageview.FailStatus(c, 400, "comment", facing.New(commentenums.ErrInvalidParam))
 		return
 	}
+	res, err := h.svc.Submit(c.Request.Context(), buildPublicSubmitReq(c, req))
+	if err != nil {
+		pageview.FailScene(c, "comment", err)
+		return
+	}
+	response.Success(c, res)
+}
+
+func buildPublicSubmitReq(c *gin.Context, req *commentdto.PublicSubmitReq) *commentdto.SubmitReq {
 	var visitorID uint64
 	if raw, exists := c.Get(usercontract.VisitorContextKey); exists {
 		if id, ok := raw.(uint64); ok && id != 0 {
 			visitorID = id
 		}
 	}
-	res, err := h.svc.Submit(c.Request.Context(), &commentdto.SubmitReq{
+	return &commentdto.SubmitReq{
 		ProjectID:  strings.TrimSpace(req.ProjectID),
 		EntityType: strings.TrimSpace(req.EntityType),
 		EntityID:   strings.TrimSpace(req.EntityID),
@@ -51,12 +61,7 @@ func (h *Handle) PublicSubmit(c *gin.Context) {
 		ParentID:   req.ParentID,
 		Body:       req.Body,
 		IPHash:     hashClientIP(c.ClientIP()),
-	})
-	if err != nil {
-		response.ErrorStatusAuto(c, "comment", err)
-		return
 	}
-	response.Success(c, res)
 }
 
 func hashClientIP(ip string) string {

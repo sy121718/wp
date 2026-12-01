@@ -52,6 +52,7 @@ func TestBuildViewCurrentProduct(t *testing.T) {
 		ShowCategory: true,
 		ShowSKU:      true,
 		ShowExcerpt:  true,
+		ShowRating:   true,
 	}, stubContent{
 		"product.name":         "实时音响",
 		"product.brandName":    "ACME",
@@ -59,12 +60,14 @@ func TestBuildViewCurrentProduct(t *testing.T) {
 		"product.priceRange":   "1999",
 		"product.comparePrice": "2499",
 		"product.description":  "<p>旗舰声学<strong>调校</strong>与低音单元</p>",
+		"product.rating":       "4.85",
+		"product.ratingCount":  "64",
 		"product.variants":     `[{"id":"v1","sku":"ACME-01","price":"1999","enabled":true,"options":{}}]`,
 	})
 	if err != nil {
 		t.Fatalf("BuildView(current): %v", err)
 	}
-	if v.Title != "实时音响" || v.Brand != "ACME" || v.SKU != "ACME-01" || !strings.Contains(v.Excerpt, "旗舰声学 调校") {
+	if v.Title != "实时音响" || v.Brand != "ACME" || v.SKU != "ACME-01" || !v.HasRating || v.Rating != "4.8" || v.ReviewCount != "64" || !strings.Contains(v.Excerpt, "旗舰声学 调校") {
 		t.Fatalf("当前商品绑定字段异常: %+v", v)
 	}
 }

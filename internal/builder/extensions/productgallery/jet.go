@@ -63,7 +63,7 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	view.HasImages = true
 	view.Main = imgs[0]
 	view.Images = imgs
-	view.ShowThumbs = view.ThumbPos != ThumbNone && len(imgs) > 1
+	view.ShowThumbs = (view.ThumbPos == ThumbBottom || view.ThumbPos == ThumbLeft) && len(imgs) > 1
 	return view, nil
 }
 

@@ -17,10 +17,11 @@ type TabPanelView struct {
 }
 
 type View struct {
-	NavStyle    string
-	IsAccordion bool
-	Empty       bool
-	Panels      []TabPanelView
+	NavStyle        string
+	IsAccordion     bool
+	MobileAccordion bool
+	Empty           bool
+	Panels          []TabPanelView
 }
 
 func BuildView(p *Props, content core.ContentResolver) (View, error) {
@@ -29,8 +30,9 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	}
 	style := effectiveNavStyle(p)
 	view := View{
-		NavStyle:    style,
-		IsAccordion: style == NavAccordion,
+		NavStyle:        style,
+		IsAccordion:     style == NavAccordion,
+		MobileAccordion: p.MobileAccordion && style != NavAccordion,
 	}
 	current := effectiveMode(p) == ModeCurrent
 	if current && content == nil {

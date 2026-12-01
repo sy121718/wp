@@ -16,19 +16,29 @@ type DemoComment struct {
 	Replies []DemoComment
 }
 
+type RatingTier struct {
+	Stars int
+	Pct   int
+	Count int
+}
+
 type View struct {
-	Static      bool
-	Heading     string
-	Placeholder string
-	ProjectID   string
-	EntityType  string
-	EntityID    string
-	PageSize    int
-	ListURL     string
-	SubmitURL   string
-	SessionURL  string
-	LoginURL    string
-	DemoItems   []DemoComment
+	Static            bool
+	Heading           string
+	Placeholder       string
+	ProjectID         string
+	EntityType        string
+	EntityID          string
+	PageSize          int
+	ShowRatingSummary bool
+	DemoScore         string
+	DemoReviewTotal   int
+	RatingTiers       []RatingTier
+	ListURL           string
+	SubmitURL         string
+	SessionURL        string
+	LoginURL          string
+	DemoItems         []DemoComment
 }
 
 func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
@@ -36,10 +46,22 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 		p = &Props{}
 	}
 	view := View{
-		Heading:     strings.TrimSpace(p.Heading),
-		Placeholder: strings.TrimSpace(p.Placeholder),
-		PageSize:    effectivePageSize(p),
-		LoginURL:    safeLoginURL(p.LoginURL),
+		Heading:           strings.TrimSpace(p.Heading),
+		Placeholder:       strings.TrimSpace(p.Placeholder),
+		PageSize:          effectivePageSize(p),
+		ShowRatingSummary: p.ShowRatingSummary,
+		LoginURL:          safeLoginURL(p.LoginURL),
+	}
+	if view.ShowRatingSummary {
+		view.DemoScore = "4.8"
+		view.DemoReviewTotal = 36
+		view.RatingTiers = []RatingTier{
+			{Stars: 5, Pct: 78, Count: 28},
+			{Stars: 4, Pct: 14, Count: 5},
+			{Stars: 3, Pct: 5, Count: 2},
+			{Stars: 2, Pct: 3, Count: 1},
+			{Stars: 1, Pct: 0, Count: 0},
+		}
 	}
 	if effectiveMode(p) == ModeStatic {
 		view.Static = true

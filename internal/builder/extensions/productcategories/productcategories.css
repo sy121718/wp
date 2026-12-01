@@ -29,6 +29,7 @@
 }
 
 & .sky-pcat-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -36,8 +37,15 @@
   border-radius: {{radius}};
   background: {{cardBg}};
   color: var(--sky-c-text, #111827);
-  text-decoration: none;
   transition: border-color .15s ease, transform .15s ease;
+}
+
+& .sky-pcat-main {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+  flex: 1 1 auto;
 }
 
 &.is-circle .sky-pcat-item {
@@ -48,10 +56,19 @@
   background: transparent;
 }
 
+&.is-circle .sky-pcat-main {
+  align-items: center;
+}
+
 &.is-pills .sky-pcat-item {
   flex-direction: row;
   padding: 8px 18px;
   border-radius: var(--sky-radius-pill, 999px);
+}
+
+&.is-pills .sky-pcat-main {
+  flex-direction: row;
+  align-items: center;
 }
 
 @hover & .sky-pcat-item:hover {
@@ -64,11 +81,83 @@
 }
 
 & .sky-pcat-media {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   background: var(--sky-c-surface-muted, #f3f4f6);
   overflow: hidden;
+}
+
+& .sky-pcat-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: rgba(17, 24, 39, .78);
+  color: var(--sky-c-on-primary, #fff);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+& .sky-pcat-count-inline {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-pcat-submask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: var(--sky-border-width, 1px) solid {{borderColor}};
+  background: var(--sky-c-surface-muted, #f3f4f6);
+}
+
+&.is-mask-subcat .sky-pcat-submask {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  align-content: center;
+  justify-content: center;
+  background: rgba(17, 24, 39, .82);
+  border-top: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+@hover &.is-mask-subcat .sky-pcat-item:hover .sky-pcat-submask, &.is-mask-subcat .sky-pcat-item:focus-within .sky-pcat-submask {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@hovernone &.is-mask-subcat .sky-pcat-submask {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+}
+
+& .sky-pcat-sublink {
+  padding: 4px 10px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@hover & .sky-pcat-sublink:hover {
+  background: {{accentColor}};
+  color: var(--sky-c-on-primary, #fff);
+}
+
+@active & .sky-pcat-sublink:active {
+  transform: scale(0.96);
 }
 
 &.is-circle .sky-pcat-media {

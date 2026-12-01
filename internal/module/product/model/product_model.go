@@ -734,3 +734,81 @@ func (m *Model) ListAllColumnsForTranslation(ctx context.Context, projectID stri
 	})
 	return list, err
 }
+
+// FindNeighbors 按 create_time 与 id 查同一工程内紧邻的上一件/下一件已上架商品。
+func (m *Model) FindNeighbors(ctx context.Context, projectID, id string, createdAt time.Time) (prev, next *ProductEntity, err error) {
+	if m == nil || m.db == nil || strings.TrimSpace(projectID) == "" || strings.TrimSpace(id) == "" {
+		return nil, nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var pRow, nRow ProductEntity
+		perr := tx.WithContext(ctx).Model(&ProductEntity{}).
+			Select("id, name, slug, default_image, create_time").
+			Where("project_id = ? AND status = ? AND id <> ? AND (create_time < ? OR (create_time = ? AND id < ?))",
+				projectID, "published", id, createdAt, createdAt, id).
+			Order("create_time DESC, id DESC").
+			Limit(1).
+			Take(&pRow).Error
+		if perr == nil {
+			prev = &pRow
+		} else if perr != gorm.ErrRecordNotFound {
+			return perr
+		}
+		nerr := tx.WithContext(ctx).Model(&ProductEntity{}).
+			Select("id, name, slug, default_image, create_time").
+			Where("project_id = ? AND status = ? AND id <> ? AND (create_time > ? OR (create_time = ? AND id > ?))",
+				projectID, "published", id, createdAt, createdAt, id).
+			Order("create_time ASC, id ASC").
+			Limit(1).
+			Take(&nRow).Error
+		if nerr == nil {
+			next = &nRow
+		} else if nerr != gorm.ErrRecordNotFound {
+			return nerr
+		}
+		return nil
+	})
+	return prev, next, err
+}
+
+// CountPublishedByCategory 统计工程内每个商品分类下已发布商品数量。
+func (m *Model) CountPublishedByCategory(ctx context.Context, projectID string) (map[string]int, error) {
+	counts := map[string]int{}
+	if m == nil || m.db == nil || strings.TrimSpace(projectID) == "" {
+		return counts, nil
+	}
+	type catRow struct {
+		CategoryIDs       json.RawMessage `gorm:"column:category_ids"`
+		PrimaryCategoryID *string         `gorm:"column:primary_category_id"`
+	}
+	var rows []catRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&ProductEntity{}).
+			Select("category_ids, primary_category_id").
+			Where("project_id = ? AND status = ?", projectID, "published").
+			Find(&rows).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		seen := map[string]bool{}
+		if r.PrimaryCategoryID != nil && strings.TrimSpace(*r.PrimaryCategoryID) != "" {
+			seen[strings.TrimSpace(*r.PrimaryCategoryID)] = true
+		}
+		if len(r.CategoryIDs) > 0 {
+			var ids []string
+			if json.Unmarshal(r.CategoryIDs, &ids) == nil {
+				for _, cid := range ids {
+					if cid = strings.TrimSpace(cid); cid != "" {
+						seen[cid] = true
+					}
+				}
+			}
+		}
+		for cid := range seen {
+			counts[cid]++
+		}
+	}
+	return counts, nil
+}

@@ -14,9 +14,10 @@ const (
 	ModeStatic     = "static"
 	ModeCollection = "collection"
 
-	StyleGrid   = "grid"
-	StyleCircle = "circle"
-	StylePills  = "pills"
+	StyleGrid       = "grid"
+	StyleCircle     = "circle"
+	StylePills      = "pills"
+	StyleMaskSubcat = "mask-subcat"
 )
 
 type StaticCategory struct {
@@ -24,16 +25,19 @@ type StaticCategory struct {
 	Slug        string `json:"slug,omitempty"`
 	Image       string `json:"image,omitempty"`
 	Description string `json:"description,omitempty"`
+	Count       int    `json:"count,omitempty"`
+	Subcats     string `json:"subcats,omitempty"`
 }
 
 type Props struct {
-	DataMode string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=读取真实商品分类,default=static,sec=content,label=数据来源"`
-	Heading  string           `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题"`
-	Style    string           `json:"style,omitempty" ct:"select,grid=卡片网格,circle=圆形图标,pills=轻量胶囊,default=grid,sec=content,label=展示形态"`
-	Columns  int              `json:"columns,omitempty" ct:"int,min=2,max=6,default=4,sec=content,label=每行列数"`
-	Limit    int              `json:"limit,omitempty" ct:"int,min=1,max=24,default=8,sec=content,label=数量上限"`
-	ShowDesc bool             `json:"showDesc,omitempty" ct:"bool,default=true,sec=content,label=显示分类简介"`
-	Items    []StaticCategory `json:"items,omitempty"`
+	DataMode  string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=读取真实商品分类,default=static,sec=content,label=数据来源"`
+	Heading   string           `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题"`
+	Style     string           `json:"style,omitempty" ct:"select,grid=卡片网格,circle=圆形图标,pills=轻量胶囊,mask-subcat=悬停遮罩二级分类,default=grid,sec=content,label=展示形态"`
+	Columns   int              `json:"columns,omitempty" ct:"int,min=2,max=6,default=4,sec=content,label=每行列数"`
+	Limit     int              `json:"limit,omitempty" ct:"int,min=1,max=24,default=8,sec=content,label=数量上限"`
+	ShowDesc  bool             `json:"showDesc,omitempty" ct:"bool,default=true,sec=content,label=显示分类简介"`
+	ShowCount bool             `json:"showCount,omitempty" ct:"bool,default=true,sec=content,label=显示商品数量角标"`
+	Items     []StaticCategory `json:"items,omitempty"`
 
 	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
 	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
@@ -58,6 +62,8 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "slug", Label: "链接标识(Slug)", Kind: "text"},
 			{Key: "image", Label: "封面图", Kind: "media"},
 			{Key: "description", Label: "简介", Kind: "text"},
+			{Key: "count", Label: "商品数", Kind: "number"},
+			{Key: "subcats", Label: "子分类(名称:slug 逗号分隔)", Kind: "text"},
 		},
 	}
 }
@@ -67,21 +73,22 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		TypeName:        Type,
 		PaletteCategory: core.PaletteCategoryBasic,
 		DisplayName:     "商品分类橱窗",
-		Hint:            "网格/圆图/胶囊展示商品类目与简介，支持同步商城真实分类目录",
+		Hint:            "网格/圆图/胶囊/悬停子分类遮罩展示商品类目与数量角标",
 		ValidateExtra:   validateExtra,
 		Translatable:    []string{"heading"},
 		DefaultProps: map[string]any{
-			"dataMode": ModeStatic,
-			"heading":  "按品类选购",
-			"style":    StyleGrid,
-			"columns":  4,
-			"limit":    8,
-			"showDesc": true,
+			"dataMode":  ModeStatic,
+			"heading":   "按品类选购",
+			"style":     StyleGrid,
+			"columns":   4,
+			"limit":     8,
+			"showDesc":  true,
+			"showCount": true,
 			"items": []any{
-				map[string]any{"name": "无线耳机", "slug": "headphones", "image": "/static/img/placeholder-card.svg", "description": "高解析主动降噪"},
-				map[string]any{"name": "桌面音箱", "slug": "speakers", "image": "/static/img/compare-before.svg", "description": "工作室参考级声场"},
-				map[string]any{"name": "便携解码", "slug": "dacs", "image": "/static/img/compare-after.svg", "description": "掌心随身高推力"},
-				map[string]any{"name": "声学配件", "slug": "accessories", "image": "/static/img/placeholder-card.svg", "description": "平衡线材与收纳"},
+				map[string]any{"name": "无线耳机", "slug": "headphones", "image": "/static/img/placeholder-card.svg", "description": "高解析主动降噪", "count": 18, "subcats": "头戴降噪:anc,真无线:tws"},
+				map[string]any{"name": "桌面音箱", "slug": "speakers", "image": "/static/img/compare-before.svg", "description": "工作室参考级声场", "count": 12, "subcats": "有源监听:monitor,低音炮:subwoofer"},
+				map[string]any{"name": "便携解码", "slug": "dacs", "image": "/static/img/compare-after.svg", "description": "掌心随身高推力", "count": 9},
+				map[string]any{"name": "声学配件", "slug": "accessories", "image": "/static/img/placeholder-card.svg", "description": "平衡线材与收纳", "count": 24},
 			},
 		},
 	},
@@ -94,7 +101,7 @@ func validateExtra(p *Props, _ string) error {
 		return fmt.Errorf("无效的数据来源 %q", p.DataMode)
 	}
 	switch effectiveStyle(p) {
-	case StyleGrid, StyleCircle, StylePills:
+	case StyleGrid, StyleCircle, StylePills, StyleMaskSubcat:
 	default:
 		return fmt.Errorf("无效的展示形态 %q", p.Style)
 	}

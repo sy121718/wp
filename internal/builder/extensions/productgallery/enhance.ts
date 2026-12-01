@@ -9,12 +9,13 @@
             var thumbs = [].slice.call(host.querySelectorAll<HTMLButtonElement>('[data-pg-thumb]')) as HTMLButtonElement[];
             var stage = host.querySelector<HTMLElement>('.sky-pg-stage');
             var dialog = host.querySelector<HTMLDialogElement>('[data-pg-dialog]');
-            if (!mainImg) return;
 
             function setImage(src: string, alt: string) {
                 if (!src) return;
-                mainImg!.src = src;
-                if (alt) mainImg!.alt = alt;
+                if (mainImg) {
+                    mainImg.src = src;
+                    if (alt) mainImg.alt = alt;
+                }
                 if (lbImg) {
                     lbImg.src = src;
                     if (alt) lbImg.alt = alt;
@@ -41,6 +42,21 @@
                     }
                 });
             });
+
+            var wallItems = [].slice.call(host.querySelectorAll<HTMLElement>('[data-pg-wall-open]')) as HTMLElement[];
+            if (dialog && wallItems.length) {
+                wallItems.forEach(function (card) {
+                    card.addEventListener('click', function () {
+                        if (lbImg && card.dataset.pgWallOpen) {
+                            lbImg.src = card.dataset.pgWallOpen;
+                            if (card.dataset.pgAlt) lbImg.alt = card.dataset.pgAlt;
+                        }
+                        if (typeof dialog!.showModal === 'function') dialog!.showModal();
+                    });
+                });
+            }
+
+            if (!mainImg) return;
 
             if (stage && stage.dataset.pgZoom === '1') {
                 stage.addEventListener('mousemove', function (e: MouseEvent) {

@@ -189,6 +189,14 @@ func resolveRating(content core.ContentResolver) (string, string) {
 	if err != nil || strings.TrimSpace(raw) == "" {
 		return "", ""
 	}
+	raw = strings.TrimSpace(raw)
+	if f, ferr := strconv.ParseFloat(raw, 64); ferr == nil && f > 0 {
+		cnt := ""
+		if cRaw, cerr := content.ResolveString("product.ratingCount"); cerr == nil {
+			cnt = strings.TrimSpace(cRaw)
+		}
+		return fmt.Sprintf("%.1f", f), cnt
+	}
 	var payload struct {
 		Average float64 `json:"average"`
 		Count   int     `json:"count"`

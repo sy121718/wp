@@ -159,12 +159,17 @@ const (
 
 	CollectionFilterOnSale = "onSale"
 
+	CollectionFilterIDs       = "ids"
+	CollectionFilterRelatedTo = "relatedTo"
+
 	CollectionTagModeAny = "any"
 	CollectionTagModeAll = "all"
 )
 
 var collectionFilters = []source.CollectionFilter{
 	{Key: CollectionFilterStatus, Enum: []string{productenums.StatusDraft, productenums.StatusPublished, productenums.StatusArchived}},
+	{Key: CollectionFilterIDs},
+	{Key: CollectionFilterRelatedTo},
 	{Key: CollectionFilterCategoryID},
 	{Key: CollectionFilterCategoryIDs},
 	{Key: CollectionFilterCategoryMode, Enum: []string{CollectionTagModeAny, CollectionTagModeAll}},

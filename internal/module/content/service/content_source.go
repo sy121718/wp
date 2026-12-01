@@ -15,6 +15,7 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentenums "go_wp/internal/module/content/enums"
+	contentmodel "go_wp/internal/module/content/model"
 	"go_wp/pkg/builder/core"
 )
 
@@ -157,6 +158,20 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 	data = s.translateData(ctx, lang, entityType, data)
 	mergeSEOFields(entityType, data)
 	enrichArticleEntityMeta(entityType, data, e.CreatedAt, e.UpdatedAt)
+	if entityType == contentcontract.EntityTypeArticle {
+		if prev, next, nerr := s.m.FindNeighbors(ctx, entityType, e.ID, e.CreatedAt); nerr == nil {
+			if scalarString(data["prevPost"]) == "" && prev != nil {
+				if raw := buildArticleNeighborJSON(prev); raw != "" {
+					data["prevPost"] = raw
+				}
+			}
+			if scalarString(data["nextPost"]) == "" && next != nil {
+				if raw := buildArticleNeighborJSON(next); raw != "" {
+					data["nextPost"] = raw
+				}
+			}
+		}
+	}
 	return &entityResolver{entityType: entityType, data: data}, nil
 }
 
@@ -401,4 +416,29 @@ func articleSearchText(raw json.RawMessage) (title, excerpt string) {
 	title, _ = fields["title"].(string)
 	excerpt, _ = fields["excerpt"].(string)
 	return strings.TrimSpace(title), strings.TrimSpace(excerpt)
+}
+
+func buildArticleNeighborJSON(e *contentmodel.Entity) string {
+	if e == nil || strings.TrimSpace(e.Slug) == "" {
+		return ""
+	}
+	var fields map[string]any
+	if len(e.Data) > 0 {
+		_ = json.Unmarshal(e.Data, &fields)
+	}
+	title := strings.TrimSpace(scalarString(fields["title"]))
+	if title == "" {
+		title = strings.TrimSpace(e.Slug)
+	}
+	thumb := strings.TrimSpace(scalarString(fields["featuredImage"]))
+	payload := map[string]string{
+		"title": title,
+		"url":   "/articles/" + strings.TrimSpace(e.Slug),
+		"thumb": thumb,
+	}
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }

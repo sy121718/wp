@@ -138,3 +138,41 @@
   margin: 0;
   color: var(--sky-c-text-mute, #6b7280);
 }
+
+& .sky-pts-mobile-head {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  &.has-mobile-acc .sky-pts-nav {
+    display: none;
+  }
+
+  &.has-mobile-acc .sky-pts-panel[hidden] {
+    display: block;
+  }
+
+  &.has-mobile-acc .sky-pts-panel:not(.is-active) .sky-pts-panel-body {
+    display: none;
+  }
+
+  &.has-mobile-acc .sky-pts-mobile-head {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: var(--sky-border-width, 1px) solid {{borderColor}};
+    background: transparent;
+    color: var(--sky-c-text, #111827);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &.has-mobile-acc .sky-pts-mobile-head.is-active {
+    color: {{activeColor}};
+  }
+}

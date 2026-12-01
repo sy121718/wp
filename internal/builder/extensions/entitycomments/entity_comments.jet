@@ -3,6 +3,12 @@
 <header class="sky-ec-head">
 <h3 class="sky-ec-title">{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ectitle", "评论与讨论") }}{{ end }}</h3>
 </header>
+{{ if .V.ShowRatingSummary }}
+<div class="sky-ec-rating" data-ec-rating-box aria-label="{{ t("ecrating", "综合评分分布") }}">
+<div class="sky-ec-rating-score"><strong>{{ .V.DemoScore }}</strong><span class="sky-ec-rating-stars" aria-hidden="true">★★★★★</span><span class="sky-ec-rating-total">{{ .V.DemoReviewTotal }} {{ t("ectotalrev", "条评价") }}</span></div>
+<div class="sky-ec-rating-bars">{{ range _, tier := .V.RatingTiers }}<div class="sky-ec-bar-row"><span class="sky-ec-bar-label">{{ tier.Stars }}{{ t("ecstar", "星") }}</span><span class="sky-ec-bar-track"><span class="sky-ec-bar-fill" style="width:{{ tier.Pct }}%"></span></span><span class="sky-ec-bar-cnt">{{ tier.Count }}</span></div>{{ end }}</div>
+</div>
+{{ end }}
 {{ if .V.Static }}
 <form class="sky-ec-form is-preview" onsubmit="return false">
 <textarea class="sky-ec-input" rows="3" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}" disabled></textarea>
