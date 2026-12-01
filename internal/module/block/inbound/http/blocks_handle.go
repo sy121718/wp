@@ -60,12 +60,12 @@ func truncateRunes(s string, maxBytes int) string {
 
 type blockPageHandle struct {
 	blocks   blockcontract.BlockService
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectReader
 
 	pages blockservice.BlockPagePort
 }
 
-func NewBlockPageHandle(blocks blockcontract.BlockService, projects projectcontract.ProjectService,
+func NewBlockPageHandle(blocks blockcontract.BlockService, projects projectcontract.ProjectReader,
 	pages ...blockservice.BlockPagePort) *blockPageHandle {
 	h := &blockPageHandle{blocks: blocks, projects: projects}
 	if len(pages) > 0 {

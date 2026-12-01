@@ -109,16 +109,16 @@ func TestInspectorPanelRepeaterRichExtras(t *testing.T) {
 
 // 媒体类附加字段渲染成「输入框 + 媒体库按钮」，不再让作者手抄路径。
 func TestInspectorPanelRepeaterMediaExtra(t *testing.T) {
-	doc := `{"settings":{},"root":[{"id":"av1","type":"core.avatarsel",` +
-		`"props":{"people":[{"label":"阿青","avatar":"/media/a.png"}]}}]}`
-	body := postInspector(t, doc, "av1", "content")
+	doc := `{"settings":{},"root":[{"id":"fabm1","type":"core.fabmenu",` +
+		`"props":{"actions":[{"label":"扫码关注","kind":"qr","image":"/media/qr.png"}]}}]}`
+	body := postInspector(t, doc, "fabm1", "content")
 	for _, want := range []string{
-		`data-wb-rep="core.avatarsel"`,
-		`data-wb-rep-extra="avatar" data-wb-rep-index="0" data-wb-rep-kind="media" value="/media/a.png"`,
-		`data-wb-rep-media="0" data-wb-rep-extra-key="avatar"`,
+		`data-wb-rep="core.fabmenu"`,
+		`data-wb-rep-extra="image" data-wb-rep-index="0" data-wb-rep-kind="media" value="/media/qr.png"`,
+		`data-wb-rep-media="0" data-wb-rep-extra-key="image"`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("头像面板缺少 %q\n%s", want, body)
+			t.Errorf("媒体附加字段面板缺少 %q\n%s", want, body)
 		}
 	}
 }

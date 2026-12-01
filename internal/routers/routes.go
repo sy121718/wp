@@ -93,10 +93,13 @@ func (a *assembly) installModules() {
 		DB: db, Secret: w.secret, Tools: a.toolReg, Settings: settings,
 		PermDirectory: aipermdirectory.New(w.admin.Service),
 	})
-	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchConfig{
-		Pages: w.pageSvc, Projects: projects, Blocks: w.blocks.Service, Templates: w.templates.Service,
+	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
+		Core: w.core,
+		Pages: w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,
 		Products: products, Collections: w.content.Collections, Instances: w.presentations.Service,
 		Blueprints: w.blueprints.Service, Articles: w.content.Service,
+		Orders: w.orders.Service, Analytics: analyticsMod.Service,
+		PageKinds: w.pageSvc, Currencies: settings,
 	})
 
 	p := w.core.Platform

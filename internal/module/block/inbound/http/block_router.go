@@ -1,11 +1,12 @@
 package blockhttp
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/builder/extensions/presets"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -14,7 +15,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -39,7 +39,7 @@ func setupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
 
 // setupBlockPages 挂区块后台页面；它只由 BlockModule.Setup 调用。
 func setupBlockPages(adminPages *gin.RouterGroup, blocks blockcontract.BlockService,
-	projects projectcontract.ProjectService, pages ...blockservice.BlockPagePort) {
+	projects projectcontract.ProjectReader, pages ...blockservice.BlockPagePort) {
 	if adminPages == nil {
 		return
 	}
@@ -91,37 +91,55 @@ func BusinessPresetResolver() blockcontract.PresetResolver {
 	return presets.BusinessPresetRegistry{}
 }
 
-// BlockConfig 是 block 模块构造自身所需的依赖。
-type BlockConfig struct {
-	DB       *gorm.DB
-	Projects projectcontract.ProjectService
+// BlockDeps 是 block 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type BlockDeps struct {
+	Core *appcore.Core
+
+	Pages            blockservice.BlockPagePort
+	StalePropagator  func(ctx context.Context, blockID string) error
+	ReferenceSources *blockservice.BlockReferenceSources
 }
 
 // BlockModule 是 block 模块的装配结果：Service 供其他模块共享。
 type BlockModule struct {
 	Service *blockservice.Service
 
-	projects projectcontract.ProjectService
+	core  *appcore.Core
+	pages blockservice.BlockPagePort
 }
 
 // NewBlockModule 构造 block 服务；本模块 Model 全部由 blockservice.NewService 组合。
-func NewBlockModule(c BlockConfig) *BlockModule {
+func NewBlockModule(d BlockDeps) *BlockModule {
 	return &BlockModule{
-		Service:  blockservice.NewService(c.DB, c.Projects, BusinessPresetResolver()),
-		projects: c.Projects,
+		Service: blockservice.NewService(d.Core.DB, d.Core.Projects, BusinessPresetResolver()),
+		core:    d.Core,
+		pages:   d.Pages,
 	}
 }
 
 // Link 接齐块的失效传播与引用反查；由组合根在 page/presentation 就位后调用。
-func (m *BlockModule) Link(d blockservice.BlockLinkDeps) {
-	m.Service.Link(d)
+func (m *BlockModule) Link(d BlockDeps) {
+	if d.Pages != nil {
+		m.pages = d.Pages
+	}
+	if d.ReferenceSources != nil && d.ReferenceSources.Projects == nil && m.core != nil {
+		d.ReferenceSources.Projects = m.core.Projects
+	}
+	m.Service.Link(blockservice.BlockLinkDeps{
+		StalePropagator:  d.StalePropagator,
+		ReferenceSources: d.ReferenceSources,
+	})
 	m.Service.RequireWiring()
 }
 
 // Setup 挂载 block 的 API 端点与后台页面。
-func (m *BlockModule) Setup(p *platform.Platform, pages blockservice.BlockPagePort) {
+func (m *BlockModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
 	setupBlockRoutes(p.API, m.Service)
-	setupBlockPages(p.AdminPages, m.Service, m.projects, pages)
+	setupBlockPages(p.AdminPages, m.Service, m.core.Projects, m.pages)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}

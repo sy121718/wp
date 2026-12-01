@@ -6,16 +6,17 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -79,43 +80,64 @@ func setupContentTemplatePages(adminPages *gin.RouterGroup,
 		writeHandle.CreateArticleTemplate)
 }
 
-// ContentTemplateConfig 是 contenttemplate 模块构造自身所需的依赖。
-type ContentTemplateConfig struct {
-	DB *gorm.DB
+// ContentTemplateDeps 是 contenttemplate 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type ContentTemplateDeps struct {
+	Core *appcore.Core
 
-	Projects projectcontract.ProjectService
-	Entities core.EntitySourceRegistry
-}
-
-// ContentTemplateModule 是 contenttemplate 模块的装配结果。
-type ContentTemplateModule struct {
-	Service *contenttemplateservice.Service
-}
-
-// NewContentTemplateModule 构造 contenttemplate 服务。
-func NewContentTemplateModule(c ContentTemplateConfig) *ContentTemplateModule {
-	return &ContentTemplateModule{
-		Service: contenttemplateservice.NewService(c.DB, c.Projects, c.Entities),
-	}
-}
-
-// Link 接齐 contenttemplate 的晚接端口。
-func (m *ContentTemplateModule) Link(d contenttemplateservice.ContentTemplateLinkDeps) {
-	m.Service.Link(d)
-}
-
-// ContentTemplateSetupDeps 是挂载 contenttemplate 入口时需要的平台句柄。
-type ContentTemplateSetupDeps struct {
-	*platform.Platform
-
-	Projects    projectcontract.ProjectLister
+	Entities    core.EntitySourceRegistry
+	Invalidator contenttemplateservice.DependencyInvalidator
+	Pages       contenttemplateservice.ImpactPageReader
+	Instances   presentationcontract.TemplateImpactReader
 	Products    productcontract.ProductService
 	Contents    contentcontract.ContentService
 	Assignables assignment.Directory
 }
 
+// ContentTemplateModule 是 contenttemplate 模块的装配结果。
+type ContentTemplateModule struct {
+	Service *contenttemplateservice.Service
+
+	core        *appcore.Core
+	products    productcontract.ProductService
+	contents    contentcontract.ContentService
+	assignables assignment.Directory
+}
+
+// NewContentTemplateModule 构造 contenttemplate 服务。
+func NewContentTemplateModule(d ContentTemplateDeps) *ContentTemplateModule {
+	return &ContentTemplateModule{
+		Service:     contenttemplateservice.NewService(d.Core.DB, d.Core.Projects, d.Entities),
+		core:        d.Core,
+		products:    d.Products,
+		contents:    d.Contents,
+		assignables: d.Assignables,
+	}
+}
+
+// Link 接齐 contenttemplate 的晚接端口与页面读口。
+func (m *ContentTemplateModule) Link(d ContentTemplateDeps) {
+	if d.Products != nil {
+		m.products = d.Products
+	}
+	if d.Contents != nil {
+		m.contents = d.Contents
+	}
+	if d.Assignables != nil {
+		m.assignables = d.Assignables
+	}
+	m.Service.Link(contenttemplateservice.ContentTemplateLinkDeps{
+		Invalidator: d.Invalidator,
+		Pages:       d.Pages,
+		Instances:   d.Instances,
+	})
+}
+
 // Setup 挂载 contenttemplate 的 API 与后台页面。
-func (m *ContentTemplateModule) Setup(d ContentTemplateSetupDeps) {
-	setupContentTemplateRoutes(d.API, m.Service)
-	setupContentTemplatePages(d.AdminPages, m.Service, d.Projects, d.Products, d.Contents, d.Assignables, d.DB)
+func (m *ContentTemplateModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	setupContentTemplateRoutes(p.API, m.Service)
+	setupContentTemplatePages(p.AdminPages, m.Service, m.core.Projects, m.products, m.contents, m.assignables, p.DB)
 }

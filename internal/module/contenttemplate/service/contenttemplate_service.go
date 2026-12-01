@@ -30,7 +30,7 @@ type ImpactPageReader interface {
 
 type Service struct {
 	m        *contenttemplatemodel.Model
-	project  projectcontract.ProjectService
+	project  projectcontract.ProjectReader
 	registry core.EntitySourceRegistry
 
 	invalidator DependencyInvalidator
@@ -45,7 +45,7 @@ type Service struct {
 
 // NewService 交出内容模板服务：库表在内部组合，工程与实体源注册表是构造实参；
 // 失效扇出与影响面读口属于跨模块端口，仍由应用启动层回填。
-func NewService(db *gorm.DB, project projectcontract.ProjectService,
+func NewService(db *gorm.DB, project projectcontract.ProjectReader,
 	registry core.EntitySourceRegistry) *Service {
 	return &Service{m: contenttemplatemodel.NewModel(db), project: project, registry: registry}
 }

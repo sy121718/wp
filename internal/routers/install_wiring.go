@@ -21,7 +21,6 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
-	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	"go_wp/internal/module/inventory/outbound/purchasestock"
@@ -140,7 +139,8 @@ func (a *assembly) linkModules(w *moduleWiring) {
 	w.media.Link(mediaservice.MediaLinkDeps{
 		Page: pageSvc, Presentation: instances,
 	})
-	w.blocks.Link(blockservice.BlockLinkDeps{
+	w.blocks.Link(blockhttp.BlockDeps{
+		Pages:           pageSvc,
 		StalePropagator: pageSvc.PropagateBlockStale,
 		ReferenceSources: &blockservice.BlockReferenceSources{
 			Pages:         pageSvc,
@@ -148,6 +148,10 @@ func (a *assembly) linkModules(w *moduleWiring) {
 			Presentations: instances,
 			Projects:      projects,
 		},
+	})
+	w.content.Link(contenthttp.ContentDeps{
+		Templates: templates, Pages: pageSvc,
+		Instances: instances, SearchProducts: products, PublishedEntities: instances,
 	})
 	w.products.Link(producthttp.ProductDeps{
 		Inventory:             inventories,
@@ -160,10 +164,13 @@ func (a *assembly) linkModules(w *moduleWiring) {
 		Assignables:           w.assignables,
 	})
 	w.products.RegisterSources(w.content.Entities, w.content.Collections)
-	w.templates.Link(contenttemplateservice.ContentTemplateLinkDeps{
+	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{
 		Invalidator: ctports.NewDependencyInvalidator(a.fanout),
 		Pages:       pageSvc,
 		Instances:   instances,
+		Products:    products,
+		Contents:    w.content.Service,
+		Assignables: w.assignables,
 	})
 	w.projects.Link(projectservice.ProjectLinkDeps{
 		StructureTemplates: ctports.NewStructureTemplateOptions(templates),
@@ -189,7 +196,6 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 	members := w.membership.Service
 	users := w.users.Service
 	settings := w.sysconfig.Service
-	templates := w.templates.Service
 	blocks := w.blocks.Service
 	instances := w.presentations.Service
 	pageSvc := w.pageSvc
@@ -214,20 +220,13 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 	})
-	w.content.Setup(contenthttp.ContentSetupDeps{
-		Platform: p,
-		Projects: projects, Templates: templates, Pages: pageSvc,
-		Instances: instances, SearchProducts: products, PublishedEntities: instances,
-	})
+	w.content.Setup()
 	w.comments.Setup(p, projects)
 	w.analytics.Setup(p, projects)
 	w.seo.Setup(p)
 	w.knowledge.Setup(p)
 	w.skill.Setup(p)
-	w.workbench.Setup(workbenchhttp.WorkbenchSetupDeps{
-		Platform: p, Orders: orders, Analytics: w.analytics.Service,
-		PageKinds: pageSvc, Currencies: settings,
-	})
+	w.workbench.Setup()
 	if err := w.users.Setup(userhttp.UserSetupDeps{
 		Platform: p,
 		Orders:   orders, Growth: orders, Segments: orders,
@@ -240,7 +239,7 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 	w.projects.Setup(projecthttp.ProjectSetupDeps{
 		Platform: p, Pages: pageSvc, Blocks: blocks, Dict: settings,
 	})
-	w.media.Setup(p)
+	w.media.Setup()
 	w.mail.Setup(p)
 	w.webhooks.Setup(p)
 	w.inventories.Setup(inventoryhttp.InventorySetupDeps{
@@ -254,12 +253,8 @@ func (a *assembly) setupModules(w *moduleWiring, p *platform.Platform) {
 		Assignables: w.assignables,
 	})
 	w.products.Setup()
-	w.templates.Setup(contenttemplatehttp.ContentTemplateSetupDeps{
-		Platform: p,
-		Projects: projects, Products: products, Contents: w.content.Service,
-		Assignables: w.assignables,
-	})
-	w.blocks.Setup(p, pageSvc)
+	w.templates.Setup()
+	w.blocks.Setup()
 	w.navigation.Setup()
 	w.page.Setup()
 	w.presentations.Setup()

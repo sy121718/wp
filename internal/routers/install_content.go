@@ -23,17 +23,17 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 	projects := w.projects.Service
 
 	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
-	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentConfig{
-		DB: db, Invalidator: a.fanout,
+	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
+		Core: w.core, Invalidator: a.fanout,
 	})
 	if err != nil {
 		panic(err)
 	}
 	w.content = contentMod
-	w.templates = contenttemplatehttp.NewContentTemplateModule(contenttemplatehttp.ContentTemplateConfig{
-		DB: db, Projects: projects, Entities: contentMod.Entities,
+	w.templates = contenttemplatehttp.NewContentTemplateModule(contenttemplatehttp.ContentTemplateDeps{
+		Core: w.core, Entities: contentMod.Entities,
 	})
-	w.blocks = blockhttp.NewBlockModule(blockhttp.BlockConfig{DB: db, Projects: projects})
+	w.blocks = blockhttp.NewBlockModule(blockhttp.BlockDeps{Core: w.core})
 	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationDeps{Core: w.core})
 }
 

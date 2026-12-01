@@ -18,7 +18,7 @@ var _ blockcontract.BlockService = (*Service)(nil)
 type Service struct {
 	presetResolver blockcontract.PresetResolver
 	model          *blockmodel.Model
-	projects       projectcontract.ProjectService
+	projects       projectcontract.ProjectReader
 
 	propagate func(ctx context.Context, blockID string) error
 
@@ -29,7 +29,7 @@ type Service struct {
 
 // NewService 交出区块服务：库表在内部组合，工程与受控预设解析器是构造实参。
 // 失效传播与引用检查属跨模块端口，仍由应用启动层在页面模块就位后回填。
-func NewService(db *gorm.DB, projects projectcontract.ProjectService, presetResolver blockcontract.PresetResolver) *Service {
+func NewService(db *gorm.DB, projects projectcontract.ProjectReader, presetResolver blockcontract.PresetResolver) *Service {
 	return &Service{
 		model:          blockmodel.NewBlockModel(db),
 		projects:       projects,

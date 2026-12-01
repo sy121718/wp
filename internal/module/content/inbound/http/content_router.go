@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentmcp "go_wp/internal/module/content/inbound/mcp"
@@ -18,18 +18,22 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
 const contentSearchRateLimit = 90
 
-// ContentConfig 是 content 模块构造自身所需的依赖。
-type ContentConfig struct {
-	DB *gorm.DB
+// ContentDeps 是 content 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type ContentDeps struct {
+	Core *appcore.Core
 
-	Invalidator contentcontract.DependencyInvalidator
-	Store       i18n.ContentStore
+	Invalidator       contentcontract.DependencyInvalidator
+	Store             i18n.ContentStore
+	Templates         contenttemplatecontract.ContentTemplateService
+	Pages             ArticlePagePort
+	Instances         presentationcontract.PresentationService
+	SearchProducts    productcontract.SearchPort
+	PublishedEntities presentationcontract.PublishedEntityIndex
 }
 
 // ContentModule 是 content 模块的装配结果；集合源与实体源注册表由模块持有。
@@ -39,15 +43,21 @@ type ContentModule struct {
 	Collections core.CollectionRegistry
 	Entities    core.EntitySourceRegistry
 
-	db *gorm.DB
+	core              *appcore.Core
+	templates         contenttemplatecontract.ContentTemplateService
+	pages             ArticlePagePort
+	instances         presentationcontract.PresentationService
+	searchProducts    productcontract.SearchPort
+	publishedEntities presentationcontract.PublishedEntityIndex
 }
 
 // NewContentModule 构造 content 服务与两份构建期注册表。
-func NewContentModule(c ContentConfig) (*ContentModule, error) {
-	if c.Store == nil {
-		c.Store = i18n.NewDBContentStore(c.DB)
+func NewContentModule(d ContentDeps) (*ContentModule, error) {
+	store := d.Store
+	if store == nil {
+		store = i18n.NewDBContentStore(d.Core.DB)
 	}
-	svc := contentservice.NewService(c.DB, c.Invalidator, c.Store)
+	svc := contentservice.NewService(d.Core.DB, d.Invalidator, store)
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err
@@ -57,31 +67,53 @@ func NewContentModule(c ContentConfig) (*ContentModule, error) {
 		return nil, err
 	}
 	return &ContentModule{
-		Service: svc, Collections: collections, Entities: entities, db: c.DB,
+		Service:           svc,
+		Collections:       collections,
+		Entities:          entities,
+		core:              d.Core,
+		templates:         d.Templates,
+		pages:             d.Pages,
+		instances:         d.Instances,
+		searchProducts:    d.SearchProducts,
+		publishedEntities: d.PublishedEntities,
 	}, nil
 }
 
-// ContentSetupDeps 是挂载 content 入口时需要的平台句柄与页面读口。
-type ContentSetupDeps struct {
-	*platform.Platform
-
-	Projects          ArticleProjectPort
-	Templates         contenttemplatecontract.ContentTemplateService
-	Pages             ArticlePagePort
-	Instances         presentationcontract.PresentationService
-	SearchProducts    productcontract.SearchPort
-	PublishedEntities presentationcontract.PublishedEntityIndex
+// Link 接齐页面与搜索所需的晚接端口。
+func (m *ContentModule) Link(d ContentDeps) {
+	if d.Core != nil {
+		m.core = d.Core
+	}
+	if d.Templates != nil {
+		m.templates = d.Templates
+	}
+	if d.Pages != nil {
+		m.pages = d.Pages
+	}
+	if d.Instances != nil {
+		m.instances = d.Instances
+	}
+	if d.SearchProducts != nil {
+		m.searchProducts = d.SearchProducts
+	}
+	if d.PublishedEntities != nil {
+		m.publishedEntities = d.PublishedEntities
+	}
 }
 
 // Setup 是 content 模块唯一公开路由入口：API、后台页面与访客检索都在这里一次挂完。
-func (m *ContentModule) Setup(d ContentSetupDeps) {
-	registerContentAPI(d.API, m.Service, m.Collections)
-	registerContentPages(d.AdminPages, m.Service, d.Projects, d.Templates, d.Pages, d.Instances,
-		i18n.NewContentWriter(m.db))
-	setupContentPublicRoutes(d.Router,
-		contentservice.NewPublicSearchService(m.Service, d.SearchProducts, d.PublishedEntities))
-	if d.Tools != nil {
-		if err := m.RegisterTools(d.Tools, d.Idem); err != nil {
+func (m *ContentModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	p := m.core.Platform
+	registerContentAPI(p.API, m.Service, m.Collections)
+	registerContentPages(p.AdminPages, m.Service, m.core.Projects, m.templates, m.pages, m.instances,
+		i18n.NewContentWriter(m.core.DB))
+	setupContentPublicRoutes(p.Router,
+		contentservice.NewPublicSearchService(m.Service, m.searchProducts, m.publishedEntities))
+	if p.Tools != nil {
+		if err := m.RegisterTools(p.Tools, p.Idem); err != nil {
 			panic("content 工具注册失败: " + err.Error())
 		}
 	}

@@ -26,7 +26,7 @@ type blockSourceSet struct {
 	pages         BlockPagePort
 	templates     contenttemplatecontract.ContentTemplateService
 	presentations presentationcontract.PresentationService
-	projects      projectcontract.ProjectService
+	projects      projectcontract.ProjectReader
 }
 
 // BlockReferenceSources 是块引用反查需要的跨模块读口。
@@ -34,7 +34,7 @@ type BlockReferenceSources struct {
 	Pages         BlockPagePort
 	Templates     contenttemplatecontract.ContentTemplateService
 	Presentations presentationcontract.PresentationService
-	Projects      projectcontract.ProjectService
+	Projects      projectcontract.ProjectReader
 }
 
 // setReferenceSources 注入跨模块引用读口，并据此装配引用明细检查。

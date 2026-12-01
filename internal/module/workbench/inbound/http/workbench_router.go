@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
@@ -18,7 +19,6 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
-	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 )
 
@@ -26,7 +26,7 @@ import (
 type Handle struct {
 	pages workbenchservice.PagePreviewPort
 
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectReader
 
 	collection core.CollectionResolver
 
@@ -62,7 +62,7 @@ type ContentTranslationPort interface {
 
 // New 组装工作台句柄：业务服务由启动层构造后交出，页面级读口在这里只做持有。
 func New(svc *workbenchservice.Service, pages workbenchservice.PagePreviewPort,
-	projects projectcontract.ProjectService, collection core.CollectionResolver,
+	projects projectcontract.ProjectReader, collection core.CollectionResolver,
 	templatePreview TemplatePreviewPort, blueprints blueprintcontract.BlueprintService) *Handle {
 	return &Handle{pages: pages, projects: projects, collection: collection,
 		templatePreview: templatePreview, blueprints: blueprints, svc: svc}
@@ -124,10 +124,11 @@ func registerWorkbenchShellPages(g *gin.RouterGroup, h *Handle) {
 	}
 }
 
-// WorkbenchConfig 是 workbench 模块构造自身所需的依赖。
-type WorkbenchConfig struct {
+// WorkbenchDeps 是 workbench 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
+type WorkbenchDeps struct {
+	Core *appcore.Core
+
 	Pages       workbenchservice.PagePreviewPort
-	Projects    projectcontract.ProjectService
 	Blocks      blockcontract.BlockService
 	Templates   contenttemplatecontract.ContentTemplateService
 	Products    productcontract.ProductDataSource
@@ -136,32 +137,6 @@ type WorkbenchConfig struct {
 	Blueprints  blueprintcontract.BlueprintService
 	// Articles 是文章选择器的读口（content 模块交出的能力）。
 	Articles contentcontract.ArticleOptionPort
-}
-
-// WorkbenchModule 是 workbench 模块的装配结果。
-type WorkbenchModule struct {
-	Service *workbenchservice.Service
-
-	handle *Handle
-}
-
-// NewWorkbenchModule 构造 workbench 服务与页面句柄。
-func NewWorkbenchModule(c WorkbenchConfig) *WorkbenchModule {
-	svc := workbenchservice.New(c.Pages, c.Projects, c.Blocks, c.Templates, c.Products)
-	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: c.Articles})
-	h := New(svc, c.Pages, c.Projects, c.Collections, c.Instances, c.Blueprints)
-	h.SetInstanceOverrideDeps(c.Instances)
-	return &WorkbenchModule{Service: svc, handle: h}
-}
-
-// Link 接齐工作台的导航选择器与插件端口。
-func (m *WorkbenchModule) Link(d workbenchservice.WorkbenchLinkDeps) {
-	m.Service.Link(d)
-}
-
-// WorkbenchSetupDeps 是挂载工作台入口时需要的平台句柄与概览读口。
-type WorkbenchSetupDeps struct {
-	*platform.Platform
 
 	Orders     OverviewOrderPort
 	Analytics  OverviewAnalyticsPort
@@ -169,8 +144,37 @@ type WorkbenchSetupDeps struct {
 	Currencies OverviewCurrencyPort
 }
 
+// WorkbenchModule 是 workbench 模块的装配结果。
+type WorkbenchModule struct {
+	Service *workbenchservice.Service
+
+	core   *appcore.Core
+	handle *Handle
+}
+
+// NewWorkbenchModule 构造 workbench 服务与页面句柄。
+func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
+	var projects projectcontract.ProjectReader
+	if d.Core != nil {
+		projects = d.Core.Projects
+	}
+	svc := workbenchservice.New(d.Pages, projects, d.Blocks, d.Templates, d.Products)
+	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles})
+	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints)
+	h.SetInstanceOverrideDeps(d.Instances)
+	h.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)
+	return &WorkbenchModule{Service: svc, core: d.Core, handle: h}
+}
+
+// Link 接齐工作台的导航选择器与插件端口。
+func (m *WorkbenchModule) Link(d workbenchservice.WorkbenchLinkDeps) {
+	m.Service.Link(d)
+}
+
 // Setup 是 workbench 模块唯一的公开装配入口：页面、预览与写端点都在这里一次挂完。
-func (m *WorkbenchModule) Setup(d WorkbenchSetupDeps) {
-	m.handle.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)
-	setupWorkbenchRoutes(d.WorkbenchPages, m.handle)
+func (m *WorkbenchModule) Setup() {
+	if m == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	setupWorkbenchRoutes(m.core.WorkbenchPages, m.handle)
 }

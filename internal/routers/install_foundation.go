@@ -36,7 +36,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	w.skill = skillhttp.NewSkillModule(skillhttp.SkillConfig{DB: db, Knowledge: w.knowledge.Service, Projects: projects})
 	w.artifacts = artifacthttp.NewArtifactModule(artifacthttp.ArtifactConfig{DB: db})
 	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationConfig{DB: db})
-	w.media = mediahttp.NewMediaModule(mediahttp.MediaConfig{DB: db})
+	w.media = mediahttp.NewMediaModule(mediahttp.MediaDeps{Core: w.core})
 	w.blueprints = blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintConfig{DB: db})
 	w.builds = buildhttp.NewBuildModule(buildhttp.BuildConfig{DB: db})
 	w.mail = mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: w.secret, Assignables: w.assignables})

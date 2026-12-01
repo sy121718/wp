@@ -30,7 +30,7 @@ type PagePreviewPort interface {
 
 type Service struct {
 	pages            PagePreviewPort
-	projects         projectcontract.ProjectService
+	projects         projectcontract.ProjectReader
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
 	products         productcontract.ProductDataSource
@@ -40,7 +40,7 @@ type Service struct {
 
 // New 组合工作台的读取与渲染依赖：全部为别的模块交出的成品能力，
 // 本模块没有自己的表，因此不接数据库句柄。
-func New(pages PagePreviewPort, projects projectcontract.ProjectService,
+func New(pages PagePreviewPort, projects projectcontract.ProjectReader,
 	blocks blockcontract.BlockService, contentTemplates contenttemplatecontract.ContentTemplateService,
 	products productcontract.ProductDataSource) *Service {
 	return &Service{

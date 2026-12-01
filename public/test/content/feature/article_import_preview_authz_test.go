@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"go_wp/internal/appcore"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -50,11 +51,6 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 		t.Fatalf("准备文章失败：%v", err)
 	}
 
-	mod, err := contenthttp.NewContentModule(contenthttp.ContentConfig{DB: db})
-	if err != nil {
-		t.Fatalf("构造内容模块失败：%v", err)
-	}
-
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
@@ -66,9 +62,13 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 		c.Set("user_id", id)
 		c.Next()
 	})
-	mod.Setup(contenthttp.ContentSetupDeps{
-		Platform: &platform.Platform{DB: db, Router: engine, AdminPages: adminPages},
+	mod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
+		Core: &appcore.Core{Platform: &platform.Platform{DB: db, Router: engine, AdminPages: adminPages}},
 	})
+	if err != nil {
+		t.Fatalf("构造内容模块失败：%v", err)
+	}
+	mod.Setup()
 
 	post := func() *httptest.ResponseRecorder {
 		t.Helper()
