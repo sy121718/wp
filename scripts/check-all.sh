@@ -55,6 +55,7 @@ PLAIN_SCRIPTS=(
   icon-catalog.sh
   # 构建期资产产物（编辑器 bundle、Trix/theme/ui 的 min 版本）必须与源文件一致。
   check-assets-fresh.sh
+  check-components-generated.sh
   check-viewtest.sh
   check-go-vet.sh
   check-page-title.sh
