@@ -13,8 +13,4 @@
   <circle cx="620" cy="140" r="60" fill="#fde68a"/>
   <path d="M0 420 Q200 300 400 400 T800 380 V600 H0 Z" fill="url(#hill)"/>
   <path d="M0 500 Q240 430 480 490 T800 470 V600 H0 Z" fill="#1d4ed8" opacity="0.8"/>
-  <g fill="#0f172a" opacity="0.88">
-    <text x="56" y="92" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="700">处理后</text>
-    <text x="56" y="128" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="18">示例占位图 · 拖动中线对比两张图</text>
-  </g>
 </svg>

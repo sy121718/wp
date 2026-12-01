@@ -13,8 +13,4 @@
   <circle cx="620" cy="140" r="60" fill="#f8fafc"/>
   <path d="M0 420 Q200 300 400 400 T800 380 V600 H0 Z" fill="url(#hill)"/>
   <path d="M0 500 Q240 430 480 490 T800 470 V600 H0 Z" fill="#475569" opacity="0.75"/>
-  <g fill="#1e293b" opacity="0.85">
-    <text x="56" y="92" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="700">处理前</text>
-    <text x="56" y="128" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="18">示例占位图 · 可换成你的真实图片</text>
-  </g>
 </svg>
