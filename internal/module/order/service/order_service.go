@@ -50,37 +50,40 @@ type Service struct {
 	currencies ordercontract.CurrencyLister
 }
 
+// ServiceDeps 是构造订单服务所需的全部依赖。
+type ServiceDeps struct {
+	DB              *gorm.DB
+	Product         productcontract.VariantSnapshotPort
+	Stock           ordercontract.StockOperator
+	StockRows       ordercontract.StockRowLocator
+	Guest           usercontract.GuestAccountProvisioner
+	Webhooks        webhookcontract.Dispatcher
+	Projects        projectcontract.ProjectService
+	Warehouses      ordercontract.WarehouseResolver
+	WarehouseSource ordercontract.ReturnWarehouseSource
+	StockProbe      ordercontract.ShipStockProbe
+	Currencies      ordercontract.CurrencyLister
+	Membership      membershipcontract.Reader
+}
+
 // NewService 交出订单服务：库表在内部组合，跨模块端口与平台能力全部是构造实参。
 // 库存操作面与库存行定位共用同一个 orderstock.Operator 实例（下单占用 / 改库存定位同一份）。
-func NewService(db *gorm.DB,
-	product productcontract.VariantSnapshotPort,
-	stock ordercontract.StockOperator,
-	stockRows ordercontract.StockRowLocator,
-	guest usercontract.GuestAccountProvisioner,
-	webhooks webhookcontract.Dispatcher,
-	projects projectcontract.ProjectService,
-	warehouses ordercontract.WarehouseResolver,
-	warehouseSource ordercontract.ReturnWarehouseSource,
-	stockProbe ordercontract.ShipStockProbe,
-	currencies ordercontract.CurrencyLister,
-	membership membershipcontract.Reader,
-) *Service {
-	svc := &Service{
-		orders:  ordermodel.NewOrderModel(db),
-		items:   ordermodel.NewOrderItemModel(db),
-		logs:    ordermodel.NewOrderStatusLogModel(db),
-		coupons: ordermodel.NewCouponModel(db),
-		returns: ordermodel.NewReturnModel(db),
+func NewService(d ServiceDeps) *Service {
+	return &Service{
+		orders:  ordermodel.NewOrderModel(d.DB),
+		items:   ordermodel.NewOrderItemModel(d.DB),
+		logs:    ordermodel.NewOrderStatusLogModel(d.DB),
+		coupons: ordermodel.NewCouponModel(d.DB),
+		returns: ordermodel.NewReturnModel(d.DB),
 
-		shipments: ordermodel.NewOrderShipmentModel(db),
-		carriers:  ordermodel.NewOrderCarrierModel(db),
+		shipments: ordermodel.NewOrderShipmentModel(d.DB),
+		carriers:  ordermodel.NewOrderCarrierModel(d.DB),
 
-		product: product, stock: stock, stockRowLocator: stockRows, guest: guest,
-		webhooks: webhooks, projects: projects, warehouses: warehouses,
-		warehouseSource: warehouseSource, stockProbe: stockProbe,
-		currencies: currencies, membership: membership,
+		product: d.Product, stock: d.Stock, stockRowLocator: d.StockRows, guest: d.Guest,
+		webhooks: d.Webhooks, projects: d.Projects, warehouses: d.Warehouses,
+		warehouseSource: d.WarehouseSource, stockProbe: d.StockProbe,
+		currencies: d.Currencies, membership: d.Membership,
 	}
-	return svc
 }
 
 const (

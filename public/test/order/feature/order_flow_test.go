@@ -114,8 +114,17 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	logModel := ordermodel.NewOrderStatusLogModel(db)
 	couponModel := ordermodel.NewCouponModel(db)
 	returnModel := ordermodel.NewReturnModel(db)
-	orders := orderservice.NewService(db, products, stock, orderstock.New(inv), users, nil, projects,
-		orderstock.NewWarehouseResolver(inv), orderstock.NewWarehouseSource(inv), orderstock.NewShipProbe(inv, products), nil, nil)
+	orders := orderservice.NewService(orderservice.ServiceDeps{
+		DB:              db,
+		Product:         products,
+		Stock:           stock,
+		StockRows:       orderstock.New(inv),
+		Guest:           users,
+		Projects:        projects,
+		Warehouses:      orderstock.NewWarehouseResolver(inv),
+		WarehouseSource: orderstock.NewWarehouseSource(inv),
+		StockProbe:      orderstock.NewShipProbe(inv, products),
+	})
 
 	return &orderFixture{
 		orders: orders, products: products, inventory: inv, users: users, mail: mail,
@@ -126,8 +135,17 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 }
 
 func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orderservice.Service {
-	svc := orderservice.NewService(f.db, f.products, stock, orderstock.New(f.inventory), f.users, nil, f.projects,
-		orderstock.NewWarehouseResolver(f.inventory), orderstock.NewWarehouseSource(f.inventory), orderstock.NewShipProbe(f.inventory, f.products), nil, nil)
+	svc := orderservice.NewService(orderservice.ServiceDeps{
+		DB:              f.db,
+		Product:         f.products,
+		Stock:           stock,
+		StockRows:       orderstock.New(f.inventory),
+		Guest:           f.users,
+		Projects:        f.projects,
+		Warehouses:      orderstock.NewWarehouseResolver(f.inventory),
+		WarehouseSource: orderstock.NewWarehouseSource(f.inventory),
+		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
+	})
 
 	return svc
 }

@@ -34,7 +34,18 @@ func TestOrderMembershipDiscountRecordedSeparately(t *testing.T) {
 	f.addCoupon(t, &orderdto.CouponSaveReq{Code: "member20", DiscountType: "percent", DiscountValue: 20})
 
 	member := &stubOrderMembership{percent: 10}
-	f.orders = orderservice.NewService(f.db, f.products, orderstock.New(f.inventory), orderstock.New(f.inventory), f.users, nil, f.projects, orderstock.NewWarehouseResolver(f.inventory), orderstock.NewWarehouseSource(f.inventory), orderstock.NewShipProbe(f.inventory, f.products), nil, member)
+	f.orders = orderservice.NewService(orderservice.ServiceDeps{
+		DB:              f.db,
+		Product:         f.products,
+		Stock:           orderstock.New(f.inventory),
+		StockRows:       orderstock.New(f.inventory),
+		Guest:           f.users,
+		Projects:        f.projects,
+		Warehouses:      orderstock.NewWarehouseResolver(f.inventory),
+		WarehouseSource: orderstock.NewWarehouseSource(f.inventory),
+		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
+		Membership:      member,
+	})
 
 	req := f.createBaseReq(vid, 1)
 	req.CouponCode = "member20"

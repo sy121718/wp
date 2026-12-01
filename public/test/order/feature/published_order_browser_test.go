@@ -86,7 +86,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	if err := users.Setup(userhttp.UserSetupDeps{Platform: p}); err != nil {
 		t.Fatal(err)
 	}
-	(&orderhttp.OrderModule{Service: f.orders}).Setup(orderhttp.OrderSetupDeps{Platform: p, PublicMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
+	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{PublicMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup(p)
 
 	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, blockservice.NewService(f.db, f.projects, nil), nil, nil, nil)
 	pages.SetTemplateExistencePort(contenttemplateservice.NewService(f.db, f.projects, core.NewEntitySourceRegistry()))

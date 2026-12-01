@@ -160,7 +160,7 @@ func TestRLS_OrderScope_SubTableQueriesRequireProject(t *testing.T) {
 // couponRLSService 装配只含优惠码写路径的 service（工程清单来自真实 projects 表）。
 func couponRLSService(t *testing.T, db *gorm.DB) *orderservice.Service {
 	t.Helper()
-	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
+	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projectservice.NewService(db)})
 	return svc
 }
 
@@ -337,7 +337,7 @@ FOR EACH ROW EXECUTE FUNCTION ` + fn + `();`).Error
 func TestRLS_OrderScope_ChangeStatusLocatesProject(t *testing.T) {
 	db, _, pA, pB := orderFixture(t)
 	ctx := context.Background()
-	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
+	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projectservice.NewService(db)})
 	idB := seedOrder(t, db, pB, "CHG-B", ordermodel.OrderStatusPending, time.Hour)
 
 	if err := svc.ChangeStatus(ctx, &orderdto.ChangeStatusReq{

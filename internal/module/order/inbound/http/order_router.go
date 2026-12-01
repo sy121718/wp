@@ -164,8 +164,8 @@ func RequireVisitorOrderUser() gin.HandlerFunc {
 	}
 }
 
-// OrderConfig 是 order 模块构造自身所需的依赖。
-type OrderConfig struct {
+// OrderDeps 是 order 模块构造与挂载入口所需的全部依赖。
+type OrderDeps struct {
 	DB *gorm.DB
 
 	Product         productcontract.VariantSnapshotPort
@@ -182,49 +182,54 @@ type OrderConfig struct {
 
 	// LinkMembership 是 membership ↔ order 真环的回边，必填。
 	LinkMembership membershipcontract.PurchaseSourceLink
+
+	// Setup 阶段后台页面与访客面所需的读口与中间件。
+	Products         productcontract.ProductService
+	Dict             sysconfigcontract.DictReader
+	Assignables      assignment.Directory
+	StockAlerts      func(ctx context.Context, projectID string) (int, error)
+	PublicMiddleware []gin.HandlerFunc
 }
 
 // OrderModule 是 order 模块的装配结果：Service 供其他模块共享。
 type OrderModule struct {
 	Service *orderservice.Service
+	Deps    OrderDeps
 
 	tasks []lifecycle.BackgroundTask
 }
 
 // NewOrderModule 构造 order 服务，并在构造完成后回接 membership 的消费额来源。
-func NewOrderModule(c OrderConfig) *OrderModule {
-	if c.LinkMembership == nil {
+func NewOrderModule(d OrderDeps) *OrderModule {
+	if d.LinkMembership == nil {
 		panic("order.NewOrderModule 缺少 LinkMembership：membership ↔ order 是构造环，必须显式回接")
 	}
-	svc := orderservice.NewService(c.DB, c.Product, c.Stock, c.StockRows, c.Guest,
-		c.Webhooks, c.Projects, c.Warehouses, c.WarehouseSource, c.StockProbe,
-		c.Currencies, c.Membership)
-	c.LinkMembership(svc)
-	return &OrderModule{Service: svc, tasks: ordertasks.Tasks(svc)}
-}
-
-// OrderSetupDeps 是挂载 order 入口时需要的平台句柄与页面读口。
-type OrderSetupDeps struct {
-	*platform.Platform
-
-	Projects    projectcontract.ProjectService
-	Products    productcontract.ProductService
-	Warehouses  ordercontract.ReturnWarehouseSource
-	Dict        sysconfigcontract.DictReader
-	Assignables assignment.Directory
-	StockAlerts func(ctx context.Context, projectID string) (int, error)
-
-	PublicMiddleware []gin.HandlerFunc
+	svc := orderservice.NewService(orderservice.ServiceDeps{
+		DB:              d.DB,
+		Product:         d.Product,
+		Stock:           d.Stock,
+		StockRows:       d.StockRows,
+		Guest:           d.Guest,
+		Webhooks:        d.Webhooks,
+		Projects:        d.Projects,
+		Warehouses:      d.Warehouses,
+		WarehouseSource: d.WarehouseSource,
+		StockProbe:      d.StockProbe,
+		Currencies:      d.Currencies,
+		Membership:      d.Membership,
+	})
+	d.LinkMembership(svc)
+	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}
 }
 
 // Setup 是 order 模块唯一出口：API、后台页面与访客面都在这里一次挂完。
-func (m *OrderModule) Setup(d OrderSetupDeps) {
-	setupOrderRoutes(d.API, m.Service)
-	setupOrderPages(d.AdminPages, m.Service, d.Projects, d.Products,
-		d.Warehouses, d.Dict, d.Assignables, d.DB, d.StockAlerts)
-	setupOrderPublicRoutes(d.Registry, d.Router, m.Service, d.PublicMiddleware...)
-	if d.Tools != nil {
-		m.RegisterTools(d.Tools, d.Idem)
+func (m *OrderModule) Setup(p *platform.Platform) {
+	setupOrderRoutes(p.API, m.Service)
+	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
+		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, p.DB, m.Deps.StockAlerts)
+	setupOrderPublicRoutes(p.Registry, p.Router, m.Service, m.Deps.PublicMiddleware...)
+	if p.Tools != nil {
+		m.RegisterTools(p.Tools, p.Idem)
 	}
 }
 

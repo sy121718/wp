@@ -15,7 +15,18 @@ import (
 )
 
 func (f *orderFixture) withCurrencyDict() {
-	f.orders = orderservice.NewService(f.db, f.products, orderstock.New(f.inventory), orderstock.New(f.inventory), f.users, nil, f.projects, orderstock.NewWarehouseResolver(f.inventory), orderstock.NewWarehouseSource(f.inventory), orderstock.NewShipProbe(f.inventory, f.products), currencydict.New(sysconfigservice.NewService(f.db, nil)), nil)
+	f.orders = orderservice.NewService(orderservice.ServiceDeps{
+		DB:              f.db,
+		Product:         f.products,
+		Stock:           orderstock.New(f.inventory),
+		StockRows:       orderstock.New(f.inventory),
+		Guest:           f.users,
+		Projects:        f.projects,
+		Warehouses:      orderstock.NewWarehouseResolver(f.inventory),
+		WarehouseSource: orderstock.NewWarehouseSource(f.inventory),
+		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
+		Currencies:      currencydict.New(sysconfigservice.NewService(f.db, nil)),
+	})
 }
 
 func TestCreateOrderRejectsUnknownCurrency(t *testing.T) {

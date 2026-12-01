@@ -200,7 +200,7 @@ func (a *assembly) installModules() {
 	settings := sysconfigMod.Service
 
 	stock := orderstock.New(inventories)
-	ordersMod := orderhttp.NewOrderModule(orderhttp.OrderConfig{
+	ordersMod := orderhttp.NewOrderModule(orderhttp.OrderDeps{
 		DB:              db,
 		Product:         products,
 		Stock:           stock,
@@ -214,6 +214,20 @@ func (a *assembly) installModules() {
 		Currencies:      currencydict.New(settings),
 		Membership:      members,
 		LinkMembership:  membershipMod.LinkPurchaseSource(),
+		Products:        products,
+		Dict:            settings,
+		Assignables:     assignables.New(adminMod.Service),
+		StockAlerts: func(ctx context.Context, projectID string) (int, error) {
+			res, err := inventories.StockAlert(ctx, projectID)
+			if err != nil {
+				return 0, err
+			}
+			return int(res.Alert), nil
+		},
+		PublicMiddleware: []gin.HandlerFunc{
+			userhttp.VisitorIdentityMiddleware(users),
+			userhttp.VisitorCSRFMiddleware(),
+		},
 	})
 	orders := ordersMod.Service
 
@@ -356,25 +370,7 @@ func (a *assembly) installModules() {
 	buildsMod.Setup(p)
 	masterdataMod.Setup(p)
 	membershipMod.Setup(p)
-	ordersMod.Setup(orderhttp.OrderSetupDeps{
-		Platform:    p,
-		Projects:    projects,
-		Products:    products,
-		Warehouses:  orderstock.NewWarehouseSource(inventories),
-		Dict:        settings,
-		Assignables: assignables.New(adminMod.Service),
-		StockAlerts: func(ctx context.Context, projectID string) (int, error) {
-			res, err := inventories.StockAlert(ctx, projectID)
-			if err != nil {
-				return 0, err
-			}
-			return int(res.Alert), nil
-		},
-		PublicMiddleware: []gin.HandlerFunc{
-			userhttp.VisitorIdentityMiddleware(users),
-			userhttp.VisitorCSRFMiddleware(),
-		},
-	})
+	ordersMod.Setup(p)
 	cartsMod.Setup(carthttp.CartSetupDeps{
 		Platform: p,
 		PublicMiddleware: []gin.HandlerFunc{

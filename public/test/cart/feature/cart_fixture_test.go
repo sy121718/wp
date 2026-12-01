@@ -115,8 +115,15 @@ func newCartFixtureWithGateway(t *testing.T, gateway cartcontract.PaymentGateway
 		mail, "测试站",
 	)
 	stock := orderstock.New(inv)
-	orders := orderservice.NewService(db, products, stock, stock, users, nil, projects,
-		orderstock.NewWarehouseResolver(inv), nil, nil, nil, nil)
+	orders := orderservice.NewService(orderservice.ServiceDeps{
+		DB:         db,
+		Product:    products,
+		Stock:      stock,
+		StockRows:  stock,
+		Guest:      users,
+		Projects:   projects,
+		Warehouses: orderstock.NewWarehouseResolver(inv),
+	})
 	cart := cartservice.NewService(orders, products, products, gateway, cartTestSecret, nil, projects)
 
 	return &cartFixture{

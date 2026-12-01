@@ -57,7 +57,7 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 
 	users := userservice.NewService(db, nil, "测试站")
 
-	orders := orderservice.NewService(db, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db})
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -222,7 +222,7 @@ func TestCustomerPageE2EListDetailAndWrites(t *testing.T) {
 
 	t.Run("解析出的订单摘要与订单模块的契约一致", func(t *testing.T) {
 
-		orders := orderservice.NewService(env.db, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		orders := orderservice.NewService(orderservice.ServiceDeps{DB: env.db})
 		res, err := orders.CustomerOrderSummaryOf(context.Background(), &orderdto.CustomerOrderSummaryReq{
 			ProjectID: env.project, UserID: customer.ID,
 		})

@@ -25,7 +25,7 @@ func newRangeFixture(t *testing.T) (*gorm.DB, *ordermodel.OrderModel, *orderserv
 		return nil, nil, nil
 	}
 	m := ordermodel.NewOrderModel(db)
-	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db})
 	return db, m, svc
 }
 

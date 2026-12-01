@@ -60,7 +60,7 @@ func newCountedSummaryFixture(t *testing.T) (*gorm.DB, *ordermodel.OrderModel, *
 	counted := db.Session(&gorm.Session{Logger: cl})
 	m := ordermodel.NewOrderModel(counted)
 	// service 内部自建 model，必须用带计数 logger 的会话，否则摘要查询不会被记到。
-	svc := orderservice.NewService(counted, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	svc := orderservice.NewService(orderservice.ServiceDeps{DB: counted})
 	return db, m, svc, cl
 }
 

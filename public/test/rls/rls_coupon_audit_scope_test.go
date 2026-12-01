@@ -121,7 +121,7 @@ func TestRLS_CouponAuditServiceFanout(t *testing.T) {
 	couponB := seedCoupon(t, db, pB, "BBB", 1)
 	seedRedemption(t, db, pB, couponB, 9002, "BBB")
 
-	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
+	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projectservice.NewService(db)})
 	res, err := svc.AuditCouponCounts(ctx, &orderdto.CouponCountAuditReq{ProjectID: "", Limit: 100})
 	if err != nil {
 		t.Fatalf("全站对账失败: %v", err)

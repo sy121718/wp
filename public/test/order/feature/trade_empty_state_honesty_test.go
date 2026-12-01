@@ -52,7 +52,7 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 
-	orders := orderservice.NewService(db, nil, nil, nil, nil, nil, projects, nil, nil, nil, nil, nil)
+	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projects})
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()

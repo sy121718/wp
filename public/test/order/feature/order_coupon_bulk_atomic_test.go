@@ -41,7 +41,7 @@ func newCouponBulkFixture(t *testing.T) *couponBulkFixture {
 	support.SeedProjectRow(t, db, projectID, "券批量原子性工程")
 	projects := projectservice.NewService(db)
 	coupons := ordermodel.NewCouponModel(db)
-	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projects, nil, nil, nil, nil, nil)
+	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projects})
 	return &couponBulkFixture{db: db, svc: svc, coupons: coupons, projectID: projectID}
 }
 
