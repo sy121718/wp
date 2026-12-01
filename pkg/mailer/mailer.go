@@ -45,6 +45,12 @@ type Config struct {
 	Password   string
 	Encryption string
 	From       Address
+
+	// API 投递商（SES）的额外参数；SMTP 忽略。
+	Region    string
+	AccessKey string
+	SecretKey string
+	Endpoint  string
 }
 
 func NewSender(cfg Config) (Sender, error) {
@@ -57,6 +63,14 @@ func NewSender(cfg Config) (Sender, error) {
 			Password:   cfg.Password,
 			Encryption: cfg.Encryption,
 			From:       cfg.From,
+		})
+	case "ses":
+		return provider.NewSESSender(provider.SESConfig{
+			Region:    cfg.Region,
+			AccessKey: cfg.AccessKey,
+			SecretKey: cfg.SecretKey,
+			Endpoint:  cfg.Endpoint,
+			From:      cfg.From,
 		})
 	}
 	return nil, fmt.Errorf("不支持的邮件发送方式: %s", cfg.Provider)

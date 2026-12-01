@@ -15,9 +15,15 @@ type SaveAccountReq struct {
 	Encryption  string `form:"encryption" json:"encryption"`
 	RatePerHour int    `form:"ratePerHour" json:"ratePerHour"`
 	// 发送风控阈值：0 表示该项不启用。
-	DailyLimit     int    `form:"dailyLimit" json:"dailyLimit"`
-	BounceBreakPct int    `form:"bounceBreakPct" json:"bounceBreakPct"`
-	DomainGapSec   int    `form:"domainGapSec" json:"domainGapSec"`
+	DailyLimit     int `form:"dailyLimit" json:"dailyLimit"`
+	BounceBreakPct int `form:"bounceBreakPct" json:"bounceBreakPct"`
+	DomainGapSec   int `form:"domainGapSec" json:"domainGapSec"`
+	// SES/API 投递商的额外配置（加密存储）。
+	SESRegion      string `form:"sesRegion" json:"sesRegion"`
+	SESAccessKey   string `form:"sesAccessKey" json:"sesAccessKey"`
+	SESSecretKey   string `form:"sesSecretKey" json:"sesSecretKey"`
+	SESEndpointURL string `form:"sesEndpointUrl" json:"sesEndpointUrl"`
+	WebhookKey     string `form:"webhookKey" json:"webhookKey"`
 	OperatorID     uint64 `form:"-" json:"-"`
 }
 

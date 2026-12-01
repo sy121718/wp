@@ -40,6 +40,11 @@ type MailAccountSaveForm struct {
 	DailyLimit     string `form:"daily_limit"`
 	BounceBreakPct string `form:"bounce_break_pct"`
 	DomainGapSec   string `form:"domain_gap_sec"`
+	SESRegion      string `form:"ses_region"`
+	SESAccessKey   string `form:"ses_access_key"`
+	SESSecretKey   string `form:"ses_secret_key"`
+	SESEndpointURL string `form:"ses_endpoint_url"`
+	WebhookKey     string `form:"webhook_key"`
 }
 
 type MailAccountTestForm struct {

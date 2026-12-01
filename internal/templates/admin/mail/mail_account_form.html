@@ -89,7 +89,26 @@
                     <label class="form-label" for="acc-gap">{{t("mailAccGap", "同域最小间隔秒（0 = 不启用）") }}</label>
                     <input class="form-input" id="acc-gap" type="number" name="domain_gap_sec" value="{{if .Account}}{{a.DomainGapSec}}{{else}}0{{end}}" inputmode="numeric">
                 </div>
+                <div class="form-field">
+                    <label class="form-label" for="acc-ses-region">{{t("mailSesRegion", "SES 区域（仅 SES 账号）") }}</label>
+                    <input class="form-input" id="acc-ses-region" type="text" name="ses_region" value="{{if .Account}}{{a.SESRegion}}{{end}}" autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="acc-ses-ak">{{t("mailSesAk", "SES Access Key") }}</label>
+                    <input class="form-input" id="acc-ses-ak" type="text" name="ses_access_key" autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="acc-ses-sk">{{t("mailSesSk", "SES Secret Key（留空不改）") }}</label>
+                    <input class="form-input" id="acc-ses-sk" type="password" name="ses_secret_key" autocomplete="new-password">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="acc-wh">{{t("mailWhKey", "回调签名密钥（webhook）") }}</label>
+                    <input class="form-input" id="acc-wh" type="password" name="webhook_key" autocomplete="new-password">
+                </div>
             </div>
+            {{if .Account}}{{if a.WebhookURL != ""}}
+            <p class="form-hint">{{t("mailWhUrl", "回调地址：")}}<code>{{a.WebhookURL}}</code></p>
+            {{end}}{{end}}
             {{if .Account}}{{if a.PauseReason != ""}}
             <p class="badge badge-warning" role="alert">{{t("mailAccPaused", "账号已暂停：")}}{{t(a.PauseReason, a.PauseReason)}}</p>
             {{end}}{{end}}

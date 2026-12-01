@@ -19,6 +19,9 @@ type AccountItem struct {
 	DomainGapSec   int    `json:"domainGapSec"`
 	Status         int    `json:"status"`
 	PauseReason    string `json:"pauseReason"`
+	// WebhookURL 是投递商回调地址（含不可猜 token），页面复制给厂商配置。
+	WebhookURL     string `json:"webhookUrl"`
+	SESRegion      string `json:"sesRegion"`
 	HasPassword    bool   `json:"hasPassword"`
 	Incomplete     bool   `json:"incomplete"`
 	LastCheckAt    string `json:"lastCheckAt"`

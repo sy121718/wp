@@ -143,6 +143,8 @@ type MailContactEntity struct {
 	Tags           StringArray `gorm:"column:tags;type:text[]"`
 	Attributes     JSONMap     `gorm:"column:attributes;type:jsonb"`
 	LastActivityAt *time.Time  `gorm:"column:last_activity_at"`
+	SoftBounceCnt  int         `gorm:"column:soft_bounce_count"`
+	SoftBounceAt   *time.Time  `gorm:"column:soft_bounce_at"`
 	CreateTime     *time.Time  `gorm:"column:create_time;autoCreateTime"`
 	UpdateTime     *time.Time  `gorm:"column:update_time"`
 }

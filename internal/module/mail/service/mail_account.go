@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mailer"
+	"go_wp/pkg/seo"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
@@ -59,6 +60,20 @@ func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq
 		e.Username = &v
 	}
 
+	if cfg, cerr := s.providerConfigOf(req); cerr != nil {
+		return nil, cerr
+	} else if cfg != nil {
+		cipher, eerr := s.encryptConfig(cfg)
+		if eerr != nil {
+			return nil, eerr
+		}
+		if cipher != "" {
+			e.ConfigCipher = &cipher
+		}
+	}
+	if tok, terr := NewWebhookToken(); terr == nil {
+		e.WebhookToken = &tok
+	}
 	if _, derr := s.m.DefaultAccount(ctx, purpose); errors.Is(derr, gorm.ErrRecordNotFound) {
 		e.IsDefault = true
 	}
@@ -102,6 +117,15 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 			return nil, cerr
 		}
 		fields["password_cipher"] = cipher
+	}
+	if cfg := s.providerConfigFromUpdate(req); cfg != nil {
+		cipher, cerr := s.encryptConfig(cfg)
+		if cerr != nil {
+			return nil, cerr
+		}
+		if cipher != "" {
+			fields["config_cipher"] = cipher
+		}
 	}
 	if err = s.m.UpdateAccountFields(ctx, req.ID, fields); err != nil {
 		return nil, err
@@ -235,35 +259,50 @@ func (s *Service) senderFor(ctx context.Context, accountID uint64) (sender maile
 	if account.Status != mailmodel.AccountStatusEnabled {
 		return nil, nil, mailenums.Err(mailenums.ErrAccountDisabled)
 	}
-	if account.Host == nil || account.Port == nil || strings.TrimSpace(account.FromEmail) == "" {
+	if strings.TrimSpace(account.FromEmail) == "" {
 		return nil, nil, mailenums.Err(mailenums.ErrAccountIncomplete)
 	}
-
-	password := ""
-	if account.PasswordCipher != nil && *account.PasswordCipher != "" {
-		plain, derr := crypto.Decrypt(*account.PasswordCipher, s.cipherSecret)
-		if derr != nil {
-
-			return nil, nil, mailenums.Err(mailenums.ErrCipherUnavailable)
-		}
-		password = plain
-	}
+	providerName := strings.ToLower(strings.TrimSpace(account.Provider))
 
 	from := mailer.Address{Email: strings.TrimSpace(account.FromEmail)}
 	if account.FromName != nil {
 		from.Name = strings.TrimSpace(*account.FromName)
 	}
 	cfg := mailer.Config{
-		Provider:   account.Provider,
-		Host:       strings.TrimSpace(*account.Host),
-		Port:       *account.Port,
+		Provider:   providerName,
 		Encryption: account.Encryption,
 		From:       from,
 	}
-	if account.Username != nil {
-		cfg.Username = strings.TrimSpace(*account.Username)
+	switch providerName {
+	case "ses":
+		// API 投递商：凭据来自加密的 config_cipher，不需要 SMTP 主机端口。
+		_, pc := s.decryptConfigSecret(account)
+		if pc == nil {
+			return nil, nil, mailenums.Err(mailenums.ErrAccountIncomplete)
+		}
+		cfg.Region = strings.TrimSpace(pc.Region)
+		cfg.AccessKey = strings.TrimSpace(pc.AccessKey)
+		cfg.SecretKey = strings.TrimSpace(pc.SecretKey)
+		cfg.Endpoint = strings.TrimSpace(pc.EndpointURL)
+	default:
+		if account.Host == nil || account.Port == nil {
+			return nil, nil, mailenums.Err(mailenums.ErrAccountIncomplete)
+		}
+		password := ""
+		if account.PasswordCipher != nil && *account.PasswordCipher != "" {
+			plain, derr := crypto.Decrypt(*account.PasswordCipher, s.cipherSecret)
+			if derr != nil {
+				return nil, nil, mailenums.Err(mailenums.ErrCipherUnavailable)
+			}
+			password = plain
+		}
+		cfg.Host = strings.TrimSpace(*account.Host)
+		cfg.Port = *account.Port
+		if account.Username != nil {
+			cfg.Username = strings.TrimSpace(*account.Username)
+		}
+		cfg.Password = password
 	}
-	cfg.Password = password
 
 	sender, err = mailer.NewSender(cfg)
 	if err != nil {
@@ -312,6 +351,9 @@ func accountItemOf(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
 	if e.PauseReason != nil {
 		item.PauseReason = *e.PauseReason
 	}
+	if e.WebhookToken != nil && strings.TrimSpace(*e.WebhookToken) != "" {
+		item.WebhookURL = seo.SiteBaseURL() + "/webhooks/mail/" + *e.WebhookToken
+	}
 	if e.FromName != nil {
 		item.FromName = *e.FromName
 	}
@@ -340,7 +382,8 @@ func validateAccountReq(req *maildto.SaveAccountReq, creating bool) error {
 	if strings.TrimSpace(req.Name) == "" || strings.TrimSpace(req.FromEmail) == "" {
 		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	if creating && strings.TrimSpace(req.Host) == "" {
+	// API 投递商（SES）不用 SMTP 主机端口；SMTP 新建时必须给主机。
+	if creating && normalizeProvider(req.Provider) == "smtp" && strings.TrimSpace(req.Host) == "" {
 		return mailenums.Err(mailenums.ErrAccountIncomplete)
 	}
 	return nil

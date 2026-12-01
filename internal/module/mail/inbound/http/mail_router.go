@@ -153,6 +153,7 @@ func (m *MailModule) Setup() {
 	p := m.core.Platform
 	setupMailRoutes(p.API, m.Service)
 	setupMailTrackingRoutes(p.Router, m.Service)
+	setupMailWebhookRoutes(p.Router, m.Service)
 	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, p.DB)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
@@ -172,6 +173,16 @@ func setupMailTrackingRoutes(router *gin.Engine, svc mailcontract.TrackingServic
 	router.GET("/_t/u/:token", h.Unsubscribe)
 	// RFC 8058 One-Click 退订：访客业务端点，token 验签即鉴权，不写权限表。
 	router.POST("/_t/u/:token", h.UnsubscribeOneClick)
+}
+
+// setupMailWebhookRoutes 挂投递商入站回调：访客业务端点，验签 + 请求体上限，
+// 不走登录/CSRF/Casbin，也不写权限表。
+func setupMailWebhookRoutes(router *gin.Engine, svc mailcontract.ProviderEventService) {
+	if router == nil || svc == nil {
+		return
+	}
+	h := NewWebhookHandle(svc)
+	router.POST("/webhooks/mail/:accountToken", h.Receive)
 }
 
 // setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
@@ -294,6 +305,7 @@ func (m *MailModule) RegisterTaskHandlers(db *gorm.DB) {
 	mailservice.RegisterMailTaskHandler(db, m.secret)
 	mailservice.RegisterMailTrackTaskHandler(db)
 	mailservice.RegisterMailAutomationTaskHandler(db, m.secret)
+	mailservice.RegisterMailProviderEventHandler(db)
 }
 
 // Tasks 交出 mail 的后台循环。

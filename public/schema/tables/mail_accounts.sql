@@ -22,6 +22,8 @@ CREATE TABLE public.mail_accounts (
     port integer,
     username character varying(255),
     password_cipher text,
+    config_cipher text,
+    webhook_token character varying(64),
     encryption character varying(16) DEFAULT 'starttls'::character varying NOT NULL,
     rate_per_hour integer DEFAULT 0 NOT NULL,
     daily_limit integer DEFAULT 0 NOT NULL,
@@ -40,6 +42,8 @@ ALTER SEQUENCE public.mail_accounts_id_seq OWNED BY public.mail_accounts.id;
 ALTER TABLE ONLY public.mail_accounts ALTER COLUMN id SET DEFAULT nextval('public.mail_accounts_id_seq'::regclass);
 
 CREATE UNIQUE INDEX idx_mail_accounts_default ON public.mail_accounts USING btree (purpose) WHERE is_default;
+
+CREATE UNIQUE INDEX idx_mail_accounts_webhook ON public.mail_accounts USING btree (webhook_token) WHERE (webhook_token IS NOT NULL);
 
 -- @phase constr
 ALTER TABLE ONLY public.mail_accounts

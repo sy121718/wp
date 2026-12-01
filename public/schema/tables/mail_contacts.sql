@@ -21,6 +21,8 @@ CREATE TABLE public.mail_contacts (
     tags text[] DEFAULT '{}'::text[] NOT NULL,
     attributes jsonb,
     last_activity_at timestamp with time zone,
+    soft_bounce_count integer DEFAULT 0 NOT NULL,
+    soft_bounce_at timestamp with time zone,
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     update_time timestamp with time zone
 );

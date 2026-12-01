@@ -2,6 +2,7 @@ package mailcontract
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	maildto "go_wp/internal/module/mail/dto"
@@ -112,6 +113,12 @@ type ContactWriter interface {
 	DeleteContacts(ctx context.Context, req *maildto.DeleteContactsReq) (deleted int64, err error)
 
 	TagContacts(ctx context.Context, req *maildto.TagContactsReq) (changed int, err error)
+}
+
+// ProviderEventService 是投递商入站回调所需的最小契约（由 service.Service 实现）。
+type ProviderEventService interface {
+	AccountByWebhookToken(ctx context.Context, token string) (*maildto.MailAccountWebhook, error)
+	IngestProviderEvent(ctx context.Context, account *maildto.MailAccountWebhook, r *http.Request, body []byte) error
 }
 
 type TransactionalSender interface {

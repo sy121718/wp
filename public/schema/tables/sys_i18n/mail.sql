@@ -1512,5 +1512,15 @@ INSERT INTO public.sys_i18n VALUES
 	(16047, 'mailRiskDomainGap', 'zh-CN', '同一收件域发送间隔过短', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 发送风控原因'),
 	(16048, 'mailRiskDomainGap', 'en-US', 'Minimum gap to this recipient domain not met', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 发送风控原因'),
 	(16049, 'mailRiskDuplicate', 'zh-CN', '短时间内已向该地址发送过同一主题', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 发送风控原因'),
-	(16050, 'mailRiskDuplicate', 'en-US', 'The same subject was already sent to this address recently', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 发送风控原因')
+	(16050, 'mailRiskDuplicate', 'en-US', 'The same subject was already sent to this address recently', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 发送风控原因'),
+	(16051, 'mailSesRegion', 'zh-CN', 'SES 区域（仅 SES 账号）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: SES 区域'),
+	(16052, 'mailSesRegion', 'en-US', 'SES region (SES accounts only)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: SES 区域'),
+	(16053, 'mailSesAk', 'zh-CN', 'SES Access Key', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: SES Access Key'),
+	(16054, 'mailSesAk', 'en-US', 'SES Access Key', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: SES Access Key'),
+	(16055, 'mailSesSk', 'zh-CN', 'SES Secret Key（留空不改）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: SES Secret Key'),
+	(16056, 'mailSesSk', 'en-US', 'SES Secret Key (leave empty to keep)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: SES Secret Key'),
+	(16057, 'mailWhKey', 'zh-CN', '回调签名密钥（webhook）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: webhook 密钥'),
+	(16058, 'mailWhKey', 'en-US', 'Webhook signing secret', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: webhook 密钥'),
+	(16059, 'mailWhUrl', 'zh-CN', '回调地址：', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: webhook 地址展示'),
+	(16060, 'mailWhUrl', 'en-US', 'Callback URL: ', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: webhook 地址展示')
 ON CONFLICT DO NOTHING;

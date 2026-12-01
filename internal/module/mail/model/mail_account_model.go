@@ -78,6 +78,8 @@ type MailAccountEntity struct {
 	Port           *int       `gorm:"column:port"`
 	Username       *string    `gorm:"column:username"`
 	PasswordCipher *string    `gorm:"column:password_cipher"`
+	ConfigCipher   *string    `gorm:"column:config_cipher"`
+	WebhookToken   *string    `gorm:"column:webhook_token"`
 	Encryption     string     `gorm:"column:encryption"`
 	RatePerHour    int        `gorm:"column:rate_per_hour"`
 	DailyLimit     int        `gorm:"column:daily_limit"`
@@ -553,4 +555,90 @@ func (m *MailModel) ResumeAccount(ctx context.Context, id uint64, at time.Time) 
 	return m.tx(ctx).Model(&MailAccountEntity{}).Where("id = ?", id).Updates(map[string]any{
 		"status": AccountStatusEnabled, "pause_reason": nil, "update_time": at,
 	}).Error
+}
+
+// MailProviderEventEntity 是投递商入站事件；以 (provider, provider_event_id) 唯一去重。
+type MailProviderEventEntity struct {
+	ID              uint64     `gorm:"column:id;primaryKey"`
+	AccountID       uint64     `gorm:"column:account_id"`
+	Provider        string     `gorm:"column:provider"`
+	ProviderEventID string     `gorm:"column:provider_event_id"`
+	EventType       string     `gorm:"column:event_type"`
+	Email           string     `gorm:"column:email"`
+	ProviderMsgID   *string    `gorm:"column:provider_msg_id"`
+	BounceClass     *string    `gorm:"column:bounce_class"`
+	Reason          *string    `gorm:"column:reason"`
+	RawPayload      *string    `gorm:"column:raw_payload"`
+	CreateTime      *time.Time `gorm:"column:create_time;autoCreateTime"`
+}
+
+func (MailProviderEventEntity) TableName() string { return "mail_provider_events" }
+
+// AccountByWebhookToken 按 webhook_token 定位账号；未找到返回 gorm.ErrRecordNotFound。
+func (m *MailModel) AccountByWebhookToken(ctx context.Context, token string) (e *MailAccountEntity, err error) {
+	e = &MailAccountEntity{}
+	err = m.tx(ctx).Where("webhook_token = ?", strings.TrimSpace(token)).First(e).Error
+	return e, err
+}
+
+// InsertProviderEventTx 幂等插入一条投递商事件：唯一键冲突时返回 inserted=false。
+func (m *MailModel) InsertProviderEventTx(ctx context.Context, tx *gorm.DB, e *MailProviderEventEntity) (inserted bool, err error) {
+	res := m.txOr(ctx, tx).Clauses(clause.OnConflict{DoNothing: true}).Create(e)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
+}
+
+// FirstLogForUpdate 按 provider_msg_id 或收件邮箱找最近一条待更新的发送日志（行锁）。
+func (m *MailModel) FirstLogForUpdate(ctx context.Context, tx *gorm.DB, msgID, email string) (e *MailLogEntity, err error) {
+	q := m.txOr(ctx, tx).Model(&MailLogEntity{}).
+		Clauses(clause.Locking{Strength: "UPDATE"})
+	if strings.TrimSpace(msgID) != "" {
+		q = q.Where("provider_msg_id = ?", strings.TrimSpace(msgID))
+	}
+	if strings.TrimSpace(email) != "" {
+		q = q.Where("lower(to_email) = lower(?)", strings.TrimSpace(email))
+	}
+	e = &MailLogEntity{}
+	if err = q.Order("id DESC").Limit(1).First(e).Error; err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+// BumpSoftBounceTx 累计软退信：7 天内计数，达到 3 次转 bounced。
+func (m *MailModel) BumpSoftBounceTx(ctx context.Context, tx *gorm.DB, email string, now time.Time) (err error) {
+	contact, err := m.contactByEmailTx(ctx, tx, email)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+	count := contact.SoftBounceCnt
+	if contact.SoftBounceAt == nil || now.Sub(*contact.SoftBounceAt) > 7*24*time.Hour {
+		count = 0
+	}
+	count++
+	fields := map[string]any{"soft_bounce_count": count, "soft_bounce_at": now, "update_time": now}
+	if count >= 3 {
+		fields["status"] = ContactStatusBounced
+	}
+	return m.UpdateContactFieldsTx(ctx, tx, contact.ID, fields)
+}
+
+func (m *MailModel) contactByEmailTx(ctx context.Context, tx *gorm.DB, email string) (c *MailContactEntity, err error) {
+	c = &MailContactEntity{}
+	err = m.txOr(ctx, tx).Where("lower(email) = lower(?)", strings.TrimSpace(email)).First(c).Error
+	return c, err
+}
+
+// StopRunsOfContactTx 停止指定联系人在事务内所有运行中的实例。
+func (m *MailModel) StopRunsOfContactTx(ctx context.Context, tx *gorm.DB, contactID uint64, at time.Time) (err error) {
+	return m.txOr(ctx, tx).Model(&MailAutomationRunEntity{}).
+		Where("contact_id = ? AND status IN ?", contactID, []string{RunStatusRunning, RunStatusWaiting}).
+		Updates(map[string]any{
+			"status": RunStatusStopped, "finished_at": at, "update_time": at, "next_run_at": nil,
+		}).Error
 }

@@ -118,6 +118,11 @@ func (h *mailPageHandle) MailAccountSave(c *gin.Context) {
 		DailyLimit:     int(mailIDOfText(form.DailyLimit)),
 		BounceBreakPct: int(mailIDOfText(form.BounceBreakPct)),
 		DomainGapSec:   int(mailIDOfText(form.DomainGapSec)),
+		SESRegion:      form.SESRegion,
+		SESAccessKey:   form.SESAccessKey,
+		SESSecretKey:   form.SESSecretKey,
+		SESEndpointURL: form.SESEndpointURL,
+		WebhookKey:     form.WebhookKey,
 	}
 	if req.ID > 0 {
 		_, err = h.mail.UpdateAccount(c.Request.Context(), req)
