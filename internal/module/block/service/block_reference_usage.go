@@ -4,42 +4,28 @@ import (
 	"context"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	pagecontract "go_wp/internal/module/page/contract"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
 )
 
-// blockSourceSet 是「谁引用了我」的四条关系加嵌套块。
+// blockSourceSet 是「谁引用了我」的多来源只读反查集合与嵌套块。
 //
-// 反向端口：各模块实现自己的读口，块模块只合并不判来源。
-// BlockPagePort 是块模块所需的最小页面端口。
-type BlockPagePort interface {
-	CountBlockReference(ctx context.Context, blockID string) (int64, error)
-	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
-	ListStalePages(ctx context.Context, req *pagecontract.StalePageListReq) (res *pagecontract.StalePageListResp, err error)
-}
-
+// 反向端口：各模块实现自己的只读反查口并在组合根登记，块模块只合并不依赖来源模块包（AGENTS.md 不变量 9）。
 type blockSourceSet struct {
-	blocks        blockcontract.BlockService
-	pages         BlockPagePort
-	templates     contenttemplatecontract.ContentTemplateService
-	presentations presentationcontract.PresentationService
-	projects      projectcontract.ProjectReader
+	blocks    blockcontract.BlockService
+	projects  projectcontract.ProjectReader
+	providers []blockcontract.NamedUsageProvider
 }
 
-// BlockReferenceSources 是块引用反查需要的跨模块读口。
+// BlockReferenceSources 是块引用反查需要的跨模块只读登记口。
 type BlockReferenceSources struct {
-	Pages         BlockPagePort
-	Templates     contenttemplatecontract.ContentTemplateService
-	Presentations presentationcontract.PresentationService
-	Projects      projectcontract.ProjectReader
+	Projects  projectcontract.ProjectReader
+	Providers []blockcontract.NamedUsageProvider
 }
 
 // setReferenceSources 注入跨模块引用读口，并据此装配引用明细检查。
 //
-// 块删除保护必须覆盖主题槽位绑定、页面引用、内容模板引用、自动发布实例引用
+// 块删除保护必须覆盖主题槽位绑定、已登记的页面/模板/实例引用来源
 // 与嵌套块；漏掉任一条，被引用的块会被删掉，线上页面直接塌成空洞。
 func (s *Service) setReferenceSources(src BlockReferenceSources) {
 	if s == nil {
@@ -47,8 +33,7 @@ func (s *Service) setReferenceSources(src BlockReferenceSources) {
 	}
 	s.usages = func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error) {
 		return collectBlockReferenceUsages(ctx, blockID, blockSourceSet{
-			blocks: s, pages: src.Pages, templates: src.Templates,
-			presentations: src.Presentations, projects: src.Projects,
+			blocks: s, projects: src.Projects, providers: src.Providers,
 		})
 	}
 }
@@ -77,27 +62,16 @@ func collectBlockReferenceUsages(ctx context.Context, blockID string, src blockS
 		name string
 		list func() ([]blockcontract.BlockUsage, error)
 	}
-	sources := make([]refSource, 0, 4)
-	if src.pages != nil {
-		sources = append(sources, refSource{"page", func() ([]blockcontract.BlockUsage, error) {
-			return src.pages.ListBlockSourceRefs(ctx, blockID)
+	sources := make([]refSource, 0, len(src.providers)+1)
+	for _, p := range src.providers {
+		provider := p.Provider
+		if provider == nil {
+			logger.Scene("block").With("block_id", blockID).With("source", p.Name).Warn("引用反查端口未装配：不参与块删除保护")
+			continue
+		}
+		sources = append(sources, refSource{p.Name, func() ([]blockcontract.BlockUsage, error) {
+			return provider.ListBlockSourceRefs(ctx, blockID)
 		}})
-	} else {
-		logger.Scene("block").With("block_id", blockID).Warn("page 契约未装配：页面引用不参与块删除保护")
-	}
-	if src.templates != nil {
-		sources = append(sources, refSource{"contenttemplate", func() ([]blockcontract.BlockUsage, error) {
-			return src.templates.ListBlockSourceRefs(ctx, blockID)
-		}})
-	} else {
-		logger.Scene("block").With("block_id", blockID).Warn("contenttemplate 契约未装配：内容模板引用不参与块删除保护")
-	}
-	if src.presentations != nil {
-		sources = append(sources, refSource{"presentation", func() ([]blockcontract.BlockUsage, error) {
-			return src.presentations.ListBlockSourceRefs(ctx, blockID)
-		}})
-	} else {
-		logger.Scene("block").With("block_id", blockID).Warn("presentation 契约未装配：自动发布实例引用不参与块删除保护")
 	}
 	if src.blocks != nil {
 		sources = append(sources, refSource{"block", func() ([]blockcontract.BlockUsage, error) {

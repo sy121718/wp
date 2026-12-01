@@ -6,9 +6,6 @@ import (
 	"testing"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	pagecontract "go_wp/internal/module/page/contract"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 )
@@ -23,33 +20,12 @@ func (p *blockRefProjectTarget) ListThemesByBlockID(context.Context, string) ([]
 	return p.themes, p.err
 }
 
-type blockRefPageTarget struct {
-	pagecontract.PageService
+type blockRefProviderTarget struct {
 	usages []blockcontract.BlockUsage
 	err    error
 }
 
-func (p *blockRefPageTarget) ListBlockSourceRefs(context.Context, string) ([]blockcontract.BlockUsage, error) {
-	return p.usages, p.err
-}
-
-type blockRefTemplateTarget struct {
-	contenttemplatecontract.ContentTemplateService
-	usages []blockcontract.BlockUsage
-	err    error
-}
-
-func (p *blockRefTemplateTarget) ListBlockSourceRefs(context.Context, string) ([]blockcontract.BlockUsage, error) {
-	return p.usages, p.err
-}
-
-type blockRefPresentationTarget struct {
-	presentationcontract.PresentationService
-	usages []blockcontract.BlockUsage
-	err    error
-}
-
-func (p *blockRefPresentationTarget) ListBlockSourceRefs(context.Context, string) ([]blockcontract.BlockUsage, error) {
+func (p *blockRefProviderTarget) ListBlockSourceRefs(context.Context, string) ([]blockcontract.BlockUsage, error) {
 	return p.usages, p.err
 }
 
@@ -69,13 +45,19 @@ func oneRef(kind blockcontract.BlockUsageKind, id, label string) []blockcontract
 
 func TestBlockReferenceUsageMergesAllSourceRefs(t *testing.T) {
 	projects := &blockRefProjectTarget{themes: []projectdto.ThemeResp{{ID: "theme-1", Name: "默认主题"}}}
-	pages := &blockRefPageTarget{usages: oneRef(blockcontract.UsageKindPageDocument, "page-1", "/index")}
-	templates := &blockRefTemplateTarget{usages: oneRef(blockcontract.UsageKindContentTemplate, "tpl-1", "商品详情")}
-	presents := &blockRefPresentationTarget{usages: oneRef(blockcontract.UsageKindPresentationInstance, "inst-1", "/product/a")}
+	pages := &blockRefProviderTarget{usages: oneRef(blockcontract.UsageKindPageDocument, "page-1", "/index")}
+	templates := &blockRefProviderTarget{usages: oneRef(blockcontract.UsageKindContentTemplate, "tpl-1", "商品详情")}
+	presents := &blockRefProviderTarget{usages: oneRef(blockcontract.UsageKindPresentationInstance, "inst-1", "/product/a")}
 	blocks := &blockRefBlockTarget{usages: oneRef(blockcontract.UsageKindBlockDocument, "blk-outer", "外层块")}
 
 	got, err := collectBlockReferenceUsages(t.Context(), "shared-block", blockSourceSet{
-		blocks: blocks, pages: pages, templates: templates, presentations: presents, projects: projects,
+		blocks:   blocks,
+		projects: projects,
+		providers: []blockcontract.NamedUsageProvider{
+			{Name: "page", Provider: pages},
+			{Name: "contenttemplate", Provider: templates},
+			{Name: "presentation", Provider: presents},
+		},
 	})
 	if err != nil {
 		t.Fatalf("引用合并不应报错：%v", err)
@@ -104,9 +86,13 @@ func TestBlockReferenceUsageMergesAllSourceRefs(t *testing.T) {
 func TestBlockReferenceUsagePropagatesSourceError(t *testing.T) {
 	srcErr := errors.New("页面引用反查失败")
 	_, err := collectBlockReferenceUsages(t.Context(), "shared-block", blockSourceSet{
-		blocks: &blockRefBlockTarget{}, pages: &blockRefPageTarget{err: srcErr},
-		templates: &blockRefTemplateTarget{}, presentations: &blockRefPresentationTarget{},
+		blocks:   &blockRefBlockTarget{},
 		projects: &blockRefProjectTarget{},
+		providers: []blockcontract.NamedUsageProvider{
+			{Name: "page", Provider: &blockRefProviderTarget{err: srcErr}},
+			{Name: "contenttemplate", Provider: &blockRefProviderTarget{}},
+			{Name: "presentation", Provider: &blockRefProviderTarget{}},
+		},
 	})
 	if !errors.Is(err, srcErr) {
 		t.Fatalf("来源查询失败必须向上传播，实际 %v", err)
@@ -114,9 +100,13 @@ func TestBlockReferenceUsagePropagatesSourceError(t *testing.T) {
 
 	themeErr := errors.New("主题反查失败")
 	_, err = collectBlockReferenceUsages(t.Context(), "shared-block", blockSourceSet{
-		blocks: &blockRefBlockTarget{}, pages: &blockRefPageTarget{},
-		templates: &blockRefTemplateTarget{}, presentations: &blockRefPresentationTarget{},
+		blocks:   &blockRefBlockTarget{},
 		projects: &blockRefProjectTarget{err: themeErr},
+		providers: []blockcontract.NamedUsageProvider{
+			{Name: "page", Provider: &blockRefProviderTarget{}},
+			{Name: "contenttemplate", Provider: &blockRefProviderTarget{}},
+			{Name: "presentation", Provider: &blockRefProviderTarget{}},
+		},
 	})
 	if !errors.Is(err, themeErr) {
 		t.Fatalf("主题来源失败必须向上传播，实际 %v", err)
@@ -126,8 +116,11 @@ func TestBlockReferenceUsagePropagatesSourceError(t *testing.T) {
 func TestBlockReferenceUsageKeepsOtherSourcesWhenOneMissing(t *testing.T) {
 	got, err := collectBlockReferenceUsages(t.Context(), "shared-block", blockSourceSet{
 		projects: &blockRefProjectTarget{themes: []projectdto.ThemeResp{{ID: "theme-1", Name: "默认主题"}}},
-		pages:    &blockRefPageTarget{usages: oneRef(blockcontract.UsageKindPageDocument, "page-1", "/index")},
-		blocks:   &blockRefBlockTarget{usages: oneRef(blockcontract.UsageKindBlockDocument, "blk-outer", "外层块")},
+		providers: []blockcontract.NamedUsageProvider{
+			{Name: "page", Provider: &blockRefProviderTarget{usages: oneRef(blockcontract.UsageKindPageDocument, "page-1", "/index")}},
+			{Name: "contenttemplate", Provider: nil},
+		},
+		blocks: &blockRefBlockTarget{usages: oneRef(blockcontract.UsageKindBlockDocument, "blk-outer", "外层块")},
 	})
 	if err != nil {
 		t.Fatalf("契约缺失不应让整条判据失败：%v", err)

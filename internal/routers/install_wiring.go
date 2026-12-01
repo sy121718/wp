@@ -10,6 +10,7 @@ import (
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
+	blockcontract "go_wp/internal/module/block/contract"
 	blockhttp "go_wp/internal/module/block/inbound/http"
 	blockservice "go_wp/internal/module/block/service"
 	blueprinthttp "go_wp/internal/module/blueprint/inbound/http"
@@ -143,10 +144,12 @@ func (a *assembly) linkModules(w *moduleWiring) {
 		Pages:           pageSvc,
 		StalePropagator: pageSvc.PropagateBlockStale,
 		ReferenceSources: &blockservice.BlockReferenceSources{
-			Pages:         pageSvc,
-			Templates:     templates,
-			Presentations: instances,
-			Projects:      projects,
+			Projects: projects,
+			Providers: []blockcontract.NamedUsageProvider{
+				{Name: "page", Provider: pageSvc},
+				{Name: "contenttemplate", Provider: templates},
+				{Name: "presentation", Provider: instances},
+			},
 		},
 	})
 	w.content.Link(contenthttp.ContentDeps{

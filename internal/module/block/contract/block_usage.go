@@ -1,10 +1,23 @@
 package blockcontract
 
 import (
+	"context"
 	"strings"
 
 	"go_wp/pkg/facing"
 )
+
+// UsageProvider 是「谁引用了我」的只读反查端口（AGENTS.md 不变量 9）。
+// 各模块在组合根向 block 模块登记自己的引用来源，block.service 不依赖上层或业务模块包。
+type UsageProvider interface {
+	ListBlockSourceRefs(ctx context.Context, blockID string) ([]BlockUsage, error)
+}
+
+// NamedUsageProvider 把只读反查端口和来源名绑在一起，供 block 模块做失败归因与缺口告警。
+type NamedUsageProvider struct {
+	Name     string
+	Provider UsageProvider
+}
 
 type BlockUsageKind string
 

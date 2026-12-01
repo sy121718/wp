@@ -12,7 +12,6 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
 	blockmodel "go_wp/internal/module/block/model"
-	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -58,15 +57,22 @@ func truncateRunes(s string, maxBytes int) string {
 	return s[:cut] + "…"
 }
 
+// BlockPagePort 是块后台页面所需的最小页面端口（受影响列表与引用计数）。
+type BlockPagePort interface {
+	CountBlockReference(ctx context.Context, blockID string) (int64, error)
+	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
+	ListStalePages(ctx context.Context, req *pagecontract.StalePageListReq) (res *pagecontract.StalePageListResp, err error)
+}
+
 type blockPageHandle struct {
 	blocks   blockcontract.BlockService
 	projects projectcontract.ProjectReader
 
-	pages blockservice.BlockPagePort
+	pages BlockPagePort
 }
 
 func NewBlockPageHandle(blocks blockcontract.BlockService, projects projectcontract.ProjectReader,
-	pages ...blockservice.BlockPagePort) *blockPageHandle {
+	pages ...BlockPagePort) *blockPageHandle {
 	h := &blockPageHandle{blocks: blocks, projects: projects}
 	if len(pages) > 0 {
 		h.pages = pages[0]

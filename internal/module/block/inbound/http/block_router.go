@@ -39,7 +39,7 @@ func setupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
 
 // setupBlockPages 挂区块后台页面；它只由 BlockModule.Setup 调用。
 func setupBlockPages(adminPages *gin.RouterGroup, blocks blockcontract.BlockService,
-	projects projectcontract.ProjectReader, pages ...blockservice.BlockPagePort) {
+	projects projectcontract.ProjectReader, pages ...BlockPagePort) {
 	if adminPages == nil {
 		return
 	}
@@ -95,7 +95,7 @@ func BusinessPresetResolver() blockcontract.PresetResolver {
 type BlockDeps struct {
 	Core *appcore.Core
 
-	Pages            blockservice.BlockPagePort
+	Pages            BlockPagePort
 	StalePropagator  func(ctx context.Context, blockID string) error
 	ReferenceSources *blockservice.BlockReferenceSources
 }
@@ -105,7 +105,7 @@ type BlockModule struct {
 	Service *blockservice.Service
 
 	core  *appcore.Core
-	pages blockservice.BlockPagePort
+	pages BlockPagePort
 }
 
 // NewBlockModule 构造 block 服务；本模块 Model 全部由 blockservice.NewService 组合。

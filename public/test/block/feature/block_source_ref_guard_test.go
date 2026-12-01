@@ -54,7 +54,12 @@ func newRefEnv(t *testing.T, resolvers ...blockcontract.PresetResolver) *refEnv 
 	blocks.Link(blockservice.BlockLinkDeps{
 		StalePropagator: func(context.Context, string) error { return nil },
 		ReferenceSources: &blockservice.BlockReferenceSources{
-			Pages: pages, Templates: templates, Presentations: presentations, Projects: projects,
+			Projects: projects,
+			Providers: []blockcontract.NamedUsageProvider{
+				{Name: "page", Provider: pages},
+				{Name: "contenttemplate", Provider: templates},
+				{Name: "presentation", Provider: presentations},
+			},
 		},
 	})
 	return &refEnv{t: t, db: db, projectID: projectID, blocks: blocks, templates: templates}
