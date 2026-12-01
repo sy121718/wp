@@ -8,6 +8,7 @@ import (
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdatamodel "go_wp/internal/module/masterdata/model"
+	"go_wp/pkg/pagination"
 )
 
 func (s *Service) ListChanges(ctx context.Context, req *masterdatadto.ListChangeReq) (list []*masterdatadto.ChangeResp, err error) {
@@ -15,7 +16,7 @@ func (s *Service) ListChanges(ctx context.Context, req *masterdatadto.ListChange
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.m.List(ctx, args.filter, args.size, (args.page-1)*args.size)
+	rows, err := s.m.List(ctx, args.filter, args.size, pagination.PageOffset(args.page, args.size))
 	if err != nil {
 		return nil, err
 	}
@@ -34,6 +35,40 @@ func (s *Service) CountChanges(ctx context.Context, req *masterdatadto.ListChang
 	return s.m.Count(ctx, args.filter)
 }
 
+func (s *Service) ListChangesPage(ctx context.Context, req *masterdatadto.ListChangeReq) (res *masterdatadto.ChangePageResp, err error) {
+	args, err := s.queryArgsOf(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.m.Count(ctx, args.filter)
+	if err != nil {
+		return nil, err
+	}
+	page := pagination.ClampPage(args.page, args.size, total)
+	if total == 0 {
+		return &masterdatadto.ChangePageResp{
+			List:  []*masterdatadto.ChangeResp{},
+			Total: 0,
+			Page:  1,
+			Limit: args.size,
+		}, nil
+	}
+	rows, err := s.m.List(ctx, args.filter, args.size, pagination.PageOffset(page, args.size))
+	if err != nil {
+		return nil, err
+	}
+	list := make([]*masterdatadto.ChangeResp, 0, len(rows))
+	for _, row := range rows {
+		list = append(list, toChangeResp(row))
+	}
+	return &masterdatadto.ChangePageResp{
+		List:  list,
+		Total: total,
+		Page:  page,
+		Limit: args.size,
+	}, nil
+}
+
 func (s *Service) ListEntities(ctx context.Context, req *masterdatadto.ListEntityReq) (list []*masterdatadto.EntityHistoryResp, err error) {
 	if req == nil {
 		req = &masterdatadto.ListEntityReq{}
@@ -43,7 +78,7 @@ func (s *Service) ListEntities(ctx context.Context, req *masterdatadto.ListEntit
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.m.ListEntityHistories(ctx, args.filter, args.size, (args.page-1)*args.size)
+	rows, err := s.m.ListEntityHistories(ctx, args.filter, args.size, pagination.PageOffset(args.page, args.size))
 	if err != nil {
 		return nil, err
 	}
@@ -64,6 +99,44 @@ func (s *Service) CountEntities(ctx context.Context, req *masterdatadto.ListEnti
 		return 0, err
 	}
 	return s.m.CountEntities(ctx, args.filter)
+}
+
+func (s *Service) ListEntitiesPage(ctx context.Context, req *masterdatadto.ListEntityReq) (res *masterdatadto.EntityHistoryPageResp, err error) {
+	if req == nil {
+		req = &masterdatadto.ListEntityReq{}
+	}
+	args, err := s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityID, req.Field, req.Action,
+		req.Keyword, req.OperatorID, req.Since, req.Until, req.Page, req.Size)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.m.CountEntities(ctx, args.filter)
+	if err != nil {
+		return nil, err
+	}
+	page := pagination.ClampPage(args.page, args.size, total)
+	if total == 0 {
+		return &masterdatadto.EntityHistoryPageResp{
+			List:  []*masterdatadto.EntityHistoryResp{},
+			Total: 0,
+			Page:  1,
+			Limit: args.size,
+		}, nil
+	}
+	rows, err := s.m.ListEntityHistories(ctx, args.filter, args.size, pagination.PageOffset(page, args.size))
+	if err != nil {
+		return nil, err
+	}
+	list := make([]*masterdatadto.EntityHistoryResp, 0, len(rows))
+	for _, row := range rows {
+		list = append(list, toEntityHistoryResp(row))
+	}
+	return &masterdatadto.EntityHistoryPageResp{
+		List:  list,
+		Total: total,
+		Page:  page,
+		Limit: args.size,
+	}, nil
 }
 
 func (s *Service) EntityTimeline(ctx context.Context, req *masterdatadto.EntityTimelineReq) (res *masterdatadto.EntityTimelineResp, err error) {
@@ -87,14 +160,20 @@ func (s *Service) EntityTimeline(ctx context.Context, req *masterdatadto.EntityT
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.m.List(ctx, args.filter, args.size, (args.page-1)*args.size)
+	page := pagination.ClampPage(args.page, args.size, total)
+	res = &masterdatadto.EntityTimelineResp{
+		EntityType: entityType, EntityTypeLabel: masterdataenums.EntityTypeLabel(entityType).Fallback,
+		EntityID: entityID, Total: total, Page: page, Limit: args.size,
+		Changes: []*masterdatadto.ChangeResp{},
+	}
+	if total == 0 {
+		return res, nil
+	}
+	rows, err := s.m.List(ctx, args.filter, args.size, pagination.PageOffset(page, args.size))
 	if err != nil {
 		return nil, err
 	}
-	res = &masterdatadto.EntityTimelineResp{
-		EntityType: entityType, EntityTypeLabel: masterdataenums.EntityTypeLabel(entityType).Fallback,
-		EntityID: entityID, Total: total, Changes: make([]*masterdatadto.ChangeResp, 0, len(rows)),
-	}
+	res.Changes = make([]*masterdatadto.ChangeResp, 0, len(rows))
 	for _, row := range rows {
 		res.Changes = append(res.Changes, toChangeResp(row))
 	}

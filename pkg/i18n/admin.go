@@ -10,6 +10,7 @@ import (
 
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -52,6 +53,21 @@ type EntryFilter struct {
 	Offset   int
 }
 
+type EntryPageFilter struct {
+	Keyword  string
+	Lang     string
+	Category string
+	Page     int
+	Limit    int
+}
+
+type EntryPageResult struct {
+	Items []Entry
+	Total int64
+	Page  int
+	Limit int
+}
+
 func i18nAdminDB() (*gorm.DB, error) {
 	db, err := database.GetDB()
 	if err != nil || db == nil {
@@ -60,37 +76,79 @@ func i18nAdminDB() (*gorm.DB, error) {
 	return db, nil
 }
 
+func entriesQuery(db *gorm.DB, ctx context.Context, keyword, lang, category string) *gorm.DB {
+	q := db.WithContext(ctx).Table("sys_i18n")
+	if kw := strings.TrimSpace(keyword); kw != "" {
+		like := "%" + escapeLike(kw) + "%"
+		q = q.Where("item_key LIKE ? OR item_value LIKE ?", like, like)
+	}
+	if lang := strings.TrimSpace(lang); lang != "" {
+		q = q.Where("lang = ?", lang)
+	}
+	if cat := strings.TrimSpace(category); cat != "" {
+		q = q.Where("category = ?", cat)
+	}
+	return q
+}
+
+func clampEntryLimit(limit int) int {
+	if limit <= 0 {
+		return I18nListDefaultLimit
+	}
+	if limit > I18nListMaxLimit {
+		return I18nListMaxLimit
+	}
+	return limit
+}
+
 func ListEntries(ctx context.Context, f EntryFilter) (items []Entry, total int64, err error) {
 	db, err := i18nAdminDB()
 	if err != nil {
 		return nil, 0, err
 	}
-	q := db.WithContext(ctx).Table("sys_i18n")
-	if kw := strings.TrimSpace(f.Keyword); kw != "" {
-		like := "%" + escapeLike(kw) + "%"
-		q = q.Where("item_key LIKE ? OR item_value LIKE ?", like, like)
-	}
-	if lang := strings.TrimSpace(f.Lang); lang != "" {
-		q = q.Where("lang = ?", lang)
-	}
-	if cat := strings.TrimSpace(f.Category); cat != "" {
-		q = q.Where("category = ?", cat)
-	}
+	q := entriesQuery(db, ctx, f.Keyword, f.Lang, f.Category)
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	limit := f.Limit
-	if limit <= 0 {
-		limit = I18nListDefaultLimit
-	}
-	if limit > I18nListMaxLimit {
-		limit = I18nListMaxLimit
-	}
+	limit := clampEntryLimit(f.Limit)
 	if f.Offset < 0 {
 		f.Offset = 0
 	}
 	err = q.Order("item_key ASC, lang ASC").Limit(limit).Offset(f.Offset).Find(&items).Error
 	return items, total, err
+}
+
+func ListEntriesPage(ctx context.Context, f EntryPageFilter) (res EntryPageResult, err error) {
+	db, err := i18nAdminDB()
+	if err != nil {
+		return EntryPageResult{}, err
+	}
+	limit := clampEntryLimit(f.Limit)
+	q := entriesQuery(db, ctx, f.Keyword, f.Lang, f.Category)
+	var total int64
+	if err = q.Count(&total).Error; err != nil {
+		return EntryPageResult{}, err
+	}
+	page := pagination.ClampPage(f.Page, limit, total)
+	if total == 0 {
+		return EntryPageResult{
+			Items: []Entry{},
+			Total: 0,
+			Page:  1,
+			Limit: limit,
+		}, nil
+	}
+	var items []Entry
+	err = q.Order("item_key ASC, lang ASC").Limit(limit).Offset(pagination.PageOffset(page, limit)).Find(&items).Error
+	if err != nil {
+		return EntryPageResult{}, err
+	}
+	return EntryPageResult{
+		Items: items,
+		Total: total,
+		Page:  page,
+		Limit: limit,
+	}, nil
 }
 
 func CountByLang(ctx context.Context, lang string) (int64, error) {

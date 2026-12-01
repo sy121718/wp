@@ -39,6 +39,14 @@ func (stubMasterDataChanges) CountEntities(context.Context, *masterdatadto.ListE
 	return 0, nil
 }
 
+func (stubMasterDataChanges) ListChangesPage(context.Context, *masterdatadto.ListChangeReq) (*masterdatadto.ChangePageResp, error) {
+	return &masterdatadto.ChangePageResp{}, nil
+}
+
+func (stubMasterDataChanges) ListEntitiesPage(context.Context, *masterdatadto.ListEntityReq) (*masterdatadto.EntityHistoryPageResp, error) {
+	return &masterdatadto.EntityHistoryPageResp{}, nil
+}
+
 func (stubMasterDataChanges) EntityTimeline(context.Context, *masterdatadto.EntityTimelineReq) (*masterdatadto.EntityTimelineResp, error) {
 	return nil, nil
 }

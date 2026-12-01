@@ -18,6 +18,7 @@ import (
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
 )
 
@@ -40,6 +41,27 @@ func (s *mdPagChanges) ListEntities(context.Context, *masterdatadto.ListEntityRe
 
 func (s *mdPagChanges) CountEntities(context.Context, *masterdatadto.ListEntityReq) (int64, error) {
 	return 0, nil
+}
+
+func (s *mdPagChanges) ListChangesPage(_ context.Context, req *masterdatadto.ListChangeReq) (*masterdatadto.ChangePageResp, error) {
+	page, size := 1, 20
+	if req != nil {
+		if req.Page > 0 {
+			page = req.Page
+		}
+		if req.Size > 0 {
+			size = req.Size
+		}
+	}
+	return &masterdatadto.ChangePageResp{
+		Total: s.total,
+		Page:  pagination.ClampPage(page, size, s.total),
+		Limit: size,
+	}, nil
+}
+
+func (s *mdPagChanges) ListEntitiesPage(context.Context, *masterdatadto.ListEntityReq) (*masterdatadto.EntityHistoryPageResp, error) {
+	return &masterdatadto.EntityHistoryPageResp{}, nil
 }
 
 type mdPagProjects struct {

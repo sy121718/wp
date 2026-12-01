@@ -63,15 +63,14 @@ func (h *Handle) I18nEntriesPage(c *gin.Context) {
 		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, err)
 		return
 	}
-	page := req.GetPage()
-	filter := i18n.EntryFilter{
+	filter := i18n.EntryPageFilter{
 		Keyword:  strings.TrimSpace(req.Keyword),
 		Lang:     strings.TrimSpace(req.Lang),
 		Category: strings.TrimSpace(req.Category),
+		Page:     req.GetPage(),
 		Limit:    i18nEntryPageSize,
-		Offset:   (page - 1) * i18nEntryPageSize,
 	}
-	items, total, err := i18n.ListEntries(c.Request.Context(), filter)
+	pageRes, err := i18n.ListEntriesPage(c.Request.Context(), filter)
 	if err != nil {
 		view.FailStatus(c, http.StatusInternalServerError, i18nErrScene, err)
 		return
@@ -84,7 +83,7 @@ func (h *Handle) I18nEntriesPage(c *gin.Context) {
 		return
 	}
 	data := &i18ndto.I18nListView{
-		Entries:    items,
+		Entries:    pageRes.Items,
 		Keyword:    filter.Keyword,
 		LangFilter: filter.Lang,
 		CatFilter:  filter.Category,
@@ -100,7 +99,7 @@ func (h *Handle) I18nEntriesPage(c *gin.Context) {
 	})
 
 	if !view.AttachPaginationView(data, "", nil, pagination.Page{
-		Total: total, Page: page, Limit: i18nEntryPageSize, Base: base,
+		Total: pageRes.Total, Page: pageRes.Page, Limit: pageRes.Limit, Base: base,
 	}) {
 		logger.Scene(i18nErrScene).Error(errors.New("文案词条视图缺少 Pagination 字段"), "分页事实挂载失败")
 	}

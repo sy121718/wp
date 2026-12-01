@@ -52,6 +52,16 @@ func (m *mdCountingChanges) CountEntities(context.Context, *masterdatadto.ListEn
 	return 0, errors.New("装载失败时不应取数")
 }
 
+func (m *mdCountingChanges) ListChangesPage(context.Context, *masterdatadto.ListChangeReq) (*masterdatadto.ChangePageResp, error) {
+	m.calls++
+	return nil, errors.New("装载失败时不应取数")
+}
+
+func (m *mdCountingChanges) ListEntitiesPage(context.Context, *masterdatadto.ListEntityReq) (*masterdatadto.EntityHistoryPageResp, error) {
+	m.calls++
+	return nil, errors.New("装载失败时不应取数")
+}
+
 func (m *mdCountingChanges) EntityTimeline(context.Context, *masterdatadto.EntityTimelineReq) (*masterdatadto.EntityTimelineResp, error) {
 	m.calls++
 	return nil, errors.New("装载失败时不应取数")

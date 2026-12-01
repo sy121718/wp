@@ -55,6 +55,14 @@ func (failingChanges) CountEntities(context.Context, *masterdatadto.ListEntityRe
 	return 0, nil
 }
 
+func (failingChanges) ListChangesPage(context.Context, *masterdatadto.ListChangeReq) (*masterdatadto.ChangePageResp, error) {
+	return &masterdatadto.ChangePageResp{}, nil
+}
+
+func (failingChanges) ListEntitiesPage(context.Context, *masterdatadto.ListEntityReq) (*masterdatadto.EntityHistoryPageResp, error) {
+	return &masterdatadto.EntityHistoryPageResp{}, nil
+}
+
 func (failingChanges) EntityTimeline(context.Context, *masterdatadto.EntityTimelineReq) (*masterdatadto.EntityTimelineResp, error) {
 	return nil, nil
 }

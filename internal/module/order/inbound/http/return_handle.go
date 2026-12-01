@@ -90,31 +90,8 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 		OrderID: orderQueryID(query.OrderID),
 	}
 
-	var returns []*orderdto.ReturnResp
-
-	counts := countsFilled(nil, returnStatusValues)
-	var total int64
-	if selected != "" {
-		list, lerr := h.orders.ListReturns(ctx, &orderdto.ReturnListReq{
-			ProjectID: selected,
-			Status:    filter.Status,
-			Keyword:   filter.Keyword,
-			OrderID:   filter.OrderID,
-			Page:      page,
-			Limit:     limit,
-		})
-		if lerr != nil {
-			loadErrText = firstNonEmpty(loadErrText, orderFacingError(c, lerr))
-		} else {
-			returns, counts, total = list.List, countsFilled(list.Counts, returnStatusValues), list.Total
-			if list.Page > 0 {
-				page = list.Page
-			}
-			if list.Limit > 0 {
-				limit = list.Limit
-			}
-		}
-	}
+	returns, counts, total, page, limit, loadErrText := h.loadReturnsPageData(
+		ctx, c, selected, filter, page, limit, loadErrText)
 
 	view := &orderdto.ReturnListPageResp{
 		Title:           orderenums.ReturnsHeading,
@@ -150,6 +127,34 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 		}),
 	}
 	pageview.RenderPage(c, ReturnListPageTemplate, view)
+}
+
+func (h *returnPageHandle) loadReturnsPageData(ctx context.Context, c *gin.Context, selected string,
+	filter orderdto.ReturnPageFilter, page, limit int, loadErrText string) (
+	returns []*orderdto.ReturnResp, counts map[string]int64, total int64, curPage, curLimit int, errText string) {
+	counts = countsFilled(nil, returnStatusValues)
+	curPage, curLimit, errText = page, limit, loadErrText
+	if selected == "" {
+		return nil, counts, 0, curPage, curLimit, errText
+	}
+	list, lerr := h.orders.ListReturns(ctx, &orderdto.ReturnListReq{
+		ProjectID: selected,
+		Status:    filter.Status,
+		Keyword:   filter.Keyword,
+		OrderID:   filter.OrderID,
+		Page:      page,
+		Limit:     limit,
+	})
+	if lerr != nil {
+		return nil, counts, 0, curPage, curLimit, firstNonEmpty(errText, orderFacingError(c, lerr))
+	}
+	if list.Page > 0 {
+		curPage = list.Page
+	}
+	if list.Limit > 0 {
+		curLimit = list.Limit
+	}
+	return list.List, countsFilled(list.Counts, returnStatusValues), list.Total, curPage, curLimit, errText
 }
 
 func returnFilterOf(query *orderdto.ReturnPageQuery) orderdto.ReturnPageFilter {

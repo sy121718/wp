@@ -42,9 +42,13 @@ type MasterDataService interface {
 
 	CountChanges(ctx context.Context, req *masterdatadto.ListChangeReq) (n int64, err error)
 
+	ListChangesPage(ctx context.Context, req *masterdatadto.ListChangeReq) (res *masterdatadto.ChangePageResp, err error)
+
 	ListEntities(ctx context.Context, req *masterdatadto.ListEntityReq) (list []*masterdatadto.EntityHistoryResp, err error)
 
 	CountEntities(ctx context.Context, req *masterdatadto.ListEntityReq) (n int64, err error)
+
+	ListEntitiesPage(ctx context.Context, req *masterdatadto.ListEntityReq) (res *masterdatadto.EntityHistoryPageResp, err error)
 
 	EntityTimeline(ctx context.Context, req *masterdatadto.EntityTimelineReq) (res *masterdatadto.EntityTimelineResp, err error)
 }

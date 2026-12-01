@@ -188,6 +188,9 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *gin.Context) {
 				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, terr))
 			} else {
 				total = timeline.Total
+				if timeline.Limit > 0 {
+					page, limit = timeline.Page, timeline.Limit
+				}
 				timelinePair := masterdataenums.EntityTypeLabel(timeline.EntityType)
 				current = &masterdatadto.EntityTimelineHeadResp{
 					EntityType:         timeline.EntityType,
@@ -202,18 +205,14 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *gin.Context) {
 				}
 			}
 		} else {
-			list, lerr := h.changes.ListChanges(ctx, listReq)
+			res, lerr := h.changes.ListChangesPage(ctx, listReq)
 			if lerr != nil {
 				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, lerr))
 			} else {
-				for _, row := range list {
+				total, page, limit = res.Total, res.Page, res.Limit
+				for _, row := range res.List {
 					rows = append(rows, changeRow(row))
 				}
-			}
-			if count, cerr := h.changes.CountChanges(ctx, listReq); cerr == nil {
-				total = count
-			} else {
-				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, cerr))
 			}
 		}
 
@@ -223,16 +222,14 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *gin.Context) {
 			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
 			Page: 1, Size: masterDataEntityPageSize,
 		}
-		entities, eerr := h.changes.ListEntities(ctx, entityReq)
+		entRes, eerr := h.changes.ListEntitiesPage(ctx, entityReq)
 		if eerr != nil {
 			pageErr = firstNonEmpty(pageErr, masterDataErrText(c, eerr))
 		} else {
-			for _, item := range entities {
+			entityTotal = entRes.Total
+			for _, item := range entRes.List {
 				entityRows = append(entityRows, entityRow(item, filter, selected))
 			}
-		}
-		if count, cerr := h.changes.CountEntities(ctx, entityReq); cerr == nil {
-			entityTotal = count
 		}
 	}
 

@@ -40,5 +40,21 @@ type EntityTimelineResp struct {
 
 	EntityLabel string        `json:"entityLabel"`
 	Total       int64         `json:"total"`
+	Page        int           `json:"page"`
+	Limit       int           `json:"limit"`
 	Changes     []*ChangeResp `json:"changes"`
+}
+
+type ChangePageResp struct {
+	List  []*ChangeResp `json:"list"`
+	Total int64         `json:"total"`
+	Page  int           `json:"page"`
+	Limit int           `json:"limit"`
+}
+
+type EntityHistoryPageResp struct {
+	List  []*EntityHistoryResp `json:"list"`
+	Total int64                `json:"total"`
+	Page  int                  `json:"page"`
+	Limit int                  `json:"limit"`
 }
