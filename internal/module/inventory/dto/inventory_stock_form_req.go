@@ -44,12 +44,12 @@ func (r *StockChangeFormReq) Validate() error {
 
 func (r *StockChangeFormReq) ChangeReq(operatorID string) *ChangeStockReq {
 	return &ChangeStockReq{
-		ProjectID:   strings.TrimSpace(r.ProjectID),
-		WarehouseID: strings.TrimSpace(r.WarehouseID),
-		Direction:   strings.TrimSpace(r.Direction),
-		ReasonCode:  strings.TrimSpace(r.ReasonCode),
-		SourceType:  strings.TrimSpace(r.SourceType),
-		SourceRef:   strings.TrimSpace(r.SourceRef),
+		ProjectID:     strings.TrimSpace(r.ProjectID),
+		WarehouseID:   strings.TrimSpace(r.WarehouseID),
+		Direction:     strings.TrimSpace(r.Direction),
+		ReasonCode:    strings.TrimSpace(r.ReasonCode),
+		SourceType:    strings.TrimSpace(r.SourceType),
+		SourceRef:     strings.TrimSpace(r.SourceRef),
 		Remark:        strings.TrimSpace(r.Remark),
 		OperatorID:    operatorID,
 		AttachmentIDs: r.AttachmentIDs,
