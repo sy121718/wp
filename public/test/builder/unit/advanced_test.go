@@ -38,7 +38,7 @@ func TestAdvancedWidthAlignShadowOpacity(t *testing.T) {
 		t.Fatalf("编译失败: %v", err)
 	}
 	for _, want := range []string{
-		"width: 320px",
+		"width: min(100%, 320px)", // 像素宽度按多端硬规则封顶（core.widthCap）
 		"align-self: center",
 		"box-shadow: 0 10px 28px rgba(0,0,0,0.16)",
 		"opacity: 0.60",

@@ -124,12 +124,12 @@ func TestCompiledCSSStopsMobileTextInflation(t *testing.T) {
 	}
 }
 
-// TestCompiledCSSFullWidthExplicitRule 守全宽模式页面主体的显式 100% 宽度规则。
+// TestCompiledCSSFullWidthNoRedundantRule 守全宽模式不输出冗余的页面主体宽度规则。
 //
-// 判据：全宽模式必须在 @layer sky-base 的无断点基线层（覆盖 Desktop / Tablet / Mobile 三端）
-// 显式输出 body.sky-full { width: 100%; max-width: none; } 且排在组件规则之前；
-// 定宽模式走 body.sky-boxed .sky-section，不混入冗余的 body.sky-full。
-func TestCompiledCSSFullWidthExplicitRule(t *testing.T) {
+// 判据：body 默认即视口 100% 宽，全宽模式只给 body 挂 sky-full 类，不再输出
+// body.sky-full { width: 100%; max-width: none }；否则所有全宽页面的产物字节都会变化
+// （AGENTS.md 不变量 5）。定宽模式同样不得混入 body.sky-full。
+func TestCompiledCSSFullWidthNoRedundantRule(t *testing.T) {
 	set, err := templates.NewComponentSet("../../internal/templates/components")
 	if err != nil {
 		t.Fatalf("NewComponentSet: %v", err)
@@ -152,19 +152,8 @@ func TestCompiledCSSFullWidthExplicitRule(t *testing.T) {
 	if !hasFullClass {
 		t.Fatalf("全宽模式 BodyClasses 缺少 sky-full: %v", fullCompiled.BodyClasses)
 	}
-
-	block := cssBlockOf(t, fullCompiled.CSS, "body.sky-full")
-	for _, want := range []string{"width: 100%", "max-width: none"} {
-		if !strings.Contains(block, want) {
-			t.Fatalf("body.sky-full 规则块缺少 %q:\n%s", want, block)
-		}
-	}
-	fullRuleAt := strings.Index(fullCompiled.CSS, "body.sky-full {")
-	if mediaAt := strings.Index(fullCompiled.CSS, "@media (max-width:"); mediaAt >= 0 && fullRuleAt > mediaAt {
-		t.Fatalf("body.sky-full 落进了断点 @media 之后（fullRuleAt=%d mediaAt=%d）：三端基线继承将失效", fullRuleAt, mediaAt)
-	}
-	if firstComp := strings.Index(fullCompiled.CSS, ".sky-c-"); firstComp >= 0 && fullRuleAt > firstComp {
-		t.Fatalf("body.sky-full 出现在组件规则之后（fullRuleAt=%d firstComp=%d）", fullRuleAt, firstComp)
+	if strings.Contains(fullCompiled.CSS, "body.sky-full") {
+		t.Fatalf("全宽模式不应输出 body.sky-full 冗余规则:\n%s", fullCompiled.CSS)
 	}
 	if strings.Contains(fullCompiled.CSS, "body.sky-boxed") {
 		t.Fatalf("全宽模式不应输出定宽版心规则:\n%s", fullCompiled.CSS)

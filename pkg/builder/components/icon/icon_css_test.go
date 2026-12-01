@@ -38,7 +38,7 @@ func TestIconCSSRules(t *testing.T) {
 	var c core.CSSBuckets
 	testCompileGeometryCSS("t", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "24px"}, Height: core.ResponsiveString{Desktop: "24px"}}, Color: "#f00"}, &c)
 	out2 := c.String()
-	if !strings.Contains(out2, "width: 24px") || !strings.Contains(out2, "color: #f00") {
+	if !strings.Contains(out2, "width: min(100%, 24px)") || !strings.Contains(out2, "color: #f00") {
 		t.Errorf("自定义尺寸/颜色未生效:\n%s", out2)
 	}
 	if strings.Contains(out2, "1.5em") || strings.Contains(out2, "currentColor") {

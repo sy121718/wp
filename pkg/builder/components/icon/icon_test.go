@@ -107,7 +107,7 @@ func TestCompileCSS(t *testing.T) {
 		wants []string
 	}{
 		{"默认尺寸颜色", &Props{}, []string{"width: 1.5em", "height: 1.5em", "color: currentColor"}},
-		{"自定义尺寸", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "24px"}, Height: core.ResponsiveString{Desktop: "24px"}}}, []string{"width: 24px", "height: 24px"}},
+		{"自定义尺寸", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "24px"}, Height: core.ResponsiveString{Desktop: "24px"}}}, []string{"width: min(100%, 24px)", "height: 24px"}},
 		{"自定义颜色", &Props{Color: "#f00"}, []string{"color: #f00"}},
 	}
 	for _, tt := range tests {

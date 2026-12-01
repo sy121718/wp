@@ -122,7 +122,7 @@ func TestButtonValidate(t *testing.T) {
 		{"原生仅限协议", `{"text":"x","action":"native","value":"ftp://x.com"}`, "仅支持 tel:/mailto:"},
 		{"弹窗缺目标ID", `{"text":"x","action":"modal"}`, "弹窗绑定必须提供"},
 		{"绑定仅限link动作", `{"text":"x","action":"external","value":"https://a.com","binding":{"field":"post.permalink"}}`, "仅支持 link 动作"},
-		{"非法内置图标", `{"text":"x","action":"external","value":"https://a.com","icon":{"source":"builtin","name":"hacker"}}`, "无效的内置图标"},
+		{"非法内置图标", `{"text":"x","action":"external","value":"https://a.com","icon":{"source":"builtin","name":"hacker"}}`, "图标不存在"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
