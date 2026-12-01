@@ -23,9 +23,14 @@ type CardView struct {
 	ID       string
 	TitleTag string
 
-	HasImage bool
-	ImageURL string
-	ImageAlt string
+	HasImage       bool
+	ImageURL       string
+	SecondImageURL string
+	HasSecondImage bool
+	ImageAlt       string
+
+	Brand    string
+	HasBrand bool
 
 	HasTitle bool
 	Title    string
@@ -132,7 +137,8 @@ type View struct {
 	HasListPageLink  bool
 	ListPageLinkHref string
 	ListPageLinkText string
-	ListPageNewTab   bool
+		ListPageNewTab   bool
+	ShowDiscountBadge bool
 }
 
 func collectionFilterOptionsProvider(ctx *core.RenderContext) (core.CollectionFilterOptionsProvider, bool) {
@@ -242,13 +248,15 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	lc := newLinkContext(node.ID, p, ctx)
 
 	view := View{
-		Cards:        make([]CardView, 0, len(items)),
-		Empty:        len(items) == 0 && page <= 1,
-		EmptyText:    effectiveEmptyText(p),
-		List:         effectiveLayout(p) == LayoutList,
-		Page:         page,
-		PageSize:     pageSize,
-		FetchedTotal: fetched,
+		Cards:             make([]CardView, 0, len(items)),
+		Empty:             len(items) == 0 && page <= 1,
+		EmptyText:         effectiveEmptyText(p),
+		List:              effectiveLayout(p) == LayoutList,
+		Carousel:          effectiveLayout(p) == LayoutCarousel,
+		ShowDiscountBadge: p != nil && p.ShowDiscountBadge,
+		Page:              page,
+		PageSize:          pageSize,
+		FetchedTotal:      fetched,
 
 		Labels: defaultListLabels(),
 	}
@@ -325,13 +333,14 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 // 页码、每页条数、总数都来自 props（静态录入），分页在构建期切好。
 func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
 	view := View{
-		EmptyText: effectiveEmptyText(p),
-		List:      effectiveLayout(p) == LayoutList,
-		Labels:    defaultListLabels(),
-		Currency:  effectiveCurrency(p),
-		TitleTag:  effectiveTitleTag(p),
-		Carousel:  effectiveLayout(p) == LayoutCarousel,
-		DataMode:  DataModeStatic,
+		EmptyText:         effectiveEmptyText(p),
+		List:              effectiveLayout(p) == LayoutList,
+		Labels:            defaultListLabels(),
+		Currency:          effectiveCurrency(p),
+		TitleTag:          effectiveTitleTag(p),
+		Carousel:          effectiveLayout(p) == LayoutCarousel,
+		ShowDiscountBadge: p != nil && p.ShowDiscountBadge,
+		DataMode:          DataModeStatic,
 	}
 	var siteLink func(string) string
 	if ctx != nil {
@@ -343,7 +352,9 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 			"id":           entry.Link,
 			"name":         entry.Title,
 			"images":       entry.Image,
+			"hoverImage":   entry.HoverImage,
 			"imageAlt":     entry.ImageAlt,
+			"brandName":    entry.Brand,
 			"priceRange":   entry.Price,
 			"comparePrice": entry.ComparePrice,
 			"tags":         entry.Tags,
@@ -426,6 +437,15 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) Car
 			if url := productcard.FirstImageURL(value); url != "" {
 				view.HasImage, view.ImageURL = true, url
 			}
+			if p != nil && p.HoverSecondImage {
+				sec := productcard.SecondImageURL(value)
+				if sec == "" {
+					sec = productcard.FirstImageURL(itemField(item, "hoverImage"))
+				}
+				if sec != "" {
+					view.HasSecondImage, view.SecondImageURL = true, sec
+				}
+			}
 		case slotImageAlt:
 			rawImageAlt = value
 		case slotTitle:
@@ -449,6 +469,12 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) Car
 		view.ImageAlt = rawImageAlt
 		if view.ImageAlt == "" {
 			view.ImageAlt = rawTitle
+		}
+	}
+
+	if p != nil && p.ShowBrand {
+		if b := strings.TrimSpace(itemField(item, "brandName")); b != "" {
+			view.HasBrand, view.Brand = true, b
 		}
 	}
 

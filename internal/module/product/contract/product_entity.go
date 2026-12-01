@@ -28,8 +28,8 @@ var fieldWhitelist = map[string][]string{
 		"price", "comparePrice", "priceRange", "minPrice", "maxPrice",
 
 		"rating", "ratingCount",
-		"options", "variants",
-		"related",
+		"options", "variants", "specs",
+		"related", "brandName", "brandLogo", "categoryName",
 
 		"tags",
 

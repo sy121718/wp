@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"regexp"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"gorm.io/gorm"
 
@@ -57,6 +60,7 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 		}
 
 		out["id"], out["slug"], out["revision"] = r.ID, r.Slug, r.Revision
+		enrichArticleCollectionMeta(entityType, out, r.CreatedAt, r.UpdatedAt)
 
 		normalizeMediaFields(entityType, out)
 		items = append(items, out)
@@ -152,7 +156,122 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 	lang := core.BuildLang(ctx)
 	data = s.translateData(ctx, lang, entityType, data)
 	mergeSEOFields(entityType, data)
+	enrichArticleEntityMeta(entityType, data, e.CreatedAt, e.UpdatedAt)
 	return &entityResolver{entityType: entityType, data: data}, nil
+}
+
+var (
+	htmlTagStripRe    = regexp.MustCompile(`<[^>]+>`)
+	articleHeadingRe  = regexp.MustCompile(`(?is)<(h[2-4])([^>]*)>(.*?)</h[2-4]>`)
+	headingIDAttrRe   = regexp.MustCompile(`(?i)\bid\s*=\s*["']([^"']+)["']`)
+)
+
+type articleTocItem struct {
+	ID    string `json:"id"`
+	Level int    `json:"level"`
+	Text  string `json:"text"`
+}
+
+func enrichArticleCollectionMeta(entityType string, out map[string]any, createdAt, updatedAt time.Time) {
+	if entityType != "article" || out == nil {
+		return
+	}
+	if scalarString(out["publishedAt"]) == "" && !createdAt.IsZero() {
+		out["publishedAt"] = createdAt.UTC().Format("2006-01-02")
+	}
+	if scalarString(out["updatedAt"]) == "" && !updatedAt.IsZero() {
+		out["updatedAt"] = updatedAt.UTC().Format("2006-01-02")
+	}
+	if scalarString(out["readingMinutes"]) == "" {
+		excerpt := stripHTMLText(scalarString(out["excerpt"]))
+		if n := utf8.RuneCountInString(excerpt); n > 0 {
+			mins := (n*4 + 299) / 300
+			if mins < 1 {
+				mins = 1
+			}
+			out["readingMinutes"] = strconv.Itoa(mins)
+		}
+	}
+}
+
+func enrichArticleEntityMeta(entityType string, data map[string]any, createdAt, updatedAt time.Time) {
+	if entityType != "article" || data == nil {
+		return
+	}
+	if scalarString(data["publishedAt"]) == "" && !createdAt.IsZero() {
+		data["publishedAt"] = createdAt.UTC().Format("2006-01-02")
+	}
+	if scalarString(data["updatedAt"]) == "" && !updatedAt.IsZero() {
+		data["updatedAt"] = updatedAt.UTC().Format("2006-01-02")
+	}
+	body, _ := data["body"].(string)
+	plain := stripHTMLText(body)
+	words := utf8.RuneCountInString(plain)
+	if scalarString(data["wordCount"]) == "" {
+		data["wordCount"] = strconv.Itoa(words)
+	}
+	if scalarString(data["readingMinutes"]) == "" {
+		mins := (words + 299) / 300
+		if mins < 1 {
+			mins = 1
+		}
+		data["readingMinutes"] = strconv.Itoa(mins)
+	}
+	if strings.TrimSpace(body) != "" {
+		withIDs, toc := extractAndInjectArticleTOC(body)
+		data["body"] = withIDs
+		if b, err := json.Marshal(toc); err == nil {
+			data["toc"] = string(b)
+		}
+	}
+	if scalarString(data["toc"]) == "" {
+		data["toc"] = "[]"
+	}
+}
+
+func stripHTMLText(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	s := htmlTagStripRe.ReplaceAllString(raw, " ")
+	return strings.Join(strings.Fields(s), " ")
+}
+
+func extractAndInjectArticleTOC(body string) (string, []articleTocItem) {
+	toc := make([]articleTocItem, 0, 8)
+	seq := 0
+	out := articleHeadingRe.ReplaceAllStringFunc(body, func(match string) string {
+		sub := articleHeadingRe.FindStringSubmatch(match)
+		if len(sub) < 4 {
+			return match
+		}
+		tag := strings.ToLower(sub[1])
+		attrs := sub[2]
+		inner := sub[3]
+		text := stripHTMLText(inner)
+		if text == "" {
+			return match
+		}
+		seq++
+		id := ""
+		if m := headingIDAttrRe.FindStringSubmatch(attrs); len(m) >= 2 {
+			id = strings.TrimSpace(m[1])
+		}
+		if id == "" {
+			id = "sec-" + strconv.Itoa(seq)
+			attrs = attrs + ` id="` + id + `"`
+		}
+		level := 2
+		switch tag {
+		case "h3":
+			level = 3
+		case "h4":
+			level = 4
+		}
+		toc = append(toc, articleTocItem{ID: id, Level: level, Text: text})
+		return "<" + tag + attrs + ">" + inner + "</" + tag + ">"
+	})
+	return out, toc
 }
 
 func mergeSEOFields(entityType string, data map[string]any) {

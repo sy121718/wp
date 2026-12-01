@@ -172,6 +172,7 @@ type CollectionItem struct {
 	ID        string          `gorm:"column:id"`
 	Slug      string          `gorm:"column:slug"`
 	Revision  int64           `gorm:"column:revision"`
+	CreatedAt time.Time       `gorm:"column:create_time"`
 	UpdatedAt time.Time       `gorm:"column:update_time"`
 	Fields    json.RawMessage `gorm:"column:fields"`
 }
@@ -190,7 +191,7 @@ func (m *Model) ListForCollection(ctx context.Context, entityType string, fields
 		parts = append(parts, "?::text, data->?::text")
 		args = append(args, f, f)
 	}
-	projection := "id, slug, revision, update_time, jsonb_strip_nulls(jsonb_build_object(" +
+	projection := "id, slug, revision, create_time, update_time, jsonb_strip_nulls(jsonb_build_object(" +
 		strings.Join(parts, ", ") + ")) AS fields"
 	q := m.collectionQuery(ctx, entityType, filter).Select(projection, args...)
 

@@ -541,8 +541,23 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 		"defaultImage":   mediaURL(p.DefaultImage),
 		"options":        optionsJSON(p, variants, attrs, loc),
 		"variants":       variantsJSON(variants),
+		"specs":          specsJSON(p, attrs, loc),
 		"related":        relatedJSON(p, loc),
 		"tags":           tagsJSON(p, loc),
+	}
+	if p != nil && loc != nil {
+		if p.BrandID != nil {
+			if row, ok := loc.brands[*p.BrandID]; ok {
+				out["brandName"] = loc.name(productcontract.EntityTypeBrand, row.ID, "name", row.Name)
+				out["brandLogo"] = mediaURL(row.Logo)
+			}
+		}
+		for _, cid := range decodeStrings(p.CategoryIDs) {
+			if row, ok := loc.categories[cid]; ok {
+				out["categoryName"] = loc.name(productcontract.EntityTypeCategory, cid, "name", row.Name)
+				break
+			}
+		}
 	}
 	if len(variants) > 0 {
 		out["sku"] = variants[0].SKUCode
@@ -651,10 +666,16 @@ func relatedJSON(p *productmodel.ProductEntity, loc *relatedTexts) string {
 		Slug string `json:"slug"`
 		Name string `json:"name"`
 	}
+	type brandInfo struct {
+		Slug        string `json:"slug"`
+		Name        string `json:"name"`
+		Logo        string `json:"logo,omitempty"`
+		Description string `json:"description,omitempty"`
+	}
 	out := struct {
-		Categories []named `json:"categories"`
-		Brand      *named  `json:"brand,omitempty"`
-		Tags       []named `json:"tags"`
+		Categories []named    `json:"categories"`
+		Brand      *brandInfo `json:"brand,omitempty"`
+		Tags       []named    `json:"tags"`
 	}{Categories: []named{}, Tags: []named{}}
 	if p == nil {
 		return "{}"
@@ -671,7 +692,12 @@ func relatedJSON(p *productmodel.ProductEntity, loc *relatedTexts) string {
 	}
 	if p.BrandID != nil {
 		if row, ok := loc.brands[*p.BrandID]; ok {
-			out.Brand = &named{Slug: row.Slug, Name: loc.name(productcontract.EntityTypeBrand, row.ID, "name", row.Name)}
+			out.Brand = &brandInfo{
+				Slug:        row.Slug,
+				Name:        loc.name(productcontract.EntityTypeBrand, row.ID, "name", row.Name),
+				Logo:        mediaURL(row.Logo),
+				Description: loc.name(productcontract.EntityTypeBrand, row.ID, "description", row.Description),
+			}
 		}
 	}
 	for _, id := range decodeStrings(p.TagIDs) {
@@ -762,6 +788,51 @@ func optionsJSON(p *productmodel.ProductEntity, variants []*productmodel.Variant
 		})
 	}
 	b, err := json.Marshal(groups)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
+}
+
+func specsJSON(p *productmodel.ProductEntity, attrs []*productmodel.ProductAttributeEntity, loc *relatedTexts) string {
+	type specRow struct {
+		Key    string   `json:"key"`
+		Name   string   `json:"name"`
+		Values []string `json:"values"`
+	}
+	if p == nil || len(attrs) == 0 {
+		return "[]"
+	}
+	byID := make(map[string]*productmodel.ProductAttributeEntity, len(attrs))
+	for _, a := range attrs {
+		byID[a.ID] = a
+	}
+	rows := []specRow{}
+	for _, id := range decodeStrings(p.AttributeIDs) {
+		a, ok := byID[id]
+		if !ok || a.IsVariation {
+			continue
+		}
+		vals := make([]string, 0, 4)
+		for _, v := range normalizeValuesFromRaw(a.Values) {
+			if !v.Enabled {
+				continue
+			}
+			label := strings.TrimSpace(loc.label(id, v.Key, v.Label))
+			if label != "" {
+				vals = append(vals, label)
+			}
+		}
+		if len(vals) == 0 {
+			continue
+		}
+		rows = append(rows, specRow{
+			Key:    a.Key,
+			Name:   loc.name(productcontract.EntityTypeAttribute, id, "name", a.Name),
+			Values: vals,
+		})
+	}
+	b, err := json.Marshal(rows)
 	if err != nil {
 		return "[]"
 	}

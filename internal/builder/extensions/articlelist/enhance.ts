@@ -56,4 +56,32 @@
             nav.hidden = false;
             show(1);
         });
+
+        var filterBars = document.querySelectorAll<HTMLElement>('[data-sky-al-filter]');
+        filterBars.forEach(function (bar) {
+            if (bar.dataset.alFilterBound === '1') return;
+            bar.dataset.alFilterBound = '1';
+            var host = bar.closest<HTMLElement>('.sky-article-list');
+            if (!host) return;
+            var cards = [].slice.call(host.querySelectorAll<HTMLElement>('.sky-article-list-card')) as HTMLElement[];
+            var btns = [].slice.call(bar.querySelectorAll<HTMLElement>('[data-al-cat]')) as HTMLElement[];
+            bar.addEventListener('click', function (e: Event) {
+                var target = e.target as HTMLElement | null;
+                var btn = target && target.closest ? target.closest<HTMLElement>('[data-al-cat]') : null;
+                if (!btn) return;
+                var cat = btn.dataset.alCat || '*';
+                btns.forEach(function (b) {
+                    var on = b === btn;
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                cards.forEach(function (c) {
+                    if (cat === '*') {
+                        c.hidden = false;
+                        return;
+                    }
+                    c.hidden = (c.dataset.alCategory || '') !== cat;
+                });
+            });
+        });
     }

@@ -3,6 +3,7 @@ package productcard
 import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"strconv"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -16,10 +17,15 @@ type View struct {
 	TitleTag string
 	Currency string
 
-	HasImage bool
-	ImageURL string
+	HasImage       bool
+	ImageURL       string
+	SecondImageURL string
+	HasSecondImage bool
 
 	ImageAlt string
+
+	Brand    string
+	HasBrand bool
 
 	HasTitle bool
 	Title    string
@@ -31,6 +37,12 @@ type View struct {
 
 	HasComparePrice bool
 	ComparePrice    string
+
+	HasDiscount     bool
+	DiscountPercent string
+
+	ActionText string
+	HasAction  bool
 
 	Tags []string
 }
@@ -54,7 +66,7 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 	}
 
 	view = View{TitleTag: effectiveTitleTag(p), Currency: effectiveCurrency(p)}
-	var rawImageAlt, rawTitle string
+	var rawImageAlt, rawTitle, rawPrice, rawCompare string
 	for _, s := range slots {
 		if s.Field == "" {
 			continue
@@ -71,15 +83,22 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 			if url := FirstImageURL(value); url != "" {
 				view.HasImage, view.ImageURL = true, url
 			}
+			if p.HoverSecondImage {
+				if sec := SecondImageURL(value); sec != "" {
+					view.HasSecondImage, view.SecondImageURL = true, sec
+				}
+			}
 		case slotImageAlt:
 			rawImageAlt = strings.TrimSpace(value)
 		case slotTitle:
 			view.HasTitle, view.Title = true, value
 			rawTitle = strings.TrimSpace(value)
 		case slotPrice:
-			view.HasPrice, view.Price = true, view.Currency+strings.TrimSpace(value)
+			rawPrice = strings.TrimSpace(value)
+			view.HasPrice, view.Price = true, view.Currency+rawPrice
 		case slotComparePrice:
-			view.HasComparePrice, view.ComparePrice = true, view.Currency+strings.TrimSpace(value)
+			rawCompare = strings.TrimSpace(value)
+			view.HasComparePrice, view.ComparePrice = true, view.Currency+rawCompare
 		case slotTags:
 			view.Tags = ParseTagNames(value)
 		case slotLink:
@@ -93,6 +112,14 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 		if view.ImageAlt == "" {
 			view.ImageAlt = rawTitle
 		}
+	}
+	if p.ShowDiscountBadge {
+		if pct := DiscountPercent(rawPrice, rawCompare); pct > 0 {
+			view.HasDiscount, view.DiscountPercent = true, "-"+strconv.Itoa(pct)+"%"
+		}
+	}
+	if act := strings.TrimSpace(p.ActionText); act != "" && view.Href != "" {
+		view.HasAction, view.ActionText = true, act
 	}
 	return view, nil
 }
@@ -116,6 +143,30 @@ func FirstImageURL(value string) string {
 		return ""
 	}
 	return trimmed
+}
+
+func SecondImageURL(value string) string {
+	trimmed := strings.TrimSpace(value)
+	if !strings.HasPrefix(trimmed, "[") {
+		return ""
+	}
+	var urls []string
+	if err := json.Unmarshal([]byte(trimmed), &urls); err != nil {
+		return ""
+	}
+	seenFirst := false
+	for _, u := range urls {
+		s := strings.TrimSpace(u)
+		if s == "" {
+			continue
+		}
+		if !seenFirst {
+			seenFirst = true
+			continue
+		}
+		return s
+	}
+	return ""
 }
 
 func ParseTagNames(value string) []string {
@@ -195,21 +246,39 @@ func buildStaticView(p *Props, siteLink func(string) string) View {
 	if url := FirstImageURL(entry.Image); url != "" {
 		view.HasImage, view.ImageURL = true, url
 	}
+	if p.HoverSecondImage {
+		if sec := FirstImageURL(entry.HoverImage); sec != "" {
+			view.HasSecondImage, view.SecondImageURL = true, sec
+		}
+	}
 	view.ImageAlt = strings.TrimSpace(entry.ImageAlt)
 	if view.ImageAlt == "" {
 		view.ImageAlt = strings.TrimSpace(entry.Title)
 	}
+	if brand := strings.TrimSpace(entry.Brand); brand != "" {
+		view.HasBrand, view.Brand = true, brand
+	}
 	if title := strings.TrimSpace(entry.Title); title != "" {
 		view.HasTitle, view.Title = true, title
 	}
-	if price := strings.TrimSpace(entry.Price); price != "" {
+	price := strings.TrimSpace(entry.Price)
+	if price != "" {
 		view.HasPrice, view.Price = true, view.Currency+price
 	}
-	if compare := strings.TrimSpace(entry.ComparePrice); compare != "" {
+	compare := strings.TrimSpace(entry.ComparePrice)
+	if compare != "" {
 		view.HasComparePrice, view.ComparePrice = true, view.Currency+compare
+	}
+	if p.ShowDiscountBadge {
+		if pct := DiscountPercent(price, compare); pct > 0 {
+			view.HasDiscount, view.DiscountPercent = true, "-"+strconv.Itoa(pct)+"%"
+		}
 	}
 	view.Tags = ParseTagNames(entry.Tags)
 	view.Href = CardHref(LocalizePrefix(p.LinkPrefix, siteLink), entry.Link)
+	if act := strings.TrimSpace(p.ActionText); act != "" && view.Href != "" {
+		view.HasAction, view.ActionText = true, act
+	}
 	return view
 }
 

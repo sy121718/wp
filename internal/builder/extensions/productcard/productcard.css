@@ -102,3 +102,41 @@
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
   color: var(--sky-c-text-mute, #6b7280);
 }
+
+@if card_bg
+& { background: {{card_bg}}; }
+@endif
+@if border_color
+& { border-color: {{border_color}}; }
+@endif
+@if card_radius
+& { border-radius: {{card_radius}}; }
+@endif
+@if img_ratio
+& .sky-product-card-media { aspect-ratio: {{img_ratio}}; }
+@endif
+@if price_color
+& .sky-product-card-price { color: {{price_color}}; }
+@endif
+@if title_lines
+& .sky-product-card-title { display: -webkit-box; -webkit-line-clamp: {{title_lines}}; -webkit-box-orient: vertical; overflow: hidden; }
+@endif
+@if horizontal
+& { flex-direction: row; align-items: stretch; }
+& .sky-product-card-media { flex: 0 0 min(46%, 320px); aspect-ratio: auto; min-height: 200px; }
+& .sky-product-card-body { justify-content: center; padding: 20px 24px; }
+@media (max-width: 767px) {
+  & { flex-direction: column; }
+  & .sky-product-card-media { flex: none; width: 100%; aspect-ratio: 4 / 3; min-height: 0; }
+}
+@endif
+@if has_extra
+& .sky-product-card-media { position: relative; }
+& .sky-product-card-discount { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 3px 9px; border-radius: var(--sky-radius-sm, 4px); background: var(--sky-c-primary-deep, #1d4ed8); color: var(--sky-c-on-primary, #fff); font-size: var(--sky-fs-xs, 11px); font-weight: 700; line-height: 1.2; }
+& .sky-product-card-img-alt { position: absolute; inset: 0; opacity: 0; transition: opacity .28s ease; }
+@hover &:hover .sky-product-card-img-alt { opacity: 1; }
+& .sky-product-card-brand { font-size: var(--sky-fs-xs, 11px); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--sky-c-text-mute, #6b7280); }
+& .sky-product-card-action { margin-top: 6px; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; border-radius: var(--sky-radius-md, 6px); background: var(--sky-c-primary, #2563eb); color: var(--sky-c-on-primary, #fff); font-size: var(--sky-fs-sm, 12px); font-weight: 600; text-decoration: none; align-self: flex-start; }
+@hover & .sky-product-card-action:hover { filter: brightness(.92); }
+@active & .sky-product-card-action:active { transform: scale(.97); }
+@endif

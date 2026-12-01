@@ -10,7 +10,12 @@ import (
 
 var fieldWhitelist = map[string][]string{
 
-	"article": {"title", "body", "excerpt", "featuredImage", "featuredImageAlt", "seoTitle", "seoDescription", "focusKeyword", "category"},
+	"article": {
+		"title", "body", "excerpt", "featuredImage", "featuredImageAlt",
+		"seoTitle", "seoDescription", "focusKeyword", "category",
+		"tags", "author", "authorAvatar", "authorBio",
+		"publishedAt", "updatedAt", "readingMinutes", "wordCount", "toc",
+	},
 }
 
 var translatableFields = map[string]map[string]bool{
@@ -19,6 +24,7 @@ var translatableFields = map[string]map[string]bool{
 		"body":             true,
 		"excerpt":          true,
 		"featuredImageAlt": true,
+		"authorBio":        true,
 	},
 }
 
@@ -137,6 +143,7 @@ func CollectionOrderBy(entityType string) []string {
 var collectionExcludedFields = map[string]bool{
 	"body":         true,
 	"focusKeyword": true,
+	"toc":          true,
 }
 
 func CollectionFieldWhitelist(entityType string) []string {

@@ -322,8 +322,18 @@ export const alignedRepeaters = {
                 "kind": "media"
             },
             {
+                "key": "hoverImage",
+                "label": "悬停第二图",
+                "kind": "media"
+            },
+            {
                 "key": "imageAlt",
                 "label": "主图说明",
+                "kind": "text"
+            },
+            {
+                "key": "brand",
+                "label": "品牌",
                 "kind": "text"
             },
             {

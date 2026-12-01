@@ -27,13 +27,16 @@ type CardView struct {
 	Href       string
 	HasHref    bool
 
-	Category    string
-	HasCategory bool
-	Date        string
-	HasDate     bool
-	Author      string
-	HasAuthor   bool
-	HasMeta     bool
+	Category      string
+	HasCategory   bool
+	Date          string
+	HasDate       bool
+	ShowDateBadge bool
+	Author        string
+	HasAuthor     bool
+	ReadTime      string
+	HasReadTime   bool
+	HasMeta       bool
 
 	// TitleTag 让共享片段自己决定标题层级，三路（网格/分页/轮播）用的是同一份 markup。
 	TitleTag string
@@ -74,8 +77,12 @@ type View struct {
 	Skin         string
 	ShowMeta     bool
 	Cards        []CardView
-	Empty        bool
-	EmptyText    string
+	Empty     bool
+	EmptyText string
+
+	Categories    []string
+	HasCatFilter  bool
+	AllFilterText string
 
 	// 分页（display=paged）
 	Paged    bool
@@ -120,9 +127,12 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		return attrs, []string{"sky-ifc"}
 	}
 	if v.Paged {
-		return []string{"data-sky-al-pager"}, nil
+		attrs = append(attrs, "data-sky-al-pager")
 	}
-	return nil, nil
+	if v.HasCatFilter {
+		attrs = append(attrs, "data-sky-al-filter")
+	}
+	return attrs, nil
 }
 
 func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
@@ -156,6 +166,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 				"author":        entry.Author,
 			}
 			card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
+			enrichCardExtras(&card, item, p)
 			card.HasExcerpt = card.HasExcerpt && p.ShowExcerpt != "off"
 			v.Cards = append(v.Cards, card)
 		}
@@ -168,6 +179,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 			v.buildCarousel(node, p, ctx)
 			return v, nil
 		}
+		v.populateCategoryFilter(p)
 		v.Paged, v.PageSize, v.Pages = pagerView(p, len(v.Cards))
 		return v, nil
 	}
@@ -234,6 +246,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
 	for _, item := range items {
 		card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
+		enrichCardExtras(&card, item, p)
 		card.HasExcerpt = card.HasExcerpt && (p == nil || p.ShowExcerpt != "off")
 		v.Cards = append(v.Cards, card)
 	}
@@ -242,8 +255,54 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		v.buildCarousel(node, p, ctx)
 		return v, nil
 	}
+	v.populateCategoryFilter(p)
 	v.Paged, v.PageSize, v.Pages = pagerView(p, len(v.Cards))
 	return v, nil
+}
+
+func enrichCardExtras(card *CardView, item map[string]any, p *Props) {
+	if card == nil || p == nil {
+		return
+	}
+	card.ShowDateBadge = p.ShowDateBadge && card.ShowImage && card.HasDate
+	if p.ShowReadTime {
+		mins := firstItemText(item, "readingMinutes")
+		if mins == "" && card.Excerpt != "" {
+			n := len([]rune(card.Excerpt))
+			m := (n*4 + 299) / 300
+			if m < 1 {
+				m = 1
+			}
+			mins = strconv.Itoa(m)
+		}
+		if mins != "" {
+			card.ReadTime = mins + " 分钟阅读"
+			card.HasReadTime = true
+			card.HasMeta = card.HasMeta || p.ShowMeta != "off"
+		}
+	}
+}
+
+func (v *View) populateCategoryFilter(p *Props) {
+	if v == nil || p == nil || !p.ShowCategoryFilter {
+		return
+	}
+	if v.Display != DisplayGrid && v.Display != DisplayList {
+		return
+	}
+	seen := map[string]bool{}
+	for _, c := range v.Cards {
+		cat := strings.TrimSpace(c.Category)
+		if cat == "" || seen[cat] {
+			continue
+		}
+		seen[cat] = true
+		v.Categories = append(v.Categories, cat)
+	}
+	if len(v.Categories) > 0 {
+		v.HasCatFilter = true
+		v.AllFilterText = "全部"
+	}
 }
 
 // buildCard 把一篇文章映射成卡片视图；网格 / 分页 / 轮播三路共用。

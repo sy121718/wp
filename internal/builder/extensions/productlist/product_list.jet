@@ -31,8 +31,9 @@
 <div data-catalog-results>{{ if .V.Empty }}<p class="sky-product-list-empty">{{ .V.EmptyText }}</p>{{ else }}
 <ul class="sky-product-list-items">
 {{ range _, card := .V.Cards }}<li class="sky-product-list-item"{{ if card.ID }} data-catalog-id="{{ card.ID }}"{{ end }}>
-{{ if card.HasImage }}<a class="sky-product-list-media"{{ if card.Href }} href="{{ card.Href }}"{{ end }} tabindex="-1" aria-hidden="true"><img src="{{ card.ImageURL }}" alt="{{ card.ImageAlt }}" loading="lazy" decoding="async"></a>{{ end }}
+{{ if card.HasImage }}<a class="sky-product-list-media"{{ if card.Href }} href="{{ card.Href }}"{{ end }} tabindex="-1" aria-hidden="true">{{ if .V.ShowDiscountBadge && card.HasDiscount }}<span class="sky-product-list-discount">{{ card.DiscountPercent }}</span>{{ end }}<img class="sky-product-list-img-main" src="{{ card.ImageURL }}" alt="{{ card.ImageAlt }}" loading="lazy" decoding="async">{{ if card.HasSecondImage }}<img class="sky-product-list-img-alt" src="{{ card.SecondImageURL }}" alt="" loading="lazy" decoding="async">{{ end }}</a>{{ end }}
 <div class="sky-product-list-body">
+{{ if card.HasBrand }}<span class="sky-product-list-brand">{{ card.Brand }}</span>{{ end }}
 {{ if card.HasTitle }}<{{ card.TitleTag }} class="sky-product-list-title">{{ if card.Href }}<a href="{{ card.Href }}">{{ card.Title }}</a>{{ else }}{{ card.Title }}{{ end }}</{{ card.TitleTag }}>{{ end }}
 {{ if card.HasPrice }}<div class="sky-product-list-price-row"><span class="sky-product-list-price">{{ card.Price }}</span>{{ if card.HasComparePrice }}<span class="sky-product-list-compare">{{ card.ComparePrice }}</span>{{ end }}</div>{{ end }}
 {{ if len(card.Tags) > 0 }}<ul class="sky-product-list-tags">{{ range _, tag := card.Tags }}<li class="sky-product-list-tag">{{ tag }}</li>{{ end }}</ul>{{ end }}

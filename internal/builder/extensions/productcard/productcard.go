@@ -27,7 +27,9 @@ const (
 type StaticProduct struct {
 	Title        string `json:"title,omitempty" ct:"string,maxlen=120,sec=content,label=商品标题,showif=dataMode:static"`
 	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图,showif=dataMode:static"`
+	HoverImage   string `json:"hoverImage,omitempty" ct:"media,maxlen=400,sec=content,label=悬停第二张附图,showif=dataMode:static"`
 	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明,showif=dataMode:static"`
+	Brand        string `json:"brand,omitempty" ct:"text,maxlen=60,sec=content,label=品牌名,showif=dataMode:static"`
 	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格,showif=dataMode:static"`
 	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价,showif=dataMode:static"`
 	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）,showif=dataMode:static"`
@@ -62,6 +64,26 @@ type Props struct {
 	Currency string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
 
 	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
+
+	ShowDiscountBadge bool `json:"showDiscountBadge,omitempty" ct:"bool,default=true,sec=content,label=显示折扣角标(-XX%)"`
+
+	HoverSecondImage bool `json:"hoverSecondImage,omitempty" ct:"bool,default=true,sec=content,label=悬停切换第二张附图"`
+
+	ActionText string `json:"actionText,omitempty" ct:"text,maxlen=24,sec=content,label=操作按钮文案(留空不显示)"`
+
+	CardLayout string `json:"cardLayout,omitempty" ct:"select,=竖排标准卡,horizontal=横排主推卡(左图右文),sec=style,label=卡片版式"`
+
+	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图宽高比"`
+
+	TitleLines int `json:"titleLines,omitempty" ct:"int,min=0,max=4,sec=style,label=标题最多行数(0不限)"`
+
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+
+	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=现价颜色"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -156,6 +178,9 @@ func validateExtra(p *Props, _ string) (err error) {
 	default:
 		return fmt.Errorf("无效的标题层级 %q", p.TitleTag)
 	}
+	if p.CardRadius != "" && !core.IsSafeCSSValue(p.CardRadius) {
+		return fmt.Errorf("无效的卡片圆角: %q", p.CardRadius)
+	}
 	return nil
 }
 
@@ -236,9 +261,35 @@ func effectiveTitleTag(p *Props) string {
 //go:embed productcard.css
 var productCardCSS string
 
-func compileCSS(id string, _ *Props, b *core.CSSBuckets) {
+func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, productCardCSS); err != nil {
+	if p == nil {
+		p = &Props{}
+	}
+	ratio := ""
+	switch p.ImageRatio {
+	case "1/1":
+		ratio = "1 / 1"
+	case "3/4":
+		ratio = "3 / 4"
+	case "16/9":
+		ratio = "16 / 9"
+	}
+	lines := ""
+	if p.TitleLines > 0 && p.TitleLines <= 4 {
+		lines = strconv.Itoa(p.TitleLines)
+	}
+	vars := map[string]string{
+		"horizontal":   core.BoolVar(p.CardLayout == "horizontal"),
+		"img_ratio":    ratio,
+		"title_lines":  lines,
+		"card_bg":      strings.TrimSpace(p.CardBg),
+		"border_color": strings.TrimSpace(p.BorderColor),
+		"card_radius":  strings.TrimSpace(p.CardRadius),
+		"price_color":  strings.TrimSpace(p.PriceColor),
+		"has_extra":    core.BoolVar(p.ShowDiscountBadge || p.HoverSecondImage || strings.TrimSpace(p.ActionText) != "" || strings.TrimSpace(p.StaticItem.Brand) != ""),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, productCardCSS, vars); err != nil {
 		panic(fmt.Sprintf("productCard 组件样式解析失败: %v", err))
 	}
 }

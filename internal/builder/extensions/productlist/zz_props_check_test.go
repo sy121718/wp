@@ -29,3 +29,16 @@ func TestInspectorExposesTreeControls(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateOrderByAllDeclaredOptions(t *testing.T) {
+	for _, order := range []string{"", OrderNewest, OrderOldest, OrderPriceAsc, OrderPriceDesc, OrderRatingDesc} {
+		p := &Props{
+			DataMode:   DataModeStatic,
+			TitleField: "item.name",
+			OrderBy:    order,
+		}
+		if err := validateExtra(p, "n1"); err != nil {
+			t.Fatalf("排序选项 %q 应合法，实际报错: %v", order, err)
+		}
+	}
+}

@@ -31,12 +31,14 @@ const (
 	OrderCustom = "custom"
 )
 
-// Skin 是博客卡片的四种设计。
+// Skin 是博客卡片的六种杂志设计。
 const (
-	SkinDefault = "default"
-	SkinHover   = "hover"
-	SkinOverlay = "overlay"
-	SkinMinimal = "minimal"
+	SkinDefault   = "default"
+	SkinHover     = "hover"
+	SkinOverlay   = "overlay"
+	SkinMinimal   = "minimal"
+	SkinChess     = "chess"
+	SkinEditorial = "editorial"
 )
 
 // 轮播取值与 core.imagecarousel 完全同源：效果名、箭头形态与位置都要逐字一致，
@@ -130,12 +132,15 @@ type Props struct {
 	Exclude          string `json:"exclude,omitempty" ct:"text,maxlen=200,sec=collection,label=排除"`
 	Offset           int    `json:"offset,omitempty" ct:"slider,min=0,max=100,step=1,sec=collection,label=偏移"`
 
-	Display  string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页网格,carousel=轮播,default=grid,sec=style,label=布局模式"`
-	Columns  string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=列数,showif=display:grid|paged"`
-	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
+	Display       string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页网格,carousel=轮播,default=grid,sec=style,label=布局模式"`
+	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=桌面列数,showif=display:grid|paged"`
+	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,sec=style,label=平板列数,showif=display:grid|paged"`
+	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数,showif=display:grid|paged"`
+	CardGap       string `json:"cardGap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距,showif=display:grid|list|paged"`
+	TitleTag      string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
 	// Skin 的「默认」用空值选项：parseControlTag 把 default= 前缀当成控件默认值解析，
 	// 选项值写 default=默认 会被吃成 Default 而不是可选项。代码把 ""/default 都当默认皮肤。
-	Skin string `json:"skin,omitempty" ct:"select,=默认,hover=悬停放大,overlay=图文叠加,minimal=极简,default=,sec=style,label=博客设计"`
+	Skin string `json:"skin,omitempty" ct:"select,=默认,hover=悬停放大,overlay=图文叠加,minimal=极简,chess=奇偶交错图文(WoodMart),editorial=杂志社论风,default=,sec=style,label=博客设计"`
 
 	// 分页（display=paged）：数据仍全量静态渲染，组件自带脚本做页内切分。
 	PageSize int `json:"pageSize,omitempty" ct:"slider,min=1,max=48,step=1,sec=style,label=每页项目数,showif=display:paged"`
@@ -162,11 +167,18 @@ type Props struct {
 	ExcerptLines int    `json:"excerptLines,omitempty" ct:"slider,min=0,max=6,step=1,sec=content,label=摘要行数"`
 	// 公开产物没有图片缩放端点（全仓无图片代理），ImageSize 只能改展示框的比例与裁切。
 	ImageSize string `json:"imageSize,omitempty" ct:"select,thumbnail=缩略图,medium=中图,large=大图,full=原图,default=large,sec=content,label=图片尺寸"`
-	ShowMeta  string `json:"showMeta,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=元信息"`
-	Label     string `json:"label,omitempty" ct:"text,maxlen=30,sec=content,label=链接文案"`
+	ShowMeta           string `json:"showMeta,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=元信息"`
+	ShowCategoryFilter bool   `json:"showCategoryFilter,omitempty" ct:"bool,sec=content,label=显示顶部分类筛选栏,showif=display:grid|list"`
+	ShowReadTime       bool   `json:"showReadTime,omitempty" ct:"bool,sec=content,label=显示预计阅读时长"`
+	ShowDateBadge      bool   `json:"showDateBadge,omitempty" ct:"bool,sec=content,label=封面左上角日期章"`
+	Label              string `json:"label,omitempty" ct:"text,maxlen=30,sec=content,label=链接文案"`
 
 	LinkPrefix string `json:"linkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=链接前缀"`
 	EmptyText  string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
+
+	CardBg      string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色"`
+	CardRadius  string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -306,6 +318,12 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if eff := effectOf(&p); !isKnownEffect(eff) {
 		return fmt.Errorf("节点 %s: 切换效果 %q 不支持", node.ID, p.Effect)
 	}
+	if p.CardGap != "" && !core.IsSafeCSSValue(p.CardGap) {
+		return fmt.Errorf("节点 %s: 卡片间距 %q 非法", node.ID, p.CardGap)
+	}
+	if p.CardRadius != "" && !core.IsSafeCSSValue(p.CardRadius) {
+		return fmt.Errorf("节点 %s: 卡片圆角 %q 非法", node.ID, p.CardRadius)
+	}
 	return nil
 }
 
@@ -412,7 +430,7 @@ func effectiveLines(p *Props) int {
 func effectiveSkin(p *Props) string {
 	if p != nil {
 		switch p.Skin {
-		case SkinHover, SkinOverlay, SkinMinimal:
+		case SkinHover, SkinOverlay, SkinMinimal, SkinChess, SkinEditorial:
 			return p.Skin
 		}
 	}
@@ -611,18 +629,48 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	display := effectiveDisplay(p)
 	desktop, tablet, mobile, _ := resolvePerView(p)
 	style, pos, arrowBg := ArrowSolid, ArrowInside, ""
+	colsTablet := ""
+	colsMobile := "1fr"
+	cardGap, cardBg, borderColor, cardRadius := "", "", "", ""
+	hasCatFilter, hasDateBadge := false, false
 	if p != nil {
 		style = arrowStyleOf(p.ArrowStyle)
 		pos = arrowPositionOf(p.ArrowPosition)
 		arrowBg = p.ArrowBg
+		if display == DisplayGrid || display == DisplayPaged {
+			switch p.ColumnsTablet {
+			case "1", "2", "3":
+				colsTablet = "repeat(" + p.ColumnsTablet + ", minmax(0, 1fr))"
+			}
+			if p.ColumnsMobile == "2" {
+				colsMobile = "repeat(2, minmax(0, 1fr))"
+			}
+		}
+		cardGap = strings.TrimSpace(p.CardGap)
+		cardBg = strings.TrimSpace(p.CardBg)
+		borderColor = strings.TrimSpace(p.BorderColor)
+		cardRadius = strings.TrimSpace(p.CardRadius)
+		hasCatFilter = p.ShowCategoryFilter
+		hasDateBadge = p.ShowDateBadge
 	}
+	skin := effectiveSkin(p)
 	vars := map[string]string{
-		"displayList": core.BoolVar(display == DisplayList),
-		"lines":       strconv.Itoa(effectiveLines(p)),
-		"imgRatio":    imageRatio(p),
-		"skinHover":   core.BoolVar(effectiveSkin(p) == SkinHover),
-		"skinOverlay": core.BoolVar(effectiveSkin(p) == SkinOverlay),
-		"skinMinimal": core.BoolVar(effectiveSkin(p) == SkinMinimal),
+		"displayList":   core.BoolVar(display == DisplayList),
+		"lines":         strconv.Itoa(effectiveLines(p)),
+		"imgRatio":      imageRatio(p),
+		"skinHover":     core.BoolVar(skin == SkinHover),
+		"skinOverlay":   core.BoolVar(skin == SkinOverlay),
+		"skinMinimal":   core.BoolVar(skin == SkinMinimal),
+		"skinChess":     core.BoolVar(skin == SkinChess),
+		"skinEditorial": core.BoolVar(skin == SkinEditorial),
+		"colsTablet":    colsTablet,
+		"colsMobile":    colsMobile,
+		"cardGap":       cardGap,
+		"cardBg":        cardBg,
+		"borderColor":   borderColor,
+		"cardRadius":    cardRadius,
+		"hasCatFilter":  core.BoolVar(hasCatFilter),
+		"hasDateBadge":  core.BoolVar(hasDateBadge),
 
 		// 轮播：每屏篇数只作为 CSS 变量输出，脚本按同一个变量算页数（与 imagecarousel 同构）。
 		"pvDesktop": strconv.Itoa(desktop),
@@ -669,7 +717,7 @@ func init() {
 	core.RegisterTemplate("article_list_card", articlelistCardTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initArticleListPager"},
-		Feats:  []string{"data-sky-al-pager"},
+		Feats:  []string{"data-sky-al-pager", "data-sky-al-filter"},
 		Source: enhanceJS,
 	})
 }

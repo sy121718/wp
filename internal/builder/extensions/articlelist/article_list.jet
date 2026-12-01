@@ -21,6 +21,14 @@
 </div>
 {{- end }}
 {{- else }}
+{{- if .V.HasCatFilter }}
+<div class="sky-article-list-cats" data-sky-al-filter="1" role="group">
+<button type="button" class="sky-article-list-cat is-active" data-al-cat="*" aria-pressed="true">{{ .V.AllFilterText }}</button>
+{{- range _, cat := .V.Categories }}
+<button type="button" class="sky-article-list-cat" data-al-cat="{{ cat }}" aria-pressed="false">{{ cat }}</button>
+{{- end }}
+</div>
+{{- end }}
 <div class="sky-article-list-items" style="--sky-al-cols: {{ .V.GridTemplate }}">
 {{- range _, c := .V.Cards }}{{ include "article_list_card" c }}{{ end }}
 </div>

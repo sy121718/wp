@@ -147,7 +147,9 @@ const (
 type StaticItem struct {
 	Title        string `json:"title,omitempty"`
 	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图"`
+	HoverImage   string `json:"hoverImage,omitempty" ct:"media,maxlen=400,sec=content,label=悬停第二图"`
 	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明"`
+	Brand        string `json:"brand,omitempty" ct:"text,maxlen=60,sec=content,label=品牌"`
 	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格"`
 	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价"`
 	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）"`
@@ -223,9 +225,31 @@ type Props struct {
 
 	Layout string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,pagedGrid=分页网格,carousel=轮播,default=grid,sec=style,label=布局"`
 
-	Columns string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=auto,sec=style,label=列数"`
+	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=auto,sec=style,label=桌面列数"`
+	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,4=四列,sec=style,label=平板列数"`
+	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数"`
+
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距"`
+
+	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,sec=style,label=卡片皮肤"`
+
+	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图宽高比"`
+
+	TitleLines int `json:"titleLines,omitempty" ct:"int,min=0,max=4,sec=style,label=标题最多行数(0不限)"`
+
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+
+	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=现价颜色"`
 
 	EmptyText string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
+
+	ShowDiscountBadge bool `json:"showDiscountBadge,omitempty" ct:"bool,sec=content,label=显示折扣角标(-XX%)"`
+
+	HoverSecondImage bool `json:"hoverSecondImage,omitempty" ct:"bool,sec=content,label=悬停切换第二张附图"`
+
+	ShowBrand bool `json:"showBrand,omitempty" ct:"bool,sec=content,label=显示品牌名"`
 
 	ImageField        string `json:"imageField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图字段"`
 	ImageAltField     string `json:"imageAltField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图 alt 字段"`
@@ -322,7 +346,9 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 		AlignKey: "staticItems", Field: "title", Noun: "商品", Label: "标题", AddText: "+ 添加商品",
 		Extra: []core.RepeaterExtra{
 			{Key: "image", Label: "主图", Kind: "media"},
+			{Key: "hoverImage", Label: "悬停第二图", Kind: "media"},
 			{Key: "imageAlt", Label: "主图说明", Kind: "text"},
+			{Key: "brand", Label: "品牌", Kind: "text"},
 			{Key: "price", Label: "价格", Kind: "text"},
 			{Key: "comparePrice", Label: "划线价", Kind: "text"},
 			{Key: "tags", Label: "标签（逗号分隔）", Kind: "text"},
@@ -380,9 +406,15 @@ func validateExtra(p *Props, _ string) (err error) {
 		return fmt.Errorf("无效的布局 %q", p.Layout)
 	}
 	switch p.OrderBy {
-	case "", OrderNewest, OrderOldest:
+	case "", OrderNewest, OrderOldest, OrderPriceAsc, OrderPriceDesc, OrderRatingDesc:
 	default:
 		return fmt.Errorf("无效的排序 %q", p.OrderBy)
+	}
+	if p.Gap != "" && !core.IsSafeCSSValue(p.Gap) {
+		return fmt.Errorf("无效的卡片间距 %q", p.Gap)
+	}
+	if p.CardRadius != "" && !core.IsSafeCSSValue(p.CardRadius) {
+		return fmt.Errorf("无效的卡片圆角 %q", p.CardRadius)
 	}
 	if p.CollectionLimit < 0 || p.CollectionLimit > maxLimit {
 		return fmt.Errorf("取几条必须在 0~%d 之间（0 = 用默认值 %d）", maxLimit, defaultLimit)
@@ -736,10 +768,56 @@ var productListCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
+	if p == nil {
+		p = &Props{}
+	}
 	layout := effectiveLayout(p)
+	colsTablet := ""
+	if layout != LayoutList && layout != LayoutCarousel {
+		switch p.ColumnsTablet {
+		case "1", "2", "3", "4":
+			colsTablet = "repeat(" + p.ColumnsTablet + ", minmax(0, 1fr))"
+		}
+	}
+	colsMobile := "1fr"
+	if layout != LayoutList && layout != LayoutCarousel && p.ColumnsMobile == "2" {
+		colsMobile = "repeat(2, minmax(0, 1fr))"
+	}
+	ratio := ""
+	switch p.ImageRatio {
+	case "1/1":
+		ratio = "1 / 1"
+	case "3/4":
+		ratio = "3 / 4"
+	case "16/9":
+		ratio = "16 / 9"
+	}
+	lines := ""
+	if p.TitleLines > 0 && p.TitleLines <= 4 {
+		lines = strconv.Itoa(p.TitleLines)
+	}
+	carouselCols := "4"
+	switch p.Columns {
+	case "2", "3", "4", "5", "6":
+		carouselCols = p.Columns
+	}
 	vars := map[string]string{
-		"isList": core.BoolVar(layout == LayoutList),
-		"cols":   columnsDecl(layout, effectiveColumns(p)),
+		"isList":       core.BoolVar(layout == LayoutList),
+		"isCarousel":   core.BoolVar(layout == LayoutCarousel),
+		"cols":         columnsDecl(layout, effectiveColumns(p)),
+		"carouselCols": carouselCols,
+		"colsTablet":   colsTablet,
+		"colsMobile":   colsMobile,
+		"gap":          strings.TrimSpace(p.Gap),
+		"imgRatio":     ratio,
+		"titleLines":   lines,
+		"cardBg":       strings.TrimSpace(p.CardBg),
+		"cardRadius":   strings.TrimSpace(p.CardRadius),
+		"priceColor":   strings.TrimSpace(p.PriceColor),
+		"skinBordered": core.BoolVar(p.CardSkin == "bordered"),
+		"skinMinimal":  core.BoolVar(p.CardSkin == "minimal"),
+		"skinCompact":  core.BoolVar(p.CardSkin == "compact"),
+		"hoverSecond":  core.BoolVar(p.HoverSecondImage),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, productListCSS, vars); err != nil {
 		panic(fmt.Sprintf("productlist 组件样式解析失败: %v", err))

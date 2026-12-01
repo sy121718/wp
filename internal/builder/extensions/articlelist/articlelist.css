@@ -23,8 +23,13 @@
   gap: 1.5rem;
 }
 
+@if colsTablet
+@media (max-width: 1024px) {
+  & .sky-article-list-items { grid-template-columns: {{colsTablet}}; }
+}
+@endif
 @media (max-width: 767px) {
-  & .sky-article-list-items { grid-template-columns: 1fr; }
+  & .sky-article-list-items { grid-template-columns: {{colsMobile}}; }
 }
 
 /* 页内分页由增强脚本切分：卡片与页码条的 hidden 必须显式生效，
@@ -200,6 +205,54 @@
 & .sky-article-list-title a { transition: color .2s ease; }
 @hover & .sky-article-list-title a { color: var(--sky-c-primary, #2563eb); }
 @hovernone & .sky-article-list-title a { color: inherit; }
+@endif
+
+/* WoodMart Chess 奇偶交错图文：每行左图右文 / 右图左文交替排布。 */
+@if skinChess
+& .sky-article-list-items { grid-template-columns: 1fr; }
+& .sky-article-list-card { flex-direction: row; align-items: stretch; }
+& .sky-article-list-card:nth-child(even) { flex-direction: row-reverse; }
+& .sky-article-list-media { flex: 0 0 min(48%, 420px); }
+& .sky-article-list-media img { height: 100%; aspect-ratio: 4 / 3; }
+& .sky-article-list-body { justify-content: center; padding: 1.75rem 2rem; }
+@media (max-width: 767px) {
+  & .sky-article-list-card, & .sky-article-list-card:nth-child(even) { flex-direction: column; }
+  & .sky-article-list-media { flex: 0 0 auto; width: 100%; }
+  & .sky-article-list-media img { height: auto; aspect-ratio: 16 / 9; }
+}
+@endif
+
+/* 杂志社论风：无描边、大标题、彩色分类胶囊。 */
+@if skinEditorial
+& .sky-article-list-card { border: 0; background: transparent; border-radius: 0; }
+& .sky-article-list-media { border-radius: var(--sky-radius-xl, 12px); }
+& .sky-article-list-body { padding: .875rem 0 0; }
+& .sky-article-list-meta-cat { padding: 2px 8px; border-radius: var(--sky-radius-pill, 999px); background: var(--sky-c-primary-weak, rgba(37,99,235,0.08)); color: var(--sky-c-primary, #2563eb); font-weight: 600; }
+& .sky-article-list-title { font-size: 1.18rem; }
+@endif
+
+@if cardGap
+& .sky-article-list-items { gap: {{cardGap}}; }
+@endif
+@if cardBg
+& .sky-article-list-card { background: {{cardBg}}; }
+@endif
+@if borderColor
+& .sky-article-list-card { border-color: {{borderColor}}; }
+@endif
+@if cardRadius
+& .sky-article-list-card { border-radius: {{cardRadius}}; }
+@endif
+@if hasCatFilter
+& .sky-article-list-cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+& .sky-article-list-cat { padding: 6px 14px; border-radius: var(--sky-radius-pill, 999px); border: 1px solid var(--sky-c-border, #e5e7eb); background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); font: inherit; font-size: var(--sky-fs-sm, 12px); font-weight: 600; cursor: pointer; }
+& .sky-article-list-cat.is-active { background: var(--sky-c-primary, #2563eb); border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-on-primary, #fff); }
+@hover & .sky-article-list-cat:not(.is-active):hover { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
+@active & .sky-article-list-cat:active { transform: scale(.96); }
+@endif
+@if hasDateBadge
+& .sky-article-list-media { position: relative; }
+& .sky-article-list-date-badge { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 10px; border-radius: var(--sky-radius-sm, 4px); background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); font-size: var(--sky-fs-xs, 11px); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 @endif
 
 /* ================= 轮播（display=carousel） =================

@@ -180,6 +180,12 @@ func TestProductListCSSScopeIsScoped(t *testing.T) {
 }
 
 func TestProductListCSSTmplVariableContract(t *testing.T) {
+	fullVars := map[string]string{
+		"isList": "", "isCarousel": "", "cols": "1fr", "carouselCols": "4",
+		"colsTablet": "", "colsMobile": "1fr", "gap": "", "imgRatio": "",
+		"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
+		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "",
+	}
 	bad := []struct {
 		name string
 		vars map[string]string
@@ -187,7 +193,13 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 		{"缺 cols", map[string]string{"isList": "1"}},
 		{"缺 isList", map[string]string{"cols": "1fr"}},
 		{"两个都缺", map[string]string{}},
-		{"多提供变量", map[string]string{"cols": "1fr", "isList": "", "extra": "1"}},
+		{"多提供变量", map[string]string{
+			"isList": "", "isCarousel": "", "cols": "1fr", "carouselCols": "4",
+			"colsTablet": "", "colsMobile": "1fr", "gap": "", "imgRatio": "",
+			"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
+			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "",
+			"extra": "1",
+		}},
 	}
 	for _, c := range bad {
 		t.Run(c.name, func(t *testing.T) {
@@ -198,7 +210,7 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 		})
 	}
 	var b core.CSSBuckets
-	if err := core.ApplyComponentCSSTmpl(&b, ".x", productListCSS, map[string]string{"cols": "1fr", "isList": ""}); err != nil {
-		t.Errorf("两个变量齐备时不该报错: %v", err)
+	if err := core.ApplyComponentCSSTmpl(&b, ".x", productListCSS, fullVars); err != nil {
+		t.Errorf("变量齐备时不该报错: %v", err)
 	}
 }
