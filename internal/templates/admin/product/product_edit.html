@@ -212,6 +212,7 @@
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-generate-{{p.ID}}" data-drawer-title="{{ t("pComboGen", "生成组合") }}">{{ t("pComboGen", "生成组合") }}</button>
             {{end}}{{end}}
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-synth-{{p.ID}}" data-drawer-title="{{ t("pSynthTitle", "从 SKU 合成变量") }}">{{ t("pSynthTitle", "从 SKU 合成变量") }}</button>
+            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bulkprice-{{p.ID}}" data-drawer-title="{{ t("pBulkPrice", "批量设价") }}">{{ t("pBulkPrice", "批量设价") }}</button>
             {{if canVariantCreate}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" data-drawer-title="{{ t("pVarNew", "新建变体") }}">＋ {{ t("pVarNew", "新建变体") }}</button>
             {{end}}
@@ -305,6 +306,52 @@
             </table>
         </div>
         {{end}}
+        <form data-write method="post" action="/admin/products/bundle/config"
+              hx-post="/admin/products/bundle/config" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="productId" value="{{p.ID}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <h3 class="card-title">{{ t("pBdlConfigTitle", "整套配置") }}</h3>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="bdl-pricing">{{ t("pBdlPricing", "定价方式") }}</label>
+                    <select class="form-select" id="bdl-pricing" name="pricingMode">
+                        <option value="fixed">{{ t("pBdlPriceFix", "固定价") }}</option>
+                        <option value="discount">{{ t("pBdlPriceDisc", "按所选合计折扣") }}</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="bdl-discount">{{ t("pBdlDiscount", "折扣率（%）") }}</label>
+                    <input class="form-input" id="bdl-discount" type="number" name="discountPct" value="" min="0" max="100">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="bdl-min">{{ t("pBdlMinTotal", "整套最少件数") }}</label>
+                    <input class="form-input" id="bdl-min" type="number" name="minTotalQty" value="" min="0">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="bdl-max">{{ t("pBdlMaxTotal", "整套最多件数") }}</label>
+                    <input class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="bdl-layout">{{ t("pSetBdlLayout", "展示样式") }}</label>
+                    <select class="form-select" id="bdl-layout" name="layout">
+                        <option value="list">{{ t("pSetLayoutList", "列表") }}</option>
+                        <option value="table">{{ t("pSetLayoutTable", "表格") }}</option>
+                        <option value="grid">{{ t("pSetLayoutGrid", "网格") }}</option>
+                    </select>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="checkbox"><input type="checkbox" name="showThumb" value="1" checked> {{ t("pBdlShowThumb", "显示缩略图") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="showQty" value="1" checked> {{ t("pBdlShowQty", "显示数量选择") }}</label>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
+        </form>
         <form data-write method="post" action="/admin/products/bundle/save"
               hx-post="/admin/products/bundle/save" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -313,13 +360,33 @@
             <input type="hidden" name="productId" value="{{p.ID}}">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-field">
-                <label class="form-label" for="bundle-lines">{{ t("pBundleLines", "明细行（每行：商品ID|最少|默认|最多）") }}</label>
-                <textarea class="form-textarea" id="bundle-lines" name="bundleText" rows="6">{{range _, it := .BundleItems}}{{it.ItemProductID}}|{{it.MinQty}}|{{it.DefaultQty}}|{{if it.HasMaxQty}}{{ it.MaxQty }}{{end}}
-{{end}}</textarea>
+            {{if len(.BundleCandidates) == 0}}
+            <p class="text-mute text-sm">{{ t("pBundleNoCand", "还没有可引用的非套装商品。") }}</p>
+            {{else}}
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table">
+                    <thead><tr>
+                        <th>{{ t("pBundleItem", "商品") }}</th>
+                        <th>{{ t("pBundleMin", "最少") }}</th>
+                        <th>{{ t("pBundleDefault", "默认") }}</th>
+                        <th>{{ t("pBundleMax", "最多（留空不限）") }}</th>
+                    </tr></thead>
+                    <tbody>
+                    {{range _, row := .BundleRows}}
+                    <tr>
+                        <td data-label="{{ t("pBundleItem", "商品") }}">
+                            <label class="checkbox"><input type="checkbox" name="itemProductId" value="{{row.ProductID}}"{{if row.Selected}} checked{{end}}> {{row.Name}}</label>
+                            <input type="hidden" name="itemProductIdAll" value="{{row.ProductID}}">
+                        </td>
+                        <td data-label="{{ t("pBundleMin", "最少") }}"><input class="form-input" type="number" name="itemMinQty" value="{{row.MinQty}}" min="0" step="1"></td>
+                        <td data-label="{{ t("pBundleDefault", "默认") }}"><input class="form-input" type="number" name="itemDefaultQty" value="{{row.DefaultQty}}" min="0" step="1"></td>
+                        <td data-label="{{ t("pBundleMax", "最多") }}"><input class="form-input" type="number" name="itemMaxQty" value="{{if row.HasMaxQty}}{{row.MaxQty}}{{end}}" min="0" step="1"></td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
             </div>
-            {{if len(.BundleCandidates) > 0}}
-            <p class="hint">{{ t("pBdlCandidates", "可引用商品：") }}{{range i, c := .BundleCandidates}}{{if i > 0}}；{{end}}{{c.Name}}（{{c.ID}}）{{end}}</p>
+            <p class="hint">{{ t("pBundleHint", "勾选要纳入套装的商品；最少=0 即「可选」。提交后整单替换明细。") }}</p>
             {{end}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
@@ -343,6 +410,46 @@
         </form>
     </template>
 
+    <template id="tpl-variant-bulkprice-{{p.ID}}">
+        <form data-write hx-post="/admin/products/variants/bulk-price" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload class="form-stack">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="productId" value="{{p.ID}}">
+            <div class="form-field">
+                <label class="form-label">{{ t("pBulkPricePick", "勾选要改价的变量") }}</label>
+                <div class="table-wrap table-scroll" tabindex="0" style="max-height: 260px; overflow: auto;">
+                    <table class="data-table">
+                        <thead><tr><th class="col-check">{{ t("uiBulkSelect", "选择") }}</th><th>{{ t("skuColCode", "SKU 编码") }}</th><th>{{ t("pPrice", "价格") }}</th></tr></thead>
+                        <tbody>
+                        {{range _, v := p.Variants}}
+                        <tr>
+                            <td class="col-check"><input type="checkbox" name="variantIds" value="{{v.ID}}" aria-label="{{ t("uiBulkSelectRow", "选择该行") }}"></td>
+                            <td><code>{{ v.SKUCode }}</code></td>
+                            <td>{{ amount(v.Price) }}</td>
+                        </tr>
+                        {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="bulk-price">{{ t("pPrice", "价格") }}</label>
+                    <input class="form-input" id="bulk-price" type="number" name="price" step="0.01" min="0" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="bulk-compare">{{ t("pComparePrice", "划线价（可空）") }}</label>
+                    <input class="form-input" id="bulk-compare" type="number" name="comparePrice" step="0.01" min="0">
+                </div>
+            </div>
+            <div class="action-row">
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
+        </form>
+    </template>
+
     <template id="tpl-variant-synth-{{p.ID}}">
         <form data-write hx-post="/admin/products/variants/synthesize" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload class="form-stack">
             <div data-write-result></div>
@@ -354,8 +461,33 @@
                 <input class="form-input" id="synth-attr" type="text" name="attributeName" value="{{ t("pSynthAttrDef", "SKU") }}" autocomplete="off" maxlength="40">
             </div>
             <div class="form-field">
-                <label class="form-label" for="synth-skus">{{ t("pSynthSkus", "从 SKU 目录多选（每行或逗号分隔）") }}</label>
-                <textarea class="form-textarea" id="synth-skus" name="skuText" rows="8" required></textarea>
+                <label class="form-label">{{ t("pSynthSkus", "从 SKU 目录勾选（每项生成一个变量，构成自引用）") }}</label>
+                {{if len(.SKUCatalog) == 0}}
+                <p class="text-mute text-sm">{{ t("pSynthNoSKU", "SKU 目录为空，请先在库存 SKU 主档建档。") }}</p>
+                {{else}}
+                <div class="table-wrap table-scroll" tabindex="0" style="max-height: 320px; overflow: auto;">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th class="col-check">{{ t("uiBulkSelect", "选择") }}</th>
+                            <th>{{ t("skuColCode", "SKU 编码") }}</th>
+                            <th>{{ t("skuColName", "名称") }}</th>
+                            <th>{{ t("skuColSpec", "规格") }}</th>
+                            <th>{{ t("ovColAvail", "可售") }}</th>
+                        </tr></thead>
+                        <tbody>
+                        {{range _, sku := .SKUCatalog}}
+                        <tr>
+                            <td class="col-check"><input type="checkbox" name="skuCodes" value="{{sku.SKUCode}}" aria-label="{{ t("uiBulkSelectRow", "选择该行") }}"></td>
+                            <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ sku.SKUCode }}</code></td>
+                            <td data-label="{{ t("skuColName", "名称") }}">{{ sku.Name }}</td>
+                            <td data-label="{{ t("skuColSpec", "规格") }}">{{ sku.SpecValue }}</td>
+                            <td data-label="{{ t("ovColAvail", "可售") }}">{{ sku.Available }}</td>
+                        </tr>
+                        {{end}}
+                        </tbody>
+                    </table>
+                </div>
+                {{end}}
             </div>
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>

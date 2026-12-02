@@ -543,6 +543,15 @@ func (s *Service) SynthesizeVariantsFromSKUs(ctx context.Context, req *productdt
 	if attrName == "" {
 		attrName = "SKU"
 	}
+	// 规格值优先取自 SKU 主档 spec_value（合成变量时默认带入）。
+	specOf := map[string]string{}
+	if s.invSvc != nil {
+		if entries, serr := s.invSvc.SKUCatalogEntries(ctx, pid); serr == nil {
+			for _, e := range entries {
+				specOf[strings.ToUpper(e.SKUCode)] = e.SpecValue
+			}
+		}
+	}
 	existing, lerr := s.m.ListVariants(ctx, p.ID)
 	if lerr != nil {
 		return nil, lerr
@@ -561,7 +570,11 @@ func (s *Service) SynthesizeVariantsFromSKUs(ctx context.Context, req *productdt
 		if code == "" || skus[code] {
 			continue
 		}
-		opts, jerr := json.Marshal(map[string]string{attrName: code})
+		val := strings.TrimSpace(specOf[code])
+		if val == "" {
+			val = code
+		}
+		opts, jerr := json.Marshal(map[string]string{attrName: val})
 		if jerr != nil {
 			return nil, jerr
 		}

@@ -20,6 +20,8 @@ type CreateReq struct {
 
 	SimpleSKULines []SKULineReq `json:"simpleSkuLines" form:"simpleSkuLines"`
 
+	BundleConfig json.RawMessage `json:"bundleConfig" form:"-"`
+
 	Unit           string   `json:"unit" form:"unit"`
 	Weight         *float64 `json:"weight" form:"weight"`
 	SEOTitle       string   `json:"seoTitle" form:"seoTitle"`
@@ -75,6 +77,8 @@ type UpdateReq struct {
 	DefaultPrice      *float64        `json:"defaultPrice" form:"defaultPrice"`
 	DefaultImage      *string         `json:"defaultImage" form:"defaultImage"`
 	Metadata          json.RawMessage `json:"metadata" form:"-"`
+	CustomAttributes  json.RawMessage `json:"customAttributes" form:"-"`
+	BundleConfig      json.RawMessage `json:"bundleConfig" form:"-"`
 
 	// 数值缺失表示不修改；清空与对应数值不能同时提交。
 	ClearDefaultPrice bool `json:"clearDefaultPrice" form:"-"`

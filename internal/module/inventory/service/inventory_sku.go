@@ -333,3 +333,34 @@ func (s *Service) ActiveSKUCodes(ctx context.Context, projectID string, skuCodes
 	}
 	return out, nil
 }
+
+// SKUCatalogEntries 取 SKU 主档目录项（编码/名称/规格值/合计可售），供商品合成变量选择。
+func (s *Service) SKUCatalogEntries(ctx context.Context, projectID string) ([]*inventorycontract.SKUCatalogEntry, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	rows, lerr := s.m.ListSKUs(ctx, inventorymodel.SKUFilter{ProjectID: pid, Status: "active"}, 500, 0)
+	if lerr != nil {
+		return nil, lerr
+	}
+	codes := make([]string, 0, len(rows))
+	for _, r := range rows {
+		codes = append(codes, r.SKUCode)
+	}
+	avail := map[string]int{}
+	if facts, aerr := s.AvailableBySKU(ctx, pid, codes); aerr == nil {
+		for _, f := range facts {
+			if f != nil {
+				avail[strings.ToUpper(f.SKUCode)] = f.Available
+			}
+		}
+	}
+	out := make([]*inventorycontract.SKUCatalogEntry, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, &inventorycontract.SKUCatalogEntry{
+			SKUCode: r.SKUCode, Name: r.Name, SpecValue: r.SpecValue, Available: avail[strings.ToUpper(r.SKUCode)],
+		})
+	}
+	return out, nil
+}

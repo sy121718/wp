@@ -842,3 +842,21 @@ func (m *Model) ListVariantsByProductIDs(ctx context.Context, projectID string, 
 	})
 	return list, err
 }
+
+// UpdateVariantPriceTx 在事务内设置变体价格（可选划线价，ClearCompare 清空划线价）。
+func (m *Model) UpdateVariantPriceTx(ctx context.Context, tx *gorm.DB, variantID string, price float64, compare *float64, clearCompare bool) error {
+	updates := map[string]any{"price": price, "update_time": time.Now().UTC()}
+	if clearCompare {
+		updates["compare_price"] = nil
+	} else if compare != nil {
+		updates["compare_price"] = compare
+	}
+	res := tx.WithContext(ctx).Model(&VariantEntity{}).Where("id = ?", variantID).Updates(updates)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}

@@ -117,4 +117,6 @@ type ProductService interface {
 	RecordSettingAudit(ctx context.Context, projectID, settingKey, operatorID, operatorName string) error
 	SynthesizeVariantsFromSKUs(ctx context.Context, req *productdto.SynthesizeVariantsReq) (*productdto.SaveVariantListResp, error)
 	BundleCandidates(ctx context.Context, projectID, excludeProductID string) ([]*productdto.BundleCandidateResp, error)
+	ProductEditPageResp(ctx context.Context, projectID, productID string) (*productdto.EditPageResp, error)
+	BulkUpdateVariantPrices(ctx context.Context, req *productdto.BulkVariantPriceReq) error
 }

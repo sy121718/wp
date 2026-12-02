@@ -345,62 +345,16 @@ func (h *ProductPageHandle) ProductEditPage(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	product, err := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	facts, err := h.products.ProductEditPageResp(c.Request.Context(), scope.ProjectID, req.ProductID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	brands, err := h.products.CatalogBrands(c.Request.Context(), scope.ProjectID)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	tags, err := h.products.CatalogTags(c.Request.Context(), scope.ProjectID)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	attributes, err := h.products.CatalogAttributes(c.Request.Context(), scope.ProjectID)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	warehouses, err := h.products.CatalogWarehouses(c.Request.Context(), scope.ProjectID)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	skus, err := h.products.CatalogWarehouseSKUs(c.Request.Context(), scope.ProjectID, warehouses)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	panel, err := h.products.QueryDetailTemplatePanel(c.Request.Context(), scope.ProjectID, product.ID)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	var bundleItems []*productdto.BundleItemResp
-	var bundleCandidates []*productdto.BundleCandidateResp
-	if product.ProductType == productenums.ProductTypeBundle {
-		if bundleItems, err = h.products.BundleItems(c.Request.Context(), scope.ProjectID, product.ID); err != nil {
-			pageview.FailScene(c, productErrScene, err)
-			return
-		}
-		if bundleCandidates, err = h.products.BundleCandidates(c.Request.Context(), scope.ProjectID, product.ID); err != nil {
-			pageview.FailScene(c, productErrScene, err)
-			return
-		}
-	}
-	pageview.RenderPage(c, ProductEditPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", product), pageview.Object("Categories", categories),
-		pageview.Object("Brands", brands), pageview.Object("Tags", tags), pageview.Object("Attributes", attributes),
-		pageview.Object("WarehouseOptions", warehouses), pageview.Object("WarehouseSKUOptions", skus), pageview.Object("TplPanel", panel),
-		pageview.Object("BundleItems", bundleItems), pageview.Object("BundleCandidates", bundleCandidates)))
+	pageview.RenderPage(c, ProductEditPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", facts.Product), pageview.Object("Categories", facts.Categories),
+		pageview.Object("Brands", facts.Brands), pageview.Object("Tags", facts.Tags), pageview.Object("Attributes", facts.Attributes),
+		pageview.Object("WarehouseOptions", facts.WarehouseOptions), pageview.Object("WarehouseSKUOptions", facts.WarehouseSKUOptions), pageview.Object("TplPanel", facts.TplPanel),
+		pageview.Object("BundleItems", facts.BundleItems), pageview.Object("BundleCandidates", facts.BundleCandidates),
+		pageview.Object("SKUCatalog", facts.SKUCatalog), pageview.Object("BundleRows", facts.BundleRows)))
 }
 
 // ProductDetailPage 渲染商品详情页。
@@ -538,6 +492,37 @@ func (h *ProductPageHandle) SaveBundle(c *gin.Context) {
 		return
 	}
 	if serr := h.products.SaveBundleItems(c.Request.Context(), form.ToReq()); serr != nil {
+		pageview.FailScene(c, productErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
+// SaveBundleConfig 保存套装整体配置（定价方式/折扣、整套上下限、展示样式）。
+func (h *ProductPageHandle) SaveBundleConfig(c *gin.Context) {
+	form, err := binding.ParseForm[productdto.BundleConfigFormReq](c)
+	if err != nil {
+		pageview.FailParam(c, productErrScene)
+		return
+	}
+	cfg := form.ToJSON()
+	if _, serr := h.products.Update(c.Request.Context(), &productdto.UpdateReq{
+		ID: form.ProductID, ProjectID: form.ProjectID, BundleConfig: cfg,
+	}); serr != nil {
+		pageview.FailScene(c, productErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
+// BulkVariantPrice 变量区批量设价。
+func (h *ProductPageHandle) BulkVariantPrice(c *gin.Context) {
+	form, err := binding.ParseForm[productdto.BulkVariantPriceFormReq](c)
+	if err != nil {
+		pageview.FailParam(c, productErrScene)
+		return
+	}
+	if serr := h.products.BulkUpdateVariantPrices(c.Request.Context(), form.ToReq()); serr != nil {
 		pageview.FailScene(c, productErrScene, serr)
 		return
 	}

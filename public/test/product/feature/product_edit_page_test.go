@@ -224,6 +224,19 @@ func (s *failedAttributeListService) CatalogAttributes(_ context.Context, projec
 	return nil, errors.New("injected attribute list failure: internal detail")
 }
 
+// ProductEditPageResp 走真实取数路径，从而真正触发 CatalogAttributes 的故障注入。
+func (s *failedAttributeListService) ProductEditPageResp(ctx context.Context, projectID, productID string) (*productdto.EditPageResp, error) {
+	product, err := s.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: productID})
+	if err != nil {
+		return nil, err
+	}
+	attrs, aerr := s.CatalogAttributes(ctx, projectID)
+	if aerr != nil {
+		return nil, aerr
+	}
+	return &productdto.EditPageResp{Product: product, Attributes: attrs}, nil
+}
+
 func TestProductEditPageAttributeListFailure(t *testing.T) {
 	_, f := newVariantPageEngine(t)
 	if f == nil {

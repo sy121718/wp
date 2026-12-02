@@ -8,6 +8,14 @@ import (
 	"gorm.io/gorm"
 )
 
+// SKUCatalogEntry 是 SKU 主档目录项（商品合成变量用）。
+type SKUCatalogEntry struct {
+	SKUCode   string
+	Name      string
+	SpecValue string
+	Available int
+}
+
 type StockFact struct {
 	StockID       string
 	VariantID     string
@@ -52,6 +60,9 @@ type ProductStockLookup interface {
 
 	// AvailableBySKU 按 SKU 编码取可售聚合；商品用 SKU 构成算变量/套装可售。
 	AvailableBySKU(ctx context.Context, projectID string, skuCodes []string) ([]*SKUAvailability, error)
+
+	// SKUCatalogEntries 取 SKU 主档目录项（编码/名称/规格值/合计可售），供商品合成变量选择。
+	SKUCatalogEntries(ctx context.Context, projectID string) ([]*SKUCatalogEntry, error)
 
 	// StockFactsByVariants 按变体取库存事实（库存行自带 variant_id 线索列），供发货探测按变体+仓判别可发。
 	StockFactsByVariants(ctx context.Context, projectID string, variantIDs []string) ([]*StockFact, error)

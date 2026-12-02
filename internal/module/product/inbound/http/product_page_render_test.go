@@ -368,3 +368,27 @@ func TestProductPagesRenderOriginalObjects(t *testing.T) {
 		}
 	}
 }
+
+// ProductEditPageResp 是编辑页聚合取数的 stub：按既有 stub 字段组装，保持渲染测试不依赖真实聚合。
+func (s *productPageReaderStub) ProductEditPageResp(_ context.Context, projectID, productID string) (*productdto.EditPageResp, error) {
+	product, err := s.Get(context.Background(), &productdto.GetReq{ProjectID: projectID, ID: productID})
+	if err != nil {
+		return nil, err
+	}
+	facts := &productdto.EditPageResp{Product: product}
+	if facts.Categories, err = s.CategoryNodes(context.Background(), projectID); err != nil {
+		return nil, err
+	}
+	if facts.Brands, err = s.CatalogBrands(context.Background(), projectID); err != nil {
+		return nil, err
+	}
+	if facts.Tags, err = s.CatalogTags(context.Background(), projectID); err != nil {
+		return nil, err
+	}
+	if facts.Attributes, err = s.CatalogAttributes(context.Background(), projectID); err != nil {
+		return nil, err
+	}
+	panel, _ := s.QueryDetailTemplatePanel(context.Background(), projectID, productID)
+	facts.TplPanel = panel
+	return facts, nil
+}

@@ -202,3 +202,35 @@ func TestSynthesizeVariantsFromSKUs(t *testing.T) {
 }
 
 func intPtr(v int) *int { return &v }
+
+// 阶段 D：被套装引用的商品删除应返回明确业务错误，而不是裸 PG 外键报错。
+func TestProductInBundleCannotBeDeleted(t *testing.T) {
+	f := newAttrFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	price := 3.0
+	bundle, err := f.svc.Create(ctx, &productdto.CreateReq{
+		ProjectID: f.projectID, Name: "禁删套装", Slug: "bundle-del", ProductType: productenums.ProductTypeBundle, DefaultPrice: &price,
+	})
+	if err != nil {
+		t.Fatalf("建套装失败: %v", err)
+	}
+	piece, err := f.svc.Create(ctx, &productdto.CreateReq{
+		ProjectID: f.projectID, Name: "被引用单件", Slug: "piece-del", ProductType: productenums.ProductTypeSimple, DefaultPrice: &price,
+	})
+	if err != nil {
+		t.Fatalf("建单件失败: %v", err)
+	}
+	if err := f.svc.SaveBundleItems(ctx, &productdto.SaveBundleReq{
+		ProjectID: f.projectID, ProductID: bundle.ID,
+		Items: []productdto.BundleItemReq{{ItemProductID: piece.ID, MinQty: 1, DefaultQty: 1}},
+	}); err != nil {
+		t.Fatalf("套装保存失败: %v", err)
+	}
+	err = f.svc.Delete(ctx, &productdto.DeleteReq{ID: piece.ID, ProjectID: f.projectID})
+	if err == nil || err.Error() != productenums.ErrProductInBundle {
+		t.Fatalf("被套装引用的商品删除应报 pInBundle，实际 %v", err)
+	}
+}

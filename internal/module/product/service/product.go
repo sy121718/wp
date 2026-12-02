@@ -116,6 +116,9 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	if e.ProductType == productenums.ProductTypeSimple {
 		v.SKULines = encodeSKULinesReq(req.SimpleSKULines)
 	}
+	if len(req.BundleConfig) > 0 {
+		e.BundleConfig = json.Or(req.BundleConfig, "{}")
+	}
 
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
@@ -261,6 +264,12 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 			return nil, eberr
 		}
 		e.ExtraBlockID = ebID
+	}
+	if len(req.CustomAttributes) > 0 {
+		e.CustomAttributes = json.Or(req.CustomAttributes, "[]")
+	}
+	if len(req.BundleConfig) > 0 {
+		e.BundleConfig = json.Or(req.BundleConfig, "{}")
 	}
 	if req.ClearDefaultPrice {
 		e.DefaultPrice = nil
@@ -429,6 +438,12 @@ func (s *Service) Delete(ctx context.Context, req *productdto.DeleteReq) (err er
 		if lerr != nil {
 
 			return mapNotFound(lerr)
+		}
+		// 被套装引用时拒删（防裸 PG 外键报错），给出明确业务错误。
+		if bundles, berr := s.m.BundlesReferencingProductTx(ctx, tx, e.ProjectID, e.ID); berr != nil {
+			return berr
+		} else if len(bundles) > 0 {
+			return productenums.Err(productenums.ErrProductInBundle)
 		}
 		variants, verr := s.m.ListVariantsForUpdateTx(ctx, tx, e.ID)
 		if verr != nil {

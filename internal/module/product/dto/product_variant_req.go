@@ -79,3 +79,70 @@ func (f *SynthesizeVariantsFormReq) ToReq() *SynthesizeVariantsReq {
 		AttributeName: strings.TrimSpace(f.AttributeName), SKUCodes: codes,
 	}
 }
+
+// BulkVariantPriceReq 给多个变量一次设价。
+type BulkVariantPriceReq struct {
+	ProjectID    string   `json:"projectId" form:"projectId"`
+	ProductID    string   `json:"productId" form:"productId" binding:"required"`
+	VariantIDs   []string `json:"variantIds" form:"variantIds"`
+	Price        float64  `json:"price" form:"price"`
+	ComparePrice *float64 `json:"comparePrice" form:"comparePrice"`
+	ClearCompare bool     `json:"clearCompare" form:"clearCompare"`
+}
+
+// BulkVariantPriceFormReq 是变量区批量设价表单（勾选变量）。
+type BulkVariantPriceFormReq struct {
+	ProjectID      string   `form:"projectId"`
+	ProductID      string   `form:"productId" binding:"required"`
+	VariantIDs     []string `form:"variantIds"`
+	Price          string   `form:"price"`
+	ComparePrice   string   `form:"comparePrice"`
+	ClearCompare   string   `form:"clearCompare"`
+}
+
+// ToReq 组装批量设价请求。
+func (f *BulkVariantPriceFormReq) ToReq() *BulkVariantPriceReq {
+	req := &BulkVariantPriceReq{
+		ProjectID: f.ProjectID, ProductID: f.ProductID, VariantIDs: f.VariantIDs,
+		Price:        atofSafe(f.Price),
+		ClearCompare: f.ClearCompare == "1",
+	}
+	if v := strings.TrimSpace(f.ComparePrice); v != "" {
+		cp := atofSafe(v)
+		req.ComparePrice = &cp
+	}
+	return req
+}
+
+func atofSafe(raw string) float64 {
+	var out float64
+	neg := false
+	seen := false
+	var frac float64 = 1
+	for _, r := range strings.TrimSpace(raw) {
+		if r == '-' && !seen {
+			neg = true
+			continue
+		}
+		if r == '.' {
+			if seen {
+				break
+			}
+			seen = true
+			continue
+		}
+		if r < '0' || r > '9' {
+			break
+		}
+		if seen {
+			frac /= 10
+			out += float64(r-'0') * frac
+		} else {
+			out = out*10 + float64(r-'0')
+		}
+	}
+	if neg {
+		return -out
+	}
+	return out
+}

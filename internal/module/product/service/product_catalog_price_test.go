@@ -23,9 +23,9 @@ func seedCatalogVariants(t *testing.T, db *gorm.DB, productID string, rows []str
 		if row.hasCompare {
 			compare = row.compare
 		}
-		sql := "INSERT INTO product_variants (id, product_id, sku_code, barcode, price, compare_price, cost_price, image, option_values, enabled, sort, metadata, warehouse_skus, create_time, update_time) " +
-			"VALUES (?, ?, ?, '', ?, ?, NULL, '', '{}'::jsonb, ?, ?, '{}'::jsonb, '[]'::jsonb, now(), now())"
-		if err := db.Exec(sql, row.id, productID, row.sku, row.price, compare, row.enabled, i).Error; err != nil {
+		sql := "INSERT INTO product_variants (id, product_id, sku_code, barcode, price, compare_price, image, option_values, enabled, sort, metadata, sku_lines, create_time, update_time) " +
+			"VALUES (?, ?, ?, '', ?, ?, '', '{}'::jsonb, ?, ?, '{}'::jsonb, ?::jsonb, now(), now())"
+		if err := db.Exec(sql, row.id, productID, row.sku, row.price, compare, row.enabled, i, `[{"sku_code":"`+row.sku+`","qty":1}]`).Error; err != nil {
 			t.Fatalf("插入变体 %s 失败：%v", row.id, err)
 		}
 	}

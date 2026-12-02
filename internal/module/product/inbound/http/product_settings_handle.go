@@ -31,13 +31,6 @@ type productSettingsHandle struct {
 	templates contenttemplatecontract.ContentTemplateService
 }
 
-// ProductSettingsForm 是商品设置页表单。
-type ProductSettingsForm struct {
-	ProjectID           string `form:"projectId"`
-	WarnBelowCost       string `form:"warnBelowCost"`
-	DefaultBundleLayout string `form:"defaultBundleLayout"`
-}
-
 // ProductSettingsPage 渲染商品设置页。
 func (h *productSettingsHandle) ProductSettingsPage(c *gin.Context) {
 	q, err := binding.ParseQuery[productdto.ProductSettingsQueryReq](c)
@@ -55,7 +48,7 @@ func (h *productSettingsHandle) ProductSettingsPage(c *gin.Context) {
 
 // ProductSettingsSave 保存商品设置。
 func (h *productSettingsHandle) ProductSettingsSave(c *gin.Context) {
-	form, err := binding.ParseForm[ProductSettingsForm](c)
+	form, err := binding.ParseForm[productdto.ProductSettingsFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, productErrSceneSettings, productenums.Err(productenums.ErrInvalidParam))
 		return
@@ -72,17 +65,9 @@ func (h *productSettingsHandle) ProductSettingsSave(c *gin.Context) {
 	pageview.Success(c)
 }
 
-// FrontTemplateBinding 是「前端模板绑定」卡片的渲染数据。
-type FrontTemplateBinding struct {
-	DetailOptions  []*contenttemplatedto.TemplateResp
-	ArchiveOptions []*contenttemplatedto.TemplateResp
-	DetailDefault  *contenttemplatedto.TemplateResp
-	ArchiveDefault *contenttemplatedto.TemplateResp
-}
-
-// buildFrontTemplateBinding 按角色拆分商品类模板并标出各自默认项。
-func buildFrontTemplateBinding(list []*contenttemplatedto.TemplateResp) *FrontTemplateBinding {
-	out := &FrontTemplateBinding{DetailOptions: []*contenttemplatedto.TemplateResp{}, ArchiveOptions: []*contenttemplatedto.TemplateResp{}}
+// buildFrontTemplateBindingResp 按角色拆分商品类模板并标出各自默认项。
+func buildFrontTemplateBindingResp(list []*contenttemplatedto.TemplateResp) *productdto.FrontTemplateBindingResp {
+	out := &productdto.FrontTemplateBindingResp{DetailOptions: []*contenttemplatedto.TemplateResp{}, ArchiveOptions: []*contenttemplatedto.TemplateResp{}}
 	for _, tpl := range list {
 		if tpl == nil {
 			continue
@@ -103,16 +88,9 @@ func buildFrontTemplateBinding(list []*contenttemplatedto.TemplateResp) *FrontTe
 	return out
 }
 
-// ProductTemplateBindForm 是「前端模板绑定」切换表单。
-type ProductTemplateBindForm struct {
-	ProjectID  string `form:"projectId"`
-	Role       string `form:"role"`
-	TemplateID string `form:"templateId" binding:"required"`
-}
-
 // ProductSettingsTemplateBind 设默认商品详情/列表模板并写设置审计。
 func (h *productSettingsHandle) ProductSettingsTemplateBind(c *gin.Context) {
-	form, err := binding.ParseForm[ProductTemplateBindForm](c)
+	form, err := binding.ParseForm[productdto.ProductTemplateBindFormReq](c)
 	if err != nil || (form.Role != contenttemplatecontract.TemplateRoleDetail &&
 		form.Role != contenttemplatecontract.TemplateRoleArchive) {
 		pageview.FailStatus(c, http.StatusBadRequest, productErrSceneSettings, productenums.Err(productenums.ErrInvalidParam))
@@ -136,7 +114,7 @@ func (h *productSettingsHandle) pageData(ctx context.Context, rawProject string)
 	if err != nil {
 		return nil, err
 	}
-	binding := &FrontTemplateBinding{}
+	binding := &productdto.FrontTemplateBindingResp{}
 	if h.templates != nil {
 		templates, lerr := h.templates.List(ctx, &contenttemplatedto.ListReq{
 			ProjectID: selected, EntityType: productcontract.EntityTypeProduct,
@@ -144,13 +122,13 @@ func (h *productSettingsHandle) pageData(ctx context.Context, rawProject string)
 		if lerr != nil {
 			return nil, lerr
 		}
-		binding = buildFrontTemplateBinding(templates)
+		binding = buildFrontTemplateBindingResp(templates)
 	}
 	return gin.H{"Projects": list, "SelectedProject": selected, "Settings": settings, "Binding": binding}, nil
 }
 
 // bindTemplate 设默认前端模板并写设置审计。
-func (h *productSettingsHandle) bindTemplate(ctx context.Context, form *ProductTemplateBindForm,
+func (h *productSettingsHandle) bindTemplate(ctx context.Context, form *productdto.ProductTemplateBindFormReq,
 	operatorID uint64, operatorName string) error {
 	if h.templates == nil {
 		return productenums.Err(productenums.ErrInvalidParam)
