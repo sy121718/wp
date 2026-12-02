@@ -1,0 +1,143 @@
+# 模块结构与契约装配
+
+本文给出 `internal/module/<mod>/` 的标准形状、单一 `Deps` 装配，以及模块拆分时的单向依赖与 contract 别名约定。判据见 [AGENTS.md](../../AGENTS.md) 分层表与不变量 8/9。
+
+## 目录边界
+
+```text
+internal/module/<mod>/
+  contract/      对外契约：接口 + 不可变 DTO（别模块只 import 这里）
+  dto/           请求绑定与校验；JSON 响应对象（不含后端替界面拼的成品句）
+  enums/         枚举常量与业务错误声明（key + 状态码；文案归词库）
+  model/         本模块表访问：CRUD、聚合内原子组合、分页筛选
+  service/       业务规则、校验、事务边界、聚合与查询（交业务事实）
+  inbound/http/  <mod>_router.go 路由 + <domain>_handle.go 处理器
+  inbound/tasks/ 后台循环：模块返回任务描述，启停归组合根
+  inbound/mcp/   AI 工具（读 mcp.New、写 mcp.NewWrite）
+  outbound/      仅外部系统适配器
+```
+
+- 跨模块只经对方 `contract`；不 import 别人的 `model`/`service`，不直读别人的表。
+- service 不持有 `*gorm.DB`、不调 model 的 `DB(ctx)`；事务句柄由 service 下传 `…Tx` 方法。
+- 控制器只做「绑定 → service → 出口」；取词、HTML、界面 URL 归模板。
+
+## contract = dto 类型别名
+
+契约里需要与同模块 dto 同形的结构体时，**只写别名，不复制结构体、不写字段转换**：
+
+```go
+// internal/module/navigation/contract/navigation_service.go
+type SourceCandidate = navigationdto.NavigationSourceItem
+```
+
+```go
+// internal/module/inventory/contract/inventory_service.go
+type InventorySettings = inventorydto.InventorySettingsReq
+```
+
+- 字段真源只有 dto 一份：改 dto 自动透传，outbound/inbound 不需要逐字段拷贝。
+- 门禁：`go test ./public/test/architecture -run TestContractStructsAliasDTO`。
+- 确实需要两套形状时，让字段产生真实差异（校验前后 / 视图裁剪），而不是复制一份再人工同步。
+
+## 单一 `<Mod>Deps` 与入口
+
+一个模块只有一个依赖结构体与三个入口方法；跨模块依赖用窄接口（`contract`）声明，组合根按顺序接线。
+
+```go
+// internal/module/inventory/inbound/http/inventory_router.go
+type InventoryDeps struct {
+	Core                   *appcore.Core
+	CipherSecret           string
+	Attachments            inventorycontract.AttachmentResolver
+	Products               productcontract.VariantOptionsReader
+	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
+	SheetReader            inventorycontract.SheetReader
+}
+
+type InventoryModule struct {
+	Service *inventoryservice.Service
+	core    *appcore.Core
+	// …晚接端口
+}
+
+func NewInventoryModule(d InventoryDeps) *InventoryModule {
+	return &InventoryModule{
+		Service: inventoryservice.NewService(d.Core.DB, d.Core.Projects, d.CipherSecret, d.Attachments),
+		core:    d.Core,
+	}
+}
+
+func (m *InventoryModule) Link(d InventoryDeps) { /* 真环 / 晚接端口 */ }
+
+func (m *InventoryModule) Setup() {
+	p := m.core.Platform
+	setupInventoryRoutes(p.API, m.Service, m.core.Projects)
+	setupInventoryPages(p.AdminPages, m.Service, m.core.Projects, m.Products)
+	if p.Tools != nil {
+		m.RegisterTools(p.Tools, p.Idem)
+	}
+}
+
+func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
+	return inventorytasks.Tasks(m.Service)
+}
+```
+
+- `New<Mod>Module` 只构造本模块 service 与句柄；**不**查找服务、不注册全局工厂。
+- `Link(Deps)` 接「后构造模块」或真实环；`Config` 的必填回接函数由组合根显式赋值。
+- `Setup()` 是唯一挂载出口：路由、MCP、后台任务、副作用都由模块自己完成。
+- 组合根 `internal/routers` 按顺序调用 `New*Module`、`Link` 与 `Setup()`：
+
+```go
+// internal/routers/install_wiring.go（节选）
+w.products.Setup()
+w.inventory.Setup()
+w.purchases.Setup()
+w.orders.Setup()
+```
+
+## 路由注册
+
+```go
+func setupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventoryService, project projectcontract.ProjectLister) {
+	g := api.Group("/inventory")
+	g.POST("/reason/create", handle.CreateReason) // /api/inventory/reason/create
+	g.POST("/reason/update", handle.UpdateReason)
+}
+
+func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService, project projectcontract.ProjectLister) {
+	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage)
+	pages.POST("/inventory/reason/create",
+		builtin.CasbinMiddlewareForPath("/api/inventory/reason/create"),
+		pageview.HTMLFragment, h.InventoryReasonCreate)
+}
+```
+
+- 后台页面：`mw.PageAuthz(obj)` / `mw.PageAuthzAs(obj, act)`；API：`mw.CasbinMiddlewareForPath(obj)`。
+- HTML 写端点显式给 `pageview.HTMLFragment` 协议；JSON 数据端点用 `response` 出口。
+- **代码里不写权限码**：新入口在 `public/schema/tables/sys_permission.sql` 与 `sys_casbin_rule.sql` 各补一行。
+- 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
+
+## 新建独立重域（payment / shipping 等）
+
+- 单向依赖：新域只依赖 `contract`/`pkg` 与下层基础能力；不反向 import 业务模块的 `model`/`service`。
+- **不自建 outbound**：只有真实外部系统（支付网关、物流商、汇率源）才建 `outbound/<能力>/`，实现放 provider 侧。
+- 模块黄金粒度 **5k–20k** 行：超过按职责拆子域，低于 5k 不单独成模块。
+- 新域沿用 `contract = dto 别名 + 接口声明`；门禁 `TestContractStructsAliasDTO` 会拦住复制结构体。
+
+## 新建模块清单
+
+1. 建目录与六件套（`cmd/make-module` 落地前手工照上面形状）。
+2. `internal/routers` 显式 `New`/`Link`/`Setup` 接线（不反射、不全局单例）。
+3. `public/schema/tables/<mod>.sql` 建表；`public/schema/tables/sys_i18n/<mod>.sql` 词条分片。
+4. 权限：`sys_permission.sql` + `sys_casbin_rule.sql` 各补入口行；必要时补 `sys_menus.sql`。
+5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点用 `pkg/view.OnScene`。
+6. 验收：
+
+```bash
+go build ./...
+go test ./internal/module/<mod>/... ./public/test/<mod>/...
+go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule'
+bash scripts/check-permission-gaps.sh
+bash scripts/check-contract-deps.sh
+```

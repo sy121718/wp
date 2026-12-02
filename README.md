@@ -20,7 +20,7 @@ go_wp 是 CMS、可视化建站工具与静态发布引擎。后台编辑页面�
 - **站点运营**：SEO 评分、sitemap、结构化数据、内链建议、多语言站、多主题、访问统计、邮件、访客账号。
 - **治理**：Casbin 三层鉴权链、权限点与菜单 seed、主数据字段级审计（append-only）、构建任务队列。
 
-各模块的完整职责与边界见 [`AGENTS.md`](AGENTS.md)、[`docs/framework-contracts.md`](docs/framework-contracts.md)（现行框架契约摘要）、[`docs/quickstart.md`](docs/quickstart.md)（二开快速上手）与各模块目录下的 `CLAUDE.md`。
+各模块的完整职责与边界见 [`AGENTS.md`](AGENTS.md)、[`docs/framework-contracts.md`](docs/framework-contracts.md)（现行框架契约摘要）、[`docs/quickstart.md`](docs/quickstart.md)（二开快速上手）、[`docs/guide/README.md`](docs/guide/README.md)（分主题框架开发手册）与各模块目录下的 `CLAUDE.md`。
 
 ## 架构
 

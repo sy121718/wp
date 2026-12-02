@@ -1,6 +1,8 @@
 # 二开快速上手（Quickstart）
 
 > 下面三个高频配方直接对应当前仓库的自动化脚手架与门禁；详细规则见 [`AGENTS.md`](../AGENTS.md) 与 [`docs/framework-contracts.md`](framework-contracts.md)。
+>
+> 按主题查完整开发手册见 [`docs/guide/README.md`](guide/README.md)（模块装配 / 数据库与 RLS / 写端点 / 鉴权与访客面 / 可视化与发布 / 测试与门禁）。
 
 ## 配方 1：新增一个可视化组件
 
