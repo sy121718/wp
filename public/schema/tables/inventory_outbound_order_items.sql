@@ -10,7 +10,7 @@ CREATE TABLE public.inventory_outbound_order_items (
     sku_code text DEFAULT ''::text NOT NULL,
     quantity integer DEFAULT 0 NOT NULL,
     shipped_quantity integer DEFAULT 0 NOT NULL,
-    warehouse_id uuid NOT NULL,
+    warehouse_id uuid,
     unit_cost_snapshot numeric(14,2),
     create_time timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -39,4 +39,4 @@ ALTER TABLE ONLY public.inventory_outbound_order_items
     ADD CONSTRAINT inventory_outbound_order_items_project_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id);
 
 -- @phase comment
-COMMENT ON TABLE public.inventory_outbound_order_items IS '出库单明细：商品型号/口味只读展示快照 + sku_code + 实发仓与实发数量 + 冻结单位成本快照（订单域经 source_ref 回读成本）';
+COMMENT ON TABLE public.inventory_outbound_order_items IS '出库单明细：商品型号/口味只读展示快照 + sku_code + 实发仓（发包前为空）与实发数量 + 冻结单位成本快照（订单域经 source_ref 回读成本）';

@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	fxservice "go_wp/internal/module/fx/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	inventoryservice "go_wp/internal/module/inventory/service"
@@ -15,7 +16,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
-	fxservice "go_wp/internal/module/fx/service"
 	orderservice "go_wp/internal/module/order/service"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
@@ -128,6 +128,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 		StockProbe:      orderstock.NewShipProbe(inv, products),
 		FX:              fxSvc,
 	})
+	orders.SetOutbound(orderstock.New(inv))
 
 	return &orderFixture{
 		orders: orders, products: products, inventory: inv, users: users, mail: mail,
@@ -150,6 +151,7 @@ func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orde
 		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
 		FX:              fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
 	})
+	svc.SetOutbound(orderstock.New(f.inventory))
 
 	return svc
 }

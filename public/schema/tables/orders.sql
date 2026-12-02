@@ -101,11 +101,6 @@ ALTER TABLE ONLY public.orders
 ALTER TABLE ONLY public.orders
     ADD CONSTRAINT uk_orders_no UNIQUE (order_no);
 
--- @phase trigger
-CREATE TRIGGER trg_orders_freeze_guard
-    BEFORE UPDATE OR DELETE ON public.orders
-    FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard();
-
 -- @phase idx
 CREATE INDEX idx_orders_create_time ON public.orders USING btree (create_time DESC);
 
@@ -153,3 +148,8 @@ COMMENT ON COLUMN public.orders.fx_rate IS '下单时刻汇率（1 订单币 = f
 COMMENT ON COLUMN public.orders.fx_base_code IS '汇率快照的基准币种（fx_rate 的分母）；空串 = 未固化';
 
 COMMENT ON COLUMN public.orders.fulfillment_status IS '履约状态（货的语义，独立于 status 的钱的语义；B7 迁移 652）';
+
+-- @phase fk
+CREATE TRIGGER trg_orders_freeze_guard
+    BEFORE UPDATE OR DELETE ON public.orders
+    FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('order');

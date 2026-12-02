@@ -54,7 +54,7 @@ type OutboundItemEntity struct {
 	SKUCode          string    `gorm:"column:sku_code;not null"`
 	Quantity         int       `gorm:"column:quantity;not null"`
 	ShippedQuantity  int       `gorm:"column:shipped_quantity;not null"`
-	WarehouseID      string    `gorm:"column:warehouse_id;not null"`
+	WarehouseID      *string   `gorm:"column:warehouse_id"`
 	UnitCostSnapshot *float64  `gorm:"column:unit_cost_snapshot"`
 	CreateTime       time.Time `gorm:"column:create_time;not null"`
 }
@@ -148,7 +148,7 @@ func (m *Model) UpdateOutboundItemShipTx(ctx context.Context, tx *gorm.DB, proje
 	return tx.WithContext(ctx).Model(&OutboundItemEntity{}).Where("id = ?", itemID).
 		Updates(map[string]any{
 			"shipped_quantity": shipped, "warehouse_id": warehouseID,
-			"unit_cost_snapshot": unitCost, "create_time": at,
+			"unit_cost_snapshot": unitCost,
 		}).Error
 }
 

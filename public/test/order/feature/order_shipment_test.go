@@ -392,7 +392,7 @@ func TestShipWarehousePinnedAtOrderTime(t *testing.T) {
 
 	// 阶段 E：订单行不再持有发货仓（仓库维度经出库单 source_ref 交互）。
 	var pinnedRows int
-	if qerr := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() "+
+	if qerr := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() " +
 		"AND table_name = 'order_items' AND column_name = 'warehouse_id'").Scan(&pinnedRows).Error; qerr != nil {
 		t.Fatalf("读订单行结构失败: %v", qerr)
 	}

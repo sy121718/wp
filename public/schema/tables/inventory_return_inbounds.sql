@@ -23,11 +23,6 @@ ALTER TABLE public.inventory_return_inbounds ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY project_isolation ON public.inventory_return_inbounds USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
 
--- @phase trigger
-CREATE TRIGGER trg_inventory_return_inbounds_freeze_guard
-    BEFORE UPDATE OR DELETE ON public.inventory_return_inbounds
-    FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard();
-
 -- @phase constr
 ALTER TABLE ONLY public.inventory_return_inbounds
     ADD CONSTRAINT inventory_return_inbounds_pkey PRIMARY KEY (id);
@@ -41,3 +36,8 @@ ALTER TABLE ONLY public.inventory_return_inbounds
 
 -- @phase comment
 COMMENT ON TABLE public.inventory_return_inbounds IS '退货入库单：验货完成即冻结；良品按原出库成本回库，报废记损耗';
+
+-- @phase fk
+CREATE TRIGGER trg_inventory_return_inbounds_freeze_guard
+    BEFORE UPDATE OR DELETE ON public.inventory_return_inbounds
+    FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('return_inbound');

@@ -39,11 +39,6 @@ ALTER TABLE public.inventory_outbound_orders ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY project_isolation ON public.inventory_outbound_orders USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
 
--- @phase trigger
-CREATE TRIGGER trg_inventory_outbound_orders_freeze_guard
-    BEFORE UPDATE OR DELETE ON public.inventory_outbound_orders
-    FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard();
-
 -- @phase constr
 ALTER TABLE ONLY public.inventory_outbound_orders
     ADD CONSTRAINT inventory_outbound_orders_pkey PRIMARY KEY (id);
@@ -59,3 +54,8 @@ ALTER TABLE ONLY public.inventory_outbound_orders
 
 -- @phase comment
 COMMENT ON TABLE public.inventory_outbound_orders IS '仓库出库单：source_ref 为调用方不透明引用号（订单维度），仓库不解析；出库即冻结';
+
+-- @phase fk
+CREATE TRIGGER trg_inventory_outbound_orders_freeze_guard
+    BEFORE UPDATE OR DELETE ON public.inventory_outbound_orders
+    FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('outbound_order');

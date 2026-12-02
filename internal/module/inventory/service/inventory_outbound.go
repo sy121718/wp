@@ -56,7 +56,7 @@ func (s *Service) CreateOutboundOrder(ctx context.Context, req *inventorydto.Cre
 	}); err != nil {
 		return nil, err
 	}
-	return s.outboundResp(ctx, pid, e.ID)
+	return s.buildOutboundResp(ctx, pid, e)
 }
 
 const outboundStatusPending = "pending"
@@ -79,7 +79,7 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 	now := time.Now().UTC()
 	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		e, lerr := s.m.LockOutboundTx(ctx, tx, pid, req.ID)
-		if lerr != nil {
+		if lerr != nil || e == nil || e.ID == "" {
 			return inventoryenums.Err(inventoryenums.ErrOutboundNotFound)
 		}
 		if e.Status != outboundStatusPending {
@@ -117,6 +117,7 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 		}
 		costs, cerr := s.applyOutboundStockTx(ctx, tx, pid, e, lines)
 		if cerr != nil {
+			return cerr
 			return cerr
 		}
 		// 回写明细：实发数量 + 实发仓 + 冻结单位成本快照。
@@ -198,7 +199,7 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 	now := time.Now().UTC()
 	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		e, lerr := s.m.LockReturnInboundTx(ctx, tx, pid, req.ID)
-		if lerr != nil {
+		if lerr != nil || e == nil || e.ID == "" {
 			return inventoryenums.Err(inventoryenums.ErrReturnInboundNotFound)
 		}
 		if e.Status != returnInboundStatusPending {
@@ -421,9 +422,13 @@ func (s *Service) OutboundFacts(ctx context.Context, projectID, sourceRef string
 	if ferr != nil || e == nil || e.Status != outboundStatusShipped {
 		return nil, nil
 	}
-	items, ierr := s.m.ListOutboundItemsTx(ctx, nil, pid, e.ID)
-	if ierr != nil {
-		return nil, ierr
+	var items []*inventorymodel.OutboundItemEntity
+	if lerr2 := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var xerr error
+		items, xerr = s.m.ListOutboundItemsTx(ctx, tx, pid, e.ID)
+		return xerr
+	}); lerr2 != nil {
+		return nil, lerr2
 	}
 	facts := &inventorycontract.OutboundOrderFacts{
 		Status: e.Status, CarrierName: e.CarrierName, TrackingNo: e.TrackingNo,

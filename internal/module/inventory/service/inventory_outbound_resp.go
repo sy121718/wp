@@ -5,31 +5,54 @@ import (
 	"strconv"
 	"strings"
 
+	"gorm.io/gorm"
+
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	json "go_wp/pkg/jsonx"
 )
 
-// outboundResp 组装出库单 / 退货入库单的页面视图（统一按 id 读回）。
+// outboundResp 组装出库单 / 退货入库单的页面视图（统一按 id 在事务内读回）。
 func (s *Service) outboundResp(ctx context.Context, projectID, id string) (*inventorydto.OutboundOrderResp, error) {
-	if oe, oerr := s.m.LockOutboundTx(ctx, nil, projectID, id); oerr == nil && oe != nil {
-		return s.buildOutboundResp(ctx, projectID, oe)
-	}
-	ri, rerr := s.m.LockReturnInboundTx(ctx, nil, projectID, id)
-	if rerr != nil || ri == nil {
+	var oe *inventorymodel.OutboundOrderEntity
+	var ri *inventorymodel.ReturnInboundEntity
+	terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var lerr error
+		oe, lerr = s.m.LockOutboundTx(ctx, tx, projectID, id)
+		if lerr == nil && oe != nil && oe.ID != "" {
+			return nil
+		}
+		oe = nil
+		ri, lerr = s.m.LockReturnInboundTx(ctx, tx, projectID, id)
+		if lerr == nil && ri != nil && ri.ID == "" {
+			ri = nil
+		}
+		return lerr
+	})
+	if terr != nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrOutboundNotFound)
 	}
-	return s.buildReturnInboundResp(ctx, projectID, ri)
+	if oe != nil {
+		return s.buildOutboundResp(ctx, projectID, oe)
+	}
+	if ri != nil {
+		return s.buildReturnInboundResp(ctx, projectID, ri)
+	}
+	return nil, inventoryenums.Err(inventoryenums.ErrOutboundNotFound)
 }
 
 func (s *Service) buildOutboundResp(ctx context.Context, projectID string,
 	e *inventorymodel.OutboundOrderEntity) (*inventorydto.OutboundOrderResp, error) {
-	items, err := s.m.ListOutboundItemsTx(ctx, nil, projectID, e.ID)
-	if err != nil {
+	names := s.outboundWarehouseNames(ctx, projectID)
+	var items []*inventorymodel.OutboundItemEntity
+	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var lerr error
+		items, lerr = s.m.ListOutboundItemsTx(ctx, tx, projectID, e.ID)
+		return lerr
+	}); err != nil {
 		return nil, err
 	}
-	names := s.outboundWarehouseNames(ctx, projectID)
 	resp := &inventorydto.OutboundOrderResp{
 		ID: e.ID, Code: e.Code, SourceRef: e.SourceRef, Status: e.Status,
 		ReceiverName: e.ReceiverName, ReceiverPhone: e.ReceiverPhone,
@@ -55,7 +78,8 @@ func (s *Service) buildOutboundResp(ctx context.Context, projectID string,
 		resp.Items = append(resp.Items, &inventorydto.OutboundItemResp{
 			ID: it.ID, ProductName: it.ProductName, VariantLabel: it.VariantLabel, SKUCode: it.SKUCode,
 			Quantity: it.Quantity, ShippedQuantity: it.ShippedQuantity,
-			WarehouseID: it.WarehouseID, WarehouseName: names[it.WarehouseID], UnitCostSnapshotText: costText,
+			WarehouseID: ptrText(it.WarehouseID), WarehouseName: names[ptrText(it.WarehouseID)],
+			UnitCostSnapshotText: costText,
 		})
 	}
 	return resp, nil
@@ -63,11 +87,15 @@ func (s *Service) buildOutboundResp(ctx context.Context, projectID string,
 
 func (s *Service) buildReturnInboundResp(ctx context.Context, projectID string,
 	e *inventorymodel.ReturnInboundEntity) (*inventorydto.OutboundOrderResp, error) {
-	items, err := s.m.ListReturnInboundItemsTx(ctx, nil, projectID, e.ID)
-	if err != nil {
+	names := s.outboundWarehouseNames(ctx, projectID)
+	var items []*inventorymodel.ReturnInboundItemEntity
+	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var lerr error
+		items, lerr = s.m.ListReturnInboundItemsTx(ctx, tx, projectID, e.ID)
+		return lerr
+	}); err != nil {
 		return nil, err
 	}
-	names := s.outboundWarehouseNames(ctx, projectID)
 	resp := &inventorydto.OutboundOrderResp{
 		ID: e.ID, Code: e.Code, SourceRef: e.SourceRef, Status: e.Status, Remark: e.Remark,
 		HasVoucher: len(e.VoucherAttachments) > 2,
@@ -149,8 +177,12 @@ func (s *Service) GetOutboundOrder(ctx context.Context, req *inventorydto.Outbou
 	if err != nil {
 		return nil, err
 	}
-	e, lerr := s.m.LockOutboundTx(ctx, nil, pid, req.ID)
-	if lerr != nil {
+	var e *inventorymodel.OutboundOrderEntity
+	if lerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var xerr error
+		e, xerr = s.m.LockOutboundTx(ctx, tx, pid, req.ID)
+		return xerr
+	}); lerr != nil {
 		return nil, lerr
 	}
 	return s.buildOutboundResp(ctx, pid, e)
@@ -162,8 +194,12 @@ func (s *Service) GetReturnInboundOrder(ctx context.Context, req *inventorydto.O
 	if err != nil {
 		return nil, err
 	}
-	e, lerr := s.m.LockReturnInboundTx(ctx, nil, pid, req.ID)
-	if lerr != nil {
+	var e *inventorymodel.ReturnInboundEntity
+	if lerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var xerr error
+		e, xerr = s.m.LockReturnInboundTx(ctx, tx, pid, req.ID)
+		return xerr
+	}); lerr != nil {
 		return nil, lerr
 	}
 	return s.buildReturnInboundResp(ctx, pid, e)
@@ -205,4 +241,11 @@ func (s *Service) outboundWarehouseNames(ctx context.Context, projectID string) 
 		}
 	}
 	return out
+}
+
+func ptrText(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
 }
