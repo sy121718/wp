@@ -220,3 +220,53 @@ ok  go_wp/internal/module/mail/service
 ok  go_wp/pkg/mailer/provider
 ok  go_wp/public/test/mail/feature
 ```
+
+## 8. 第四轮终验 13 项阻塞缺陷修复（提交 cee26a979）
+
+| # | 缺陷 | 修法与回归断言 |
+|---|---|---|
+| 1 | 定时活动不发快照 / 游标覆盖 / 末页误判 / 快照状态不推进 | `revalidateAndStart` 补 `snapshotAudience`；分发游标只认快照行 id、末页按 `len(snapshot)`；`MarkSnapshotRecipient` 推进 queued/suppressed/failed/skipped。断言：`TestScheduledCampaignSnapshotsAudience`、`TestCampaignDispatchCursorUsesSnapshotRowID` |
+| 2 | GDPR 哈希抑制穿透 | 抑制查询把哈希行映射回请求明文邮箱；`IsSuppressed` 同时查两种形式；导出/删除写审计日志。断言：`TestGDPRHashSuppressionBlocksResend` |
+| 3 | 3 个模板 API 缺权限行；回滚 null 正文 | 补 719–721 / 8393–8395 与 setval；回滚只回传非 null 块树。断言：干净库 `check-permission-gaps.sh` 双向同源通过 |
+| 4 | 乐观锁 409 被吞 / 前端不传 baseVersion | `TemplateSave` 走 `FailScene` 保留 409；编辑器发送 `baseVersion`、409 提示刷新、成功推进基线版本 |
+| 5 | 缺变量仍输出 `<no value>` | `RenderTemplateLenient` 预填空变量；活动分发改宽松渲染。断言：`TestCampaignRenderMissingVarsLeavesBlank` |
+| 6 | `StatsSince` 用 `::date` | 统一 `(date_trunc('day', col AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')` |
+| 7 | 商品卡假 RLS | 删除契约不下传 tx 的外层作用域，由 product 读口自身保证 |
+| 8 | 低速率限速并发窗口 | `SetNX` TTL 恰为 interval，键存在即未到间隔，删除非原子覆盖分支 |
+| 9 | A/B 全链路断链 | 阶段 1 只发样本不 finish；事件按日志变体归属回填 open/click；选胜者后入队阶段 2 补发。断言：`TestABTestPhaseLeavesRemainderPending`、`TestABVariantCountsBackfilledByEvent` |
+| 10 | 两个触发器无法真实触发 | token 退订与偏好中心全部退订触发 contact_unsubscribed；新增 `mail_segment_watermarks` 水位扫描触发 segment_joined；`triggerParamsMatch` 校验 segment_id；机器人事件不更新活跃度、不触发自动化。断言：`TestUnsubscribeTriggersAutomation`、`TestSegmentJoinScanFiresAutomation` |
+| 11 | Token 跨用途互用 | open/click/unsub/pref/optin 签发与消费两侧校验。断言：`TestTokenPurposeCannotBeReused` |
+| 12 | 偏好中心与公共订阅缺口 | 新增勾选 Upsert；全部退订无条件写抑制；公共订阅接 `pkg/captcha`。断言：`TestPreferenceAddToNewListUpserts` |
+| 13 | HTML 净化黑名单可绕过 | 改 `x/net/html` AST 白名单重建，覆盖无引号属性/实体编码协议/data:text/html/内联表达式/条件注释 |
+
+最终验证（实跑）：
+
+```
+$ go test -race ./internal/module/mail/... ./pkg/mailer/... ./public/test/mail/feature/ -count=1
+ok  go_wp/internal/module/mail/enums
+ok  go_wp/internal/module/mail/inbound/http
+ok  go_wp/internal/module/mail/inbound/mcp
+ok  go_wp/internal/module/mail/service
+ok  go_wp/pkg/mailer/provider
+ok  go_wp/public/test/mail/feature
+
+$ go build ./...
+（无输出）
+
+$ go test ./internal/templates/...
+失败仅 inventory_alerts.html / alert_table.html:35、purchase/source_edit.html —— 并行会话改动，mail 零失败。
+
+$ go test ./public/test/architecture/...
+mail 零违规（grep module/mail / mail/ 命中为空）；剩余失败为 correction/inventory 裸 SQL 与并行模块。
+
+$ GOWP_AUDIT_CONFIG=<干净库> bash scripts/check-permission-gaps.sh
+运行时路由 854 / 受保护 364 / 策略 420 / 显式鉴权对象 709 → 双向同源通过。
+
+$ bash scripts/check-i18n-keys-seeded.sh
+mail 零失败（失败项是 theme_settings.html 的非法 key 与 video.jet 短 key）。
+
+$ bash scripts/check-write-fields.sh
+字段门禁通过：350 个提交入口，契约 443 条。
+```
+
+新增 schema：`mail_segment_watermarks`（分群加入水位）；`mail_logs` 增列 `variant_id`（A/B 归属）。
