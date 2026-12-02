@@ -114,7 +114,7 @@ func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*ma
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrListNotFound)
 	}
-	contact, cerr := s.ensureContactForSubscribe(ctx, email, req.ConsentIP)
+	contact, cerr := s.ensureContactForSubscribe(ctx, email, req.ConsentIP, !list.DoubleOptIn)
 	if cerr != nil {
 		return nil, cerr
 	}
@@ -142,7 +142,8 @@ func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*ma
 	return &maildto.SubscribeResp{Status: status}, nil
 }
 
-func (s *Service) ensureContactForSubscribe(ctx context.Context, email, ip string) (*mailmodel.MailContactEntity, error) {
+// ensureContactForSubscribe 保证订阅人存在；double opt-in 未确认前联系人保持 pending（不置 subscribed）。
+func (s *Service) ensureContactForSubscribe(ctx context.Context, email, ip string, confirmed bool) (*mailmodel.MailContactEntity, error) {
 	contact, err := s.m.GetContactByEmail(ctx, email)
 	if err == nil {
 		return contact, nil
@@ -150,9 +151,13 @@ func (s *Service) ensureContactForSubscribe(ctx context.Context, email, ip strin
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
+	status := mailmodel.ContactStatusPending
+	if confirmed {
+		status = mailmodel.ContactStatusSubscribed
+	}
 	e := &mailmodel.MailContactEntity{
 		Email: email, Source: mailmodel.ContactSourceSubscribe,
-		Status: mailmodel.ContactStatusSubscribed, ConsentSource: strPtr("form"),
+		Status: status, ConsentSource: strPtr("form"),
 	}
 	now := time.Now()
 	e.SubscribedAt = &now
@@ -173,10 +178,13 @@ func (s *Service) ConfirmDoubleOptIn(ctx context.Context, token string) (string,
 	if err != nil {
 		return "", err
 	}
-	// 确认 token 的载荷：contactID 在 ContactID 位，listID 在 CampaignID 位。
+	// 确认 token 的载荷：contactID 在 ContactID 位，listID 在 CampaignID 位；用途必须是 optin。
 	contactID, listID := p.ContactID, p.CampaignID
 	if contactID == 0 || listID == 0 {
 		return "", errors.New("确认链接缺少联系人信息")
+	}
+	if p.Purpose != "optin" {
+		return "", errors.New("确认链接用途不正确")
 	}
 	contact, gerr := s.m.GetContact(ctx, contactID)
 	if gerr != nil {
@@ -334,9 +342,10 @@ func (s *Service) sendOptInConfirmation(ctx context.Context, contact *mailmodel.
 	if base == "" {
 		return facing.WithStatus(facing.New(mailenums.ErrNoSiteBaseURL), 409)
 	}
-	token, err := s.SignTrackToken(maildto.TrackPayload{
-		ContactID: contact.ID, CampaignID: list.ID,
-	})
+	// double opt-in 用 24h 独立 purpose token（不与追踪/退订 token 混用）。
+	token, err := s.SignTrackTokenWithTTL(maildto.TrackPayload{
+		ContactID: contact.ID, CampaignID: list.ID, Purpose: "optin",
+	}, 24*time.Hour)
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"testing"
+	"time"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
@@ -41,7 +42,7 @@ func TestSubscribeDoubleOptInFlow(t *testing.T) {
 	}
 
 	// 确认 token：ContactID=contact, CampaignID=list。
-	token, err := f.svc.SignTrackToken(maildto.TrackPayload{ContactID: contact.ID, CampaignID: list.ID})
+	token, err := f.svc.SignTrackTokenWithTTL(maildto.TrackPayload{ContactID: contact.ID, CampaignID: list.ID, Purpose: "optin"}, 24*time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}

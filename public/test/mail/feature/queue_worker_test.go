@@ -56,6 +56,15 @@ func TestQueueWorkerDeliversCampaignMail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 分发按启动时固化的受众快照发送：测试直接置 sending，需先补快照。
+	snapContacts, _ := f.m.ListContactsByCondition(ctx, "", nil, 0, 100)
+	snapIDs := make([]uint64, 0, len(snapContacts))
+	for _, c := range snapContacts {
+		snapIDs = append(snapIDs, c.ID)
+	}
+	if _, err := f.m.SnapshotRecipients(ctx, item.ID, snapIDs); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.m.UpdateCampaignFields(ctx, item.ID, map[string]any{
 		"status": mailmodel.CampaignStatusSending, "total_count": 1,
 	}); err != nil {

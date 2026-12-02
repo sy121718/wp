@@ -924,3 +924,55 @@ func (m *MailModel) CountContactEventsSince(ctx context.Context, contactID uint6
 		Count(&count).Error
 	return count, err
 }
+
+// MailCampaignRecipientEntity 是活动受众快照的一行。
+type MailCampaignRecipientEntity struct {
+	ID         uint64     `gorm:"column:id;primaryKey"`
+	CampaignID uint64     `gorm:"column:campaign_id"`
+	ContactID  uint64     `gorm:"column:contact_id"`
+	Status     string     `gorm:"column:status"`
+	LogID      *uint64    `gorm:"column:log_id"`
+	CreateTime *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime *time.Time `gorm:"column:update_time"`
+}
+
+func (MailCampaignRecipientEntity) TableName() string { return "mail_campaign_recipients" }
+
+// SnapshotRecipients 把当前符合条件的分群成员写进活动快照（幂等：重复启动不重复插入）。
+func (m *MailModel) SnapshotRecipients(ctx context.Context, campaignID uint64, contactIDs []uint64) (int64, error) {
+	if campaignID == 0 || len(contactIDs) == 0 {
+		return 0, nil
+	}
+	rows := make([]MailCampaignRecipientEntity, 0, len(contactIDs))
+	for _, id := range contactIDs {
+		rows = append(rows, MailCampaignRecipientEntity{CampaignID: campaignID, ContactID: id, Status: "pending"})
+	}
+	res := m.tx(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "campaign_id"}, {Name: "contact_id"}},
+		DoNothing: true,
+	}).CreateInBatches(rows, 500)
+	return res.RowsAffected, res.Error
+}
+
+// ListSnapshotRecipients 取快照里的行（按快照行 id 游标分批）。
+func (m *MailModel) ListSnapshotRecipients(ctx context.Context, campaignID, afterID uint64, limit int) (list []*MailCampaignRecipientEntity, err error) {
+	if limit <= 0 {
+		limit = 500
+	}
+	q := m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ?", campaignID)
+	if afterID > 0 {
+		q = q.Where("id > ?", afterID)
+	}
+	err = q.Order("id ASC").Limit(limit).Find(&list).Error
+	return list, err
+}
+
+// ContactsByIDs 按 ID 集合取联系人（活动按快照发送时用）。
+func (m *MailModel) ContactsByIDs(ctx context.Context, ids []uint64) (list []*MailContactEntity, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = m.tx(ctx).Where("id IN ?", ids).Find(&list).Error
+	return list, err
+}

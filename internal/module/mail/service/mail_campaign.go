@@ -207,6 +207,11 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 	if total == 0 {
 		return nil, mailenums.Err(mailenums.ErrCampaignNoRecipient)
 	}
+	// 启动时快照受众：把当前符合条件的联系人固化进 mail_campaign_recipients，
+	// 发送期间分群变化不影响本次（也保证报表口径与启动时一致）。
+	if err := s.snapshotAudience(ctx, c.ID, cond); err != nil {
+		return nil, err
+	}
 	now := time.Now()
 	if err = s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{
 		"status":       mailmodel.CampaignStatusSending,
@@ -301,12 +306,34 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 		})
 		return nil
 	}
-	batch, err := s.m.ListContactsByCondition(ctx, cond.SQL, cond.Args, afterID, campaignDispatchBatch)
+	_ = cond
+	// 按启动时固化的受众快照发送：分群在发送期间变化不影响本次。游标是快照行 id。
+	snapshot, err := s.m.ListSnapshotRecipients(ctx, campaignID, afterID, campaignDispatchBatch)
 	if err != nil {
 		return err
 	}
+	if len(snapshot) == 0 {
+		return s.finishCampaign(ctx, campaignID)
+	}
+	contactIDs := make([]uint64, 0, len(snapshot))
+	for _, r := range snapshot {
+		contactIDs = append(contactIDs, r.ContactID)
+	}
+	byID := map[uint64]*mailmodel.MailContactEntity{}
+	if contacts, cerr := s.m.ContactsByIDs(ctx, contactIDs); cerr == nil {
+		for _, ct := range contacts {
+			byID[ct.ID] = ct
+		}
+	}
+	batch := make([]*mailmodel.MailContactEntity, 0, len(snapshot))
+	rowOf := make(map[uint64]*mailmodel.MailCampaignRecipientEntity, len(snapshot))
+	for _, r := range snapshot {
+		if ct, ok := byID[r.ContactID]; ok {
+			batch = append(batch, ct)
+			rowOf[ct.ID] = r
+		}
+	}
 	if len(batch) == 0 {
-
 		return s.finishCampaign(ctx, campaignID)
 	}
 
@@ -317,7 +344,9 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 	}
 	suppressed, _ := s.m.SuppressedEmailsByPurpose(ctx, emails, nil)
 	for _, contact := range batch {
-		lastID = contact.ID
+		if row, ok := rowOf[contact.ID]; ok {
+			lastID = row.ID
+		}
 		// 营销口径按全部原因抑制：命中即跳过，不落 pending（省一次无谓投递尝试）。
 		if suppressed[strings.ToLower(strings.TrimSpace(contact.Email))] {
 			_, _ = s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusSuppressed, "")
@@ -780,4 +809,29 @@ func nullableSegmentID(id uint64) any {
 		return nil
 	}
 	return id
+}
+
+// snapshotAudience 分批把符合条件的联系人写进活动快照（幂等，重复启动不重复插入）。
+func (s *Service) snapshotAudience(ctx context.Context, campaignID uint64, cond *SegmentCondition) error {
+	var afterID uint64
+	for {
+		batch, err := s.m.ListContactsByCondition(ctx, cond.SQL, cond.Args, afterID, campaignDispatchBatch)
+		if err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		ids := make([]uint64, 0, len(batch))
+		for _, c := range batch {
+			ids = append(ids, c.ID)
+		}
+		if _, err := s.m.SnapshotRecipients(ctx, campaignID, ids); err != nil {
+			return err
+		}
+		afterID = batch[len(batch)-1].ID
+		if len(batch) < campaignDispatchBatch {
+			return nil
+		}
+	}
 }

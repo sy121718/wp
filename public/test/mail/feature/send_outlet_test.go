@@ -153,6 +153,15 @@ func TestDispatchCampaignEnqueueFailureMarksFailed(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 直接置为 sending 跳过 StartCampaign 的入队步骤，聚焦展开阶段的入队失败处理。
+	// 分发按启动时固化的受众快照发送：测试直接置 sending，需先补快照。
+	contacts, _ := f.m.ListContactsByCondition(ctx, "", nil, 0, 100)
+	ids := make([]uint64, 0, len(contacts))
+	for _, c := range contacts {
+		ids = append(ids, c.ID)
+	}
+	if _, err := f.m.SnapshotRecipients(ctx, item.ID, ids); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.m.UpdateCampaignFields(ctx, item.ID, map[string]any{
 		"status": mailmodel.CampaignStatusSending, "total_count": 2,
 	}); err != nil {

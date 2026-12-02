@@ -31,14 +31,26 @@ const (
 const trackTokenMaxAge = 180 * 24 * time.Hour
 
 func (s *Service) SignTrackToken(p maildto.TrackPayload) (string, error) {
+	return s.SignTrackTokenWithTTL(p, trackTokenMaxAge)
+}
+
+// SignTrackTokenWithTTL 签发指定有效期的 token（double opt-in 确认用 24h）。
+func (s *Service) SignTrackTokenWithTTL(p maildto.TrackPayload, ttl time.Duration) (string, error) {
 	if strings.TrimSpace(s.cipherSecret) == "" {
 		return "", errors.New("未配置加密密钥，无法签发追踪 token")
+	}
+	if ttl <= 0 {
+		ttl = trackTokenMaxAge
 	}
 	parts := []string{
 		strconv.FormatUint(p.LogID, 10),
 		strconv.FormatUint(p.CampaignID, 10),
 		strconv.FormatUint(p.ContactID, 10),
-		strconv.FormatInt(time.Now().Add(trackTokenMaxAge).Unix(), 10),
+		strconv.FormatInt(time.Now().Add(ttl).Unix(), 10),
+	}
+	if purpose := strings.TrimSpace(p.Purpose); purpose != "" {
+		// purpose 参与签名（以段形式附加），用 URL 无关字符避免与 URL 段冲突。
+		parts = append(parts, "p="+purpose)
 	}
 	payload := strings.Join(parts, ":")
 	if p.URL != "" {
@@ -64,6 +76,7 @@ func (s *Service) ParseTrackToken(token string) (p maildto.TrackPayload, err err
 	if derr != nil {
 		return p, errors.New("追踪 token 解码失败")
 	}
+	// 载荷段：log:campaign:contact:exp[:p=用途][:URL]。URL 自身含冒号，只按前 5 段切，剩余全算 URL。
 	segs := strings.SplitN(string(raw), ":", 5)
 	if len(segs) < 4 {
 		return p, errors.New("追踪 token 载荷不完整")
@@ -75,8 +88,19 @@ func (s *Service) ParseTrackToken(token string) (p maildto.TrackPayload, err err
 	if exp > 0 && time.Now().Unix() > exp {
 		return p, errors.New("追踪链接已过期")
 	}
-	if len(segs) == 5 {
-		p.URL = segs[4]
+	if len(segs) >= 5 {
+		rest := segs[4]
+		if strings.HasPrefix(rest, "p=") {
+			// 用途段后紧跟 URL（如果有）：按首个 ":" 切开。
+			if i := strings.Index(rest, ":"); i >= 0 {
+				p.Purpose = strings.TrimPrefix(rest[:i], "p=")
+				p.URL = rest[i+1:]
+			} else {
+				p.Purpose = strings.TrimPrefix(rest, "p=")
+			}
+		} else {
+			p.URL = rest
+		}
 	}
 	return p, nil
 }
