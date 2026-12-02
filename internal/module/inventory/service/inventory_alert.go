@@ -117,14 +117,17 @@ func (s *Service) evaluateAlert(k *inventorymodel.SKUSimpleRow, sum inventorymod
 	if daily > 0 {
 		dos = float64(available) / daily
 	}
-	var level string
+	var level, basis string
 	switch {
 	case available <= 0:
 		level = AlertOutOfStock
+		basis = "out"
 	case k.AlertFixedThreshold > 0 && available <= k.AlertFixedThreshold:
 		level = AlertLowStock
+		basis = "fixed"
 	case daily > 0 && float64(available) <= daily*float64(lead+safety):
 		level = AlertLowStock
+		basis = "dynamic"
 	case sum.OnHand > 0 && daily == 0 && !lastOut.IsZero() &&
 		lastOut.Before(time.Now().UTC().AddDate(0, 0, -settings.OverstockDays)):
 		level = AlertOverstock
@@ -141,7 +144,7 @@ func (s *Service) evaluateAlert(k *inventorymodel.SKUSimpleRow, sum inventorymod
 		SKUCode: k.SKUCode, Name: k.Name, Level: level,
 		Available: available, OnHand: sum.OnHand, Reserved: sum.Reserved,
 		InTransit: inTransit, DailyAvg: daily, DOS: dos,
-		ReorderPoint: reorderPoint, SuggestQty: suggest,
+		ReorderPoint: reorderPoint, SuggestQty: suggest, TriggerBasis: basis,
 	}, true
 }
 

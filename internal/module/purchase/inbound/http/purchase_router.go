@@ -307,6 +307,16 @@ func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseSer
 		pageview.HTMLFragment, purchases.PurchaseAssignSave)
 	pages.GET("/inventory/purchases/new", mw.PageAuthzAs("/api/inventory/purchase/create", "POST"), purchases.PurchaseNewPage)
 	pages.GET("/inventory/purchases/detail", mw.PageAuthz("/api/inventory/purchase/get"), purchases.PurchaseDetailPage)
+	if concrete, ok := svc.(*purchaseservice.Service); ok {
+		fin := &purchaseFinanceHandle{svc: concrete, projects: project}
+		pages.GET("/inventory/purchases/settings", mw.PageAuthz("/api/inventory/purchase/list"), fin.PurchaseSettingsPage)
+		pages.POST("/inventory/purchases/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, fin.PurchaseSettingsSave)
+		pages.GET("/inventory/payables", mw.PageAuthz("/api/inventory/purchase/list"), fin.PayablesAgingPage)
+		pages.GET("/inventory/purchases/bill-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), pageview.HTMLFragment, fin.PurchaseBillForm)
+		pages.GET("/inventory/purchases/payment-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), pageview.HTMLFragment, fin.PurchasePaymentForm)
+		pages.POST("/inventory/purchases/bill", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, fin.RecordBill)
+		pages.POST("/inventory/purchases/payment", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, fin.RecordPayment)
+	}
 	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), pageview.HTMLFragment, purchases.PurchaseReceiptPage)
 	pages.GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), purchases.PurchaseProductionPage)
 

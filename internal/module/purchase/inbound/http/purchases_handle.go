@@ -193,6 +193,9 @@ func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
 		HasOrder:        true,
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 	}
+	if m, merr := h.purchase.ThreeWayCompare(c.Request.Context(), selected, q.ID); merr == nil {
+		d.Match = m
+	}
 	d.CanPlace = view.Status == purchaseenums.PurchaseStatusDraft
 	d.CanReceipt = purchaseenums.IsReceivableStatus(view.Status)
 	d.CanFinish = view.Status == purchaseenums.PurchaseStatusReceived ||
@@ -432,7 +435,7 @@ func purchaseOrderRowView(o *purchasedto.PurchaseOrderResp) purchasedto.Purchase
 	lines := make([]purchasedto.PurchaseOrderLineViewResp, 0, len(o.Lines))
 	for _, l := range o.Lines {
 		lines = append(lines, purchasedto.PurchaseOrderLineViewResp{
-			ID: l.ID, SKUCode: l.SKUCode, VariantID: l.VariantID,
+			ID: l.ID, SKUCode: l.SKUCode,
 			Quantity: l.Quantity, ReceivedQuantity: l.ReceivedQuantity,
 			OutstandingQuantity: l.OutstandingQuantity,
 			UnitPrice:           strconv.FormatFloat(l.UnitPrice, 'f', 2, 64),

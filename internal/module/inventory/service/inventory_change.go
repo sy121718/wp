@@ -321,7 +321,8 @@ func (s *Service) buildChangeItems(ctx context.Context, projectID, direction, de
 	for i := range lines {
 		line := lines[i]
 		variantID := strings.TrimSpace(line.VariantID)
-		if variantID == "" {
+		// 仓库域只认 SKU 编码：SKU 非空即可定位库存行，变体仅作可选线索。
+		if variantID == "" && strings.TrimSpace(line.SKUCode) == "" {
 			return nil, inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
 		}
 		quantity := line.Quantity
@@ -463,13 +464,24 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 		if lerr != nil {
 			return lerr
 		}
+		// 采购只认 SKU、可能无变体：再按 SKU 补查已有库存行，避免把已存在的行误判成新建。
+		skuCodes := distinctLineSKUs(items)
+		bySKU, skuErr := s.m.ListStockEntitiesBySKUsTx(ctx, tx, projectID, skuCodes)
+		if skuErr != nil {
+			return skuErr
+		}
+		existing = append(existing, bySKU...)
 		byKey := make(map[stockKey]*inventorymodel.StockEntity, len(existing))
 		meta := make(map[string]*inventorymodel.StockEntity, len(existing))
 		for _, e := range existing {
-			byKey[stockKey{warehouseID: e.WarehouseID, skuCode: e.SKUCode}] = e
-			variantID := inventorymodel.PtrString(e.VariantID)
-			if _, ok := meta[variantID]; !ok {
-				meta[variantID] = e
+			// 空 SKU 的行无法按 (仓, SKU) 定位，不能进 byKey（否则会与真实键错配）。
+			if strings.TrimSpace(e.SKUCode) != "" {
+				byKey[stockKey{warehouseID: e.WarehouseID, skuCode: e.SKUCode}] = e
+			}
+			if variantID := inventorymodel.PtrString(e.VariantID); variantID != "" {
+				if _, ok := meta[variantID]; !ok {
+					meta[variantID] = e
+				}
 			}
 		}
 
@@ -480,13 +492,11 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			}
 			item := firstItemOf(items, k)
 
-			productID, skuCode := item.productID, k.skuCode
+			productID, skuCode := item.productID, orString(item.skuCode, k.skuCode)
 			if src, ok := meta[item.variantID]; ok && productID == "" {
 				productID = inventorymodel.PtrString(src.ProductID)
 			}
-			if productID == "" {
-				return inventoryenums.Err(inventoryenums.ErrStockProductRequired)
-			}
+			// 仓库域只认 SKU：product_id / variant_id 仅作可选线索，缺省时库存行照常建。
 			pending = append(pending, &inventorymodel.StockEntity{
 				ID: uuid.NewString(), ProjectID: orString(item.projectID, projectID),
 
@@ -1189,4 +1199,18 @@ func (s *Service) BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.
 		}
 		return nil
 	})
+}
+
+func distinctLineSKUs(items []changeItem) []string {
+	seen := make(map[string]bool, len(items))
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		v := strings.TrimSpace(it.skuCode)
+		if v == "" || seen[v] {
+			continue
+		}
+		seen[strings.ToUpper(v)] = true
+		out = append(out, strings.ToUpper(v))
+	}
+	return out
 }

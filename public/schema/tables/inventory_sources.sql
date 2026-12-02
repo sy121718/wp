@@ -7,6 +7,10 @@ CREATE TABLE public.inventory_sources (
     code text NOT NULL,
     name text NOT NULL,
     type text DEFAULT 'external'::text NOT NULL,
+    payment_term_days integer DEFAULT 0 NOT NULL,
+    default_currency text DEFAULT ''::text NOT NULL,
+    contact_name text DEFAULT ''::text NOT NULL,
+    contact_phone text DEFAULT ''::text NOT NULL,
     related_party boolean DEFAULT false NOT NULL,
     settle_price numeric(12,2),
     status text DEFAULT 'active'::text NOT NULL,
@@ -44,6 +48,14 @@ ALTER TABLE ONLY public.inventory_sources
     ADD CONSTRAINT inventory_sources_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id);
 
 -- @phase comment
+COMMENT ON COLUMN public.inventory_sources.payment_term_days IS '默认账期天数（记账日 + 账期 = 到期日）';
+
+COMMENT ON COLUMN public.inventory_sources.default_currency IS '默认采购币种（空 = 站点主币种）';
+
+COMMENT ON COLUMN public.inventory_sources.contact_name IS '联系人';
+
+COMMENT ON COLUMN public.inventory_sources.contact_phone IS '联系电话';
+
 COMMENT ON TABLE public.inventory_sources IS '货源（供应商 / 集团内关联公司 / 自家工厂，issue #17）';
 
 COMMENT ON COLUMN public.inventory_sources.type IS 'external 外部供应商 / internal 集团内（关联公司、自家工厂）';

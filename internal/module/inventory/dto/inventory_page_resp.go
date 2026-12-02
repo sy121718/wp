@@ -358,4 +358,6 @@ type StockAlertRow struct {
 	DOS          float64 `json:"dos"`
 	ReorderPoint float64 `json:"reorderPoint"`
 	SuggestQty   float64 `json:"suggestQty"`
+	// TriggerBasis 是触发依据：fixed（SKU 固定阈值）/ dynamic（动态补货点）/ fallback（无历史兜底）。
+	TriggerBasis string `json:"triggerBasis"`
 }

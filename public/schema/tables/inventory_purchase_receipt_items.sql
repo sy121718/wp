@@ -6,16 +6,19 @@ CREATE TABLE public.inventory_purchase_receipt_items (
     receipt_id uuid NOT NULL,
     project_id uuid NOT NULL,
     line_id uuid,
-    product_id uuid NOT NULL,
-    variant_id uuid NOT NULL,
-    sku_code text DEFAULT ''::text NOT NULL,
+    sku_code text NOT NULL,
     quantity integer NOT NULL,
     unit_price numeric(12,2) NOT NULL,
     cost_updated boolean DEFAULT false NOT NULL,
     cost_error text DEFAULT ''::text NOT NULL,
+    allocated_fee numeric(12,2) DEFAULT 0 NOT NULL,
+    fx_rate numeric(18,8),
+    fx_rate_id bigint,
+    base_unit_cost numeric(12,2),
     create_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_purchase_receipt_items_created_at_not_null NOT NULL,
     CONSTRAINT inventory_purchase_receipt_items_price_check CHECK ((unit_price >= (0)::numeric)),
-    CONSTRAINT inventory_purchase_receipt_items_qty_check CHECK ((quantity > 0))
+    CONSTRAINT inventory_purchase_receipt_items_qty_check CHECK ((quantity > 0)),
+    CONSTRAINT ck_receipt_alloc_fee CHECK ((allocated_fee >= (0)::numeric))
 );
 
 ALTER TABLE ONLY public.inventory_purchase_receipt_items FORCE ROW LEVEL SECURITY;
@@ -33,15 +36,7 @@ CREATE INDEX idx_inventory_purchase_receipt_items_receipt ON public.inventory_pu
 
 CREATE INDEX idx_inventory_purchase_receipt_items_sku ON public.inventory_purchase_receipt_items USING btree (project_id, sku_code, create_time DESC);
 
-CREATE INDEX idx_inventory_purchase_receipt_items_variant ON public.inventory_purchase_receipt_items USING btree (project_id, variant_id, create_time DESC);
-
 -- @phase fk
-ALTER TABLE ONLY public.inventory_purchase_receipt_items
-    ADD CONSTRAINT fk_inventory_receipt_items_product FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE RESTRICT;
-
-ALTER TABLE ONLY public.inventory_purchase_receipt_items
-    ADD CONSTRAINT fk_inventory_receipt_items_variant FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT;
-
 ALTER TABLE ONLY public.inventory_purchase_receipt_items
     ADD CONSTRAINT inventory_purchase_receipt_items_line_id_fkey FOREIGN KEY (line_id) REFERENCES public.inventory_purchase_order_lines(id);
 

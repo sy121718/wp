@@ -103,6 +103,9 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Assignables: w.assignables,
 		Attachments: purchasemediaatt.New(w.media.Service),
 	})
+	// 采购在途流入库存预警：采购实现 inventory 的只读端口，禁止反向 import。
+	w.purchases.Service.SetFX(w.fx.Service)
+	inventories.SetInTransitReader(w.purchases.Service)
 
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
 		Core:           w.core,

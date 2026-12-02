@@ -5,9 +5,7 @@ CREATE TABLE public.inventory_purchase_order_lines (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     order_id uuid NOT NULL,
     project_id uuid NOT NULL,
-    product_id uuid NOT NULL,
-    variant_id uuid NOT NULL,
-    sku_code text DEFAULT ''::text NOT NULL,
+    sku_code text NOT NULL,
     quantity integer NOT NULL,
     received_quantity integer DEFAULT 0 NOT NULL,
     unit_price numeric(12,2) NOT NULL,
@@ -23,7 +21,7 @@ CREATE TABLE public.inventory_purchase_order_lines (
 
 ALTER TABLE ONLY public.inventory_purchase_order_lines FORCE ROW LEVEL SECURITY;
 
-CREATE UNIQUE INDEX uq_inventory_purchase_lines_order_variant ON public.inventory_purchase_order_lines USING btree (order_id, variant_id);
+CREATE UNIQUE INDEX uq_inventory_purchase_lines_order_sku ON public.inventory_purchase_order_lines USING btree (order_id, upper(sku_code));
 
 CREATE TRIGGER trg_inventory_purchase_lines_status_sync AFTER INSERT OR DELETE OR UPDATE ON public.inventory_purchase_order_lines FOR EACH ROW EXECUTE FUNCTION public.fn_inventory_purchase_order_status_sync();
 
@@ -38,15 +36,9 @@ ALTER TABLE ONLY public.inventory_purchase_order_lines
 -- @phase idx
 CREATE INDEX idx_inventory_purchase_lines_order ON public.inventory_purchase_order_lines USING btree (order_id, sort, create_time);
 
-CREATE INDEX idx_inventory_purchase_lines_variant ON public.inventory_purchase_order_lines USING btree (project_id, variant_id);
+CREATE INDEX idx_inventory_purchase_lines_sku ON public.inventory_purchase_order_lines USING btree (project_id, sku_code);
 
 -- @phase fk
-ALTER TABLE ONLY public.inventory_purchase_order_lines
-    ADD CONSTRAINT fk_inventory_purchase_lines_product FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE RESTRICT;
-
-ALTER TABLE ONLY public.inventory_purchase_order_lines
-    ADD CONSTRAINT fk_inventory_purchase_lines_variant FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT;
-
 ALTER TABLE ONLY public.inventory_purchase_order_lines
     ADD CONSTRAINT inventory_purchase_order_lines_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.inventory_purchase_orders(id) ON DELETE CASCADE;
 

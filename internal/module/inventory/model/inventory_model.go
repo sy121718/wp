@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -229,6 +230,10 @@ func (m *Model) GetStock(ctx context.Context, id, projectID string) (e *StockEnt
 }
 
 func (m *Model) GetStockByVariantWarehouse(ctx context.Context, variantID, warehouseID, projectID string) (e *StockEntity, err error) {
+	// 空变体不是合法 uuid：直接视为未命中，让调用方按 SKU 继续定位。
+	if strings.TrimSpace(variantID) == "" {
+		return nil, gorm.ErrRecordNotFound
+	}
 	e = &StockEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&StockEntity{}).
@@ -717,5 +722,17 @@ func (m *Model) ListSKUSimple(ctx context.Context, projectID string) ([]*SKUSimp
 			Where("project_id = ? AND status = 'active'", projectID).
 			Scan(&out).Error
 	})
+	return out, err
+}
+
+// ListStockEntitiesBySKUsTx 取某批 SKU 在各仓的库存行（StockEntity 形态，供变更事务合并已有行）。
+func (m *Model) ListStockEntitiesBySKUsTx(ctx context.Context, tx *gorm.DB, projectID string, codes []string) (
+	[]*StockEntity, error) {
+	if len(codes) == 0 {
+		return nil, nil
+	}
+	out := make([]*StockEntity, 0, len(codes)*2)
+	err := tx.WithContext(ctx).Model(&StockEntity{}).
+		Where("project_id = ? AND upper(sku_code) IN ?", projectID, codes).Find(&out).Error
 	return out, err
 }

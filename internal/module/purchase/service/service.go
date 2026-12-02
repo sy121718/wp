@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	fxcontract "go_wp/internal/module/fx/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	productcontract "go_wp/internal/module/product/contract"
@@ -27,6 +28,9 @@ type Service struct {
 
 	// attachments 校验收货凭证的存在性；由启动层注入（媒体库归属媒体模块）。
 	attachments purchasecontract.AttachmentResolver
+
+	// fx 是汇率只读契约（基础层）：账单/付款冻结汇率时经它取价。
+	fx fxcontract.Service
 }
 
 // NewService 交出采购服务：库表、工程、库存批次端口、成本价写回与主数据变更
@@ -44,6 +48,13 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
 }
 
 var _ purchasecontract.PurchaseService = (*Service)(nil)
+
+// SetFX 接上汇率只读契约（阶段 C 起账单/付款需要冻结汇率）。
+func (s *Service) SetFX(f fxcontract.Service) {
+	if s != nil {
+		s.fx = f
+	}
+}
 
 // SetAttachmentResolver 接上媒体库凭证解析端口；缺省时收货按「凭证未校验」处理。
 func (s *Service) SetAttachmentResolver(r purchasecontract.AttachmentResolver) {

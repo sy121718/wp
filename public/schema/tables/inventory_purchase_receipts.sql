@@ -17,6 +17,7 @@ CREATE TABLE public.inventory_purchase_receipts (
     received_at timestamp with time zone DEFAULT now() NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     attachment_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
+    frozen_at timestamp with time zone,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_purchase_receipts_created_at_not_null NOT NULL,
     CONSTRAINT inventory_purchase_receipts_kind_check CHECK ((kind = ANY (ARRAY['purchase'::text, 'production'::text]))),
     CONSTRAINT inventory_purchase_receipts_order_kind_check CHECK (((kind = 'purchase'::text) = (order_id IS NOT NULL))),
@@ -28,6 +29,8 @@ ALTER TABLE ONLY public.inventory_purchase_receipts FORCE ROW LEVEL SECURITY;
 CREATE UNIQUE INDEX uq_inventory_purchase_receipts_project_code ON public.inventory_purchase_receipts USING btree (project_id, upper(code));
 
 CREATE UNIQUE INDEX uq_inventory_purchase_receipts_project_request ON public.inventory_purchase_receipts USING btree (project_id, request_id) WHERE (request_id <> ''::text);
+
+CREATE TRIGGER trg_purchase_receipts_freeze_guard BEFORE UPDATE OR DELETE ON public.inventory_purchase_receipts FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('purchase_receipt');
 
 ALTER TABLE public.inventory_purchase_receipts ENABLE ROW LEVEL SECURITY;
 

@@ -1,0 +1,43 @@
+{* admin/purchase/purchase_bill_form.html — 记采购账单抽屉：记账即冻结，到期日 = 记账日 + 账期。 *}
+<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
+      method="post" action="/admin/inventory/purchases/bill"
+      hx-post="/admin/inventory/purchases/bill" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="orderId" value="{{ .OrderID }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <p class="hint">{{ t("billHint", "记账即冻结：按记账时刻的汇率折主币种，到期日 = 记账日 + 账期快照。") }}</p>
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="bill-source">{{ t("poSetTitle", "采购设置") }} · {{ t("supplier", "供应商") }}</label>
+            <input class="form-input" id="bill-source" type="text" name="sourceId" value="{{ .SourceID }}" required autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="bill-no">{{ t("billNo", "账单号") }}</label>
+            <input class="form-input" id="bill-no" type="text" name="billNo" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="bill-cur">{{ t("poSetCur", "默认币种") }}</label>
+            <input class="form-input" id="bill-cur" type="text" name="currency" maxlength="8" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="bill-amt">{{ t("billAmount", "金额") }}</label>
+            <input class="form-input" id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label">{{ t("billVoucher", "凭证") }}</label>
+            <div class="attach-pick" data-attach-pick>
+                <div class="attach-grid" data-attach-grid></div>
+                <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</button>
+                <div data-attach-values data-attach-name="attachmentIds"></div>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("poRecordBill", "记采购账单") }}</button>
+    </div>
+</form>

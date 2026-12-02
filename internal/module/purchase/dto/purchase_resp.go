@@ -6,8 +6,6 @@ import (
 
 type PurchaseLineResp struct {
 	ID                  string  `json:"id"`
-	ProductID           string  `json:"productId"`
-	VariantID           string  `json:"variantId"`
 	SKUCode             string  `json:"skuCode"`
 	Quantity            int     `json:"quantity"`
 	ReceivedQuantity    int     `json:"receivedQuantity"`
@@ -40,16 +38,13 @@ type PurchaseOrderResp struct {
 	Lines               []*PurchaseLineResp `json:"lines"`
 	CreatedAt           utils.JSONTime      `json:"createdAt"`
 	UpdatedAt           utils.JSONTime      `json:"updatedAt"`
-	ShippingFee float64 `json:"shippingFee"`
-	TaxFee      float64 `json:"taxFee"`
-	OtherFee    float64 `json:"otherFee"`
-
+	ShippingFee         float64             `json:"shippingFee"`
+	TaxFee              float64             `json:"taxFee"`
+	OtherFee            float64             `json:"otherFee"`
 }
 
 type ReceiptItemResp struct {
 	LineID      string  `json:"lineId"`
-	ProductID   string  `json:"productId"`
-	VariantID   string  `json:"variantId"`
 	SKUCode     string  `json:"skuCode"`
 	Quantity    int     `json:"quantity"`
 	UnitPrice   float64 `json:"unitPrice"`
@@ -92,7 +87,6 @@ type PurchaseHistoryResp struct {
 	SourceType      string         `json:"sourceType"`
 	WarehouseID     string         `json:"warehouseId"`
 	WarehouseName   string         `json:"warehouseName"`
-	VariantID       string         `json:"variantId"`
 	SKUCode         string         `json:"skuCode"`
 	Quantity        int            `json:"quantity"`
 	UnitPrice       float64        `json:"unitPrice"`

@@ -22,6 +22,9 @@ type PurchaseService interface {
 	CreatePurchaseOrder(ctx context.Context, req *purchasedto.CreatePurchaseOrderReq) (res *purchasedto.PurchaseOrderResp, err error)
 	UpdatePurchaseOrder(ctx context.Context, req *purchasedto.UpdatePurchaseOrderReq) (res *purchasedto.PurchaseOrderResp, err error)
 	GetPurchaseOrder(ctx context.Context, req *purchasedto.GetPurchaseOrderReq) (res *purchasedto.PurchaseOrderResp, err error)
+
+	// ThreeWayCompare 返回订购 / 到货 / 账单数对照（超容差仅提示不拦截）。
+	ThreeWayCompare(ctx context.Context, projectID, orderID string) (*purchasedto.ThreeWayMatchView, error)
 	ListPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (list []*purchasedto.PurchaseOrderResp, err error)
 	CountPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (n int64, err error)
 	ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (res *purchasedto.PurchaseOrderPageResp, err error)

@@ -67,6 +67,9 @@ type PurchaseDetailPageResp struct {
 	CanException bool
 	CanResume    bool
 
+	// Match 是三单对照（订购 / 到货 / 账单）；未取到时为 nil。
+	Match *ThreeWayMatchView
+
 	ListQuery string
 }
 
@@ -150,4 +153,12 @@ type SourcesPageResp struct {
 	FilterStatusAll string
 
 	ListQuery string
+}
+
+// ThreeWayMatchView 是三单对照的页面视图。
+type ThreeWayMatchView struct {
+	OrderedQty    int
+	ReceivedQty   int
+	BilledQty     int
+	OverTolerance bool
 }

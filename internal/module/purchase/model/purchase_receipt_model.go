@@ -36,18 +36,20 @@ type ReceiptEntity struct {
 func (ReceiptEntity) TableName() string { return "inventory_purchase_receipts" }
 
 type ReceiptItemEntity struct {
-	ID          string    `gorm:"column:id;primaryKey"`
-	ReceiptID   string    `gorm:"column:receipt_id;not null"`
-	ProjectID   string    `gorm:"column:project_id;not null"`
-	LineID      *string   `gorm:"column:line_id"`
-	ProductID   string    `gorm:"column:product_id;not null"`
-	VariantID   string    `gorm:"column:variant_id;not null"`
-	SKUCode     string    `gorm:"column:sku_code;not null"`
-	Quantity    int       `gorm:"column:quantity;not null"`
-	UnitPrice   float64   `gorm:"column:unit_price;not null"`
-	CostUpdated bool      `gorm:"column:cost_updated;not null"`
-	CostError   string    `gorm:"column:cost_error;not null"`
-	CreatedAt   time.Time `gorm:"column:create_time;not null"`
+	ID           string    `gorm:"column:id;primaryKey"`
+	ReceiptID    string    `gorm:"column:receipt_id;not null"`
+	ProjectID    string    `gorm:"column:project_id;not null"`
+	LineID       *string   `gorm:"column:line_id"`
+	SKUCode      string    `gorm:"column:sku_code;not null"`
+	Quantity     int       `gorm:"column:quantity;not null"`
+	UnitPrice    float64   `gorm:"column:unit_price;not null"`
+	CostUpdated  bool      `gorm:"column:cost_updated;not null"`
+	CostError    string    `gorm:"column:cost_error;not null"`
+	AllocatedFee float64   `gorm:"column:allocated_fee;not null"`
+	FXRate       *float64  `gorm:"column:fx_rate"`
+	FXRateID     *int64    `gorm:"column:fx_rate_id"`
+	BaseUnitCost *float64  `gorm:"column:base_unit_cost"`
+	CreatedAt    time.Time `gorm:"column:create_time;not null"`
 }
 
 func (ReceiptItemEntity) TableName() string { return "inventory_purchase_receipt_items" }

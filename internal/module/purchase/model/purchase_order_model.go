@@ -31,6 +31,17 @@ type PurchaseOrderEntity struct {
 	TaxFee      float64 `gorm:"column:tax_fee;not null;default:0"`
 	OtherFee    float64 `gorm:"column:other_fee;not null;default:0"`
 
+	// 阶段 C：币种与冻结汇率、主币种金额、付款状态（独立于订单状态）、完结冻结时刻与设置快照。
+	Currency                  string     `gorm:"column:currency;not null"`
+	FXRate                    *float64   `gorm:"column:fx_rate"`
+	FXRateID                  *int64     `gorm:"column:fx_rate_id"`
+	BaseTotal                 float64    `gorm:"column:base_total;not null"`
+	PaymentStatus             string     `gorm:"column:payment_status;not null"`
+	FrozenAt                  *time.Time `gorm:"column:frozen_at"`
+	PaymentTermDaysSnapshot   int        `gorm:"column:payment_term_days_snapshot;not null"`
+	AllocMethodSnapshot       string     `gorm:"column:alloc_method_snapshot;not null"`
+	MatchTolerancePctSnapshot int        `gorm:"column:match_tolerance_pct_snapshot;not null"`
+
 	CreatedAt time.Time `gorm:"column:create_time;not null"`
 	UpdatedAt time.Time `gorm:"column:update_time;not null"`
 }
@@ -41,8 +52,6 @@ type PurchaseLineEntity struct {
 	ID               string          `gorm:"column:id;primaryKey"`
 	OrderID          string          `gorm:"column:order_id;not null"`
 	ProjectID        string          `gorm:"column:project_id;not null"`
-	ProductID        string          `gorm:"column:product_id;not null"`
-	VariantID        string          `gorm:"column:variant_id;not null"`
 	SKUCode          string          `gorm:"column:sku_code;not null"`
 	Quantity         int             `gorm:"column:quantity;not null"`
 	ReceivedQuantity int             `gorm:"column:received_quantity;not null"`
@@ -262,4 +271,15 @@ func (m *Model) IncrPurchaseLineReceivedTx(ctx context.Context, tx *gorm.DB, lin
 			"update_time":       at,
 		})
 	return res.RowsAffected, res.Error
+}
+
+// VariantBySKU 查某 SKU 是否仍关联某个商品变体（阶段 C 起采购行只认 SKU，变体是可选线索）。
+func (m *Model) VariantBySKU(ctx context.Context, projectID, skuCode string) (string, error) {
+	var id string
+	err := m.db.WithContext(ctx).Table("product_variants AS v").
+		Select("v.id::text").
+		Joins("JOIN products AS p ON p.id = v.product_id").
+		Where("p.project_id = ? AND upper(v.sku_code) = upper(?)", projectID, skuCode).
+		Limit(1).Scan(&id).Error
+	return id, err
 }

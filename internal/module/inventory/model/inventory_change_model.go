@@ -133,9 +133,17 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 }
 
 func (m *Model) ListStocksByVariantsTx(ctx context.Context, tx *gorm.DB, variantIDs []string, projectID string) (list []*StockEntity, err error) {
-	if len(variantIDs) == 0 {
+	// 空串不是合法 uuid：过滤掉，否则 variant_id IN ('') 会直接报类型错误。
+	ids := make([]string, 0, len(variantIDs))
+	for _, id := range variantIDs {
+		if v := strings.TrimSpace(id); v != "" {
+			ids = append(ids, v)
+		}
+	}
+	if len(ids) == 0 {
 		return nil, nil
 	}
+	variantIDs = ids
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return nil, serr
 	}

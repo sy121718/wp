@@ -475,7 +475,6 @@ func buildPurchaseLines(projectID, orderID, warehouseCode string, rows []purchas
 		}
 		lines = append(lines, &purchasemodel.PurchaseLineEntity{
 			ID: uuid.NewString(), OrderID: orderID, ProjectID: projectID,
-			ProductID: strings.TrimSpace(row.ProductID), VariantID: variantID,
 			SKUCode:  skuCode,
 			Quantity: row.Quantity, ReceivedQuantity: 0, UnitPrice: row.UnitPrice,
 			Sort: sortValue, Remark: strings.TrimSpace(row.Remark),
@@ -598,8 +597,7 @@ func toPurchaseLineResps(lines []*purchasemodel.PurchaseLineEntity) []*purchased
 	out := make([]*purchasedto.PurchaseLineResp, 0, len(lines))
 	for _, line := range lines {
 		out = append(out, &purchasedto.PurchaseLineResp{
-			ID: line.ID, ProductID: line.ProductID, VariantID: line.VariantID,
-			SKUCode: line.SKUCode, Quantity: line.Quantity,
+			ID: line.ID, SKUCode: line.SKUCode, Quantity: line.Quantity,
 			ReceivedQuantity:    line.ReceivedQuantity,
 			OutstandingQuantity: line.Quantity - line.ReceivedQuantity,
 			UnitPrice:           line.UnitPrice, Sort: line.Sort, Remark: line.Remark,
@@ -814,14 +812,12 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			receiptLineID := line.ID
 			items = append(items, &purchasemodel.ReceiptItemEntity{
 				ID: uuid.NewString(), ReceiptID: receiptID, ProjectID: projectID,
-				LineID: &receiptLineID, ProductID: line.ProductID, VariantID: line.VariantID,
-				SKUCode: skuCode, Quantity: row.Quantity, UnitPrice: unitPrice,
+				LineID: &receiptLineID, SKUCode: skuCode, Quantity: row.Quantity, UnitPrice: unitPrice,
 				CostUpdated: false, CostError: "", CreatedAt: now,
 			})
 
 			lineCost := unitPrice
 			stockLines = append(stockLines, purchasecontract.StockLine{
-				VariantID: line.VariantID, ProductID: line.ProductID,
 				SKUCode: skuCode, WarehouseID: wh.ID, Quantity: row.Quantity,
 				CostPrice: &lineCost,
 			})
@@ -967,7 +963,6 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 	}
 	item := &purchasemodel.ReceiptItemEntity{
 		ID: uuid.NewString(), ReceiptID: receiptID, ProjectID: projectID, LineID: nil,
-		ProductID: strings.TrimSpace(req.ProductID), VariantID: variantID,
 		SKUCode: skuCode, Quantity: req.Quantity,
 		UnitPrice: *req.UnitCost, CostUpdated: false, CostError: "", CreatedAt: now,
 	}
@@ -1040,7 +1035,7 @@ func (s *Service) ListPurchaseHistory(ctx context.Context, req *purchasedto.List
 			OrderID: orderID, OrderCode: r.OrderCode,
 			SourceID: r.SourceID, SourceName: r.SourceName, SourceType: r.SourceType,
 			WarehouseID: r.WarehouseID, WarehouseName: names[r.WarehouseID],
-			VariantID: r.VariantID, SKUCode: r.SKUCode,
+			SKUCode:  r.SKUCode,
 			Quantity: r.Quantity, UnitPrice: r.UnitPrice, CostUpdated: r.CostUpdated,
 			MovementBatchID: r.MovementBatchID, Remark: r.Remark,
 			OperatorID: r.OperatorID, ReceivedAt: utils.NewJSONTime(r.ReceivedAt),
@@ -1074,7 +1069,7 @@ func (s *Service) applyReceiptCosts(ctx context.Context, items []*purchasemodel.
 			s.recordReceiptCost(ctx, it)
 			continue
 		}
-		if cerr := s.variantCost.UpdateVariantCost(ctx, it.ProjectID, it.VariantID, it.UnitPrice, operatorID); cerr != nil {
+		if cerr := s.updateVariantCostIfKnown(ctx, it, operatorID); cerr != nil {
 			it.CostUpdated, it.CostError = false, cerr.Error()
 		} else {
 			it.CostUpdated, it.CostError = true, ""
@@ -1085,7 +1080,7 @@ func (s *Service) applyReceiptCosts(ctx context.Context, items []*purchasemodel.
 
 func (s *Service) recordReceiptCost(ctx context.Context, it *purchasemodel.ReceiptItemEntity) {
 	if err := s.m.UpdateReceiptItemCost(ctx, it.ID, it.CostUpdated, it.CostError, it.ProjectID); err != nil {
-		logger.Scene("inventory").With("receipt_item_id", it.ID).With("variant_id", it.VariantID).
+		logger.Scene("inventory").With("receipt_item_id", it.ID).
 			Error(err, "入库单行的成本回写结果写入失败（该行的 cost_updated 与事实不符，需人工核对）")
 	}
 }
@@ -1136,8 +1131,7 @@ func (s *Service) receiptResp(ctx context.Context, e *purchasemodel.ReceiptEntit
 			resp.CostUpdated = false
 		}
 		resp.Items = append(resp.Items, &purchasedto.ReceiptItemResp{
-			LineID: lineID, ProductID: it.ProductID, VariantID: it.VariantID,
-			SKUCode: it.SKUCode, Quantity: it.Quantity, UnitPrice: it.UnitPrice,
+			LineID: lineID, SKUCode: it.SKUCode, Quantity: it.Quantity, UnitPrice: it.UnitPrice,
 			CostUpdated: it.CostUpdated, CostError: it.CostError,
 		})
 	}
@@ -1246,4 +1240,18 @@ func decodeReceiptAttachmentIDs(raw json.RawMessage) []int64 {
 		return []int64{}
 	}
 	return out
+}
+
+// updateVariantCostIfKnown 仅当该 SKU 仍挂在某个商品变体上时回写变体成本。
+// 阶段 C 起采购行只认 SKU，不再一定有变体；没有变体就跳过（成本真源在库存行）。
+func (s *Service) updateVariantCostIfKnown(ctx context.Context, it *purchasemodel.ReceiptItemEntity,
+	operatorID string) error {
+	if s.variantCost == nil || strings.TrimSpace(it.SKUCode) == "" {
+		return nil
+	}
+	variantID, verr := s.m.VariantBySKU(ctx, it.ProjectID, it.SKUCode)
+	if verr != nil || variantID == "" {
+		return nil
+	}
+	return s.variantCost.UpdateVariantCost(ctx, it.ProjectID, variantID, it.UnitPrice, operatorID)
 }
