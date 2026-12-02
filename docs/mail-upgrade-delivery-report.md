@@ -185,3 +185,38 @@ $ go test ./public/test/architecture/... -count=1
 已完成（累计）：M6-T3 预设库、M6-T4 商品卡片块、M4-T1 条件树统一、受众快照、double opt-in 模板与 24h 独立 token、
 偏好中心取消勾选/全部退订、访客端点限流与体上限、GDPR 哈希抑制、A/B 分发与选胜者、两个新触发器、
 机器人统计全覆盖、M6 缺变量/乐观锁/回滚与变量目录、M7 时区统一。
+
+---
+
+## 7. 第三轮 / 第二批收尾后最终验证（实跑原始结果）
+
+```
+$ go test ./internal/templates/... -count=1
+--- FAIL: TestReleaseLoaderResolvesTemplateReferences
+     失败条目：admin/inventory/inventory_alerts.html、admin/partials/alert_table.html
+     解析错误均指向 alert_table.html:35（并行会话 overview 改动），mail 模板零解析失败。
+FAIL  go_wp/internal/templates
+ok    go_wp/internal/templates/static/css
+
+$ go test ./public/test/architecture/... -count=1
+--- FAIL 项与文件归属（逐条核对，均非 mail）：
+    TestControllerHandlersStayOrchestrationOnly  → contenttemplate / project
+    TestControllerHandlerStatementCeilingDrops   → project / purchase
+    TestControllerFileNames                      → purchase
+    TestControllerQueryBinding                   → inventory / purchase
+    TestControllerMethodSize                     → contenttemplate / project / purchase
+    TestDTOFileNamesAreReqOrResp                 → purchase(dto/purchase_finance_form.go)
+    TestNoNewRawSQL                              → correction / inventory
+    TestTemplateTranslateKeysStayInUIDomain      → project/theme_settings(themeStructTitle)
+    对 internal/module/mail 与 mail 模板逐条 grep：零违规。
+```
+
+```
+$ go test -race ./internal/module/mail/... ./pkg/mailer/... ./public/test/mail/feature/ -count=1
+ok  go_wp/internal/module/mail/enums
+ok  go_wp/internal/module/mail/inbound/http
+ok  go_wp/internal/module/mail/inbound/mcp
+ok  go_wp/internal/module/mail/service
+ok  go_wp/pkg/mailer/provider
+ok  go_wp/public/test/mail/feature
+```
