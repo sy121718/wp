@@ -127,7 +127,7 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 
 ## 新建模块清单
 
-1. 建目录与六件套（`cmd/make-module` 落地前手工照上面形状）。
+1. 运行 `go run ./cmd/make-module <name>` 生成六件套、后台列表/表单模板桩与 schema/词条分片；再按命令打印的接线与权限提示补齐组合根与 `sys_*` 数据。
 2. `internal/routers` 显式 `New`/`Link`/`Setup` 接线（不反射、不全局单例）。
 3. `public/schema/tables/<mod>.sql` 建表；`public/schema/tables/sys_i18n/<mod>.sql` 词条分片。
 4. 权限：`sys_permission.sql` + `sys_casbin_rule.sql` 各补入口行；必要时补 `sys_menus.sql`。

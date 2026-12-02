@@ -1,0 +1,146 @@
+package main
+
+import (
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func TestScaffoldCreatesCompilableModule(t *testing.T) {
+	root := t.TempDir()
+	opts := options{name: "demo", pascal: "Demo", display: "示例"}
+	if err := scaffold(root, opts); err != nil {
+		t.Fatalf("scaffold: %v", err)
+	}
+	wantFiles := []string{
+		"internal/module/demo/contract/demo_service.go",
+		"internal/module/demo/dto/demo_req.go",
+		"internal/module/demo/dto/demo_resp.go",
+		"internal/module/demo/enums/demo_enums.go",
+		"internal/module/demo/model/demo_model.go",
+		"internal/module/demo/service/demo_service.go",
+		"internal/module/demo/inbound/http/demo_router.go",
+		"internal/module/demo/inbound/http/demo_handle.go",
+		"internal/templates/admin/demo/demo_list.html",
+		"internal/templates/admin/demo/demo_form.html",
+		"public/schema/tables/demo.sql",
+		"public/schema/tables/sys_i18n/demo.sql",
+	}
+	for _, rel := range wantFiles {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("缺少生成文件 %s: %v", rel, err)
+		}
+	}
+	// 生成物至少语法正确：Go 文件能被解析，模板含标准部件。
+	fset := token.NewFileSet()
+	for _, rel := range wantFiles {
+		if !strings.HasSuffix(rel, ".go") {
+			continue
+		}
+		path := filepath.Join(root, filepath.FromSlash(rel))
+		if _, err := parser.ParseFile(fset, path, nil, 0); err != nil {
+			t.Errorf("生成的 %s 语法错误: %v", rel, err)
+		}
+	}
+	list, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_list.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`{{import "../partials/list_shell.html"}}`,
+		`{{emptyState(`, `{{pagerBar(`, `{{csrfField()}}`,
+		`data-write`, `hx-post="/admin/demo/delete"`,
+	} {
+		if !strings.Contains(string(list), want) {
+			t.Errorf("列表模板缺少 %q", want)
+		}
+	}
+	form, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_form.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`{{import "../partials/drawer_shell.html"}}`,
+		`{{import "../partials/form_field.html"}}`,
+		`{{yield drawerOpen(`, `{{yield drawerClose(`,
+	} {
+		if !strings.Contains(string(form), want) {
+			t.Errorf("表单模板缺少 %q", want)
+		}
+	}
+	if err := scaffold(root, opts); err == nil {
+		t.Fatal("重复目录应当报错")
+	}
+}
+
+func TestGeneratedI18nKeysShortAndPaired(t *testing.T) {
+	root := t.TempDir()
+	opts := options{name: "shipping", pascal: "Shipping", display: "配送"}
+	if err := scaffold(root, opts); err != nil {
+		t.Fatalf("scaffold: %v", err)
+	}
+	shard, err := os.ReadFile(filepath.Join(root, "public/schema/tables/sys_i18n/shipping.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyRe := regexp.MustCompile(`t\("([^"]+)"`)
+	var keys []string
+	for _, rel := range []string{
+		"internal/templates/admin/shipping/shipping_list.html",
+		"internal/templates/admin/shipping/shipping_form.html",
+	} {
+		body, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range keyRe.FindAllStringSubmatch(string(body), -1) {
+			keys = append(keys, m[1])
+		}
+	}
+	if len(keys) < 8 {
+		t.Fatalf("模板取词过少（%d），判据可能空转", len(keys))
+	}
+	for _, key := range keys {
+		if len(key) > 15 {
+			t.Errorf("生成 key %q 超过 15 字符（短 key 规则）", key)
+		}
+		for _, want := range []string{"'" + key + "', 'zh-CN'", "'" + key + "', 'en-US'"} {
+			if !strings.Contains(string(shard), want) {
+				t.Errorf("词条分片缺少 %s", want)
+			}
+		}
+	}
+	// 业务错误 key 也必须 ≤15 且成对 seed。
+	enums, err := os.ReadFile(filepath.Join(root, "internal/module/shipping/enums/shipping_enums.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range regexp.MustCompile(`"(Err[A-Za-z0-9]+)"`).FindAllStringSubmatch(string(enums), -1) {
+		key := m[1]
+		if len(key) > 15 {
+			t.Errorf("业务错误 key %q 超过 15 字符", key)
+		}
+		for _, want := range []string{"'" + key + "', 'zh-CN'", "'" + key + "', 'en-US'"} {
+			if !strings.Contains(string(shard), want) {
+				t.Errorf("词条分片缺少业务错误 %s", want)
+			}
+		}
+	}
+}
+
+func TestModuleNameValidation(t *testing.T) {
+	for _, bad := range []string{"", "a", "Aaa", "a-b", "abcdefghi", "1abc"} {
+		if nameRe.MatchString(bad) {
+			t.Errorf("非法模块名 %q 被接受", bad)
+		}
+	}
+	for _, good := range []string{"ab", "payment", "shipping", "loyalty8"} {
+		if !nameRe.MatchString(good) {
+			t.Errorf("合法模块名 %q 被拒绝", good)
+		}
+	}
+}

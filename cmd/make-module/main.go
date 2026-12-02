@@ -1,0 +1,873 @@
+// Command make-module 生成符合全仓架构门禁的新业务模块骨架。
+//
+// 用法：
+//
+//	go run ./cmd/make-module [-display "显示名"] <name>
+//
+// 生成内容：
+//   - internal/module/<name>/{contract,dto,enums,model,service,inbound/http}
+//   - internal/templates/admin/<name>/<name>_{list,form}.html（T37 标准部件）
+//   - public/schema/tables/<name>.sql 与 tables/sys_i18n/<name>.sql
+//
+// 约定：
+//   - contract 只放接口、直接引用 dto（不复制结构体）；
+//   - 模块名 2–8 个小写字母/数字，保证扁平 i18n key 不超过 15 字符；
+//   - 生成后打印组合根接线与权限 SQL 提示，不自动改 routers 与 sys_* 数据。
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+var nameRe = regexp.MustCompile(`^[a-z][a-z0-9]{1,7}$`)
+
+type options struct {
+	name    string
+	pascal  string
+	display string
+}
+
+func main() {
+	display := flag.String("display", "", "后台显示名（默认使用模块名）")
+	flag.Parse()
+	if flag.NArg() != 1 {
+		fatalf("用法：go run ./cmd/make-module [-display \"显示名\"] <name>")
+	}
+	name := strings.TrimSpace(flag.Arg(0))
+	if !nameRe.MatchString(name) {
+		fatalf("模块名 %q 非法：仅允许小写字母开头、由小写字母或数字组成，长度 2~8（保证 i18n key ≤15）", name)
+	}
+	disp := strings.TrimSpace(*display)
+	if disp == "" {
+		disp = name
+	}
+	root, err := repoRoot()
+	if err != nil {
+		fatalf("%v", err)
+	}
+	opts := options{name: name, pascal: strings.ToUpper(name[:1]) + name[1:], display: disp}
+	if err := scaffold(root, opts); err != nil {
+		fatalf("%v", err)
+	}
+	fmt.Printf("✓ 已生成模块 %s（internal/module/%s/）\n", name, name)
+	printWiring(opts)
+}
+
+func printWiring(o options) {
+	base := "/admin/" + o.name
+	fmt.Println("\n下一步：")
+	fmt.Println("  1. 组合根 internal/routers 显式接线：")
+	fmt.Printf("       %sModule := %shttp.New%sModule(%shttp.%sDeps{Core: core})\n", o.name, o.name, o.pascal, o.name, o.pascal)
+	fmt.Printf("       %sModule.Setup()\n", o.name)
+	fmt.Println("  2. 权限与菜单（缺了就是所有角色 403，含超管）：")
+	fmt.Printf("       sys_permission: (%s.list, %s, GET)；再补 %s.create / .update / .delete\n", o.name, base, o.name)
+	fmt.Printf("       sys_casbin_rule: p 策略覆盖 %s 及其 /create /update /delete\n", base)
+	fmt.Println("  3. 运行：go build ./... && go test ./internal/module/" + o.name + "/...")
+}
+
+func repoRoot() (string, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	for {
+		if _, statErr := os.Stat(filepath.Join(dir, "go.mod")); statErr == nil {
+			return dir, nil
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", fmt.Errorf("找不到 go.mod（请在仓库内运行）")
+		}
+		dir = parent
+	}
+}
+
+func fatalf(format string, args ...any) {
+	fmt.Fprintf(os.Stderr, format+"\n", args...)
+	os.Exit(1)
+}
+
+func scaffold(root string, o options) error {
+	modDir := filepath.Join(root, "internal", "module", o.name)
+	if _, err := os.Stat(modDir); err == nil {
+		return fmt.Errorf("模块目录已存在：internal/module/%s", o.name)
+	}
+	files := generatedFiles(o)
+	for rel, body := range files {
+		path := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return fmt.Errorf("创建目录 %s 失败: %w", filepath.Dir(path), err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			return fmt.Errorf("写入 %s 失败: %w", rel, err)
+		}
+	}
+	return nil
+}
+
+func render(s string, o options) string {
+	return strings.NewReplacer(
+		"__NAME__", o.name,
+		"__Name__", o.pascal,
+		"__DISPLAY__", o.display,
+	).Replace(s)
+}
+
+func generatedFiles(o options) map[string]string {
+	n := o.name
+	out := map[string]string{
+		fmt.Sprintf("internal/module/%s/contract/%s_service.go", n, n):    render(contractTpl, o),
+		fmt.Sprintf("internal/module/%s/dto/%s_req.go", n, n):             render(dtoReqTpl, o),
+		fmt.Sprintf("internal/module/%s/dto/%s_resp.go", n, n):            render(dtoRespTpl, o),
+		fmt.Sprintf("internal/module/%s/enums/%s_enums.go", n, n):         render(enumsTpl, o),
+		fmt.Sprintf("internal/module/%s/model/%s_model.go", n, n):         render(modelTpl, o),
+		fmt.Sprintf("internal/module/%s/service/%s_service.go", n, n):     render(serviceTpl, o),
+		fmt.Sprintf("internal/module/%s/inbound/http/%s_router.go", n, n): render(routerTpl, o),
+		fmt.Sprintf("internal/module/%s/inbound/http/%s_handle.go", n, n): render(handleTpl, o),
+		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):     render(listTpl, o),
+		fmt.Sprintf("internal/templates/admin/%s/%s_form.html", n, n):     render(formTpl, o),
+		fmt.Sprintf("public/schema/tables/%s.sql", n):                     render(schemaTpl, o),
+		fmt.Sprintf("public/schema/tables/sys_i18n/%s.sql", n):            render(i18nTpl, o),
+	}
+	return out
+}
+
+const contractTpl = `package __NAME__contract
+
+import (
+	"context"
+
+	__NAME__dto "go_wp/internal/module/__NAME__/dto"
+)
+
+// Service 是 __NAME__ 模块的对外契约；跨模块只经这里。
+//
+// 契约结构体直接引用 dto（不复制、不做字段转换）：改 dto 自动透传。
+type Service interface {
+	List(ctx context.Context, projectID, keyword string, page, limit int) (*__NAME__dto.PageResp, error)
+
+	Get(ctx context.Context, projectID, id string) (*__NAME__dto.RowResp, error)
+
+	Create(ctx context.Context, req *__NAME__dto.CreateReq) (*__NAME__dto.RowResp, error)
+
+	Update(ctx context.Context, req *__NAME__dto.UpdateReq) (*__NAME__dto.RowResp, error)
+
+	Delete(ctx context.Context, req *__NAME__dto.DeleteReq) error
+}
+`
+
+const dtoReqTpl = `package __NAME__dto
+
+import (
+	"strings"
+
+	__NAME__enums "go_wp/internal/module/__NAME__/enums"
+)
+
+// ListReq 是列表页查询串；分页参数用字符串承接，越界由 service 夹取。
+type ListReq struct {
+	ProjectID string ` + "`form:\"projectId\"`" + `
+	Keyword   string ` + "`form:\"keyword\"`" + `
+	Page      string ` + "`form:\"page\"`" + `
+	Limit     string ` + "`form:\"limit\"`" + `
+}
+
+// FormQuery 是表单抽屉片段的查询串。
+type FormQuery struct {
+	ProjectID string ` + "`form:\"projectId\"`" + `
+	ID        string ` + "`form:\"id\"`" + `
+}
+
+// CreateReq 是新建写端点入参。
+type CreateReq struct {
+	ProjectID string ` + "`form:\"projectId\"`" + `
+	Name      string ` + "`form:\"name\"`" + `
+	Code      string ` + "`form:\"code\"`" + `
+	Sort      int    ` + "`form:\"sort\"`" + `
+}
+
+// Validate 只做基础校验；业务规则归 service。
+func (r *CreateReq) Validate() error {
+	if strings.TrimSpace(r.ProjectID) == "" {
+		return __NAME__enums.Err(__NAME__enums.ErrProjectRequired)
+	}
+	if strings.TrimSpace(r.Name) == "" {
+		return __NAME__enums.Err(__NAME__enums.ErrNameRequired)
+	}
+	return nil
+}
+
+// UpdateReq 是编辑写端点入参。
+type UpdateReq struct {
+	ProjectID string ` + "`form:\"projectId\"`" + `
+	ID        string ` + "`form:\"id\"`" + `
+	Name      string ` + "`form:\"name\"`" + `
+	Code      string ` + "`form:\"code\"`" + `
+	Sort      int    ` + "`form:\"sort\"`" + `
+}
+
+func (r *UpdateReq) Validate() error {
+	if strings.TrimSpace(r.ID) == "" || strings.TrimSpace(r.ProjectID) == "" {
+		return __NAME__enums.Err(__NAME__enums.ErrProjectRequired)
+	}
+	if strings.TrimSpace(r.Name) == "" {
+		return __NAME__enums.Err(__NAME__enums.ErrNameRequired)
+	}
+	return nil
+}
+
+// DeleteReq 是删除写端点入参。
+type DeleteReq struct {
+	ProjectID string ` + "`form:\"projectId\"`" + `
+	ID        string ` + "`form:\"id\"`" + `
+}
+
+func (r *DeleteReq) Validate() error {
+	if strings.TrimSpace(r.ID) == "" || strings.TrimSpace(r.ProjectID) == "" {
+		return __NAME__enums.Err(__NAME__enums.ErrProjectRequired)
+	}
+	return nil
+}
+`
+
+const dtoRespTpl = `package __NAME__dto
+
+import "go_wp/pkg/pagination"
+
+// ProjectOptionResp 是工程下拉项（标签由模板渲染，不预取词）。
+type ProjectOptionResp struct {
+	ID   string
+	Name string
+}
+
+// RowResp 是列表与表单共用的一行事实。
+type RowResp struct {
+	ID   string
+	Code string
+	Name string
+	Sort int
+}
+
+// PageResp 是列表页渲染数据；内嵌 Result 自动满足 pkg/view.PageList。
+type PageResp struct {
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	ReqPath         string ` + "`view:\"req_path\"`" + `
+
+	pagination.Result[*RowResp]
+}
+
+// FormResp 是新建 / 编辑抽屉片段的渲染数据。
+type FormResp struct {
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	IsEdit          bool
+	Row             *RowResp
+}
+`
+
+const enumsTpl = `package __NAME__enums
+
+import (
+	"net/http"
+
+	"go_wp/pkg/facing"
+)
+
+const (
+	ErrProjectRequired = "Err__Name__Proj"
+	ErrNameRequired    = "Err__Name__Req"
+	ErrNotFound        = "Err__Name__None"
+	ErrParam           = "Err__Name__Bad"
+)
+
+var statusByKey = map[string]int{
+	ErrProjectRequired: http.StatusBadRequest,
+	ErrNameRequired:    http.StatusBadRequest,
+	ErrNotFound:        http.StatusNotFound,
+	ErrParam:           http.StatusBadRequest,
+}
+
+// Err 返回业务错误事实（key + 文案归词库，这里不抄中文）。
+func Err(key string) error { return facing.New(key) }
+
+// WithStatus 返回带真实状态码的业务错误事实。
+func WithStatus(key string) error {
+	return facing.WithStatus(facing.New(key), statusByKey[key])
+}
+`
+
+const modelTpl = `package __NAME__model
+
+import (
+	"context"
+	"time"
+
+	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
+)
+
+// Table 是本模块唯一的表名。
+const Table = "__NAME___items"
+
+// Item 是 __NAME___items 的一行；model 不声明列型（结构以 schema 为唯一来源）。
+type Item struct {
+	ID        string     ` + "`gorm:\"column:id;primaryKey\"`" + `
+	ProjectID string     ` + "`gorm:\"column:project_id;not null\"`" + `
+	Code      string     ` + "`gorm:\"column:code;not null\"`" + `
+	Name      string     ` + "`gorm:\"column:name;not null\"`" + `
+	Sort      int        ` + "`gorm:\"column:sort;not null\"`" + `
+	CreatedAt time.Time  ` + "`gorm:\"column:create_time;not null\"`" + `
+	UpdatedAt time.Time  ` + "`gorm:\"column:update_time;not null\"`" + `
+	DeletedAt *time.Time ` + "`gorm:\"column:deleted_at\"`" + `
+}
+
+func (Item) TableName() string { return Table }
+
+// Model 是本模块表的访问单元。
+type Model struct{ db *gorm.DB }
+
+func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
+
+func (m *Model) List(ctx context.Context, projectID, keyword string, limit, offset int) (list []*Item, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Model(&Item{}).Where("deleted_at IS NULL")
+		if keyword != "" {
+			q = q.Where("name ILIKE ?", "%"+keyword+"%")
+		}
+		return q.Order("sort ASC, create_time DESC").Limit(limit).Offset(offset).Find(&list).Error
+	})
+	return list, err
+}
+
+func (m *Model) Count(ctx context.Context, projectID, keyword string) (n int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Model(&Item{}).Where("deleted_at IS NULL")
+		if keyword != "" {
+			q = q.Where("name ILIKE ?", "%"+keyword+"%")
+		}
+		return q.Count(&n).Error
+	})
+	return n, err
+}
+
+func (m *Model) Get(ctx context.Context, projectID, id string) (row *Item, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var got Item
+		res := tx.Where("id = ? AND deleted_at IS NULL", id).Limit(1).Find(&got)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return nil
+		}
+		row = &got
+		return nil
+	})
+	return row, err
+}
+
+func (m *Model) Create(ctx context.Context, row *Item) error {
+	return rls.InProjectScope(ctx, m.db, row.ProjectID, func(tx *gorm.DB) error {
+		return tx.Create(row).Error
+	})
+}
+
+func (m *Model) Update(ctx context.Context, projectID string, row *Item) (n int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&Item{}).
+			Where("id = ? AND deleted_at IS NULL", row.ID).
+			Updates(map[string]any{
+				"code": row.Code, "name": row.Name, "sort": row.Sort, "update_time": row.UpdatedAt,
+			})
+		n = res.RowsAffected
+		return res.Error
+	})
+	return n, err
+}
+
+func (m *Model) Delete(ctx context.Context, projectID, id string, at time.Time) (n int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&Item{}).
+			Where("id = ? AND deleted_at IS NULL", id).
+			Updates(map[string]any{"deleted_at": at, "update_time": at})
+		n = res.RowsAffected
+		return res.Error
+	})
+	return n, err
+}
+`
+
+const serviceTpl = `package __NAME__service
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	__NAME__contract "go_wp/internal/module/__NAME__/contract"
+	__NAME__dto "go_wp/internal/module/__NAME__/dto"
+	__NAME__enums "go_wp/internal/module/__NAME__/enums"
+	__NAME__model "go_wp/internal/module/__NAME__/model"
+	"go_wp/pkg/pagination"
+)
+
+const defaultLimit = 20
+
+// Service 承载 __NAME__ 模块的业务规则；不持有 *gorm.DB（数据库句柄在 model 内）。
+type Service struct{ m *__NAME__model.Model }
+
+func NewService(db *gorm.DB) *Service { return &Service{m: __NAME__model.NewModel(db)} }
+
+var _ __NAME__contract.Service = (*Service)(nil)
+
+func (s *Service) List(ctx context.Context, projectID, keyword string, page, limit int) (*__NAME__dto.PageResp, error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrProjectRequired)
+	}
+	if limit <= 0 {
+		limit = defaultLimit
+	}
+	total, err := s.m.Count(ctx, projectID, keyword)
+	if err != nil {
+		return nil, err
+	}
+	page = pagination.ClampPage(page, limit, total)
+	rows, err := s.m.List(ctx, projectID, keyword, limit, pagination.PageOffset(page, limit))
+	if err != nil {
+		return nil, err
+	}
+	items := make([]*__NAME__dto.RowResp, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, rowOf(row))
+	}
+	return &__NAME__dto.PageResp{
+		Result: pagination.Result[*__NAME__dto.RowResp]{
+			Items: items, Total: total, Page: page, Limit: limit,
+		},
+	}, nil
+}
+
+func (s *Service) Get(ctx context.Context, projectID, id string) (*__NAME__dto.RowResp, error) {
+	row, err := s.m.Get(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	if row == nil {
+		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrNotFound)
+	}
+	return rowOf(row), nil
+}
+
+func (s *Service) Create(ctx context.Context, req *__NAME__dto.CreateReq) (*__NAME__dto.RowResp, error) {
+	now := time.Now()
+	row := &__NAME__model.Item{
+		ID: uuid.NewString(), ProjectID: req.ProjectID,
+		Code: strings.TrimSpace(req.Code), Name: strings.TrimSpace(req.Name), Sort: req.Sort,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	if err := s.m.Create(ctx, row); err != nil {
+		return nil, err
+	}
+	return rowOf(row), nil
+}
+
+func (s *Service) Update(ctx context.Context, req *__NAME__dto.UpdateReq) (*__NAME__dto.RowResp, error) {
+	n, err := s.m.Update(ctx, req.ProjectID, &__NAME__model.Item{
+		ID: req.ID, Code: strings.TrimSpace(req.Code), Name: strings.TrimSpace(req.Name),
+		Sort: req.Sort, UpdatedAt: time.Now(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrNotFound)
+	}
+	return s.Get(ctx, req.ProjectID, req.ID)
+}
+
+func (s *Service) Delete(ctx context.Context, req *__NAME__dto.DeleteReq) error {
+	n, err := s.m.Delete(ctx, req.ProjectID, req.ID, time.Now())
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return __NAME__enums.WithStatus(__NAME__enums.ErrNotFound)
+	}
+	return nil
+}
+
+func rowOf(row *__NAME__model.Item) *__NAME__dto.RowResp {
+	if row == nil {
+		return nil
+	}
+	return &__NAME__dto.RowResp{ID: row.ID, Code: row.Code, Name: row.Name, Sort: row.Sort}
+}
+`
+
+const routerTpl = `package __NAME__http
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"go_wp/internal/appcore"
+	"go_wp/internal/middleware/builtin"
+	__NAME__service "go_wp/internal/module/__NAME__/service"
+	"go_wp/pkg/lifecycle"
+	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
+)
+
+// __Name__Deps 是 __NAME__ 模块的构造与挂载依赖。
+type __Name__Deps struct {
+	Core *appcore.Core
+}
+
+// __Name__Module 是 __NAME__ 模块的装配结果。
+type __Name__Module struct {
+	Service *__NAME__service.Service
+
+	core *appcore.Core
+}
+
+// New__Name__Module 构造 __NAME__ 服务。
+func New__Name__Module(d __Name__Deps) *__Name__Module {
+	return &__Name__Module{Service: __NAME__service.NewService(d.Core.DB), core: d.Core}
+}
+
+// Link 接晚接端口；本骨架没有跨模块端口，保留空实现供真实依赖落位。
+func (m *__Name__Module) Link(d __Name__Deps) { _ = d }
+
+// Setup 是 __NAME__ 模块唯一入口：后台页面与写端点在这里一次挂完。
+func (m *__Name__Module) Setup() {
+	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+		return
+	}
+	setup__Name__Pages(m.core.AdminPages, NewHandle(m.Service, m.core.Projects))
+}
+
+// Tasks 返回后台循环；本骨架没有周期任务。
+func (m *__Name__Module) Tasks() []lifecycle.BackgroundTask { return nil }
+
+func setup__Name__Pages(pages *gin.RouterGroup, h *Handle) {
+	if pages == nil {
+		return
+	}
+	pages.GET("/__NAME__", mw.PageAuthz("/admin/__NAME__"), h.ListPage)
+	pages.GET("/__NAME__/form", mw.PageAuthz("/admin/__NAME__"), pageview.HTMLFragment, h.FormFragment)
+	pages.POST("/__NAME__/create", builtin.CasbinMiddlewareForPath("/admin/__NAME__/create"), pageview.HTMLFragment, h.Create)
+	pages.POST("/__NAME__/update", builtin.CasbinMiddlewareForPath("/admin/__NAME__/update"), pageview.HTMLFragment, h.Update)
+	pages.POST("/__NAME__/delete", builtin.CasbinMiddlewareForPath("/admin/__NAME__/delete"), pageview.HTMLFragment, h.Delete)
+}
+`
+
+const handleTpl = `package __NAME__http
+
+import (
+	"context"
+
+	"github.com/gin-gonic/gin"
+
+	__NAME__contract "go_wp/internal/module/__NAME__/contract"
+	__NAME__dto "go_wp/internal/module/__NAME__/dto"
+	__NAME__enums "go_wp/internal/module/__NAME__/enums"
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/pagination"
+	pageview "go_wp/pkg/view"
+)
+
+const (
+	// __Name__ListTemplate 是列表页模板。
+	__Name__ListTemplate = "admin/__NAME__/__NAME___list.html"
+	// __Name__FormTemplate 是新建 / 编辑抽屉片段模板。
+	__Name__FormTemplate = "admin/__NAME__/__NAME___form.html"
+
+	__NAME__ErrScene = "__NAME__"
+	__NAME__BasePath = "/admin/__NAME__"
+)
+
+var __NAME__Write = pageview.OnScene(__NAME__ErrScene).
+	WithBindError(__NAME__enums.Err(__NAME__enums.ErrParam))
+
+// Handle 是 __NAME__ 后台页面与写端点的控制器。
+type Handle struct {
+	svc      __NAME__contract.Service
+	projects projectcontract.ProjectLister
+}
+
+func NewHandle(svc __NAME__contract.Service, projects projectcontract.ProjectLister) *Handle {
+	return &Handle{svc: svc, projects: projects}
+}
+
+// ListPage 渲染列表页。
+func (h *Handle) ListPage(c *gin.Context) {
+	req, err := binding.ParseQuery[__NAME__dto.ListReq](c)
+	if err != nil {
+		pageview.FailParam(c, __NAME__ErrScene)
+		return
+	}
+	view, err := h.listView(c.Request.Context(), req)
+	if err != nil {
+		pageview.FailScene(c, __NAME__ErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, __Name__ListTemplate, view)
+}
+
+// FormFragment 渲染新建 / 编辑抽屉片段。
+func (h *Handle) FormFragment(c *gin.Context) {
+	req, err := binding.ParseQuery[__NAME__dto.FormQuery](c)
+	if err != nil {
+		pageview.FailParam(c, __NAME__ErrScene)
+		return
+	}
+	view, err := h.formView(c.Request.Context(), req)
+	if err != nil {
+		pageview.FailScene(c, __NAME__ErrScene, err)
+		return
+	}
+	pageview.RenderFragment(c, __Name__FormTemplate, view)
+}
+
+// Create 处理新建写请求（HTML 片段）。
+func (h *Handle) Create(c *gin.Context) {
+	__NAME__Write.RunForm[__NAME__dto.CreateReq, *__NAME__dto.RowResp](c, h.svc.Create,
+		func(c *gin.Context, _ *__NAME__dto.RowResp) { pageview.Success(c) })
+}
+
+// Update 处理编辑写请求（HTML 片段）。
+func (h *Handle) Update(c *gin.Context) {
+	__NAME__Write.RunForm[__NAME__dto.UpdateReq, *__NAME__dto.RowResp](c, h.svc.Update,
+		func(c *gin.Context, _ *__NAME__dto.RowResp) { pageview.Success(c) })
+}
+
+// Delete 处理删除写请求（HTML 片段）。
+func (h *Handle) Delete(c *gin.Context) {
+	__NAME__Write.RunFormErr[__NAME__dto.DeleteReq](c, h.svc.Delete,
+		func(c *gin.Context) { pageview.Success(c) })
+}
+
+func (h *Handle) listView(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.PageResp, error) {
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := projectcontract.PickSelected(req.ProjectID, projects)
+	page, limit := pagination.ParsePageParams(req.Page, req.Limit)
+	view, err := h.svc.List(ctx, selected, req.Keyword, page, limit)
+	if err != nil {
+		return nil, err
+	}
+	view.Projects = projectOptionsOf(projects)
+	view.SelectedProject = selected
+	view.ReqPath = __NAME__BasePath
+	return view, nil
+}
+
+func (h *Handle) formView(ctx context.Context, req *__NAME__dto.FormQuery) (*__NAME__dto.FormResp, error) {
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := projectcontract.PickSelected(req.ProjectID, projects)
+	view := &__NAME__dto.FormResp{
+		Projects: projectOptionsOf(projects), SelectedProject: selected,
+		IsEdit: req.ID != "",
+	}
+	if req.ID != "" {
+		row, err := h.svc.Get(ctx, selected, req.ID)
+		if err != nil {
+			return nil, err
+		}
+		view.Row = row
+	}
+	return view, nil
+}
+
+func projectOptionsOf(projects []projectcontract.ProjectResp) []__NAME__dto.ProjectOptionResp {
+	out := make([]__NAME__dto.ProjectOptionResp, 0, len(projects))
+	for _, p := range projects {
+		out = append(out, __NAME__dto.ProjectOptionResp{ID: p.ID, Name: p.Name})
+	}
+	return out
+}
+`
+
+const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T37 标准部件）。 *}
+{{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{ t("__NAME__Title", "__DISPLAY__") }}{{end}}
+{{block topbarTitle()}}{{ t("__NAME__Title", "__DISPLAY__") }}{{end}}
+{{block body()}}
+{{selectedProject := .SelectedProject}}
+<div class="stack">
+    {{yield listCardOpen(title=t("__NAME__Title", "__DISPLAY__"))}}
+        <button type="button" class="btn btn-sm btn-primary"
+                data-drawer-open data-drawer-size="wide"
+                hx-get="/admin/__NAME__/form?project={{selectedProject}}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{ t("__NAME__New", "新建") }}">＋ {{ t("__NAME__New", "新建") }}</button>
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/__NAME__">
+            <label class="sr-only" for="__NAME__-project">{{ t("__NAME__Title", "__DISPLAY__") }}</label>
+            <select class="form-select" id="__NAME__-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+        <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("__NAME__Name", "名称") }}</th>
+                <th>{{ t("__NAME__Code", "短码") }}</th>
+                <th>{{ t("__NAME__Sort", "排序") }}</th>
+                <th class="col-actions">{{ t("__NAME__Edit", "编辑") }}</th>
+            </tr></thead>
+            <tbody>
+            {{if len(.Items) == 0}}
+            <tr><td colspan="4" class="cell-wrap">
+                {{emptyState(t("__NAME__Empty", "还没有记录"))}}
+            </td></tr>
+            {{else}}
+            {{range _, r := .Items}}
+            <tr>
+                <td>{{r.Name}}</td>
+                <td><code>{{r.Code}}</code></td>
+                <td>{{r.Sort}}</td>
+                <td class="col-actions">
+                    <button type="button" class="btn btn-sm btn-ghost"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/__NAME__/form?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{ t("__NAME__Edit", "编辑") }}">{{ t("__NAME__Edit", "编辑") }}</button>
+                    <button data-requires-js hidden type="submit" form="__NAME__-del-{{r.ID}}" class="btn btn-sm btn-danger"
+                            data-confirm="{{ t("__NAME__DelAsk", "删除该记录？") }}" data-confirm-danger>{{ t("__NAME__Delete", "删除") }}</button>
+                </td>
+            </tr>
+            {{end}}
+            {{end}}
+            </tbody>
+        </table>
+        </div>
+        {{pagerBar(.Pagination, .["req_path"])}}
+        {{range _, r := .Items}}
+        <form data-write id="__NAME__-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/__NAME__/delete"
+              hx-post="/admin/__NAME__/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{r.ID}}">
+            <div data-write-result hidden></div>
+        </form>
+        {{end}}
+    {{yield listCardClose()}}
+</div>
+{{end}}
+`
+
+const formTpl = `{* admin/__NAME__/__NAME___form.html — __NAME__ 新建 / 编辑抽屉片段（T37 标准部件）。 *}
+{{import "../partials/drawer_shell.html"}}
+{{import "../partials/form_field.html"}}
+{{action := "/admin/__NAME__/create"}}{{if .IsEdit}}{{action = "/admin/__NAME__/update"}}{{end}}
+{{yield drawerOpen(id="__NAME__-form", action=action)}}
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+    {{if .IsEdit}}<input type="hidden" name="id" value="{{.Row.ID}}">{{end}}
+    <div class="form-grid">
+        {{yield fieldOpen(id="__NAME__-name", label=t("__NAME__Name", "名称"), required=true)}}
+        <input class="form-input" id="__NAME__-name" type="text" name="name" value="{{if .IsEdit}}{{.Row.Name}}{{end}}" required>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="__NAME__-code", label=t("__NAME__Code", "短码"))}}
+        <input class="form-input" id="__NAME__-code" type="text" name="code" value="{{if .IsEdit}}{{.Row.Code}}{{end}}" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="__NAME__-sort", label=t("__NAME__Sort", "排序"))}}
+        <input class="form-input" id="__NAME__-sort" type="number" name="sort" value="{{if .IsEdit}}{{.Row.Sort}}{{else}}0{{end}}" step="1" inputmode="numeric">
+        {{yield fieldClose()}}
+    </div>
+{{yield drawerClose(saveLabel=t("__NAME__Save", "保存"), cancelLabel=t("__NAME__Cancel", "取消"), allowed=true)}}
+`
+
+const schemaTpl = `-- table: __NAME___items（make-module 生成；改结构直接改本文件）
+
+-- @phase pre
+-- @phase ddl
+CREATE TABLE public.__NAME___items (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    project_id uuid NOT NULL,
+    code text DEFAULT ''::text NOT NULL,
+    name text NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    create_time timestamp with time zone DEFAULT now() NOT NULL,
+    update_time timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone
+);
+
+ALTER TABLE public.__NAME___items FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.__NAME___items ENABLE ROW LEVEL SECURITY;
+CREATE POLICY project_isolation ON public.__NAME___items
+    USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))
+    WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
+
+-- @phase constr
+ALTER TABLE ONLY public.__NAME___items
+    ADD CONSTRAINT __NAME___items_pkey PRIMARY KEY (id);
+
+-- @phase idx
+CREATE UNIQUE INDEX uq___NAME___items_project_code ON public.__NAME___items
+    USING btree (project_id, upper(code)) WHERE deleted_at IS NULL;
+CREATE INDEX idx___NAME___items_project_sort ON public.__NAME___items
+    USING btree (project_id, sort);
+
+-- @phase fk
+-- @phase comment
+-- @phase data
+`
+
+const i18nTpl = `-- table: sys_i18n（模块：__NAME__；make-module 生成）
+
+-- @phase data
+INSERT INTO public.sys_i18n (item_key, lang, item_value, http_code, status, category, remark) VALUES
+    ('__NAME__Title', 'zh-CN', '__DISPLAY__', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Title', 'en-US', '__Name__', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__New', 'zh-CN', '新建', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__New', 'en-US', 'New', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Edit', 'zh-CN', '编辑', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Edit', 'en-US', 'Edit', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Delete', 'zh-CN', '删除', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Delete', 'en-US', 'Delete', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__DelAsk', 'zh-CN', '删除该记录？', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__DelAsk', 'en-US', 'Delete this record?', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Empty', 'zh-CN', '还没有记录', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Empty', 'en-US', 'No records yet', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
+    ('__NAME__Name', 'zh-CN', '名称', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Name', 'en-US', 'Name', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Code', 'zh-CN', '短码', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Code', 'en-US', 'Code', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Sort', 'zh-CN', '排序', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Sort', 'en-US', 'Sort', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Save', 'zh-CN', '保存', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Save', 'en-US', 'Save', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Cancel', 'zh-CN', '取消', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Cancel', 'en-US', 'Cancel', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('Err__Name__Proj', 'zh-CN', '缺少工程', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
+    ('Err__Name__Proj', 'en-US', 'Missing project', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
+    ('Err__Name__Req', 'zh-CN', '缺少名称', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
+    ('Err__Name__Req', 'en-US', 'Missing name', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
+    ('Err__Name__None', 'zh-CN', '记录不存在', 404, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
+    ('Err__Name__None', 'en-US', 'Record not found', 404, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
+    ('Err__Name__Bad', 'zh-CN', '参数不合法', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
+    ('Err__Name__Bad', 'en-US', 'Invalid parameter', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go')
+ON CONFLICT (item_key, lang) DO NOTHING;
+`

@@ -30,6 +30,8 @@
 
 ## 配方 3：新增一个后台管理页面（照 `masterdata` 模式）
 
+> 新模块可先用 `go run ./cmd/make-module <name>` 生成标准六件套、后台模板桩与 schema/词条分片；再按下面步骤接组合根与权限。
+
 1. 在 `internal/module/<mod>/dto/` 定义强类型 `Query` 与 `*PageResp`，在 `internal/templates/admin/<mod>/` 新增 Jet 模板（文案直接用 `t("key", "中文兜底")`）。
 2. 在 `internal/module/<mod>/inbound/http/` 建页面 handler，使用 `binding.ParseQuery[T]` + `projectcontract.PickSelected` 选工程，调 `pageview.RenderPage(c, Tpl, data)`。
 3. 在 `<mod>_router.go` 的 `Setup` 挂 `adminPages.GET("/...", mw.PageAuthz("/api/..."), h.Page)`，并在 `public/schema/tables/sys_permission.sql` / `sys_casbin_rule.sql` / `sys_menus.sql` 补权限与菜单行。
