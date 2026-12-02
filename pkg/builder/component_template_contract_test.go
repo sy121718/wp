@@ -420,7 +420,7 @@ var templateFieldFixtures = []templateFieldFixture{
 		ctx.SetPanelRenderer(func(string) (string, error) {
 			return `<div class="nav-panel-body">面板内容</div>`, nil
 		})
-	}, want: []string{"sky-nav-panel", "面板内容"}},
+	}, want: []string{"sky-nav-panel", `<div class="nav-panel-body">面板内容</div>`}},
 	{name: "card-image", typ: "core.card", props: `{"title":"卡片","text":"正文","imageSrc":"https://example.test/c.jpg","label":"查看","buttonLink":"/shop"}`},
 	{name: "card-plain", typ: "core.card", props: `{"title":"简卡","text":"正文","label":"","buttonLink":""}`, want: []string{"简卡"}, reject: []string{"sky-card-btn", "<img"}},
 	{name: "infobox", typ: "core.infobox", props: `{}`},

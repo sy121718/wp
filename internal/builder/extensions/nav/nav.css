@@ -26,6 +26,7 @@
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+  white-space: nowrap;
   transition: color .15s ease;
   color: {{color}};
   font-size: {{fontSize}};
@@ -334,6 +335,13 @@
    绝对定位在手机上会溢出视口（多端硬规则）。 */
 & .sky-nav-item.has-panel {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+& .sky-nav-item.has-panel-full {
+  position: static;
 }
 
 & .sky-nav-panel {
@@ -350,9 +358,10 @@
 }
 
 & .sky-nav-panel-full {
-  width: 100vw;
-  left: 50%;
-  transform: translateX(-50%);
+  width: 100%;
+  left: 0;
+  right: 0;
+  transform: none;
   border-radius: 0;
 }
 
@@ -394,6 +403,9 @@
 }
 
 @media (max-width: 767px) {
+  & .sky-nav-item.has-panel {
+    display: block;
+  }
   /* 窄视口：绝对定位会溢出视口；面板转为全宽内联块，显隐仍由 checkbox 控制。 */
   & .sky-nav-panel {
     position: static;
