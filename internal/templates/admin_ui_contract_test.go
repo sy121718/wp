@@ -137,6 +137,23 @@ func TestWriteNavSelectorsMatchAnchors(t *testing.T) {
 	if len(selectors) == 0 {
 		t.Fatal("没有扫描到 [data-*] 形式的 data-write-nav 选择器 —— 判据成了空转")
 	}
+	// 新建成功结论统一走公共 created_link.html：标记由片段的 {{ link }} 渲染到 a[href] 上，
+	// 调用点把选择器名作为短标签实参传入。静态扫描认得这一份共享实现即可，
+	// 运行期「标记直接落在 a[href]」仍由 pkg/view/jet 与 props_contract 的真实渲染测试守住。
+	createdLinkAnchor := regexp.MustCompile(`(?s)<a\b[^>]*\{\{\s*link\s*\}\}[^>]*\bhref=`)
+	createdLinkSrc := layeredTemplateSource(t, "admin/partials/created_link.html")
+	createdLinkRendersAnchor := createdLinkAnchor.MatchString(createdLinkSrc)
+	usesCreatedLink := func(selector string) bool {
+		if !createdLinkRendersAnchor {
+			return false
+		}
+		for _, html := range sources {
+			if strings.Contains(html, "createdLink(") && strings.Contains(html, `"`+selector+`"`) {
+				return true
+			}
+		}
+		return false
+	}
 	for selector, declaring := range selectors {
 		anchorRe := regexp.MustCompile(`(?s)<a\b[^>]*\b` + regexp.QuoteMeta(selector) + `\b[^>]*\bhref=`)
 		found := false
@@ -146,8 +163,11 @@ func TestWriteNavSelectorsMatchAnchors(t *testing.T) {
 				break
 			}
 		}
+		if !found && usesCreatedLink(selector) {
+			found = true
+		}
 		if !found {
-			t.Errorf("%s 声明的 %s 没有直接落在 a[href] 上", declaring, selector)
+			t.Errorf("%s 声明的 %s 没有直接落在 a[href] 上（也不在 createdLink 共享片段里）", declaring, selector)
 		}
 	}
 }
