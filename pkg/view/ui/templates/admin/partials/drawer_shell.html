@@ -1,0 +1,40 @@
+{* admin/partials/drawer_shell.html — 后台抽屉片段的标准表单结构。
+
+   抽屉的「壳」只存在一份：admin/layout.html 的 aside[data-drawer] 提供标题栏、
+   关闭按钮与宿主级错误区；标题由发起按钮的 data-drawer-title 声明，宽度由
+   data-drawer-size 声明。片段里再渲染一份标题/关闭按钮会出现双标题、双 ✕ ——
+   这不是抽屉片段该复制的结构。
+
+   本片段负责片段侧的标准部分：data-drawer-fragment 根表单（write-base 用
+   drawerFragmentOf 认这个根）、独立错误回显区、内容槽与底栏动作区（取消按钮
+   data-drawer-close 是抽屉内的标准关闭入口）。
+
+   用法（远程片段 handler + Jet 片段）：
+     {{import "../partials/drawer_shell.html"}}
+     {{yield drawerOpen(id="warehouse-edit-form", action="/admin/inventory/warehouse/update?" + .ListQuery)}}
+         <input type="hidden" name="projectId" value="{{selectedProject}}">
+         <div class="form-grid">…字段…</div>
+     {{yield drawerClose(saveLabel=t("admin.inventory.list.save", "保存仓库"),
+         allowed=isset(.Buttons["inventory.warehouse_update"]))}}
+
+   本地 <template id="tpl-x"> 抽屉同样把这两个 yield 放进模板里即可。
+
+   标准声明与 form_shell 同源：data-write + 唯一 hx-post + hx-target/hx-swap +
+   hx-sync="this:drop" + hx-disable="findAll button:not(:disabled)"；
+   成功后默认关闭抽屉（data-write-close="[data-drawer]"）并整页刷新（data-write-reload），
+   需要成功导航时传 next= 改走 data-write-next。
+   CSRF 隐藏域由本片段统一渲染，页面不重复写。 *}
+{{import "csrf_field.html"}}
+
+{* drawerOpen：抽屉片段根表单 + 独立错误回显槽。 *}
+{{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="find [data-write-result]", swap="innerHTML")}}<form data-drawer-fragment data-write id="{{id}}" method="post" action="{{action}}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}} class="form-stack">
+    {{yield csrfField()}}
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>{{end}}
+
+{* drawerClose：底栏动作区（取消 = 关闭抽屉）+ 关闭片段表单。 *}
+{{block drawerClose(saveLabel="", cancelLabel="", allowed=true)}}    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{cancelLabel}}</button>
+        {{if allowed}}{{if saveLabel != ""}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{saveLabel}}</button>{{end}}{{end}}
+    </div>
+</form>{{end}}

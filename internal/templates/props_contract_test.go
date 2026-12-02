@@ -497,6 +497,9 @@ func TestComponentPropsSingleFragmentOwner(t *testing.T) {
 		"admin/partials/ai_job_badge.html":      "../../pkg/view/ui/templates/admin/partials/ai_job_badge.html",
 		"admin/partials/severity_badge.html":    "../../pkg/view/ui/templates/admin/partials/severity_badge.html",
 		"admin/partials/pagination.html":        "../../pkg/view/ui/templates/admin/partials/pagination.html",
+		"admin/partials/form_shell.html":        "../../pkg/view/ui/templates/admin/partials/form_shell.html",
+		"admin/partials/form_field.html":        "../../pkg/view/ui/templates/admin/partials/form_field.html",
+		"admin/partials/drawer_shell.html":      "../../pkg/view/ui/templates/admin/partials/drawer_shell.html",
 	}
 	for logical, physical := range owner {
 		if _, err := os.ReadFile(physical); err != nil {

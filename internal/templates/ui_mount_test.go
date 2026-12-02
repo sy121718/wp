@@ -27,6 +27,9 @@ func TestUIMountCoversPublicPartials(t *testing.T) {
 		"admin/partials/severity_badge.html",
 		"admin/partials/pagination.html",
 		"admin/partials/empty_state.html",
+		"admin/partials/form_shell.html",
+		"admin/partials/form_field.html",
+		"admin/partials/drawer_shell.html",
 		"admin/partials/write_success.html",
 		"partials/ui_scripts.html",
 	} {
