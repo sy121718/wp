@@ -38,6 +38,8 @@ const (
 	ErrOrderNoTaken  = "order.err.orderNoTaken"
 
 	ErrOrderHasNoItems = "order.err.orderHasNoItems"
+
+	ErrOrderFrozen = "order.err.orderFrozen"
 )
 
 const (
@@ -105,6 +107,9 @@ func Err(key string) error {
 	if key == ErrOrderNotFound {
 		return facing.WithStatus(err, http.StatusNotFound)
 	}
+	if key == ErrOrderFrozen {
+		return facing.WithStatus(err, http.StatusConflict)
+	}
 	return err
 }
 
@@ -115,7 +120,7 @@ var UserFacingMessages = []string{
 	ErrOrderNoInvalid, ErrStatusInvalid,
 
 	ErrCurrencyUnknown,
-	ErrOrderNotFound, ErrOrderNoTaken, ErrOrderHasNoItems,
+	ErrOrderNotFound, ErrOrderNoTaken, ErrOrderHasNoItems, ErrOrderFrozen,
 	ErrStatusTransition, ErrOrderNotCancellable, ErrOrderNotRefundable,
 	ErrAlreadyCancelled, ErrAlreadyRefunded, ErrCancelReasonRequired,
 	ErrPaymentMethodRequired, ErrPaymentChannelFailed,

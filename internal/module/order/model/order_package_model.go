@@ -1,0 +1,92 @@
+package model
+
+import (
+	"context"
+	"time"
+
+	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
+)
+
+// PackagePlanEntity 是 order_package_plans 的一行（运营分包方案）。
+type PackagePlanEntity struct {
+	ID               string    `gorm:"column:id;primaryKey"`
+	ProjectID        string    `gorm:"column:project_id;not null"`
+	OrderID          uint64    `gorm:"column:order_id;not null"`
+	PackageNo        int       `gorm:"column:package_no;not null"`
+	Sort             int       `gorm:"column:sort;not null"`
+	Status           string    `gorm:"column:status;not null"`
+	OutboundSourceRef string   `gorm:"column:outbound_source_ref;not null"`
+	CarrierName      string    `gorm:"column:carrier_name;not null"`
+	TrackingNo       string    `gorm:"column:tracking_no;not null"`
+	Remark           string    `gorm:"column:remark;not null"`
+	CreateTime       time.Time `gorm:"column:create_time;not null"`
+	UpdateTime       time.Time `gorm:"column:update_time;not null"`
+}
+
+func (PackagePlanEntity) TableName() string { return "order_package_plans" }
+
+// PackagePlanItemEntity 是 order_package_plan_items 的一行。
+type PackagePlanItemEntity struct {
+	ID            string    `gorm:"column:id;primaryKey"`
+	ProjectID     string    `gorm:"column:project_id;not null"`
+	PackagePlanID string    `gorm:"column:package_plan_id;not null"`
+	OrderItemID   uint64    `gorm:"column:order_item_id;not null"`
+	Quantity      int       `gorm:"column:quantity;not null"`
+	CreateTime    time.Time `gorm:"column:create_time;not null"`
+}
+
+func (PackagePlanItemEntity) TableName() string { return "order_package_plan_items" }
+
+// CreatePackagePlansTx 建分包方案与明细（同事务）。
+func (m *OrderModel) CreatePackagePlansTx(ctx context.Context, tx *gorm.DB, plans []*PackagePlanEntity,
+	items []*PackagePlanItemEntity) error {
+	if len(plans) == 0 {
+		return nil
+	}
+	if err := rls.ScopeTx(tx, plans[0].ProjectID); err != nil {
+		return err
+	}
+	if err := tx.WithContext(ctx).Create(&plans).Error; err != nil {
+		return err
+	}
+	if len(items) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Create(&items).Error
+}
+
+// ListPackagePlansTx 列订单分包方案。
+func (m *OrderModel) ListPackagePlansTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (
+	[]*PackagePlanEntity, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	out := make([]*PackagePlanEntity, 0, 4)
+	err := tx.WithContext(ctx).Model(&PackagePlanEntity{}).
+		Where("project_id = ? AND order_id = ?", projectID, orderID).
+		Order("package_no ASC, id ASC").Find(&out).Error
+	return out, err
+}
+
+// ListPackagePlanItemsTx 列某分包明细。
+func (m *OrderModel) ListPackagePlanItemsTx(ctx context.Context, tx *gorm.DB, projectID, planID string) (
+	[]*PackagePlanItemEntity, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	out := make([]*PackagePlanItemEntity, 0, 4)
+	err := tx.WithContext(ctx).Model(&PackagePlanItemEntity{}).
+		Where("project_id = ? AND package_plan_id = ?", projectID, planID).Find(&out).Error
+	return out, err
+}
+
+// UpdatePackagePlanStatusTx 更新分包状态。
+func (m *OrderModel) UpdatePackagePlanStatusTx(ctx context.Context, tx *gorm.DB, projectID, planID, status string) error {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).Model(&PackagePlanEntity{}).Where("id = ?", planID).
+		Updates(map[string]any{"status": status, "update_time": time.Now().UTC()}).Error
+}

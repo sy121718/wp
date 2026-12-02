@@ -355,3 +355,16 @@ func (m *ReturnModel) SumReceivedQuantityByOrderItemsTx(ctx context.Context, tx 
 	}
 	return sums, nil
 }
+
+// CountInProgressByOrderTx 统计订单进行中的售后单（申请/已批准待收货，未完结/未取消/未驳回）。
+func (m *ReturnModel) CountInProgressByOrderTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (int64, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return 0, err
+	}
+	var n int64
+	err := tx.WithContext(ctx).Model(&ReturnEntity{}).
+		Where("project_id = ? AND order_id = ? AND status IN ?", projectID, orderID,
+			[]string{ReturnStatusRequested, ReturnStatusApproved}).
+		Count(&n).Error
+	return n, err
+}

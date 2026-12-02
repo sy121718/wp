@@ -120,3 +120,8 @@ func EncodeSKULines(lines []SKULine) json.RawMessage {
 	}
 	return b
 }
+
+// UpdateFieldsTx 在事务内按需更新订单行字段（换品同步展示名用）。
+func (m *OrderItemModel) UpdateFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) error {
+	return tx.WithContext(ctx).Model(&OrderItemEntity{}).Where("id = ?", id).Updates(fields).Error
+}

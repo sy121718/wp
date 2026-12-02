@@ -1,6 +1,8 @@
 package orderservice
 
 import (
+	correctioncontract "go_wp/internal/module/correction/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	"context"
 	"strings"
 	"time"
@@ -52,6 +54,26 @@ type Service struct {
 
 	// fx 是汇率只读契约（基础层）：order 不再自持汇率表。
 	fx fxcontract.Service
+
+	// outbound 是仓库出库单 / 退货入库单的写读端口（阶段 E 由组合根注入）。
+	outbound inventorycontract.OutboundOperator
+
+	// corrections 是冻结单据的版本化更正框架（完结订单只走白名单更正）。
+	corrections correctioncontract.Service
+}
+
+// SetOutbound 注入仓库出库端口。
+func (s *Service) SetOutbound(o inventorycontract.OutboundOperator) {
+	if o != nil {
+		s.outbound = o
+	}
+}
+
+// SetCorrections 注入更正框架。
+func (s *Service) SetCorrections(c correctioncontract.Service) {
+	if c != nil {
+		s.corrections = c
+	}
 }
 
 // ServiceDeps 是构造订单服务所需的全部依赖。
