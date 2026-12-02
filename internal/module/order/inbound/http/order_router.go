@@ -289,6 +289,16 @@ func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 		mw.PageAuthz("/api/order/list"),
 		orderPages.OrderActionPage)
 
+	fulfil := &orderFulfilHandle{svc: svc}
+	pages.POST("/orders/dispatch", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.DispatchPackages)
+	pages.POST("/orders/refund-no-return", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.RefundNoReturn)
+	pages.POST("/orders/replace-item", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.ReplaceOrderItem)
+	pages.POST("/orders/finish", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.FinishOrder)
+	pages.POST("/orders/post-adjustment", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.CreatePostAdjustment)
+	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderFinishForm)
+	pages.GET("/orders/refund-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderRefundNoReturnForm)
+	pages.GET("/orders/dispatch-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderDispatchForm)
+
 	shipmentCounter, _ := svc.(orderShipmentCounter)
 	salesPages := NewOrderSalesPageHandle(svc, projects, shipmentCounter, stockAlerts)
 

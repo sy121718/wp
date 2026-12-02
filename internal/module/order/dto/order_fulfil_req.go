@@ -1,5 +1,7 @@
 package orderdto
 
+import "strings"
+
 // PackagePlanLine 是分包方案里某包裹的订单行 × 件数。
 type PackagePlanLine struct {
 	OrderItemID uint64 `json:"orderItemId" form:"orderItemId"`
@@ -21,6 +23,15 @@ type DispatchPackagesReq struct {
 
 	OperatorID   uint64 `form:"-" json:"-"`
 	OperatorName string `form:"-" json:"-"`
+}
+
+// DispatchPackagesForm 是分包推单抽屉表单（每行订单项：包裹序号 + 本包件数）。
+type DispatchPackagesForm struct {
+	ProjectID  string   `form:"projectId"`
+	OrderID    uint64   `form:"orderId" binding:"required"`
+	LineItemID []string `form:"lineItemId"`
+	LinePackage []string `form:"linePackage"`
+	LineQuantity []string `form:"lineQuantity"`
 }
 
 // DispatchPackagesResp 是分包推单回执。
@@ -99,4 +110,63 @@ type OrderSettingsReq struct {
 	PendingRemindDays   int
 	ReturnWindowDays    int
 	OrderNoPrefix       string
+}
+
+// ToReq 把平行数组按包裹序号归并成请求。
+func (f *DispatchPackagesForm) ToReq() *DispatchPackagesReq {
+	type key struct{ pkg int }
+	byPkg := map[int][]PackagePlanLine{}
+	order := []int{}
+	for i, itemID := range f.LineItemID {
+		id := atoiU64(itemID)
+		if id == 0 {
+			continue
+		}
+		qty := atoiInt(strAt(f.LineQuantity, i))
+		if qty <= 0 {
+			continue
+		}
+		pkg := atoiInt(strAt(f.LinePackage, i))
+		if pkg <= 0 {
+			pkg = 1
+		}
+		if _, ok := byPkg[pkg]; !ok {
+			order = append(order, pkg)
+		}
+		byPkg[pkg] = append(byPkg[pkg], PackagePlanLine{OrderItemID: id, Quantity: qty})
+	}
+	packages := make([]PackagePlanReq, 0, len(order))
+	for _, pkg := range order {
+		packages = append(packages, PackagePlanReq{PackageNo: pkg, Lines: byPkg[pkg]})
+	}
+	return &DispatchPackagesReq{ProjectID: f.ProjectID, OrderID: f.OrderID, Packages: packages}
+}
+
+func strAt(arr []string, i int) string {
+	if i < len(arr) {
+		return arr[i]
+	}
+	return ""
+}
+
+func atoiInt(raw string) int {
+	n := 0
+	for _, r := range strings.TrimSpace(raw) {
+		if r < '0' || r > '9' {
+			return 0
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n
+}
+
+func atoiU64(raw string) uint64 {
+	var n uint64
+	for _, r := range strings.TrimSpace(raw) {
+		if r < '0' || r > '9' {
+			return 0
+		}
+		n = n*10 + uint64(r-'0')
+	}
+	return n
 }

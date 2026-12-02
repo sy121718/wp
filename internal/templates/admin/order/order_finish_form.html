@@ -1,0 +1,25 @@
+{* admin/order/order_finish_form.html — 人工完结宽抽屉：前置全包裹已发、无进行中售后；计算利润并冻结。 *}
+{{o := .Order}}
+<form data-write method="post" action="/admin/orders/finish"
+      hx-post="/admin/orders/finish" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
+      class="form-stack">
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+    <input type="hidden" name="orderId" value="{{o.Head.ID}}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <dl class="kv">
+        <div class="kv-item"><dt>{{ t("odFinishOrder", "订单号") }}</dt><dd>{{o.Head.OrderNo}}</dd></div>
+        <div class="kv-item"><dt>{{ t("odFinishStatus", "当前状态") }}</dt><dd>{{statusLabel(o.Head.Status)}}</dd></div>
+        <div class="kv-item"><dt>{{ t("odEstProfit", "预估利润") }}</dt><dd>{{.EstimateProfitText}}</dd></div>
+    </dl>
+    <p class="hint">{{ t("odFinishHint", "完结即冻结：之后录错只能走更正，晚到退款/费用走完结后调整单。前置要求全包裹已发包且无进行中售后。") }}</p>
+    <div class="form-field">
+        <label class="form-label" for="finish-remark">{{ t("odFinishRemark", "备注（可空）") }}</label>
+        <textarea class="form-textarea" id="finish-remark" name="remark" rows="3" maxlength="255"></textarea>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{ t("odFinishSubmit", "完结并冻结") }}</button>
+    </div>
+</form>

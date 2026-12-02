@@ -1,0 +1,39 @@
+{* admin/order/order_dispatch_form.html — 分包推单宽抽屉：给每行订单项指定包裹序号与件数，订单转待出库，不扣库存。 *}
+{{o := .Order}}
+<form data-write method="post" action="/admin/orders/dispatch"
+      hx-post="/admin/orders/dispatch" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
+      class="form-stack">
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+    <input type="hidden" name="orderId" value="{{o.Head.ID}}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <p class="hint">{{ t("odDispatchHint", "给每个订单行指定包裹序号（相同的归入同一包）与该包内件数；为每包建一张出库单，订单转待出库。仓库发包时才扣库存。") }}</p>
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("admin.orders.col.product", "商品") }}</th>
+                <th>SKU</th>
+                <th>{{ t("admin.orders.col.quantity", "数量") }}</th>
+                <th>{{ t("odDispatchPkg", "包裹序号") }}</th>
+                <th>{{ t("odDispatchQty", "本包件数") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, it := o.Items}}
+            <tr>
+                <td>{{it.ProductName}} {{it.VariantLabel}}</td>
+                <td><code>{{it.SKU}}</code></td>
+                <td>{{it.Quantity}}</td>
+                <td><input class="form-input" type="number" name="linePackage" value="1" min="1" step="1" aria-label="{{ t("odDispatchPkg", "包裹序号") }}"></td>
+                <td><input class="form-input" type="number" name="lineQuantity" value="{{it.Quantity}}" min="0" max="{{it.Quantity}}" step="1" aria-label="{{ t("odDispatchQty", "本包件数") }}"></td>
+                <input type="hidden" name="lineItemId" value="{{it.ID}}">
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("odDispatchSubmit", "确认分包") }}</button>
+    </div>
+</form>
