@@ -107,4 +107,11 @@ type ProductService interface {
 	ProjectTranslationCandidates(ctx context.Context, projectID string) (list []TranslationCandidate, err error)
 
 	ListVariantOptions(ctx context.Context, req *productdto.ListVariantOptionReq) (list []*productdto.VariantOptionResp, err error)
+
+	// 阶段 D：套装明细与商品设置。
+	BundleItems(ctx context.Context, projectID, bundleProductID string) ([]*productdto.BundleItemResp, error)
+	SaveBundleItems(ctx context.Context, req *productdto.SaveBundleReq) error
+	GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error)
+	SaveProductSettings(ctx context.Context, projectID string, in *productdto.ProductSettingsResp, operatorID, operatorName string) error
+	BelowCostWarning(ctx context.Context, projectID string, variants []*productdto.VariantResp) []string
 }

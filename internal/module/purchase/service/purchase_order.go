@@ -1130,21 +1130,12 @@ func (s *Service) idempotentReceipt(ctx context.Context, projectID, requestID st
 }
 
 func (s *Service) applyReceiptCosts(ctx context.Context, items []*purchasemodel.ReceiptItemEntity, operatorID string) {
+	// 阶段 D：成本真源只在库存行（收货时已按移动加权写入），不再回写商品变体成本。
 	for _, it := range items {
-
 		if it.CostUpdated {
 			continue
 		}
-		if s.variantCost == nil {
-			it.CostUpdated, it.CostError = false, purchaseenums.ErrVariantCostPortMissing
-			s.recordReceiptCost(ctx, it)
-			continue
-		}
-		if cerr := s.updateVariantCostIfKnown(ctx, it, operatorID); cerr != nil {
-			it.CostUpdated, it.CostError = false, cerr.Error()
-		} else {
-			it.CostUpdated, it.CostError = true, ""
-		}
+		it.CostUpdated, it.CostError = true, ""
 		s.recordReceiptCost(ctx, it)
 	}
 }
@@ -1311,20 +1302,6 @@ func decodeReceiptAttachmentIDs(raw json.RawMessage) []int64 {
 		return []int64{}
 	}
 	return out
-}
-
-// updateVariantCostIfKnown 仅当该 SKU 仍挂在某个商品变体上时回写变体成本。
-// 阶段 C 起采购行只认 SKU，不再一定有变体；没有变体就跳过（成本真源在库存行）。
-func (s *Service) updateVariantCostIfKnown(ctx context.Context, it *purchasemodel.ReceiptItemEntity,
-	operatorID string) error {
-	if s.variantCost == nil || strings.TrimSpace(it.SKUCode) == "" {
-		return nil
-	}
-	variantID, verr := s.m.VariantBySKU(ctx, it.ProjectID, it.SKUCode)
-	if verr != nil || variantID == "" {
-		return nil
-	}
-	return s.variantCost.UpdateVariantCost(ctx, it.ProjectID, variantID, it.UnitPrice, operatorID)
 }
 
 // PurchaseDetailPage 聚合采购单详情页所需的业务事实：订单、动作可用性、三单对照。

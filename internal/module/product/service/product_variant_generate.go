@@ -62,10 +62,6 @@ func (s *Service) GenerateVariants(ctx context.Context, req *productdto.Generate
 				"n", strconv.Itoa(total), "max", strconv.Itoa(MaxVariantCombinations)))
 	}
 
-	ref, werr := s.resolveWarehouseRef(ctx, p.ProjectID, req.WarehouseID)
-	if werr != nil {
-		return nil, werr
-	}
 	now := time.Now().UTC()
 	existing, lerr := s.m.ListVariants(ctx, p.ID)
 	if lerr != nil {
@@ -90,7 +86,7 @@ func (s *Service) GenerateVariants(ctx context.Context, req *productdto.Generate
 		taken[optionKey(pairs)] = true
 	}
 
-	container, cerr := resolveContainerSKU(p, existing, refCode(ref))
+	container, cerr := resolveContainerSKU(p, existing, "")
 	if cerr != nil {
 		return nil, cerr
 	}
@@ -127,7 +123,7 @@ func (s *Service) GenerateVariants(ctx context.Context, req *productdto.Generate
 
 		v, verr := s.newVariantFromDefaults(ctx, p, &productdto.CreateVariantReq{
 			ProductID: p.ID, OptionValues: raw, Sort: i,
-		}, refCode(ref), skus)
+		})
 		if verr != nil {
 			return nil, verr
 		}
@@ -144,7 +140,7 @@ func (s *Service) GenerateVariants(ctx context.Context, req *productdto.Generate
 	}
 	for _, v := range created {
 		changeInputs = append(changeInputs, variantChangeInput(p.ProjectID, v, masterdataenums.ActionCreate,
-			masterdataenums.OriginVariantGenerate, req.OperatorID, nil, variantChangeSnapshot(v, ref)))
+			masterdataenums.OriginVariantGenerate, req.OperatorID, nil, variantChangeSnapshot(v, nil)))
 	}
 
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -155,11 +151,6 @@ func (s *Service) GenerateVariants(ctx context.Context, req *productdto.Generate
 			return xerr
 		}
 
-		for _, v := range created {
-			if xerr := s.ensureVariantStockTx(ctx, tx, ref, v, v.SKUCode, nil); xerr != nil {
-				return xerr
-			}
-		}
 		if err := s.recordChangesTx(ctx, tx, changeInputs...); err != nil {
 			return err
 		}
@@ -177,7 +168,7 @@ func (s *Service) GenerateVariants(ctx context.Context, req *productdto.Generate
 		res.Variants = append(res.Variants, toVariantResp(v))
 	}
 
-	if err := s.fillVariantListStocks(ctx, p.ProjectID, res.Variants); err != nil {
+	if err := s.fillVariantAvailability(ctx, p.ProjectID, res.Variants); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -491,15 +482,11 @@ func (s *Service) PreviewVariantCombinations(ctx context.Context, req *productdt
 			i18n.ErrorDetail(productenums.DetailVariationCountExceed,
 				"n", strconv.Itoa(total), "max", strconv.Itoa(MaxVariantCombinations)))
 	}
-	ref, werr := s.resolveWarehouseRef(ctx, p.ProjectID, req.WarehouseID)
-	if werr != nil {
-		return nil, werr
-	}
 	existing, lerr := s.m.ListVariants(ctx, p.ID)
 	if lerr != nil {
 		return nil, lerr
 	}
-	container, cerr := resolveContainerSKU(p, existing, refCode(ref))
+	container, cerr := resolveContainerSKU(p, existing, "")
 	if cerr != nil {
 		return nil, cerr
 	}

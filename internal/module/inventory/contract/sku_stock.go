@@ -56,4 +56,8 @@ type SKUStockContract interface {
 
 	// EstimateCost 取被预占行的单位成本（主币种），供订单预估利润。
 	EstimateCost(ctx context.Context, ref Ref, lines []SKULine) (map[string]float64, error)
+
+	// CostBySKU 按 SKU 编码取当前主币种单位成本（各可售仓按在库量加权平均），
+	// 供商品定价工具读取——商品域不再保存成本。
+	CostBySKU(ctx context.Context, projectID string, skuCodes []string) (map[string]float64, error)
 }

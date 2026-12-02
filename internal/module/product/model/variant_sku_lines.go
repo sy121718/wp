@@ -4,53 +4,38 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
-type WarehouseSKURef struct {
-	StockID string `json:"stockId"`
-
-	WarehouseID string `json:"warehouseId"`
-
-	WarehouseCode string `json:"warehouseCode"`
-	SKUCode       string `json:"skuCode"`
+// SKULine 是变量的 SKU 构成一项：商品域只认「SKU 编码 × 数量」，不含仓库与成本。
+type SKULine struct {
+	SKUCode string `json:"sku_code"`
+	Qty     int    `json:"qty"`
 }
 
-func DecodeWarehouseSKUs(raw json.RawMessage) (refs []WarehouseSKURef) {
+// DecodeSKULines 解析变量 SKU 构成，丢弃无效项（空编码或数量 < 1）。
+func DecodeSKULines(raw json.RawMessage) (lines []SKULine) {
 	if len(raw) == 0 {
 		return nil
 	}
-	if err := json.Unmarshal(raw, &refs); err != nil {
+	if err := json.Unmarshal(raw, &lines); err != nil {
 		return nil
 	}
-	out := refs[:0]
-	for _, r := range refs {
-		if r.StockID == "" {
+	out := lines[:0]
+	for _, l := range lines {
+		if l.SKUCode == "" || l.Qty < 1 {
 			continue
 		}
-		out = append(out, r)
+		out = append(out, l)
 	}
 	return out
 }
 
-func EncodeWarehouseSKUs(refs []WarehouseSKURef) json.RawMessage {
-	if len(refs) == 0 {
+// EncodeSKULines 序列化 SKU 构成；空给 "[]"。
+func EncodeSKULines(lines []SKULine) json.RawMessage {
+	if len(lines) == 0 {
 		return json.RawMessage("[]")
 	}
-	b, err := json.Marshal(refs)
+	b, err := json.Marshal(lines)
 	if err != nil {
-
 		return json.RawMessage("[]")
 	}
 	return b
-}
-
-func UpsertWarehouseSKURef(refs []WarehouseSKURef, ref WarehouseSKURef) []WarehouseSKURef {
-	if ref.StockID == "" {
-		return refs
-	}
-	for i := range refs {
-		if refs[i].StockID == ref.StockID {
-			refs[i] = ref
-			return refs
-		}
-	}
-	return append(refs, ref)
 }

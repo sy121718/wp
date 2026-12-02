@@ -108,10 +108,10 @@ func TestProductCreateHTMLNativeForm(t *testing.T) {
 			rec := productHTMLForm(productHTMLWriteEngine(svc), "/api/product/create?name=query-name&projectId=query-project&trackQuantity=true&quantity=99", values)
 			assertProductHTMLWrite(t, rec, http.StatusOK, "data-product-created-link")
 			req := svc.created
-			if req == nil || req.Name != values.Get("name") || req.ProjectID != "body-project" || req.OperatorID != "trusted-operator" || req.Quantity != nil || req.TrackQuantity {
+			if req == nil || req.Name != values.Get("name") || req.ProjectID != "body-project" || req.OperatorID != "trusted-operator" {
 				t.Fatalf("必须只绑定 body 并注入可信操作人：%+v", req)
 			}
-			if !reflect.DeepEqual(req.AttributeIDs, values["attributeIds"]) || !reflect.DeepEqual(req.WarehouseIDs, values["warehouseIds"]) {
+			if !reflect.DeepEqual(req.AttributeIDs, values["attributeIds"]) {
 				t.Fatalf("重复集合字段丢失：%+v", req)
 			}
 			if price == "absent" && req.DefaultPrice != nil || price == "0" && (req.DefaultPrice == nil || *req.DefaultPrice != 0) || price == "12.50" && (req.DefaultPrice == nil || *req.DefaultPrice != 12.5) {
@@ -149,15 +149,6 @@ func TestProductUpdateHTMLStructuredJSON(t *testing.T) {
 		if svc.updated != nil {
 			t.Fatal("非法 JSON 不应进入 Service")
 		}
-	}
-}
-
-func TestProductCreateHTMLTrackedZero(t *testing.T) {
-	svc := &productHTMLWriteStub{}
-	rec := productHTMLForm(productHTMLWriteEngine(svc), "/api/product/create", url.Values{"name": {"跟踪商品"}, "trackQuantity": {"1"}, "quantity": {"0"}})
-	assertProductHTMLWrite(t, rec, http.StatusOK, "data-product-created-link")
-	if !svc.created.TrackQuantity || svc.created.Quantity == nil || *svc.created.Quantity != 0 || len(svc.created.AttributeIDs) != 0 || len(svc.created.WarehouseIDs) != 0 {
-		t.Fatalf("跟踪零库存和全不选集合语义错误：%+v", svc.created)
 	}
 }
 

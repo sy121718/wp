@@ -17,7 +17,6 @@ import (
 	inventorymodel "go_wp/internal/module/inventory/model"
 	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/i18n"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 )
 
@@ -123,38 +122,8 @@ func (s *Service) BareSKUsByVariant(ctx context.Context, projectID string) (map[
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]string)
-	if s.refs == nil {
-
-		return s.bareSKUsByVariantColumn(ctx, pid)
-	}
-	stockIDs, err := s.m.ListAllStockIDs(ctx, pid)
-	if err != nil {
-		return nil, err
-	}
-	if len(stockIDs) == 0 {
-		return out, nil
-	}
-	byStock, err := s.refs.VariantIDsByWarehouseStocks(ctx, pid, stockIDs)
-	if err != nil {
-		return nil, err
-	}
-	facts, err := s.m.ListStockFactsByIDs(ctx, pid, stockIDs)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range facts {
-		if f == nil || f.SKUCode == "" {
-			continue
-		}
-		for _, variantID := range byStock[f.ID] {
-			if _, seen := out[variantID]; seen {
-				continue
-			}
-			out[variantID] = f.SKUCode
-		}
-	}
-	return out, nil
+	// 阶段 D：变体只认 SKU 构成；库存行自带 variant_id 线索列，直接按行读，不再经商品端口反查。
+	return s.bareSKUsByVariantColumn(ctx, pid)
 }
 
 func (s *Service) bareSKUsByVariantColumn(ctx context.Context, projectID string) (map[string]string, error) {
@@ -254,84 +223,33 @@ func toStockRespList(rows []*inventorymodel.StockRow) []*inventorydto.StockResp 
 }
 
 func (s *Service) WarehouseStocksByProducts(ctx context.Context, projectID string, productIDs []string) (out []inventorydto.ProductWarehouseStock, err error) {
-	if len(productIDs) == 0 || s.refs == nil {
+	if len(productIDs) == 0 {
 		return []inventorydto.ProductWarehouseStock{}, nil
 	}
 	projectID, err = s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	stockIDs, err := s.m.ListAllStockIDs(ctx, projectID)
+	// 阶段 D：库存行自带 product_id 线索列，直接按商品过滤，不再经商品端口反查变体。
+	rows, err := s.m.ListStockRows(ctx, inventorymodel.StockFilter{ProjectID: projectID, ProductIDs: productIDs}, 0, 0)
 	if err != nil {
 		return nil, err
 	}
-	if len(stockIDs) == 0 {
-		return []inventorydto.ProductWarehouseStock{}, nil
-	}
-	byStock, err := s.refs.VariantIDsByWarehouseStocks(ctx, projectID, stockIDs)
-	if err != nil {
-		return nil, err
-	}
-	if len(byStock) == 0 {
-		return []inventorydto.ProductWarehouseStock{}, nil
-	}
-	owners, err := s.productOfStocks(ctx, projectID, byStock)
-	if err != nil {
-		return nil, err
-	}
-	wanted := make(map[string]bool, len(productIDs))
-	for _, id := range productIDs {
-		wanted[id] = true
-	}
-	owned := make([]string, 0, len(owners))
-	for stockID, productID := range owners {
-		if wanted[productID] {
-			owned = append(owned, stockID)
+	out = make([]inventorydto.ProductWarehouseStock, 0, len(rows))
+	for _, r := range rows {
+		if r == nil {
+			continue
 		}
-	}
-	if len(owned) == 0 {
-		return []inventorydto.ProductWarehouseStock{}, nil
-	}
-	facts, err := s.m.StockFactsByStockIDs(ctx, projectID, owned)
-	if err != nil {
-		return nil, err
-	}
-	out = make([]inventorydto.ProductWarehouseStock, 0, len(facts))
-	for _, f := range facts {
 		out = append(out, inventorydto.ProductWarehouseStock{
-			ProductID:     owners[f.StockID],
-			WarehouseID:   f.WarehouseID,
-			WarehouseCode: f.WarehouseCode,
-			WarehouseName: f.WarehouseName,
-			SKUCode:       f.SKUCode,
-			TrackQuantity: f.TrackQuantity,
-			Quantity:      f.Quantity,
-			CostPrice:     f.CostPrice,
+			ProductID:     r.ProductID,
+			WarehouseID:   r.WarehouseID,
+			WarehouseCode: r.WarehouseCode,
+			WarehouseName: r.WarehouseName,
+			SKUCode:       r.SKUCode,
+			TrackQuantity: r.TrackQuantity,
+			Quantity:      r.Quantity,
+			CostPrice:     r.CostPrice,
 		})
-	}
-	return out, nil
-}
-
-func (s *Service) productOfStocks(ctx context.Context, projectID string, byStock map[string][]string) (map[string]string, error) {
-	out := make(map[string]string, len(byStock))
-	ids := make([]string, 0, len(byStock))
-	for _, variants := range byStock {
-		ids = append(ids, variants...)
-	}
-	if len(ids) == 0 {
-		return out, nil
-	}
-	productOf, err := s.refs.VariantProductIDs(ctx, projectID, ids)
-	if err != nil {
-		return nil, err
-	}
-	for stockID, variants := range byStock {
-		for _, v := range variants {
-			if pid := productOf[v]; pid != "" {
-				out[stockID] = pid
-				break
-			}
-		}
 	}
 	return out, nil
 }
@@ -439,34 +357,17 @@ func (s *Service) ResolveVariantWarehouseCosts(ctx context.Context, projectID st
 		}
 	}
 
+	// 阶段 D：按库存行自带的 variant_id 线索列直接取成本，不再经商品端口反查。
 	cost := make(map[string]*float64, len(refs))
-	if s.refs != nil {
-		byVariant, rerr := s.refs.WarehouseStockIDsByVariant(ctx, projectID, variantIDs)
-		if rerr != nil {
-			return nil, rerr
+	rows, lerr := s.m.ListStockRows(ctx, inventorymodel.StockFilter{ProjectID: projectID, VariantIDs: variantIDs}, 0, 0)
+	if lerr != nil {
+		return nil, lerr
+	}
+	for _, r := range rows {
+		if r == nil {
+			continue
 		}
-		stockIDs := make([]string, 0, len(byVariant)*2)
-		for _, ids := range byVariant {
-			stockIDs = append(stockIDs, ids...)
-		}
-		facts, ferr := s.m.StockFactsByStockIDs(ctx, projectID, stockIDs)
-		if ferr != nil {
-			return nil, ferr
-		}
-		byStock := make(map[string]*inventorycontract.StockFact, len(facts))
-		for _, f := range facts {
-			byStock[f.StockID] = f
-		}
-
-		for variantID, ids := range byVariant {
-			for _, id := range ids {
-				f := byStock[id]
-				if f == nil {
-					continue
-				}
-				cost[variantID+"|"+f.WarehouseID] = f.CostPrice
-			}
-		}
+		cost[r.VariantID+"|"+r.WarehouseID] = r.CostPrice
 	}
 
 	resolved := make(map[string]*inventorymodel.WarehouseEntity, len(refs))
@@ -530,6 +431,34 @@ func (s *Service) StockFactsByStockIDs(ctx context.Context, projectID string, st
 		return nil, err
 	}
 	return s.m.StockFactsByStockIDs(ctx, pid, stockIDs)
+}
+
+// StockFactsByVariants 按变体取库存事实（库存行自带 variant_id 线索列）。
+func (s *Service) StockFactsByVariants(ctx context.Context, projectID string, variantIDs []string) (facts []*inventorycontract.StockFact, err error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	if len(variantIDs) == 0 {
+		return nil, nil
+	}
+	rows, lerr := s.m.ListStockRows(ctx, inventorymodel.StockFilter{ProjectID: pid, VariantIDs: variantIDs}, 0, 0)
+	if lerr != nil {
+		return nil, lerr
+	}
+	facts = make([]*inventorycontract.StockFact, 0, len(rows))
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		facts = append(facts, &inventorycontract.StockFact{
+			StockID: r.ID, VariantID: r.VariantID, WarehouseID: r.WarehouseID, WarehouseCode: r.WarehouseCode,
+			WarehouseName: r.WarehouseName, SKUCode: r.SKUCode, Quantity: r.Quantity,
+			ReservedQuantity: r.ReservedQuantity, TrackQuantity: r.TrackQuantity, CostPrice: r.CostPrice,
+			Name: r.Name, ImageURL: r.ImageURL,
+		})
+	}
+	return facts, nil
 }
 
 func (s *Service) NormalizeExternalSKU(raw string) (code string, err error) {
@@ -605,54 +534,25 @@ func (s *Service) EnsureVariantStockWithExternalTx(ctx context.Context, tx *gorm
 	return e.ID, nil
 }
 
+// attachStockRef 阶段 D 起为空操作：库存行自带 variant_id 线索列，变体不再持有库存行引用。
 func (s *Service) attachStockRef(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef, variantID string, e *inventorymodel.StockEntity) {
-	if s.refs == nil || e == nil || strings.TrimSpace(variantID) == "" {
-		return
-	}
-	err := s.refs.AttachWarehouseStockTx(ctx, tx, e.ProjectID, variantID, productcontract.WarehouseStockRef{
-		StockID:       e.ID,
-		WarehouseID:   e.WarehouseID,
-		WarehouseCode: refCodeOf(ref),
-		SKUCode:       e.SKUCode,
-	})
-	if err != nil {
-		logger.Scene("inventory").With("stockId", e.ID).With("variantId", variantID).
-			With("err", err).Warn("登记变体货行引用失败（可用量 / 成本投影会缺这一行）")
-	}
-}
-
-func refCodeOf(ref *productcontract.WarehouseRef) string {
-	if ref == nil {
-		return ""
-	}
-	return ref.Code
 }
 
 func (s *Service) AvailableQuantities(ctx context.Context, projectID string, variantIDs []string) (out map[string]int, err error) {
 	out = make(map[string]int, len(variantIDs))
-	if len(variantIDs) == 0 || s.refs == nil {
+	if len(variantIDs) == 0 {
 		return out, nil
 	}
-	byVariant, err := s.refs.WarehouseStockIDsByVariant(ctx, projectID, variantIDs)
-	if err != nil {
-		return nil, err
+	// 阶段 D：按库存行自带 variant_id 线索列直接统计可售（不给有限跟踪的变体回填）。
+	rows, lerr := s.m.ListStockRows(ctx, inventorymodel.StockFilter{ProjectID: projectID, VariantIDs: variantIDs}, 0, 0)
+	if lerr != nil {
+		return nil, lerr
 	}
-	stockIDs := make([]string, 0, len(byVariant)*2)
-	for _, ids := range byVariant {
-		stockIDs = append(stockIDs, ids...)
-	}
-	facts, err := s.m.StockFactsByStockIDs(ctx, projectID, stockIDs)
-	if err != nil {
-		return nil, err
-	}
-	byStock := make(map[string]*inventorycontract.StockFact, len(facts))
-	for _, f := range facts {
-		byStock[f.StockID] = f
-	}
-	for variantID, ids := range byVariant {
-		if total, known := finiteStockAvailability(ids, byStock); known {
-			out[variantID] = total
+	for _, r := range rows {
+		if r == nil || !r.TrackQuantity {
+			continue
 		}
+		out[r.VariantID] += r.Quantity - r.ReservedQuantity
 	}
 	return out, nil
 }

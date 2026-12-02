@@ -1103,12 +1103,9 @@ func variantCreate(w VariantWriter) mcp.Tool {
 				Barcode:     strings.TrimSpace(args.Barcode),
 				Image:       strings.TrimSpace(args.Image),
 				Sort:        args.Sort,
-				WarehouseID: strings.TrimSpace(args.WarehouseID),
-				Quantity:    args.Quantity,
 			}
 			req.Price = args.Price
 			req.ComparePrice = args.ComparePrice
-			req.CostPrice = args.CostPrice
 			if args.Enabled != nil {
 				b := *args.Enabled
 				req.Enabled = &b
@@ -1117,7 +1114,7 @@ func variantCreate(w VariantWriter) mcp.Tool {
 			if err != nil {
 				return mcp.Result{}, err
 			}
-			return mcp.Result{Text: variantCreatedText(res, args.Quantity)}, nil
+			return mcp.Result{Text: variantCreatedText(res, nil)}, nil
 		})
 }
 
@@ -1132,8 +1129,6 @@ type variantCreateArgs struct {
 	Image        string   `json:"image"`
 	Enabled      *bool    `json:"enabled"`
 	Sort         int      `json:"sort"`
-	WarehouseID  string   `json:"warehouseId"`
-	Quantity     *int     `json:"quantity"`
 }
 
 func variantCreatedText(res *productdto.VariantResp, qty *int) string {
@@ -1167,7 +1162,6 @@ type variantUpdateArgs struct {
 	Barcode      *string  `json:"barcode"`
 	Price        *float64 `json:"price"`
 	ComparePrice *float64 `json:"comparePrice"`
-	CostPrice    *float64 `json:"costPrice"`
 	Image        *string  `json:"image"`
 	Enabled      *bool    `json:"enabled"`
 	Sort         *int64   `json:"sort"`
@@ -1207,14 +1201,13 @@ func variantUpdate(w VariantWriter) mcp.Tool {
 			}
 			req.Price = args.Price
 			req.ComparePrice = args.ComparePrice
-			req.CostPrice = args.CostPrice
 			if args.Sort != nil {
 				s := int(*args.Sort)
 				req.Sort = &s
 			}
 			if req.SKUCode == nil && req.Barcode == nil && req.Image == nil &&
 				req.Enabled == nil && req.Price == nil && req.ComparePrice == nil &&
-				req.CostPrice == nil && req.Sort == nil {
+				req.Sort == nil {
 				return mcp.Result{}, errors.New("没有要改的字段：至少给一个（只改传了的字段）")
 			}
 			res, err := w.UpdateVariant(ctx, req)

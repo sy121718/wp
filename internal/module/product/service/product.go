@@ -4,11 +4,8 @@ import (
 	"context"
 	"errors"
 	"github.com/google/uuid"
-	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventoryenums "go_wp/internal/module/inventory/enums"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
@@ -17,22 +14,6 @@ import (
 	"strings"
 	"time"
 )
-
-const (
-	skuSourceCustom    = "custom"
-	skuSourceWarehouse = "warehouse"
-)
-
-func normalizeSKUSource(raw string) (string, error) {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", skuSourceCustom:
-		return skuSourceCustom, nil
-	case skuSourceWarehouse:
-		return skuSourceWarehouse, nil
-	default:
-		return "", inventoryenums.Err(inventoryenums.ErrSKUSourceInvalid)
-	}
-}
 
 func firstNonEmpty(values ...string) string {
 	for _, v := range values {
@@ -94,19 +75,6 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 		return nil, err
 	}
 
-	if req.TrackQuantity && req.Quantity == nil {
-		zero := 0
-		req.Quantity = &zero
-	}
-	if req.Quantity != nil && *req.Quantity < 0 {
-		return nil, inventoryenums.Err(inventoryenums.ErrStockQuantityInvalid)
-	}
-
-	skuSource, serr := normalizeSKUSource(req.SKUSource)
-	if serr != nil {
-		return nil, serr
-	}
-
 	customSKU := strings.TrimSpace(req.SKUCode)
 	metadata := json.Or(req.Metadata, "{}")
 	e := &productmodel.ProductEntity{
@@ -130,48 +98,23 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 		CreatedAt:    now, UpdatedAt: now,
 	}
 
-	refs, werr := s.resolveWarehouseTargets(ctx, projectID, req.WarehouseIDs, req.WarehouseID)
-	if werr != nil {
-		return nil, werr
+	// 阶段 D：商品域只认 SKU 构成，不再从仓库认领 SKU、不建库存行。
+	if e.ProductType, err = normalizeProductType(req.ProductType); err != nil {
+		return nil, err
 	}
-	claim := prefixWarehouse(refs)
-
-	skuInput := customSKU
-	externalSKU := ""
-	if skuSource == skuSourceWarehouse {
-
-		picked, perr := s.pickWarehouseSKU(ctx, projectID, claim, req.WarehouseSKU)
-		if perr != nil {
-			return nil, perr
-		}
-		skuInput = stripWarehousePrefix(picked.SKUCode, picked.WarehouseCode)
-
-		externalSKU = firstNonEmpty(req.ExternalSKU, picked.ExternalSKU, skuInput)
-	} else {
-
-		externalSKU = strings.TrimSpace(req.ExternalSKU)
+	if e.SKUCode, err = buildProductContainerSKU(containerSKUInput{Slug: slug, Custom: customSKU}); err != nil {
+		return nil, err
+	}
+	if err = s.ensureContainerSKUFree(ctx, projectID, e.SKUCode, ""); err != nil {
+		return nil, err
 	}
 
-	if e.SKUCode, werr = buildProductContainerSKU(containerSKUInput{
-		Slug: slug, Custom: skuInput, WarehouseCode: refCode(claim),
-	}); werr != nil {
-		return nil, werr
-	}
-	if s.invSvc == nil {
-		if externalSKU != "" {
-			return nil, inventoryenums.Err(inventoryenums.ErrStockWarehouseNeeded)
-		}
-	} else if externalSKU, werr = s.invSvc.NormalizeExternalSKU(externalSKU); werr != nil {
-		return nil, werr
-	}
-
-	if werr = s.ensureContainerSKUFree(ctx, projectID, e.SKUCode, ""); werr != nil {
-		return nil, werr
-	}
-
-	v, verr := s.newVariantFromDefaults(ctx, e, nil, refCode(claim), nil)
+	v, verr := s.newVariantFromDefaults(ctx, e, nil)
 	if verr != nil {
 		return nil, verr
+	}
+	if e.ProductType == productenums.ProductTypeSimple {
+		v.SKULines = encodeSKULinesReq(req.SimpleSKULines)
 	}
 
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -187,10 +130,6 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 			return mapContainerSKUConflict(xerr)
 		}
 
-		if xerr := s.createStockRowsTx(ctx, tx, refs, v, v.SKUCode, externalSKU, req.Quantity); xerr != nil {
-			return xerr
-		}
-
 		if xerr := s.enqueueProductInvalidationTx(ctx, tx, projectID, e.ID); xerr != nil {
 			return xerr
 		}
@@ -199,7 +138,7 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 			productChangeInput(e, masterdataenums.ActionCreate, masterdataenums.OriginProduct, req.OperatorID,
 				nil, productChangeSnapshot(e)),
 			variantChangeInput(projectID, v, masterdataenums.ActionCreate, masterdataenums.OriginVariant, req.OperatorID,
-				nil, variantChangeSnapshot(v, claim)),
+				nil, variantChangeSnapshot(v, nil)),
 		); err != nil {
 			return err
 		}
@@ -376,6 +315,9 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 		e.UpdatedAt = time.Now().UTC()
 
 		if req.Status != nil && e.Status == productenums.StatusPublished && locked.Status != productenums.StatusPublished {
+			if verr := s.validatePublishableTx(ctx, tx, e.ProjectID, e.ID); verr != nil {
+				return verr
+			}
 			e.PublishedAt = &e.UpdatedAt
 		}
 		if xerr := s.m.UpdateTx(ctx, tx, e); xerr != nil {
@@ -562,78 +504,6 @@ func (s *Service) cleanRelatedRefsTx(ctx context.Context, tx *gorm.DB, projectID
 	return nil
 }
 
-func (s *Service) pickWarehouseSKU(ctx context.Context, projectID string, ref *productcontract.WarehouseRef, warehouseSKU string) (res *inventorycontract.WarehouseSKUResp, err error) {
-	code := strings.TrimSpace(warehouseSKU)
-	if code == "" || s.invSvc == nil || ref == nil {
-		return nil, inventoryenums.Err(inventoryenums.ErrWarehouseSKURequired)
-	}
-	return s.invSvc.GetWarehouseSKU(ctx, &inventorycontract.GetWarehouseSKUReq{
-		ProjectID: projectID, WarehouseID: ref.ID, SKUCode: code,
-	})
-}
-
-func (s *Service) resolveWarehouseTargets(ctx context.Context, projectID string, ids []string, legacyID string) (refs []*productcontract.WarehouseRef, err error) {
-	targets := make([]string, 0, len(ids)+1)
-	for _, id := range ids {
-		if trimmed := strings.TrimSpace(id); trimmed != "" {
-			targets = append(targets, trimmed)
-		}
-	}
-	if len(targets) == 0 {
-		targets = append(targets, strings.TrimSpace(legacyID))
-	}
-	seen := make(map[string]bool, len(targets))
-	for _, id := range targets {
-		ref, rerr := s.resolveWarehouseRef(ctx, projectID, id)
-		if rerr != nil {
-			return nil, rerr
-		}
-		if ref == nil || ref.ID == "" || seen[ref.ID] {
-			continue
-		}
-		seen[ref.ID] = true
-		refs = append(refs, ref)
-	}
-	return refs, nil
-}
-
-func prefixWarehouse(refs []*productcontract.WarehouseRef) *productcontract.WarehouseRef {
-	if len(refs) == 0 {
-		return nil
-	}
-	return refs[0]
-}
-
-func (s *Service) createStockRowsTx(ctx context.Context, tx *gorm.DB, refs []*productcontract.WarehouseRef,
-	v *productmodel.VariantEntity, productSKU, externalSKU string, quantity *int) (err error) {
-	if s.invSvc == nil {
-		return nil
-	}
-
-	bare := stripWarehousePrefix(productSKU, refCode(prefixWarehouse(refs)))
-	for i, ref := range refs {
-		if ref == nil {
-			continue
-		}
-
-		ext := ""
-		if i == 0 {
-			ext = strings.TrimSpace(externalSKU)
-
-			if ext != "" {
-				if xerr := s.invSvc.CheckExternalSKUProductScope(ctx, ref.ProjectID, ref.ID, ext, v.ProductID); xerr != nil {
-					return xerr
-				}
-			}
-		}
-
-		if _, xerr := s.attachWarehouseStockTx(ctx, tx, ref, v, bare, ext, quantity); xerr != nil {
-			return xerr
-		}
-	}
-	return nil
-}
-
 func (s *Service) ensureContainerSKUFree(ctx context.Context, projectID, skuCode, excludeID string) (err error) {
 	taken, qerr := s.m.SKUCodeExists(ctx, projectID, skuCode, excludeID)
 	if qerr != nil {
@@ -747,4 +617,20 @@ func isProductStatus(s string) bool {
 		return true
 	}
 	return false
+}
+
+// normalizeProductType 归一商品类型；缺省为可变商品。
+func normalizeProductType(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "":
+		return productenums.ProductTypeVariable, nil
+	case productenums.ProductTypeSimple:
+		return productenums.ProductTypeSimple, nil
+	case productenums.ProductTypeVariable:
+		return productenums.ProductTypeVariable, nil
+	case productenums.ProductTypeBundle:
+		return productenums.ProductTypeBundle, nil
+	default:
+		return "", productenums.Err(productenums.ErrInvalidParam)
+	}
 }

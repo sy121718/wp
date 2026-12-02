@@ -19,20 +19,13 @@ func cfCreateWith(svc *productservice.Service, form url.Values) (*productdto.Pro
 		ProjectID:     form.Get("projectId"),
 		Name:          form.Get("name"),
 		Slug:          form.Get("slug"),
-		SKUCode:       form.Get("sku"),
-		ExternalSKU:   form.Get("externalSku"),
-		AttributeIDs:  form["attributeIds"],
-		WarehouseIDs:  form["warehouseIds"],
-		TrackQuantity: cfBool(form.Get("trackQuantity")),
+		SKUCode:      form.Get("sku"),
+		ProductType:  form.Get("productType"),
+		AttributeIDs: form["attributeIds"],
 	}
 	if v := strings.TrimSpace(form.Get("defaultPrice")); v != "" {
 		if price, err := strconv.ParseFloat(v, 64); err == nil {
 			req.DefaultPrice = &price
-		}
-	}
-	if v := strings.TrimSpace(form.Get("quantity")); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			req.Quantity = &n
 		}
 	}
 	return svc.Create(context.Background(), req)

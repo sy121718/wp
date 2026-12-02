@@ -7,53 +7,56 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
-func (m *Model) VariantIDsByWarehouseStock(ctx context.Context, projectID, stockID string) (variantIDs []string, err error) {
+// skuLineProbe 构造 sku_lines 的包含探针：按 sku_code 命中。
+func skuLineProbe(skuCode string) (string, error) {
+	b, err := json.Marshal([]map[string]any{{"sku_code": skuCode}})
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
 
-	probe, jerr := json.Marshal([]map[string]string{{"stockId": stockID}})
-	if jerr != nil {
-		return nil, jerr
+// VariantsBySKUCodes 返回 sku_lines 引用了任一给定 SKU 编码的变体（按 sku_lines 反查）。
+func (m *Model) VariantsBySKUCodes(ctx context.Context, projectID string, skuCodes []string) (rows []*VariantEntity, err error) {
+	probes := make([]string, 0, len(skuCodes))
+	for _, c := range skuCodes {
+		if p, perr := skuLineProbe(c); perr == nil {
+			probes = append(probes, p)
+		}
+	}
+	if len(probes) == 0 {
+		return nil, nil
+	}
+	marks := make([]string, 0, len(probes))
+	args := []any{projectID}
+	for _, p := range probes {
+		marks = append(marks, "?::jsonb")
+		args = append(args, p)
+	}
+	err = m.db.WithContext(ctx).
+		Table("product_variants AS v").
+		Select("v.*").
+		Joins("JOIN products AS p ON p.id = v.product_id").
+		Where("p.project_id = ?", projectID).
+		Where("v.sku_lines @> ANY(ARRAY["+strings.Join(marks, ", ")+"])", args[1:]...).
+		Order("v.id ASC").
+		Find(&rows).Error
+	return rows, err
+}
+
+// VariantIDsBySKUCode 返回引用了给定 SKU 编码的变体 id。
+func (m *Model) VariantIDsBySKUCode(ctx context.Context, projectID, skuCode string) (ids []string, err error) {
+	probe, perr := skuLineProbe(skuCode)
+	if perr != nil {
+		return nil, perr
 	}
 	err = m.db.WithContext(ctx).
 		Table("product_variants AS v").
 		Select("v.id").
 		Joins("JOIN products AS p ON p.id = v.product_id").
 		Where("p.project_id = ?", projectID).
-		Where("v.warehouse_skus @> ?::jsonb", string(probe)).
+		Where("v.sku_lines @> ?::jsonb", probe).
 		Order("v.id ASC").
-		Pluck("v.id", &variantIDs).Error
-	if err != nil {
-		return nil, err
-	}
-	return variantIDs, nil
-}
-
-func (m *Model) VariantsByWarehouseStocks(ctx context.Context, projectID string, stockIDs []string) (rows []*VariantEntity, err error) {
-	if len(stockIDs) == 0 {
-		return nil, nil
-	}
-
-	args := make([]any, 0, len(stockIDs))
-	marks := make([]string, 0, len(stockIDs))
-	for _, id := range stockIDs {
-		b, jerr := json.Marshal([]map[string]string{{"stockId": id}})
-		if jerr != nil {
-			return nil, jerr
-		}
-		args = append(args, string(b))
-		marks = append(marks, "?::jsonb")
-	}
-	cond := "v.warehouse_skus @> ANY(ARRAY[" + strings.Join(marks, ", ") + "])"
-	args = append([]any{projectID}, args...)
-	err = m.db.WithContext(ctx).
-		Table("product_variants AS v").
-		Select("v.*").
-		Joins("JOIN products AS p ON p.id = v.product_id").
-		Where("p.project_id = ?", projectID).
-		Where(cond, args[1:]...).
-		Order("v.id ASC").
-		Find(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	return rows, nil
+		Pluck("v.id", &ids).Error
+	return ids, err
 }

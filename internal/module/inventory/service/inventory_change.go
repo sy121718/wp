@@ -19,7 +19,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
-	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -520,32 +519,6 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 				return lerr
 			}
 			locked[k] = e
-		}
-
-		if s.refs != nil {
-			for _, k := range keys {
-				e := locked[k]
-				if e == nil || e.ID == "" {
-					continue
-				}
-				for _, it := range items {
-					if it.key != k || strings.TrimSpace(it.variantID) == "" {
-						continue
-					}
-					ref := productcontract.WarehouseStockRef{
-						StockID:     e.ID,
-						WarehouseID: e.WarehouseID,
-						SKUCode:     e.SKUCode,
-					}
-					if it.warehouse != nil {
-						ref.WarehouseCode = it.warehouse.Code
-					}
-					if aerr := s.refs.AttachWarehouseStockTx(ctx, tx, projectID, it.variantID, ref); aerr != nil {
-						logger.Scene("inventory").With("stockId", e.ID).With("variantId", it.variantID).
-							With("err", aerr).Warn("登记变体货行引用失败（可用量 / 成本投影会缺这一行）")
-					}
-				}
-			}
 		}
 
 		changed := make(map[stockKey]bool, len(keys))

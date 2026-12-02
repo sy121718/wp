@@ -202,3 +202,17 @@ func findChange(t *testing.T, inputs []*masterdatacontract.ChangeInput, origin, 
 	t.Fatalf("没找到 %s/%s 的留痕，实际输入：%+v", origin, entityID, inputs)
 	return nil
 }
+
+// failingChangesPort 注入主数据变更写入失败，验证删除审计在锁内取快照且失败即回滚。
+type failingChangesPort struct {
+	masterdatacontract.MasterDataService
+	err error
+}
+
+func (p *failingChangesPort) RecordChanges(ctx context.Context, inputs []*masterdatacontract.ChangeInput) error {
+	return p.err
+}
+
+func (p *failingChangesPort) RecordChangesTx(ctx context.Context, tx *gorm.DB, inputs []*masterdatacontract.ChangeInput) error {
+	return p.err
+}

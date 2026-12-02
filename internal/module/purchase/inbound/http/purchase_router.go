@@ -9,7 +9,6 @@ import (
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
@@ -245,7 +244,6 @@ type PurchaseDeps struct {
 	Core *appcore.Core
 
 	Stock       purchasecontract.StockPort
-	VariantCost productcontract.VariantCostPort
 	MasterData  masterdatacontract.MasterDataService
 	Catalog     purchasecontract.VariantCatalog
 	Assignables assignment.Directory
@@ -262,7 +260,7 @@ type PurchaseModule struct {
 
 // NewPurchaseModule 构造 purchase 服务。
 func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
-	svc := purchaseservice.NewService(d.Core.DB, d.Core.Projects, d.Stock, d.VariantCost, d.MasterData)
+	svc := purchaseservice.NewService(d.Core.DB, d.Core.Projects, d.Stock, d.MasterData)
 	svc.SetAttachmentResolver(d.Attachments)
 	return &PurchaseModule{
 		Service: svc,

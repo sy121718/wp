@@ -8,6 +8,53 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 )
 
+type deductCandidate struct {
+	variantID     string
+	warehouseID   string
+	skuCode       string
+	available     int
+	trackQuantity bool
+	take          int
+}
+
+func allocatePieces(candidates []deductCandidate, skip, quantity int) (pieces []deductCandidate, err error) {
+	total := 0
+	for _, c := range candidates {
+		total += c.available
+	}
+	if total-skip < quantity {
+		return nil, inventoryenums.Err(inventoryenums.ErrStockInsufficient)
+	}
+	need := quantity
+	remainSkip := skip
+	for _, c := range candidates {
+		if need <= 0 {
+			break
+		}
+		if remainSkip >= c.available {
+			remainSkip -= c.available
+			continue
+		}
+		usable := c.available - remainSkip
+		remainSkip = 0
+		take := need
+		if take > usable {
+			take = usable
+		}
+		if take <= 0 {
+			continue
+		}
+		pieces = append(pieces, deductCandidate{
+			variantID: c.variantID, warehouseID: c.warehouseID, skuCode: c.skuCode, take: take,
+		})
+		need -= take
+	}
+	if len(pieces) == 0 {
+		return nil, inventoryenums.Err(inventoryenums.ErrStockInsufficient)
+	}
+	return pieces, nil
+}
+
 func (s *Service) assignDeductWarehouses(ctx context.Context, projectID, direction, defaultWarehouseID string,
 	lines []inventorydto.StockChangeLineReq) ([]inventorydto.StockChangeLineReq, error) {
 	if direction != inventoryenums.DirectionOut || strings.TrimSpace(defaultWarehouseID) != "" {
@@ -71,102 +118,20 @@ func (s *Service) assignDeductWarehouses(ctx context.Context, projectID, directi
 }
 
 func (s *Service) deductCandidatesOf(ctx context.Context, projectID string, variantIDs []string) (out []*deductCandidate, err error) {
-	if s.refs == nil {
-		rows, rerr := s.m.ListDeductCandidates(ctx, projectID, variantIDs)
-		if rerr != nil {
-			return nil, rerr
-		}
-		for _, r := range rows {
-			if r == nil || r.VariantID == nil {
-				continue
-			}
-			out = append(out, &deductCandidate{
-				variantID: *r.VariantID, warehouseID: r.WarehouseID, skuCode: r.SKUCode,
-				available: availableOf(r.Quantity, r.ReservedQuantity), trackQuantity: r.TrackQuantity,
-			})
-		}
-		return out, nil
-	}
-	byVariant, err := s.refs.WarehouseStockIDsByVariant(ctx, projectID, variantIDs)
-	if err != nil {
-		return nil, err
-	}
-	stockIDs := make([]string, 0, len(byVariant)*2)
-	for _, ids := range byVariant {
-		stockIDs = append(stockIDs, ids...)
-	}
-	if len(stockIDs) == 0 {
-		return nil, nil
-	}
-	rows, err := s.m.ListStockCandidatesByIDs(ctx, projectID, stockIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	owners := make(map[string][]string, len(stockIDs))
-	for variantID, ids := range byVariant {
-		for _, id := range ids {
-			owners[id] = append(owners[id], variantID)
-		}
+	// 阶段 D：按库存行自带 variant_id 线索列列候选，不再经商品端口按仓库货行反查。
+	rows, rerr := s.m.ListDeductCandidates(ctx, projectID, variantIDs)
+	if rerr != nil {
+		return nil, rerr
 	}
 	for _, r := range rows {
-		if r == nil {
+		if r == nil || r.VariantID == nil {
 			continue
 		}
-		for _, variantID := range owners[r.ID] {
-			out = append(out, &deductCandidate{
-				variantID: variantID, warehouseID: r.WarehouseID, skuCode: r.SKUCode,
-				available: availableOf(r.Quantity, r.ReservedQuantity), trackQuantity: r.TrackQuantity,
-			})
-		}
+		out = append(out, &deductCandidate{
+			variantID: *r.VariantID, warehouseID: r.WarehouseID, skuCode: r.SKUCode,
+			available: availableOf(r.Quantity, r.ReservedQuantity), trackQuantity: r.TrackQuantity,
+		})
 	}
 	return out, nil
 }
 
-type deductCandidate struct {
-	variantID     string
-	warehouseID   string
-	skuCode       string
-	available     int
-	trackQuantity bool
-	take          int
-}
-
-func allocatePieces(candidates []deductCandidate, skip, quantity int) (pieces []deductCandidate, err error) {
-	total := 0
-	for _, c := range candidates {
-		total += c.available
-	}
-	if total-skip < quantity {
-		return nil, inventoryenums.Err(inventoryenums.ErrStockInsufficient)
-	}
-	need := quantity
-	remainSkip := skip
-	for _, c := range candidates {
-		if need <= 0 {
-			break
-		}
-		if remainSkip >= c.available {
-			remainSkip -= c.available
-			continue
-		}
-		usable := c.available - remainSkip
-		remainSkip = 0
-		take := need
-		if take > usable {
-			take = usable
-		}
-		if take <= 0 {
-			continue
-		}
-		pieces = append(pieces, deductCandidate{
-			variantID: c.variantID, warehouseID: c.warehouseID, skuCode: c.skuCode, take: take,
-		})
-		need -= take
-	}
-	if len(pieces) == 0 {
-
-		return nil, inventoryenums.Err(inventoryenums.ErrStockInsufficient)
-	}
-	return pieces, nil
-}

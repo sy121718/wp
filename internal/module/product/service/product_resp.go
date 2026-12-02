@@ -177,6 +177,9 @@ func (s *Service) toResp(ctx context.Context, e *productmodel.ProductEntity) (re
 	resp.RelatedIDs = decodeStrings(e.RelatedIDs)
 
 	resp.SKUCode = e.SKUCode
+	resp.ProductType = e.ProductType
+	resp.CustomAttributes = json.Or(e.CustomAttributes, "[]")
+	resp.BundleConfig = json.Or(e.BundleConfig, "{}")
 	resp.DefaultPrice = e.DefaultPrice
 	resp.DefaultImage = mediaURL(e.DefaultImage)
 	resp.Metadata = json.Or(e.Metadata, "{}")
@@ -190,7 +193,7 @@ func (s *Service) toResp(ctx context.Context, e *productmodel.ProductEntity) (re
 		resp.Variants = append(resp.Variants, toVariantResp(v))
 	}
 
-	if err := s.fillVariantListStocks(ctx, resp.ProjectID, resp.Variants); err != nil {
+	if err := s.fillVariantAvailability(ctx, resp.ProjectID, resp.Variants); err != nil {
 		return nil, err
 	}
 
@@ -386,11 +389,17 @@ func applyPriceRange(resp *productdto.ProductResp, variants []*productmodel.Vari
 }
 
 func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
+	lines := productmodel.DecodeSKULines(v.SKULines)
+	skuLines := make([]productdto.VariantSKULineResp, 0, len(lines))
+	for _, l := range lines {
+		skuLines = append(skuLines, productdto.VariantSKULineResp{SKUCode: l.SKUCode, Qty: l.Qty})
+	}
 	return &productdto.VariantResp{
 		ID: v.ID, ProductID: v.ProductID, SKUCode: v.SKUCode, Barcode: v.Barcode,
-		Price: v.Price, ComparePrice: v.ComparePrice, CostPrice: v.CostPrice,
+		Price: v.Price, ComparePrice: v.ComparePrice,
 		Image: v.Image, OptionValues: json.Or(v.OptionValues, "{}"),
-		Enabled: v.Enabled, Sort: v.Sort,
+		SKULines: skuLines,
+		Enabled:  v.Enabled, Sort: v.Sort,
 		CreatedAt: utils.NewJSONTime(v.CreatedAt), UpdatedAt: utils.NewJSONTime(v.UpdatedAt),
 	}
 }

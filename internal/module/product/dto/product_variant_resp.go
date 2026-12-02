@@ -17,32 +17,10 @@ type VariantListResp struct {
 	SKUCode      string          `json:"skuCode"`
 	OptionValues json.RawMessage `json:"optionValues"`
 
-	Stocks []VariantStockRowResp `json:"stocks"`
-}
-
-type VariantStockRowResp struct {
-	WarehouseID string `json:"warehouseId"`
-
-	StockID string `json:"stockId"`
-
-	SKUCode string `json:"skuCode"`
-
-	Quantity int `json:"quantity"`
-
-	TrackQuantity bool `json:"trackQuantity"`
-
-	WarehouseCode string `json:"warehouseCode"`
-	WarehouseName string `json:"warehouseName"`
-
-	Name     string `json:"name"`
-	ImageURL string `json:"imageUrl"`
-}
-
-type VariantStockGroupResp struct {
-	WarehouseID   string
-	WarehouseCode string
-	WarehouseName string
-	Rows          []VariantStockRowResp
+	Price        float64             `json:"price"`
+	ComparePrice *float64            `json:"comparePrice"`
+	SKULines     []VariantSKULineResp `json:"skuLines"`
+	Enabled      bool                `json:"enabled"`
 }
 
 type VariantPreviewResp struct {

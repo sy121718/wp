@@ -23,6 +23,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
 	productdetail "go_wp/internal/module/product/outbound/detailtemplate"
+	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -66,14 +67,14 @@ func newDetailFixture(t *testing.T) *detailFixture {
 	}
 
 	registry := core.NewEntitySourceRegistry()
+	collections := core.NewCollectionRegistry()
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
-	if err := products.RegisterEntityTypes(registry); err != nil {
-		t.Fatalf("注册商品实体类型失败: %v", err)
-	}
+	producthttp.RegisterProductSources(registry, collections, products)
 	templates := contenttemplateservice.NewService(db, projects, registry)
 	blocks := blockservice.NewService(db, projects, nil)
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
 		pubservice.NewService(db))
+	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
 	products.Link(productservice.ProductLinkDeps{
 		EntityTemplate: producttemplates.New(templates),
 		DetailTemplate: productdetail.New(templates, pres),

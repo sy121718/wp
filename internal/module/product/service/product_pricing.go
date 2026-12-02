@@ -558,27 +558,30 @@ type pricingCounts struct {
 }
 
 func (s *Service) computePricingLines(ctx context.Context, pr *pricingRequest, targets []*pricingTarget) (lines []*productdto.PricingLineResp, counts pricingCounts, err error) {
+	// 阶段 D：变体不再存成本；一次按 SKU 批量取当前主币种成本，供加价/折扣规则使用。
+	costs := s.currentCostsBySKU(ctx, pr.projectID, targets)
 	lines = make([]*productdto.PricingLineResp, 0, len(targets))
 	for _, t := range targets {
 		if t == nil || t.variant == nil || t.product == nil {
 			continue
 		}
+		cost, hasCost := costs[t.variant.ID]
+		var costPtr *float64
+		if hasCost {
+			costPtr = &cost
+		}
 		line := &productdto.PricingLineResp{
 			ProductID: t.product.ID, ProductName: t.product.Name, ProductSlug: t.product.Slug,
 			VariantID: t.variant.ID, SKUCode: t.variant.SKUCode,
-			CostPrice: t.variant.CostPrice,
+			CostPrice: costPtr,
 			OldPrice:  t.variant.Price,
 			NewPrice:  t.variant.Price,
 		}
-		if pr.rule.RequiresCost && t.variant.CostPrice == nil {
+		if pr.rule.RequiresCost && !hasCost {
 			setPricingLineStatus(line, productenums.PricingLineSkipped, productenums.PricingSkipCostMissing)
 			counts.skipped++
 			lines = append(lines, line)
 			continue
-		}
-		cost := 0.0
-		if t.variant.CostPrice != nil {
-			cost = *t.variant.CostPrice
 		}
 		raw, cerr := pr.rule.Compute(cost, pr.ruleParams)
 		if cerr != nil {
@@ -957,4 +960,50 @@ func pricingRoundingErr(rounding string) error {
 	}
 	return fmt.Errorf("%w: %s", productenums.Err(productenums.ErrPricingRoundingInvalid),
 		i18n.ErrorDetail(productenums.DetailPricingUnknownRounding, "value", rounding))
+}
+
+// currentCostsBySKU 按变体的 SKU 构成取当前主币种加权成本。
+// 变量成本 = 各构成项（成本×数量）之和 / 构成总数量；全员无成本项时不计入。
+func (s *Service) currentCostsBySKU(ctx context.Context, projectID string, targets []*pricingTarget) map[string]float64 {
+	out := map[string]float64{}
+	if s.invSvc == nil || len(targets) == 0 {
+		return out
+	}
+	codes := make([]string, 0)
+	seen := map[string]bool{}
+	linesByVariant := make(map[string][]productmodel.SKULine, len(targets))
+	for _, t := range targets {
+		if t == nil || t.variant == nil {
+			continue
+		}
+		lines := productmodel.DecodeSKULines(t.variant.SKULines)
+		linesByVariant[t.variant.ID] = lines
+		for _, l := range lines {
+			if !seen[strings.ToUpper(l.SKUCode)] {
+				seen[strings.ToUpper(l.SKUCode)] = true
+				codes = append(codes, l.SKUCode)
+			}
+		}
+	}
+	if len(codes) == 0 {
+		return out
+	}
+	unit, err := s.invSvc.CostBySKU(ctx, projectID, codes)
+	if err != nil {
+		return out
+	}
+	for vid, lines := range linesByVariant {
+		var sumCost float64
+		var sumQty int
+		for _, l := range lines {
+			if c, ok := unit[strings.ToUpper(l.SKUCode)]; ok {
+				sumCost += c * float64(l.Qty)
+				sumQty += l.Qty
+			}
+		}
+		if sumQty > 0 {
+			out[vid] = sumCost / float64(sumQty)
+		}
+	}
+	return out
 }

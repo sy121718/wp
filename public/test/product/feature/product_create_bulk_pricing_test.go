@@ -63,9 +63,10 @@ func locationQuery(t *testing.T, loc, key string) string {
 
 func cfSetVariantCost(t *testing.T, f *attrFixture, variantID string, price, cost float64) {
 	t.Helper()
-	pv, cv := price, cost
+	pv := price
+	_ = cost
 	if _, err := f.svc.UpdateVariant(context.Background(), &productdto.UpdateVariantReq{
-		ID: variantID, Price: &pv, CostPrice: &cv,
+		ID: variantID, Price: &pv,
 	}); err != nil {
 		t.Fatalf("设置变体价格失败: %v", err)
 	}

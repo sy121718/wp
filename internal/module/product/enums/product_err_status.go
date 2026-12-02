@@ -12,7 +12,9 @@ func StatusFor(key string) int {
 	case ErrDetailTemplateUnavailable, ErrDetailTemplatePreviewEmpty:
 		return http.StatusInternalServerError
 
-	case ErrBulkRejected, ErrSlugTaken, ErrSkuTaken, ErrContainerSKUTaken, ErrVariantListDuplicated,
+	case ErrPublishNoVariant, ErrPublishSKUMissing, ErrPublishSKUOff,
+		ErrBundleSelf, ErrBundleNested, ErrBundleItemBad, ErrBundleQtyBad,
+		ErrBulkRejected, ErrSlugTaken, ErrSkuTaken, ErrContainerSKUTaken, ErrVariantListDuplicated,
 		ErrVariantHasStock, ErrPricingCostMissing, ErrPricingTargetChanged, ErrPricingOutOfRange,
 		ErrAttrInUse, ErrAttrKeyTaken, ErrBrandInUse, ErrBrandSlugTaken, ErrCategoryHasChildren,
 		ErrCategoryInUse, ErrCategorySlugTaken, ErrTagCrossProject, ErrTagNotManual, ErrTagSlugTaken:

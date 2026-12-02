@@ -71,9 +71,10 @@ func pfCreateProduct(t *testing.T, f *pricingFixture, name string, price, cost f
 	if len(created.Variants) == 0 {
 		t.Fatalf("商品 %s 应自带首个变体", name)
 	}
-	pv, cv := price, cost
+	pv := price
+	_ = cost
 	if _, err = f.svc.UpdateVariant(ctx, &productdto.UpdateVariantReq{
-		ID: created.Variants[0].ID, Price: &pv, CostPrice: &cv,
+		ID: created.Variants[0].ID, Price: &pv,
 	}); err != nil {
 		t.Fatalf("设置首个变体价格失败: %v", err)
 	}
@@ -86,9 +87,7 @@ func pfAddVariant(t *testing.T, f *pricingFixture, productID, sku string, price,
 	if price >= 0 {
 		req.Price = &price
 	}
-	if cost >= 0 {
-		req.CostPrice = &cost
-	}
+	_ = cost
 	v, err := f.svc.CreateVariant(context.Background(), req)
 	if err != nil {
 		t.Fatalf("新增变体 %s 失败: %v", sku, err)
@@ -379,9 +378,6 @@ func TestPricingScopeSKUAndProduct(t *testing.T) {
 		}
 	}
 
-	if got := pfVariantBySKU(t, after, "sku-b"); got.CostPrice == nil || *got.CostPrice != 60 {
-		t.Fatalf("成本价不该被动，实际 %+v", got.CostPrice)
-	}
 	if price := pfPriceOf(t, f, "sku-c"); price != 180.90 {
 		t.Fatalf("落库价格应为 180.90，实际 %v", price)
 	}

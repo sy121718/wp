@@ -21,7 +21,6 @@ CREATE TABLE public.products (
     brand_id uuid,
     default_price numeric(12,2),
     default_compare_price numeric(12,2),
-    default_cost_price numeric(12,2),
     default_image text DEFAULT ''::text NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT products_created_at_not_null NOT NULL,
@@ -32,6 +31,10 @@ CREATE TABLE public.products (
     images_alt jsonb DEFAULT '[]'::jsonb NOT NULL,
     sku_code text DEFAULT ''::text NOT NULL,
     extra_block_id uuid,
+    product_type text DEFAULT 'variable'::text NOT NULL,
+    custom_attributes jsonb DEFAULT '[]'::jsonb NOT NULL,
+    bundle_config jsonb DEFAULT '{}'::jsonb NOT NULL,
+    CONSTRAINT products_type_check CHECK ((product_type = ANY (ARRAY['simple'::text, 'variable'::text, 'bundle'::text]))),
     CONSTRAINT products_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])))
 );
 

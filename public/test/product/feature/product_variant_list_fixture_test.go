@@ -1,0 +1,232 @@
+package feature
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	json "go_wp/pkg/jsonx"
+
+	inventoryenums "go_wp/internal/module/inventory/enums"
+
+	"gorm.io/gorm"
+
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventorymodel "go_wp/internal/module/inventory/model"
+	inventoryservice "go_wp/internal/module/inventory/service"
+	masterdatacontract "go_wp/internal/module/masterdata/contract"
+	masterdataservice "go_wp/internal/module/masterdata/service"
+	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
+	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
+
+	"go_wp/public/schema"
+	"go_wp/public/test/support"
+)
+
+type variantListFixture struct {
+	inventory *inventoryservice.Service
+	products  *productservice.Service
+	db        *gorm.DB
+	projects  *projectservice.Service
+	projectID string
+	warehouse *inventorydto.WarehouseResp
+}
+
+func newVariantListFixture(t *testing.T) *variantListFixture {
+	t.Helper()
+	db := support.NewMigratedPGTestDB(t)
+	if db == nil {
+		return nil
+	}
+
+	if err := schema.Apply(db); err != nil {
+		t.Fatalf("载入 schema 失败：%v", err)
+	}
+	projects := projectservice.NewService(db)
+	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "变体清单测试工程"})
+	if err != nil {
+		t.Fatalf("创建测试工程失败: %v", err)
+	}
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
+	products.SetInventoryService(inv)
+	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
+	products.Link(productservice.ProductLinkDeps{Inventory: inventorymodel.NewModel(db)})
+	wh, err := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
+		ProjectID: project.ID, Code: "SZ", Name: "苏州仓",
+	})
+	if err != nil {
+		t.Fatalf("建仓失败: %v", err)
+	}
+	return &variantListFixture{
+		inventory: inv, products: products, db: db,
+		projects: projects, projectID: project.ID, warehouse: wh,
+	}
+}
+
+func (f *variantListFixture) mkAttr(t *testing.T, name, key string, valueKeys []string) *productdto.AttributeResp {
+	t.Helper()
+	values := make([]productdto.AttributeValueReq, 0, len(valueKeys))
+	for _, k := range valueKeys {
+		values = append(values, productdto.AttributeValueReq{Label: strings.ToUpper(k), Key: k})
+	}
+	attr, err := f.products.CreateAttribute(context.Background(), &productdto.CreateAttributeReq{
+		ProjectID: f.projectID, Name: name, Key: key, Values: values,
+	})
+	if err != nil {
+		t.Fatalf("创建属性组 %s 失败: %v", name, err)
+	}
+	return attr
+}
+
+func (f *variantListFixture) mkProduct(t *testing.T, name, slug string, attributeIDs []string) *productdto.ProductResp {
+	t.Helper()
+	res, err := f.products.Create(context.Background(), &productdto.CreateReq{
+		ProjectID: f.projectID, Name: name, Slug: slug, AttributeIDs: attributeIDs,
+	})
+	if err != nil {
+		t.Fatalf("创建商品 %s 失败: %v", name, err)
+	}
+	return res
+}
+
+func (f *variantListFixture) variantsOf(t *testing.T, productID string) []*productdto.VariantResp {
+	t.Helper()
+	detail, err := f.products.Get(context.Background(), &productdto.GetReq{ProjectID: f.projectID, ID: productID})
+	if err != nil {
+		t.Fatalf("读商品失败: %v", err)
+	}
+	return detail.Variants
+}
+
+func (f *variantListFixture) addStock(t *testing.T, v *productdto.VariantResp, qty int) {
+	t.Helper()
+	_, err := f.inventory.ChangeStock(context.Background(), &inventorydto.ChangeStockReq{
+		ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
+		Direction: inventoryenums.DirectionIn, ReasonCode: "purchase_in", OperatorID: "tester",
+		Lines: []inventorydto.StockChangeLineReq{{
+			WarehouseID: f.warehouse.ID, ProductID: v.ProductID,
+			VariantID: v.ID, SKUCode: v.SKUCode, Quantity: qty,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("入库 %d 件失败: %v", qty, err)
+	}
+}
+
+func (f *variantListFixture) previewAll(t *testing.T, productID string, existing ...json.RawMessage) *productdto.PreviewVariantResp {
+	t.Helper()
+	res, err := f.products.PreviewVariantCombinations(context.Background(), &productdto.PreviewVariantReq{
+		ProductID: productID, ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
+		ExistingOptionValues: existing,
+	})
+	if err != nil {
+		t.Fatalf("预览组合失败: %v", err)
+	}
+	return res
+}
+
+func (f *variantListFixture) save(t *testing.T, productID string, rows []productdto.VariantListResp) *productdto.SaveVariantListResp {
+	t.Helper()
+	res, err := f.products.SaveVariantList(context.Background(), &productdto.SaveVariantListReq{
+		ProductID: productID, ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
+		OperatorID: "tester", Rows: rows,
+	})
+	if err != nil {
+		t.Fatalf("保存变体清单失败: %v", err)
+	}
+	return res
+}
+
+func (f *variantListFixture) saveErr(t *testing.T, productID string, rows []productdto.VariantListResp) string {
+	t.Helper()
+	_, err := f.products.SaveVariantList(context.Background(), &productdto.SaveVariantListReq{
+		ProductID: productID, ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
+		OperatorID: "tester", Rows: rows,
+	})
+	if err == nil {
+		t.Fatalf("期望被拒，实际保存成功")
+	}
+	return err.Error()
+}
+
+func optionKeyOf(t *testing.T, raw json.RawMessage) string {
+	t.Helper()
+	m := map[string]string{}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatalf("组合解析失败: %v（%s）", err, string(raw))
+	}
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, k+"="+m[k])
+	}
+	return strings.Join(parts, "&")
+}
+
+func variantByOption(t *testing.T, f *variantListFixture, productID string, raw json.RawMessage) *productdto.VariantResp {
+	t.Helper()
+	want := optionKeyOf(t, raw)
+	for _, v := range f.variantsOf(t, productID) {
+		if optionKeyOf(t, v.OptionValues) == want {
+			return v
+		}
+	}
+	t.Fatalf("商品 %s 里没有组合 %s 的变体", productID, want)
+	return nil
+}
+
+
+func postJSON(t *testing.T, engine *gin.Engine, path string, body any) *httptest.ResponseRecorder {
+	t.Helper()
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatalf("序列化请求体失败: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	return rec
+}
+
+func afterProductSnapshot(t *testing.T, db *gorm.DB, table string, inject func() error) *bool {
+	t.Helper()
+	fired := false
+	name := "test:product_snapshot_interleave"
+	if err := db.Callback().Query().After("gorm:after_query").Register(name, func(tx *gorm.DB) {
+		if fired || tx.Statement.Table != table || tx.Error != nil {
+			return
+		}
+		fired = true
+		if err := inject(); err != nil {
+			tx.AddError(err)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Callback().Query().Remove(name) })
+	return &fired
+}
+
+type capturedProductChanges struct {
+	masterdatacontract.MasterDataService
+	inputs []*masterdatacontract.ChangeInput
+}
+
+func (p *capturedProductChanges) RecordChangesTx(_ context.Context, _ *gorm.DB, inputs []*masterdatacontract.ChangeInput) error {
+	p.inputs = append(p.inputs, inputs...)
+	return nil
+}

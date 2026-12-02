@@ -75,10 +75,10 @@ func TestProductContainerSKUFromWarehouse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建商品失败: %v", err)
 	}
-	if got := f.containerSKUOf(t, res.ID); got != "SZ_TEE-001" {
-		t.Fatalf("主体 SKU 应为 SZ_TEE-001（仓码大写 + 仓库 SKU 原样），实际 %q", got)
+	if got := f.containerSKUOf(t, res.ID); got != "TEE-001" {
+		t.Fatalf("主体 SKU 应原样为 TEE-001（阶段 D 起不带仓码前缀），实际 %q", got)
 	}
-	if len(res.Variants) != 1 || res.Variants[0].SKUCode != "SZ_TEE-001" {
+	if len(res.Variants) != 1 || res.Variants[0].SKUCode != "TEE-001" {
 		t.Fatalf("首个变体应等于容器主体，实际 %+v", res.Variants)
 	}
 
@@ -108,8 +108,8 @@ func TestVariantSKURemainsUniqueInProduct(t *testing.T) {
 	if err != nil {
 		t.Fatalf("第二个无规格变体不应失败: %v", err)
 	}
-	if second.SKUCode != "SZ_TEE-001_002" {
-		t.Fatalf("同一商品内让位应得到 SZ_TEE-001_002，实际 %q", second.SKUCode)
+	if second.SKUCode != "TEE-001_002" {
+		t.Fatalf("同一商品内让位应得到 TEE-001_002，实际 %q", second.SKUCode)
 	}
 
 	if _, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
@@ -118,21 +118,11 @@ func TestVariantSKURemainsUniqueInProduct(t *testing.T) {
 		t.Fatal("同商品内重复的显式编码应被拒绝")
 	}
 
-	sh, err := f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
-		ProjectID: f.projectID, Code: "SH", Name: "上海仓",
-	})
-	if err != nil {
-		t.Fatalf("建第二个仓失败: %v", err)
-	}
-	other, err := f.products.Create(ctx, &productdto.CreateReq{
-		ProjectID: f.projectID, Name: "另一个仓的商品", Slug: "another",
-		DefaultPrice: &price, SKUCode: "TEE-001", WarehouseID: sh.ID,
-	})
-	if err != nil {
-		t.Fatalf("另一个仓引用同一段仓库 SKU 不应失败: %v", err)
-	}
-	if got := f.containerSKUOf(t, other.ID); got != "SH_TEE-001" {
-		t.Fatalf("主体应带自己的仓码前缀 SH_TEE-001，实际 %q", got)
+	if _, err := f.products.Create(ctx, &productdto.CreateReq{
+		ProjectID: f.projectID, Name: "另一个商品", Slug: "another",
+		DefaultPrice: &price, SKUCode: "TEE-001",
+	}); err == nil {
+		t.Fatal("同工程复用同一容器 SKU 应被拒绝")
 	}
 }
 

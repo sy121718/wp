@@ -311,7 +311,6 @@ INSERT INTO public.sys_menu_permission VALUES
 	(262, 272, 'inventory:settings', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
 	(263, 273, 'inventory:purchase_list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
 	(264, 274, 'inventory:purchase_list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
-	(265, 275, 'inventory:purchase_list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00')
+	(265, 275, 'inventory:purchase_list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
+	(266, 292, 'product:list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00')
 ON CONFLICT DO NOTHING;
-
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 265, true);

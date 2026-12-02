@@ -293,19 +293,30 @@ func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWa
 
 func (s *Service) usageOf(ctx context.Context, projectID string, stockIDs []string) (byStock map[string][]string, codes map[string]string) {
 	byStock, codes = map[string][]string{}, map[string]string{}
-	if s.refs == nil || projectID == "" || len(stockIDs) == 0 {
+	if projectID == "" || len(stockIDs) == 0 {
 		return byStock, codes
 	}
-	byStock, err := s.refs.VariantIDsByWarehouseStocks(ctx, projectID, stockIDs)
-	if err != nil {
-		return map[string][]string{}, codes
+	// 阶段 D：按库存行自带 variant_id 线索列映射「哪条库存被哪些变体引用」。
+	want := make(map[string]bool, len(stockIDs))
+	for _, id := range stockIDs {
+		want[id] = true
 	}
-	variantIDs := make([]string, 0, len(byStock))
-	for _, ids := range byStock {
-		variantIDs = append(variantIDs, ids...)
+	rows, lerr := s.m.ListStockRows(ctx, inventorymodel.StockFilter{ProjectID: projectID}, 0, 0)
+	if lerr != nil {
+		return byStock, codes
 	}
-	if codeMap, cerr := s.refs.VariantSKUCodes(ctx, projectID, variantIDs); cerr == nil {
-		codes = codeMap
+	variantIDs := make([]string, 0)
+	for _, r := range rows {
+		if r == nil || !want[r.ID] || r.VariantID == "" {
+			continue
+		}
+		byStock[r.ID] = append(byStock[r.ID], r.VariantID)
+		variantIDs = append(variantIDs, r.VariantID)
+	}
+	if s.refs != nil && len(variantIDs) > 0 {
+		if codeMap, cerr := s.refs.VariantSKUCodes(ctx, projectID, variantIDs); cerr == nil {
+			codes = codeMap
+		}
 	}
 	return byStock, codes
 }

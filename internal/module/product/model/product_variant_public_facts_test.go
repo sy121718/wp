@@ -23,8 +23,8 @@ func TestVariantPublicFactsSelectsNoCostColumn(t *testing.T) {
 		productID, projectID).Error; err != nil {
 		t.Fatalf("夹具备料失败：%v", err)
 	}
-	if err := db.Exec(`INSERT INTO product_variants (id, product_id, sku_code, price, compare_price, cost_price, option_values, enabled, sort, metadata, create_time, update_time)
-		VALUES (?, ?, 'SKU-PROJ-1', 12.50, 20.00, 7.00, '{"颜色":"红"}'::jsonb, true, 1, '{}'::jsonb, now(), now())`,
+	if err := db.Exec(`INSERT INTO product_variants (id, product_id, sku_code, price, compare_price, option_values, enabled, sort, metadata, create_time, update_time)
+		VALUES (?, ?, 'SKU-PROJ-1', 12.50, 20.00, '{"颜色":"红"}'::jsonb, true, 1, '{}'::jsonb, now(), now())`,
 		variantID, productID).Error; err != nil {
 		t.Fatalf("夹具备料失败：%v", err)
 	}
@@ -57,9 +57,6 @@ func TestVariantPublicFactsSelectsNoCostColumn(t *testing.T) {
 	if rows[0].Price != 12.5 || !rows[0].Enabled {
 		t.Fatalf("价格与启用状态必须照常读出：%+v", rows[0])
 	}
-	if rows[0].CostPrice != nil {
-		t.Fatalf("成本价不该被读出来：%+v", rows[0])
-	}
 
 	rows, err = productmodel.NewModel(db).ListVariantPublicFacts(context.Background(), nil, projectID)
 	if err != nil || rows != nil {
@@ -78,8 +75,8 @@ func TestVariantDisplayFactsSelectsBuildColumns(t *testing.T) {
 		productID, projectID).Error; err != nil {
 		t.Fatalf("夹具备料失败：%v", err)
 	}
-	if err := db.Exec(`INSERT INTO product_variants (id, product_id, sku_code, price, compare_price, cost_price, image, option_values, enabled, sort, metadata, create_time, update_time)
-		VALUES (?, ?, 'SKU-BUILD-1', 30.00, 45.00, 11.00, '/storage/v.png', '{"颜色":"红"}'::jsonb, true, 1, '{}'::jsonb, now(), now())`,
+	if err := db.Exec(`INSERT INTO product_variants (id, product_id, sku_code, price, compare_price, image, option_values, enabled, sort, metadata, create_time, update_time)
+		VALUES (?, ?, 'SKU-BUILD-1', 30.00, 45.00, '/storage/v.png', '{"颜色":"红"}'::jsonb, true, 1, '{}'::jsonb, now(), now())`,
 		variantID, productID).Error; err != nil {
 		t.Fatalf("夹具备料失败：%v", err)
 	}
@@ -113,8 +110,5 @@ func TestVariantDisplayFactsSelectsBuildColumns(t *testing.T) {
 	}
 	if len(rows[0].OptionValues) == 0 {
 		t.Fatalf("规格组合必须读出（集合项的 variants JSON 用它）：%+v", rows[0])
-	}
-	if rows[0].CostPrice != nil {
-		t.Fatalf("成本价不该被读进构建进程：%+v", rows[0])
 	}
 }

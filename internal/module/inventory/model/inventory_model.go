@@ -99,6 +99,11 @@ type StockFilter struct {
 	VariantID   string
 	SKUCode     string
 
+	// ProductIDs 按商品集合过滤（库存行自带 product_id 线索列）。
+	ProductIDs []string
+	// VariantIDs 按变体集合过滤（库存行自带 variant_id 线索列）。
+	VariantIDs []string
+
 	ExternalSKU string
 }
 
@@ -431,6 +436,12 @@ func applyStockFilter(q *gorm.DB, f StockFilter) *gorm.DB {
 	}
 	if f.VariantID != "" {
 		q = q.Where("s.variant_id = ?", f.VariantID)
+	}
+	if len(f.ProductIDs) > 0 {
+		q = q.Where("s.product_id IN ?", f.ProductIDs)
+	}
+	if len(f.VariantIDs) > 0 {
+		q = q.Where("s.variant_id IN ?", f.VariantIDs)
 	}
 	if f.SKUCode != "" {
 		q = q.Where("s.sku_code = ?", f.SKUCode)

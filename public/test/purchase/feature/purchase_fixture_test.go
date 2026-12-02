@@ -20,7 +20,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	purchasestock "go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -90,7 +89,7 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 		t.Fatalf("库存 service 未实现 BatchStockWriter（契约漂移）")
 	}
 	stock := purchasestock.New(inv, lookup, batch)
-	purchase := purchaseservice.NewService(db, projects, stock, products, nil)
+	purchase := purchaseservice.NewService(db, projects, stock, nil)
 	return &purchaseFixture{
 		purchase: purchase, stock: stock, inventory: inv, products: products,
 		db: db, projects: projects, projectID: project.ID,
@@ -152,7 +151,6 @@ var _ purchasecontract.StockPort = (*purchasestock.Stock)(nil)
 var (
 	_ inventorycontract.ProductStockLookup = (*inventoryservice.Service)(nil)
 	_ inventorycontract.BatchStockWriter   = (*inventoryservice.Service)(nil)
-	_ productcontract.VariantCostPort      = (*productservice.Service)(nil)
 	_ purchasecontract.PurchaseService     = (*purchaseservice.Service)(nil)
 )
 

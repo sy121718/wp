@@ -16,11 +16,10 @@ type CreateReq struct {
 
 	SKUCode string `json:"sku" form:"sku"`
 
-	SKUSource string `json:"skuSource" form:"skuSource"`
+	ProductType string `json:"productType" form:"productType"`
 
-	WarehouseSKU string `json:"warehouseSku" form:"warehouseSku"`
+	SimpleSKULines []SKULineReq `json:"simpleSkuLines" form:"simpleSkuLines"`
 
-	ExternalSKU    string   `json:"externalSku" form:"externalSku"`
 	Unit           string   `json:"unit" form:"unit"`
 	Weight         *float64 `json:"weight" form:"weight"`
 	SEOTitle       string   `json:"seoTitle" form:"seoTitle"`
@@ -41,14 +40,6 @@ type CreateReq struct {
 	DefaultPrice *float64        `json:"defaultPrice" form:"defaultPrice"`
 	DefaultImage string          `json:"defaultImage" form:"defaultImage"`
 	Metadata     json.RawMessage `json:"metadata" form:"-"`
-
-	WarehouseID string `json:"warehouseId" form:"warehouseId"`
-
-	WarehouseIDs []string `json:"warehouseIds" form:"warehouseIds"`
-
-	Quantity *int `json:"quantity" form:"quantity"`
-
-	TrackQuantity bool `json:"trackQuantity" form:"trackQuantity"`
 
 	OperatorID string `json:"-" form:"-"`
 }
@@ -131,16 +122,13 @@ type CreateVariantReq struct {
 	Barcode      string   `json:"barcode" form:"barcode"`
 	Price        *float64 `json:"price" form:"price"`
 	ComparePrice *float64 `json:"comparePrice" form:"comparePrice"`
-	CostPrice    *float64 `json:"costPrice" form:"costPrice"`
 	Image        string   `json:"image" form:"image"`
 
 	OptionValues json.RawMessage `json:"optionValues" form:"-"`
 	Enabled      *bool           `json:"enabled" form:"enabled"`
 	Sort         int             `json:"sort" form:"sort"`
 
-	WarehouseID string `json:"warehouseId" form:"warehouseId"`
-
-	Quantity *int `json:"quantity" form:"quantity"`
+	SKULines []SKULineReq `json:"skuLines" form:"skuLines"`
 
 	OperatorID string `json:"-" form:"-"`
 }
@@ -153,10 +141,10 @@ type UpdateVariantReq struct {
 	Barcode      *string  `json:"barcode" form:"barcode"`
 	Price        *float64 `json:"price" form:"price"`
 	ComparePrice *float64 `json:"comparePrice" form:"comparePrice"`
-	CostPrice    *float64 `json:"costPrice" form:"costPrice"`
 	Image        *string  `json:"image" form:"image"`
 
 	OptionValues json.RawMessage `json:"optionValues" form:"-"`
+	SKULines     []SKULineReq    `json:"skuLines" form:"skuLines"`
 	Enabled      *bool           `json:"enabled" form:"enabled"`
 	Sort         *int            `json:"sort" form:"sort"`
 
@@ -182,8 +170,6 @@ type GenerateVariantsReq struct {
 	ProjectID  string                `json:"projectId" form:"projectId"`
 	Selections []VariantSelectionReq `json:"selections" form:"selections"`
 
-	WarehouseID string `json:"warehouseId" form:"warehouseId"`
-
 	OperatorID string `json:"-" form:"-"`
 }
 
@@ -193,4 +179,10 @@ func (r *CreateVariantReq) BindForm(vals url.Values) error {
 
 func (r *UpdateVariantReq) BindForm(vals url.Values) error {
 	return bindRawJSONField(vals, "optionValues", &r.OptionValues)
+}
+
+// SKULineReq 是变量的 SKU 构成一项：SKU 编码 × 数量（商品域不含仓库与成本）。
+type SKULineReq struct {
+	SKUCode string `json:"skuCode" form:"skuCode"`
+	Qty     int    `json:"qty" form:"qty"`
 }

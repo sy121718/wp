@@ -10,7 +10,6 @@ import (
 	fxcontract "go_wp/internal/module/fx/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -22,8 +21,6 @@ type Service struct {
 	project projectcontract.ProjectResolver
 
 	stock purchasecontract.StockPort
-
-	variantCost productcontract.VariantCostPort
 
 	changes masterdatacontract.MasterDataService
 
@@ -43,13 +40,12 @@ func (s *Service) SetCorrections(c correctioncontract.Service) { s.corrections =
 // NewService 交出采购服务：库表、工程、库存批次端口、成本价写回与主数据变更
 // 四类依赖都在这里给齐，模块内不再有运行期 setter。
 func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
-	stock purchasecontract.StockPort, variantCost productcontract.VariantCostPort,
+	stock purchasecontract.StockPort,
 	changes masterdatacontract.MasterDataService) *Service {
 	return &Service{
 		m:           purchasemodel.NewModel(db),
 		project:     project,
 		stock:       stock,
-		variantCost: variantCost,
 		changes:     changes,
 	}
 }

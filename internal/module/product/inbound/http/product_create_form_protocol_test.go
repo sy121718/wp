@@ -80,15 +80,15 @@ func TestProductCreateFormFieldsMatchCreateReq(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"projectId", "name", "slug", "sku", "externalSku",
-		"defaultPrice", "attributeIds", "warehouseIds", "trackQuantity", "quantity",
+		"projectId", "name", "slug", "sku", "productType",
+		"defaultPrice", "attributeIds",
 	} {
 		if !names[want] {
 			t.Errorf("建表单缺少协议字段 name=%q", want)
 		}
 	}
 
-	for _, gone := range []string{"skuSource", "warehouseSku"} {
+	for _, gone := range []string{"skuSource", "warehouseSku", "warehouseIds", "trackQuantity", "quantity", "externalSku"} {
 		if names[gone] {
 			t.Errorf("建表单不该再有 name=%q 的控件（从仓库选那条来路已从页面撤掉）", gone)
 		}

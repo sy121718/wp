@@ -1,0 +1,57 @@
+{* admin/product/product_settings.html — 商品设置：低于成本提醒 + 套装默认样式 + 基础资料入口。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
+{{block topbarTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{st := .Settings}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("pSetTitle", "商品设置"))}}
+            <p class="page-sub">{{ t("pSetSub", "商品行为开关与基础资料入口；保存即生效并写设置审计。") }}</p>
+        </div>
+    </header>
+    <form data-write method="post" action="/admin/products/settings/save"
+          hx-post="/admin/products/settings/save" hx-target="find [data-write-result]"
+          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("pSetBehavior", "商品行为") }}</h2>
+            <div class="form-grid">
+                <div class="form-field form-field--wide">
+                    <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" {{if st.WarnBelowCost}}checked{{end}}> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="set-bundle-layout">{{ t("pSetBundleLayout", "套装默认样式") }}</label>
+                    <select class="form-select" id="set-bundle-layout" name="defaultBundleLayout">
+                        <option value="list"{{if st.DefaultBundleLayout == "list"}} selected{{end}}>{{ t("pSetLayoutList", "列表") }}</option>
+                        <option value="table"{{if st.DefaultBundleLayout == "table"}} selected{{end}}>{{ t("pSetLayoutTable", "表格") }}</option>
+                        <option value="grid"{{if st.DefaultBundleLayout == "grid"}} selected{{end}}>{{ t("pSetLayoutGrid", "网格") }}</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+        </div>
+    </form>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("pSetBasics", "基础资料") }}</h2>
+        <div class="form-actions">
+            <a class="btn btn-sm" href="/admin/product-attributes">{{ t("pAttrTitle", "商品属性") }}</a>
+            <a class="btn btn-sm" href="/admin/product-categories">{{ t("pCatTitle", "商品分类") }}</a>
+            <a class="btn btn-sm" href="/admin/product-brands">{{ t("pBrandTitle", "商品品牌") }}</a>
+            <a class="btn btn-sm" href="/admin/product-tags">{{ t("pTagTitle", "商品标签") }}</a>
+            <a class="btn btn-sm" href="/admin/product-pricing">{{ t("pPriceTitle", "定价工具") }}</a>
+        </div>
+    </section>
+</div>
+{{end}}

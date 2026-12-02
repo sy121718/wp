@@ -42,7 +42,7 @@ func (s *Service) SaveVariantList(ctx context.Context, req *productdto.SaveVaria
 	if err != nil {
 		return nil, err
 	}
-	if err := s.fillVariantListStocks(ctx, projectID, res.Variants); err != nil {
+	if err := s.fillVariantAvailability(ctx, projectID, res.Variants); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -61,11 +61,7 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 	if lerr != nil {
 		return nil, lerr
 	}
-	ref, werr := s.resolveWarehouseRef(ctx, p.ProjectID, req.WarehouseID)
-	if werr != nil {
-		return nil, werr
-	}
-	container, cerr := resolveContainerSKU(p, existing, refCode(ref))
+	container, cerr := resolveContainerSKU(p, existing, "")
 	if cerr != nil {
 		return nil, cerr
 	}
@@ -88,7 +84,6 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 	var updated, created []*productmodel.VariantEntity
 	changes := make([]*masterdatacontract.ChangeInput, 0, len(req.Rows))
 
-	stockRows := make(map[string][]productdto.VariantStockRowResp, len(req.Rows))
 	for i, row := range req.Rows {
 		if vid := strings.TrimSpace(row.VariantID); vid != "" {
 			v := byID[vid]
@@ -103,7 +98,6 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 			seenKeys[key] = true
 			kept[v.ID] = true
 
-			stockRows[v.ID] = row.Stocks
 			code := normalizeVariantSKU(row.SKUCode)
 			if code == "" {
 				return nil, productenums.Err(productenums.ErrVariantSKUEmpty)
@@ -151,29 +145,17 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 		}
 		v, verr := s.newVariantFromDefaults(ctx, p, &productdto.CreateVariantReq{
 			ProductID: p.ID, OptionValues: raw,
-		}, refCode(ref), nil)
+		})
 		if verr != nil {
 			return nil, verr
 		}
 		v.SKUCode = code
 		v.Sort = i
 		owner[code] = v.ID
-		if len(row.Stocks) > 0 {
-			stockRows[v.ID] = row.Stocks
-		}
 		created = append(created, v)
 		changes = append(changes, variantChangeInput(p.ProjectID, v, masterdataenums.ActionCreate,
-			masterdataenums.OriginVariantGenerate, req.OperatorID, nil, variantChangeSnapshot(v, ref)))
+			masterdataenums.OriginVariantGenerate, req.OperatorID, nil, variantChangeSnapshot(v, nil)))
 		res.Created++
-	}
-
-	pruneStocks := make(map[string]bool, len(kept))
-	for id := range kept {
-		pruneStocks[id] = true
-	}
-	stockPlan, sperr := planVariantStockApply(stockRows, pruneStocks)
-	if sperr != nil {
-		return nil, sperr
 	}
 
 	type pendingDelete struct {
@@ -181,14 +163,13 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 		before masterdatacontract.FieldSnapshot
 	}
 	var deletions []pendingDelete
-	removedIDs, stockIDs := []string{}, []string{}
+	removedIDs := []string{}
 	for _, v := range existing {
 		if !kept[v.ID] {
 			removedIDs = append(removedIDs, v.ID)
-			stockIDs = append(stockIDs, stockIDsOfRefs(productmodel.DecodeWarehouseSKUs(v.WarehouseSKUs))...)
 		}
 	}
-	facts, err := s.variantDeletionFactsTx(ctx, tx, p.ProjectID, removedIDs, stockIDs)
+	facts, err := s.variantDeletionFactsTx(ctx, tx, p.ProjectID, removedIDs, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -208,13 +189,7 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 			continue
 		}
 		reason := ""
-		for _, ref := range productmodel.DecodeWarehouseSKUs(v.WarehouseSKUs) {
-			if stocked[ref.StockID] {
-				reason = productenums.VariantSkipHasStock
-				break
-			}
-		}
-		if reason == "" && moved[v.ID] {
+		if moved[v.ID] {
 			reason = productenums.VariantSkipHasMovement
 		}
 		if reason != "" {
@@ -233,17 +208,6 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 		}
 		if xerr := s.m.SaveVariantsTx(tx, updated, created); xerr != nil {
 			return xerr
-		}
-		for _, v := range created {
-			if xerr := s.ensureVariantStockTx(ctx, tx, ref, v, v.SKUCode, nil); xerr != nil {
-				return xerr
-			}
-		}
-
-		for _, step := range stockPlan {
-			if xerr := s.applyVariantStockRowsTx(ctx, tx, p.ProjectID, p.ID, step); xerr != nil {
-				return xerr
-			}
 		}
 		for _, item := range deletions {
 			if xerr := s.m.DeleteVariantTx(ctx, tx, item.v.ID); xerr != nil {
@@ -289,33 +253,18 @@ func (s *Service) variantDeletionFactsTx(ctx context.Context, tx *gorm.DB, proje
 	return &inventorycontract.VariantDeletionFacts{}, nil
 }
 
-func stockIDsOfRefs(refs []productmodel.WarehouseSKURef) []string {
-	out := make([]string, 0, len(refs))
-	for _, r := range refs {
-		if r.StockID != "" {
-			out = append(out, r.StockID)
-		}
-	}
-	return out
-}
-
 func (s *Service) variantDeleteBlockReason(ctx context.Context, projectID string, v *productmodel.VariantEntity) (reason, detail string, err error) {
 	if v == nil {
 		return "", "", nil
 	}
 	if s.inv != nil {
-
-		stockIDs := stockIDsOfRefs(productmodel.DecodeWarehouseSKUs(v.WarehouseSKUs))
-		if len(stockIDs) > 0 {
-			facts, cerr := s.inv.StockFactsByStockIDs(ctx, projectID, stockIDs)
-			if cerr != nil {
-				return "", "", cerr
-			}
-			for _, f := range facts {
-				if f != nil && f.Quantity != 0 {
-					return productenums.VariantSkipHasStock, "", nil
-				}
-			}
+		// 阶段 D：变体不再直连库存行（只存 SKU 构成）；只有该变体名下的库存流水才阻止删除。
+		hasMove, cerr := s.inv.VariantHasStockMovement(ctx, projectID, v.ID)
+		if cerr != nil {
+			return "", "", cerr
+		}
+		if hasMove {
+			return productenums.VariantSkipHasMovement, "", nil
 		}
 	}
 

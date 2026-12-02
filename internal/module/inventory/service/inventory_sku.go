@@ -310,3 +310,26 @@ func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID,
 		Status: inventoryenums.StatusActive, CreateTime: now, UpdateTime: now,
 	})
 }
+
+// ActiveSKUCodes 返回给定 SKU 编码中存在于主档且为启用的那些，供商品上架校验。
+func (s *Service) ActiveSKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string]bool, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(skuCodes))
+	for _, code := range skuCodes {
+		code = strings.TrimSpace(code)
+		if code == "" {
+			continue
+		}
+		row, gerr := s.m.GetSKU(ctx, pid, code)
+		if gerr != nil || row == nil {
+			continue
+		}
+		if row.Status == "active" {
+			out[strings.ToUpper(code)] = true
+		}
+	}
+	return out, nil
+}

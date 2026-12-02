@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
@@ -37,11 +36,7 @@ func (s *Service) CreateVariant(ctx context.Context, req *productdto.CreateVaria
 		return nil, mapNotFound(err)
 	}
 
-	ref, err := s.resolveWarehouseRef(ctx, p.ProjectID, req.WarehouseID)
-	if err != nil {
-		return nil, err
-	}
-	v, verr := s.newVariantFromDefaults(ctx, p, req, refCode(ref), nil)
+	v, verr := s.newVariantFromDefaults(ctx, p, req)
 	if verr != nil {
 		return nil, verr
 	}
@@ -59,16 +54,12 @@ func (s *Service) CreateVariant(ctx context.Context, req *productdto.CreateVaria
 			return cerr
 		}
 
-		if serr := s.ensureVariantStockTx(ctx, tx, ref, v, v.SKUCode, req.Quantity); serr != nil {
-			return serr
-		}
-
 		if xerr := s.enqueueProductInvalidationTx(ctx, tx, p.ProjectID, p.ID); xerr != nil {
 			return xerr
 		}
 
 		if err := s.recordChangesTx(ctx, tx, variantChangeInput(p.ProjectID, v, masterdataenums.ActionCreate,
-			masterdataenums.OriginVariant, req.OperatorID, nil, variantChangeSnapshot(v, ref))); err != nil {
+			masterdataenums.OriginVariant, req.OperatorID, nil, variantChangeSnapshot(v, nil))); err != nil {
 			return err
 		}
 		_, err := s.recalcAutoTagsTx(ctx, tx, p.ProjectID)
@@ -134,8 +125,8 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 		if req.ComparePrice != nil {
 			v.ComparePrice = req.ComparePrice
 		}
-		if req.CostPrice != nil {
-			v.CostPrice = req.CostPrice
+		if req.SKULines != nil {
+			v.SKULines = encodeSKULinesReq(req.SKULines)
 		}
 		if req.Image != nil {
 			v.Image = mediaURL(*req.Image)
@@ -232,21 +223,19 @@ func (s *Service) DeleteVariant(ctx context.Context, req *productdto.DeleteVaria
 	return nil
 }
 
-func (s *Service) newVariantFromDefaults(ctx context.Context, p *productmodel.ProductEntity, req *productdto.CreateVariantReq, warehouseCode string, taken map[string]bool) (v *productmodel.VariantEntity, err error) {
+func (s *Service) newVariantFromDefaults(ctx context.Context, p *productmodel.ProductEntity, req *productdto.CreateVariantReq) (v *productmodel.VariantEntity, err error) {
 	now := time.Now().UTC()
 	v = &productmodel.VariantEntity{
 		ID: uuid.NewString(), ProductID: p.ID,
 		Price:        defaultFloat(p.DefaultPrice, 0),
 		ComparePrice: p.DefaultComparePrice,
-		CostPrice:    p.DefaultCostPrice,
 		Image:        p.DefaultImage,
 		OptionValues: json.RawMessage("{}"),
 		Enabled:      true,
 		Metadata:     json.RawMessage("{}"),
-
-		WarehouseSKUs: json.RawMessage("[]"),
-		CreatedAt:     now,
-		UpdatedAt:     now,
+		SKULines:     json.RawMessage("[]"),
+		CreatedAt:    now,
+		UpdatedAt:    now,
 	}
 	if req != nil {
 		if req.Price != nil {
@@ -255,8 +244,8 @@ func (s *Service) newVariantFromDefaults(ctx context.Context, p *productmodel.Pr
 		if req.ComparePrice != nil {
 			v.ComparePrice = req.ComparePrice
 		}
-		if req.CostPrice != nil {
-			v.CostPrice = req.CostPrice
+		if len(req.SKULines) > 0 {
+			v.SKULines = encodeSKULinesReq(req.SKULines)
 		}
 		if req.Image != "" {
 			v.Image = mediaURL(req.Image)
@@ -272,22 +261,25 @@ func (s *Service) newVariantFromDefaults(ctx context.Context, p *productmodel.Pr
 	}
 
 	if custom := strings.TrimSpace(skuOrEmpty(req)); custom != "" {
-		v.SKUCode = attachWarehousePrefix(custom, warehouseCode)
+		v.SKUCode = custom
+		if len(v.SKULines) == 0 || string(v.SKULines) == "[]" {
+			v.SKULines = productmodel.EncodeSKULines([]productmodel.SKULine{{SKUCode: custom, Qty: 1}})
+		}
 		return v, nil
 	}
 
 	base := strings.TrimSpace(p.SKUCode)
 	if base == "" {
-
-		if base, err = buildProductContainerSKU(containerSKUInput{
-			Slug: p.Slug, WarehouseCode: warehouseCode,
-		}); err != nil {
+		if base, err = buildProductContainerSKU(containerSKUInput{Slug: p.Slug}); err != nil {
 			return nil, err
 		}
 	}
 
-	if v.SKUCode, err = s.uniqueSKUCode(ctx, p.ID, base, taken); err != nil {
+	if v.SKUCode, err = s.uniqueSKUCode(ctx, p.ID, base, nil); err != nil {
 		return nil, err
+	}
+	if len(v.SKULines) == 0 || string(v.SKULines) == "[]" {
+		v.SKULines = productmodel.EncodeSKULines([]productmodel.SKULine{{SKUCode: v.SKUCode, Qty: 1}})
 	}
 	return v, nil
 }
@@ -380,66 +372,22 @@ func productCodeSegment(slug string) string {
 	return b.String()
 }
 
-func (s *Service) resolveWarehouseRef(ctx context.Context, projectID, warehouseID string) (ref *productcontract.WarehouseRef, err error) {
-	if s.invSvc == nil {
-		return nil, nil
-	}
-	return s.invSvc.ResolveWarehouse(ctx, projectID, warehouseID)
-}
-
-func (s *Service) attachWarehouseStockTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef,
-	v *productmodel.VariantEntity, bareCode, externalSKU string, quantity *int) (stockID string, err error) {
-	if s.invSvc == nil || ref == nil {
-		return "", nil
-	}
-
-	stockID, err = s.invSvc.WarehouseStockIDBySKU(ctx, ref.ProjectID, ref.ID, bareCode)
-	if err != nil {
-		return "", err
-	}
-	if stockID == "" {
-		stockID, err = s.invSvc.EnsureVariantStockWithExternalTx(ctx, tx, ref, v.ProductID, v.ID, bareCode, externalSKU, quantity)
-		if err != nil || stockID == "" {
-			return stockID, err
-		}
-	}
-	refs := productmodel.DecodeWarehouseSKUs(v.WarehouseSKUs)
-	refs = productmodel.UpsertWarehouseSKURef(refs, productmodel.WarehouseSKURef{
-		StockID: stockID, WarehouseID: ref.ID, WarehouseCode: ref.Code, SKUCode: bareCode,
-	})
-	raw := productmodel.EncodeWarehouseSKUs(refs)
-	if xerr := s.m.UpdateVariantWarehouseSKUsTx(ctx, tx, v.ID, raw, time.Now().UTC()); xerr != nil {
-		return "", xerr
-	}
-
-	v.WarehouseSKUs = raw
-	return stockID, nil
-}
-
-func (s *Service) attachWarehouseStockTxBySKU(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef,
-	v *productmodel.VariantEntity, skuCode string, quantity *int) (stockID string, err error) {
-	if s.invSvc == nil || ref == nil {
-		return "", nil
-	}
-	return s.attachWarehouseStockTx(ctx, tx, ref, v, stripWarehousePrefix(skuCode, ref.Code), "", quantity)
-}
-
-func (s *Service) ensureVariantStockTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef,
-	v *productmodel.VariantEntity, skuCode string, quantity *int) (err error) {
-	_, err = s.attachWarehouseStockTxBySKU(ctx, tx, ref, v, skuCode, quantity)
-	return err
-}
-
-func refCode(ref *productcontract.WarehouseRef) string {
-	if ref == nil {
-		return ""
-	}
-	return ref.Code
-}
-
 func defaultFloat(v *float64, fallback float64) float64 {
 	if v == nil {
 		return fallback
 	}
 	return *v
+}
+
+// encodeSKULinesReq 把请求的 SKU 构成转成实体 JSON（丢弃无效项）。
+func encodeSKULinesReq(req []productdto.SKULineReq) json.RawMessage {
+	lines := make([]productmodel.SKULine, 0, len(req))
+	for _, l := range req {
+		code := strings.TrimSpace(l.SKUCode)
+		if code == "" || l.Qty < 1 {
+			continue
+		}
+		lines = append(lines, productmodel.SKULine{SKUCode: code, Qty: l.Qty})
+	}
+	return productmodel.EncodeSKULines(lines)
 }

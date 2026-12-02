@@ -91,7 +91,7 @@ func newInvFixture(t *testing.T) *invFixture {
 	products.SetInventoryService(inv)
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
-	purchase := purchaseservice.NewService(db, projects, purchasestock.New(inv, inv, inv), products, nil)
+	purchase := purchaseservice.NewService(db, projects, purchasestock.New(inv, inv, inv), nil)
 	return &invFixture{
 		inventory: inv, purchase: purchase, products: products, db: db,
 		projects: projects, projectID: project.ID,
@@ -240,130 +240,6 @@ func TestWarehouseCreateAndDefaultFallback(t *testing.T) {
 		ProjectID: other.ID, VariantID: v.ID,
 	}); err == nil || err.Error() != inventoryenums.ErrWarehouseDefaultMissing {
 		t.Fatalf("缺默认仓应返回 ErrWarehouseDefaultMissing，实际 %v", err)
-	}
-}
-
-func TestVariantCreateGeneratesStockRow(t *testing.T) {
-	f := newInvFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	sz := f.createWarehouse(t, "SZ", "苏州仓", true)
-	sh := f.createWarehouse(t, "SH", "上海仓", false)
-
-	p, err := f.products.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: "Tee", Slug: "tee"})
-	if err != nil {
-		t.Fatalf("建商品失败: %v", err)
-	}
-	v1 := f.firstVariant(t, p.ID)
-	if !strings.HasPrefix(v1.SKUCode, "SZ_TEE") {
-		t.Fatalf("SKU 编码应以归属仓短码开头（SZ_TEE…），实际 %q", v1.SKUCode)
-	}
-	if got := f.stockQty(t, v1.ID, sz.ID); got != 0 {
-		t.Fatalf("首个变体应在默认仓有一条 0 库存记录，实际 %d", got)
-	}
-
-	v2, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{ProductID: p.ID, WarehouseID: sh.ID})
-	if err != nil {
-		t.Fatalf("指定仓库新增变体失败: %v", err)
-	}
-	if !strings.HasPrefix(v2.SKUCode, "SZ_TEE") {
-		t.Fatalf("变体 SKU 应沿用商品容器主体前缀（SZ_TEE…），实际 %q", v2.SKUCode)
-	}
-	if strings.HasPrefix(v2.SKUCode, "SH_") {
-		t.Fatalf("新增变体的仓库选择不应改写 SKU 编码，实际 %q", v2.SKUCode)
-	}
-	if got := f.stockQty(t, v2.ID, sh.ID); got != 0 {
-		t.Fatalf("变体应在指定仓有一条 0 库存记录，实际 %d", got)
-	}
-	var n int64
-	if err = f.db.Raw("SELECT COUNT(*) FROM inventory_stocks WHERE variant_id = ?", v2.ID).Scan(&n).Error; err != nil {
-		t.Fatalf("统计库存行失败: %v", err)
-	}
-	if n != 1 {
-		t.Fatalf("变体应恰好有一条库存记录，实际 %d", n)
-	}
-
-	attr, err := f.products.CreateAttribute(ctx, &productdto.CreateAttributeReq{
-		ProjectID: f.projectID, Name: "尺寸", Key: "size",
-		Values: []productdto.AttributeValueReq{{Label: "S", Key: "s"}, {Label: "M", Key: "m"}},
-	})
-	if err != nil {
-		t.Fatalf("建属性组失败: %v", err)
-	}
-	if _, err = f.products.Update(ctx, &productdto.UpdateReq{ID: p.ID, AttributeIDs: []string{attr.ID}}); err != nil {
-		t.Fatalf("给商品挂属性组失败: %v", err)
-	}
-
-	beforeSKUs := map[string]bool{}
-	if detail, derr := f.products.Get(ctx, &productdto.GetReq{ID: p.ID}); derr == nil {
-		for _, v := range detail.Variants {
-			beforeSKUs[v.SKUCode] = true
-		}
-	}
-	gen, err := f.products.GenerateVariants(ctx, &productdto.GenerateVariantsReq{
-		ProductID: p.ID, WarehouseID: sh.ID,
-	})
-	if err != nil {
-		t.Fatalf("生成变体组合失败: %v", err)
-	}
-
-	if gen.Created+gen.Adopted != 2 {
-		t.Fatalf("应覆盖 2 个组合（新建 + 承接），实际 created=%d adopted=%d", gen.Created, gen.Adopted)
-	}
-	if gen.Created == 0 {
-		t.Fatalf("至少应新建 1 个组合变体，实际 %d", gen.Created)
-	}
-	seen := map[string]bool{}
-	newOnes := 0
-	for _, v := range gen.Variants {
-		if seen[v.SKUCode] {
-			t.Fatalf("SKU 编码重复：%s", v.SKUCode)
-		}
-		seen[v.SKUCode] = true
-		if beforeSKUs[v.SKUCode] {
-
-			var cnt int64
-			if qerr := f.db.Raw("SELECT COUNT(*) FROM inventory_stocks WHERE variant_id = ?", v.ID).Scan(&cnt).Error; qerr != nil {
-				t.Fatalf("统计既有变体库存行失败: %v", qerr)
-			}
-			if cnt != 1 {
-				t.Fatalf("既有变体 %s 的库存记录数不应变化，实际 %d", v.SKUCode, cnt)
-			}
-			continue
-		}
-		if !strings.HasPrefix(v.SKUCode, "SZ_TEE") {
-			t.Fatalf("生成路径的变体 SKU 应沿用容器主体前缀（SZ_TEE…），实际 %q", v.SKUCode)
-		}
-		newOnes++
-		if _, gerr := f.inventory.GetStock(ctx, &inventorydto.GetStockReq{VariantID: v.ID, WarehouseID: sh.ID}); gerr != nil {
-			t.Fatalf("生成的变体 %s 缺少归属仓库存记录: %v", v.SKUCode, gerr)
-		}
-	}
-	if newOnes != gen.Created {
-		t.Fatalf("指定仓库生成的新变体应全部落在该仓：new=%d created=%d", newOnes, gen.Created)
-	}
-
-	if _, err = f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProductID: p.ID, WarehouseID: "00000000-0000-0000-0000-000000000000",
-	}); err == nil || err.Error() != inventoryenums.ErrWarehouseNotFound {
-		t.Fatalf("不存在的仓库应返回 ErrWarehouseNotFound，实际 %v", err)
-	}
-	before := countVariants(t, f, p.ID)
-	mismatch := f.createWarehouse(t, "BJ", "北京仓", false)
-	if _, err = f.inventory.UpdateWarehouse(ctx, &inventorydto.UpdateWarehouseReq{
-		ID: mismatch.ID, Status: strPtr(inventoryenums.StatusDisabled),
-	}); err != nil {
-		t.Fatalf("停用仓库失败: %v", err)
-	}
-	if _, err = f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProductID: p.ID, WarehouseID: mismatch.ID,
-	}); err == nil || err.Error() != inventoryenums.ErrWarehouseDisabled {
-		t.Fatalf("停用仓库应返回 ErrWarehouseDisabled，实际 %v", err)
-	}
-	if after := countVariants(t, f, p.ID); after != before {
-		t.Fatalf("归属仓解析失败时不应落库变体：前 %d 后 %d", before, after)
 	}
 }
 

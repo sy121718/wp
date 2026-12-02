@@ -170,6 +170,38 @@ func (s *Service) EstimateCost(ctx context.Context, ref inventorycontract.Ref, l
 	return out, nil
 }
 
+// CostBySKU 按 SKU 编码取当前主币种单位成本（各可售仓按在库量加权平均），供商品定价工具读取。
+func (s *Service) CostBySKU(ctx context.Context, projectID string, skuCodes []string) (map[string]float64, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	sellable, err := s.m.SellableWarehouseIDs(ctx, pid)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.sellableStockRows(ctx, pid, normalizeSKUCodes(skuCodes), sellable)
+	if err != nil {
+		return nil, err
+	}
+	sumCost := map[string]float64{}
+	sumQty := map[string]int{}
+	for _, r := range rows {
+		if r.CostPrice == nil {
+			continue
+		}
+		sumCost[r.SKUCode] += *r.CostPrice * float64(r.Quantity)
+		sumQty[r.SKUCode] += r.Quantity
+	}
+	out := make(map[string]float64, len(sumCost))
+	for code, c := range sumCost {
+		if sumQty[code] > 0 {
+			out[code] = c / float64(sumQty[code])
+		}
+	}
+	return out, nil
+}
+
 type reserveAlloc struct {
 	skuCode     string
 	warehouseID string

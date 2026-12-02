@@ -35,6 +35,10 @@ type ProductResp struct {
 	RelatedIDs        []string        `json:"relatedIds"`
 	BrandID           string          `json:"brandId"`
 	ExtraBlockID      string          `json:"extraBlockId"`
+	ProductType      string          `json:"productType"`
+	CustomAttributes json.RawMessage `json:"customAttributes"`
+	BundleConfig     json.RawMessage `json:"bundleConfig"`
+
 	DefaultPrice      *float64        `json:"defaultPrice"`
 	DefaultImage      string          `json:"defaultImage"`
 	Metadata          json.RawMessage `json:"metadata"`
@@ -79,8 +83,6 @@ type ProductWarehouseStockResp struct {
 }
 
 type VariantResp struct {
-	Stocks       []VariantStockGroupResp `json:"stocks"`
-	StocksKnown  bool                    `json:"stocksKnown"`
 	ID           string                  `json:"id"`
 	ProductID    string                  `json:"productId"`
 	SKUCode      string                  `json:"skuCode"`
@@ -90,8 +92,10 @@ type VariantResp struct {
 	CostPrice    *float64                `json:"costPrice"`
 	Image        string                  `json:"image"`
 	OptionValues json.RawMessage         `json:"optionValues"`
+	SKULines     []VariantSKULineResp    `json:"skuLines"`
 	Enabled      bool                    `json:"enabled"`
 	Sort         int                     `json:"sort"`
+	Available    int                     `json:"available"`
 	StockTotal   int                     `json:"stockTotal"`
 	CreatedAt    utils.JSONTime          `json:"createdAt"`
 	UpdatedAt    utils.JSONTime          `json:"updatedAt"`
@@ -121,4 +125,10 @@ type ListResp struct {
 	PriceMax     float64        `json:"priceMax"`
 	VariantCount int            `json:"variantCount"`
 	UpdatedAt    utils.JSONTime `json:"updatedAt"`
+}
+
+// VariantSKULineResp 是变量 SKU 构成一项（对外 JSON）。
+type VariantSKULineResp struct {
+	SKUCode string `json:"skuCode"`
+	Qty     int    `json:"qty"`
 }

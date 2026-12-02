@@ -93,7 +93,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	w.purchases = purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{
 		Core:        w.core,
 		Stock:       w.purchaseStock,
-		VariantCost: products,
 		MasterData:  w.masterdata.Service,
 		Catalog:     purchasestock.NewCatalog(products, inventories),
 		Assignables: w.assignables,

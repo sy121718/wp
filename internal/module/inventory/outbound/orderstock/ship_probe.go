@@ -32,27 +32,18 @@ func (p *ShipProbe) ShipAvailabilityByLine(ctx context.Context, projectID string
 		}
 	}
 
-	byVariant := map[string][]string{}
 	skuOf := map[string]string{}
 	if len(variantIDs) > 0 && p.refs != nil {
-		ids, err := p.refs.WarehouseStockIDsByVariant(ctx, projectID, variantIDs)
-		if err != nil {
-			return nil, err
-		}
-		byVariant = ids
 		skus, serr := p.refs.VariantSKUCodes(ctx, projectID, variantIDs)
 		if serr != nil {
 			return nil, serr
 		}
 		skuOf = skus
 	}
-	stockIDs := make([]string, 0, len(variantIDs))
-	for _, ids := range byVariant {
-		stockIDs = append(stockIDs, ids...)
-	}
-	facts := map[string][]*inventorycontract.StockFact{}
-	if len(stockIDs) > 0 {
-		list, err := p.stocks.StockFactsByStockIDs(ctx, projectID, stockIDs)
+	// 阶段 D：按变体取库存事实（库存行自带 variant_id），不再经商品端口按仓库货行反查。
+	variantFacts := map[string][]*inventorycontract.StockFact{}
+	if len(variantIDs) > 0 {
+		list, err := p.stocks.StockFactsByVariants(ctx, projectID, variantIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -60,7 +51,7 @@ func (p *ShipProbe) ShipAvailabilityByLine(ctx context.Context, projectID string
 			if f == nil {
 				continue
 			}
-			facts[f.StockID] = append(facts[f.StockID], f)
+			variantFacts[f.VariantID] = append(variantFacts[f.VariantID], f)
 		}
 	}
 
@@ -72,7 +63,7 @@ func (p *ShipProbe) ShipAvailabilityByLine(ctx context.Context, projectID string
 
 			out[line.OrderItemID] = avail
 			continue
-		case len(byVariant[line.VariantID]) == 0 && skuOf[line.VariantID] == "":
+		case len(variantFacts[line.VariantID]) == 0 && skuOf[line.VariantID] == "":
 
 			avail.Unmatched = true
 			out[line.OrderItemID] = avail
@@ -98,14 +89,12 @@ func (p *ShipProbe) ShipAvailabilityByLine(ctx context.Context, projectID string
 			}
 		}
 		tracked, total := 0, 0
-		for _, id := range byVariant[line.VariantID] {
-			for _, f := range facts[id] {
-				if f.WarehouseID != warehouseID {
-					continue
-				}
-				tracked++
-				total += f.Quantity
+		for _, f := range variantFacts[line.VariantID] {
+			if f.WarehouseID != warehouseID {
+				continue
 			}
+			tracked++
+			total += f.Quantity
 		}
 		if tracked == 0 {
 

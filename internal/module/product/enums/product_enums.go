@@ -26,3 +26,9 @@ const (
 
 	TagRuleOnSale = "on_sale"
 )
+
+const (
+	ProductTypeSimple   = "simple"
+	ProductTypeVariable = "variable"
+	ProductTypeBundle   = "bundle"
+)

@@ -229,22 +229,14 @@
                         <td><span data-product-spec="{{v.ID}}"></span></td>
                         <td>{{amount(v.Price)}}</td>
                         <td>{{amountDash(v.ComparePrice)}}</td>
-                        <td>{{amountDash(v.CostPrice)}}</td>
-                        <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                         <td>
-                            {{v.StockTotal}}
-                            <button type="button" class="btn btn-sm btn-ghost" data-variant-stocks-toggle
-                                    aria-expanded="false">{{ t("pStocksToggle", "仓库明细") }}</button>
+                            {{if len(v.SKULines) == 0}}<span class="text-mute">{{ t("pNoSkuWarn", "未配置 SKU") }}</span>{{else}}{{range i, l := v.SKULines}}{{if i > 0}}、{{end}}{{l.SKUCode}}×{{l.Qty}}{{end}}{{end}}
                         </td>
+                        <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
+                        <td>{{v.Available}}</td>
                         <td class="col-actions">
                             <a class="btn btn-sm" href="/admin/inventory/stock?project={{selectedProject}}&amp;sku={{v.SKUCode}}">{{ t("pVarStockLink", "各仓库存") }}</a>
                             <button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>
-                        </td>
-                    </tr>
-
-                    <tr data-variant-stocks-row hidden>
-                        <td colspan="8">
-                            {{include "variant_stock_panel.html" map("groups", v.Stocks, "known", v.StocksKnown)}}
                         </td>
                     </tr>
                     {{end}}
@@ -252,40 +244,11 @@
                 </table>
             </div>
             <div class="action-row">
-                {{if len(warehouseOptions) > 0}}
-                <label class="form-label" for="variant-save-warehouse-{{p.ID}}">{{ t("pVarSaveWh", "新增变体的归属仓") }}</label>
-                <select class="form-select" id="variant-save-warehouse-{{p.ID}}" name="warehouseId">
-                    <option value="">{{ t("pWhDefOpt", "（默认仓）") }}</option>
-                    {{range _, w := warehouseOptions}}
-                    <option value="{{w.ID}}">{{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}</option>
-                    {{end}}
-                </select>
-                {{end}}
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pVarSaveList", "保存变体清单") }}</button>
             </div>
         </form>
 
-        {{if isset(.WarehouseSKUOptions)}}
-        {{skuGroups := .WarehouseSKUOptions}}
-        <template data-stock-catalog>
-            {{range _, cg := skuGroups}}
-            <optgroup label="{{cg.WarehouseName}}（{{cg.WarehouseCode}}）" data-warehouse-id="{{cg.WarehouseID}}" data-warehouse-code="{{cg.WarehouseCode}}">
-                {{range _, it := cg.Items}}
-                <option value="{{it.StockID}}"
-                        data-warehouse-id="{{cg.WarehouseID}}"
-                        data-warehouse-code="{{cg.WarehouseCode}}"
-                        data-stock-id="{{it.StockID}}"
-                        data-sku-code="{{it.SKUCode}}"
-                        data-name="{{it.Name}}"
-                        data-image="{{it.ImageURL}}"
-                        data-quantity="{{it.Quantity}}"
-                        data-track="{{if it.TrackQuantity}}1{{else}}0{{end}}">{{it.SKUCode}}{{if it.ExternalSKU != "" && it.ExternalSKU != it.SKUCode}} · {{it.ExternalSKU}}{{end}}</option>
-                {{end}}
-            </optgroup>
-            {{end}}
-        </template>
-        {{end}}
-
+        
         <template data-variant-row-tpl>
             <tr data-variant-row data-variant-id="" data-option-values="">
                 <td><input type="text" class="form-input" data-variant-sku value="" aria-label="{{ t("pVarSkuLabel", "SKU 编码（可编辑）") }}"></td>
@@ -294,18 +257,9 @@
                 <td>—</td>
                 <td>—</td>
                 <td>{{badge("mute", t("pVarPendingSave", "保存后生效"))}}</td>
-                <td>
-                    —
-                    <button type="button" class="btn btn-sm btn-ghost" data-variant-stocks-toggle
-                            aria-expanded="false">{{ t("pStocksToggle", "仓库明细") }}</button>
-                </td>
+                <td>—</td>
                 <td class="col-actions">
                     <button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>
-                </td>
-            </tr>
-            <tr data-variant-stocks-row hidden>
-                <td colspan="8">
-                    {{include "variant_stock_panel.html" map("groups", nil, "known", true)}}
                 </td>
             </tr>
         </template>
@@ -319,15 +273,6 @@
             <input type="hidden" name="productId" value="{{p.ID}}">
             <input type="text" class="form-input" name="skuCode" placeholder="{{ t("pVarSkuPh", "SKU 编码（留空自动生成）") }}">
             <input type="text" class="form-input" name="price" placeholder="{{ t("pVarPrice", "价格（留空继承商品默认值）") }}">
-            {{if len(warehouseOptions) > 0}}
-            <label class="form-label" for="variant-warehouse-{{p.ID}}">{{ t("pWh", "归属仓") }}</label>
-            <select class="form-select" id="variant-warehouse-{{p.ID}}" name="warehouseId">
-                <option value="">{{ t("pWhDefOpt", "（默认仓）") }}</option>
-                {{range _, w := warehouseOptions}}
-                <option value="{{w.ID}}">{{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}</option>
-                {{end}}
-            </select>
-            {{end}}
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pVarAdd", "新增变体") }}</button>
@@ -343,15 +288,6 @@
              data-msg-added="{{ t("pComboAdded", "已追加 %d 行到清单（还没保存）") }}"
              data-msg-none="{{ t("pComboNone", "没有需要追加的组合：清单与库里都已有") }}"
              data-msg-failed="{{ t("pComboFail", "生成失败：") }}">
-            {{if len(warehouseOptions) > 0}}
-            <label class="form-label" for="generate-warehouse-{{p.ID}}">{{ t("pWh", "归属仓") }}</label>
-            <select class="form-select" id="generate-warehouse-{{p.ID}}" data-generate-warehouse>
-                <option value="">{{ t("pWhDefOpt", "（默认仓）") }}</option>
-                {{range _, w := warehouseOptions}}
-                <option value="{{w.ID}}">{{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}</option>
-                {{end}}
-            </select>
-            {{end}}
             {{range _, a := p.Attributes}}{{if a.IsVariation}}
             <fieldset class="var-group">
                 <legend>{{a.Name}}</legend>

@@ -53,8 +53,10 @@ type ProductEntity struct {
 
 	DefaultPrice        *float64        `gorm:"column:default_price"`
 	DefaultComparePrice *float64        `gorm:"column:default_compare_price"`
-	DefaultCostPrice    *float64        `gorm:"column:default_cost_price"`
 	DefaultImage        string          `gorm:"column:default_image;not null"`
+	ProductType         string          `gorm:"column:product_type;not null"`
+	CustomAttributes    json.RawMessage `gorm:"column:custom_attributes;type:jsonb;not null"`
+	BundleConfig        json.RawMessage `gorm:"column:bundle_config;type:jsonb;not null"`
 	Metadata            json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
 	CreatedAt           time.Time       `gorm:"column:create_time;not null"`
 	UpdatedAt           time.Time       `gorm:"column:update_time;not null"`
@@ -69,23 +71,35 @@ type VariantEntity struct {
 	Barcode      string          `gorm:"column:barcode;not null"`
 	Price        float64         `gorm:"column:price;not null"`
 	ComparePrice *float64        `gorm:"column:compare_price"`
-	CostPrice    *float64        `gorm:"column:cost_price"`
 	Image        string          `gorm:"column:image;not null"`
 	OptionValues json.RawMessage `gorm:"column:option_values;type:jsonb;not null"`
 	Enabled      bool            `gorm:"column:enabled;not null"`
 	Sort         int             `gorm:"column:sort;not null"`
 	Metadata     json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
 
-	WarehouseSKUs json.RawMessage `gorm:"column:warehouse_skus;type:jsonb;not null"`
+	SKULines      json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
 	CreatedAt     time.Time       `gorm:"column:create_time;not null"`
 	UpdatedAt     time.Time       `gorm:"column:update_time;not null"`
+}
+
+func (e *ProductEntity) BeforeCreate(tx *gorm.DB) error {
+	if e.ProductType == "" {
+		e.ProductType = "variable"
+	}
+	if len(e.CustomAttributes) == 0 {
+		e.CustomAttributes = json.RawMessage("[]")
+	}
+	if len(e.BundleConfig) == 0 {
+		e.BundleConfig = json.RawMessage("{}")
+	}
+	return nil
 }
 
 func (VariantEntity) TableName() string { return "product_variants" }
 
 func (e *VariantEntity) BeforeCreate(tx *gorm.DB) error {
-	if len(e.WarehouseSKUs) == 0 {
-		e.WarehouseSKUs = json.RawMessage("[]")
+	if len(e.SKULines) == 0 {
+		e.SKULines = json.RawMessage("[]")
 	}
 	return nil
 }
@@ -576,7 +590,7 @@ func (m *Model) ListVariantPublicFacts(ctx context.Context, ids []string, projec
 	return list, err
 }
 
-const variantOptionFactColumns = "id, product_id, sku_code, price, cost_price, enabled, sort"
+const variantOptionFactColumns = "id, product_id, sku_code, price, enabled, sort"
 
 func (m *Model) ListVariantOptionFacts(ctx context.Context, productIDs []string) (list []*VariantEntity, err error) {
 	if len(productIDs) == 0 {

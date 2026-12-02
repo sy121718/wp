@@ -116,9 +116,6 @@ func TestVariantCreateMoneyIsYuanFloat(t *testing.T) {
 	if req.ComparePrice == nil || *req.ComparePrice != 199 {
 		t.Errorf("划线价传错: %v", req.ComparePrice)
 	}
-	if req.CostPrice == nil || *req.CostPrice != 40 {
-		t.Errorf("成本价传错: %v", req.CostPrice)
-	}
 }
 
 func TestVariantMoneySchemaIsNumber(t *testing.T) {
@@ -140,49 +137,6 @@ func TestVariantMoneySchemaIsNumber(t *testing.T) {
 		if got != "number" {
 			t.Errorf("字段 %s 的类型应为 number（金额是元、可带小数），实得 %q", field, got)
 		}
-	}
-}
-
-func TestVariantCreateQuantitySemantics(t *testing.T) {
-	cases := []struct {
-		name string
-		args map[string]any
-		want string
-	}{
-		{"不给数量 = 无限", map[string]any{"productId": "p1"}, "没有跟踪数量"},
-		{"给 0 = 没货", map[string]any{"productId": "p1", "quantity": 0}, "卖不出去"},
-		{"给 5 = 有货", map[string]any{"productId": "p1", "quantity": 5}, "已设为 5"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			stub := &stubVariantWriter{createRes: &productdto.VariantResp{ID: "v1", Enabled: true}}
-			text, err := invokeVariant(t, variantTool(t, "variant_create", stub), c.args)
-			if err != nil {
-				t.Fatalf("调用失败: %v", err)
-			}
-			if !strings.Contains(text, c.want) {
-				t.Errorf("回执应包含 %q，实得：%s", c.want, text)
-			}
-		})
-	}
-}
-
-func TestVariantCreateQuantityReachesServiceAsNilOrZero(t *testing.T) {
-
-	stub := &stubVariantWriter{createRes: &productdto.VariantResp{ID: "v1"}}
-	if _, err := invokeVariant(t, variantTool(t, "variant_create", stub), map[string]any{"productId": "p1"}); err != nil {
-		t.Fatalf("调用失败: %v", err)
-	}
-	if stub.createReq.Quantity != nil {
-		t.Errorf("不给数量时应为 nil，实得 %v", *stub.createReq.Quantity)
-	}
-
-	stub2 := &stubVariantWriter{createRes: &productdto.VariantResp{ID: "v1"}}
-	if _, err := invokeVariant(t, variantTool(t, "variant_create", stub2), map[string]any{"productId": "p1", "quantity": 0}); err != nil {
-		t.Fatalf("调用失败: %v", err)
-	}
-	if stub2.createReq.Quantity == nil || *stub2.createReq.Quantity != 0 {
-		t.Errorf("显式给 0 时应为 0，实得 %v", stub2.createReq.Quantity)
 	}
 }
 
@@ -222,7 +176,7 @@ func TestVariantUpdateOnlyTouchesGivenFields(t *testing.T) {
 		t.Fatalf("价格没传到: %v", req.Price)
 	}
 	if req.SKUCode != nil || req.Barcode != nil || req.Image != nil || req.Enabled != nil ||
-		req.Sort != nil || req.ComparePrice != nil || req.CostPrice != nil {
+		req.Sort != nil || req.ComparePrice != nil {
 		t.Errorf("没传的字段必须保持 nil（不改），实得 %+v", req)
 	}
 }

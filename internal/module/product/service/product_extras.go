@@ -4,8 +4,6 @@ import (
 	"context"
 	"github.com/google/uuid"
 	commentcontract "go_wp/internal/module/comment/contract"
-	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdataenums "go_wp/internal/module/masterdata/enums"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -159,7 +157,6 @@ func ratingRespFromRows(projectID, productID string, rows []*productmodel.Produc
 }
 
 var _ productcontract.SearchPort = (*Service)(nil)
-var _ productcontract.VariantCostPort = (*Service)(nil)
 var _ productcontract.VariantOptionsReader = (*Service)(nil)
 
 func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keyword string, limit int) (hits []*productcontract.ProductSearchHit, err error) {
@@ -208,48 +205,6 @@ func (s *Service) AllowComment(ctx context.Context, req *commentcontract.PolicyR
 		Message:  productenums.ErrCommentPurchaseRequired,
 		Fallback: "购买过该商品才能发表评论",
 	}, nil
-}
-
-func (s *Service) UpdateVariantCost(ctx context.Context, projectID, variantID string, cost float64, operatorID string) (err error) {
-	if strings.TrimSpace(variantID) == "" {
-		return productenums.Err(productenums.ErrInvalidParam)
-	}
-
-	var (
-		v        *productmodel.VariantEntity
-		resolved string
-	)
-	if v, err = s.m.GetVariant(ctx, variantID); err != nil {
-		return mapNotFound(err)
-	}
-
-	if resolved, err = s.variantProjectID(ctx, v, projectID); err != nil {
-		return err
-	}
-	now := time.Now().UTC()
-
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if serr := s.productWriteScopeTx(ctx, tx, resolved); serr != nil {
-			return serr
-		}
-
-		if _, lerr := s.m.GetForUpdateTx(ctx, tx, v.ProductID, resolved); lerr != nil {
-			return mapNotFound(lerr)
-		}
-		locked, lerr := s.m.GetVariantForUpdateTx(ctx, tx, variantID, v.ProductID)
-		if lerr != nil {
-			return mapNotFound(lerr)
-		}
-		v = locked
-		before := variantChangeSnapshot(v, nil)
-		after := variantChangeSnapshot(v, nil)
-		after["cost_price"] = masterdatacontract.FormatPrice(cost)
-		if uerr := s.m.UpdateVariantCostTx(ctx, tx, variantID, cost, now); uerr != nil {
-			return uerr
-		}
-		return s.recordChangesTx(ctx, tx, variantChangeInput(resolved, v, masterdataenums.ActionUpdate,
-			masterdataenums.OriginReceipt, operatorID, before, after))
-	})
 }
 
 func (s *Service) ProductTranslationCandidates(ctx context.Context, projectID, productID string) (list []productcontract.TranslationCandidate, err error) {

@@ -36,9 +36,12 @@
                 {{end}}
             </datalist>
 
-            <label class="form-label" for="create-external-sku">{{ t("pExternalSku", "外部编码（可选）") }}</label>
-            <input type="text" class="form-input" id="create-external-sku" name="externalSku" data-external-sku-input
-                   placeholder="{{ t("pExternalSkuPh", "该仓的第三方编码，留空即用我们自己的 SKU") }}" autocomplete="off">
+            <label class="form-label" for="create-product-type">{{ t("pProductType", "商品类型") }}</label>
+            <select class="form-select" id="create-product-type" name="productType">
+                <option value="variable">{{ t("pTypeVariable", "可变商品") }}</option>
+                <option value="simple">{{ t("pTypeSimple", "简单商品") }}</option>
+                <option value="bundle">{{ t("pTypeBundle", "套装") }}</option>
+            </select>
             <label class="var-value">
                 <input type="checkbox" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}
             </label>
@@ -59,27 +62,7 @@
             <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a href="/admin/product-attributes?project={{cfProject}}">{{ t("pAttrLink", "商品属性") }}</a></p>
             {{end}}
             {{end}}
-            {{if isset(.WarehouseOptions)}}{{if len(cfWarehouses) > 0}}
-
-            <fieldset class="var-group">
-                <legend>{{ t("pWhs", "建在哪些仓（可多选，不勾即默认仓）") }}</legend>
-                {{range _, w := cfWarehouses}}
-                <label class="var-value">
-                    <input type="checkbox" name="warehouseIds" value="{{w.ID}}" data-warehouse-check data-code="{{w.Code}}" data-label="{{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}" {{if w.IsDefault}}data-default="1"{{end}}> {{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}
-                </label>
-                {{end}}
-            </fieldset>
-
-            <label class="var-value">
-                <input type="checkbox" name="trackQuantity" value="1" data-track-quantity> {{ t("pQtyTrack", "跟踪数量（不勾 = 无限）") }}
-            </label>
-            <div class="form-inline">
-                <input type="number" class="form-input" name="quantity" data-quantity-input min="0" step="1"
-                       disabled
-                       placeholder="{{ t("pQty", "不跟踪时留空（无限）；跟踪时填数量，0 = 没货") }}">
-            </div>
-            <p class="hint">{{ t("pQtyHint", "不填数量 = 不跟踪 = 无限；显式填数字 = 跟踪并写入该数量（0 是合法的明确值）。") }}</p>
-            {{end}}{{end}}
+            
             <div class="action-row">
 
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pNewSubmit", "新建商品") }}</button>

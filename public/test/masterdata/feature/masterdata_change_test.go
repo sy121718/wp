@@ -64,7 +64,7 @@ func newMDFixture(t *testing.T) *mdFixture {
 	products := productservice.NewService(db, projects, changes, nil)
 	products.SetInventoryService(inventory)
 	inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
-	purchase := purchaseservice.NewService(db, projects, nil, products, changes)
+	purchase := purchaseservice.NewService(db, projects, nil, changes)
 	// JSON 出口的 message 从词库取词：把本用例库里的词条灌进缓存，
 	// 否则业务错误会退成归口文案（测试模板库只跑结构迁移，seed 由这里显式执行过）。
 	injectMasterDataWords(t, db)
@@ -116,7 +116,7 @@ func (f *mdFixture) product(t *testing.T, name, slug string, warehouseID string)
 	t.Helper()
 	p, err := f.products.Create(context.Background(), &productdto.CreateReq{
 		ProjectID: f.projectID, Name: name, Slug: slug,
-		WarehouseID: warehouseID, OperatorID: operatorForTest,
+		OperatorID: operatorForTest,
 	})
 	if err != nil {
 		t.Fatalf("建商品 %s 失败: %v", slug, err)
@@ -483,59 +483,6 @@ func TestMasterDataChangeSeparatedFromStockMovements(t *testing.T) {
 	}
 	if n := f.movementCount(t, v.ID); n != 1 {
 		t.Fatalf("改价不该写库存流水，实际 %d 条", n)
-	}
-}
-
-func TestMasterDataChangePriceOrigins(t *testing.T) {
-	f := newMDFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	sz := f.warehouse(t, "SZ", "苏州仓")
-	p := f.product(t, "T 恤", "tee", sz.ID)
-	v := f.variant(t, p.ID)
-
-	if _, err := f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{
-		ID: v.ID, CostPrice: floatPtr(40), OperatorID: operatorForTest,
-	}); err != nil {
-		t.Fatalf("写成本价失败: %v", err)
-	}
-	rows := f.entityChanges(t, masterdataenums.EntityProductVariant, v.ID)
-	if row := mustChange(t, rows, masterdataenums.ActionUpdate, "cost_price", "", "40.00"); row.Origin != masterdataenums.OriginVariant {
-		t.Fatalf("变体编辑路径的 origin 应是 %s，实际 %s", masterdataenums.OriginVariant, row.Origin)
-	}
-
-	applied, err := f.products.ApplyPricing(ctx, &productdto.PricingApplyReq{
-		PricingRuleReq: productdto.PricingRuleReq{
-			ProjectID: f.projectID, RuleType: productenums.PricingRuleCostMultiple,
-			RuleParams: json.RawMessage(`{"multiplier":1.5}`),
-			Scope:      productenums.PricingScopeSKU, TargetID: v.ID,
-		},
-		Note: "成本上涨", OperatorID: operatorForTest,
-	})
-	if err != nil {
-		t.Fatalf("应用定价失败: %v", err)
-	}
-	if applied.ChangedCount != 1 {
-		t.Fatalf("应改动 1 个变体，实际 %d", applied.ChangedCount)
-	}
-	rows = f.entityChanges(t, masterdataenums.EntityProductVariant, v.ID)
-	if row := mustChange(t, rows, masterdataenums.ActionUpdate, "price", "0.00", "60.00"); row.Origin != masterdataenums.OriginPricing {
-		t.Fatalf("定价路径的 origin 应是 %s，实际 %s", masterdataenums.OriginPricing, row.Origin)
-	}
-
-	if err := f.products.UpdateVariantCost(ctx, f.projectID, v.ID, 22.5, operatorForTest); err != nil {
-		t.Fatalf("成本价回写失败: %v", err)
-	}
-	rows = f.entityChanges(t, masterdataenums.EntityProductVariant, v.ID)
-	if row := mustChange(t, rows, masterdataenums.ActionUpdate, "cost_price", "40.00", "22.50"); row.Origin != masterdataenums.OriginReceipt {
-		t.Fatalf("入库回写的 origin 应是 %s，实际 %s", masterdataenums.OriginReceipt, row.Origin)
-	}
-
-	priceRow := findChange(rows, masterdataenums.ActionUpdate, "price")
-	if priceRow == nil || priceRow.NewValue != "60.00" {
-		t.Fatalf("成本价回写不该动售价，实际 %+v", priceRow)
 	}
 }
 

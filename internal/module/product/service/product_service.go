@@ -147,5 +147,4 @@ var (
 
 	_ productcontract.ProductDataSource = (*Service)(nil)
 
-	_ productcontract.VariantCostPort = (*Service)(nil)
 )

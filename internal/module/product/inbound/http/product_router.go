@@ -170,7 +170,7 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 	presentations presentationcontract.PresentationService,
 	pageSvc productservice.DraftPageLister,
 	contentSvc contentcontract.ContentService,
-	assignables assignment.Directory, db *gorm.DB) *ProductPageHandle {
+	assignables assignment.Directory, db *gorm.DB, projects projectcontract.ProjectLister) *ProductPageHandle {
 	if pages == nil {
 		return nil
 	}
@@ -187,6 +187,12 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 	registerProductTaxonomyPages(pages, productPages)
 	registerProductTagPages(pages, productPages)
 	registerProductPricingPages(pages, productPages)
+	if projects != nil {
+		settings := &productSettingsHandle{products: products, projects: projects}
+		pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), settings.ProductSettingsPage)
+		pages.POST("/products/settings/save",
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsSave)
+	}
 	return productPages
 }
 
@@ -497,7 +503,7 @@ func (m *ProductModule) Setup() {
 	setupProductRoutes(p.API, p.Router, p.Registry, m.Service, m.Service,
 		m.templates, m.presentations, m.core.Projects)
 	setupProductPages(p.AdminPages, p.API, m.Service, m.Service,
-		m.templates, m.presentations, m.pages, m.content, m.assignables, p.DB)
+		m.templates, m.presentations, m.pages, m.content, m.assignables, p.DB, m.core.Projects)
 	setupProductTranslationRoutes(p.API, p.AdminPages, m.Service)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)

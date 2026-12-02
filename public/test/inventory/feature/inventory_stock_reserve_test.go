@@ -9,7 +9,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
-	productmodel "go_wp/internal/module/product/model"
 )
 
 func createStock(t *testing.T, f *invFixture, warehouseID, sku string, qty int, track bool) *inventorydto.StockResp {
@@ -226,13 +225,9 @@ func TestOrphanRowsStayOutOfVariantTotals(t *testing.T) {
 
 	orphan := createStock(t, f, wh.ID, "ORPHAN_007", 7, true)
 
-	refs, err := productmodel.NewModel(f.db).ListVariantsByIDs(ctx, []string{v.ID}, f.projectID)
-	if err != nil || len(refs) != 1 {
-		t.Fatalf("读变体失败: %v", err)
-	}
 	ids := []string{}
-	for _, r := range productmodel.DecodeWarehouseSKUs(refs[0].WarehouseSKUs) {
-		ids = append(ids, r.StockID)
+	if err := f.db.Raw("SELECT id FROM inventory_stocks WHERE variant_id = ?", v.ID).Scan(&ids).Error; err != nil {
+		t.Fatalf("读库存行失败: %v", err)
 	}
 	if len(ids) != 1 {
 		t.Fatalf("变体应只引用一条货行，实际 %v", ids)

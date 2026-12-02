@@ -42,7 +42,7 @@ func (s *Service) ListVariantOptions(ctx context.Context, req *productdto.ListVa
 		}
 		list = append(list, &productdto.VariantOptionResp{
 			VariantID: v.ID, SKUCode: v.SKUCode, ProductID: v.ProductID,
-			ProductName: nameOf[v.ProductID], Price: v.Price, CostPrice: v.CostPrice, Enabled: v.Enabled,
+			ProductName: nameOf[v.ProductID], Price: v.Price, Enabled: v.Enabled,
 		})
 	}
 	return list, nil

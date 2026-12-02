@@ -33,8 +33,8 @@ func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	disabled, cost := false, 4.5
-	if _, err = f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{ID: product.Variants[1].ID, Enabled: &disabled, CostPrice: &cost}); err != nil {
+	disabled := false
+	if _, err = f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{ID: product.Variants[1].ID, Enabled: &disabled}); err != nil {
 		t.Fatal(err)
 	}
 	gin.SetMode(gin.TestMode)

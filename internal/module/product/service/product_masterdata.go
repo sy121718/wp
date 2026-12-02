@@ -33,7 +33,7 @@ func variantChangeSnapshot(v *productmodel.VariantEntity, ref *productcontract.W
 		"barcode", v.Barcode,
 		"price", masterdatacontract.FormatPrice(v.Price),
 		"compare_price", masterdatacontract.FormatPricePtr(v.ComparePrice),
-		"cost_price", masterdatacontract.FormatPricePtr(v.CostPrice),
+		"sku_lines", masterdatacontract.FormatJSON(v.SKULines),
 		"enabled", masterdatacontract.FormatBool(v.Enabled),
 		"option_values", masterdatacontract.FormatJSON(v.OptionValues),
 	)

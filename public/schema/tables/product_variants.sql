@@ -8,7 +8,6 @@ CREATE TABLE public.product_variants (
     barcode text DEFAULT ''::text NOT NULL,
     price numeric(12,2) DEFAULT 0 NOT NULL,
     compare_price numeric(12,2),
-    cost_price numeric(12,2),
     image text DEFAULT ''::text NOT NULL,
     option_values jsonb DEFAULT '{}'::jsonb NOT NULL,
     enabled boolean DEFAULT true NOT NULL,
@@ -16,8 +15,8 @@ CREATE TABLE public.product_variants (
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT product_variants_created_at_not_null NOT NULL,
     update_time timestamp with time zone DEFAULT now() CONSTRAINT product_variants_updated_at_not_null NOT NULL,
-    warehouse_skus jsonb DEFAULT '[]'::jsonb NOT NULL,
-    CONSTRAINT product_variants_warehouse_skus_shape_check CHECK (((jsonb_typeof(warehouse_skus) = 'array'::text) AND (NOT jsonb_path_exists(warehouse_skus, '$[*]?(((!(exists ($."stockId")) || !(exists ($."warehouseId"))) || $."stockId" == "") || $."warehouseId" == "")'::jsonpath))))
+    sku_lines jsonb DEFAULT '[]'::jsonb NOT NULL,
+    CONSTRAINT product_variants_sku_lines_shape_check CHECK (((jsonb_typeof(sku_lines) = 'array'::text) AND (NOT jsonb_path_exists(sku_lines, '$[*]? (@.sku_code == "" || @.qty < 1)'::jsonpath))))
 );
 
 CREATE UNIQUE INDEX uq_product_variants_product_options ON public.product_variants USING btree (product_id, option_values) WHERE (option_values <> '{}'::jsonb);
@@ -36,7 +35,7 @@ CREATE INDEX idx_product_variants_price_enabled ON public.product_variants USING
 
 CREATE INDEX idx_product_variants_product ON public.product_variants USING btree (product_id);
 
-CREATE INDEX idx_product_variants_warehouse_skus ON public.product_variants USING gin (warehouse_skus jsonb_path_ops);
+CREATE INDEX idx_product_variants_sku_lines ON public.product_variants USING gin (sku_lines jsonb_path_ops);
 
 -- @phase fk
 ALTER TABLE ONLY public.product_variants
@@ -45,7 +44,7 @@ ALTER TABLE ONLY public.product_variants
 -- @phase comment
 COMMENT ON TABLE public.product_variants IS '商品变体 / SKU（一行一个；可用量只读 inventory_stocks 真源，121 起无 stock_total 列）';
 
-COMMENT ON COLUMN public.product_variants.warehouse_skus IS '本变体引用的仓库货行（JSON 数组，元素 {stockId,warehouseId,warehouseCode,skuCode}）；多对多，取代 624 的认领；反查走 idx_product_variants_warehouse_skus';
+COMMENT ON COLUMN public.product_variants.sku_lines IS '变量的 SKU 构成（JSON 数组，元素 {sku_code,qty>=1}）；商品域只认 SKU 编码 × 数量，不含仓库与成本；反查走 idx_product_variants_sku_lines';
 
 COMMENT ON INDEX public.idx_product_variants_option_values IS '属性值筛选（issue #25）：EXISTS 子查询的 @> 包含判断';
 
