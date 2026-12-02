@@ -285,3 +285,20 @@ $ bash scripts/check-write-fields.sh
 验证（实跑）：`go test -race` 邮件六包全绿；`go build ./...` 无输出；
 `public/test/architecture` 对 mail 0 命中；`internal/templates` 失败仅 purchase/source_edit；
 `check-i18n-keys-seeded.sh` 对 mail 零失败。
+
+## 10. 终验签收（第五轮后）
+
+甲方第五轮终验**通过并正式签收**：4 项必改与 2 项顺手项实跑复核全部落地，
+`-race` 邮件 6 包全绿，`public/test/architecture` / `internal/templates` / `check-assets-fresh.sh` /
+`check-i18n-keys-seeded.sh` 对 `mail` 均零失败，签名提交未夹带无关文件。
+
+签收备忘（不阻断本期，后置排期）：
+1. M7 后台可视化（趋势图、活动漏斗、发送进度轮询条、自动化画布节点统计）与生产同规格 10 万行 `EXPLAIN` 压测。
+2. M6 编辑器扩展（可复用块、列表/图文/视频/倒计时块、选联系人预览与发测试邮件）。
+3. 上线前联调：按 §5 配置 `WP_SITE_BASE_URL`，用真实 AWS SES + SNS 沙箱完成
+   `SubscriptionConfirmation`、送达/退信回调与 Gmail/Outlook 的 `List-Unsubscribe` 实发验证。
+4. 门禁豁免（`raw_sql_boundary_test.go`、`tx_boundary_scan_test.go`、`page-endpoint-authz-allow.txt`
+   中与 mail 相关的三条）理由经复核成立，随本次签收一并确认。
+
+签收后顺手项已修：公共订阅失败按 `facing.FactOf` 的底层 key 取词（`ff2d50b21`），
+验证码错误在状态码与文案上都可区分。
