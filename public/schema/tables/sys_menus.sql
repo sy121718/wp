@@ -399,3 +399,12 @@ INSERT INTO public.sys_menus VALUES
 	(275, 'inventory:purchase_settings', '采购设置', 2, 2, '/admin/inventory/purchases/settings', '', '', 'settings', 1, 0, 0, 1, 10, '默认币种 / 账期 / 到岸分摊方法 / 三单容差', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'purSetTitle'),
 	(292, 'product:settings', '商品设置', 36, 2, '/admin/products/settings', 'view.products.settings', '', '', 1, 0, 0, 1, 9, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'pSetTitle')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(293, 'order:insights', '订单概览', 96, 2, '/admin/orders/insights', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeOvTitle'),
+	(294, 'order:settings', '订单设置', 96, 2, '/admin/orders/settings', '', '', 'settings', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeSetTitle'),
+	(295, 'product:overview', '商品概览', 95, 2, '/admin/products/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'poOvTitle'),
+	(296, 'inventory:outbound_list', '待出库', 2, 2, '/admin/inventory/outbound', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odOutTitle'),
+	(297, 'inventory:return_inbound_list', '退货入库', 2, 2, '/admin/inventory/return-inbound', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odRetTitle')
+ON CONFLICT DO NOTHING;
+

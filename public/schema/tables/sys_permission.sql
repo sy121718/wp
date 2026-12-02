@@ -529,4 +529,14 @@ INSERT INTO public.sys_permission VALUES
 	(720, 'mail:template_rollback', '回滚邮件模板版本', 'mail', '/api/mail/template/rollback', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
 	(721, 'mail:template_variables', '邮件模板变量目录', 'mail', '/api/mail/template/variables', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 721, true);
+INSERT INTO public.sys_permission VALUES
+	(722, 'order:update', '更新订单（履约/售后/完结/设置）', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(723, 'inventory:outbound_ship', '仓库出库发包', 'inventory', '/api/inventory/outbound/ship', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(724, 'inventory:return_receive', '退货入库验货', 'inventory', '/api/inventory/return-inbound/receive', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(725, 'order:insights', '订单概览页', 'order', '/admin/orders/insights', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(726, 'order:settings_view', '订单设置页', 'order', '/admin/orders/settings', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(727, 'product:overview_view', '商品概览页', 'product', '/admin/products/overview', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(728, 'inventory:outbound_list', '仓库待出库页', 'inventory', '/admin/inventory/outbound', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(729, 'inventory:return_inbound_list', '退货入库页', 'inventory', '/admin/inventory/return-inbound', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 729, true);
