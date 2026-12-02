@@ -172,6 +172,12 @@ func startMailScheduleScheduler(ctx context.Context, svc *Service, interval time
 			if n > 0 {
 				logger.Scene("mail").With("launched", n).Info("定时活动到点，已入队展开")
 			}
+			// A/B 到点选胜者：等 ab_wait_hours 后按指标自动选（仅 ab_auto_winner）。
+			if m, merr := svc.runABWinnerSweep(runCtx); merr != nil {
+				logger.Scene("mail").Error(merr, "A/B 选胜者扫描失败（下一轮重试）")
+			} else if m > 0 {
+				logger.Scene("mail").With("selected", m).Info("A/B 已选定胜者")
+			}
 		},
 		OnPanic: func(r any) {
 			logger.Scene("mail").Error(fmt.Errorf("panic: %v", r),
@@ -186,4 +192,40 @@ func startMailScheduleScheduler(ctx context.Context, svc *Service, interval time
 			wait()
 		})
 	}
+}
+
+// runABWinnerSweep 扫描到点的 A/B 活动并选胜者（ab_auto_winner 开启且在 ab_wait_hours 之后）。
+func (s *Service) runABWinnerSweep(ctx context.Context) (int, error) {
+	campaigns, _, err := s.m.ListCampaigns(ctx, mailmodel.CampaignStatusSending, nil, 0, 200)
+	if err != nil {
+		return 0, err
+	}
+	selected := 0
+	now := time.Now()
+	for _, c := range campaigns {
+		if !c.ABEnabled || !c.ABAutoWinner || c.StartedAt == nil {
+			continue
+		}
+		wait := time.Duration(c.ABWaitHours) * time.Hour
+		if wait > 0 && now.Before(c.StartedAt.Add(wait)) {
+			continue
+		}
+		variants, verr := s.m.ListVariants(ctx, c.ID)
+		if verr != nil || len(variants) == 0 {
+			continue
+		}
+		already := false
+		for _, v := range variants {
+			if v.IsWinner {
+				already = true
+			}
+		}
+		if already {
+			continue
+		}
+		if _, serr := s.SelectABWinner(ctx, c.ID); serr == nil {
+			selected++
+		}
+	}
+	return selected, nil
 }

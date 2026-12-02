@@ -2,8 +2,6 @@ package mailservice
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"strings"
@@ -112,6 +110,10 @@ func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*ma
 	}
 	list, err := s.m.GetList(ctx, req.ListID)
 	if err != nil {
+		return nil, mailenums.Err(mailenums.ErrListNotFound)
+	}
+	// 公共订阅表单只能订阅公开列表；非公开列表的加入走后台导入/定向渠道。
+	if !list.IsPublic {
 		return nil, mailenums.Err(mailenums.ErrListNotFound)
 	}
 	contact, cerr := s.ensureContactForSubscribe(ctx, email, req.ConsentIP, !list.DoubleOptIn)
@@ -239,14 +241,42 @@ func (s *Service) UpdatePreferences(ctx context.Context, token string, listIDs [
 		return mailenums.Err(mailenums.ErrContactNotFound)
 	}
 	now := time.Now()
-	target := mailmodel.ListMemberStatusActive
+	selected := map[uint64]bool{}
+	for _, id := range listIDs {
+		selected[id] = true
+	}
+	// 偏好中心按「勾选 = 订阅、未勾选 = 退订」保存：以该联系人的公共列表全集为基准求差，
+	// 只对提交的 listIDs 置 active 会让「取消勾选」永远无效。
+	publicLists, lerr := s.m.ListLists(ctx, true)
+	if lerr != nil {
+		return lerr
+	}
+	activeIDs := make([]uint64, 0, len(publicLists))
+	unsubIDs := make([]uint64, 0, len(publicLists))
+	for _, l := range publicLists {
+		if selected[l.ID] {
+			activeIDs = append(activeIDs, l.ID)
+		} else {
+			unsubIDs = append(unsubIDs, l.ID)
+		}
+	}
 	if action == "unsubscribe" {
-		target = mailmodel.ListMemberStatusUnsubscribed
+		// 全部退订 = 所有公共列表都置退订。
+		activeIDs = nil
+		unsubIDs = unsubIDs[:0]
+		for _, l := range publicLists {
+			unsubIDs = append(unsubIDs, l.ID)
+		}
 	}
 	// 列表状态更新与「全部退订 → 写抑制」在同一事务内完成，避免半截状态。
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		for _, listID := range listIDs {
-			if err := s.m.UpdateListMemberStatusTx(ctx, tx, listID, contact.ID, target, now); err != nil {
+		for _, id := range activeIDs {
+			if err := s.m.UpdateListMemberStatusTx(ctx, tx, id, contact.ID, mailmodel.ListMemberStatusActive, now); err != nil {
+				return err
+			}
+		}
+		for _, id := range unsubIDs {
+			if err := s.m.UpdateListMemberStatusTx(ctx, tx, id, contact.ID, mailmodel.ListMemberStatusUnsubscribed, now); err != nil {
 				return err
 			}
 		}
@@ -332,8 +362,8 @@ func (s *Service) EraseContactData(ctx context.Context, contactID uint64) error 
 
 // hashEmail 是删除后保留的不可逆指纹：同地址再次导入时无法直接命中，只能人工核查。
 func hashEmail(email string) string {
-	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
-	return "gdpr-" + hex.EncodeToString(sum[:12]) + "@invalid"
+	// 与抑制查询共用同一份实现（model 侧），避免两处算法漂移导致防再发失效。
+	return mailmodel.HashEmailForSuppression(email)
 }
 
 // sendOptInConfirmation 发送 double opt-in 确认邮件（事务口径）。

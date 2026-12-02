@@ -337,6 +337,11 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 		return s.finishCampaign(ctx, campaignID)
 	}
 
+	// A/B：启用时按 contact_id 哈希确定性分桶，决定该收件人用哪个变体的主题/模板。
+	var abVariants []*mailmodel.MailCampaignVariantEntity
+	if c.ABEnabled {
+		abVariants, _ = s.m.ListVariants(ctx, campaignID)
+	}
 	lastID := afterID
 	emails := make([]string, 0, len(batch))
 	for _, contact := range batch {
@@ -360,7 +365,20 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 			vars["name"] = *contact.Name
 		}
 		sendHTML, sendText := bodyOf(tpl)
-		subject, html, text, rerr := RenderTemplate(tpl.Subject, sendHTML, sendText, vars)
+		baseSubject := tpl.Subject
+		if c.ABEnabled {
+			if v := ABVariantFor(contact.ID, abVariants, c.ABSamplePct); v != nil {
+				if strings.TrimSpace(v.Subject) != "" {
+					baseSubject = v.Subject
+				}
+				if v.TemplateID != nil {
+					if vt, verr := s.m.GetTemplateByID(ctx, *v.TemplateID); verr == nil {
+						sendHTML, sendText = bodyOf(vt)
+					}
+				}
+			}
+		}
+		subject, html, text, rerr := RenderTemplate(baseSubject, sendHTML, sendText, vars)
 		if rerr != nil {
 
 			_, _ = s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusFailed, rerr.Error())
@@ -374,6 +392,7 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 			Source:      SendSourceCampaign,
 			Purpose:     SendPurposeMarketing,
 			AccountID:   c.AccountID,
+			VariantID:   variantIDOf(contact.ID, abVariants, c.ABSamplePct),
 			To:          contact.Email,
 			Subject:     subject,
 			HTML:        html,
@@ -392,6 +411,9 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 		// 群发禁止同步兜底：队列未启用或入队报错一律把该封日志置 failed 并累计失败计数。
 		if qerr := s.enqueueOutbound(in, logID); qerr != nil {
 			_ = s.MarkLogEnqueueFailed(ctx, logID, campaignID, qerr.Error())
+		} else if in.VariantID > 0 {
+			// A/B：按变体累计「入队数」，用于到点选胜者（与活动 sent_count 同口径的近似）。
+			_ = s.m.UpdateVariantCounts(ctx, in.VariantID, 1, 0, 0)
 		}
 		lastID = contact.ID
 	}
@@ -834,4 +856,12 @@ func (s *Service) snapshotAudience(ctx context.Context, campaignID uint64, cond 
 			return nil
 		}
 	}
+}
+
+// variantIDOf 返回收件人命中的 A/B 变体 ID（未启用或无命中返回 0）。
+func variantIDOf(contactID uint64, variants []*mailmodel.MailCampaignVariantEntity, samplePct int) uint64 {
+	if v := ABVariantFor(contactID, variants, samplePct); v != nil {
+		return v.ID
+	}
+	return 0
 }

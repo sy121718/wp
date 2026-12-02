@@ -2,7 +2,9 @@ package model
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql/driver"
+	"encoding/hex"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
@@ -428,11 +430,14 @@ func (m *MailModel) SuppressedEmailsByPurposeTx(ctx context.Context, tx *gorm.DB
 	if len(emails) == 0 {
 		return blocked, nil
 	}
-	lowered := make([]string, 0, len(emails))
+	// 同时匹配明文邮箱与 GDPR 删除后保留的哈希形式，否则「彻底删除」后防再发失效。
+	lowered := make([]string, 0, len(emails)*2)
 	for _, e := range emails {
-		if v := strings.TrimSpace(e); v != "" {
-			lowered = append(lowered, strings.ToLower(v))
+		v := strings.TrimSpace(e)
+		if v == "" {
+			continue
 		}
+		lowered = append(lowered, strings.ToLower(v), HashEmailForSuppression(v))
 	}
 	if len(lowered) == 0 {
 		return blocked, nil
@@ -742,6 +747,13 @@ func (m *MailModel) RetryExhausted(ctx context.Context, id uint64, max int) (boo
 		return false, err
 	}
 	return row.RetryCount >= max, nil
+}
+
+// HashEmailForSuppression 与 service 的 hashEmail 同算法：GDPR 删除后保留的不可逆邮箱指纹。
+// 放在 model 是为了抑制查询能在同一层同时匹配明文与哈希，避免跨层调用。
+func HashEmailForSuppression(email string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
+	return "gdpr-" + hex.EncodeToString(sum[:12]) + "@invalid"
 }
 
 // PauseAccountTx 是熔断暂停账号的事务内版本。

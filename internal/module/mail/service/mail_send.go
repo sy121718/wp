@@ -56,6 +56,8 @@ type OutboundInput struct {
 	// CampaignID / ContactID 落日志与追踪 token；可为 0。
 	CampaignID uint64
 	ContactID  uint64
+	// VariantID 是 A/B 变体（0 表示未启用 A/B）。
+	VariantID uint64
 
 	Headers map[string]string
 }

@@ -2,6 +2,7 @@ package mailhttp
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -206,12 +207,17 @@ func setupMailPreferenceRoutes(router *gin.Engine, svc mailcontract.PreferenceSe
 		return
 	}
 	h := NewPreferenceHandle(svc)
-	router.GET("/_t/p/:token", h.Page)
-	router.POST("/_t/p/:token", h.Save)
-	router.POST("/_t/p", h.Save)
-	router.GET("/_t/v/:token", h.Confirm)
-	// 公共订阅表单：访客面，限流与验证码由部署层中间件统一保护。
-	router.POST("/api/site/mail/subscribe", h.Subscribe)
+	// 访客端点统一挂限流与请求体上限（无需登录；token 验签即鉴权）。
+	guard := []gin.HandlerFunc{
+		builtin.RequestRateLimitMiddleware(60, time.Minute),
+		builtin.RequestBodyLimitMiddleware(64<<10, 64<<10),
+	}
+	router.GET("/_t/p/:token", append(guard, h.Page)...)
+	router.POST("/_t/p/:token", append(guard, h.Save)...)
+	router.POST("/_t/p", append(guard, h.Save)...)
+	router.GET("/_t/v/:token", append(guard, h.Confirm)...)
+	// 公共订阅表单：访客面，限流 + 请求体上限；验证码由部署层站点中间件在接到本路由前统一校验。
+	router.POST("/api/site/mail/subscribe", append(guard, h.Subscribe)...)
 }
 
 // setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
