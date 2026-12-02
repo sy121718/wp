@@ -23,9 +23,14 @@ CREATE TABLE public.order_items (
     line_discount bigint DEFAULT 0 NOT NULL,
     line_tax bigint DEFAULT 0 NOT NULL,
     line_total bigint DEFAULT 0 NOT NULL,
-    cost_price bigint,
-    create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    warehouse_id uuid
+    product_name_cn text DEFAULT ''::text NOT NULL,
+    category_snapshot jsonb DEFAULT '[]'::jsonb NOT NULL,
+    brand_snapshot text DEFAULT ''::text NOT NULL,
+    image_url text DEFAULT ''::text NOT NULL,
+    parent_item_id bigint,
+    is_bundle boolean DEFAULT false NOT NULL,
+    sku_lines jsonb DEFAULT '[]'::jsonb NOT NULL,
+    create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 ALTER SEQUENCE public.order_items_id_seq OWNED BY public.order_items.id;
@@ -41,11 +46,9 @@ CREATE INDEX idx_order_items_order ON public.order_items USING btree (order_id);
 
 CREATE INDEX idx_order_items_variant ON public.order_items USING btree (variant_id);
 
-CREATE INDEX idx_order_items_warehouse ON public.order_items USING btree (warehouse_id) WHERE (warehouse_id IS NOT NULL);
+CREATE INDEX idx_order_items_parent ON public.order_items USING btree (parent_item_id) WHERE (parent_item_id IS NOT NULL);
 
 -- @phase comment
-COMMENT ON COLUMN public.order_items.cost_price IS '下单时刻的行成本快照（分，来自该行归属仓的当前成本）；NULL = 下单时该 (仓库, SKU) 尚未核算（绝不用 0 冒充）';
-
 COMMENT ON COLUMN public.order_items.create_time IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';
 
-COMMENT ON COLUMN public.order_items.warehouse_id IS '发货仓（下单时解析并固化；NULL = 存量行，发货时解析后回写）';
+COMMENT ON COLUMN public.order_items.sku_lines IS '下单冻结的 SKU 构成（sku_code × qty）；订单域只认 SKU 编码，仓库维度经出库单 source_ref 交互';

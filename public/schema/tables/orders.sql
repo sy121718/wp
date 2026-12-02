@@ -64,8 +64,22 @@ CREATE TABLE public.orders (
     fx_rate numeric(18,8),
     fx_base_code text DEFAULT ''::text NOT NULL,
     fulfillment_status text DEFAULT 'pending'::text NOT NULL,
+    fx_rate_id bigint,
+    base_total bigint DEFAULT 0 NOT NULL,
+    customer_shipping_fee bigint DEFAULT 0 NOT NULL,
+    base_customer_shipping_fee bigint DEFAULT 0 NOT NULL,
+    discount_amount bigint DEFAULT 0 NOT NULL,
+    cost_total bigint DEFAULT 0 NOT NULL,
+    ship_cost_total bigint DEFAULT 0 NOT NULL,
+    fee_total bigint DEFAULT 0 NOT NULL,
+    refund_total bigint DEFAULT 0 NOT NULL,
+    profit_amount bigint DEFAULT 0 NOT NULL,
+    profit_is_estimated boolean DEFAULT true NOT NULL,
+    frozen_at timestamp with time zone,
+    return_window_days_snapshot integer DEFAULT 0 NOT NULL,
+    payment_fee_rate_snapshot numeric(8,4) DEFAULT 0 NOT NULL,
     CONSTRAINT ck_orders_fulfillment_status CHECK ((fulfillment_status = ANY (ARRAY['pending'::text, 'paid'::text, 'shipped'::text, 'partial'::text, 'received'::text, 'exception'::text, 'cancelled'::text, 'reship'::text, 'returned'::text, 'return_done'::text, 'refunded'::text, 'failed'::text]))),
-    CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying])::text[])))
+    CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY public.orders FORCE ROW LEVEL SECURITY;
@@ -86,6 +100,11 @@ ALTER TABLE ONLY public.orders
 
 ALTER TABLE ONLY public.orders
     ADD CONSTRAINT uk_orders_no UNIQUE (order_no);
+
+-- @phase trigger
+CREATE TRIGGER trg_orders_freeze_guard
+    BEFORE UPDATE OR DELETE ON public.orders
+    FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard();
 
 -- @phase idx
 CREATE INDEX idx_orders_create_time ON public.orders USING btree (create_time DESC);
