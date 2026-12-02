@@ -1,0 +1,66 @@
+---
+name: writing-gowp-modules
+description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单一 Deps 装配、contract=dto 别名、组合根接线与权限登记。
+---
+
+# 编写 go_wp 模块
+
+## 何时触发
+
+- 要新增一个业务域（如 payment / shipping）或给现有模块加子域。
+- 要新增模块路由、MCP 工具、后台页面或后台任务。
+- 要调整模块依赖接线（`New` / `Link` / `Setup` / `Tasks`）。
+
+## 先读
+
+- [AGENTS.md](../../../AGENTS.md)：分层表、不变量 8/9、响应协议（唯一判据源）。
+- [docs/guide/modules.md](../../../docs/guide/modules.md)：真实签名与模板。
+- [internal/module/CLAUDE.md](../../../internal/module/CLAUDE.md)：目录局部约定与豁免。
+- [internal/module/inventory/inbound/http/inventory_router.go](../../../internal/module/inventory/inbound/http/inventory_router.go)：`Deps`/`New`/`Link`/`Setup`/`Tasks` 实例。
+
+## 操作清单
+
+1. 建目录：`contract/ dto/ enums/ model/ service/ inbound/http/`，按需加 `inbound/mcp`、`inbound/tasks`、`outbound/`。
+2. contract 只放接口 + dto 类型别名：
+   ```go
+   type WarehouseOption = purchasedto.ReceiptWarehouseOption
+   ```
+   禁止复制结构体、禁止 dto ⇄ contract 逐字段转换（门禁 `TestContractStructsAliasDTO`）。
+3. 单一 `<Mod>Deps`：
+   ```go
+   type PaymentDeps struct {
+       Core *appcore.Core
+       Orders ordercontract.OrderReader
+       Logger *logger.Logger
+   }
+   ```
+   跨模块只声明对方 `contract` 的窄接口；不 import 别人的 model/service。
+4. 入口四件套：
+   - `New<Mod>Module(d)` 构造本模块 service；
+   - `Link(d)` 接后构造模块/真环；
+   - `Setup()` 挂路由、MCP、任务、页面；
+   - `Tasks() []lifecycle.BackgroundTask` 返回后台循环。
+5. 组合根 `internal/routers` 显式 `New`/`Link`/`Setup`，按依赖顺序；不反射、不全局单例。
+6. 路由：API 用 `mw.CasbinMiddlewareForPath`；页面用 `mw.PageAuthz` / `PageAuthzAs`；HTML 写端点声明 `pageview.HTMLFragment`。
+7. 数据库：`public/schema/tables/<mod>.sql`；词条分片 `public/schema/tables/sys_i18n/<mod>.sql`（zh-CN + en-US 成对）。
+8. 权限：`sys_permission.sql` 与 `sys_casbin_rule.sql` 各补入口行；需要菜单补 `sys_menus.sql`。
+9. 页面按 [docs/ui-components.md](../../../docs/ui-components.md) 标准部件写；写端点用 `pkg/view.OnScene`。
+
+## 边界红线
+
+- service 不持有 `*gorm.DB`；事务句柄从 model 的 `…Tx` 下传。
+- 控制器只做「绑定 → service → 出口」；取词、HTML、界面 URL 归 Jet。
+- 新模块单向依赖、不自建 outbound（仅真实外部系统适配才建）。
+- 黄金粒度 5k–20k 行；超过按职责拆子域。
+
+## 验收
+
+```bash
+go build ./...
+go test ./internal/module/<mod>/...
+go test ./public/test/<mod>/feature -run <Case>
+go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule'
+bash scripts/check-contract-deps.sh
+bash scripts/check-permission-gaps.sh
+go run ./cmd/assetbuild   # 若改了模板/前端资产
+```

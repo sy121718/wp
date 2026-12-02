@@ -1,0 +1,63 @@
+---
+name: database-and-rls
+description: 改 go_wp 数据库结构、RLS 工程作用域、事务与分页时使用：schema 分段、model 约束、泛型事务与 pagination.Result。
+---
+
+# 数据库与 RLS
+
+## 何时触发
+
+- 新建/修改表、约束、索引、外键、系统数据或模块词条。
+- 需要工程作用域（RLS）、事务边界、行锁或原子更新。
+- 需要后端分页（count/limit/offset）或统一分页容器。
+
+## 先读
+
+- [AGENTS.md](../../../AGENTS.md)「数据库」「写操作」。
+- [docs/guide/database.md](../../../docs/guide/database.md)。
+- `pkg/rls/rls.go`、`pkg/database/tx.go`、`pkg/pagination/`。
+
+## 操作清单
+
+1. 表结构只改 `public/schema/tables/<表>.sql`，按段序：`pre → ddl → constr → idx → fk → comment → data`。
+2. 系统数据写 `data` 段；业务数据不进 schema；模块词条写 `public/schema/tables/sys_i18n/<mod>.sql`。
+3. model 只写列名与约束语义，**不写列型**：
+   ```go
+   ID string `gorm:"column:id;primaryKey"`
+   ```
+4. 工程内读写一律包 RLS：
+   ```go
+   err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+       return tx.Model(&Row{}).Limit(limit).Offset(offset).Find(&rows).Error
+   })
+   ```
+   事务内补作用域用 `rls.ScopeTx(tx, projectID)`。
+5. 多写同事务：`database.WithTx[R]` 或 `rls.InProjectScopeTx[R]`；传 tx 的方法以 `Tx` 结尾。
+6. 读-改-写用行锁或原子 SQL；批量要么全成要么全败，拒绝时把可定位数据放 `data.items`。
+7. 后端分页：`ParsePageParams` → `ClampPage` → `PageOffset`（或 `pagination.Slice`）。
+8. 列表返回统一容器：
+   ```go
+   type PageResp struct {
+       Rows []*RowResp
+       pagination.Result[*RowResp]
+   }
+   ```
+   它满足 `pkg/view.PageList`，渲染时自动注入 `Pagination`。
+9. 时间列 `create_time/update_time`、业务时刻 `*_at`、软删除 `deleted_at`，统一 `timestamptz`。
+
+## 边界红线
+
+- 不新增逐版本迁移链；改结构直接改表文件。
+- 裸 SQL（`Raw/Exec`）只减不增；JSON 只经 `pkg/jsonx`。
+- 跨模块不读别人的表；聚合口径在多语句间必须一致。
+- 金额求和、库存合计、数据库筛选/count 归 service；页码窗口/金额显示归模板。
+
+## 验收
+
+```bash
+go test ./internal/module/<mod>/...
+go test ./public/test/<mod>/feature -run <Case>   # 真实 PG，按用例下探
+go test ./public/test/architecture -run 'TestModelGormTags|TestRawSQL|TestTxBoundary'
+bash scripts/check-service-db-boundary.sh
+bash scripts/check-i18n-keys-seeded.sh
+```
