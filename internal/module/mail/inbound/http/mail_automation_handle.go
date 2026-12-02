@@ -191,7 +191,7 @@ func (h *mailPageHandle) MailAutomationRunsPage(c *gin.Context) {
 	}
 
 	mailRunTexts(tr, runs.Items)
-	view.Runs = toAnyRows(runs.Items)
+	view.Runs = utils.AnySlice(runs.Items)
 	view.RunTotal = runs.Total
 	view.CountRunning = runs.Counts["running"]
 	view.CountWaiting = runs.Counts["waiting"]

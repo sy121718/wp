@@ -511,7 +511,7 @@ func customerDetailPageData(title, listURL string, detail *userdto.CustomerResp,
 		ErrFallback:     pageErr.Fallback,
 		HasErr:          !pageErr.Empty(),
 		HasDetail:       detail != nil,
-		Projects:        toAnySlice(projects),
+		Projects:        utils.AnySlice(projects),
 		SelectedProject: selected,
 		HasProjects:     len(projects) > 0,
 		ProjectsFailed:  projectsFailed,
@@ -917,14 +917,6 @@ func customerPageDayEnd(raw string) *time.Time {
 	}
 	end := day.AddDate(0, 0, 1).Add(-time.Nanosecond)
 	return &end
-}
-
-func toAnySlice[T any](in []T) []any {
-	out := make([]any, 0, len(in))
-	for i := range in {
-		out = append(out, in[i])
-	}
-	return out
 }
 
 // customerWriteResult 是单条客户动作的成功提示：走统一提示组件，按词条取词。

@@ -39,7 +39,7 @@ func (h *mailPageHandle) MailTemplatesPage(c *gin.Context) {
 		return
 	}
 	view := &maildto.TemplatesPageResp{
-		Templates:     toAnyRows(rows),
+		Templates:     utils.AnySlice(rows),
 		TemplateTotal: total,
 	}
 

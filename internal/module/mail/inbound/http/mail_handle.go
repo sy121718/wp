@@ -179,18 +179,6 @@ func mailPageQuery(page int) string {
 	return mailListQuery(map[string]string{"page": strconv.Itoa(page)})
 }
 
-func toAnySlice[T any](in []T) []any {
-	out := make([]any, 0, len(in))
-	for i := range in {
-		out = append(out, in[i])
-	}
-	return out
-}
-
-func toAnyRows[T any](in []T) []any {
-	return toAnySlice(in)
-}
-
 func mailRunTexts(tr mailTr, items []maildto.AutomationRunItem) {
 	for i := range items {
 		items[i].ErrorMessage = mailenums.FormatRunText(tr, items[i].ErrorMessage)

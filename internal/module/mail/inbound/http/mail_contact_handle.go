@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -69,13 +70,13 @@ func (h *mailPageHandle) MailContactsPage(c *gin.Context) {
 	}
 
 	view := &maildto.ContactsPageResp{
-		Contacts:     toAnyRows(contacts.Items),
+		Contacts:     utils.AnySlice(contacts.Items),
 		ContactTotal: contacts.Total,
 		Page:         page,
 		Keyword:      keyword,
 		Status:       status,
 		Tags:         tags,
-		TagOptions:   toAnyRows(tagOptions),
+		TagOptions:   utils.AnySlice(tagOptions),
 
 		ListQuery: mailContactsListQuery(keyword, status, tags, page),
 	}

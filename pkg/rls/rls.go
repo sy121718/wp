@@ -54,3 +54,38 @@ func InProjectScope(ctx context.Context, db *gorm.DB, projectID string, fn func(
 		return fn(tx)
 	})
 }
+
+var (
+	ErrTxDBNil   = errors.New("rls: 工程作用域事务必须给出数据库句柄")
+	ErrTxFuncNil = errors.New("rls: 工程作用域事务必须给出回调")
+)
+
+// InProjectScopeTx 是 InProjectScope 的带返回值版本：事务内产生的结果直接带回。
+//
+// 事务边界识别按函数名后缀 Tx 匹配（public/test/architecture/tx_boundary_scan_test.go），
+// 因此该入口必须以 Tx 结尾命名。失败时返回结果类型的零值，不交回半截数据。
+func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string, fn func(tx *gorm.DB) (R, error)) (R, error) {
+	var zero R
+	if _, err := uuid.Parse(projectID); err != nil {
+		return zero, ErrInvalidProjectID
+	}
+	if db == nil {
+		return zero, ErrTxDBNil
+	}
+	if fn == nil {
+		return zero, ErrTxFuncNil
+	}
+	var out R
+	err := InProjectScope(ctx, db, projectID, func(tx *gorm.DB) error {
+		value, ferr := fn(tx)
+		if ferr != nil {
+			return ferr
+		}
+		out = value
+		return nil
+	})
+	if err != nil {
+		return zero, err
+	}
+	return out, nil
+}

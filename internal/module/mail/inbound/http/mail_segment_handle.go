@@ -10,6 +10,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -37,7 +38,7 @@ func (h *mailPageHandle) MailSegmentsPage(c *gin.Context) {
 
 // segmentsPageView 装配分群列表页数据（行 + 分页事实）。
 func segmentsPageView(res *maildto.SegmentListResp) *maildto.SegmentsPageResp {
-	view := &maildto.SegmentsPageResp{Segments: toAnyRows(res.Items), Page: res.Page}
+	view := &maildto.SegmentsPageResp{Segments: utils.AnySlice(res.Items), Page: res.Page}
 	view.Pagination = pagination.Page{
 		Total: res.Total, Page: res.Page, Limit: mailSegmentsPageSize, Base: "/admin/mail/segments",
 	}

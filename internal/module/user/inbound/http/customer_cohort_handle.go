@@ -78,7 +78,7 @@ func (h *customerPageHandle) CustomerCohortPage(c *gin.Context) {
 		view.Cohorts = res.Cohorts
 		view.Customers = res.Customers
 		view.Months = res.Months
-		view.Rows = toAnySlice(res.Rows)
+		view.Rows = utils.AnySlice(res.Rows)
 	} else {
 		view.Rows = []any{}
 	}

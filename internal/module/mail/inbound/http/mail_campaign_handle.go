@@ -9,6 +9,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -93,10 +94,10 @@ func (h *mailPageHandle) mailCampaignsPage(c *gin.Context, mineOnly bool) {
 	view := &maildto.CampaignsPageResp{
 		MineOnly:      mineOnly,
 		BasePath:      mailCampaignListPath(mineOnly),
-		Campaigns:     toAnySlice(campaigns.Items),
+		Campaigns:     utils.AnySlice(campaigns.Items),
 		CampaignTotal: campaigns.Total,
-		Accounts:      toAnySlice(accounts),
-		Templates:     toAnySlice(templates),
+		Accounts:      utils.AnySlice(accounts),
+		Templates:     utils.AnySlice(templates),
 		Page:          page,
 
 		ListQuery: mailPageQuery(page),

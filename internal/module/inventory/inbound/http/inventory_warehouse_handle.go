@@ -2,6 +2,7 @@ package inventoryhttp
 
 import (
 	"go_wp/pkg/binding"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"strings"
@@ -43,7 +44,7 @@ func (h *inventoryPageHandle) InventoryWarehousesPage(c *gin.Context) {
 		return
 	}
 	pageview.RenderPage(c, InventoryWarehousesPageTemplate, &inventorydto.WarehousesPageResp{
-		Projects:        toAnySlice(projects),
+		Projects:        utils.AnySlice(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
 		WarehouseTypes:  warehouseTypeOptions(),
@@ -232,12 +233,4 @@ func (h *inventoryPageHandle) warehouseFormFail(c *gin.Context, err error) {
 	}
 
 	inventoryFail(c, err)
-}
-
-func toAnySlice[T any](in []T) []any {
-	out := make([]any, 0, len(in))
-	for i := range in {
-		out = append(out, in[i])
-	}
-	return out
 }

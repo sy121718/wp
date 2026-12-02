@@ -13,6 +13,7 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/mcp"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -64,9 +65,9 @@ func (h *McpPageHandle) pageData(c *gin.Context, mineOnly bool) *aidto.McpPageRe
 	// 标题与导语不在这里：它们是界面文案，由模板用全局 t 取词。
 	return &aidto.McpPageResp{
 		Endpoint:     mcpEndpointURL(c),
-		Tokens:       toAnyRows(tokenRows(tokens)),
-		Tools:        toAnyRows(h.tools()),
-		ScopeOptions: toAnyRows(h.scopeOptions(ctx)),
+		Tokens:       utils.AnySlice(tokenRows(tokens)),
+		Tools:        utils.AnySlice(h.tools()),
+		ScopeOptions: utils.AnySlice(h.scopeOptions(ctx)),
 		McpEnabled:   h.mcpEnabled(ctx),
 		MineOnly:     mineOnly,
 	}

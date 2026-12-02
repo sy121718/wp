@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/uispec"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -462,11 +463,11 @@ func sessionEventRows(events []aidto.SessionEventItem) []aidto.SessionEventRowRe
 			Seq:      e.Seq,
 			Kind:     e.Kind,
 			Content:  e.Content,
-			Views:    toAnyRows(views),
+			Views:    utils.AnySlice(views),
 			HasViews: len(views) > 0,
 			At:       e.CreateTime,
 
-			ViewsCtx: &aidto.FabViewsCtx{Views: toAnyRows(views)},
+			ViewsCtx: &aidto.FabViewsCtx{Views: utils.AnySlice(views)},
 		}
 		if e.Meta != nil {
 			if v, ok := e.Meta["tool"].(string); ok {
@@ -495,14 +496,6 @@ func renderViewsOf(meta map[string]any) []uispec.View {
 		return nil
 	}
 	return views
-}
-
-func toAnyRows[T any](in []T) []any {
-	out := make([]any, 0, len(in))
-	for i := range in {
-		out = append(out, in[i])
-	}
-	return out
 }
 
 // SessionHandle 是会话的 JSON 读写入口。

@@ -9,6 +9,7 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"strconv"
@@ -160,7 +161,7 @@ func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
 		ErrKey:      errMsg.Key,
 		ErrFallback: errMsg.Fallback,
 		HasErr:      !errMsg.Empty(),
-		Rows:        toAnySlice(rows),
+		Rows:        utils.AnySlice(rows),
 		Page:        page,
 		Limit:       limit,
 		Total:       total,

@@ -10,6 +10,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -35,7 +36,7 @@ func (h *mailPageHandle) MailPage(c *gin.Context) {
 	}
 
 	view := &maildto.AccountsPageResp{
-		Accounts: toAnyRows(accountRows),
+		Accounts: utils.AnySlice(accountRows),
 	}
 
 	view.Pagination = mailListPaginationFacts(accountTotal, accountPage, "account_page", "/admin/mail")

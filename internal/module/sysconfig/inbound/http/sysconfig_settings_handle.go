@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -99,10 +100,10 @@ func (h *AdminHandle) SystemPage(c *gin.Context) {
 	pageview.RenderPage(c, SystemSettingsPageTemplate, &sysconfigdto.SystemSettingsPageResp{
 		I18N:            i18nGroup,
 		Trade:           tradeGroup,
-		LangOptions:     toAnySlice(langs),
-		CurrencyOptions: toAnySlice(currencies),
-		CountryOptions:  toAnySlice(countries),
-		ModeOptions:     toAnySlice(siteLangURLModeValues),
+		LangOptions:     utils.AnySlice(langs),
+		CurrencyOptions: utils.AnySlice(currencies),
+		CountryOptions:  utils.AnySlice(countries),
+		ModeOptions:     utils.AnySlice(siteLangURLModeValues),
 		LoadErr:         errText,
 	})
 }
@@ -280,12 +281,4 @@ func hasCode2(opts []sysconfigdto.CountryOption, code string) bool {
 		}
 	}
 	return false
-}
-
-func toAnySlice[T any](in []T) []any {
-	out := make([]any, 0, len(in))
-	for i := range in {
-		out = append(out, in[i])
-	}
-	return out
 }

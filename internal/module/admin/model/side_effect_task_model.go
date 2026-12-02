@@ -6,6 +6,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"go_wp/pkg/database"
 )
 
 // 副作用任务种类。取值写死在表里，重放端按种类分发。
@@ -150,13 +152,13 @@ type ClaimResult struct {
 // 生产路径按 id 立刻执行时用 FlushSideEffect（它自己开事务），
 // 需要单独观察「领取到了什么」时用这个方法。
 func (m *SideEffectTaskModel) ClaimOneTxInTest(ctx context.Context, id int64, lease time.Duration) (ClaimResult, error) {
-	var out ClaimResult
-	err := m.Transaction(ctx, func(tx *gorm.DB) error {
+	return database.WithTx(ctx, m.db, func(tx *gorm.DB) (ClaimResult, error) {
 		row, ok, err := m.ClaimOneTx(ctx, tx, id, lease)
-		out = ClaimResult{Task: row, Ok: ok}
-		return err
+		if err != nil {
+			return ClaimResult{}, err
+		}
+		return ClaimResult{Task: row, Ok: ok}, nil
 	})
-	return out, err
 }
 
 // MarkDone 把一条「本次领取」的任务标记为已完成。
