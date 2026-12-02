@@ -1,6 +1,7 @@
 package projecthttp
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
@@ -50,16 +52,36 @@ func themeOverrideFields(overrides map[string]any) []projectdto.ThemeOverrideFie
 
 type scoreView = scoreview.View
 
+type workbenchPanelHandle struct {
+	projects projectcontract.ProjectService
+}
+
 // WorkbenchSettingsPanel 是复杂编辑器面板：输入是明确 JSON 对象（整份编辑器文档），
 // 输出是 HTML 片段。用显式 JSON 绑定声明唯一输入协议，不按 Content-Type 自动选择。
 func WorkbenchSettingsPanel(c *gin.Context) {
+	(&workbenchPanelHandle{}).SettingsPanel(c)
+}
+
+func (h *workbenchPanelHandle) SettingsPanel(c *gin.Context) {
 	// 原生 JSON 绑定：面板只收 application/json，不按 Content-Type 自动选择。
 	req, err := binding.ParseJSON[projectdto.SettingsPanelReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
 		return
 	}
-	pageview.RenderBare(c, SettingsPanelFragmentTemplate, settingsPanelViewOf(*req))
+	view := settingsPanelViewOf(*req)
+	if resp, ok := view.Settings.(projectdto.SettingsViewResp); ok {
+		resp.ProjectID = strings.TrimSpace(req.ProjectID)
+		entityType := strings.TrimSpace(req.EntityType)
+		if entityType == "header" {
+			resp.IsHeaderTemplate = true
+		} else if resp.ProjectID != "" && entityType == "" && h != nil && h.projects != nil {
+			resp.ShowStructureOverrides = true
+			hydrateSettingsStructureOptions(c.Request.Context(), h.projects, resp.ProjectID, &resp)
+		}
+		view.Settings = resp
+	}
+	pageview.RenderBare(c, SettingsPanelFragmentTemplate, view)
 }
 
 // settingsPanelViewOf 由整份文档与（可选的）新访问密码构造面板视图。
@@ -146,6 +168,8 @@ func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
 				Type         string `json:"type"`
 				PasswordHash string `json:"passwordHash"`
 			} `json:"access"`
+			StructureOverride *builder.StructureOverride `json:"structureOverride"`
+			HeaderBehavior    *builder.HeaderBehavior    `json:"headerBehavior"`
 		} `json:"settings"`
 	}
 	_ = json.Unmarshal(doc, &parsed)
@@ -162,7 +186,7 @@ func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
 	if accessType == "" {
 		accessType = "public"
 	}
-	return projectdto.SettingsViewResp{
+	resp := projectdto.SettingsViewResp{
 		LayoutMode:        mode,
 		MainLandmark:      parsed.Settings.Layout.MainLandmark,
 		SEOTitle:          parsed.Settings.SEO.Title,
@@ -179,6 +203,83 @@ func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
 		AccessType:        accessType,
 
 		AccessPasswordSet: strings.TrimSpace(parsed.Settings.Access.PasswordHash) != "",
+	}
+	if ov := parsed.Settings.StructureOverride; ov != nil {
+		resp.HeaderOverride = strings.TrimSpace(ov.HeaderTemplateID)
+		resp.FooterOverride = strings.TrimSpace(ov.FooterTemplateID)
+		resp.AnnouncementOverride = strings.TrimSpace(ov.AnnouncementTemplateID)
+		resp.PopupOverride = strings.TrimSpace(ov.PopupTemplateID)
+		resp.HeaderOverlapOverride = strings.TrimSpace(ov.HeaderOverlap)
+		resp.HeaderStickyOverride = strings.TrimSpace(ov.HeaderSticky)
+	}
+	if hb := parsed.Settings.HeaderBehavior; hb != nil {
+		resp.HeaderOverlap = hb.Overlap
+		resp.HeaderStickyMode = strings.TrimSpace(hb.StickyMode)
+		resp.HeaderStickyBg = strings.TrimSpace(hb.StickyBg)
+		resp.HeaderStickyTextColor = strings.TrimSpace(hb.StickyTextColor)
+		resp.HeaderStickyBlur = hb.StickyBlur
+		resp.HeaderStickyShadow = hb.StickyShadow
+		resp.HeaderScrollThreshold = hb.ScrollThresholdPx
+	}
+	if resp.HeaderStickyMode == "" {
+		resp.HeaderStickyMode = "off"
+	}
+	if resp.HeaderScrollThreshold <= 0 {
+		resp.HeaderScrollThreshold = 80
+	}
+	return resp
+}
+
+func hydrateSettingsStructureOptions(ctx context.Context, projects projectcontract.ProjectService, projectID string, resp *projectdto.SettingsViewResp) {
+	if projects == nil || resp == nil || strings.TrimSpace(projectID) == "" {
+		return
+	}
+	themeSlotIDs := map[string]string{}
+	if theme, err := projects.GetActiveTheme(ctx, projectID); err == nil && theme != nil && len(theme.Settings) > 0 {
+		var s struct {
+			HeaderTemplateID string            `json:"headerTemplateId"`
+			FooterTemplateID string            `json:"footerTemplateId"`
+			SlotTemplates    map[string]string `json:"slotTemplates"`
+		}
+		if json.Unmarshal(theme.Settings, &s) == nil {
+			themeSlotIDs["header"] = strings.TrimSpace(s.HeaderTemplateID)
+			themeSlotIDs["footer"] = strings.TrimSpace(s.FooterTemplateID)
+			themeSlotIDs["announcement"] = strings.TrimSpace(s.SlotTemplates["announcement"])
+			themeSlotIDs["popup"] = strings.TrimSpace(s.SlotTemplates["popup"])
+		}
+	}
+	opts, err := projects.StructureTemplateOptions(ctx, projectID)
+	if err != nil {
+		return
+	}
+	for _, o := range opts {
+		item := projectdto.StructureTemplateOptionResp{ID: o.ID, Name: o.Name}
+		switch o.EntityType {
+		case "header":
+			if o.ID == themeSlotIDs["header"] {
+				resp.ThemeHeaderName = o.Name
+			}
+			item.Selected = o.ID == resp.HeaderOverride
+			resp.HeaderOptions = append(resp.HeaderOptions, item)
+		case "footer":
+			if o.ID == themeSlotIDs["footer"] {
+				resp.ThemeFooterName = o.Name
+			}
+			item.Selected = o.ID == resp.FooterOverride
+			resp.FooterOptions = append(resp.FooterOptions, item)
+		case "announcement":
+			if o.ID == themeSlotIDs["announcement"] {
+				resp.ThemeAnnouncementName = o.Name
+			}
+			item.Selected = o.ID == resp.AnnouncementOverride
+			resp.AnnouncementOptions = append(resp.AnnouncementOptions, item)
+		case "popup":
+			if o.ID == themeSlotIDs["popup"] {
+				resp.ThemePopupName = o.Name
+			}
+			item.Selected = o.ID == resp.PopupOverride
+			resp.PopupOptions = append(resp.PopupOptions, item)
+		}
 	}
 }
 

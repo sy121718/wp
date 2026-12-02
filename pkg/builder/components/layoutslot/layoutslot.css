@@ -1,0 +1,43 @@
+&[data-header-overlap="1"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+}
+
+&[data-header-sticky="stick"], &[data-header-sticky="smart"] {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  transition: transform .25s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+
+&[data-header-overlap="1"][data-header-sticky="stick"], &[data-header-overlap="1"][data-header-sticky="smart"] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+&.is-scrolled {
+  background-color: var(--sky-hdr-sticky-bg, transparent);
+  color: var(--sky-hdr-sticky-color, inherit);
+}
+
+&.is-scrolled[data-header-blur="1"] {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+&.is-scrolled[data-header-shadow="1"] {
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+}
+
+&.is-scrolled [data-header-hide-scroll="1"] {
+  display: none;
+}
+
+&[data-header-sticky="smart"].is-hidden {
+  transform: translateY(-100%);
+}

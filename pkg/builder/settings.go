@@ -36,7 +36,25 @@ type PageSettings struct {
 
 	Access *AccessGuardSettings `json:"access,omitempty"`
 
-	Structure StructureBindings `json:"structure,omitempty"`
+	Structure         StructureBindings  `json:"structure,omitempty"`
+	StructureOverride *StructureOverride `json:"structureOverride,omitempty"`
+	HeaderBehavior    *HeaderBehavior    `json:"headerBehavior,omitempty"`
+}
+
+// StructureSlotHidden 表示当前页面显式隐藏对应外壳槽位（覆盖主题默认绑定）。
+const StructureSlotHidden = "none"
+
+type HeaderBehavior = core.HeaderBehavior
+
+// StructureOverride 保存单页对站点外壳（页眉/页脚/公告条/弹窗）和页眉行为的覆写声明。
+// 空串表示跟随主题/页眉默认，"none" 表示本页隐藏，其余值作为目标模板 ID。
+type StructureOverride struct {
+	HeaderTemplateID       string `json:"headerTemplateId,omitempty"`
+	FooterTemplateID       string `json:"footerTemplateId,omitempty"`
+	AnnouncementTemplateID string `json:"announcementTemplateId,omitempty"`
+	PopupTemplateID        string `json:"popupTemplateId,omitempty"`
+	HeaderOverlap          string `json:"headerOverlap,omitempty"`
+	HeaderSticky           string `json:"headerSticky,omitempty"`
 }
 
 type StructureBindings struct {
@@ -213,6 +231,12 @@ func validateSettings(s *PageSettings) (err error) {
 	if err := validateAccessSettings(s.Access); err != nil {
 		return err
 	}
+	if err := validateStructureOverride(s.StructureOverride); err != nil {
+		return err
+	}
+	if err := s.HeaderBehavior.Validate(); err != nil {
+		return err
+	}
 
 	for _, cls := range s.BodyClasses {
 		if !bodyClassRe.MatchString(cls) {
@@ -224,6 +248,33 @@ func validateSettings(s *PageSettings) (err error) {
 
 func safeCSS(v string) bool {
 	return core.IsSafeCSSValue(v)
+}
+
+func validateStructureOverride(o *StructureOverride) error {
+	if o == nil {
+		return nil
+	}
+	for _, pair := range [][2]string{
+		{"页眉", o.HeaderTemplateID},
+		{"页脚", o.FooterTemplateID},
+		{"公告条", o.AnnouncementTemplateID},
+		{"全站弹窗", o.PopupTemplateID},
+	} {
+		if len(strings.TrimSpace(pair[1])) > 64 {
+			return fmt.Errorf("%s 模板覆写 ID 过长", pair[0])
+		}
+	}
+	switch strings.TrimSpace(o.HeaderOverlap) {
+	case "", "on", "off":
+	default:
+		return fmt.Errorf("无效的页眉透明叠压覆写值: %q", o.HeaderOverlap)
+	}
+	switch strings.TrimSpace(o.HeaderSticky) {
+	case "", core.HeaderStickyOff, core.HeaderStickyStick, core.HeaderStickySmart:
+	default:
+		return fmt.Errorf("无效的页眉吸顶覆写值: %q", o.HeaderSticky)
+	}
+	return nil
 }
 
 func validateAccessSettings(a *AccessGuardSettings) error {

@@ -87,6 +87,8 @@ export interface PublishReq {
 
 export interface SettingsPanelReq {
     document: unknown;
+    projectId?: string;
+    entityType?: string;
     accessPassword: string;
 }
 

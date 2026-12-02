@@ -34,6 +34,43 @@ func IsStructureTemplateRef(ref string) bool {
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("layoutslot", layoutslotTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initHeaderShells"},
+		Feats:  []string{"data-sky-header"},
+		Source: enhanceJS,
+	})
+}
+
+type View struct {
+	globalref.View
+	HasHeaderShell  bool
+	HeaderOverlap   bool
+	HeaderSticky    string
+	HeaderThreshold int
+	HeaderBlur      bool
+	HeaderShadow    bool
+	HeaderStyle     string
+}
+
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.HasHeaderShell {
+		return []string{"data-sky-header"}, nil
+	}
+	return nil, nil
+}
+
+func buildHeaderStyle(h *core.HeaderBehavior) string {
+	if h == nil {
+		return ""
+	}
+	var parts []string
+	if bg := strings.TrimSpace(h.StickyBg); bg != "" && core.IsSafeCSSValue(bg) {
+		parts = append(parts, "--sky-hdr-sticky-bg:"+bg)
+	}
+	if fg := strings.TrimSpace(h.StickyTextColor); fg != "" && core.IsSafeCSSValue(fg) {
+		parts = append(parts, "--sky-hdr-sticky-color:"+fg)
+	}
+	return strings.Join(parts, ";")
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
@@ -50,9 +87,27 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, err
 	}
-	if ctx.CanvasSlotFrames && frame.SlotFrame == nil {
+	if ctx != nil && ctx.CanvasSlotFrames && frame.SlotFrame == nil {
 		frame.SlotFrame = slot
 	}
+	gv, _ := frame.V.(globalref.View)
+	view := View{View: gv}
+	if !gv.IsPlaceholder && p.Slot == SlotHeader && p.Header != nil && p.Header.IsActive() {
+		view.HasHeaderShell = true
+		view.HeaderOverlap = p.Header.Overlap
+		view.HeaderSticky = p.Header.EffectiveStickyMode()
+		view.HeaderThreshold = p.Header.NormalizedThreshold()
+		view.HeaderBlur = p.Header.StickyBlur
+		view.HeaderShadow = p.Header.StickyShadow
+		view.HeaderStyle = buildHeaderStyle(p.Header)
+		if ctx != nil && ctx.CSS != nil {
+			if cerr := core.ApplyComponentCSSTmpl(ctx.CSS, ".sky-header-shell", layoutslotCSS, nil); cerr != nil {
+				panic(fmt.Sprintf("layoutslot 样式解析失败: %v", cerr))
+			}
+		}
+	}
+	frame.V = view
+	core.DeclareViewFeatures(&view, ctx)
 	return frame, nil
 }
 
@@ -63,9 +118,9 @@ func (c *Component) Type() string { return Type }
 func (c *Component) PropsSpec() any { return &props{} }
 
 type props struct {
-	Slot string `json:"slot" ct:"string,maxlen=32,label=槽位"`
-
-	BlockID string `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID"`
+	Slot    string               `json:"slot" ct:"string,maxlen=32,label=槽位"`
+	BlockID string               `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID"`
+	Header  *core.HeaderBehavior `json:"header,omitempty"`
 }
 
 func decodeProps(node *core.Node) (p props, err error) {
@@ -128,7 +183,11 @@ func BlockIDOf(node *core.Node) (string, error) {
 }
 
 func NewNode(slot, blockID string) *core.Node {
-	raw, _ := json.Marshal(props{Slot: slot, BlockID: blockID})
+	return NewNodeWithHeader(slot, blockID, nil)
+}
+
+func NewNodeWithHeader(slot, blockID string, header *core.HeaderBehavior) *core.Node {
+	raw, _ := json.Marshal(props{Slot: slot, BlockID: blockID, Header: header})
 	return &core.Node{
 		ID:    "__layout_" + slot,
 		Type:  Type,
@@ -151,6 +210,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}
+	if err = p.Header.Validate(); err != nil {
+		return fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
 	p.Slot = strings.TrimSpace(p.Slot)
 	if p.Slot == "" {
 		return fmt.Errorf("%w: 节点 %s: 尚未选择槽位", core.ErrIncompleteNode, node.ID)
@@ -166,6 +228,12 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 
 //go:embed layoutslot.jet
 var layoutslotTemplate string
+
+//go:embed layoutslot.css
+var layoutslotCSS string
+
+//go:embed assets/enhance.js
+var enhanceJS string
 
 func BuildView(node *core.Node, block core.BlockResolver) (globalref.View, []*core.Node, error) {
 	view, roots, err := globalref.BuildView(node, block)

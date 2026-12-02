@@ -147,8 +147,9 @@ func setupProjectPages(adminPages, workbenchPages *gin.RouterGroup,
 		// 登记与**实际守卫**必须成对出现：父组只提供会话/CSRF/权限上下文，
 		// 不代替逐操作鉴权。三块面板读的是站点设置文档，守卫用项目更新对象。
 		// 失败按已声明的 HTML 片段协议输出。
+		wbPanels := &workbenchPanelHandle{projects: svc}
 		workbenchPages.POST("/workbench/settings", builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.HTMLFragment, WorkbenchSettingsPanel)
+			pageview.HTMLFragment, wbPanels.SettingsPanel)
 
 		workbenchPages.POST("/workbench/seo-score-panel", builtin.CasbinMiddlewareForPath("/api/project/update"),
 			pageview.HTMLFragment, WorkbenchSeoScorePanel)

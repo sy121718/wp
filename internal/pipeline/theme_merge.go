@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"strings"
 
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/components/layoutslot"
 	"go_wp/pkg/logger"
 )
 
@@ -15,12 +17,13 @@ func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.P
 	if perr != nil {
 		pageStructure = builder.StructureBindings{}
 	}
+	override, _ := ParseStructureOverride(doc)
 	if project == nil {
-		return mergeThemeAbsent(doc, pageStructure)
+		return mergeThemeAbsent(doc, pageStructure, override)
 	}
 	theme, err := project.GetActiveTheme(ctx, projectID)
 	if err != nil || theme == nil {
-		return mergeThemeAbsent(doc, pageStructure)
+		return mergeThemeAbsent(doc, pageStructure, override)
 	}
 
 	var themeSettings struct {
@@ -31,7 +34,7 @@ func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.P
 	if len(theme.Settings) > 0 {
 		if err := json.Unmarshal(theme.Settings, &themeSettings); err != nil {
 			logger.Scene("build").With("err", err).Warn("主题设置解析失败")
-			return mergeThemeAbsent(doc, pageStructure)
+			return mergeThemeAbsent(doc, pageStructure, override)
 		}
 	}
 	themeSnapshot := json.RawMessage(`{}`)
@@ -41,13 +44,55 @@ func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.P
 	if doc, err = mergeSettingsKey(doc, "theme", themeSnapshot); err != nil {
 		return nil, err
 	}
-	merged := MergeStructureBindings(pageStructure, builder.StructureBindings{
+	merged := MergeStructureWithOverride(pageStructure, builder.StructureBindings{
 		HeaderTemplateID: themeSettings.HeaderTemplate,
 		FooterTemplateID: themeSettings.FooterTemplate,
 		SlotTemplates:    themeSettings.SlotTemplates,
-	})
+	}, override)
 	structureJSON, _ := json.Marshal(structureFields(merged))
 	return mergeSettingsKey(doc, "structure", structureJSON)
+}
+
+func resolveSlotOverride(overrideVal, fallback string) string {
+	v := strings.TrimSpace(overrideVal)
+	if v == builder.StructureSlotHidden {
+		return ""
+	}
+	if v != "" {
+		return v
+	}
+	return strings.TrimSpace(fallback)
+}
+
+// MergeStructureWithOverride 按单页覆写（跟随主题 / 本页隐藏 / 指定模板）与主题默认归并最终结构绑定。
+func MergeStructureWithOverride(page, theme builder.StructureBindings, override *builder.StructureOverride) builder.StructureBindings {
+	if override == nil {
+		return MergeStructureBindings(page, theme)
+	}
+	out := builder.StructureBindings{
+		HeaderTemplateID: resolveSlotOverride(override.HeaderTemplateID, theme.HeaderTemplateID),
+		FooterTemplateID: resolveSlotOverride(override.FooterTemplateID, theme.FooterTemplateID),
+	}
+	mergedTpl := MergeStructureBindings(page, theme).SlotTemplates
+	if mergedTpl == nil {
+		mergedTpl = map[string]string{}
+	}
+	named := map[string]string{
+		layoutslot.SlotAnnouncement: override.AnnouncementTemplateID,
+		layoutslot.SlotPopup:        override.PopupTemplateID,
+	}
+	for slot, ov := range named {
+		res := resolveSlotOverride(ov, theme.SlotTemplates[slot])
+		if res == "" {
+			delete(mergedTpl, slot)
+		} else {
+			mergedTpl[slot] = res
+		}
+	}
+	if len(mergedTpl) > 0 {
+		out.SlotTemplates = mergedTpl
+	}
+	return out
 }
 
 func MergeStructureBindings(page, theme builder.StructureBindings) builder.StructureBindings {
@@ -93,13 +138,26 @@ func structureFields(b builder.StructureBindings) map[string]any {
 	return fields
 }
 
-func mergeThemeAbsent(doc json.RawMessage, pageStructure builder.StructureBindings) (json.RawMessage, error) {
+func mergeThemeAbsent(doc json.RawMessage, pageStructure builder.StructureBindings, override *builder.StructureOverride) (json.RawMessage, error) {
 	var err error
 	if doc, err = mergeSettingsKey(doc, "theme", json.RawMessage(`{}`)); err != nil {
 		return nil, err
 	}
-	structureJSON, _ := json.Marshal(structureFields(pageStructure))
+	eff := MergeStructureWithOverride(pageStructure, builder.StructureBindings{}, override)
+	structureJSON, _ := json.Marshal(structureFields(eff))
 	return mergeSettingsKey(doc, "structure", structureJSON)
+}
+
+func ParseStructureOverride(docJSON []byte) (*builder.StructureOverride, error) {
+	var page struct {
+		Settings struct {
+			StructureOverride *builder.StructureOverride `json:"structureOverride"`
+		} `json:"settings"`
+	}
+	if err := json.Unmarshal(docJSON, &page); err != nil {
+		return nil, err
+	}
+	return page.Settings.StructureOverride, nil
 }
 
 func ParseStructureBindings(docJSON []byte) (builder.StructureBindings, error) {

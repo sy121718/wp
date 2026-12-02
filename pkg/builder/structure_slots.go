@@ -18,6 +18,7 @@ const (
 type StructureSlot struct {
 	Slot    string
 	BlockID string
+	Header  *core.HeaderBehavior
 }
 
 type SlotFrame struct {
@@ -76,7 +77,7 @@ func expandStructureSlots(root []*core.Node, slots []StructureSlot) []*core.Node
 		if strings.TrimSpace(s.BlockID) == "" || !layoutslot.IsValidSlot(s.Slot) || existing[s.Slot] {
 			continue
 		}
-		node := layoutslot.NewNode(s.Slot, s.BlockID)
+		node := layoutslot.NewNodeWithHeader(s.Slot, s.BlockID, s.Header)
 		if layoutslot.PositionOf(s.Slot) < 0 {
 			before = append(before, node)
 		} else {

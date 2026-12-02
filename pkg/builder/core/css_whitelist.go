@@ -47,7 +47,7 @@ func init() {
 		// 颜色与背景
 		"color", "background", "background-color", "background-image",
 		"background-position", "background-repeat", "background-size", "background-attachment", "background-clip",
-		"opacity", "clip", "clip-path", "filter",
+		"opacity", "clip", "clip-path", "filter", "backdrop-filter",
 		"accent-color", "appearance", "backface-visibility", "perspective", "perspective-origin",
 
 		// 文字

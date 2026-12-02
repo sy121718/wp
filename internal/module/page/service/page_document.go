@@ -797,6 +797,7 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 
 	slotRes, slotErr := pipeline.BuildStructureSlots(ctx, pipeline.StructureSlotInput{
 		Port: structurePort, ProjectID: projectID, Structure: page.Settings.Structure,
+		HeaderOverride: page.Settings.StructureOverride,
 		Inner: resolver, Mode: mode, Diagnostics: diags,
 	})
 	if slotErr != nil {
@@ -972,6 +973,11 @@ func (s *Service) previewLocaleOptions(ctx context.Context, projectID, currentPa
 }
 
 func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID, currentPath, lang string, canvasFrames bool) (html []byte, err error) {
+	if projectID != "" && s.project != nil {
+		if merged, merr := s.mergeActiveTheme(ctx, projectID, docJSON); merr == nil && len(merged) > 0 {
+			docJSON = merged
+		}
+	}
 	var page *builder.Page
 	if err = json.Unmarshal(docJSON, &page); err != nil || page == nil {
 		if err == nil {

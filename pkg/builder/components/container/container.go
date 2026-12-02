@@ -355,6 +355,7 @@ type Props struct {
 	LinkURL   string             `json:"linkUrl,omitempty" ct:"url,sec=content,label=整块跳转链接(卡片超链接)"`
 	LinkBlank bool               `json:"linkBlank,omitempty" ct:"bool,sec=content,label=新窗口打开链接,showif=linkUrl:*"`
 	LinkLabel string             `json:"linkLabel,omitempty" ct:"text,maxlen=80,sec=content,label=链接无障碍说明,showif=linkUrl:*"`
+	HideOnScroll bool            `json:"hideOnScroll,omitempty" ct:"bool,sec=motion,label=页眉吸顶时收起"`
 	Layout    LayoutProps        `json:"layout"`
 
 	Box BoxProps `json:"box" ct:"group"`

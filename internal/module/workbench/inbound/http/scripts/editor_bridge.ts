@@ -226,9 +226,67 @@ function eventElement(target: EventTarget | null): Element | null {
     '.wb-slot{outline:1px dashed rgba(139,92,246,.5);outline-offset:2px;}',
     '.wb-slot:hover{outline:2px dashed #8b5cf6;}',
     '.wb-slot[data-sky-degrade]{min-height:44px;box-sizing:border-box;}',
+    '.wb-slot-bar{position:absolute;z-index:99999;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;background:#6d28d9;color:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(109,40,217,.35);font:12px/1.4 system-ui,-apple-system,sans-serif;}',
+    '.wb-slot-bar-btn{border:0;background:transparent;color:#fff;font:inherit;padding:2px 6px;border-radius:4px;cursor:pointer;white-space:nowrap;}',
+    '.wb-slot-bar-btn:hover{background:rgba(255,255,255,.18);}',
+    '.wb-slot-bar-btn.is-alt{opacity:.9;border-left:1px solid rgba(255,255,255,.25);padding-left:8px;border-radius:0 4px 4px 0;}',
     '.sky-preview-notice{display:none!important;}',
   ].join('');
   document.head.appendChild(style);
+
+  function slotPayloadOf(type: string, slotEl: Element) {
+    return {
+      type: type,
+      slot: slotEl.getAttribute('data-sky-slot') || '',
+      ref: slotEl.getAttribute('data-sky-slot-ref') || slotEl.getAttribute('data-sky-ref') || '',
+      refKind: slotEl.getAttribute('data-sky-slot-ref-kind') || '',
+      degrade: slotEl.getAttribute('data-sky-degrade') || '',
+      id: slotEl.getAttribute('data-sky-id') || ''
+    };
+  }
+  var SLOT_LABELS: Record<string, string> = { header: '页眉', footer: '页脚', announcement: '公告条', popup: '弹窗' };
+  var slotBar = document.createElement('div');
+  slotBar.className = 'wb-slot-bar';
+  slotBar.style.display = 'none';
+  var slotEditBtn = document.createElement('button');
+  slotEditBtn.type = 'button';
+  slotEditBtn.className = 'wb-slot-bar-btn';
+  slotEditBtn.textContent = '✎ 编辑';
+  var slotCfgBtn = document.createElement('button');
+  slotCfgBtn.type = 'button';
+  slotCfgBtn.className = 'wb-slot-bar-btn is-alt';
+  slotCfgBtn.textContent = '切换 / 隐藏';
+  slotBar.appendChild(slotEditBtn);
+  slotBar.appendChild(slotCfgBtn);
+  document.body.appendChild(slotBar);
+  var activeBarSlot: Element | null = null;
+  function hideSlotBar() {
+    activeBarSlot = null;
+    slotBar.style.display = 'none';
+  }
+  function showSlotBar(slotEl: Element | null) {
+    if (!slotEl || editorState.preview) { hideSlotBar(); return; }
+    activeBarSlot = slotEl;
+    var payload = slotPayloadOf('wb-slot-edit', slotEl);
+    var label = SLOT_LABELS[payload.slot] || payload.slot || '槽位';
+    slotEditBtn.textContent = '✎ 编辑' + label;
+    slotEditBtn.style.display = payload.ref ? '' : 'none';
+    var rect = slotEl.getBoundingClientRect();
+    slotBar.style.top = Math.max(4, Math.round(rect.top + window.scrollY + 6)) + 'px';
+    slotBar.style.left = Math.max(8, Math.round(rect.left + window.scrollX + rect.width / 2)) + 'px';
+    slotBar.style.transform = 'translateX(-50%)';
+    slotBar.style.display = 'inline-flex';
+  }
+  slotEditBtn.addEventListener('click', function (ev: MouseEvent) {
+    ev.preventDefault(); ev.stopPropagation();
+    if (!activeBarSlot) return;
+    parent.postMessage(slotPayloadOf('wb-slot-edit', activeBarSlot), location.origin);
+  });
+  slotCfgBtn.addEventListener('click', function (ev: MouseEvent) {
+    ev.preventDefault(); ev.stopPropagation();
+    if (!activeBarSlot) return;
+    parent.postMessage(slotPayloadOf('wb-slot-configure', activeBarSlot), location.origin);
+  });
 
   // 悬停只描最内层节点：见上面 .wb-hover 的说明。
   var hoverEl: HTMLElement | null = null;
@@ -243,9 +301,15 @@ function eventElement(target: EventTarget | null): Element | null {
   }
   document.addEventListener('mouseover', function(ev: MouseEvent){
     var overEl = eventElement(ev.target);
-    setHover(editorState.preview || !overEl ? null : overEl.closest('[data-sky-id]') as HTMLElement | null);
+    if (editorState.preview || !overEl) { setHover(null); hideSlotBar(); return; }
+    if (!overEl.closest('.wb-slot-bar')) {
+      var hoveredSlot = overEl.closest('[data-sky-slot]');
+      if (hoveredSlot) showSlotBar(hoveredSlot);
+      else hideSlotBar();
+    }
+    setHover(overEl.closest('[data-sky-id]') as HTMLElement | null);
   }, true);
-  document.addEventListener('mouseleave', function(){ setHover(null); }, true);
+  document.addEventListener('mouseleave', function(){ setHover(null); hideSlotBar(); }, true);
 
   // 画布内重播一次动效。
   // 入场动画绑了 view() 时间线之后，进度由滚动位置决定：元素一进视口就落在末帧，
@@ -293,6 +357,7 @@ function eventElement(target: EventTarget | null): Element | null {
     // 槽位优先：点页眉 / 页脚（含它们内部的内容）走的不是「选中本页节点」，
     // 而是「这段 DOM 属于站点结构」——父窗口据此打开槽位面板。
     var clickEl = eventElement(ev.target);
+    if (clickEl && clickEl.closest('.wb-slot-bar')) return;
     if (clickEl?.closest("[data-wb-geometry],[data-wb-ruler],[data-wb-guides]")) return;
     // 组件交互控件（轮播箭头 / 圆点 / 图册翻页）把事件还给组件脚本。
     // 这里在 capture 阶段：一旦 preventDefault + stopPropagation，元素自身的 click
@@ -475,9 +540,13 @@ function eventElement(target: EventTarget | null): Element | null {
   document.addEventListener('dblclick', function(ev: MouseEvent){
     var dblEl = eventElement(ev.target);
     if (editorState.preview || !dblEl || dblEl.closest('[data-wb-locked="true"]')) return;
-    // 槽位（页眉 / 页脚）里的文本不能就地改：改的必须是**全局块**，
-    // 否则页内副本会与站点结构那份分叉（就是「两个页眉」那条老路）。
-    if (dblEl.closest('[data-sky-slot]')) return;
+    // 双击槽位（页眉 / 页脚 / 公告条）直达对应结构模板编辑（类 Elementor）。
+    var dblSlot = dblEl.closest('[data-sky-slot]');
+    if (dblSlot) {
+      ev.preventDefault(); ev.stopPropagation();
+      parent.postMessage(slotPayloadOf('wb-slot-edit', dblSlot), location.origin);
+      return;
+    }
     var found = dblEl.closest('[data-sky-id]') as HTMLElement | null;
     if(!found) return;
     var nodeFact = editorState.nodes.find(function (node) { return node.id === found!.dataset.skyId; });
@@ -758,7 +827,7 @@ function eventElement(target: EventTarget | null): Element | null {
       });
     });
     var selected = editorState.selectedId ? document.querySelector('[data-sky-id="' + editorState.selectedId + '"]') : null;
-    if (editorState.preview) { insertBtn.style.display = 'none'; closeCtxMenu(); clearDropMarks(); setHover(null); }
+    if (editorState.preview) { insertBtn.style.display = 'none'; hideSlotBar(); closeCtxMenu(); clearDropMarks(); setHover(null); }
   }
   var stateStyle = document.createElement('style');
   stateStyle.textContent = [
@@ -770,7 +839,7 @@ function eventElement(target: EventTarget | null): Element | null {
     ':where(html:not([data-wb-preview]) .wb-empty-placeholder){min-height:96px;}',
     'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ {{bridge.insert}}";position:absolute;inset:0;display:grid;place-items:center;font:12px system-ui;color:#888;pointer-events:none;}',
     '[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}',
-    '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu{display:none!important;}'
+    '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu,[data-wb-preview] .wb-slot-bar{display:none!important;}'
   ].join('');
   document.head.appendChild(stateStyle);
   window.addEventListener('message', function (event) {

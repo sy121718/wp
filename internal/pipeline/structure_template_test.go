@@ -179,3 +179,26 @@ func TestStructureSlotsPopupSlotExpandsAndTracksDependency(t *testing.T) {
 		t.Fatalf("popup 槽位应登记 content_template 依赖: %+v", res.Deps)
 	}
 }
+
+func TestBuildStructureSlotsMergesHeaderBehaviorAndPageOverride(t *testing.T) {
+	headerDoc := []byte(`{"settings":{"layout":{"mode":"full"},"headerBehavior":{"overlap":false,"stickyMode":"smart","stickyBg":"#06050c","stickyTextColor":"#ffffff","stickyBlur":true,"stickyShadow":true,"scrollThresholdPx":100}},"root":[{"type":"core.text","id":"hd1","props":{"text":"页眉"}}]}`)
+	res, err := BuildStructureSlots(context.Background(), StructureSlotInput{
+		Port:           stubPort{docs: map[string][]byte{"tpl-hdr": headerDoc}},
+		ProjectID:      "p1",
+		Structure:      builder.StructureBindings{HeaderTemplateID: "tpl-hdr"},
+		HeaderOverride: &builder.StructureOverride{HeaderOverlap: "on"},
+		Inner:          stubBlocks{},
+		Mode:           builder.CompileModePublish,
+		Diagnostics:    builder.NewDegradeCollector(),
+	})
+	if err != nil {
+		t.Fatalf("BuildStructureSlots failed: %v", err)
+	}
+	if len(res.Slots) != 1 || res.Slots[0].Header == nil {
+		t.Fatalf("应导出合并后的 HeaderBehavior: %+v", res.Slots)
+	}
+	h := res.Slots[0].Header
+	if !h.Overlap || h.StickyMode != core.HeaderStickySmart || h.StickyBg != "#06050c" || !h.StickyBlur || h.ScrollThresholdPx != 100 {
+		t.Fatalf("页眉行为合并结果异常: %+v", h)
+	}
+}

@@ -9,6 +9,8 @@ import json "go_wp/pkg/jsonx"
 type SettingsPanelReq struct {
 	Document       json.RawMessage `json:"document"`
 	AccessPassword string          `json:"accessPassword"`
+	ProjectID      string          `json:"projectId,omitempty"`
+	EntityType     string          `json:"entityType,omitempty"`
 }
 
 // SeoScorePanelReq 是评分面板的显式 JSON 输入：同一份文档 + 当前草稿地址。

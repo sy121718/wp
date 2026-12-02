@@ -122,6 +122,8 @@ export interface PageSettings {
     bodyClasses?: Array<string>;
     access?: AccessGuardSettings;
     structure?: StructureBindings;
+    structureOverride?: StructureOverride;
+    headerBehavior?: HeaderBehavior;
 }
 
 export interface ActionTarget {
@@ -247,6 +249,25 @@ export interface StructureBindings {
     headerTemplateId?: string;
     footerTemplateId?: string;
     slotTemplates?: Record<string, string>;
+}
+
+export interface StructureOverride {
+    headerTemplateId?: string;
+    footerTemplateId?: string;
+    announcementTemplateId?: string;
+    popupTemplateId?: string;
+    headerOverlap?: string;
+    headerSticky?: string;
+}
+
+export interface HeaderBehavior {
+    overlap: boolean;
+    stickyMode?: string;
+    stickyBg?: string;
+    stickyTextColor?: string;
+    stickyBlur: boolean;
+    stickyShadow: boolean;
+    scrollThresholdPx: number;
 }
 
 export interface RepeaterOption {

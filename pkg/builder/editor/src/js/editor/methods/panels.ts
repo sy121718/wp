@@ -127,12 +127,21 @@ export const panelsMethods = {
             html += '<p class="wb-slot-ref">当前内容：<strong></strong></p>';
             html += facts.degradable
                 ? '<p class="wb-slot-warn">这份内容当前没能展开（引用可能已失效），页面上这个' + facts.label + '是空的。</p>'
-                : '<a class="wb-btn wb-btn-primary" href="' + facts.editURL + '">编辑' + facts.editLabel + '</a>';
+                : '<a class="wb-btn wb-btn-primary" href="' + facts.editURL + '">编辑' + facts.editLabel + '</a> ';
         } else {
-            html += '<p class="wb-slot-warn">本页还没有绑定' + facts.label + '，到「全局设置 → 站点结构」里选一个块即可。</p>';
+            html += '<p class="wb-slot-warn">本页还没有绑定' + facts.label + '，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。</p>';
         }
+        html += '<button type="button" class="wb-btn wb-btn-secondary" data-wb-slot-configure="' + (slot ? slot.slot : '') + '">切换 / 本页隐藏</button>';
         html += '</div>';
         panel.innerHTML = html;
+        var cfgBtn = panel.querySelector('[data-wb-slot-configure]');
+        if (cfgBtn) {
+            var self = this;
+            cfgBtn.addEventListener('click', function () {
+                (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = slot ? slot.slot : '';
+                self.showPanel('settings');
+            });
+        }
         var refEl = panel.querySelector('.wb-slot-ref strong');
         // 走到这里 facts.ref 必为真（上面的分支已判过），refName 缺省时回退到它。
         if (refEl) refEl.textContent = facts.refName || facts.ref!;

@@ -80,6 +80,19 @@ function writeByPath(root: object, path: string, value: unknown): void {
     cursor[parts[parts.length - 1]] = value;
 }
 
+/** 解析 data-wb-setting 控件值为对应的 JS 类型（支持 list / int / bool / checkbox / text）。 */
+function parseSettingValue(field: Element, raw: string | undefined): unknown {
+    if (field instanceof HTMLInputElement && field.type === 'checkbox') return field.checked;
+    var kind = field.getAttribute('data-wb-kind');
+    if (kind === 'list') return String(raw || '').split(/\s+/).filter(Boolean);
+    if (kind === 'int') {
+        var n = parseInt(String(raw || '0'), 10);
+        return Number.isFinite(n) ? n : 0;
+    }
+    if (kind === 'bool') return raw === 'true';
+    return raw;
+}
+
 /** 读取表单控件的值；非表单控件返回 undefined（与原生 .value 缺席一致）。 */
 function controlValue(el: Element): string | undefined {
     if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return el.value;
@@ -173,13 +186,29 @@ export const appPanelMethods = {
                     var field = el ? el.closest('[data-wb-setting]') : null;
                     if (!field || field.tagName === 'BUTTON') return;
                     var path = field.getAttribute('data-wb-setting') || '';
-                    var raw = controlValue(field);
-                    var value: unknown = field.getAttribute('data-wb-kind') === 'list'
-                        ? String(raw || '').split(/\s+/).filter(Boolean) : raw;
+                    var value = parseSettingValue(field, controlValue(field));
                     self.snapshot();
                     setByPath(path, value);
                     if (path.indexOf('settings.seo.') === 0) self.refreshSeoScoreHtmx();
                 };
+                var pendingSlot = (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus;
+                if (pendingSlot) {
+                    var slotSelMap: Record<string, string> = {
+                        header: 'settings.structureOverride.headerTemplateId',
+                        footer: 'settings.structureOverride.footerTemplateId',
+                        announcement: 'settings.structureOverride.announcementTemplateId',
+                        popup: 'settings.structureOverride.popupTemplateId',
+                    };
+                    var wantPath = slotSelMap[pendingSlot];
+                    if (wantPath) {
+                        var targetInput = body.querySelector('[data-wb-setting="' + wantPath + '"]');
+                        if (targetInput instanceof HTMLElement) {
+                            delete (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus;
+                            targetInput.scrollIntoView({ block: 'center' });
+                            targetInput.focus();
+                        }
+                    }
+                }
                 body.onclick = function (e: Event) {
                     // 访问密码：明文不回写文档，交给服务端 bcrypt（PIPE-6）。
                     var el = elementOf(e.target);
@@ -188,8 +217,10 @@ export const appPanelMethods = {
                     var btn = el ? el.closest<HTMLButtonElement>('button[data-wb-setting]') : null;
                     if (!btn) return;
                     var path = btn.getAttribute('data-wb-setting') || '';
+                    var rawVal = btn.getAttribute('data-wb-value');
+                    var btnVal: unknown = btn.getAttribute('data-wb-kind') === 'bool' ? rawVal === 'true' : rawVal;
                     self.snapshot();
-                    setByPath(path, btn.getAttribute('data-wb-value'));
+                    setByPath(path, btnVal);
                     var seg = btn.parentNode;
                     if (seg) {
                         seg.querySelectorAll('.wb-seg-btn').forEach(function (x) {

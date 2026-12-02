@@ -1,7 +1,7 @@
 // editor/methods/shortcuts.js — 快捷键体系与初始化（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import {
-    meta, initialDoc, getCSRFToken, csrfHeaders, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, MAX_NEST_DEPTH, WB_CP_CHECKER,
+    meta, initialDoc, getCSRFToken, csrfHeaders, getHost, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, MAX_NEST_DEPTH, WB_CP_CHECKER,
 } from '../core.js';
 import { requestTextPanelFocus } from './inspector.js';
 import type { EditorInstance, EditorMethods } from '../instance.js';
@@ -103,6 +103,26 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     // 结构槽位（页眉 / 页脚）：桥接层把「点到了槽位区域」单独上报，
                     // 它没有对应的 AST 节点，走 select() 只会得到一次查不到的静默失败。
                     if (ev.data.type === 'wb-slot-select') { self.selectSlotFrame(ev.data); return; }
+                    if (ev.data.type === 'wb-slot-edit') {
+                        var host = getHost() as { slotFacts?: (wb: unknown, slot: unknown) => { editURL?: string } | null };
+                        var facts = host.slotFacts ? host.slotFacts(self, ev.data) : null;
+                        if (facts && facts.editURL) {
+                            var targetURL = facts.editURL;
+                            if (self.saveState === 'dirty' && window.WBUI && typeof window.WBUI.confirm === 'function') {
+                                window.WBUI.confirm('当前页面有未保存修改，确定离开并编辑该结构模板？', function () {
+                                    window.location.href = targetURL;
+                                }, { title: '编辑结构模板', ok: '前往编辑' });
+                            } else {
+                                window.location.href = targetURL;
+                            }
+                        }
+                        return;
+                    }
+                    if (ev.data.type === 'wb-slot-configure') {
+                        (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = String(ev.data.slot || '');
+                        (self as unknown as { showPanel(v: string): void }).showPanel('settings');
+                        return;
+                    }
                     if (ev.data.type === 'wb-insert-here' && ev.data.id) {
                         // 画布「+ 插入组件」浮标：目标是容器则插入其内部，否则插到其后。
                         var node = self.findNode(ev.data.id);

@@ -46,6 +46,8 @@ type structureSlotPlan struct {
 
 	Nodes []*core.Node
 
+	Header *core.HeaderBehavior
+
 	FailedReason string
 }
 
@@ -74,6 +76,8 @@ type StructureSlotInput struct {
 	ProjectID string
 
 	Structure builder.StructureBindings
+
+	HeaderOverride *builder.StructureOverride
 
 	Inner core.BlockResolver
 
@@ -106,7 +110,7 @@ func planStructureSlots(ctx context.Context, in StructureSlotInput) ([]structure
 		if templateID == "" {
 			continue
 		}
-		nodes, terr := structureTemplateNodes(ctx, in.Port, in.ProjectID, templateID)
+		nodes, headerBehavior, terr := structureTemplateNodes(ctx, in.Port, in.ProjectID, templateID)
 		switch {
 		case terr != nil:
 			if in.Mode == builder.CompileModePublish {
@@ -133,9 +137,18 @@ func planStructureSlots(ctx context.Context, in StructureSlotInput) ([]structure
 			logger.Scene("build").With("slot", slot).With("template_id", templateID).
 				Warn("结构模板没有任何内容，跳过该槽位展开")
 		default:
+			var effHeader *core.HeaderBehavior
+			if slot == builder.SlotHeader {
+				var ovOverlap, ovSticky string
+				if in.HeaderOverride != nil {
+					ovOverlap = in.HeaderOverride.HeaderOverlap
+					ovSticky = in.HeaderOverride.HeaderSticky
+				}
+				effHeader = core.MergeHeaderBehavior(headerBehavior, ovOverlap, ovSticky)
+			}
 			out = append(out, structureSlotPlan{
 				Slot: slot, TemplateID: templateID,
-				BlockID: layoutslot.StructureTemplateRef(templateID), Nodes: nodes,
+				BlockID: layoutslot.StructureTemplateRef(templateID), Nodes: nodes, Header: effHeader,
 			})
 		}
 	}
@@ -154,7 +167,7 @@ func BuildStructureSlots(ctx context.Context, in StructureSlotInput) (StructureS
 	refs := map[string][]*core.Node{}
 	failed := map[string]string{}
 	for _, p := range plans {
-		out.Slots = append(out.Slots, builder.StructureSlot{Slot: p.Slot, BlockID: p.BlockID})
+		out.Slots = append(out.Slots, builder.StructureSlot{Slot: p.Slot, BlockID: p.BlockID, Header: p.Header})
 		out.Deps = append(out.Deps, p.deps()...)
 		if p.TemplateID == "" {
 			continue
@@ -185,22 +198,22 @@ func StructureSlotDependencies(ctx context.Context, port StructureTemplatePort, 
 	return out
 }
 
-func structureTemplateNodes(ctx context.Context, port StructureTemplatePort, projectID, templateID string) ([]*core.Node, error) {
+func structureTemplateNodes(ctx context.Context, port StructureTemplatePort, projectID, templateID string) ([]*core.Node, *core.HeaderBehavior, error) {
 	if port == nil {
-		return nil, errors.New("结构模板端口未装配")
+		return nil, nil, errors.New("结构模板端口未装配")
 	}
 	doc, err := port.ResolveStructureDocument(ctx, projectID, templateID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(doc) == 0 {
-		return nil, errors.New("结构模板无可用文档")
+		return nil, nil, errors.New("结构模板无可用文档")
 	}
 	parsed, err := builder.ParsePage(doc)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return parsed.Root, nil
+	return parsed.Root, parsed.Settings.HeaderBehavior, nil
 }
 
 func structureTemplateErrText(err error) string {

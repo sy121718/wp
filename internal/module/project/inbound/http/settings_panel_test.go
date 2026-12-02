@@ -9,7 +9,9 @@ import (
 	"testing"
 
 	"go_wp/internal/middleware/builtin"
+	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
+	json "go_wp/pkg/jsonx"
 	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
@@ -154,5 +156,27 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 		if rec.Code != http.StatusBadRequest {
 			t.Errorf("%s 接受表单编码（状态码 %d），输入协议必须唯一为 JSON", tc.path, rec.Code)
 		}
+	}
+}
+
+func TestSettingsPanelStructureOverridesAndHeaderTemplate(t *testing.T) {
+	hdrView := settingsPanelViewOf(projectdto.SettingsPanelReq{
+		Document:   json.RawMessage(`{"settings":{"headerBehavior":{"overlap":true,"stickyMode":"smart","stickyBg":"#111827","stickyBlur":true,"scrollThresholdPx":100}}}`),
+		EntityType: "header",
+	})
+	resp, ok := hdrView.Settings.(projectdto.SettingsViewResp)
+	if !ok {
+		t.Fatalf("Settings 类型异常: %T", hdrView.Settings)
+	}
+	if !resp.HeaderOverlap || resp.HeaderStickyMode != "smart" || resp.HeaderStickyBg != "#111827" || !resp.HeaderStickyBlur || resp.HeaderScrollThreshold != 100 {
+		t.Fatalf("页眉行为字段回显异常: %+v", resp)
+	}
+
+	ovView := settingsPanelViewOf(projectdto.SettingsPanelReq{
+		Document: json.RawMessage(`{"settings":{"structureOverride":{"headerTemplateId":"none","footerTemplateId":"tpl-f2","headerOverlap":"on","headerSticky":"stick"}}}`),
+	})
+	ovResp := ovView.Settings.(projectdto.SettingsViewResp)
+	if ovResp.HeaderOverride != "none" || ovResp.FooterOverride != "tpl-f2" || ovResp.HeaderOverlapOverride != "on" || ovResp.HeaderStickyOverride != "stick" {
+		t.Fatalf("单页外壳覆写回显异常: %+v", ovResp)
 	}
 }

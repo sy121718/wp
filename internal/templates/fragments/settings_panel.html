@@ -83,6 +83,93 @@
 </div>
 {{end}}
 {{if .Settings.AccessHash}}<input type="hidden" data-wb-setting="settings.access.passwordHash" data-wb-apply value="{{.Settings.AccessHash}}">{{end}}
+{{if .Settings.ShowStructureOverrides}}
+<div class="wb-palette-group">{{t("wbStructGrp", "站点外壳与页眉（本页覆写）")}}</div>
+<div class="wb-field">
+    <label for="wb-ov-header">{{t("wbOvHeader", "页眉模板")}}</label>
+    <select id="wb-ov-header" data-wb-setting="settings.structureOverride.headerTemplateId">
+        <option value=""{{if .Settings.HeaderOverride == ""}} selected{{end}}>{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemeHeaderName}}（{{.Settings.ThemeHeaderName}}）{{end}}</option>
+        <option value="none"{{if .Settings.HeaderOverride == "none"}} selected{{end}}>{{t("wbOvHide", "本页隐藏")}}</option>
+        {{range _, o := .Settings.HeaderOptions}}<option value="{{o.ID}}"{{if o.Selected}} selected{{end}}>{{o.Name}}</option>{{end}}
+    </select>
+</div>
+<div class="wb-field">
+    <label for="wb-ov-footer">{{t("wbOvFooter", "页脚模板")}}</label>
+    <select id="wb-ov-footer" data-wb-setting="settings.structureOverride.footerTemplateId">
+        <option value=""{{if .Settings.FooterOverride == ""}} selected{{end}}>{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemeFooterName}}（{{.Settings.ThemeFooterName}}）{{end}}</option>
+        <option value="none"{{if .Settings.FooterOverride == "none"}} selected{{end}}>{{t("wbOvHide", "本页隐藏")}}</option>
+        {{range _, o := .Settings.FooterOptions}}<option value="{{o.ID}}"{{if o.Selected}} selected{{end}}>{{o.Name}}</option>{{end}}
+    </select>
+</div>
+<div class="wb-field">
+    <label for="wb-ov-ann">{{t("wbOvAnn", "公告条模板")}}</label>
+    <select id="wb-ov-ann" data-wb-setting="settings.structureOverride.announcementTemplateId">
+        <option value=""{{if .Settings.AnnouncementOverride == ""}} selected{{end}}>{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemeAnnouncementName}}（{{.Settings.ThemeAnnouncementName}}）{{end}}</option>
+        <option value="none"{{if .Settings.AnnouncementOverride == "none"}} selected{{end}}>{{t("wbOvHide", "本页隐藏")}}</option>
+        {{range _, o := .Settings.AnnouncementOptions}}<option value="{{o.ID}}"{{if o.Selected}} selected{{end}}>{{o.Name}}</option>{{end}}
+    </select>
+</div>
+<div class="wb-field">
+    <label for="wb-ov-popup">{{t("wbOvPopup", "全站弹窗模板")}}</label>
+    <select id="wb-ov-popup" data-wb-setting="settings.structureOverride.popupTemplateId">
+        <option value=""{{if .Settings.PopupOverride == ""}} selected{{end}}>{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemePopupName}}（{{.Settings.ThemePopupName}}）{{end}}</option>
+        <option value="none"{{if .Settings.PopupOverride == "none"}} selected{{end}}>{{t("wbOvHide", "本页隐藏")}}</option>
+        {{range _, o := .Settings.PopupOptions}}<option value="{{o.ID}}"{{if o.Selected}} selected{{end}}>{{o.Name}}</option>{{end}}
+    </select>
+</div>
+<div class="wb-field wb-field-seg">
+    <label>{{t("wbOvOverlap", "本页页眉透明叠压")}}</label>
+    <div class="wb-seg">
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlapOverride == ""}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="">{{t("wbOvInherit", "跟随页眉")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlapOverride == "on"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="on">{{t("wbOvOverlapOn", "透明叠压")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlapOverride == "off"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="off">{{t("wbOvOverlapOff", "实底")}}</button>
+    </div>
+</div>
+<div class="wb-field wb-field-seg">
+    <label>{{t("wbOvSticky", "本页页眉吸顶")}}</label>
+    <div class="wb-seg">
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == ""}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="">{{t("wbOvInherit", "跟随页眉")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == "off"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="off">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == "stick"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="stick">{{t("wbHdrStkStick", "固定吸顶")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == "smart"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="smart">{{t("wbHdrStkSmart", "上滑显示")}}</button>
+    </div>
+</div>
+{{end}}
+{{if .Settings.IsHeaderTemplate}}
+<div class="wb-palette-group">{{t("wbHdrGrp", "页眉滚动与叠压行为")}}</div>
+<div class="wb-field wb-field-seg">
+    <label>{{t("wbHdrOverlap", "透明叠压首屏")}}</label>
+    <div class="wb-seg">
+        <button type="button" class="wb-seg-btn{{if not .Settings.HeaderOverlap}} is-active{{end}}" data-wb-setting="settings.headerBehavior.overlap" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlap}} is-active{{end}}" data-wb-setting="settings.headerBehavior.overlap" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
+    </div>
+</div>
+<div class="wb-field wb-field-seg">
+    <label>{{t("wbHdrSticky", "滚动吸顶模式")}}</label>
+    <div class="wb-seg">
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyMode == "off" || .Settings.HeaderStickyMode == ""}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="off">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyMode == "stick"}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="stick">{{t("wbHdrStkStick", "固定吸顶")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyMode == "smart"}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="smart">{{t("wbHdrStkSmart", "上滑显示")}}</button>
+    </div>
+</div>
+<div class="wb-field"><label>{{t("wbHdrStkBg", "吸顶背景色")}}</label><input type="text" data-wb-setting="settings.headerBehavior.stickyBg" value="{{.Settings.HeaderStickyBg}}" placeholder="#ffffff 或 rgba(6,5,12,0.92)" spellcheck="false"></div>
+<div class="wb-field"><label>{{t("wbHdrStkFg", "吸顶文字色")}}</label><input type="text" data-wb-setting="settings.headerBehavior.stickyTextColor" value="{{.Settings.HeaderStickyTextColor}}" placeholder="可选，如 #111827 或 #ffffff" spellcheck="false"></div>
+<div class="wb-field wb-field-seg">
+    <label>{{t("wbHdrStkBlur", "吸顶毛玻璃")}}</label>
+    <div class="wb-seg">
+        <button type="button" class="wb-seg-btn{{if not .Settings.HeaderStickyBlur}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyBlur" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyBlur}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyBlur" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
+    </div>
+</div>
+<div class="wb-field wb-field-seg">
+    <label>{{t("wbHdrStkShd", "吸顶底边阴影")}}</label>
+    <div class="wb-seg">
+        <button type="button" class="wb-seg-btn{{if not .Settings.HeaderStickyShadow}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyShadow" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyShadow}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyShadow" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
+    </div>
+</div>
+<div class="wb-field"><label>{{t("wbHdrThresh", "滚动变色阈值(px)")}}</label><input type="number" min="0" max="600" step="10" data-wb-setting="settings.headerBehavior.scrollThresholdPx" data-wb-kind="int" value="{{.Settings.HeaderScrollThreshold}}"></div>
+{{end}}
 {* 主题覆盖：本页只写与站点主题不同的项，留空即继承（主题 → 页面 → 组件 三层继承的中间层）。
    合并与快照在保存路径完成（page/service.mergeActiveTheme），产物里仍是完整主题变量。 *}
 {{if .Settings.ThemeOverrides}}

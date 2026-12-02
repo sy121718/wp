@@ -64,3 +64,51 @@ func TestValidateSlotInvalidPrecedesIncomplete(t *testing.T) {
 		t.Fatalf("非法配置不得降级为未完成: %v", err)
 	}
 }
+
+func TestValidateHeaderBehaviorAndNodeViewShell(t *testing.T) {
+	if err := validate(t, `{"slot":"header","blockId":"b1","header":{"stickyMode":"bounce"}}`); err == nil {
+		t.Fatal("非法 stickyMode 应报错")
+	}
+	if err := validate(t, `{"slot":"header","blockId":"b1","header":{"stickyBg":"javascript:alert(1)"}}`); err == nil {
+		t.Fatal("不安全 stickyBg 应报错")
+	}
+	node := NewNodeWithHeader(SlotHeader, "b1", &core.HeaderBehavior{
+		Overlap:           true,
+		StickyMode:        core.HeaderStickySmart,
+		StickyBg:          "#06050c",
+		StickyTextColor:   "#ffffff",
+		StickyBlur:        true,
+		StickyShadow:      true,
+		ScrollThresholdPx: 120,
+	})
+	if err := (&Component{}).Validate(node, map[string]bool{}); err != nil {
+		t.Fatalf("合法 HeaderBehavior 校验失败: %v", err)
+	}
+	fs := core.NewFeatureSet()
+	css := core.NewCSSBuckets()
+	ctx := &core.RenderContext{
+		Block:    stubBlockResolver{},
+		Features: fs,
+		CSS:      css,
+	}
+	ctx.SetChildViewBuilder(func(n *core.Node, top bool, c *core.RenderContext) (*core.NodeView, error) {
+		return &core.NodeView{NodeID: n.ID, Type: n.Type}, nil
+	})
+	frame, err := nodeViewOf(node, true, ctx)
+	if err != nil {
+		t.Fatalf("nodeViewOf: %v", err)
+	}
+	v := frame.V.(View)
+	if !v.HasHeaderShell || !v.HeaderOverlap || v.HeaderSticky != core.HeaderStickySmart || v.HeaderThreshold != 120 || !v.HeaderBlur || !v.HeaderShadow {
+		t.Fatalf("页眉壳视图字段异常: %+v", v)
+	}
+	if !strings.Contains(v.HeaderStyle, "--sky-hdr-sticky-bg:#06050c") || !strings.Contains(css.String(), ".sky-header-shell") {
+		t.Fatalf("页眉壳样式或 CSS 变量缺失: style=%q css=%q", v.HeaderStyle, css.String())
+	}
+}
+
+type stubBlockResolver struct{}
+
+func (stubBlockResolver) ResolveBlockRoot(string) ([]*core.Node, error) {
+	return []*core.Node{{ID: "c1", Type: "core.text"}}, nil
+}

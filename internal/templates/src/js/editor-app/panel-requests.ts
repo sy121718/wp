@@ -9,8 +9,8 @@
 import type { EditorDocument, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
 import type { SettingsPanelReq, SeoScorePanelReq, DiagnosticsReq, GlobalPanelReq } from '../ui/application-json.generated.js';
 
-/** metaOf 消费的元数据子集：只读面板真正使用的三个键。 */
-type PanelMetaView = Pick<EditorMeta, 'draftPath' | 'themeId' | 'themeSettings'>;
+/** metaOf 消费的元数据子集：只读面板真正使用的字段。 */
+type PanelMetaView = Pick<EditorMeta, 'draftPath' | 'themeId' | 'themeSettings' | 'projectId' | 'entityType' | 'saveBase'>;
 
 /** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -62,10 +62,16 @@ function recordOf(value: unknown): Record<string, unknown> | null {
         var draftPath = view['draftPath'];
         var themeId = view['themeId'];
         var themeSettings = recordOf(view['themeSettings']);
+        var projectId = view['projectId'];
+        var entityType = view['entityType'];
+        var saveBase = view['saveBase'];
         return {
             draftPath: typeof draftPath === 'string' ? draftPath : undefined,
             themeId: typeof themeId === 'string' ? themeId : undefined,
             themeSettings: themeSettings || undefined,
+            projectId: typeof projectId === 'string' ? projectId : undefined,
+            entityType: typeof entityType === 'string' ? entityType : undefined,
+            saveBase: typeof saveBase === 'string' ? saveBase : undefined,
         };
     }
 
@@ -76,7 +82,14 @@ function recordOf(value: unknown): Record<string, unknown> | null {
         // 密码是宿主表单里的隐藏域（设置动作在提交前写入），普通加载表单没有它 ——
         // 取到空串即「本跳不改密码」。按 FormData 读，与其它对象提供器同一口径。
         var pwd = form instanceof HTMLFormElement ? new FormData(form).get('wb-access-password') : '';
-        return { document: docOf(), accessPassword: typeof pwd === 'string' ? pwd : '' } satisfies SettingsPanelReq;
+        var meta = metaOf();
+        var projectId = meta.saveBase === 'block' ? '' : (meta.projectId || '');
+        return {
+            document: docOf(),
+            accessPassword: typeof pwd === 'string' ? pwd : '',
+            projectId: projectId,
+            entityType: meta.entityType || '',
+        } satisfies SettingsPanelReq;
     });
 
     registerPayloadBuilder('workbench-seo', function () {

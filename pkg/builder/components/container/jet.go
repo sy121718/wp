@@ -42,6 +42,9 @@ func BuildView(p *Props) View {
 	if p.StyleEx.GroupParent {
 		attrs.WriteString(` data-sky-group="true"`)
 	}
+	if p.HideOnScroll {
+		attrs.WriteString(` data-header-hide-scroll="1"`)
+	}
 
 	for _, kv := range p.StyleEx.Attributes {
 		attrs.WriteString(" ")

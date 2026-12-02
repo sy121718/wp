@@ -33,4 +33,32 @@ type SettingsViewResp struct {
 	AccessHash string
 
 	AccessError string
+
+	ProjectID              string
+	ShowStructureOverrides bool
+	HeaderOverride         string
+	FooterOverride         string
+	AnnouncementOverride   string
+	PopupOverride          string
+	HeaderOverlapOverride  string
+	HeaderStickyOverride   string
+
+	ThemeHeaderName       string
+	ThemeFooterName       string
+	ThemeAnnouncementName string
+	ThemePopupName        string
+
+	HeaderOptions       []StructureTemplateOptionResp
+	FooterOptions       []StructureTemplateOptionResp
+	AnnouncementOptions []StructureTemplateOptionResp
+	PopupOptions        []StructureTemplateOptionResp
+
+	IsHeaderTemplate      bool
+	HeaderOverlap         bool
+	HeaderStickyMode      string
+	HeaderStickyBg        string
+	HeaderStickyTextColor string
+	HeaderStickyBlur      bool
+	HeaderStickyShadow    bool
+	HeaderScrollThreshold int
 }

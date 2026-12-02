@@ -63,3 +63,35 @@ func TestMergeStructureBindingsPageOverridePreserved(t *testing.T) {
 		t.Fatalf("空字段应回落主题默认，实际 %+v", got)
 	}
 }
+
+func TestMergeStructureWithOverrideSemantics(t *testing.T) {
+	theme := builder.StructureBindings{
+		HeaderTemplateID: "theme-h",
+		FooterTemplateID: "theme-f",
+		SlotTemplates:    map[string]string{"announcement": "theme-a", "popup": "theme-p"},
+	}
+	stalePage := builder.StructureBindings{
+		HeaderTemplateID: "custom-h-old",
+		FooterTemplateID: "custom-f-old",
+		SlotTemplates:    map[string]string{"announcement": "custom-a-old"},
+	}
+	ov := &builder.StructureOverride{
+		HeaderTemplateID:       builder.StructureSlotHidden,
+		FooterTemplateID:       "",
+		AnnouncementTemplateID: "page-a-new",
+		PopupTemplateID:        builder.StructureSlotHidden,
+	}
+	got := MergeStructureWithOverride(stalePage, theme, ov)
+	if got.HeaderTemplateID != "" {
+		t.Fatalf("页眉设为 none 时应清空生效绑定，实际 %q", got.HeaderTemplateID)
+	}
+	if got.FooterTemplateID != "theme-f" {
+		t.Fatalf("页脚覆盖改回空串时应恢复跟随主题 默认，实际 %q", got.FooterTemplateID)
+	}
+	if got.SlotTemplates["announcement"] != "page-a-new" {
+		t.Fatalf("公告条应切为单页指定模板，实际 %+v", got.SlotTemplates)
+	}
+	if _, exists := got.SlotTemplates["popup"]; exists {
+		t.Fatalf("弹窗设为 none 时应从 SlotTemplates 移除，实际 %+v", got.SlotTemplates)
+	}
+}

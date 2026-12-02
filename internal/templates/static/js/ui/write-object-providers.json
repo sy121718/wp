@@ -3,7 +3,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateReq",
     "provider": "product-edit",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "46942521581eb4a0",
+    "sourceHash": "16769f4f020be95b",
     "fields": [
       "id",
       "projectId",
@@ -25,13 +25,14 @@
       "tagIds",
       "relatedIds",
       "brandId",
+      "extraBlockId",
       "defaultPrice",
       "defaultImage",
       "metadata",
       "clearDefaultPrice",
       "clearWeight"
     ],
-    "fieldsHash": "26a83308c0254ed7",
+    "fieldsHash": "0f0639163b204e06",
     "cases": [
       {
         "name": "空数值与空 SKU（清空语义）",
@@ -44,6 +45,7 @@
           "unit",
           "defaultImage",
           "brandId",
+          "extraBlockId",
           "primaryCategoryId",
           "description",
           "attributeIds",
@@ -67,6 +69,7 @@
           "unit",
           "defaultImage",
           "brandId",
+          "extraBlockId",
           "primaryCategoryId",
           "description",
           "attributeIds",
@@ -92,6 +95,7 @@
           "unit",
           "defaultImage",
           "brandId",
+          "extraBlockId",
           "primaryCategoryId",
           "description",
           "attributeIds",
@@ -105,7 +109,7 @@
         "endpoint": "POST /api/product/update"
       }
     ],
-    "caseShape": "7b42c08f233ae3cb",
+    "caseShape": "c13fc51bada201c5",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "b9fac43347a9de19",
     "keys": [
@@ -117,6 +121,7 @@
       "defaultImage",
       "defaultPrice",
       "description",
+      "extraBlockId",
       "id",
       "imageAlts",
       "images",
@@ -136,7 +141,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "46942521581eb4a0",
+    "sourceHash": "16769f4f020be95b",
     "fields": [
       "projectId",
       "name",
@@ -179,7 +184,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "46942521581eb4a0",
+    "sourceHash": "16769f4f020be95b",
     "fields": [
       "id",
       "projectId",
@@ -225,7 +230,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "46942521581eb4a0",
+    "sourceHash": "16769f4f020be95b",
     "fields": [
       "projectId",
       "parentId",
@@ -270,7 +275,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "46942521581eb4a0",
+    "sourceHash": "16769f4f020be95b",
     "fields": [
       "id",
       "projectId",
@@ -318,7 +323,7 @@
     "dto": "go_wp/internal/module/product/dto.BulkPricingJSONReq",
     "provider": "product-bulk-pricing",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "46942521581eb4a0",
+    "sourceHash": "16769f4f020be95b",
     "fields": [
       "ids",
       "projectId",
@@ -677,18 +682,22 @@
     "dto": "go_wp/internal/module/project/dto.SettingsPanelReq",
     "provider": "workbench-settings",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "4cfa5284aac8556e",
+    "sourceHash": "47d7854ee67027f0",
     "fields": [
       "document",
-      "accessPassword"
+      "accessPassword",
+      "projectId",
+      "entityType"
     ],
-    "fieldsHash": "e9ff9ff6e2224648",
+    "fieldsHash": "ee5ac4f0270474b8",
     "cases": [
       {
         "name": "页面设置面板（整份文档）",
         "keys": [
           "document",
-          "accessPassword"
+          "accessPassword",
+          "projectId",
+          "entityType"
         ],
         "endpoint": "POST /workbench/settings"
       },
@@ -696,24 +705,28 @@
         "name": "设置访问密码（隐藏域有值）",
         "keys": [
           "document",
-          "accessPassword"
+          "accessPassword",
+          "projectId",
+          "entityType"
         ],
         "endpoint": "POST /workbench/settings"
       }
     ],
-    "caseShape": "def17dfcd38aa3ce",
+    "caseShape": "ef18c1366db5612a",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "b9fac43347a9de19",
     "keys": [
       "accessPassword",
-      "document"
+      "document",
+      "entityType",
+      "projectId"
     ]
   },
   "POST /workbench/seo-score-panel": {
     "dto": "go_wp/internal/module/project/dto.SeoScorePanelReq",
     "provider": "workbench-seo",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "4cfa5284aac8556e",
+    "sourceHash": "47d7854ee67027f0",
     "fields": [
       "document",
       "url"
@@ -741,7 +754,7 @@
     "dto": "go_wp/internal/module/workbench/dto.DiagnosticsReq",
     "provider": "workbench-diagnostics",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "4cfa5284aac8556e",
+    "sourceHash": "47d7854ee67027f0",
     "fields": [
       "document"
     ],
@@ -766,7 +779,7 @@
     "dto": "go_wp/internal/module/project/dto.GlobalPanelReq",
     "provider": "workbench-global",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "4cfa5284aac8556e",
+    "sourceHash": "47d7854ee67027f0",
     "fields": [
       "themeId",
       "settings"

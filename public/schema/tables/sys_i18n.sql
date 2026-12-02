@@ -88,4 +88,4 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, 
 	(15984, 'corrSubmit', 'en-US', 'Submit correction', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'correction', 'internal/templates/admin/partials/correction_drawer.html')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 16042, true);
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 16248, true);

@@ -476,3 +476,14 @@ func TestContainerCenterAppliesWhenOnlyMobileMaxWidth(t *testing.T) {
 		t.Errorf("手机端设了版心也应输出居中:\n%s", out)
 	}
 }
+
+func TestContainerHideOnScrollAttribute(t *testing.T) {
+	plain := BuildView(&Props{Tag: "div"})
+	if strings.Contains(plain.Attrs, "data-header-hide-scroll") {
+		t.Fatalf("默认不应输出 data-header-hide-scroll: %s", plain.Attrs)
+	}
+	topBar := BuildView(&Props{Tag: "div", HideOnScroll: true})
+	if !strings.Contains(topBar.Attrs, `data-header-hide-scroll="1"`) {
+		t.Fatalf("开启 HideOnScroll 应输出 data-header-hide-scroll=1: %s", topBar.Attrs)
+	}
+}
