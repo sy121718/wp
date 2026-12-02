@@ -12,6 +12,7 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/modulekit"
 	pageview "go_wp/pkg/view"
 )
 
@@ -70,3 +71,15 @@ func (m *FxModule) Tasks() []lifecycle.BackgroundTask {
 	}
 	return fxtasks.Tasks(m.Service)
 }
+
+// Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
+func Manifest() modulekit.Manifest {
+	return modulekit.Manifest{
+		Name:       "fx",
+		Tables:     []string{"currency_rates", "currency_rate_sync_logs", "fx_settings"},
+		I18nShards: []string{"fx"},
+	}
+}
+
+// ModuleManifest 让模块满足 modulekit.Provider；组合根按显式清单消费。
+func (m *FxModule) ModuleManifest() modulekit.Manifest { return Manifest() }

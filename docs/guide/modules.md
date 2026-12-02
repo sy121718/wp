@@ -118,6 +118,32 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 - **代码里不写权限码**：新入口在 `public/schema/tables/sys_permission.sql` 与 `sys_casbin_rule.sql` 各补一行。
 - 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
 
+## 自包含协议（`pkg/modulekit`）
+
+模块在 `inbound/http` 暴露一份声明，供组合根/套件裁剪在**显式清单**上核对归属（不反射、不全局单例）：
+
+```go
+func Manifest() modulekit.Manifest {
+	return modulekit.Manifest{
+		Name:       "inventory",
+		Tables:     []string{"inventory_warehouses", "inventory_stocks"},
+		I18nShards: []string{"inventory"},
+	}
+}
+
+// 满足 modulekit.Provider；组合根按显式清单消费。
+func (m *InventoryModule) ModuleManifest() modulekit.Manifest { return Manifest() }
+```
+
+- `Tables` / `I18nShards` 都是**文件名**（不含 `.sql`），分别对应
+  `public/schema/tables/<name>.sql` 与 `tables/sys_i18n/<name>.sql`；
+- 一张表 / 一个词条分片只能有一个属主模块；**共享表**（如 `setting_audit_logs`）不进入 Manifest；
+- `EntityTypes` / `BuilderSources` 声明模块向 builder、评论与引用反查登记的扩展键；
+- 一致性校验：`modulekit.Validate(manifests)`；架构门禁 `TestModuleManifestsAreValid`；
+- 裁剪查看：`go run ./cmd/module-info [-files] [-module <name>]`。
+
+组合根仍显式 `New`/`Link`/`Setup`；`SetupModule` / `TaskModule` 只是可选生命周期接口，不改变装配顺序。
+
 ## 新建独立重域（payment / shipping 等）
 
 - 单向依赖：新域只依赖 `contract`/`pkg` 与下层基础能力；不反向 import 业务模块的 `model`/`service`。

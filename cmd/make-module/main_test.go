@@ -27,7 +27,7 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		"internal/module/demo/inbound/http/demo_handle.go",
 		"internal/templates/admin/demo/demo_list.html",
 		"internal/templates/admin/demo/demo_form.html",
-		"public/schema/tables/demo.sql",
+		"public/schema/tables/demo_items.sql",
 		"public/schema/tables/sys_i18n/demo.sql",
 	}
 	for _, rel := range wantFiles {
@@ -44,6 +44,15 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		path := filepath.Join(root, filepath.FromSlash(rel))
 		if _, err := parser.ParseFile(fset, path, nil, 0); err != nil {
 			t.Errorf("生成的 %s 语法错误: %v", rel, err)
+		}
+	}
+	router, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_router.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"func Manifest() modulekit.Manifest", `Name:       "demo"`, `"demo_items"`} {
+		if !strings.Contains(string(router), want) {
+			t.Errorf("router 缺少自包含声明 %q", want)
 		}
 	}
 	list, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_list.html"))

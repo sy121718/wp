@@ -17,6 +17,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/modulekit"
 	pageview "go_wp/pkg/view"
 )
 
@@ -254,3 +255,28 @@ func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
 func (m *InventoryModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
 	RegisterInventoryTools(tools, idem, m.Service)
 }
+
+// Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
+// setting_audit_logs 等跨模块共享表不在此声明（一张表只能有一个属主）。
+func Manifest() modulekit.Manifest {
+	return modulekit.Manifest{
+		Name: "inventory",
+		Tables: []string{
+			"inventory_change_reasons",
+			"inventory_cost_revaluations",
+			"inventory_settings",
+			"inventory_skus",
+			"inventory_stock_movements",
+			"inventory_stock_movements_default",
+			"inventory_stocks",
+			"inventory_transfer_attachments",
+			"inventory_transfer_items",
+			"inventory_transfers",
+			"inventory_warehouses",
+		},
+		I18nShards: []string{"inventory"},
+	}
+}
+
+// ModuleManifest 让模块满足 modulekit.Provider；组合根按显式清单消费。
+func (m *InventoryModule) ModuleManifest() modulekit.Manifest { return Manifest() }

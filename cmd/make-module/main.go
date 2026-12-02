@@ -131,7 +131,7 @@ func generatedFiles(o options) map[string]string {
 		fmt.Sprintf("internal/module/%s/inbound/http/%s_handle.go", n, n): render(handleTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):     render(listTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/%s_form.html", n, n):     render(formTpl, o),
-		fmt.Sprintf("public/schema/tables/%s.sql", n):                     render(schemaTpl, o),
+		fmt.Sprintf("public/schema/tables/%s_items.sql", n):               render(schemaTpl, o),
 		fmt.Sprintf("public/schema/tables/sys_i18n/%s.sql", n):            render(i18nTpl, o),
 	}
 	return out
@@ -524,6 +524,7 @@ import (
 	__NAME__service "go_wp/internal/module/__NAME__/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/modulekit"
 	pageview "go_wp/pkg/view"
 )
 
@@ -568,6 +569,18 @@ func setup__Name__Pages(pages *gin.RouterGroup, h *Handle) {
 	pages.POST("/__NAME__/update", builtin.CasbinMiddlewareForPath("/admin/__NAME__/update"), pageview.HTMLFragment, h.Update)
 	pages.POST("/__NAME__/delete", builtin.CasbinMiddlewareForPath("/admin/__NAME__/delete"), pageview.HTMLFragment, h.Delete)
 }
+
+// Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
+func Manifest() modulekit.Manifest {
+	return modulekit.Manifest{
+		Name:       "__NAME__",
+		Tables:     []string{"__NAME___items"},
+		I18nShards: []string{"__NAME__"},
+	}
+}
+
+// ModuleManifest 让模块满足 modulekit.Provider；组合根按显式清单消费。
+func (m *__Name__Module) ModuleManifest() modulekit.Manifest { return Manifest() }
 `
 
 const handleTpl = `package __NAME__http

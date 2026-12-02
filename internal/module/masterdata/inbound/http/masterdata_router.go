@@ -8,6 +8,7 @@ import (
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/modulekit"
 )
 
 // MasterDataDeps 是 masterdata 模块构造与挂载所需的依赖。
@@ -71,3 +72,15 @@ func setupMasterDataPages(pages *gin.RouterGroup, svc masterdatacontract.MasterD
 		mw.PageAuthz("/api/masterdata/change/list"),
 		changePages.MasterDataChangesPage)
 }
+
+// Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
+func Manifest() modulekit.Manifest {
+	return modulekit.Manifest{
+		Name:       "masterdata",
+		Tables:     []string{"master_data_changes", "master_data_changes_default"},
+		I18nShards: []string{"masterdata"},
+	}
+}
+
+// ModuleManifest 让模块满足 modulekit.Provider；组合根按显式清单消费。
+func (m *MasterDataModule) ModuleManifest() modulekit.Manifest { return Manifest() }

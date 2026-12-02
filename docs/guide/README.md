@@ -77,6 +77,7 @@ public/test/             feature 链路与 architecture 门禁
 ```bash
 go run ./cmd/make-module <name>  # 新业务模块骨架（六件套 + 模板 + schema/词条）
 go run ./cmd/make-component <n>  # 新可视化组件骨架
+go run ./cmd/module-info         # 模块自包含声明（表/词条分片/扩展）
 go run ./cmd/assetbuild          # 前端资产（go:embed 依赖）
 go run ./cmd/gen-components      # 组件注册表
 go run ./cmd/write-contracts     # 写端点契约（字段门禁数据源）
