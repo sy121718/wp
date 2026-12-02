@@ -538,6 +538,13 @@ func bindingForIdentity(identity string, index sourceIndex) bodyBinding {
 	return binding
 }
 
+// parsedSourceFile 是解析阶段保存的一份源文件事实。
+type parsedSourceFile struct {
+	pkg     string
+	imports map[string]string
+	file    *ast.File
+}
+
 func scanSources(root, prefix string) (sourceIndex, error) {
 	index := sourceIndex{
 		Bindings: map[string]bodyBinding{},
@@ -545,6 +552,7 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 		funcs:    map[string]*funcSource{},
 	}
 	fset := token.NewFileSet()
+	var files []parsedSourceFile
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return walkErr
@@ -573,6 +581,22 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 			}
 			imports[alias] = name
 		}
+		files = append(files, parsedSourceFile{pkg: pkg, imports: imports, file: file})
+		return nil
+	})
+	if err != nil {
+		return index, err
+	}
+
+	// 先收集包级 scene 动作变量（var x = pageview.OnScene(...)），
+	// 处理器对它的方法调用要按 pkg/view 写入口识别，不能等声明顺序。
+	sceneVars := map[string]bool{}
+	for _, parsed := range files {
+		collectViewSceneVars(parsed, sceneVars)
+	}
+
+	for _, parsed := range files {
+		pkg, imports, file := parsed.pkg, parsed.imports, parsed.file
 		for _, decl := range file.Decls {
 			switch node := decl.(type) {
 			case *ast.GenDecl:
@@ -617,7 +641,7 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 					}
 				}
 				index.funcs[name] = src
-				if binding := nativeBinding(node.Body, pkg, imports, src.generics); binding.Protocol != "" || binding.Reason != "" {
+				if binding := nativeBinding(node.Body, pkg, imports, src.generics, sceneVars); binding.Protocol != "" || binding.Reason != "" {
 					// 泛型函数体的请求类型是类型参数而不是具体 DTO：这里只登记协议，
 					// DTO 留空，由调用方的实参补齐；DTO 写死了类型参数的绑定不能当契约用。
 					if len(src.generics) > 0 {
@@ -631,9 +655,35 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 				}
 			}
 		}
-		return nil
-	})
-	return index, err
+	}
+	return index, nil
+}
+
+// collectViewSceneVars 记录 `var x = <pkg/view 别名>.OnScene(...)` 的包级变量。
+//
+// 场景动作下沉到 pkg/view 后，处理器通常把它存成包级变量再调用方法；
+// 扫描器必须能把该变量认成 pkg/view 写入口，而不是同名的任意方法。
+func collectViewSceneVars(parsed parsedSourceFile, out map[string]bool) {
+	for _, decl := range parsed.file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			value, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for i, name := range value.Names {
+				if i >= len(value.Values) {
+					continue
+				}
+				if isViewOnSceneCall(value.Values[i], parsed.imports) {
+					out[parsed.pkg+"."+name.Name] = true
+				}
+			}
+		}
+	}
 }
 
 func typeName(expr ast.Expr, pkg string, imports map[string]string) string {
@@ -691,13 +741,19 @@ func declaredType(expr ast.Expr, seen map[*ast.Object]bool) ast.Expr {
 
 // nativeBinding 只识别 Gin Context 的确定 body binder；自动绑定与多种形状不猜协议。
 func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
-	generics map[string]bool) bodyBinding {
+	generics map[string]bool, sceneVars map[string]bool) bodyBinding {
 	var bindings []bodyBinding
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.CallExpr:
+			// pkg/view 的场景写动作（OnScene(...).RunForm[...] 或包级 scene 变量上的方法）：
+			// 协议由方法名显式声明，DTO 由调用方类型实参/回调形参给出。
+			if bind, okBind := viewWriteBinding(node, pkg, imports, sceneVars); okBind {
+				bindings = append(bindings, bind)
+				break
+			}
 			// pkg/binding 的泛型入口 ParseForm[T](c) / ParseJSON[T](c) / ParseQuery[T](c)：
 			// 协议由函数名给，DTO 是类型实参。
 			// 它们不是 gin.Context 的方法调用，必须先于下面的方法锁判定识别。
@@ -1913,4 +1969,143 @@ func bindingGenericDTO(call *ast.CallExpr, pkg string, imports map[string]string
 	default:
 		return bodyBinding{}, false
 	}
+}
+
+// viewFormWriteMethods / viewJSONWriteMethods 是 pkg/view 场景写入口的两组方法。
+//
+// 方法名即协议声明（与 binding.ParseForm / ParseJSON 同一规则）：表单与 JSON
+// 严格分立，扫描器不按 Content-Type 或回调形状猜协议。
+var viewFormWriteMethods = map[string]bool{
+	"BindForm": true, "RunForm": true, "RunFormErr": true,
+	"ConvertAndRunForm": true, "ConvertAndRunFormErr": true,
+}
+
+var viewJSONWriteMethods = map[string]bool{
+	"BindJSON": true, "RunJSON": true, "RunJSONErr": true,
+}
+
+// viewWriteBinding 识别 pkg/view 的场景写入口（跨包泛型方法）。
+//
+//	pageview.OnScene("product").RunForm[Req, Resp](c, call, success)
+//	productWrite.BindForm[Req](c)        // productWrite = pageview.OnScene(...)
+//
+// DTO 取调用方显式写出的第一个类型实参；未写实参时依次尝试
+// 转换函数实参 (*Form).Method 与回调形参里的 *Req。识别不出就如实报 unknown。
+func viewWriteBinding(call *ast.CallExpr, pkg string, imports map[string]string, sceneVars map[string]bool) (bodyBinding, bool) {
+	fun := call.Fun
+	var typeArgs []ast.Expr
+	switch node := fun.(type) {
+	case *ast.IndexExpr:
+		fun, typeArgs = node.X, []ast.Expr{node.Index}
+	case *ast.IndexListExpr:
+		fun, typeArgs = node.X, node.Indices
+	}
+	sel, ok := fun.(*ast.SelectorExpr)
+	if !ok {
+		return bodyBinding{}, false
+	}
+	protocol := ""
+	switch {
+	case viewFormWriteMethods[sel.Sel.Name]:
+		protocol = "form"
+	case viewJSONWriteMethods[sel.Sel.Name]:
+		protocol = "json"
+	default:
+		return bodyBinding{}, false
+	}
+	if !isViewSceneReceiver(sel.X, pkg, imports, sceneVars) {
+		return bodyBinding{}, false
+	}
+	dto := ""
+	if len(typeArgs) > 0 {
+		dto = typeName(typeArgs[0], pkg, imports)
+	}
+	if dto == "" {
+		dto = conversionTypeDTO(call, pkg, imports)
+	}
+	if dto == "" {
+		dto = firstCallbackPointerDTO(call, pkg, imports)
+	}
+	if dto == "" {
+		return bodyBinding{Protocol: "unknown", Reason: "pkg/view 写入口缺显式类型实参，且实参里找不到具名请求类型：" + sel.Sel.Name}, true
+	}
+	binding := bodyBinding{DTO: dto, Protocol: protocol}
+	if protocol == "form" {
+		// 与 binding.ParseForm 一致：同一端点真实接受 urlencoded 与 multipart。
+		binding.Encodings = []string{"urlencoded", "multipart"}
+	}
+	return binding, true
+}
+
+// isViewSceneReceiver 判断方法接收者是否来自 pkg/view 的 OnScene 场景动作。
+func isViewSceneReceiver(expr ast.Expr, pkg string, imports map[string]string, sceneVars map[string]bool) bool {
+	switch node := expr.(type) {
+	case *ast.CallExpr:
+		return isViewOnSceneCall(node, imports)
+	case *ast.Ident:
+		return sceneVars[pkg+"."+node.Name]
+	}
+	return false
+}
+
+// isViewOnSceneCall 判断表达式是否就是 `<pkg/view 别名>.OnScene(...)` 构造调用。
+func isViewOnSceneCall(expr ast.Expr, imports map[string]string) bool {
+	call, ok := expr.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "OnScene" {
+		return false
+	}
+	ident, ok := sel.X.(*ast.Ident)
+	return ok && imports[ident.Name] == "go_wp/pkg/view"
+}
+
+// conversionTypeDTO 取转换函数实参 `(*Form).Method` 的接收者类型：
+// 线上字段属主是表单类型，不是转换后的 service 请求类型。
+func conversionTypeDTO(call *ast.CallExpr, pkg string, imports map[string]string) string {
+	for _, arg := range call.Args {
+		sel, ok := arg.(*ast.SelectorExpr)
+		if !ok {
+			continue
+		}
+		paren, ok := sel.X.(*ast.ParenExpr)
+		if !ok {
+			continue
+		}
+		star, ok := paren.X.(*ast.StarExpr)
+		if !ok {
+			continue
+		}
+		if dto := typeName(star.X, pkg, imports); dto != "" {
+			return dto
+		}
+	}
+	return ""
+}
+
+// firstCallbackPointerDTO 取回调实参里第一个指向具名类型的形参。
+//
+// 场景写入口的回调统一是 func(ctx, *Req) ...（投影回调是 func(*Form) ...）；
+// context.Context 与 *gin.Context 不是业务请求类型，跳过。
+func firstCallbackPointerDTO(call *ast.CallExpr, pkg string, imports map[string]string) string {
+	for _, arg := range call.Args {
+		lit, ok := arg.(*ast.FuncLit)
+		if !ok || lit.Type == nil || lit.Type.Params == nil {
+			continue
+		}
+		for _, field := range lit.Type.Params.List {
+			star, ok := field.Type.(*ast.StarExpr)
+			if !ok {
+				continue
+			}
+			name := typeName(star.X, pkg, imports)
+			if name == "" || name == "github.com/gin-gonic/gin.Context" {
+				continue
+			}
+			return name
+		}
+	}
+	return ""
 }

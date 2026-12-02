@@ -54,7 +54,7 @@ func TestWriteDTOsHaveFormTag(t *testing.T) {
 				// 只看兼容入口会让本判据在迁移完成后空转，因此按真实表单入口收面。
 				call, okCall := n.(*ast.CallExpr)
 				if okCall {
-					if name := formEntryTypeOf(call); name != "" {
+					for _, name := range formEntryTypeNamesOf(call) {
 						used[name] = true
 					}
 					return true
@@ -207,30 +207,100 @@ func recvTypeName(expr ast.Expr) string {
 	return ""
 }
 
-// formEntryTypeOf 识别显式表单绑定的请求类型名。
+// formEntryTypeNamesOf 识别显式表单绑定涉及的请求类型名。
 //
 //	binding.ParseForm[T](c)                     → "T"
 //	c.ShouldBindWith(&req, ginbinding.FormPost)  → req 的声明类型名
+//	pkg/view 场景写入口的 BindForm/RunForm/...   → 类型实参、转换接收者与回调 *Req
 //
-// 只认这两种：兼容入口已删除，判据只从显式表单入口取。
-func formEntryTypeOf(call *ast.CallExpr) string {
+// 兼容入口已删除，判据只从显式表单入口取；JSON 入口不属于本判据。
+func formEntryTypeNamesOf(call *ast.CallExpr) []string {
 	if call == nil {
-		return ""
+		return nil
 	}
+	var out []string
 	// binding.ParseForm[T](c)：泛型调用的被调方是 IndexExpr。
 	if idx, ok := call.Fun.(*ast.IndexExpr); ok {
 		if sel, okSel := idx.X.(*ast.SelectorExpr); okSel && sel.Sel.Name == "ParseForm" {
-			return typeNameOf(idx.Index)
+			if name := typeNameOf(idx.Index); name != "" {
+				out = append(out, name)
+			}
 		}
 	}
+	out = append(out, viewFormEntryTypeNames(call)...)
 	// c.ShouldBindWith(&req, FormPost|FormMultipart)：第二参数是表单 binder。
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || sel.Sel.Name != "ShouldBindWith" || len(call.Args) != 2 {
-		return ""
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "ShouldBindWith" && len(call.Args) == 2 {
+		if binder, okBinder := call.Args[1].(*ast.SelectorExpr); okBinder &&
+			(binder.Sel.Name == "FormPost" || binder.Sel.Name == "FormMultipart") {
+			if name := typeNameOf(call.Args[0]); name != "" {
+				out = append(out, name)
+			}
+		}
 	}
-	binder, okBinder := call.Args[1].(*ast.SelectorExpr)
-	if !okBinder || (binder.Sel.Name != "FormPost" && binder.Sel.Name != "FormMultipart") {
-		return ""
+	return out
+}
+
+var viewFormEntryMethods = map[string]bool{
+	"BindForm": true, "RunForm": true, "RunFormErr": true,
+	"ConvertAndRunForm": true, "ConvertAndRunFormErr": true,
+}
+
+// viewFormEntryTypeNames 从 pkg/view 表单写入口收集 DTO 类型名。
+func viewFormEntryTypeNames(call *ast.CallExpr) []string {
+	fun := call.Fun
+	var typeArgs []ast.Expr
+	switch node := fun.(type) {
+	case *ast.IndexExpr:
+		fun, typeArgs = node.X, []ast.Expr{node.Index}
+	case *ast.IndexListExpr:
+		fun, typeArgs = node.X, node.Indices
 	}
-	return typeNameOf(call.Args[0])
+	sel, ok := fun.(*ast.SelectorExpr)
+	if !ok || !viewFormEntryMethods[sel.Sel.Name] {
+		return nil
+	}
+	if !isViewSceneShape(sel.X) {
+		return nil
+	}
+	var out []string
+	if len(typeArgs) > 0 {
+		if name := typeNameOf(typeArgs[0]); name != "" {
+			out = append(out, name)
+		}
+	}
+	for _, arg := range call.Args {
+		// 转换函数 (*Form).Method 的接收者类型。
+		if sel, ok := arg.(*ast.SelectorExpr); ok {
+			if paren, ok := sel.X.(*ast.ParenExpr); ok {
+				if star, ok := paren.X.(*ast.StarExpr); ok {
+					if name := typeNameOf(star.X); name != "" {
+						out = append(out, name)
+					}
+				}
+			}
+		}
+		// 回调形参 *Req（*gin.Context 的 Sel 名是 Context，跳过）。
+		if lit, ok := arg.(*ast.FuncLit); ok && lit.Type != nil && lit.Type.Params != nil {
+			for _, field := range lit.Type.Params.List {
+				if star, ok := field.Type.(*ast.StarExpr); ok {
+					if name := typeNameOf(star.X); name != "" && name != "Context" {
+						out = append(out, name)
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+// isViewSceneShape 判断接收者形状：链式 OnScene(...) 或持有它的局部/包级变量。
+func isViewSceneShape(expr ast.Expr) bool {
+	if call, ok := expr.(*ast.CallExpr); ok {
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+			return sel.Sel.Name == "OnScene"
+		}
+		return false
+	}
+	_, ok := expr.(*ast.Ident)
+	return ok
 }

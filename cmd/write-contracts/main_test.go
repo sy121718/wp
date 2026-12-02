@@ -851,3 +851,86 @@ func (h *Handle) Save(c *gin.Context) { req := &req.SaveReq{}; _ = req; c.Should
 		t.Fatalf("动态键不得被当成字段名：%v", keys)
 	}
 }
+
+// TestViewSceneWriteEntriesResolveAcrossPackage 覆盖 pkg/view 场景写入口的跨包识别：
+// 协议由方法名显式声明（Form / JSON 两组方法），DTO 取类型实参或回调形参。
+func TestViewSceneWriteEntriesResolveAcrossPackage(t *testing.T) {
+	root := writeSources(t, map[string]string{
+		"dto/request.go": "package dto\n" +
+			"type SaveForm struct { Name string `form:\"name\" binding:\"required\"`; Amount string `form:\"amountYuan\"` }\n" +
+			"func (f *SaveForm) ToReq() (*SaveReq, error) { return &SaveReq{}, nil }\n" +
+			"type DeleteForm struct { ID string `form:\"id\" binding:\"required\"` }\n" +
+			"type SaveJSON struct { ID string `json:\"id\" binding:\"required\"` }\n" +
+			"type SaveReq struct { Name string `json:\"name\"` }\n" +
+			"type Resp struct { OK bool `json:\"ok\"` }\n",
+		"http/handle.go": `package examplehttp
+import (
+ "context"
+ req "example/internal/dto"
+ pageview "go_wp/pkg/view"
+ "github.com/gin-gonic/gin"
+)
+var productWrite = pageview.OnScene("product")
+type Handle struct{}
+func (h *Handle) Bind(c *gin.Context) {
+	productWrite.BindForm[req.SaveForm](c)
+}
+func (h *Handle) Run(c *gin.Context) {
+	pageview.OnScene("product").RunForm[req.SaveForm, *req.Resp](c,
+		func(ctx context.Context, r *req.SaveForm) (*req.Resp, error) { return &req.Resp{}, nil },
+		func(c *gin.Context, res *req.Resp) {})
+}
+func (h *Handle) RunInferred(c *gin.Context) {
+	productWrite.RunFormErr(c,
+		func(ctx context.Context, r *req.DeleteForm) error { return nil },
+		func(c *gin.Context) {})
+}
+func (h *Handle) JSON(c *gin.Context) {
+	pageview.OnScene("product").RunJSON[req.SaveJSON, *req.Resp](c,
+		func(ctx context.Context, r *req.SaveJSON) (*req.Resp, error) { return &req.Resp{}, nil },
+		func(c *gin.Context, res *req.Resp) {})
+}
+func (h *Handle) Convert(c *gin.Context) {
+	pageview.OnScene("product").ConvertAndRunForm(c, (*req.SaveForm).ToReq,
+		func(ctx context.Context, r *req.SaveReq) error { return nil },
+		func(c *gin.Context) {})
+}
+`})
+	index, err := scanSources(root, "example/internal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := buildContracts([]route{
+		{Method: "POST", Path: "/bind", Handler: "example/internal/http.(*Handle).Bind-fm"},
+		{Method: "POST", Path: "/run", Handler: "example/internal/http.(*Handle).Run-fm"},
+		{Method: "POST", Path: "/inferred", Handler: "example/internal/http.(*Handle).RunInferred-fm"},
+		{Method: "POST", Path: "/json", Handler: "example/internal/http.(*Handle).JSON-fm"},
+		{Method: "POST", Path: "/convert", Handler: "example/internal/http.(*Handle).Convert-fm"},
+	}, index)
+
+	formEncodings := []string{"urlencoded", "multipart"}
+	for _, key := range []string{"POST /bind", "POST /run", "POST /inferred", "POST /convert"} {
+		ep := got[key]
+		if ep.Protocol != "form" || ep.Reason != "" {
+			t.Fatalf("%s 应识别为表单协议：%+v", key, ep)
+		}
+		if len(ep.Encodings) != len(formEncodings) || ep.Encodings[0] != "urlencoded" || ep.Encodings[1] != "multipart" {
+			t.Fatalf("%s 表单编码应与 ParseForm 一致：%+v", key, ep.Encodings)
+		}
+	}
+	if got["POST /bind"].DTO != "example/internal/dto.SaveForm" {
+		t.Fatalf("BindForm 的类型实参应作为 DTO：%+v", got["POST /bind"])
+	}
+	if got["POST /run"].DTO != "example/internal/dto.SaveForm" {
+		t.Fatalf("RunForm 的首个类型实参应作为 DTO：%+v", got["POST /run"])
+	}
+	if got["POST /inferred"].DTO != "example/internal/dto.DeleteForm" {
+		t.Fatalf("RunFormErr 的推断写法应从回调形参取 DTO：%+v", got["POST /inferred"])
+	}
+	if got["POST /convert"].DTO != "example/internal/dto.SaveForm" {
+		t.Fatalf("ConvertAndRunForm 的转换函数接收者表单才是字段属主：%+v", got["POST /convert"])
+	}
+	if ep := got["POST /json"]; ep.Protocol != "json" || ep.DTO != "example/internal/dto.SaveJSON" {
+		t.Fatalf("RunJSON 应识别为 JSON 协议：%+v", ep)
+	}
+}
