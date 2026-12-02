@@ -11,6 +11,7 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
+{{resetHref := queryURL("/admin/masterdata/changes", "project", selectedProject)}}
 {{showEntities := .ViewMode == "entities"}}
 <div class="stack masterdata-page">
     {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}{{if .Current}}
@@ -126,14 +127,9 @@
                 {{if isset(.LoadFailed) && .LoadFailed}}
                 {* 装载失败与「没有记录」是两回事：前者是这一次没读出来，后者是历史真的为空。
                    用空态标题「没有符合条件的变更记录」去描述装载失败，用户会以为数据丢了。 *}
-                {{include "../partials/empty_state.html" map("title", t("admin.masterdata.loadFailed.title", "列表没读出来"))}}
+                {{emptyState(t("admin.masterdata.loadFailed.title", "列表没读出来"))}}
                 {{else}}
-                <div class="empty-state">
-                    <p class="empty-title">{{ t("admin.masterdata.rows.emptyTitle", "没有符合条件的变更记录") }}</p>
-                    <div class="empty-actions">
-                        <a class="btn" href="/admin/masterdata/changes?project={{selectedProject}}">{{ t("admin.masterdata.action.reset", "重置") }}</a>
-                    </div>
-                </div>
+                {{emptyState(t("admin.masterdata.rows.emptyTitle", "没有符合条件的变更记录"), resetHref, t("admin.masterdata.action.reset", "重置"))}}
                 {{end}}
                         </td></tr>
                         {{else}}
@@ -153,7 +149,7 @@
                         </tbody>
                     </table>
                 </div>
-                {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+                {{pagerBar(.Pagination, .["req_path"])}}
             </div>
 
             {* ===== 面板二：按实体汇总（谁被改得最多 → 点进去看它的时间线） ===== *}
@@ -177,11 +173,9 @@
                         {{if len(.Entities) == 0}}
                         <tr><td colspan="7" class="cell-wrap">
                 {{if isset(.LoadFailed) && .LoadFailed}}
-                <div class="empty-state">
-                    <p class="empty-title">{{ t("admin.masterdata.loadFailed.title", "列表没读出来") }}</p>
-                </div>
+                {{emptyState(t("admin.masterdata.loadFailed.title", "列表没读出来"))}}
                 {{else}}
-                {{include "../partials/empty_state.html" map("title", t("admin.masterdata.entities.emptyTitle", "没有任何变更记录"))}}
+                {{emptyState(t("admin.masterdata.entities.emptyTitle", "没有任何变更记录"))}}
                 {{end}}
                         </td></tr>
                         {{else}}

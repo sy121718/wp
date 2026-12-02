@@ -1,5 +1,8 @@
-{* admin/inventory/inventory_reasons.html — 变动原因字典列表；新建 / 编辑在独立路由。 *}
+{* admin/inventory/inventory_reasons.html — 变动原因字典列表；新建 / 编辑在独立路由。
+   列表页标准部件：list_shell（筛选/卡头/工具栏）+ bulk_bar（批量条）+ emptyState（空态）。
+   新建页与编辑页是 form_shell + form_field 的黄金样板。 *}
 {{extends "../layout.html"}}
+{{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}
@@ -8,6 +11,8 @@
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
 {{listTitle := t("admin.inventory.reasons.title", "变动原因字典")}}{{if len(.Reasons) > 0}}{{listTitle = sprintf("%s%s%s", t("admin.inventory.reasons.titleLead", "变动原因字典（"), len(.Reasons), t("admin.inventory.reasons.titleTail", "）"))}}{{end}}
+{{emptyHref := ""}}{{emptyLabel := ""}}
+{{if isset(.Buttons["inventory.reason_create"])}}{{emptyHref = queryURL("/admin/inventory/reasons/new", "project", selectedProject)}}{{emptyLabel = "＋ " + t("admin.inventory.reasons.create", "新建自定义原因")}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -35,24 +40,18 @@
         <form data-write method="post" action="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if isset(.Buttons["inventory.reason_update"])}}{{if len(.Reasons) > 0}}
-        <div class="bulk-bar" data-bulk-bar hidden><span data-bulk-count data-bulk-template="{{ t("admin.common.bulk.selected", "已选 {n} 项") }}">{{ t("admin.common.bulk.selected", "已选 {n} 项") }}</span>
+        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
             <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="active">{{ t("admin.inventory.reasons.enable", "启用") }}</button>
             <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="disabled">{{ t("admin.inventory.reasons.disable", "停用") }}</button>
-        </div>{{end}}{{end}}
+        {{yield bulkBarClose()}}
+        {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.inventory.reasons.col.direction", "方向") }}</th><th>{{ t("admin.inventory.reasons.col.name", "名称") }}</th><th>code</th><th>{{ t("admin.inventory.reasons.col.origin", "来源") }}</th><th>{{ t("admin.inventory.reasons.col.state", "状态") }}</th><th>{{ t("admin.inventory.ph.sort", "排序") }}</th><th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th></tr></thead>
             <tbody>
             {{if len(.Reasons) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                <div class="empty-state">
-                    <p class="empty-title">{{ t("admin.inventory.reasons.emptyHeading", "还没有变动原因") }}</p>
-                    {{if isset(.Buttons["inventory.reason_create"])}}
-                    <div class="empty-actions">
-                        <a class="btn btn-primary" href="/admin/inventory/reasons/new?project={{selectedProject}}">＋ {{ t("admin.inventory.reasons.create", "新建自定义原因") }}</a>
-                    </div>
-                    {{end}}
-                </div>
+                {{emptyState(t("admin.inventory.reasons.emptyHeading", "还没有变动原因"), emptyHref, emptyLabel)}}
             </td></tr>
             {{else}}
             {{range _, r := .Reasons}}

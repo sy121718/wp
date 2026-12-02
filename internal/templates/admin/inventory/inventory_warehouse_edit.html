@@ -1,81 +1,63 @@
-{* admin/inventory/inventory_warehouse_edit.html — 仓库编辑抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
+{* admin/inventory/inventory_warehouse_edit.html — 仓库编辑抽屉片段（黄金样板：drawer_shell + form_field）。
+   抽屉标题栏 / 关闭按钮由 layout 的全局抽屉壳提供，标题由发起按钮的 data-drawer-title 声明；
+   片段只负责根表单、独立错误槽、内容与底栏动作。 *}
+{{import "../partials/drawer_shell.html"}}
+{{import "../partials/form_field.html"}}
 {{w := .Row}}
-<form data-drawer-fragment class="perm-drawer" id="warehouse-edit-form" data-write method="post"
-      action="/admin/inventory/warehouse/update?{{ .ListQuery }}"
-      hx-post="/admin/inventory/warehouse/update?{{ .ListQuery }}" hx-target="find [data-write-result]"
-      hx-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload hx-sync="this:drop"
-      hx-disable="findAll button:not(:disabled)">
-    <div data-write-result hidden></div>
-    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+{{updateAction := sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)}}
+{{yield drawerOpen(id="warehouse-edit-form", action=updateAction)}}
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="id" value="{{w.ID}}">
-    <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="wh-edit-name">{{ t("admin.inventory.label.name", "仓库名称") }}</label>
-            <input class="form-input" id="wh-edit-name" type="text" name="name" value="{{w.Name}}" required>
+        {{yield fieldOpen(id="wh-edit-name", label=t("admin.inventory.label.name", "仓库名称"), required=true)}}
+        <input class="form-input" id="wh-edit-name" type="text" name="name" value="{{w.Name}}" required>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-code", label=t("admin.inventory.label.code", "仓库短码"), required=true)}}
+        <input class="form-input" id="wh-edit-code" type="text" name="code" value="{{w.Code}}" required autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-type", label=t("admin.inventory.col.type", "类型"))}}
+        <select class="form-select" id="wh-edit-type" name="type">
+            {{range _, wtype := .WarehouseTypes}}
+            <option value="{{wtype.Value}}" {{if wtype.Value == w.Type}}selected{{end}}>{{if wtype.Value == "self"}}{{t("admin.inventory.warehouse.type.self", "自营仓")}}{{else if wtype.Value == "third_party"}}{{t("admin.inventory.warehouse.type.third_party", "第三方仓")}}{{else if wtype.Value == "virtual"}}{{t("admin.inventory.warehouse.type.virtual", "虚拟仓")}}{{else}}{{wtype.Value}}{{end}}</option>
+            {{end}}
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-status", label=t("admin.inventory.col.status", "状态"))}}
+        <select class="form-select" id="wh-edit-status" name="status">
+            <option value="active" {{if w.Status == "active"}}selected{{end}}>{{ t("admin.inventory.status.active", "启用中") }}</option>
+            <option value="disabled" {{if w.Status == "disabled"}}selected{{end}}>{{ t("admin.inventory.status.disabled", "已停用") }}</option>
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-provider", label=t("admin.inventory.warehouse.provider", "对接方"))}}
+        <input class="form-input" id="wh-edit-provider" type="text" name="provider" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Provider}}{{end}}" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-external", label=t("admin.inventory.warehouse.externalCode", "外部仓代码"))}}
+        <input class="form-input" id="wh-edit-external" type="text" name="externalCode" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.ExternalCode}}{{end}}" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-address", label=t("admin.inventory.warehouse.address", "仓库地址"))}}
+        <input class="form-input" id="wh-edit-address" type="text" name="address" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Address}}{{end}}" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-contact", label=t("admin.inventory.warehouse.contact", "联系人"))}}
+        <input class="form-input" id="wh-edit-contact" type="text" name="contact" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Contact}}{{end}}" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-credential", label=t("admin.inventory.warehouse.credential", "API 凭据"))}}
+        <input class="form-input" id="wh-edit-credential" type="password" name="apiCredential" autocomplete="new-password"
+               placeholder="{{if isset(w.ThirdParty)}}{{if w.ThirdParty.HasCredential}}{{ t("admin.inventory.warehouse.phCredentialSet", "已配置（****）：留空表示不修改") }}{{else}}{{ t("admin.inventory.warehouse.phCredential", "留空表示不修改；填写后加密存储，页面只回显掩码") }}{{end}}{{end}}">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-secret", label=t("admin.inventory.warehouse.secretRef", "凭据引用名"))}}
+        <input class="form-input" id="wh-edit-secret" type="text" name="secretRef" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.SecretRef}}{{end}}" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-sort", label=t("admin.inventory.ph.sort", "排序"))}}
+        <input class="form-input" id="wh-edit-sort" type="number" name="sort" value="{{w.Sort}}" inputmode="numeric" step="1">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="wh-edit-priority", label=t("admin.inventory.warehouse.col.deductPriority", "扣减优先级"))}}
+        <input class="form-input" id="wh-edit-priority" type="number" name="deductPriority" value="{{w.DeductPriority}}" inputmode="numeric" step="1" min="0">
+        {{yield fieldClose()}}
+        <div class="form-field form-field--wide">
+            <label class="checkbox"><input type="checkbox" name="sellable" value="1" {{if w.Sellable}}checked{{end}}> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
         </div>
-        <div class="form-field">
-            <label class="form-label req" for="wh-edit-code">{{ t("admin.inventory.label.code", "仓库短码") }}</label>
-            <input class="form-input" id="wh-edit-code" type="text" name="code" value="{{w.Code}}" required autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-type">{{ t("admin.inventory.col.type", "类型") }}</label>
-            <select class="form-select" id="wh-edit-type" name="type">
-                {{range _, wtype := .WarehouseTypes}}
-                <option value="{{wtype.Value}}" {{if wtype.Value == w.Type}}selected{{end}}>{{if wtype.Value == "self"}}{{t("admin.inventory.warehouse.type.self", "自营仓")}}{{else if wtype.Value == "third_party"}}{{t("admin.inventory.warehouse.type.third_party", "第三方仓")}}{{else if wtype.Value == "virtual"}}{{t("admin.inventory.warehouse.type.virtual", "虚拟仓")}}{{else}}{{wtype.Value}}{{end}}</option>
-                {{end}}
-            </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-status">{{ t("admin.inventory.col.status", "状态") }}</label>
-            <select class="form-select" id="wh-edit-status" name="status">
-                <option value="active" {{if w.Status == "active"}}selected{{end}}>{{ t("admin.inventory.status.active", "启用中") }}</option>
-                <option value="disabled" {{if w.Status == "disabled"}}selected{{end}}>{{ t("admin.inventory.status.disabled", "已停用") }}</option>
-            </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-provider">{{ t("admin.inventory.warehouse.provider", "对接方") }}</label>
-            <input class="form-input" id="wh-edit-provider" type="text" name="provider" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Provider}}{{end}}" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-external">{{ t("admin.inventory.warehouse.externalCode", "外部仓代码") }}</label>
-            <input class="form-input" id="wh-edit-external" type="text" name="externalCode" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.ExternalCode}}{{end}}" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-address">{{ t("admin.inventory.warehouse.address", "仓库地址") }}</label>
-            <input class="form-input" id="wh-edit-address" type="text" name="address" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Address}}{{end}}" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-contact">{{ t("admin.inventory.warehouse.contact", "联系人") }}</label>
-            <input class="form-input" id="wh-edit-contact" type="text" name="contact" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Contact}}{{end}}" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-credential">{{ t("admin.inventory.warehouse.credential", "API 凭据") }}</label>
-            <input class="form-input" id="wh-edit-credential" type="password" name="apiCredential" autocomplete="new-password"
-                   placeholder="{{if isset(w.ThirdParty)}}{{if w.ThirdParty.HasCredential}}{{ t("admin.inventory.warehouse.phCredentialSet", "已配置（****）：留空表示不修改") }}{{else}}{{ t("admin.inventory.warehouse.phCredential", "留空表示不修改；填写后加密存储，页面只回显掩码") }}{{end}}{{end}}">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-secret">{{ t("admin.inventory.warehouse.secretRef", "凭据引用名") }}</label>
-            <input class="form-input" id="wh-edit-secret" type="text" name="secretRef" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.SecretRef}}{{end}}" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-sort">{{ t("admin.inventory.ph.sort", "排序") }}</label>
-            <input class="form-input" id="wh-edit-sort" type="number" name="sort" value="{{w.Sort}}" inputmode="numeric" step="1">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-edit-priority">{{ t("admin.inventory.warehouse.col.deductPriority", "扣减优先级") }}</label>
-            <input class="form-input" id="wh-edit-priority" type="number" name="deductPriority" value="{{w.DeductPriority}}" inputmode="numeric" step="1" min="0">
-        </div>
-                <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="sellable" value="1" {{if w.Sellable}}checked{{end}}> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
-                </div>
         <div class="form-field">
             <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1" {{if isset(w.ThirdParty)}}{{if w.ThirdParty.AllowsShipping}}checked{{end}}{{end}}> {{ t("admin.inventory.warehouse.allowsShipping", "允许发货") }}</label>
         </div>
     </div>
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-        {{if isset(.Buttons["inventory.warehouse_update"])}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.inventory.list.save", "保存仓库") }}</button>{{end}}
-    </div>
-</form>
+{{yield drawerClose(saveLabel=t("admin.inventory.list.save", "保存仓库"), cancelLabel=t("admin.common.action.cancel", "取消"), allowed=isset(.Buttons["inventory.warehouse_update"]))}}
