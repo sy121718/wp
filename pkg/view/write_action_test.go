@@ -131,6 +131,13 @@ func TestBindFormRejectsNonFormContentType(t *testing.T) {
 	}
 }
 
+// validatingReq 用自己的业务事实拒绝：场景的 bindError 不得吞掉它。
+type validatingReq struct {
+	Name string `form:"name"`
+}
+
+func (r *validatingReq) Validate() error { return facing.New("test.own.rule") }
+
 type runReq struct {
 	Name string `form:"name"`
 }
@@ -253,5 +260,27 @@ func TestConvertAndRunFormErrSuccess(t *testing.T) {
 	rec := doForm(t, engine, url.Values{"count": {"1"}})
 	if rec.Code != http.StatusNoContent || cap.hits != 0 {
 		t.Fatalf("只回 error 的转换写动作应走通：code=%d cap=%+v", rec.Code, cap)
+	}
+}
+
+// TestWithBindErrorKeepsDeclaredBusinessFacts 绑定兜底事实只覆盖非业务的原始错误。
+func TestWithBindErrorKeepsDeclaredBusinessFacts(t *testing.T) {
+	engine, cap := actionEngine(t, func(c *gin.Context) {
+		OnScene("membership").WithBindError(facing.New("test.param")).BindForm[validatingReq](c)
+		c.Status(http.StatusOK)
+	})
+	rec := doForm(t, engine, url.Values{"name": {"x"}})
+	if rec.Code != http.StatusBadRequest || cap.err == nil || cap.err.Error() != "test.own.rule" {
+		t.Fatalf("DTO 自己的业务校验事实不得被 bindError 覆盖：code=%d err=%v", rec.Code, cap.err)
+	}
+
+	cap.hits = 0
+	engine, cap = actionEngine(t, func(c *gin.Context) {
+		OnScene("membership").WithBindError(facing.New("test.param")).BindForm[runReq](c)
+		c.Status(http.StatusOK)
+	})
+	rec = doJSON(t, engine, `{"name":"json"}`)
+	if rec.Code != http.StatusBadRequest || cap.err == nil || cap.err.Error() != "test.param" {
+		t.Fatalf("非业务的原始绑定错误应换成场景绑定的参数事实：code=%d err=%v", rec.Code, cap.err)
 	}
 }
