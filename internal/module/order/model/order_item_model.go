@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+
+	json "go_wp/pkg/jsonx"
 )
 
 type OrderItemEntity struct {
@@ -22,10 +24,14 @@ type OrderItemEntity struct {
 	LineTax      int64  `gorm:"column:line_tax"`
 	LineTotal    int64  `gorm:"column:line_total"`
 
-	CostPrice *int64 `gorm:"column:cost_price"`
+	CategorySnapshot json.RawMessage `gorm:"column:category_snapshot;type:jsonb;not null"`
+	BrandSnapshot    string          `gorm:"column:brand_snapshot;not null"`
+	ImageURL         string          `gorm:"column:image_url;not null"`
+	ParentItemID     *uint64         `gorm:"column:parent_item_id"`
+	IsBundle         bool            `gorm:"column:is_bundle;not null"`
+	SKULines         json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
 
-	WarehouseID *string   `gorm:"column:warehouse_id"`
-	CreateTime  time.Time `gorm:"column:create_time"`
+	CreateTime time.Time `gorm:"column:create_time"`
 }
 
 func (OrderItemEntity) TableName() string { return "order_items" }
@@ -91,4 +97,41 @@ func (m *OrderItemModel) SetWarehouseIDIfNullTx(ctx context.Context, tx *gorm.DB
 	return tx.WithContext(ctx).Model(&OrderItemEntity{}).
 		Where("id = ? AND warehouse_id IS NULL", id).
 		Update("warehouse_id", warehouseID).Error
+}
+
+// SKULine 是订单行冻结的 SKU 构成一项。
+type SKULine struct {
+	SKUCode string `json:"sku_code"`
+	Qty     int    `json:"qty"`
+}
+
+// DecodeSKULines 解析订单行冻结的 SKU 构成。
+func DecodeSKULines(raw json.RawMessage) []SKULine {
+	if len(raw) == 0 {
+		return nil
+	}
+	var out []SKULine
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil
+	}
+	kept := out[:0]
+	for _, l := range out {
+		if l.SKUCode == "" || l.Qty < 1 {
+			continue
+		}
+		kept = append(kept, l)
+	}
+	return kept
+}
+
+// EncodeSKULines 编码 SKU 构成。
+func EncodeSKULines(lines []SKULine) json.RawMessage {
+	if len(lines) == 0 {
+		return json.RawMessage("[]")
+	}
+	b, err := json.Marshal(lines)
+	if err != nil {
+		return json.RawMessage("[]")
+	}
+	return b
 }

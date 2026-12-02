@@ -965,7 +965,7 @@ func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, ord
 	}
 	warehouseOf := make(map[uint64]*string, len(items))
 	for _, it := range items {
-		warehouseOf[it.ID] = it.WarehouseID
+		_ = it
 	}
 	out := make([]ordercontract.StockLine, 0, len(returnItems))
 	for _, rit := range returnItems {

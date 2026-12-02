@@ -4,6 +4,7 @@ import (
 	"context"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	productcontract "go_wp/internal/module/product/contract"
+	productmodel "go_wp/internal/module/product/model"
 	json "go_wp/pkg/jsonx"
 	"math"
 	"strings"
@@ -43,6 +44,7 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 		nameOf[p.ID] = p.Name
 		projectOf[p.ID] = p.ProjectID
 	}
+	facts := s.productSnapshotFacts(ctx, projectID, productIDs)
 
 	refs := make([]inventorycontract.VariantWarehouseCostRef, 0, len(variants))
 	for _, v := range variants {
@@ -57,7 +59,8 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 		if ownerProject == "" {
 			continue
 		}
-		list = append(list, &productcontract.VariantSnapshot{
+		f := facts[v.ProductID]
+		snapshot := &productcontract.VariantSnapshot{
 			VariantID:    v.ID,
 			ProductID:    v.ProductID,
 			ProjectID:    ownerProject,
@@ -67,7 +70,22 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			Price:        yuanToCents(v.Price),
 			CostPrice:    costOf(costs, v.ID),
 			Enabled:      v.Enabled,
-		})
+		}
+		if f != nil {
+			snapshot.ProductType = f.ProductType
+			snapshot.ImageURL = f.DefaultImage
+			snapshot.IsBundle = f.ProductType == "bundle"
+			snapshot.BrandSnapshot = f.BrandSnapshot
+			snapshot.CategorySnapshot = f.CategorySnapshot
+		}
+		lines := productmodel.DecodeSKULines(v.SKULines)
+		for _, l := range lines {
+			snapshot.SKULines = append(snapshot.SKULines, productcontract.SKUVariantLine{SKUCode: l.SKUCode, Qty: l.Qty})
+		}
+		if len(snapshot.SKULines) == 0 && v.SKUCode != "" {
+			snapshot.SKULines = []productcontract.SKUVariantLine{{SKUCode: v.SKUCode, Qty: 1}}
+		}
+		list = append(list, snapshot)
 	}
 	return list, nil
 }
@@ -226,6 +244,7 @@ func (s *Service) VariantSnapshotsInWarehouse(ctx context.Context, refs []produc
 		nameOf[p.ID] = p.Name
 		projectOf[p.ID] = p.ProjectID
 	}
+	facts := s.productSnapshotFacts(ctx, projectID, productIDs)
 
 	costRefs := make([]inventorycontract.VariantWarehouseCostRef, 0, len(variants))
 	for _, v := range variants {
@@ -253,7 +272,7 @@ func (s *Service) VariantSnapshotsInWarehouse(ctx context.Context, refs []produc
 			continue
 		}
 		costKey := v.ID + "|" + warehouseOf[v.ID]
-		list = append(list, &productcontract.VariantSnapshot{
+		snapshot := &productcontract.VariantSnapshot{
 			VariantID:    v.ID,
 			ProductID:    v.ProductID,
 			ProjectID:    ownerProject,
@@ -263,9 +282,89 @@ func (s *Service) VariantSnapshotsInWarehouse(ctx context.Context, refs []produc
 			Price:        yuanToCents(v.Price),
 			CostPrice:    costOf(costByKey, costKey),
 			Enabled:      v.Enabled,
-		})
+		}
+		if f := facts[v.ProductID]; f != nil {
+			snapshot.ProductType = f.ProductType
+			snapshot.ImageURL = f.DefaultImage
+			snapshot.IsBundle = f.ProductType == "bundle"
+			snapshot.BrandSnapshot = f.BrandSnapshot
+			snapshot.CategorySnapshot = f.CategorySnapshot
+		}
+		for _, l := range productmodel.DecodeSKULines(v.SKULines) {
+			snapshot.SKULines = append(snapshot.SKULines, productcontract.SKUVariantLine{SKUCode: l.SKUCode, Qty: l.Qty})
+		}
+		if len(snapshot.SKULines) == 0 && v.SKUCode != "" {
+			snapshot.SKULines = []productcontract.SKUVariantLine{{SKUCode: v.SKUCode, Qty: 1}}
+		}
+		list = append(list, snapshot)
 	}
 	return list, nil
 }
 
 var _ productcontract.VariantSnapshotByWarehousePort = (*Service)(nil)
+
+// productSnapshotFacts 取商品快照事实（类型/主图/分类/品牌名），并解析分类名称。
+func (s *Service) productSnapshotFacts(ctx context.Context, projectID string, productIDs []string) map[string]*productSnapshotFact {
+	out := make(map[string]*productSnapshotFact, len(productIDs))
+	rows, err := s.m.ListProductSnapshotFacts(ctx, projectID, productIDs)
+	if err != nil {
+		return out
+	}
+	categoryNames := map[string]string{}
+	categoryIDs := make([]string, 0)
+	for _, r := range rows {
+		out[r.ID] = &productSnapshotFact{
+			ProductType: r.ProductType, DefaultImage: r.DefaultImage,
+			CategoryIDs: decodeStrings(r.CategoryIDs), BrandID: ptrOrEmpty(r.BrandID),
+		}
+		categoryIDs = append(categoryIDs, out[r.ID].CategoryIDs...)
+	}
+	if len(categoryIDs) > 0 {
+		if names, nerr := s.m.CategoryNamesByIDs(ctx, projectID, categoryIDs); nerr == nil {
+			categoryNames = names
+		}
+	}
+	brandIDs := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if r.BrandID != nil && *r.BrandID != "" {
+			brandIDs = append(brandIDs, *r.BrandID)
+		}
+	}
+	brandNames := map[string]string{}
+	if len(brandIDs) > 0 {
+		if names, berr := s.m.BrandNamesByIDs(ctx, projectID, brandIDs); berr == nil {
+			brandNames = names
+		}
+	}
+	for _, f := range out {
+		names := make([]string, 0, len(f.CategoryIDs))
+		for _, cid := range f.CategoryIDs {
+			if n := categoryNames[cid]; n != "" {
+				names = append(names, n)
+			}
+		}
+		f.BrandSnapshot = brandNames[f.BrandID]
+		if b, jerr := json.Marshal(names); jerr == nil {
+			f.CategorySnapshot = b
+		} else {
+			f.CategorySnapshot = json.RawMessage("[]")
+		}
+	}
+	return out
+}
+
+type productSnapshotFact struct {
+	ProductType      string
+	DefaultImage     string
+	CategoryIDs      []string
+	BrandID          string
+	CategorySnapshot json.RawMessage
+	BrandSnapshot    string
+}
+
+func ptrOrEmpty(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}

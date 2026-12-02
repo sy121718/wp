@@ -446,7 +446,7 @@ func TestShipWithNoWarehouseRequiresSelection(t *testing.T) {
 		t.Fatalf("建商品失败: %v", err)
 	}
 	v, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProjectID: f.projectID, ProductID: p.ID, SKUCode: "NOWH-1", WarehouseID: f.warehouse,
+		ProjectID: f.projectID, ProductID: p.ID, SKUCode: "NOWH-1",
 	})
 	if err != nil {
 		t.Fatalf("建变体失败: %v", err)

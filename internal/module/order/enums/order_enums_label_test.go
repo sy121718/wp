@@ -171,6 +171,12 @@ func TestLabelKeysExistInSeeds(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("找不到 seed 目录 %s：%v", seedDir, err)
 	}
+	// 词条已按模块拆到 tables/sys_i18n/*.sql（T28），一并纳入。
+	sub, serr := filepath.Glob(filepath.Join(seedDir, "sys_i18n", "*.sql"))
+	if serr != nil {
+		t.Fatalf("找不到 i18n 子目录：%v", serr)
+	}
+	files = append(files, sub...)
 	blob := strings.Builder{}
 	for _, f := range files {
 		b, rerr := os.ReadFile(f)

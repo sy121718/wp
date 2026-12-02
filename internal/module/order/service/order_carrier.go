@@ -276,9 +276,6 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 			line := ordercontract.ShipProbeLine{
 				OrderItemID: it.ID, VariantID: it.VariantID, Quantity: left,
 			}
-			if it.WarehouseID != nil {
-				line.WarehouseID = *it.WarehouseID
-			}
 			probes = append(probes, pendingShipProbeLine{orderID: o.ID, line: line})
 		}
 		rows = append(rows, row)
@@ -370,7 +367,6 @@ func (s *Service) BuildShipForm(ctx context.Context, req *orderdto.ListShipmentR
 	}
 	shipped := s.shippedByOrderItem(ctx, e.ID, itemIDs)
 
-	warehouseName := s.warehouseNames(ctx, projectID)
 	form = &orderdto.ShipForm{
 		OrderID: e.ID, OrderNo: e.OrderNo, CustomerName: e.CustomerName, Total: e.Total,
 
@@ -383,10 +379,7 @@ func (s *Service) BuildShipForm(ctx context.Context, req *orderdto.ListShipmentR
 			SKU: it.SKU, Quantity: it.Quantity, Shipped: shipped[it.ID],
 			Remaining: it.Quantity - shipped[it.ID],
 		}
-		if it.WarehouseID != nil {
-			line.WarehouseID = *it.WarehouseID
-			line.WarehouseName = warehouseName[*it.WarehouseID]
-		}
+
 		if line.Remaining > 0 {
 			form.Lines = append(form.Lines, line)
 		}

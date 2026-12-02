@@ -1,5 +1,7 @@
 package orderdto
 
+import json "go_wp/pkg/jsonx"
+
 import (
 	"go_wp/pkg/utils"
 )
@@ -72,7 +74,13 @@ type OrderItemResp struct {
 	LineTax      int64  `json:"lineTax"`
 	LineTotal    int64  `json:"lineTotal"`
 
-	CostPrice *int64 `json:"costPrice"`
+	// 阶段 E：成本经仓库出库单 source_ref 回读，不再挂在订单行。
+	CostPrice      *int64          `json:"costPrice"`
+	SKULines       json.RawMessage `json:"skuLines"`
+	CategorySnapshot json.RawMessage `json:"categorySnapshot"`
+	BrandSnapshot  string          `json:"brandSnapshot"`
+	ImageURL       string          `json:"imageUrl"`
+	IsBundle       bool            `json:"isBundle"`
 }
 
 type CancelOrderResp struct{}

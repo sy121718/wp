@@ -248,11 +248,6 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 		}
 		if persist {
 
-			if perr := s.persistItemWarehouseTx(ctx, tx, item.ID, whID); perr != nil {
-				return nil, nil, perr
-			}
-			id := whID
-			item.WarehouseID = &id
 		}
 		k := key{itemID: item.ID, whID: whID}
 		if existing, seen := merged[k]; seen {
@@ -306,9 +301,6 @@ func (s *Service) shipWarehouseOf(ctx context.Context, projectID string, item *o
 		}
 		return whID, false, nil
 	}
-	if item.WarehouseID != nil && strings.TrimSpace(*item.WarehouseID) != "" {
-		return strings.TrimSpace(*item.WarehouseID), false, nil
-	}
 	whID, rerr := s.warehouses.ResolveShipWarehouse(ctx, projectID, "")
 	if rerr != nil {
 		return "", false, rerr
@@ -326,13 +318,6 @@ func (s *Service) stockRowID(ctx context.Context, projectID, variantID, warehous
 		return "", nil
 	}
 	return s.stockRowLocator.LocateStockRow(ctx, projectID, variantID, warehouseID)
-}
-
-func (s *Service) persistItemWarehouseTx(ctx context.Context, tx *gorm.DB, itemID uint64, warehouseID string) error {
-	if strings.TrimSpace(warehouseID) == "" {
-		return nil
-	}
-	return s.items.SetWarehouseIDIfNullTx(ctx, tx, itemID, warehouseID)
 }
 
 func (s *Service) shipStockTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity,

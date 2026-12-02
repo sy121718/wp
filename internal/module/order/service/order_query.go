@@ -48,7 +48,9 @@ func (s *Service) detailOf(ctx context.Context, head *ordermodel.OrderEntity) (r
 			ProductName: it.ProductName, VariantLabel: it.VariantLabel, SKU: it.SKU,
 			UnitPrice: it.UnitPrice, Quantity: it.Quantity,
 			LineSubtotal: it.LineSubtotal, LineDiscount: it.LineDiscount,
-			LineTax: it.LineTax, LineTotal: it.LineTotal, CostPrice: it.CostPrice,
+			LineTax: it.LineTax, LineTotal: it.LineTotal,
+			SKULines: json.Or(it.SKULines, "[]"), CategorySnapshot: json.Or(it.CategorySnapshot, "[]"),
+			BrandSnapshot: it.BrandSnapshot, ImageURL: it.ImageURL, IsBundle: it.IsBundle,
 		})
 	}
 	for _, lg := range logs {

@@ -153,14 +153,13 @@ func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orde
 func (f *orderFixture) addProduct(t *testing.T, name string, price float64, stock int) (productID, variantID string) {
 	t.Helper()
 	ctx := context.Background()
-	cost := price / 2
 	p, err := f.products.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: name})
 	if err != nil {
 		t.Fatalf("建商品失败: %v", err)
 	}
 	v, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProductID: p.ID, Price: &price, CostPrice: &cost,
-		SKUCode: "SKU-" + name, WarehouseID: f.warehouse,
+		ProductID: p.ID, Price: &price,
+		SKUCode: "SKU-" + name,
 	})
 	if err != nil {
 		t.Fatalf("建变体失败: %v", err)
@@ -252,9 +251,6 @@ func TestOrderCreateDeductsStockAndSnapshotsPrice(t *testing.T) {
 		t.Fatalf("订单项快照不对: %+v", it)
 	}
 
-	if it.CostPrice != nil {
-		t.Fatalf("库存行未核算时订单行成本应为 null，实际 %d", *it.CostPrice)
-	}
 }
 
 func TestOrderAPIEntryPersistsSource(t *testing.T) {

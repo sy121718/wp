@@ -374,7 +374,7 @@ func (s *Service) buildOrderItems(ctx context.Context, req *orderdto.CreateOrder
 		variantIDs = append(variantIDs, strings.TrimSpace(it.VariantID))
 	}
 
-	snapshots, warehouseOf, err := s.resolveOrderSnapshots(ctx, req, projectID)
+	snapshots, err := s.resolveOrderSnapshots(ctx, req, projectID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -406,7 +406,7 @@ func (s *Service) buildOrderItems(ctx context.Context, req *orderdto.CreateOrder
 		}
 		lineSubtotal := sn.Price * int64(it.Quantity)
 		subtotal += lineSubtotal
-		items = append(items, &ordermodel.OrderItemEntity{
+		item := &ordermodel.OrderItemEntity{
 			ProductID:    sn.ProductID,
 			VariantID:    sn.VariantID,
 			ProductName:  sn.ProductName,
@@ -418,16 +418,26 @@ func (s *Service) buildOrderItems(ctx context.Context, req *orderdto.CreateOrder
 			LineDiscount: 0,
 			LineTax:      0,
 			LineTotal:    lineSubtotal,
-			CostPrice:    sn.CostPrice,
 
-			WarehouseID: warehouseOf[vid],
-			CreateTime:  now,
-		})
+			CategorySnapshot: json.Or(sn.CategorySnapshot, "[]"),
+			BrandSnapshot:    sn.BrandSnapshot,
+			ImageURL:         sn.ImageURL,
+			IsBundle:         sn.IsBundle,
+			SKULines:         encodeSnapshotSKULines(sn.SKULines),
+			CreateTime:       now,
+		}
+		items = append(items, item)
 	}
 	return items, subtotal, nil
 }
 
 func (s *Service) resolveOrderSnapshots(ctx context.Context, req *orderdto.CreateOrderReq,
+	projectID string) (list []*productcontract.VariantSnapshot, err error) {
+	// 阶段 E：订单域只看 SKU 构成，不再解析发货仓；仓库维度经出库单 source_ref 交互。
+	return s.product.VariantSnapshots(ctx, variantIDsOf(req), projectID)
+}
+
+func (s *Service) resolveOrderSnapshotsByWarehouse(ctx context.Context, req *orderdto.CreateOrderReq,
 	projectID string) (list []*productcontract.VariantSnapshot,
 	warehouseOf map[string]*string, err error) {
 	warehouseOf = make(map[string]*string, len(req.Items))
@@ -558,16 +568,15 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 func (s *Service) reserveStockTx(ctx context.Context, tx *gorm.DB, d *orderDraft) error {
 	lines := make([]ordercontract.StockLine, 0, len(d.items))
 	for _, it := range d.items {
-		if it.WarehouseID == nil || strings.TrimSpace(*it.WarehouseID) == "" {
-			continue
+		// 按冻结的 SKU 构成逐项预占：库存侧按扣减优先级跨仓拆分（订单不指定仓）。
+		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
+			lines = append(lines, ordercontract.StockLine{
+				ProductID: it.ProductID,
+				VariantID: it.VariantID,
+				SKUCode:   l.SKUCode,
+				Quantity:  l.Qty * it.Quantity,
+			})
 		}
-		lines = append(lines, ordercontract.StockLine{
-			ProductID:   it.ProductID,
-			VariantID:   it.VariantID,
-			SKUCode:     it.SKU,
-			Quantity:    it.Quantity,
-			WarehouseID: *it.WarehouseID,
-		})
 	}
 	if len(lines) == 0 {
 		return nil
@@ -1167,17 +1176,16 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	}
 	lines := make([]ordercontract.StockLine, 0, len(items))
 	for _, it := range items {
-		if it.WarehouseID == nil || strings.TrimSpace(*it.WarehouseID) == "" {
-			continue
-		}
 		remaining := it.Quantity - shipped[it.ID]
 		if remaining <= 0 {
 			continue
 		}
-		lines = append(lines, ordercontract.StockLine{
-			ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: it.SKU,
-			Quantity: remaining, WarehouseID: *it.WarehouseID,
-		})
+		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
+			lines = append(lines, ordercontract.StockLine{
+				ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: l.SKUCode,
+				Quantity: l.Qty * remaining,
+			})
+		}
 	}
 	if len(lines) == 0 {
 		return nil
@@ -1346,4 +1354,13 @@ func (s *Service) SpentTotalsByUser(ctx context.Context, projectID string) (tota
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
 	return s.orders.SpentTotalsByProject(ctx, pid)
+}
+
+// encodeSnapshotSKULines 把契约快照构成编码为订单行 JSON。
+func encodeSnapshotSKULines(lines []productcontract.SKUVariantLine) json.RawMessage {
+	out := make([]ordermodel.SKULine, 0, len(lines))
+	for _, l := range lines {
+		out = append(out, ordermodel.SKULine{SKUCode: l.SKUCode, Qty: l.Qty})
+	}
+	return ordermodel.EncodeSKULines(out)
 }

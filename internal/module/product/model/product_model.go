@@ -860,3 +860,68 @@ func (m *Model) UpdateVariantPriceTx(ctx context.Context, tx *gorm.DB, variantID
 	}
 	return nil
 }
+
+// ProductSnapshotFacts 是下单快照需要的商品事实（类型/主图/分类/品牌）。
+type ProductSnapshotFacts struct {
+	ID            string
+	Name          string
+	ProjectID     string
+	ProductType   string
+	DefaultImage  string
+	CategoryIDs   json.RawMessage
+	BrandID       *string
+}
+
+// ListProductSnapshotFacts 取一批商品的快照事实（分类/品牌快照用）。
+func (m *Model) ListProductSnapshotFacts(ctx context.Context, projectID string, ids []string) (list []*ProductSnapshotFacts, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("products AS p").
+			Select("p.id, p.name, p.project_id, p.product_type, p.default_image, p.category_ids, p.brand_id").
+			Where("p.project_id = ? AND p.id IN ?", projectID, ids).
+			Scan(&list).Error
+	})
+	return list, err
+}
+
+// CategoryNamesByIDs 取分类名称（分类快照用）。
+func (m *Model) CategoryNamesByIDs(ctx context.Context, projectID string, ids []string) (map[string]string, error) {
+	out := make(map[string]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		ID   string `gorm:"column:id"`
+		Name string `gorm:"column:name"`
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("product_categories").
+			Select("id, name").Where("project_id = ? AND id IN ?", projectID, ids).Scan(&rows).Error
+	})
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out, err
+}
+
+// BrandNamesByIDs 取品牌名称（品牌快照用）。
+func (m *Model) BrandNamesByIDs(ctx context.Context, projectID string, ids []string) (map[string]string, error) {
+	out := make(map[string]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		ID   string `gorm:"column:id"`
+		Name string `gorm:"column:name"`
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("product_brands").
+			Select("id, name").Where("project_id = ? AND id IN ?", projectID, ids).Scan(&rows).Error
+	})
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out, err
+}
