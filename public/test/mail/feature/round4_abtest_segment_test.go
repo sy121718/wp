@@ -212,3 +212,109 @@ func TestSegmentJoinScanFiresAutomation(t *testing.T) {
 		t.Fatalf("水位推进后不应重复触发，实际 %d", total)
 	}
 }
+
+// TestABFullPhaseDoesNotResendSample 阶段 2 只补发 pending：样本已 queued 不得重发，
+// 且最终活动置 sent（第五轮 #1）。
+func TestABFullPhaseDoesNotResendSample(t *testing.T) {
+	f := newAccountFixture(t)
+	if f == nil {
+		return
+	}
+	t.Setenv("WP_SITE_BASE_URL", "https://shop.example.com")
+	ctx := context.Background()
+	acc, err := f.svc.CreateAccount(ctx, &maildto.SaveAccountReq{
+		Name: "营销账号", Purpose: mailmodel.AccountPurposeMarketing,
+		FromEmail: "ab3@example.com", Host: "127.0.0.1", Port: 1, Password: "p",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpl, err := f.svc.UpsertTemplate(ctx, &maildto.SaveTemplateReq{
+		TemplateKey: "ab_full", Subject: "基线", BodyHTML: "<p>hi</p>",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tplID := tpl.ID
+	var ids []uint64
+	for i := 0; i < 6; i++ {
+		c := &mailmodel.MailContactEntity{
+			Email:  "full" + string(rune('a'+i)) + "@example.com",
+			Source: mailmodel.ContactSourceImport, Status: mailmodel.ContactStatusSubscribed,
+		}
+		if err := f.m.CreateContact(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, c.ID)
+	}
+	item, err := f.svc.SaveCampaign(ctx, &maildto.SaveCampaignReq{
+		Name: "AB 补发", AccountID: acc.ID, TemplateID: tplID, Subject: "主题",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.m.UpdateCampaignFields(ctx, item.ID, map[string]any{
+		"ab_enabled": true, "ab_sample_pct": 50, "ab_wait_hours": 0, "ab_metric": "open", "ab_auto_winner": true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, label := range []string{"A", "B"} {
+		if err := f.m.CreateVariant(ctx, &mailmodel.MailCampaignVariantEntity{
+			CampaignID: item.ID, Label: label, Subject: "主题" + label, TemplateID: &tplID,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := f.m.SnapshotRecipients(ctx, item.ID, ids); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.m.UpdateCampaignFields(ctx, item.ID, map[string]any{
+		"status": mailmodel.CampaignStatusSending, "total_count": len(ids), "started_at": time.Now(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	enableFeatureQueue(t)
+	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{
+		CampaignID: item.ID, Phase: mailservice.CampaignPhaseTestForTest,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	testQueued, _ := f.m.ListSnapshotRecipients(ctx, item.ID, 0, []string{"queued"}, 100)
+	if len(testQueued) == 0 || len(testQueued) >= len(ids) {
+		t.Fatalf("阶段 1 应只发部分样本，实际 queued=%d / total=%d", len(testQueued), len(ids))
+	}
+	testIDs := map[uint64]bool{}
+	for _, r := range testQueued {
+		testIDs[r.ContactID] = true
+	}
+	// 阶段 2：胜者已定（直接标记 A 为胜者后补发）。
+	variants, _ := f.m.ListVariants(ctx, item.ID)
+	if err := f.m.MarkVariantWinner(ctx, item.ID, variants[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{
+		CampaignID: item.ID, Phase: mailservice.CampaignPhaseFullForTest,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// 阶段 1 已入队的样本不能多出第二条日志。
+	logs, _, err := f.m.ListLogs(ctx, "", "", 0, 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	perContact := map[uint64]int{}
+	for _, lg := range logs {
+		if lg.ContactID != nil {
+			perContact[*lg.ContactID]++
+		}
+	}
+	for cid := range testIDs {
+		if perContact[cid] != 1 {
+			t.Fatalf("样本收件人 %d 应恰好 1 条日志（阶段 2 不得重发），实际 %d", cid, perContact[cid])
+		}
+	}
+	row, _ := f.m.GetCampaign(ctx, item.ID)
+	if row.Status != mailmodel.CampaignStatusSent {
+		t.Fatalf("阶段 2 完成后活动应为 sent，实际 %s", row.Status)
+	}
+}

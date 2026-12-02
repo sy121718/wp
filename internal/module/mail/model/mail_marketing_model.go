@@ -876,7 +876,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		return nil, err
 	}
 	for _, f := range fails {
-		failByDay[f.Day.Format("2006-01-02")] = f.N
+		failByDay[f.Day.UTC().Format("2006-01-02")] = f.N
 	}
 	deliv := map[string]int64{}
 	var dlv []struct {
@@ -890,7 +890,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		return nil, err
 	}
 	for _, d := range dlv {
-		deliv[d.Day.Format("2006-01-02")] = d.N
+		deliv[d.Day.UTC().Format("2006-01-02")] = d.N
 	}
 
 	// 互动事实：mail_campaign_events 按事件类型 + 去重联系人。
@@ -911,7 +911,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 	}
 	evMap := map[string]map[string]int64{}
 	for _, e := range evs {
-		day := e.Day.Format("2006-01-02")
+		day := e.Day.UTC().Format("2006-01-02")
 		if evMap[day] == nil {
 			evMap[day] = map[string]int64{}
 		}
@@ -921,7 +921,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 	byDay := map[string]*MailStatBucket{}
 	order := make([]string, 0, len(sent))
 	for _, s := range sent {
-		day := s.Day.Format("2006-01-02")
+		day := s.Day.UTC().Format("2006-01-02")
 		byDay[day] = &MailStatBucket{
 			Day:       day,
 			Sent:      s.N,
@@ -1044,6 +1044,16 @@ func (m *MailModel) MarkSnapshotRecipient(ctx context.Context, campaignID, conta
 	return m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
 		Where("campaign_id = ? AND contact_id = ?", campaignID, contactID).
 		Updates(map[string]any{"status": status, "log_id": logID, "update_time": time.Now()}).Error
+}
+
+// MarkSnapshotRecipientNoLog 推进快照行但不写 log_id（无发送日志的跳过/删除场景，保持 NULL）。
+func (m *MailModel) MarkSnapshotRecipientNoLog(ctx context.Context, campaignID, contactID uint64, status string) error {
+	if campaignID == 0 || contactID == 0 || strings.TrimSpace(status) == "" {
+		return nil
+	}
+	return m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND contact_id = ?", campaignID, contactID).
+		Updates(map[string]any{"status": status, "log_id": nil, "update_time": time.Now()}).Error
 }
 
 // ContactsByIDs 按 ID 集合取联系人（活动按快照发送时用）。

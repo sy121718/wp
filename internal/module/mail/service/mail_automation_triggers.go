@@ -359,10 +359,12 @@ func triggerParamsMatch(params map[string]any, extra map[string]any) bool {
 	if len(params) == 0 {
 		return true
 	}
-	if wantSeg := strings.TrimSpace(toString(params["segment_id"])); wantSeg != "" {
-		gotSeg := ""
+	// segment_id 在 JSON 里可能是数字（jsonb 读出为 float64）或字符串，事件侧是 uint64：
+	// 统一按数值比对，否则数字型参数会跳过校验、字符串型参数永远不匹配。
+	if wantSeg, ok := toUint64(params["segment_id"]); ok {
+		var gotSeg uint64
 		if extra != nil {
-			gotSeg = strings.TrimSpace(toString(extra["segment_id"]))
+			gotSeg, _ = toUint64(extra["segment_id"])
 		}
 		return wantSeg == gotSeg
 	}

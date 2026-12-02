@@ -10,6 +10,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 )
 
@@ -97,15 +98,22 @@ func (h *preferenceHandle) Subscribe(c *gin.Context) {
 	res, serr := h.svc.Subscribe(c.Request.Context(), req)
 	if serr != nil {
 		mailVisitorLogError(c, serr, "公共订阅失败")
-		c.JSON(statusOf(serr), gin.H{"code": statusOf(serr), "message": mailVisitorText(c, mailenums.ErrInvalidParam, "订阅失败")})
+		// 保留底层业务错误码与状态：验证码错误（mailCaptchaBad）要能被前端区分出来，
+		// 不能统一压成 invalidParam —— 用户重填验证码与重填邮箱是两种不同的引导。
+		status := statusOf(serr)
+		c.JSON(status, gin.H{"code": status, "message": mailVisitorText(c, mailenums.ErrInvalidParam, "订阅失败")})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "ok", "data": res})
 }
 
+// statusOf 取业务错误声明的 HTTP 状态（如 double opt-in pending 的 202），未声明按 400。
 func statusOf(err error) int {
 	if err == nil {
 		return http.StatusOK
+	}
+	if status, ok := facing.StatusOf(err); ok {
+		return status
 	}
 	return http.StatusBadRequest
 }

@@ -7,6 +7,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/middleware/builtin"
+
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
@@ -119,7 +121,8 @@ func (h *Handle) ContactExport(c *gin.Context) {
 		pageview.FailScene(c, "mail", mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	payload, serr := h.svc.ExportContactData(c.Request.Context(), q.ID)
+	payload, serr := h.svc.ExportContactData(c.Request.Context(), q.ID,
+		builtin.CurrentUserIDText(c), builtin.OperatorName(c))
 	if serr != nil {
 		pageview.FailScene(c, "mail", serr)
 		return
@@ -135,7 +138,8 @@ func (h *Handle) ContactErase(c *gin.Context) {
 		pageview.FailScene(c, "mail", mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if derr := h.svc.EraseContactData(c.Request.Context(), mailIDOfText(req.ID)); derr != nil {
+	if derr := h.svc.EraseContactData(c.Request.Context(), mailIDOfText(req.ID),
+		builtin.CurrentUserIDText(c), builtin.OperatorName(c)); derr != nil {
 		pageview.FailScene(c, "mail", derr)
 		return
 	}

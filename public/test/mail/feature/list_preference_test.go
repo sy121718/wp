@@ -136,14 +136,14 @@ func TestGdprExportAndErase(t *testing.T) {
 	if err := f.m.CreateContact(ctx, contact); err != nil {
 		t.Fatal(err)
 	}
-	payload, err := f.svc.ExportContactData(ctx, contact.ID)
+	payload, err := f.svc.ExportContactData(ctx, contact.ID, "1", "tester")
 	if err != nil {
 		t.Fatalf("导出失败: %v", err)
 	}
 	if len(payload) == 0 {
 		t.Fatal("导出内容不应为空")
 	}
-	if err := f.svc.EraseContactData(ctx, contact.ID); err != nil {
+	if err := f.svc.EraseContactData(ctx, contact.ID, "1", "tester"); err != nil {
 		t.Fatalf("删除失败: %v", err)
 	}
 	if _, err := f.m.GetContact(ctx, contact.ID); err == nil {

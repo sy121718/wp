@@ -78,8 +78,9 @@ type MailService interface {
 	ConfirmDoubleOptIn(ctx context.Context, token string) (string, error)
 	PreferenceCenter(ctx context.Context, token string) (*maildto.PreferenceCenterView, error)
 	UpdatePreferences(ctx context.Context, token string, listIDs []uint64, action string) error
-	ExportContactData(ctx context.Context, contactID uint64) ([]byte, error)
-	EraseContactData(ctx context.Context, contactID uint64) error
+	// ExportContactData / EraseContactData 的 operatorID/operatorName 记入 GDPR 审计。
+	ExportContactData(ctx context.Context, contactID uint64, operatorID, operatorName string) ([]byte, error)
+	EraseContactData(ctx context.Context, contactID uint64, operatorID, operatorName string) error
 
 	Dashboard(ctx context.Context, days int, includeBot bool) (*maildto.DashboardResp, error)
 	AccountHealth(ctx context.Context) ([]maildto.AccountHealthItem, error)

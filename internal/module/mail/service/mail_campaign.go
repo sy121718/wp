@@ -286,8 +286,9 @@ const campaignPhaseTest = "test"
 // campaignPhaseFull 是 A/B 活动的补发阶段：用胜者给剩余受众发送。
 const campaignPhaseFull = "full"
 
-// CampaignPhaseTestForTest 导出测试阶段值（feature 测试构造 payload 用）。
+// CampaignPhaseTestForTest / CampaignPhaseFullForTest 导出阶段值（feature 测试构造 payload 用）。
 const CampaignPhaseTestForTest = campaignPhaseTest
+const CampaignPhaseFullForTest = campaignPhaseFull
 
 // DispatchCampaign 按启动时固化的受众快照发送，游标是快照行 id。
 //
@@ -315,12 +316,8 @@ func (s *Service) DispatchCampaign(ctx context.Context, req CampaignDispatchPayl
 
 	abEnabled := c.ABEnabled
 	phase = normalizeCampaignPhase(phase, abEnabled)
-	// A/B 阶段 1 只取 pending 行；阶段 2 与普通活动取全部状态（pending 行才实际发送）。
-	statuses := []string(nil)
-	if abEnabled && phase == campaignPhaseTest {
-		statuses = []string{"pending"}
-	}
-	snapshot, err := s.m.ListSnapshotRecipients(ctx, campaignID, afterID, statuses, campaignDispatchBatch)
+	// 所有阶段都只取 pending 行：已 queued 的样本在阶段 2（或任务重试）里不能再发一遍。
+	snapshot, err := s.m.ListSnapshotRecipients(ctx, campaignID, afterID, []string{"pending"}, campaignDispatchBatch)
 	if err != nil {
 		return err
 	}
@@ -363,8 +360,8 @@ func (s *Service) DispatchCampaign(ctx context.Context, req CampaignDispatchPayl
 		lastID = row.ID
 		contact, ok := byID[row.ContactID]
 		if !ok {
-			// 联系人已不存在（GDPR 删除等）：快照行标记跳过，不阻断后续页。
-			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, row.ContactID, "skipped", 0)
+			// 联系人已不存在（GDPR 删除等）：快照行标记跳过（无日志，log_id 保持 NULL）。
+			_ = s.m.MarkSnapshotRecipientNoLog(ctx, campaignID, row.ContactID, "skipped")
 			continue
 		}
 		// A/B 阶段 1：样本外收件人留 pending，等胜者出来后补发。

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"strconv"
 	"strings"
 	"time"
 
@@ -209,8 +210,8 @@ func (s *Service) ConfirmDoubleOptIn(ctx context.Context, token string) (string,
 	}); uerr != nil {
 		return "", uerr
 	}
-	// 确认加入列表后触发 segment_joined（列表即分群的一种；失败不影响确认本身）。
-	s.OnSegmentJoined(ctx, listID, contactID)
+	// 注意：列表与分群是两张表、各自 id 序列，不能把 listID 当 segmentID 触发；
+	// 分群加入由 ScanSegmentJoins 按条件树水位扫描负责。
 	return contact.Email, nil
 }
 
@@ -346,15 +347,19 @@ func (s *Service) UnsubscribeAll(ctx context.Context, email, source string) erro
 	return nil
 }
 
-// ExportContactData 导出联系人的个人数据（GDPR 访问权）。
-func (s *Service) ExportContactData(ctx context.Context, contactID uint64) ([]byte, error) {
+// ExportContactData 导出联系人的个人数据（GDPR 访问权），导出动作写入追加式审计。
+func (s *Service) ExportContactData(ctx context.Context, contactID uint64, operatorID, operatorName string) ([]byte, error) {
 	contact, err := s.m.GetContact(ctx, contactID)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrContactNotFound)
 	}
-	// GDPR 访问权属于敏感操作：导出动作留审计（追加式 setting_audit_logs）。
-	logger.Scene("mail").With("contact_id", contactID).With("action", "gdpr_export").
-		Info("GDPR 导出联系人个人数据")
+	if aerr := s.m.InsertGDPRAuditTx(ctx, nil, &mailmodel.MailGDPRAuditEntity{
+		Module: "mail", SettingKey: gdprAuditExportKey,
+		OldValue: "", NewValue: "contact:" + strconv.FormatUint(contactID, 10),
+		OperatorID: operatorID, OperatorName: operatorName, CreateTime: time.Now(),
+	}); aerr != nil {
+		return nil, aerr
+	}
 	members, _ := s.ContactListMemberships(ctx, contact.ID)
 	payload := map[string]any{
 		"contact": map[string]any{
@@ -369,7 +374,8 @@ func (s *Service) ExportContactData(ctx context.Context, contactID uint64) ([]by
 }
 
 // EraseContactData 删除联系人（GDPR 被遗忘权）：保留哈希邮箱的抑制记录，防再发。
-func (s *Service) EraseContactData(ctx context.Context, contactID uint64) error {
+// 审计行与删除同事务写入（删完联系人后仍能追溯谁在何时执行了删除）。
+func (s *Service) EraseContactData(ctx context.Context, contactID uint64, operatorID, operatorName string) error {
 	contact, err := s.m.GetContact(ctx, contactID)
 	if err != nil {
 		return mailenums.Err(mailenums.ErrContactNotFound)
@@ -386,15 +392,25 @@ func (s *Service) EraseContactData(ctx context.Context, contactID uint64) error 
 			return derr
 		}
 		_, derr := s.m.DeleteContactsByIDsTx(ctx, tx, []uint64{contact.ID})
-		return derr
+		if derr != nil {
+			return derr
+		}
+		return s.m.InsertGDPRAuditTx(ctx, tx, &mailmodel.MailGDPRAuditEntity{
+			Module: "mail", SettingKey: gdprAuditEraseKey,
+			OldValue: "contact:" + strconv.FormatUint(contactID, 10), NewValue: "erased;hash=" + hash,
+			OperatorID: operatorID, OperatorName: operatorName, CreateTime: time.Now(),
+		})
 	}); err != nil {
 		return err
 	}
-	// 被遗忘权执行留审计；邮箱本身不落日志（已删除，只记联系人与哈希指纹）。
-	logger.Scene("mail").With("contact_id", contactID).With("action", "gdpr_erase").
-		With("email_hash", hash).Info("GDPR 彻底删除联系人，保留哈希抑制防再发")
 	return nil
 }
+
+// GDPR 审计的 setting_key（同一模块内的两类操作）。
+const (
+	gdprAuditExportKey = "gdpr.contact_export"
+	gdprAuditEraseKey  = "gdpr.contact_erase"
+)
 
 // hashEmail 是删除后保留的不可逆指纹：同地址再次导入时无法直接命中，只能人工核查。
 func hashEmail(email string) string {

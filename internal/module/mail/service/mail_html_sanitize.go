@@ -39,9 +39,22 @@ var sanitizeAllowedAttrs = map[string]bool{
 	"target": true, "rel": true, "id": true,
 }
 
-// sanitizeAllowedSchemes 是 href/src 允许的协议；data: 仅放行图片 MIME。
+// sanitizeAllowedSchemes 是 href/src 允许的协议；data: 只在 src 上放行静态位图。
 var sanitizeAllowedSchemes = map[string]bool{
 	"http": true, "https": true, "mailto": true, "tel": true, "cid": true,
+}
+
+// sanitizeVoidTags 是 HTML5 void 元素：没有闭合标签。
+var sanitizeVoidTags = map[atom.Atom]bool{
+	atom.Area: true, atom.Base: true, atom.Br: true, atom.Col: true, atom.Embed: true,
+	atom.Hr: true, atom.Img: true, atom.Input: true, atom.Link: true, atom.Meta: true,
+	atom.Param: true, atom.Source: true, atom.Track: true, atom.Wbr: true,
+}
+
+// sanitizeDataImagePrefixes 是 src 上允许的 data: MIME：只放行静态位图，
+// 排除 data:image/svg+xml（SVG 可携带脚本）。
+var sanitizeDataImagePrefixes = []string{
+	"data:image/png;", "data:image/jpeg;", "data:image/jpg;", "data:image/gif;", "data:image/webp;",
 }
 
 // SanitizeRawHTML 净化原始 HTML 块；空输入原样返回。
@@ -80,6 +93,10 @@ func sanitizeNode(b *strings.Builder, n *html.Node) {
 			b.WriteString(" " + a.Key + "=\"" + html.EscapeString(a.Val) + "\"")
 		}
 		b.WriteString(">")
+		// void 元素（br/hr/img 等）没有子节点，也不写闭合标签：`</br>` 会被浏览器渲染成额外换行。
+		if sanitizeVoidTags[n.DataAtom] {
+			return
+		}
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
 			sanitizeNode(b, c)
 		}
@@ -104,8 +121,11 @@ func sanitizeAttrAllowed(a html.Attribute) bool {
 	}
 	val := strings.TrimSpace(a.Val)
 	switch key {
-	case "href", "src":
-		return sanitizeURLAllowed(val)
+	case "src":
+		return sanitizeURLAllowed(val, true)
+	case "href":
+		// 链接不允许 data:（data: 在 href 上是页面内容注入面）。
+		return sanitizeURLAllowed(val, false)
 	case "style":
 		// 样式里内联 JS（expression()/url(javascript:)/behavior:）一律丢弃。
 		low := strings.ToLower(val)
@@ -118,8 +138,9 @@ func sanitizeAttrAllowed(a html.Attribute) bool {
 	return true
 }
 
-// sanitizeURLAllowed 校验 URL 协议：相对地址放行，data: 只放行图片。
-func sanitizeURLAllowed(raw string) bool {
+// sanitizeURLAllowed 校验 URL 协议：相对地址放行；allowDataImage 只对 src 成立，
+// 且仅放行静态位图 data URI（不含 svg+xml 与 text/html）。
+func sanitizeURLAllowed(raw string, allowDataImage bool) bool {
 	if raw == "" {
 		return true
 	}
@@ -145,7 +166,15 @@ func sanitizeURLAllowed(raw string) bool {
 		return true
 	}
 	if scheme == "data" {
-		return strings.HasPrefix(low, "data:image/") && !strings.Contains(low, "text/html")
+		if !allowDataImage {
+			return false
+		}
+		for _, prefix := range sanitizeDataImagePrefixes {
+			if strings.HasPrefix(low, prefix) {
+				return true
+			}
+		}
+		return false
 	}
 	return sanitizeAllowedSchemes[scheme]
 }

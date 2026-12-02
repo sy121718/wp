@@ -53,3 +53,30 @@ func TestSanitizeRawHTML(t *testing.T) {
 		t.Fatalf("正常内容应保留：%s", out)
 	}
 }
+
+// TestSanitizeVoidTagsAndDataURI void 标签不写闭合标签；data: 只对 src 放行静态位图。
+func TestSanitizeVoidTagsAndDataURI(t *testing.T) {
+	out := SanitizeRawHTML(`<p>a<br>b<hr><img src="https://x/y.png" alt=""></p>`)
+	for _, bad := range []string{"</br>", "</hr>", "</img>"} {
+		if strings.Contains(out, bad) {
+			t.Fatalf("void 标签不应写闭合标签 %q：%s", bad, out)
+		}
+	}
+	for _, want := range []string{"<br>", "<hr>", "<img "} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("void 标签应保留 %q：%s", want, out)
+		}
+	}
+	// svg+xml data URI 在 src 上也要拦下（SVG 可带脚本）。
+	if out := SanitizeRawHTML(`<img src="data:image/svg+xml;base64,PHN2Zz4=">`); strings.Contains(strings.ToLower(out), "svg+xml") {
+		t.Fatalf("data:image/svg+xml 不应保留：%s", out)
+	}
+	// data: 在 href 上整体禁止。
+	if out := SanitizeRawHTML(`<a href="data:image/png;base64,AAAA">x</a>`); strings.Contains(strings.ToLower(out), "data:image") {
+		t.Fatalf("href 不应放行 data:：%s", out)
+	}
+	// 静态位图在 src 上保留。
+	if out := SanitizeRawHTML(`<img src="data:image/webp;base64,AAAA">`); !strings.Contains(out, "data:image/webp") {
+		t.Fatalf("src 上的静态位图 data URI 应保留：%s", out)
+	}
+}

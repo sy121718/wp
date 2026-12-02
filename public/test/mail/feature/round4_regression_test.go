@@ -173,7 +173,7 @@ func TestGDPRHashSuppressionBlocksResend(t *testing.T) {
 	if err := f.m.CreateContact(ctx, contact); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.EraseContactData(ctx, contact.ID); err != nil {
+	if err := f.svc.EraseContactData(ctx, contact.ID, "1", "tester"); err != nil {
 		t.Fatal(err)
 	}
 	// 批量抑制查询（活动分发走这条）必须命中哈希行并映射回明文。
@@ -186,6 +186,15 @@ func TestGDPRHashSuppressionBlocksResend(t *testing.T) {
 	}
 	if suppressed, _ := f.m.IsSuppressed(ctx, "erase-me@example.com"); !suppressed {
 		t.Fatal("IsSuppressed 也必须命中哈希抑制")
+	}
+	// GDPR 删除必须落追加式审计并带操作人，不能只打文本日志。
+	var audits []mailmodel.MailGDPRAuditEntity
+	if err := f.db.WithContext(ctx).Where("module = ? AND setting_key = ?", "mail", "gdpr.contact_erase").
+		Find(&audits).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(audits) != 1 || audits[0].OperatorID != "1" || audits[0].OperatorName != "tester" {
+		t.Fatalf("应有一条带操作人的删除审计，实际 %+v", audits)
 	}
 }
 

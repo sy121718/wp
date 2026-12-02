@@ -361,3 +361,26 @@ func (m *MailModel) UpdateSegmentFieldsTx(ctx context.Context, tx *gorm.DB, id u
 	}
 	return m.txOr(ctx, tx).Model(&MailSegmentEntity{}).Where("id = ?", id).Updates(fields).Error
 }
+
+// MailGDPRAuditEntity 是一条 GDPR 操作的审计行（写入全站共用的追加式 setting_audit_logs）。
+// mail 模块不依赖审计模块的模型类型；表结构是全站契约（见 public/schema/tables/setting_audit_logs.sql）。
+type MailGDPRAuditEntity struct {
+	ProjectID    *string   `gorm:"column:project_id"`
+	Module       string    `gorm:"column:module"`
+	SettingKey   string    `gorm:"column:setting_key"`
+	OldValue     string    `gorm:"column:old_value"`
+	NewValue     string    `gorm:"column:new_value"`
+	OperatorID   string    `gorm:"column:operator_id"`
+	OperatorName string    `gorm:"column:operator_name"`
+	CreateTime   time.Time `gorm:"column:create_time"`
+}
+
+func (MailGDPRAuditEntity) TableName() string { return "setting_audit_logs" }
+
+// InsertGDPRAuditTx 在给定事务内写一条 GDPR 审计（export/erase 与业务写同事务，保证可追责）。
+func (m *MailModel) InsertGDPRAuditTx(ctx context.Context, tx *gorm.DB, e *MailGDPRAuditEntity) error {
+	if e == nil {
+		return nil
+	}
+	return m.txOr(ctx, tx).Create(e).Error
+}
