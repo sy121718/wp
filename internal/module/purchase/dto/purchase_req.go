@@ -139,6 +139,13 @@ type PurchaseListQueryReq struct {
 	Limit     int    `form:"limit"`
 }
 
+// PurchaseNewQueryReq 是采购新建页的查询参数：从库存预警「去采购」带出首行预填。
+type PurchaseNewQueryReq struct {
+	ProjectID string `form:"project"`
+	SKUCode   string `form:"skuCode"`
+	Qty       string `form:"qty"`
+}
+
 // PurchaseAssignQueryReq 是采购单分配抽屉的查询参数。
 type PurchaseAssignQueryReq struct {
 	ProjectID string `form:"projectId"`
@@ -189,4 +196,21 @@ type FinanceDrawerQuery struct {
 	Project  string `form:"project"`
 	SourceID string `form:"sourceId"`
 	OrderID  string `form:"orderId"`
+}
+
+// PurchaseReturnForm 是采购退货抽屉的表单（平行数组成对提交 SKU × 数量）。
+type PurchaseReturnForm struct {
+	ProjectID string   `form:"projectId"`
+	OrderID   string   `form:"orderId"`
+	WarehouseID string `form:"warehouseId"`
+	Reason    string   `form:"reason"`
+	SKUCode   []string `form:"skuCode"`
+	Quantity  []string `form:"quantity"`
+	AttachmentIDs []int64 `form:"attachmentIds"`
+}
+
+// PurchaseReturnQuery 是采购退货抽屉的查询参数。
+type PurchaseReturnQuery struct {
+	ProjectID string `form:"projectId"`
+	OrderID   string `form:"orderId"`
 }

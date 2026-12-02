@@ -59,13 +59,6 @@ func NewPurchasePageHandle(purchase purchasecontract.PurchaseService, stock purc
 	return &purchasePageHandle{purchase: purchase, stock: stock, projects: projects, catalog: catalog}
 }
 
-func draftLines() []purchasedto.DraftLineViewResp {
-	out := make([]purchasedto.DraftLineViewResp, 0, purchaseDraftLineCount)
-	for i := 0; i < purchaseDraftLineCount; i++ {
-		out = append(out, purchasedto.DraftLineViewResp{Index: i})
-	}
-	return out
-}
 
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
 func (h *purchasePageHandle) selectProject(c *gin.Context, projectID string) (projects []projectcontract.ProjectResp, selected string, err error) {
@@ -145,7 +138,7 @@ func (h *purchasePageHandle) purchasesPage(c *gin.Context, mineOnly bool) {
 }
 
 func (h *purchasePageHandle) PurchaseNewPage(c *gin.Context) {
-	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
+	q, err := binding.ParseQuery[purchasedto.PurchaseNewQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
@@ -161,7 +154,7 @@ func (h *purchasePageHandle) PurchaseNewPage(c *gin.Context) {
 		Sources:         h.sourceOptions(c.Request.Context(), selected, ""),
 		Warehouses:      h.warehouseOptions(c.Request.Context(), selected),
 		VariantOptions:  h.variantOptions(c.Request.Context(), selected),
-		DraftLines:      draftLines(),
+		DraftLines:      purchasedto.PrefillDraftLines(strings.TrimSpace(q.SKUCode), strings.TrimSpace(q.Qty)),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 		CancelHref:      purchasesPath + "?project=" + selected,
 	}
@@ -170,7 +163,7 @@ func (h *purchasePageHandle) PurchaseNewPage(c *gin.Context) {
 
 func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
 	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
-	if err != nil || strings.TrimSpace(q.ID) == "" {
+	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
@@ -179,30 +172,18 @@ func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
 		return
 	}
-	q.ProjectID = selected
-	order, err := h.purchase.GetPurchaseOrder(c.Request.Context(), q)
+	d, err := h.purchase.PurchaseDetailPage(c.Request.Context(), q, selected, projects,
+		binding.ListQuery(c, purchaseOrderBackKeys...))
 	if err != nil {
 		purchaseFail(c, err)
 		return
 	}
-	view := purchaseOrderRowView(order)
-	d := &purchasedto.PurchaseDetailPageResp{
-		Projects:        projects,
-		SelectedProject: selected,
-		Order:           view,
-		HasOrder:        true,
-		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
-	}
-	if m, merr := h.purchase.ThreeWayCompare(c.Request.Context(), selected, q.ID); merr == nil {
-		d.Match = m
-	}
-	d.ApplyCapabilities(view.Status)
 	pageview.RenderPage(c, PurchaseDetailPageTemplate, d)
 }
 
 func (h *purchasePageHandle) PurchaseReceiptPage(c *gin.Context) {
 	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
-	if err != nil || strings.TrimSpace(q.ID) == "" {
+	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
@@ -211,37 +192,14 @@ func (h *purchasePageHandle) PurchaseReceiptPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
 		return
 	}
-	q.ProjectID = selected
-	order, err := h.purchase.GetPurchaseOrder(c.Request.Context(), q)
+	d, err := h.purchase.PurchaseReceiptPage(c.Request.Context(), q, selected, projects,
+		binding.ListQuery(c, purchaseOrderBackKeys...))
 	if err != nil {
 		purchaseFail(c, err)
 		return
 	}
-	if !purchaseenums.IsReceivableStatus(order.Status) {
-		purchaseFail(c, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotReceivable))
-		return
-	}
-	warehouses, werr := h.stock.Warehouses(c.Request.Context(), selected)
-	if werr != nil {
-		purchaseFail(c, werr)
-		return
-	}
-	options := make([]purchasedto.ReceiptWarehouseOption, 0, len(warehouses))
-	for _, w := range warehouses {
-		options = append(options, purchasedto.ReceiptWarehouseOption{
-			ID: w.ID, Code: w.Code, Name: w.Name, IsDefault: w.IsDefault,
-		})
-	}
 	// 收货抽屉：宽抽屉装下逐行数量 / 到货价 + 落仓与凭证。
-	pageview.RenderFragment(c, PurchaseReceiptPageTemplate, &purchasedto.PurchaseReceiptPageResp{
-		Projects:        projects,
-		SelectedProject: selected,
-		Order:           purchaseOrderRowView(order),
-		HasOrder:        true,
-		RequestID:       uuid.NewString(),
-		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
-		Warehouses:      options,
-	})
+	pageview.RenderFragment(c, PurchaseReceiptPageTemplate, d)
 }
 
 func (h *purchasePageHandle) PurchaseProductionPage(c *gin.Context) {
@@ -415,43 +373,9 @@ func (h *purchasePageHandle) purchaseOrderRows(c *gin.Context, projectID, status
 		return out, 0, page
 	}
 	for _, o := range res.List {
-		out = append(out, purchaseOrderRowView(o))
+		out = append(out, purchasedto.BuildOrderView(o))
 	}
 	return out, res.Total, res.Page
-}
-
-func purchaseOrderRowView(o *purchasedto.PurchaseOrderResp) purchasedto.PurchaseOrderViewResp {
-	lines := make([]purchasedto.PurchaseOrderLineViewResp, 0, len(o.Lines))
-	for _, l := range o.Lines {
-		lines = append(lines, purchasedto.PurchaseOrderLineViewResp{
-			ID: l.ID, SKUCode: l.SKUCode,
-			Quantity: l.Quantity, ReceivedQuantity: l.ReceivedQuantity,
-			OutstandingQuantity: l.OutstandingQuantity,
-			UnitPrice:           strconv.FormatFloat(l.UnitPrice, 'f', 2, 64),
-			Remark:              l.Remark,
-			Open:                l.OutstandingQuantity > 0,
-			OutstandingTone:     outstandingTone(l.OutstandingQuantity),
-		})
-	}
-	return purchasedto.PurchaseOrderViewResp{
-		ID: o.ID, Code: o.Code,
-		SourceName: o.SourceName, SourceType: o.SourceType,
-		WarehouseName: o.WarehouseName,
-		Status:        o.Status,
-		OrderedAt:     o.OrderedAt, ExpectedAt: o.ExpectedAt,
-		Remark: o.Remark, OperatorID: o.OperatorID,
-		TotalQuantity: o.TotalQuantity, ReceivedQuantity: o.ReceivedQuantity,
-		OutstandingQuantity: o.OutstandingQuantity, ProgressPercent: o.ProgressPercent,
-		OutstandingTone: outstandingTone(o.OutstandingQuantity),
-
-		ProgressLabel:   strconv.Itoa(o.ProgressPercent) + "%",
-		Lines:           lines,
-		ShippingFeeText: moneyText(o.ShippingFee),
-		TaxFeeText:      moneyText(o.TaxFee),
-		OtherFeeText:    moneyText(o.OtherFee),
-		HasFees:         o.ShippingFee > 0 || o.TaxFee > 0 || o.OtherFee > 0,
-		RequestID:       uuid.NewString(),
-	}
 }
 
 func (h *purchasePageHandle) sourceOptions(ctx context.Context, projectID, sourceType string) (out []purchasedto.SourceOptionViewResp) {
@@ -534,6 +458,36 @@ func purchaseStatusOptions() []purchasedto.OptionResp {
 }
 
 // moneyText 把整单费用格式化成两位小数，供详情页直接显示。
-func moneyText(v float64) string {
-	return strconv.FormatFloat(v, 'f', 2, 64)
+
+// PurchaseReturnFormTemplate 是采购退货宽抽屉。
+const PurchaseReturnFormTemplate = "admin/purchase/purchase_return_form.html"
+
+// PurchaseReturnForm 渲染采购退货抽屉（按已收 SKU 与原成本给可退行）。
+func (h *purchasePageHandle) PurchaseReturnForm(c *gin.Context) {
+	q, err := binding.ParseQuery[purchasedto.PurchaseReturnQuery](c)
+	if err != nil || strings.TrimSpace(q.OrderID) == "" {
+		pageview.FailParam(c, purchaseErrScene)
+		return
+	}
+	d, derr := h.purchase.PurchaseReturnPage(c.Request.Context(), q, q.ProjectID)
+	if derr != nil {
+		purchaseFail(c, derr)
+		return
+	}
+	pageview.RenderFragment(c, PurchaseReturnFormTemplate, d)
+}
+
+// PurchaseReturn 提交采购退货（质量退回走这里，录错走更正）。
+func (h *purchasePageHandle) PurchaseReturn(c *gin.Context) {
+	form, err := binding.ParseForm[purchasedto.PurchaseReturnForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
+		return
+	}
+	if _, serr := h.purchase.SubmitPurchaseReturn(c.Request.Context(), form,
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
+		purchaseFail(c, serr)
+		return
+	}
+	pageview.Success(c)
 }

@@ -41,6 +41,8 @@ type PurchaseOrderResp struct {
 	ShippingFee         float64             `json:"shippingFee"`
 	TaxFee              float64             `json:"taxFee"`
 	OtherFee            float64             `json:"otherFee"`
+	// Frozen 表示单据已完结冻结：录错只能走更正（不提供解冻 / 反完结）。
+	Frozen bool `json:"frozen"`
 }
 
 type ReceiptItemResp struct {

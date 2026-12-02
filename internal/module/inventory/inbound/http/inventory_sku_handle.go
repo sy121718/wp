@@ -101,6 +101,9 @@ func (h *skuCatalogHandle) CostRevalSubmit(c *gin.Context) {
 // InventorySKUCatalogNewTemplate 是新建 SKU 抽屉。
 const InventorySKUCatalogNewTemplate = "admin/inventory/inventory_sku_catalog_new.html"
 
+// InventorySKUCatalogEditTemplate 是 SKU 编辑抽屉（主档 + 预警覆盖）。
+const InventorySKUCatalogEditTemplate = "admin/inventory/inventory_sku_catalog_edit.html"
+
 // SKUCatalogNew 渲染新建 SKU 抽屉。
 func (h *skuCatalogHandle) SKUCatalogNew(c *gin.Context) {
 	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
@@ -124,6 +127,42 @@ func (h *skuCatalogHandle) SKUCatalogCreate(c *gin.Context) {
 		return
 	}
 	if _, serr := h.svc.CreateSKU(c.Request.Context(), form); serr != nil {
+		pageview.FailScene(c, inventoryErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
+// SKUCatalogEdit 渲染 SKU 编辑抽屉（含预警覆盖字段）。
+func (h *skuCatalogHandle) SKUCatalogEdit(c *gin.Context) {
+	q, err := binding.ParseQuery[inventorydto.GetSKUQuery](c)
+	if err != nil {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	list, selected, perr := h.skuCatalogProjects(c, q.ProjectID)
+	if perr != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
+		return
+	}
+	row, serr := h.svc.GetSKU(c.Request.Context(), selected, q.SKUCode)
+	if serr != nil {
+		pageview.FailScene(c, inventoryErrScene, serr)
+		return
+	}
+	pageview.RenderFragment(c, InventorySKUCatalogEditTemplate, gin.H{
+		"Projects": list, "SelectedProject": selected, "Row": row,
+	})
+}
+
+// SKUCatalogUpdate 改 SKU 主档（含预警覆盖）。
+func (h *skuCatalogHandle) SKUCatalogUpdate(c *gin.Context) {
+	form, err := binding.ParseForm[inventorydto.UpdateSKUReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
+		return
+	}
+	if _, serr := h.svc.UpdateSKU(c.Request.Context(), form); serr != nil {
 		pageview.FailScene(c, inventoryErrScene, serr)
 		return
 	}
@@ -173,6 +212,7 @@ func (h *skuCatalogHandle) InventorySettingsPage(c *gin.Context) {
 	}
 	pageview.RenderPage(c, InventorySettingsPageTemplate, gin.H{
 		"Projects": list, "SelectedProject": selected, "Settings": settings,
+		"Preview": inventorydto.BuildSettingsPreview(settings.DefaultLeadDays, settings.DefaultSafetyDays, settings.ReplenishCycleDays),
 	})
 }
 
@@ -200,7 +240,10 @@ func toServiceSettings(r *inventorydto.InventorySettingsReq) *inventorycontract.
 	return &inventorycontract.InventorySettings{
 		AlertEnabled: r.AlertEnabled, DefaultLeadDays: r.DefaultLeadDays,
 		DefaultSafetyDays: r.DefaultSafetyDays, ReplenishCycleDays: r.ReplenishCycleDays,
-		OverstockDays: r.OverstockDays, RequireShipVoucher: r.RequireShipVoucher,
+		OverstockDays: r.OverstockDays,
+		StatWindowDays: r.StatWindowDays, MinHistoryDays: r.MinHistoryDays,
+		InTransitIncluded: r.InTransitIncluded, FallbackThreshold: r.FallbackThreshold,
+		RequireShipVoucher: r.RequireShipVoucher,
 		RequireTransferVoucher: r.RequireTransferVoucher, RequireReturnVoucher: r.RequireReturnVoucher,
 		RequireRevalVoucher: r.RequireRevalVoucher,
 	}
@@ -209,7 +252,9 @@ func toServiceSettings(r *inventorydto.InventorySettingsReq) *inventorycontract.
 // inventoryContractSvc 是 SKU 目录 / 预警 / 设置页需要的能力。
 type inventoryContractSvc interface {
 	ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error)
+	GetSKU(ctx context.Context, projectID, skuCode string) (*inventorydto.SKUResp, error)
 	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
+	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
 	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
 	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
 	GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error)

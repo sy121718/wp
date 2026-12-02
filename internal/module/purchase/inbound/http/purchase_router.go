@@ -342,6 +342,7 @@ func setupPurchaseActionRoutes(pages *gin.RouterGroup, h *purchasePageHandle) {
 	pages.POST("/inventory/purchases/place", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchasePlace)
 	pages.POST("/inventory/purchases/exception", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseException)
 	pages.POST("/inventory/purchases/resume", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseResume)
+	pages.POST("/inventory/purchases/return", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseReturn)
 }
 
 // Setup 挂载 purchase 的 API 与后台页面。

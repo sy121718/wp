@@ -162,12 +162,6 @@ func parseIntOr(raw string, fallback int) int {
 	return got
 }
 
-func outstandingTone(outstanding int) string {
-	if outstanding > 0 {
-		return "warn"
-	}
-	return "ok"
-}
 
 func statusLabel(tr func(key, fallback string) string, status string) string {
 	if status == purchaseenums.StatusDisabled {

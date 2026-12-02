@@ -8,6 +8,10 @@ type InventorySettingsForm struct {
 	DefaultSafetyDays      string `form:"defaultSafetyDays"`
 	ReplenishCycleDays     string `form:"replenishCycleDays"`
 	OverstockDays          string `form:"overstockDays"`
+	StatWindowDays         string `form:"statWindowDays"`
+	MinHistoryDays         string `form:"minHistoryDays"`
+	InTransitIncluded      string `form:"inTransitIncluded"`
+	FallbackThreshold      string `form:"fallbackThreshold"`
 	RequireShipVoucher     string `form:"requireShipVoucher"`
 	RequireTransferVoucher string `form:"requireTransferVoucher"`
 	RequireReturnVoucher   string `form:"requireReturnVoucher"`
@@ -21,6 +25,10 @@ type InventorySettingsReq struct {
 	DefaultSafetyDays      int
 	ReplenishCycleDays     int
 	OverstockDays          int
+	StatWindowDays         int
+	MinHistoryDays         int
+	InTransitIncluded      bool
+	FallbackThreshold      int
 	RequireShipVoucher     bool
 	RequireTransferVoucher bool
 	RequireReturnVoucher   bool
@@ -35,6 +43,10 @@ func (f *InventorySettingsForm) ToReq() *InventorySettingsReq {
 		DefaultSafetyDays:      atoiOr(f.DefaultSafetyDays, 7),
 		ReplenishCycleDays:     atoiOr(f.ReplenishCycleDays, 30),
 		OverstockDays:          atoiOr(f.OverstockDays, 60),
+		StatWindowDays:         atoiOr(f.StatWindowDays, 30),
+		MinHistoryDays:         atoiOr(f.MinHistoryDays, 7),
+		InTransitIncluded:      f.InTransitIncluded == "1",
+		FallbackThreshold:      atoiOr(f.FallbackThreshold, 0),
 		RequireShipVoucher:     f.RequireShipVoucher == "1",
 		RequireTransferVoucher: f.RequireTransferVoucher == "1",
 		RequireReturnVoucher:   f.RequireReturnVoucher == "1",

@@ -71,7 +71,30 @@ type PurchaseDetailPageResp struct {
 	// Match 是三单对照（订购 / 到货 / 账单）；未取到时为 nil。
 	Match *ThreeWayMatchView
 
+	// Frozen 为真时单据已完结冻结，只允许走更正。
+	Frozen bool
+	// CorrectionFields 是当前可更正的字段（白名单内、带现值），冻结态才下发。
+	CorrectionFields []CorrectionFieldView
+	// Versions 是更正版本历史。
+	Versions []CorrectionVersionView
+
 	ListQuery string
+}
+
+// CorrectionFieldView 是更正抽屉里的一个可改字段。
+type CorrectionFieldView struct {
+	Key   string
+	Label string
+	Value string
+}
+
+// CorrectionVersionView 是一条更正历史。
+type CorrectionVersionView struct {
+	Version      int
+	CreateTime   string
+	OperatorName string
+	Reason       string
+	Diff         string
 }
 
 // ApplyCapabilities 按单据状态填充可用动作。
@@ -177,4 +200,19 @@ type ThreeWayMatchView struct {
 	ReceivedQty   int
 	BilledQty     int
 	OverTolerance bool
+}
+
+// PurchaseReturnRow 是退货抽屉里可退的一行（带原收货成本与已收数量）。
+type PurchaseReturnRow struct {
+	SKUCode    string
+	ReceivedQty int
+	BaseUnitCost string
+}
+
+// PurchaseReturnPageResp 是采购退货抽屉的渲染数据。
+type PurchaseReturnPageResp struct {
+	SelectedProject string
+	OrderID         string
+	WarehouseID     string
+	Rows            []PurchaseReturnRow
 }

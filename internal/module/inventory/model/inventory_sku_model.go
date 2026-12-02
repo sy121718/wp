@@ -154,6 +154,10 @@ type InventorySettingsEntity struct {
 	DefaultSafetyDays      int       `gorm:"column:default_safety_days;not null"`
 	ReplenishCycleDays     int       `gorm:"column:replenish_cycle_days;not null"`
 	OverstockDays          int       `gorm:"column:overstock_days;not null"`
+	StatWindowDays         int       `gorm:"column:stat_window_days;not null"`
+	MinHistoryDays         int       `gorm:"column:min_history_days;not null"`
+	InTransitIncluded      bool      `gorm:"column:in_transit_included;not null"`
+	FallbackThreshold      int       `gorm:"column:fallback_threshold;not null"`
 	RequireShipVoucher     bool      `gorm:"column:require_ship_voucher;not null"`
 	RequireTransferVoucher bool      `gorm:"column:require_transfer_voucher;not null"`
 	RequireReturnVoucher   bool      `gorm:"column:require_return_voucher;not null"`
@@ -191,6 +195,10 @@ func (m *Model) UpsertInventorySettingsTx(ctx context.Context, tx *gorm.DB, e *I
 			"default_safety_days":      e.DefaultSafetyDays,
 			"replenish_cycle_days":     e.ReplenishCycleDays,
 			"overstock_days":           e.OverstockDays,
+			"stat_window_days":         e.StatWindowDays,
+			"min_history_days":         e.MinHistoryDays,
+			"in_transit_included":      e.InTransitIncluded,
+			"fallback_threshold":       e.FallbackThreshold,
 			"require_ship_voucher":     e.RequireShipVoucher,
 			"require_transfer_voucher": e.RequireTransferVoucher,
 			"require_return_voucher":   e.RequireReturnVoucher,

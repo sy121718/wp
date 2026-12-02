@@ -138,6 +138,18 @@ func (m *Model) ListReceiptItems(ctx context.Context, receiptID, projectID strin
 	return list, err
 }
 
+// ReceiptItemsByOrder 取某采购单所有收货行（带冻结的主币种单位成本），供采购退货按原成本出库。
+func (m *Model) ReceiptItemsByOrder(ctx context.Context, orderID, projectID string) (list []*ReceiptItemEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_purchase_receipt_items AS i").
+			Select("i.*").
+			Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id").
+			Where("r.order_id = ? AND r.project_id = ?", orderID, projectID).
+			Order("i.create_time ASC, i.id ASC").Find(&list).Error
+	})
+	return list, err
+}
+
 func (m *Model) historyRows(db *gorm.DB) *gorm.DB {
 	return db.Table("inventory_purchase_receipt_items AS i").
 		Select("i.receipt_id, r.code AS receipt_code, r.kind, r.order_id, " +

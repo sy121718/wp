@@ -1,0 +1,46 @@
+{* admin/purchase/purchase_return_form.html — 采购退货宽抽屉：按已收 SKU 与原成本退货、冲减应付。 *}
+<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
+      method="post" action="/admin/inventory/purchases/return"
+      hx-post="/admin/inventory/purchases/return" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="orderId" value="{{ .OrderID }}">
+    <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <p class="hint">{{ t("retHint", "采购退货按原收货成本出库并冲减应付（运费不退）；录错请走更正。") }}</p>
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("skuColCode", "SKU 编码") }}</th>
+                <th>{{ t("retColReceived", "已收") }}</th>
+                <th>{{ t("retColCost", "原成本") }}</th>
+                <th>{{ t("retColQty", "退货数量") }}</th>
+            </tr></thead>
+            <tbody>
+            {{if len(.Rows) == 0}}
+            <tr><td colspan="4" class="cell-wrap">{{ t("retEmpty", "本单还没有已收的 SKU") }}</td></tr>
+            {{else}}
+            {{range _, r := .Rows}}
+            <tr>
+                <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ r.SKUCode }}</code>
+                    <input type="hidden" name="skuCode" value="{{ r.SKUCode }}"></td>
+                <td data-label="{{ t("retColReceived", "已收") }}">{{ r.ReceivedQty }}</td>
+                <td data-label="{{ t("retColCost", "原成本") }}">{{ r.BaseUnitCost }}</td>
+                <td data-label="{{ t("retColQty", "退货数量") }}"><input class="form-input" type="number" name="quantity" value="0" min="0" max="{{ r.ReceivedQty }}" step="1"></td>
+            </tr>
+            {{end}}
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    <div class="form-field">
+        <label class="form-label req" for="ret-reason">{{ t("retReason", "退货原因") }}</label>
+        <textarea class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("retSubmit", "提交退货") }}</button>
+    </div>
+</form>

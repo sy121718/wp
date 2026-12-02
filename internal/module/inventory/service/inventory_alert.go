@@ -24,22 +24,34 @@ const (
 const alertWindowDays = 30
 
 type alertSettings struct {
-	LeadDays      int
-	SafetyDays    int
-	ReplenishDays int
-	OverstockDays int
-	Enabled       bool
+	LeadDays         int
+	SafetyDays       int
+	ReplenishDays    int
+	OverstockDays    int
+	StatWindowDays   int
+	MinHistoryDays   int
+	InTransitIncluded bool
+	FallbackThreshold int
+	Enabled          bool
 }
 
 func (s *Service) alertSettingsOf(ctx context.Context, projectID string) alertSettings {
-	def := alertSettings{LeadDays: 7, SafetyDays: 7, ReplenishDays: 30, OverstockDays: 60, Enabled: true}
+	def := alertSettings{LeadDays: 7, SafetyDays: 7, ReplenishDays: 30, OverstockDays: 60,
+		StatWindowDays: 30, MinHistoryDays: 7, InTransitIncluded: true, FallbackThreshold: 0, Enabled: true}
 	row, err := s.m.GetInventorySettings(ctx, projectID)
 	if err != nil || row == nil {
 		return def
 	}
+	statWindow := row.StatWindowDays
+	if statWindow <= 0 {
+		statWindow = alertWindowDays
+	}
 	return alertSettings{
 		LeadDays: row.DefaultLeadDays, SafetyDays: row.DefaultSafetyDays,
-		ReplenishDays: row.ReplenishCycleDays, OverstockDays: row.OverstockDays, Enabled: row.AlertEnabled,
+		ReplenishDays: row.ReplenishCycleDays, OverstockDays: row.OverstockDays,
+		StatWindowDays: statWindow, MinHistoryDays: row.MinHistoryDays,
+		InTransitIncluded: row.InTransitIncluded, FallbackThreshold: row.FallbackThreshold,
+		Enabled: row.AlertEnabled,
 	}
 }
 
@@ -61,7 +73,11 @@ func (s *Service) StockAlerts(ctx context.Context, projectID string) ([]*invento
 	if err != nil {
 		return nil, err
 	}
-	avgOut, lastOut, err := s.m.SKUAvgDailyOut(ctx, pid, time.Now().UTC().AddDate(0, 0, -alertWindowDays), alertWindowDays)
+	window := settings.StatWindowDays
+	if window <= 0 {
+		window = alertWindowDays
+	}
+	avgOut, lastOut, err := s.m.SKUAvgDailyOut(ctx, pid, time.Now().UTC().AddDate(0, 0, -window), window)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +128,10 @@ func (s *Service) evaluateAlert(k *inventorymodel.SKUSimpleRow, sum inventorymod
 		safety = k.AlertSafetyDays
 	}
 	available := sum.Available
-	availableWithTransit := available + inTransit
+	availableWithTransit := available
+	if settings.InTransitIncluded {
+		availableWithTransit += inTransit
+	}
 	dos := 0.0
 	if daily > 0 {
 		dos = float64(available) / daily
@@ -128,6 +147,10 @@ func (s *Service) evaluateAlert(k *inventorymodel.SKUSimpleRow, sum inventorymod
 	case daily > 0 && float64(available) <= daily*float64(lead+safety):
 		level = AlertLowStock
 		basis = "dynamic"
+	case daily == 0 && settings.FallbackThreshold > 0 && available <= settings.FallbackThreshold:
+		// 历史不足（无日均出库）时走兜底阈值：避免新 SKU 永久不预警。
+		level = AlertLowStock
+		basis = "fixed"
 	case sum.OnHand > 0 && daily == 0 && !lastOut.IsZero() &&
 		lastOut.Before(time.Now().UTC().AddDate(0, 0, -settings.OverstockDays)):
 		level = AlertOverstock

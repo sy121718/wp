@@ -96,6 +96,29 @@ func (s *Service) UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq)
 	return toSKUResp(got), nil
 }
 
+// GetSKU 按编码读 SKU 主档（含合计库存）。
+func (s *Service) GetSKU(ctx context.Context, projectID, skuCode string) (*inventorydto.SKUResp, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	code := strings.ToUpper(strings.TrimSpace(skuCode))
+	if code == "" {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	e, gerr := s.m.GetSKU(ctx, pid, code)
+	if gerr != nil {
+		return nil, gerr
+	}
+	r := toSKUResp(e)
+	if agg, _ := s.aggregateSKUStock(ctx, pid, []string{code}); len(agg) > 0 {
+		if a := agg[code]; a != nil {
+			r.OnHand, r.Available, r.Reserved = a.OnHand, a.Available, a.Reserved
+		}
+	}
+	return r, nil
+}
+
 // ListSKUs 分页列出 SKU 主档。
 func (s *Service) ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error) {
 	if req == nil {
@@ -121,11 +144,34 @@ func (s *Service) ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*
 	if lerr != nil {
 		return nil, lerr
 	}
+	codes := make([]string, 0, len(list))
+	for _, e := range list {
+		codes = append(codes, e.SKUCode)
+	}
+	agg, _ := s.aggregateSKUStock(ctx, projectID, codes)
 	out := make([]*inventorydto.SKUResp, 0, len(list))
 	for _, e := range list {
-		out = append(out, toSKUResp(e))
+		r := toSKUResp(e)
+		if a := agg[strings.ToUpper(e.SKUCode)]; a != nil {
+			r.OnHand, r.Available, r.Reserved = a.OnHand, a.Available, a.Reserved
+		}
+		out = append(out, r)
 	}
 	return &inventorydto.SKUPageResp{List: out, Total: total, Page: page, Size: size}, nil
+}
+
+// aggregateSKUStock 按 SKU 聚合可售/预占/在库合计（仅计启用且参与销售的仓）。
+func (s *Service) aggregateSKUStock(ctx context.Context, projectID string, codes []string) (
+	map[string]*inventorycontract.SKUAvailability, error) {
+	list, err := s.AvailableBySKU(ctx, projectID, codes)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*inventorycontract.SKUAvailability, len(list))
+	for _, a := range list {
+		out[strings.ToUpper(a.SKUCode)] = a
+	}
+	return out, nil
 }
 
 // DeleteSKU 只允许删从未产生库存行的 SKU；有历史只允许停用。
@@ -178,6 +224,7 @@ func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*
 		return &inventorycontract.InventorySettings{
 			AlertEnabled: true, DefaultLeadDays: 7, DefaultSafetyDays: 7,
 			ReplenishCycleDays: 30, OverstockDays: 60,
+			StatWindowDays: 30, MinHistoryDays: 7, InTransitIncluded: true, FallbackThreshold: 0,
 			RequireShipVoucher: true, RequireTransferVoucher: true,
 			RequireReturnVoucher: true, RequireRevalVoucher: true,
 		}, nil
@@ -185,7 +232,10 @@ func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*
 	return &inventorycontract.InventorySettings{
 		AlertEnabled: row.AlertEnabled, DefaultLeadDays: row.DefaultLeadDays,
 		DefaultSafetyDays: row.DefaultSafetyDays, ReplenishCycleDays: row.ReplenishCycleDays,
-		OverstockDays: row.OverstockDays, RequireShipVoucher: row.RequireShipVoucher,
+		OverstockDays: row.OverstockDays,
+		StatWindowDays: row.StatWindowDays, MinHistoryDays: row.MinHistoryDays,
+		InTransitIncluded: row.InTransitIncluded, FallbackThreshold: row.FallbackThreshold,
+		RequireShipVoucher: row.RequireShipVoucher,
 		RequireTransferVoucher: row.RequireTransferVoucher, RequireReturnVoucher: row.RequireReturnVoucher,
 		RequireRevalVoucher: row.RequireRevalVoucher,
 	}, nil
@@ -198,7 +248,12 @@ func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, i
 	if err != nil {
 		return err
 	}
-	if in.DefaultLeadDays < 0 || in.DefaultSafetyDays < 0 || in.ReplenishCycleDays <= 0 || in.OverstockDays <= 0 {
+	// 统计窗口未给（0）视为按默认 30 天；负数与其余非法值仍拒绝。
+	if in.StatWindowDays <= 0 {
+		in.StatWindowDays = alertWindowDays
+	}
+	if in.DefaultLeadDays < 0 || in.DefaultSafetyDays < 0 || in.ReplenishCycleDays <= 0 ||
+		in.OverstockDays <= 0 || in.MinHistoryDays < 0 || in.FallbackThreshold < 0 {
 		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	now := time.Now().UTC()
@@ -206,7 +261,10 @@ func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, i
 		ID: uuid.NewString(), ProjectID: pid,
 		AlertEnabled: in.AlertEnabled, DefaultLeadDays: in.DefaultLeadDays,
 		DefaultSafetyDays: in.DefaultSafetyDays, ReplenishCycleDays: in.ReplenishCycleDays,
-		OverstockDays: in.OverstockDays, RequireShipVoucher: in.RequireShipVoucher,
+		OverstockDays: in.OverstockDays,
+		StatWindowDays: in.StatWindowDays, MinHistoryDays: in.MinHistoryDays,
+		InTransitIncluded: in.InTransitIncluded, FallbackThreshold: in.FallbackThreshold,
+		RequireShipVoucher: in.RequireShipVoucher,
 		RequireTransferVoucher: in.RequireTransferVoucher, RequireReturnVoucher: in.RequireReturnVoucher,
 		RequireRevalVoucher: in.RequireRevalVoucher, CreateTime: now, UpdateTime: now,
 	}
@@ -220,6 +278,7 @@ func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, i
 		}})
 	})
 }
+
 
 // upsertSKUMasterTx 在建仓 SKU 时同步 SKU 主档：不存在则建，存在则只补空字段（不覆盖已有主档值）。
 func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID, skuCode,

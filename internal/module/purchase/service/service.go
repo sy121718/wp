@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	correctioncontract "go_wp/internal/module/correction/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
@@ -31,7 +32,13 @@ type Service struct {
 
 	// fx 是汇率只读契约（基础层）：账单/付款冻结汇率时经它取价。
 	fx fxcontract.Service
+
+	// corrections 是更正框架契约：冻结单据的字段白名单与版本历史从这里读。
+	corrections correctioncontract.Service
 }
+
+// SetCorrections 注入更正框架（组合根在更正模块构造后调用）。
+func (s *Service) SetCorrections(c correctioncontract.Service) { s.corrections = c }
 
 // NewService 交出采购服务：库表、工程、库存批次端口、成本价写回与主数据变更
 // 四类依赖都在这里给齐，模块内不再有运行期 setter。

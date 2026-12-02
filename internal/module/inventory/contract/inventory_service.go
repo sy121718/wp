@@ -38,6 +38,7 @@ type InventoryService interface {
 
 	// SKU 主档
 	ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error)
+	GetSKU(ctx context.Context, projectID, skuCode string) (*inventorydto.SKUResp, error)
 	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
 	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
 	DeleteSKU(ctx context.Context, projectID, skuCode string) error
@@ -179,6 +180,10 @@ type InventorySettings struct {
 	DefaultSafetyDays      int
 	ReplenishCycleDays     int
 	OverstockDays          int
+	StatWindowDays         int
+	MinHistoryDays         int
+	InTransitIncluded      bool
+	FallbackThreshold      int
 	RequireShipVoucher     bool
 	RequireTransferVoucher bool
 	RequireReturnVoucher   bool

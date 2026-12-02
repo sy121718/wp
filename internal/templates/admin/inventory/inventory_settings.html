@@ -43,6 +43,21 @@
                     <label class="form-label" for="set-over">{{ t("invSetOver", "积压判定天数") }}</label>
                     <input class="form-input" id="set-over" type="number" name="overstockDays" value="{{st.OverstockDays}}" min="1">
                 </div>
+                <div class="form-field">
+                    <label class="form-label" for="set-window">{{ t("invSetWindow", "日均统计窗口（天）") }}</label>
+                    <input class="form-input" id="set-window" type="number" name="statWindowDays" value="{{st.StatWindowDays}}" min="1">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="set-mindays">{{ t("invSetMinDays", "最少历史天数") }}</label>
+                    <input class="form-input" id="set-mindays" type="number" name="minHistoryDays" value="{{st.MinHistoryDays}}" min="0">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="set-fallback">{{ t("invSetFallback", "无历史兜底阈值") }}</label>
+                    <input class="form-input" id="set-fallback" type="number" name="fallbackThreshold" value="{{st.FallbackThreshold}}" min="0">
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="checkbox"><input type="checkbox" name="inTransitIncluded" value="1" {{if st.InTransitIncluded}}checked{{end}}> {{ t("invSetInTransit", "在途量计入可用量") }}</label>
+                </div>
             </div>
         </section>
 
@@ -54,6 +69,18 @@
                 <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireReturnVoucher" value="1" {{if st.RequireReturnVoucher}}checked{{end}}> {{ t("invSetRetV", "退货入库必须上传凭证") }}</label></div>
                 <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireRevalVoucher" value="1" {{if st.RequireRevalVoucher}}checked{{end}}> {{ t("invSetRevalV", "成本重估必须上传凭证") }}</label></div>
             </div>
+        </section>
+
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("invSetPreview", "试算预览") }}</h2>
+            {{p := .Preview}}
+            <p class="page-sub">{{ t("invSetPrevSub", "按当前设置、以日均出库 10 件为例：") }}</p>
+            <dl class="kv">
+                <div class="kv-item"><dt>{{ t("invSetLead", "默认提前期（天）") }}</dt><dd>{{ p.LeadDays }}</dd></div>
+                <div class="kv-item"><dt>{{ t("invSetSafety", "默认安全天数") }}</dt><dd>{{ p.SafetyDays }}</dd></div>
+                <div class="kv-item"><dt>{{ t("alertColReorder", "补货点") }}</dt><dd>{{ p.ReorderPoint }}</dd></div>
+                <div class="kv-item"><dt>{{ t("alertColSuggest", "建议补货") }}</dt><dd>{{ p.SuggestWithTransit }}</dd></div>
+            </dl>
         </section>
 
         <div class="form-actions">

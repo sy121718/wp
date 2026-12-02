@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -600,7 +601,8 @@ func (s *Service) purchaseOrderResp(ctx context.Context, e *purchasemodel.Purcha
 		Status: e.Status, OrderedAt: utils.NewJSONTime(e.OrderedAt), ExpectedAt: utils.NewJSONTimePtr(e.ExpectedAt),
 		Remark: e.Remark, OperatorID: e.OperatorID,
 		ShippingFee: e.ShippingFee, TaxFee: e.TaxFee, OtherFee: e.OtherFee,
-		Lines: toPurchaseLineResps(lines), CreatedAt: utils.NewJSONTime(e.CreatedAt), UpdatedAt: utils.NewJSONTime(e.UpdatedAt),
+		Frozen: e.FrozenAt != nil,
+		Lines:  toPurchaseLineResps(lines), CreatedAt: utils.NewJSONTime(e.CreatedAt), UpdatedAt: utils.NewJSONTime(e.UpdatedAt),
 	}
 	if source != nil {
 		resp.SourceName, resp.SourceType = source.Name, source.Type
@@ -1323,4 +1325,79 @@ func (s *Service) updateVariantCostIfKnown(ctx context.Context, it *purchasemode
 		return nil
 	}
 	return s.variantCost.UpdateVariantCost(ctx, it.ProjectID, variantID, it.UnitPrice, operatorID)
+}
+
+// PurchaseDetailPage 聚合采购单详情页所需的业务事实：订单、动作可用性、三单对照。
+// 控制器只做绑定与出口，页面数据的取数与判定归 service。
+func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq,
+	projectID string, projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseDetailPageResp, error) {
+	q := &purchasedto.GetPurchaseOrderReq{ProjectID: projectID, ID: req.ID}
+	order, err := s.GetPurchaseOrder(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	view := purchasedto.BuildOrderView(order)
+	d := &purchasedto.PurchaseDetailPageResp{
+		Projects: projects, SelectedProject: projectID, Order: view, HasOrder: true, ListQuery: listQuery,
+	}
+	d.ApplyCapabilities(view.Status)
+	if m, merr := s.ThreeWayCompare(ctx, projectID, req.ID); merr == nil {
+		d.Match = m
+	}
+	s.fillCorrectionView(ctx, d, order)
+	return d, nil
+}
+
+// fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。
+func (s *Service) fillCorrectionView(ctx context.Context, d *purchasedto.PurchaseDetailPageResp,
+	order *purchasedto.PurchaseOrderResp) {
+	d.Frozen = order.Frozen
+	if !order.Frozen || s.corrections == nil {
+		return
+	}
+	d.CorrectionFields = []purchasedto.CorrectionFieldView{
+		{Key: "remark", Label: "corrRemark", Value: order.Remark},
+		{Key: "shipping_fee", Label: "corrShipping", Value: purchasedto.FormatMoney(order.ShippingFee)},
+		{Key: "tax_fee", Label: "corrTax", Value: purchasedto.FormatMoney(order.TaxFee)},
+		{Key: "other_fee", Label: "corrOther", Value: purchasedto.FormatMoney(order.OtherFee)},
+	}
+	if versions, herr := s.corrections.History(ctx, "purchase_order", order.ID); herr == nil {
+		for _, v := range versions {
+			d.Versions = append(d.Versions, purchasedto.CorrectionVersionView{
+				Version: v.Version, CreateTime: v.CreateTime, OperatorName: v.OperatorName,
+				Reason: v.Reason, Diff: v.Diff,
+			})
+		}
+	}
+}
+
+// PurchaseReceiptPage 聚合登记入库抽屉所需的业务事实：可收货校验、落仓候选。
+func (s *Service) PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq,
+	projectID string, projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseReceiptPageResp, error) {
+	q := &purchasedto.GetPurchaseOrderReq{ProjectID: projectID, ID: req.ID}
+	order, err := s.GetPurchaseOrder(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	if !purchaseenums.IsReceivableStatus(order.Status) {
+		return nil, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotReceivable)
+	}
+	warehouses, werr := s.stock.Warehouses(ctx, projectID)
+	if werr != nil {
+		return nil, werr
+	}
+	options := make([]purchasedto.ReceiptWarehouseOption, 0, len(warehouses))
+	for _, w := range warehouses {
+		options = append(options, purchasedto.ReceiptWarehouseOption{
+			ID: w.ID, Code: w.Code, Name: w.Name, IsDefault: w.IsDefault,
+		})
+	}
+	return &purchasedto.PurchaseReceiptPageResp{
+		Projects: projects, SelectedProject: projectID,
+		Order:           purchasedto.BuildOrderView(order),
+		HasOrder:        true,
+		RequestID:       purchasedto.NewRequestID(),
+		ListQuery:       listQuery,
+		Warehouses:      options,
+	}, nil
 }

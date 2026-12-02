@@ -1,6 +1,12 @@
 package purchasedto
 
-import "go_wp/pkg/utils"
+import (
+	"strconv"
+
+	"github.com/google/uuid"
+
+	"go_wp/pkg/utils"
+)
 
 // OptionResp 是纯选项事实：只保值和顺序。
 // 显示标签由模板按请求语言取词，不在 DTO 里预先翻译。
@@ -55,6 +61,7 @@ type PurchaseOrderViewResp struct {
 	ID   string
 	Code string
 
+	SourceID      string
 	SourceName    string
 	SourceType    string
 	WarehouseName string
@@ -129,6 +136,76 @@ type VariantOptionViewResp struct {
 type DraftLineViewResp struct {
 	Index     int
 	SKU       string
+	// PrefillSKU / PrefillQty 非空时模板把首行下拉与数量预填（从预警「去采购」带入）。
+	PrefillSKU string
+	PrefillQty string
 	Quantity  string
 	UnitPrice string
+}
+
+// BuildOrderView 把订单响应映射成渲染视图（纯格式转换，不含业务规则）。
+func BuildOrderView(o *PurchaseOrderResp) PurchaseOrderViewResp {
+	lines := make([]PurchaseOrderLineViewResp, 0, len(o.Lines))
+	for _, l := range o.Lines {
+		lines = append(lines, PurchaseOrderLineViewResp{
+			ID: l.ID, SKUCode: l.SKUCode,
+			Quantity: l.Quantity, ReceivedQuantity: l.ReceivedQuantity,
+			OutstandingQuantity: l.OutstandingQuantity,
+			UnitPrice:           FormatMoney(l.UnitPrice),
+			Remark:              l.Remark,
+			Open:                l.OutstandingQuantity > 0,
+			OutstandingTone:     OutstandingTone(l.OutstandingQuantity),
+		})
+	}
+	return PurchaseOrderViewResp{
+		ID: o.ID, Code: o.Code,
+		SourceID: o.SourceID, SourceName: o.SourceName, SourceType: o.SourceType,
+		WarehouseName: o.WarehouseName,
+		Status:        o.Status,
+		OrderedAt:     o.OrderedAt, ExpectedAt: o.ExpectedAt,
+		Remark: o.Remark, OperatorID: o.OperatorID,
+		TotalQuantity: o.TotalQuantity, ReceivedQuantity: o.ReceivedQuantity,
+		OutstandingQuantity: o.OutstandingQuantity, ProgressPercent: o.ProgressPercent,
+		OutstandingTone: OutstandingTone(o.OutstandingQuantity),
+
+		ProgressLabel:   FormatInt(o.ProgressPercent) + "%",
+		Lines:           lines,
+		ShippingFeeText: FormatMoney(o.ShippingFee),
+		TaxFeeText:      FormatMoney(o.TaxFee),
+		OtherFeeText:    FormatMoney(o.OtherFee),
+		HasFees:         o.ShippingFee > 0 || o.TaxFee > 0 || o.OtherFee > 0,
+		RequestID:       NewRequestID(),
+	}
+}
+
+// OutstandingTone 是未收数量的显示分档（纯展示）。
+func OutstandingTone(outstanding int) string {
+	if outstanding > 0 {
+		return "warn"
+	}
+	return "ok"
+}
+
+// FormatMoney 是金额的定点两位显示（纯展示，不做运算）。
+func FormatMoney(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
+
+// FormatInt 是整数的十进制显示。
+func FormatInt(v int) string { return strconv.Itoa(v) }
+
+// NewRequestID 生成幂等请求号（给收货等写操作的前端表单用）。
+func NewRequestID() string { return uuid.NewString() }
+
+// PrefillDraftLines 生成新建页的草稿行：从库存预警「去采购」带入首行的 SKU 与建议数量。
+// 空 sku 时只是空行（保持原有空白表单行为）。
+func PrefillDraftLines(sku, qty string) []DraftLineViewResp {
+	const rows = 3
+	out := make([]DraftLineViewResp, 0, rows)
+	for i := 0; i < rows; i++ {
+		row := DraftLineViewResp{Index: i}
+		if i == 0 {
+			row.PrefillSKU, row.PrefillQty = sku, qty
+		}
+		out = append(out, row)
+	}
+	return out
 }

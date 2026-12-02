@@ -19,13 +19,13 @@
                 <button type="button" class="tab" data-tab="over">{{ t("alertsOver", "积压") }}（{{ len(.Over) }}）</button>
             </div>
             <div class="tab-panel" data-panel="out">
-                {{include "../partials/alert_table.html" map("Rows", .OutOfStock, "EmptyText", t("alertsOutEmpty", "没有缺货 SKU"))}}
+                {{include "../partials/alert_table.html" map("Rows", .OutOfStock, "SelectedProject", selectedProject, "EmptyText", t("alertsOutEmpty", "没有缺货 SKU"))}}
             </div>
             <div class="tab-panel" data-panel="low" hidden>
-                {{include "../partials/alert_table.html" map("Rows", .Low, "EmptyText", t("alertsLowEmpty", "没有低库存 SKU"))}}
+                {{include "../partials/alert_table.html" map("Rows", .Low, "SelectedProject", selectedProject, "EmptyText", t("alertsLowEmpty", "没有低库存 SKU"))}}
             </div>
             <div class="tab-panel" data-panel="over" hidden>
-                {{include "../partials/alert_table.html" map("Rows", .Over, "EmptyText", t("alertsOverEmpty", "没有积压 SKU"))}}
+                {{include "../partials/alert_table.html" map("Rows", .Over, "SelectedProject", selectedProject, "EmptyText", t("alertsOverEmpty", "没有积压 SKU"))}}
             </div>
         </div>
     </section>

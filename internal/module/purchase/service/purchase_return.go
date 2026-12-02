@@ -2,6 +2,7 @@ package purchaseservice
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	purchasecontract "go_wp/internal/module/purchase/contract"
+	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 )
@@ -129,4 +131,97 @@ func sourceOf(order *purchasemodel.PurchaseOrderEntity, req *PurchaseReturnReq) 
 		return order.SourceID
 	}
 	return strings.TrimSpace(req.ProjectID)
+}
+
+func atoiSafe(raw string) int {
+	n := 0
+	for _, r := range strings.TrimSpace(raw) {
+		if r < '0' || r > '9' {
+			return 0
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n
+}
+
+// PurchaseReturnPage 聚合采购退货抽屉数据：按本单各 SKU 已收数量与原收货成本给可退行。
+func (s *Service) PurchaseReturnPage(ctx context.Context, req *purchasedto.PurchaseReturnQuery,
+	projectID string) (*purchasedto.PurchaseReturnPageResp, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	order, oerr := s.m.GetPurchaseOrder(ctx, req.OrderID, pid)
+	if oerr != nil {
+		return nil, mapPurchaseOrderNotFound(oerr)
+	}
+	items, ierr := s.m.ReceiptItemsByOrder(ctx, order.ID, pid)
+	if ierr != nil {
+		return nil, ierr
+	}
+	bySKU := map[string]int{}
+	costBySKU := map[string]float64{}
+	for _, it := range items {
+		key := it.SKUCode
+		bySKU[key] += it.Quantity
+		if it.BaseUnitCost != nil {
+			costBySKU[key] = *it.BaseUnitCost
+		}
+	}
+	rows := make([]purchasedto.PurchaseReturnRow, 0, len(bySKU))
+	for sku, qty := range bySKU {
+		rows = append(rows, purchasedto.PurchaseReturnRow{
+			SKUCode: sku, ReceivedQty: qty, BaseUnitCost: purchasedto.FormatMoney(costBySKU[sku]),
+		})
+	}
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].SKUCode < rows[j].SKUCode })
+	return &purchasedto.PurchaseReturnPageResp{
+		SelectedProject: pid, OrderID: order.ID, WarehouseID: order.WarehouseID, Rows: rows,
+	}, nil
+}
+
+// SubmitPurchaseReturn 从表单构造退货请求：成本取原收货行冻结成本，缺则报错（不按 0 静默）。
+func (s *Service) SubmitPurchaseReturn(ctx context.Context, form *purchasedto.PurchaseReturnForm,
+	operatorID, operatorName string) (string, error) {
+	if form == nil || len(form.SKUCode) == 0 {
+		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	pid, err := s.resolveProjectID(ctx, form.ProjectID)
+	if err != nil {
+		return "", err
+	}
+	items, ierr := s.m.ReceiptItemsByOrder(ctx, form.OrderID, pid)
+	if ierr != nil {
+		return "", ierr
+	}
+	costBySKU := map[string]float64{}
+	for _, it := range items {
+		if it.BaseUnitCost != nil {
+			costBySKU[it.SKUCode] = *it.BaseUnitCost
+		}
+	}
+	lines := make([]PurchaseReturnLine, 0, len(form.SKUCode))
+	for i, sku := range form.SKUCode {
+		code := strings.ToUpper(strings.TrimSpace(sku))
+		if code == "" || i >= len(form.Quantity) {
+			continue
+		}
+		qty := atoiSafe(form.Quantity[i])
+		if qty <= 0 {
+			continue
+		}
+		cost, ok := costBySKU[code]
+		if !ok {
+			return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		}
+		lines = append(lines, PurchaseReturnLine{SKUCode: code, Quantity: qty, UnitCost: &cost})
+	}
+	if len(lines) == 0 {
+		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	return s.ReturnPurchase(ctx, &PurchaseReturnReq{
+		ProjectID: pid, OrderID: form.OrderID, WarehouseID: form.WarehouseID,
+		Reason: form.Reason, Lines: lines, AttachmentIDs: form.AttachmentIDs,
+		OperatorID: operatorID, OperatorName: operatorName,
+	})
 }

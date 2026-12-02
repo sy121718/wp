@@ -29,11 +29,15 @@
                     <th>{{ t("skuColName", "名称") }}</th>
                     <th>{{ t("skuColSpec", "规格") }}</th>
                     <th>{{ t("skuColBarcode", "条码") }}</th>
+                    <th>{{ t("ovColOnHand", "在库") }}</th>
+                    <th>{{ t("ovColAvail", "可售") }}</th>
+                    <th>{{ t("ovColReserved", "预占") }}</th>
                     <th>{{ t("skuColStatus", "状态") }}</th>
+                    <th class="col-actions">{{ t("commonActions", "操作") }}</th>
                 </tr></thead>
                 <tbody>
                 {{if len(res.List) == 0}}
-                <tr><td colspan="5" class="cell-wrap">{{ t("skuCatEmpty", "还没有 SKU 主档") }}</td></tr>
+                <tr><td colspan="9" class="cell-wrap">{{ t("skuCatEmpty", "还没有 SKU 主档") }}</td></tr>
                 {{else}}
                 {{range _, k := res.List}}
                 <tr>
@@ -41,7 +45,17 @@
                     <td data-label="{{ t("skuColName", "名称") }}">{{ k.Name }}</td>
                     <td data-label="{{ t("skuColSpec", "规格") }}">{{ k.SpecValue }}</td>
                     <td data-label="{{ t("skuColBarcode", "条码") }}">{{ k.Barcode }}</td>
+                    <td data-label="{{ t("ovColOnHand", "在库") }}">{{ k.OnHand }}</td>
+                    <td data-label="{{ t("ovColAvail", "可售") }}">{{ k.Available }}</td>
+                    <td data-label="{{ t("ovColReserved", "预占") }}">{{ k.Reserved }}</td>
                     <td data-label="{{ t("skuColStatus", "状态") }}">{{if k.Status == "active"}}{{badge("success", t("skuStatusOn", "启用"))}}{{else}}{{badge("mute", t("skuStatusOff", "停用"))}}{{end}}</td>
+                    <td class="col-actions" data-label="{{ t("commonActions", "操作") }}">
+                        <button type="button" class="btn btn-sm btn-ghost"
+                                data-drawer-open data-drawer-size="wide"
+                                hx-get="/admin/inventory/skus-catalog/edit?projectId={{selectedProject}}&amp;skuCode={{ k.SKUCode }}"
+                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                data-drawer-title="{{ t("skuCatEdit", "编辑主档 / 预警覆盖") }}">{{ t("skuCatEdit", "编辑主档 / 预警覆盖") }}</button>
+                    </td>
                 </tr>
                 {{end}}
                 {{end}}

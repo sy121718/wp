@@ -393,7 +393,10 @@ INSERT INTO public.sys_menus VALUES
 	(269, 'inventory:overview', '仓库概览', 2, 2, '/admin/inventory/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, '库存货值 / 各仓出库对比 / SKU 排行 / 实时预警', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'ovWhTitle'),
 	(270, 'inventory:sku_catalog', 'SKU 目录', 2, 2, '/admin/inventory/skus-catalog', '', '', 'tag', 1, 0, 0, 1, 1, 'SKU 主档：名称 / 规格 / 条码 / 预警覆盖', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'skuCatTitle'),
 	(271, 'inventory:alerts', '库存预警', 2, 2, '/admin/inventory/alerts', '', '', 'alert-triangle', 1, 0, 0, 1, 5, '缺货 / 低库存 / 积压三级预警', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'alertsTitle'),
-	(272, 'inventory:settings', '仓库设置', 2, 2, '/admin/inventory/settings', '', '', 'settings', 1, 0, 0, 1, 9, '动态预警参数与凭证要求', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'invSetTitle')
+	(272, 'inventory:settings', '仓库设置', 2, 2, '/admin/inventory/settings', '', '', 'settings', 1, 0, 0, 1, 9, '动态预警参数与凭证要求', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'invSetTitle'),
+	(273, 'inventory:purchase_overview', '采购概览', 2, 2, '/admin/inventory/purchases/overview', '', '', 'chart-line', 1, 0, 0, 1, 7, '本期采购额 / 账龄 / 供应商占比 / 汇兑差异', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'poOvTitle'),
+	(274, 'inventory:payables', '应付账龄', 2, 2, '/admin/inventory/payables', '', '', 'receipt', 1, 0, 0, 1, 8, '应付账款四档账龄与三单对照', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'payTitle'),
+	(275, 'inventory:purchase_settings', '采购设置', 2, 2, '/admin/inventory/purchases/settings', '', '', 'settings', 1, 0, 0, 1, 10, '默认币种 / 账期 / 到岸分摊方法 / 三单容差', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'purSetTitle')
 	ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 272, true);
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 275, true);

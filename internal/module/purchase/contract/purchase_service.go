@@ -3,6 +3,7 @@ package purchasecontract
 import (
 	"context"
 
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/module/purchase/dto"
 )
 
@@ -25,6 +26,13 @@ type PurchaseService interface {
 
 	// ThreeWayCompare 返回订购 / 到货 / 账单数对照（超容差仅提示不拦截）。
 	ThreeWayCompare(ctx context.Context, projectID, orderID string) (*purchasedto.ThreeWayMatchView, error)
+
+	// PurchaseDetailPage / PurchaseReceiptPage 聚合详情页与收货抽屉所需的页面数据：
+	// 控制器只做绑定 → 调这里 → 出口，状态判定与取数不在控制器。
+	PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq, projectID string,
+		projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseDetailPageResp, error)
+	PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq, projectID string,
+		projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseReceiptPageResp, error)
 	ListPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (list []*purchasedto.PurchaseOrderResp, err error)
 	CountPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (n int64, err error)
 	ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (res *purchasedto.PurchaseOrderPageResp, err error)
@@ -36,5 +44,9 @@ type PurchaseService interface {
 	FinishPurchaseOrder(ctx context.Context, req *purchasedto.PurchaseStatusReq) (res *purchasedto.PurchaseOrderResp, err error)
 	CancelPurchaseOrder(ctx context.Context, req *purchasedto.PurchaseStatusReq) (res *purchasedto.PurchaseOrderResp, err error)
 	RegisterProductionInbound(ctx context.Context, req *purchasedto.ProductionInboundReq) (res *purchasedto.ReceiptResp, err error)
+
+	// 采购退货：冻结单录错走更正，质量退回走退货（按原收货成本出库、冲减应付）。
+	PurchaseReturnPage(ctx context.Context, req *purchasedto.PurchaseReturnQuery, projectID string) (*purchasedto.PurchaseReturnPageResp, error)
+	SubmitPurchaseReturn(ctx context.Context, form *purchasedto.PurchaseReturnForm, operatorID, operatorName string) (string, error)
 	ListPurchaseHistory(ctx context.Context, req *purchasedto.ListPurchaseHistoryReq) (list []*purchasedto.PurchaseHistoryResp, err error)
 }

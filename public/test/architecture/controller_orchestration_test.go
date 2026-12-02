@@ -86,7 +86,6 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/order/inbound/http/return_detail_handle.go":                    {offenders: 2, max: 19},
 	"internal/module/product/inbound/http/product_assign_handle.go":                 {offenders: 2, max: 20},
 	"internal/module/purchase/inbound/http/purchase_assign_handle.go":               {offenders: 2, max: 19},
-	"internal/module/purchase/inbound/http/purchases_handle.go":                     {offenders: 1, max: 14},
 }
 
 func controllerHandlerStatements(t *testing.T) (perFile map[string][]int, offenders map[string][]string) {

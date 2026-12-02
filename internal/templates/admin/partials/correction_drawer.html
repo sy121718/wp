@@ -20,7 +20,7 @@
         <div class="form-grid">
             {{range _, f := .Fields}}
             <div class="form-field">
-                <label class="form-label">{{ f.Label }}</label>
+                <label class="form-label">{{ t(f.Label, f.Label) }}</label>
                 <input type="hidden" name="fieldKey" value="{{ f.Key }}">
                 <input class="form-input" type="text" name="fieldValue" value="{{ f.Value }}" autocomplete="off">
             </div>
