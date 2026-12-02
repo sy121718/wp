@@ -9,6 +9,7 @@ import (
 )
 
 type InventoryService interface {
+	outboundServicePort
 	TransferService
 
 	CreateWarehouse(ctx context.Context, req *inventorydto.CreateWarehouseReq) (res *inventorydto.WarehouseResp, err error)
@@ -187,4 +188,15 @@ type CostRevaluationReq struct {
 	AttachmentIDs []int64
 	OperatorID    string
 	OperatorName  string
+}
+
+// outboundServicePort 是出库单 / 退货入库单的页面与写入口能力。
+type outboundServicePort interface {
+	ListOutboundOrders(ctx context.Context, req *inventorydto.OutboundOrderQuery) (*inventorydto.OutboundOrderPageResp, error)
+	ListReturnInboundOrders(ctx context.Context, req *inventorydto.OutboundOrderQuery) (*inventorydto.OutboundOrderPageResp, error)
+	GetOutboundOrder(ctx context.Context, req *inventorydto.OutboundOrderIDReq) (*inventorydto.OutboundOrderResp, error)
+	GetReturnInboundOrder(ctx context.Context, req *inventorydto.OutboundOrderIDReq) (*inventorydto.OutboundOrderResp, error)
+	ShipOutbound(ctx context.Context, req *inventorydto.ShipOutboundReq) (*inventorydto.OutboundOrderResp, error)
+	ReceiveReturnInbound(ctx context.Context, req *inventorydto.ReceiveReturnInboundReq) (*inventorydto.OutboundOrderResp, error)
+	CreateOutboundOrder(ctx context.Context, req *inventorydto.CreateOutboundReq) (*inventorydto.OutboundOrderResp, error)
 }

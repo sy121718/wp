@@ -1,0 +1,54 @@
+{* admin/inventory/inventory_outbound_ship.html — 发包宽抽屉：商品型号/口味与实际出库 SKU 分列，选实发仓与实发数量，物流凭证必填。 *}
+{{o := .Outbound}}
+<form data-write method="post" action="/admin/inventory/outbound/ship"
+      hx-post="/admin/inventory/outbound/ship" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
+      enctype="multipart/form-data" class="form-stack">
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+    <input type="hidden" name="id" value="{{o.ID}}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <dl class="kv">
+        <div class="kv-item"><dt>{{ t("odColReceiver", "收件人") }}</dt><dd>{{o.ReceiverName}} {{o.ReceiverPhone}}</dd></div>
+        <div class="kv-item kv-item--wide"><dt>{{ t("odColAddress", "收货地址") }}</dt><dd>{{o.ReceiverAddress}}</dd></div>
+    </dl>
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("odColModel", "商品型号 / 口味") }}</th>
+                <th>{{ t("odColSku", "实际出库 SKU") }}</th>
+                <th>{{ t("admin.orders.col.quantity", "数量") }}</th>
+                <th>{{ t("odShipQty", "实发数量") }}</th>
+                <th>{{ t("odShipWh", "实发仓") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, it := o.Items}}
+            <tr>
+                <td data-label="{{ t("odColModel", "商品型号 / 口味") }}">{{it.ProductName}} {{it.VariantLabel}}</td>
+                <td data-label="{{ t("odColSku", "实际出库 SKU") }}"><code>{{it.SKUCode}}</code></td>
+                <td data-label="{{ t("admin.orders.col.quantity", "数量") }}">{{it.Quantity}}</td>
+                <td data-label="{{ t("odShipQty", "实发数量") }}"><input class="form-input" type="number" name="itemShipQty" value="{{it.Quantity}}" min="0" max="{{it.Quantity}}" step="1"></td>
+                <td data-label="{{ t("odShipWh", "实发仓") }}"><input class="form-input" type="text" name="itemWarehouse" placeholder="{{ t("odShipWhPh", "仓库 ID") }}" required></td>
+                <input type="hidden" name="itemId" value="{{it.ID}}">
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    <div class="form-grid">
+        <div class="form-field"><label class="form-label" for="out-carrier">{{ t("odCarrier", "承运商") }}</label><input class="form-input" id="out-carrier" type="text" name="carrierName" maxlength="60"></div>
+        <div class="form-field"><label class="form-label" for="out-track">{{ t("odTracking", "运单号") }}</label><input class="form-input" id="out-track" type="text" name="trackingNo" maxlength="120"></div>
+        <div class="form-field"><label class="form-label" for="out-cost">{{ t("odShipCost", "运费") }}</label><input class="form-input" id="out-cost" type="number" name="shippingCost" step="0.01" min="0"></div>
+        <div class="form-field"><label class="form-label" for="out-weight">{{ t("odWeight", "重量") }}</label><input class="form-input" id="out-weight" type="number" name="weight" step="0.001" min="0"></div>
+        <div class="form-field form-field--wide"><label class="form-label" for="out-remark">{{ t("odRemark", "备注") }}</label><textarea class="form-textarea" id="out-remark" name="remark" rows="2" maxlength="255"></textarea></div>
+    </div>
+    <p class="hint">{{ t("odVoucherHint", "必须上传仓库设置的物流凭证（至少 1 张）。发包后出库单冻结，录错只能走更正。") }}</p>
+    <div class="form-field">
+        <label class="form-label req" for="out-vouchers">{{ t("odVouchers", "物流凭证 ID（逗号分隔）") }}</label>
+        <input class="form-input" id="out-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("odShipSubmit", "确认发包") }}</button>
+    </div>
+</form>

@@ -1,5 +1,7 @@
 package inventorydto
 
+import projectcontract "go_wp/internal/module/project/contract"
+
 // OutboundOrderQuery 是仓库出库单 / 退货入库单的查询参数。
 type OutboundOrderQuery struct {
 	ProjectID string `form:"projectId"`
@@ -53,6 +55,7 @@ type OutboundOrderPageResp struct {
 	Title           string `view:"title"`
 	ProjectID       string
 	SelectedProject string
+	Projects        []projectcontract.ProjectResp
 	List            []*OutboundOrderResp
 	Total           int64
 	Page            int
@@ -78,6 +81,8 @@ type ShipOutboundReq struct {
 	Weight        string   `form:"weight"`
 	Remark        string   `form:"remark"`
 	AttachmentIDs []int64  `form:"attachmentIds"`
+	// VouchersText 是抽屉里的逗号分隔凭证 ID（与 attachmentIds 平行；控制器归并）。
+	VouchersText  string   `form:"vouchers"`
 	ItemID        []string `form:"itemId"`
 	ItemWarehouse []string `form:"itemWarehouse"`
 	ItemShipQty   []string `form:"itemShipQty"`
@@ -97,6 +102,7 @@ type ReceiveReturnInboundReq struct {
 	ID            string                 `form:"id" binding:"required"`
 	Remark        string                 `form:"remark"`
 	AttachmentIDs []int64                `form:"attachmentIds"`
+	VouchersText  string                 `form:"vouchers"`
 	LineItemID    []string               `form:"lineItemId"`
 	LineQuantity  []string               `form:"lineQuantity"`
 	LineDisposition []string             `form:"lineDisposition"`
@@ -148,4 +154,16 @@ type ReturnInboundCreateLine struct {
 	SKUCode          string   `json:"skuCode"`
 	Quantity         int      `json:"quantity"`
 	UnitCostSnapshot *float64 `json:"unitCostSnapshot"`
+}
+
+// OutboundFormResp 是发包抽屉的渲染数据。
+type OutboundFormResp struct {
+	SelectedProject string
+	Outbound        *OutboundOrderResp
+}
+
+// ReturnInboundFormResp 是退货验货抽屉的渲染数据。
+type ReturnInboundFormResp struct {
+	SelectedProject string
+	Inbound         *OutboundOrderResp
 }

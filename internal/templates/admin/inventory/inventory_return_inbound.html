@@ -1,0 +1,51 @@
+{* admin/inventory/inventory_return_inbound.html — 退货入库：列出待验货退货入库单，宽抽屉逐行处置。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("odRetTitle", "退货入库") }}{{end}}
+{{block topbarTitle()}}{{ t("odRetTitle", "退货入库") }}{{end}}
+{{block body()}}
+{{selectedProject := .SelectedProject}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("odRetTitle", "退货入库"))}}
+            <p class="page-sub">{{ t("odRetSub", "运营发起退货后生成的退货入库单；逐行验货选良品回库或报废，完成后冻结。") }}</p>
+        </div>
+    </header>
+    <section class="card">
+        {{if len(.List) == 0}}
+        <p class="hint">{{ t("odRetEmpty", "没有待退货入库单。") }}</p>
+        {{else}}
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{ t("odColCode", "入库单号") }}</th>
+                    <th>{{ t("odColRef", "订单引用") }}</th>
+                    <th>{{ t("odColStatus", "状态") }}</th>
+                    <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+                </tr></thead>
+                <tbody>
+                {{range _, e := .List}}
+                <tr>
+                    <td data-label="{{ t("odColCode", "入库单号") }}"><code>{{e.Code}}</code></td>
+                    <td data-label="{{ t("odColRef", "订单引用") }}">{{e.SourceRef}}</td>
+                    <td data-label="{{ t("odColStatus", "状态") }}">{{e.Status}}</td>
+                    <td class="col-actions">
+                        {{if e.Status == "pending"}}
+                        <button type="button" class="btn btn-sm btn-primary"
+                                data-drawer-open data-drawer-size="wide"
+                                hx-get="/admin/inventory/return-inbound/receive-form?projectId={{selectedProject}}&amp;id={{e.ID}}"
+                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                data-drawer-title="{{ t("odRetReceive", "退货验货") }}">{{ t("odRetReceive", "退货验货") }}</button>
+                        {{else}}
+                        {{badge("success", t("odRetDone", "已完成"))}}
+                        {{end}}
+                    </td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{end}}
+    </section>
+</div>
+{{end}}

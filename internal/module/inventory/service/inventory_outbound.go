@@ -118,7 +118,6 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 		costs, cerr := s.applyOutboundStockTx(ctx, tx, pid, e, lines)
 		if cerr != nil {
 			return cerr
-			return cerr
 		}
 		// 回写明细：实发数量 + 实发仓 + 冻结单位成本快照。
 		for i := range req.ItemID {

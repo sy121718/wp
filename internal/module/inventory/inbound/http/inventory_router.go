@@ -234,6 +234,14 @@ func setupInventoryTransferPages(pages *gin.RouterGroup, svc inventorycontract.I
 	pages.GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage)
 	pages.POST("/inventory/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), pageview.HTMLFragment, skuPages.InventorySettingsSave)
 
+	outboundPages := &inventoryOutboundHandle{svc: svc, projects: project}
+	pages.GET("/inventory/outbound", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.PendingOutboundPage)
+	pages.GET("/inventory/return-inbound", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundPage)
+	pages.GET("/inventory/outbound/ship-form", mw.PageAuthzAs("/api/inventory/outbound/ship", "POST"), pageview.HTMLFragment, outboundPages.OutboundShipForm)
+	pages.POST("/inventory/outbound/ship", builtin.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), pageview.HTMLFragment, outboundPages.ShipOutbound)
+	pages.GET("/inventory/return-inbound/receive-form", mw.PageAuthzAs("/api/inventory/return-inbound/receive", "POST"), pageview.HTMLFragment, outboundPages.ReturnInboundReceiveForm)
+	pages.POST("/inventory/return-inbound/receive", builtin.CasbinMiddlewareForPath("/api/inventory/return-inbound/receive"), pageview.HTMLFragment, outboundPages.ReceiveReturnInbound)
+
 	pages.GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage)
 	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage)
 	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), pageview.HTMLFragment, transferPages.InventoryTransferNewPage)

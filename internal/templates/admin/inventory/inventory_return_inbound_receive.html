@@ -1,0 +1,47 @@
+{* admin/inventory/inventory_return_inbound_receive.html — 退货验货宽抽屉：逐行选良品回库（选落仓）或报废。 *}
+{{o := .Inbound}}
+<form data-write method="post" action="/admin/inventory/return-inbound/receive"
+      hx-post="/admin/inventory/return-inbound/receive" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
+      enctype="multipart/form-data" class="form-stack">
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+    <input type="hidden" name="id" value="{{o.ID}}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>SKU</th>
+                <th>{{ t("admin.orders.col.quantity", "数量") }}</th>
+                <th>{{ t("odRetDispo", "处置") }}</th>
+                <th>{{ t("odRetWh", "落仓（良品）") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, it := o.Items}}
+            <tr>
+                <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
+                <td data-label="{{ t("admin.orders.col.quantity", "数量") }}">{{it.Quantity}}</td>
+                <td data-label="{{ t("odRetDispo", "处置") }}">
+                    <select class="form-select" name="lineDisposition">
+                        <option value="good">{{ t("odRetGood", "良品回库") }}</option>
+                        <option value="scrap">{{ t("odRetScrap", "报废") }}</option>
+                    </select>
+                </td>
+                <td data-label="{{ t("odRetWh", "落仓") }}"><input class="form-input" type="text" name="lineWarehouse" placeholder="{{ t("odShipWhPh", "仓库 ID") }}"></td>
+                <input type="hidden" name="lineItemId" value="{{it.ID}}">
+                <input type="hidden" name="lineQuantity" value="{{it.Quantity}}">
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    <p class="hint">{{ t("odRetHint", "良品按原出库成本回库加权合并，须选落仓；报废不回库、成本留原订单。必须上传物流凭证。") }}</p>
+    <div class="form-field">
+        <label class="form-label req" for="ret-vouchers">{{ t("odVouchers", "物流凭证 ID（逗号分隔）") }}</label>
+        <input class="form-input" id="ret-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("odRetSubmit", "确认验货") }}</button>
+    </div>
+</form>

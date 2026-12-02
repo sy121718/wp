@@ -1,6 +1,10 @@
 package inventorycontract
 
-import "context"
+import (
+	"context"
+
+	inventorydto "go_wp/internal/module/inventory/dto"
+)
 
 // OutboundDraft 是订单侧请仓库出库的请求（不透明 source_ref，仓库不解析订单语义）。
 type OutboundDraft struct {
@@ -25,12 +29,7 @@ type OutboundDraft struct {
 }
 
 // OutboundLine 是出库明细行（型号/口味展示快照 + SKU + 数量）。
-type OutboundLine struct {
-	ProductName  string
-	VariantLabel string
-	SKUCode      string
-	Quantity     int
-}
+type OutboundLine = inventorydto.OutboundLineReq
 
 // ReturnInboundDraft 是订单侧请仓库退货入库的请求。
 type ReturnInboundDraft struct {
@@ -43,11 +42,7 @@ type ReturnInboundDraft struct {
 }
 
 // ReturnInboundLine 是退货入库明细行（SKU × 数量 + 原出库成本快照）。
-type ReturnInboundLine struct {
-	SKUCode          string
-	Quantity         int
-	UnitCostSnapshot *float64
-}
+type ReturnInboundLine = inventorydto.ReturnInboundCreateLine
 
 // OutboundOrderFacts 是订单侧按 source_ref 回读的出库单事实（成本与运单）。
 type OutboundOrderFacts struct {
