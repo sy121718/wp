@@ -23,6 +23,7 @@
 | 门禁收口 | `d179449df` | 控制器瘦身、DTO 拆分、访客端点豁免、Redis 管道误判登记 | 架构门禁 |
 
 | 第一批返工 | `4e626bf0c` | M1~M3 阻塞项 + 6 项 mail 门禁清零 + 跨模块最小修复 | 对应单测/feature 全绿 |
+| 补齐批次 | `be74fe568` | 条件树统一到自动化 filter、8 套模板预设、商品卡片块（contract 读口） | `mail_segment_eval_test.go`、`mail_template_presets_test.go`、`mail_template_product_card_test.go` |
 
 ---
 
@@ -146,6 +147,7 @@ _dmarc.shop.com.     TXT  "v=DMARC1; p=none; rua=mailto:dmarc@shop.com"
 ---
 
 ## 6. 待实施（超出本次交付范围，如实列出）
-- M6-T3 预设库（8 套）与 M6-T4 商品卡片块：商品卡片需经 `contract` 读口的组合根接线（AGENTS.md 不变量 9），尚未落地。
 - M7 后台可视化（图表/漏斗/进度条/轮询）与活动详情增强：当前交付后端聚合事实与 API，前端图表归模板层。
 - 条件树真实 10 万行 `EXPLAIN` 压测需在生产同规格库执行（设计文档已给索引与预期）。
+
+已完成（原待实施）：M6-T3 预设库（8 套，`/api/mail/template/presets`）、M6-T4 商品卡片块（`product_card` 块 + `mailcontract.ProductCardPort` 只读端口，product 侧 `outbound/mailcard` 实现、组合根接线）、M4-T1 条件树统一（自动化 `filter` 节点支持 `params.tree`，与分群共用同一套模型）。
