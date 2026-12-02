@@ -9,25 +9,18 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 )
 
-// OrderSettings 是订单设置的业务对象。
-type OrderSettings struct {
-	UnpaidCancelMinutes int
-	PendingRemindDays   int
-	ReturnWindowDays    int
-	OrderNoPrefix       string
-}
-
 // defaultOrderSettings 给出无设置行时的默认值（与旧硬编码常量一致）。
-func defaultOrderSettings() *OrderSettings {
-	return &OrderSettings{UnpaidCancelMinutes: 30, PendingRemindDays: 3, ReturnWindowDays: 7}
+func defaultOrderSettings() *orderdto.OrderSettingsReq {
+	return &orderdto.OrderSettingsReq{UnpaidCancelMinutes: 30, PendingRemindDays: 3, ReturnWindowDays: 7}
 }
 
 // GetOrderSettings 读订单设置（缺失时给默认值）。
-func (s *Service) GetOrderSettings(ctx context.Context, projectID string) (*OrderSettings, error) {
+func (s *Service) GetOrderSettings(ctx context.Context, projectID string) (*orderdto.OrderSettingsReq, error) {
 	pid, err := s.settingsProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -39,14 +32,14 @@ func (s *Service) GetOrderSettings(ctx context.Context, projectID string) (*Orde
 		}
 		return nil, gerr
 	}
-	return &OrderSettings{
+	return &orderdto.OrderSettingsReq{
 		UnpaidCancelMinutes: row.UnpaidCancelMinutes, PendingRemindDays: row.PendingRemindDays,
 		ReturnWindowDays: row.ReturnWindowDays, OrderNoPrefix: row.OrderNoPrefix,
 	}, nil
 }
 
 // SaveOrderSettings 保存订单设置并写设置审计。
-func (s *Service) SaveOrderSettings(ctx context.Context, projectID string, in *OrderSettings,
+func (s *Service) SaveOrderSettings(ctx context.Context, projectID string, in *orderdto.OrderSettingsReq,
 	operatorID, operatorName string) error {
 	pid, err := s.settingsProjectID(ctx, projectID)
 	if err != nil {

@@ -92,3 +92,11 @@ type PostAdjustmentReq struct {
 	OperatorID   uint64 `form:"-" json:"-"`
 	OperatorName string `form:"-" json:"-"`
 }
+
+// OrderSettingsReq 是订单设置的业务对象（设置页读写共用一个形状）。
+type OrderSettingsReq struct {
+	UnpaidCancelMinutes int
+	PendingRemindDays   int
+	ReturnWindowDays    int
+	OrderNoPrefix       string
+}

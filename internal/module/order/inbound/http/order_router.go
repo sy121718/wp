@@ -1,6 +1,8 @@
 package orderhttp
 
 import (
+	correctioncontract "go_wp/internal/module/correction/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	"context"
 	"net/http"
 	"time"
@@ -198,6 +200,11 @@ type OrderDeps struct {
 	PublicMiddleware []gin.HandlerFunc
 	// FX 是汇率只读契约（基础层）；order 不再自持汇率表。
 	FX fxcontract.Service
+
+	// Outbound 是仓库出库单 / 退货入库单的写读端口（阶段 E 由组合根注入）。
+	Outbound inventorycontract.OutboundOperator
+	// Corrections 是冻结单据版本化更正框架（完结订单只走白名单更正）。
+	Corrections correctioncontract.Service
 }
 
 // OrderModule 是 order 模块的装配结果：Service 供其他模块共享。
@@ -228,6 +235,8 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		Membership:      d.Membership,
 		FX:              d.FX,
 	})
+	svc.SetOutbound(d.Outbound)
+	svc.SetCorrections(d.Corrections)
 	d.LinkMembership(svc)
 	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}
 }
@@ -242,6 +251,7 @@ func (m *OrderModule) Setup() {
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Core.Projects, m.Deps.Products,
 		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, p.DB, m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Registry, p.Router, m.Service, m.Deps.PublicMiddleware...)
+	RegisterOrderCorrections(m.Deps.Corrections)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}

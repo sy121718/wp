@@ -71,6 +71,8 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		StockProbe:      orderstock.NewShipProbe(inventories, products),
 		Currencies:      currencydict.New(settings),
 		FX:              w.fx.Service,
+		Outbound:        orderstock.New(inventories),
+		Corrections:     w.corrections.Service,
 		Membership:      members,
 		LinkMembership:  w.membership.LinkPurchaseSource(),
 		Products:        products,
