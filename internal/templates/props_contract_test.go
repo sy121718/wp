@@ -500,6 +500,8 @@ func TestComponentPropsSingleFragmentOwner(t *testing.T) {
 		"admin/partials/form_shell.html":        "../../pkg/view/ui/templates/admin/partials/form_shell.html",
 		"admin/partials/form_field.html":        "../../pkg/view/ui/templates/admin/partials/form_field.html",
 		"admin/partials/drawer_shell.html":      "../../pkg/view/ui/templates/admin/partials/drawer_shell.html",
+		"admin/partials/empty_state.html":       "../../pkg/view/ui/templates/admin/partials/empty_state.html",
+		"admin/partials/csrf_field.html":        "../../pkg/view/ui/templates/admin/partials/csrf_field.html",
 	}
 	for logical, physical := range owner {
 		if _, err := os.ReadFile(physical); err != nil {
@@ -635,4 +637,82 @@ func templateFilesUnder(t *testing.T, root string) []string {
 		}
 	}
 	return out
+}
+
+// 全局短标签的空态 / 分页 / CSRF 入口：走真实复合模板源，验证 Go 委托 Jet 片段
+// 后仍按请求取词、按 Jet 转义，且与 include 片段产物同形。
+func TestEmptyStateShortTagThroughRealLoader(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("empty_state_short_tag_probe", `{{emptyState("空 & <态", "/admin/new", "新建")}}`)
+	if err != nil {
+		t.Fatalf("解析空态短标签失败: %v", err)
+	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_ string, fallback string) string { return fallback })
+	var buf strings.Builder
+	if err := tpl.Execute(&buf, vars, nil); err != nil {
+		t.Fatalf("执行空态短标签失败: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		`<div class="empty-state" role="status">`,
+		`空 &amp; &lt;态`,
+		`<a class="btn" href="/admin/new">新建</a>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("空态短标签缺少 %q：\n%s", want, out)
+		}
+	}
+}
+
+func TestPagerBarShortTagThroughRealLoader(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("pager_bar_short_tag_probe", `{{pagerBar(.Pagination, .["req_path"])}}`)
+	if err != nil {
+		t.Fatalf("解析分页短标签失败: %v", err)
+	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_ string, fallback string) string { return fallback })
+	var buf strings.Builder
+	page := pagination.Page{Total: 45, Page: 2, Limit: 20, Base: "/admin/ai/audit"}
+	if err := tpl.Execute(&buf, vars, map[string]any{
+		"Pagination": page, "req_path": "/admin/ai/audit?page=2",
+	}); err != nil {
+		t.Fatalf("执行分页短标签失败: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{`<nav class="pagination"`, "共 45 条", `href="/admin/ai/audit?page=3&amp;limit=20"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("分页短标签缺少 %q：\n%s", want, out)
+		}
+	}
+
+	buf.Reset()
+	if err := tpl.Execute(&buf, vars, map[string]any{}); err != nil {
+		t.Fatalf("缺分页事实时执行失败: %v", err)
+	}
+	if strings.TrimSpace(buf.String()) != "" {
+		t.Fatalf("缺分页事实时不应输出：%q", buf.String())
+	}
+}
+
+func TestCSRFShortTagThroughRealLoader(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("csrf_short_tag_probe", `{{csrfField()}}`)
+	if err != nil {
+		t.Fatalf("解析 CSRF 短标签失败: %v", err)
+	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_ string, fallback string) string { return fallback })
+	var buf strings.Builder
+	if err := tpl.Execute(&buf, vars, map[string]any{"csrf_token": `a"b<c`}); err != nil {
+		t.Fatalf("执行 CSRF 短标签失败: %v", err)
+	}
+	out := buf.String()
+	if !strings.Contains(out, `name="csrf_token"`) || strings.Contains(out, `value="a"b`) || strings.Contains(out, "<c") {
+		t.Fatalf("CSRF 短标签未按隐藏域渲染或未转义：%q", out)
+	}
 }

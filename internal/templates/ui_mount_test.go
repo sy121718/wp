@@ -30,6 +30,7 @@ func TestUIMountCoversPublicPartials(t *testing.T) {
 		"admin/partials/form_shell.html",
 		"admin/partials/form_field.html",
 		"admin/partials/drawer_shell.html",
+		"admin/partials/csrf_field.html",
 		"admin/partials/write_success.html",
 		"partials/ui_scripts.html",
 	} {

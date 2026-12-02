@@ -2,6 +2,7 @@ package jet
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/CloudyKit/jet/v6"
 
@@ -13,7 +14,22 @@ const (
 	taskStatusBadgePartialPath = "admin/partials/task_status_badge.html"
 	aiJobBadgePartialPath      = "admin/partials/ai_job_badge.html"
 	severityBadgePartialPath   = "admin/partials/severity_badge.html"
+	emptyStatePartialPath      = "admin/partials/empty_state.html"
+	csrfFieldPartialPath       = "admin/partials/csrf_field.html"
+	paginationPartialPath      = "admin/partials/pagination.html"
 )
+
+// partialVars 把请求级取词上下文透传给片段：t / lang 来自执行期 VarMap。
+func partialVars(r *jet.Runtime) jet.VarMap {
+	vars := make(jet.VarMap)
+	if tv := r.Resolve("t"); tv.IsValid() && tv.CanInterface() {
+		vars.Set("t", tv.Interface())
+	}
+	if lv := r.Resolve("lang"); lv.IsValid() && lv.CanInterface() {
+		vars.Set("lang", lv.Interface())
+	}
+	return vars
+}
 
 // renderPartial 在当前 Jet 运行时下执行指定片段模板，透传请求级 t 与 lang。
 //
@@ -27,17 +43,85 @@ func renderPartial(set *jet.Set, tplPath string, data any) jet.Renderer {
 		if err != nil {
 			panic(fmt.Errorf("jet partial %s: %w", tplPath, err))
 		}
-		vars := make(jet.VarMap)
-		if tv := r.Resolve("t"); tv.IsValid() && tv.CanInterface() {
-			vars.Set("t", tv.Interface())
-		}
-		if lv := r.Resolve("lang"); lv.IsValid() && lv.CanInterface() {
-			vars.Set("lang", lv.Interface())
-		}
-		if err := tpl.Execute(r.Writer, vars, data); err != nil {
+		if err := tpl.Execute(r.Writer, partialVars(r), data); err != nil {
 			panic(fmt.Errorf("jet partial %s execute: %w", tplPath, err))
 		}
 	})
+}
+
+// emptyStateGlobal 是 {{ emptyState(title) }} / {{ emptyState(title, href, label) }} 的入口。
+//
+// 入参是已取好词的文案（与 badge 一致，片段不取词）；缺省参数按零值处理，
+// 最终仍由 admin/partials/empty_state.html 渲染，Go 不拼 HTML。
+func emptyStateGlobal(set *jet.Set) jet.Func {
+	return func(a jet.Arguments) reflect.Value {
+		data := map[string]any{}
+		if a.IsSet(0) {
+			data["title"] = a.Get(0).Interface()
+		}
+		if a.IsSet(1) {
+			data["actionHref"] = stringify(a.Get(1).Interface())
+		}
+		if a.IsSet(2) {
+			data["actionLabel"] = a.Get(2).Interface()
+		}
+		return reflect.ValueOf(renderPartial(set, emptyStatePartialPath, data))
+	}
+}
+
+// pagerBarGlobal 是 {{ pagerBar(page, reqPath) }} 的入口：把分页事实交给
+// ui.NewPagination 后委托 admin/partials/pagination.html 渲染。
+//
+// 参数可能来自缺键的页面数据（.["Pagination"]），所以按 jet.Func 用 IsSet 取值；
+// 缺省时构造器给零值（片段 Present=false，不输出任何字节）。
+func pagerBarGlobal(set *jet.Set) jet.Func {
+	return func(a jet.Arguments) reflect.Value {
+		var page any
+		if a.IsSet(0) {
+			page = a.Get(0).Interface()
+		}
+		var reqPath string
+		if a.IsSet(1) {
+			reqPath = stringify(a.Get(1).Interface())
+		}
+		return reflect.ValueOf(renderPartial(set, paginationPartialPath, ui.NewPagination(page, reqPath)))
+	}
+}
+
+// csrfFieldGlobal 是 {{ csrfField() }} 的入口：把当前页面顶层数据（含 csrf_token）
+// 作为上下文交给 admin/partials/csrf_field.html，转义仍由 Jet 完成。
+//
+// 只认 map 上下文（后台页面与片段经 prepareView 注入 csrf_token 的形态）：
+// struct 上下文下传空 map，片段渲染成空 value，渲染失败会由失败出口处理，
+// 不会让缺键把整页打崩（与直接 include 该片段时的边界一致）。
+func csrfFieldGlobal(set *jet.Set) func() jet.Renderer {
+	return func() jet.Renderer {
+		return jet.RendererFunc(func(r *jet.Runtime) {
+			if set == nil || r == nil || r.Writer == nil {
+				return
+			}
+			tpl, err := set.GetTemplate(csrfFieldPartialPath)
+			if err != nil {
+				panic(fmt.Errorf("jet partial %s: %w", csrfFieldPartialPath, err))
+			}
+			data := any(map[string]any{})
+			if ctx := r.Context(); ctx.IsValid() && ctx.CanInterface() {
+				v := ctx
+				for v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer {
+					if v.IsNil() {
+						break
+					}
+					v = v.Elem()
+				}
+				if v.IsValid() && v.Kind() == reflect.Map && v.Type().Key().Kind() == reflect.String {
+					data = ctx.Interface()
+				}
+			}
+			if err := tpl.Execute(r.Writer, partialVars(r), data); err != nil {
+				panic(fmt.Errorf("jet partial %s execute: %w", csrfFieldPartialPath, err))
+			}
+		})
+	}
 }
 
 func badgeGlobal(set *jet.Set) func(tone, label any) jet.Renderer {
