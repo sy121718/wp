@@ -502,6 +502,7 @@ func TestComponentPropsSingleFragmentOwner(t *testing.T) {
 		"admin/partials/drawer_shell.html":      "../../pkg/view/ui/templates/admin/partials/drawer_shell.html",
 		"admin/partials/empty_state.html":       "../../pkg/view/ui/templates/admin/partials/empty_state.html",
 		"admin/partials/csrf_field.html":        "../../pkg/view/ui/templates/admin/partials/csrf_field.html",
+		"admin/partials/created_link.html":      "../../pkg/view/ui/templates/admin/partials/created_link.html",
 	}
 	for logical, physical := range owner {
 		if _, err := os.ReadFile(physical); err != nil {
@@ -714,5 +715,31 @@ func TestCSRFShortTagThroughRealLoader(t *testing.T) {
 	out := buf.String()
 	if !strings.Contains(out, `name="csrf_token"`) || strings.Contains(out, `value="a"b`) || strings.Contains(out, "<c") {
 		t.Fatalf("CSRF 短标签未按隐藏域渲染或未转义：%q", out)
+	}
+}
+
+// 新建成功片段：共享 created_link 片段经真实模板源渲染，状态句/链接/文案都由 Jet 出。
+func TestCreatedLinkShortTagThroughRealLoader(t *testing.T) {
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.Parse("created_link_short_tag_probe",
+		`{{createdLink("块「甲」已创建", "/workbench?block=b1", "立即打开编辑", "data-block-created-link")}}`)
+	if err != nil {
+		t.Fatalf("解析 createdLink 短标签失败: %v", err)
+	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_ string, fallback string) string { return fallback })
+	var buf strings.Builder
+	if err := tpl.Execute(&buf, vars, nil); err != nil {
+		t.Fatalf("执行 createdLink 短标签失败: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		`<p role="status">块「甲」已创建`,
+		`<a data-block-created-link href="/workbench?block=b1">立即打开编辑</a>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("createdLink 产物缺少 %q：\n%s", want, out)
+		}
 	}
 }

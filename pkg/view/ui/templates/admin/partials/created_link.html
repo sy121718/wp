@@ -1,0 +1,19 @@
+{* admin/partials/created_link.html — 新建成功的统一结论片段（状态句 + 一个下一步链接）。
+
+   为什么要有它：新建成功不能发 302 / HX-Redirect，也不能在 Go 里拼界面 URL；
+   发起表单用 data-write-nav 声明「从响应里找 a[href] 导航」。此前每个模块都建一个
+   只有一行的 xxx_created.html 来放这段 HTML，标记与钩子各写各的。
+
+   入参（全部是已就绪的展示事实，片段不取词、不拼业务）：
+     · message 已取词状态句（可含实体名，由调用点用 t(key, 兜底, map(...)) 生成）
+     · href    下一步链接，由调用点用 queryURL(...) 在 Jet 侧组装
+     · label   链接文案（已取词）
+     · link    可选，a 上的 data 钩子名；默认 data-created-link。
+               迁移存量页面时传原钩子（如 data-product-created-link），
+               发起表单的 data-write-nav 选择器不变。
+
+   调用点（模板一行；短标签底层仍执行本片段，Go 不拼 HTML）：
+     {{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)),
+         queryURL("/admin/products/edit", "project", .ProjectID, "product", .ID),
+         t("pRowEdit", "编辑"), "data-product-created-link")}} *}
+{{link := "data-created-link"}}{{if isset(.link)}}{{if .link}}{{link = .link}}{{end}}{{end}}<p role="status">{{ .message }} <a {{ link }} href="{{ .href }}">{{ .label }}</a></p>

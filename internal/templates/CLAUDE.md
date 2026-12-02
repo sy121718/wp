@@ -101,7 +101,7 @@
 2. **列表壳**：`admin/partials/list_shell.html`（筛选卡 / 列表卡 / 工具栏成对块）。
 3. **表单与字段**：`form_shell.html`（卡片 + 标准 HTMX 4 写表单头 + 顶部错误槽 + 底部 `form_actions`，CSRF 统一渲染）与 `form_field.html`（label + 必填号 + 控件槽 + help）。
 4. **抽屉片段**：`drawer_shell.html`（`data-drawer-fragment` 根表单 + 独立错误槽 + 底栏）；标题栏与关闭按钮仍由 layout 的全局抽屉壳唯一提供。
-5. **全局短标签**：`badge` / `taskBadge` / `aiJobBadge` / `severityBadge` / `emptyState` / `pagerBar` / `csrfField`，Go 只委托固定 Jet 片段并透传请求级 `t`/`lang`，不拼 HTML。
+5. **全局短标签**：`badge` / `taskBadge` / `aiJobBadge` / `severityBadge` / `emptyState` / `pagerBar` / `csrfField` / `createdLink`，Go 只委托固定 Jet 片段并透传请求级 `t`/`lang`，不拼 HTML。新建成功片段统一用 `created_link.html`（`createdLink(message, href, label, link="data-created-link")`），不再为每个模块各写一份裸 HTML。
 6. **批量条**：`bulk_bar.html`（`bulkBarOpen` / `bulkBtn` / `bulkBarClose`）。
 
 这些都属**共享渲染基础设施**，一次封装、页面直接用；**不要**退化成逐模块传翻译函数或逐模块定义 UI 枚举。

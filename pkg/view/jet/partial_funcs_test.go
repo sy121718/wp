@@ -28,10 +28,11 @@ func realPartialSource(t *testing.T, name string) string {
 func shortTagSet(t *testing.T, page string) *jet.Set {
 	t.Helper()
 	set := memSet(t, map[string]string{
-		emptyStatePartialPath: realPartialSource(t, emptyStatePartialPath),
-		csrfFieldPartialPath:  realPartialSource(t, csrfFieldPartialPath),
-		paginationPartialPath: realPartialSource(t, paginationPartialPath),
-		"probe/page.html":     page,
+		emptyStatePartialPath:  realPartialSource(t, emptyStatePartialPath),
+		csrfFieldPartialPath:   realPartialSource(t, csrfFieldPartialPath),
+		paginationPartialPath:  realPartialSource(t, paginationPartialPath),
+		createdLinkPartialPath: realPartialSource(t, createdLinkPartialPath),
+		"probe/page.html":      page,
 	})
 	set.AddGlobal("t", TranslateFunc("zh-CN"))
 	return set
@@ -119,5 +120,34 @@ func TestPagerBarShortTagMissingFactRendersNothing(t *testing.T) {
 	out := executeShortTag(t, shortTagSet(t, `{{pagerBar(.Pagination, .["req_path"])}}`), map[string]any{})
 	if strings.TrimSpace(out) != "" {
 		t.Fatalf("没有分页事实时不应输出任何字节：%q", out)
+	}
+}
+
+func TestCreatedLinkShortTag(t *testing.T) {
+	out := executeShortTag(t, shortTagSet(t,
+		`{{createdLink("商品 A 已创建", "/admin/products/edit?product=p1", "编辑")}}`), nil)
+	for _, want := range []string{
+		`<p role="status">商品 A 已创建`,
+		`<a data-created-link href="/admin/products/edit?product=p1">编辑</a>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("createdLink 产物缺少 %q：%q", want, out)
+		}
+	}
+
+	// 迁移存量页面：第四个参数保留原有 data 钩子，表单选择器不必改。
+	out = executeShortTag(t, shortTagSet(t,
+		`{{createdLink("块已创建", "/workbench?block=b1", "打开", "data-block-created-link")}}`), nil)
+	if !strings.Contains(out, `data-block-created-link`) || strings.Contains(out, `data-created-link="`) {
+		t.Fatalf("自定义 data 钩子未生效：%q", out)
+	}
+
+	// 链接与文案都必须是 Jet 转义后的安全输出。
+	out = executeShortTag(t, shortTagSet(t, `{{createdLink("标题 <x>", "/x?a=1&b=2", "编辑")}}`), nil)
+	if strings.Contains(out, "<x>") || strings.Contains(out, `href="/x?a=1&b=2"`) {
+		t.Fatalf("createdLink 未按 HTML 转义：%q", out)
+	}
+	if !strings.Contains(out, "标题 &lt;x&gt;") || !strings.Contains(out, "/x?a=1&amp;b=2") {
+		t.Fatalf("createdLink 转义产物不符：%q", out)
 	}
 }

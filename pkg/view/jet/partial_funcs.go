@@ -17,6 +17,7 @@ const (
 	emptyStatePartialPath      = "admin/partials/empty_state.html"
 	csrfFieldPartialPath       = "admin/partials/csrf_field.html"
 	paginationPartialPath      = "admin/partials/pagination.html"
+	createdLinkPartialPath     = "admin/partials/created_link.html"
 )
 
 // partialVars 把请求级取词上下文透传给片段：t / lang 来自执行期 VarMap。
@@ -85,6 +86,30 @@ func pagerBarGlobal(set *jet.Set) jet.Func {
 			reqPath = stringify(a.Get(1).Interface())
 		}
 		return reflect.ValueOf(renderPartial(set, paginationPartialPath, ui.NewPagination(page, reqPath)))
+	}
+}
+
+// createdLinkGlobal 是 {{ createdLink(message, href, label) }} 的入口。
+//
+// 新建成功片段统一走 admin/partials/created_link.html：状态句、链接地址与文案都由
+// 调用点（Jet）准备好，Go 只搬运；第四个参数是可选的 data 钩子名（迁移存量页面时
+// 保留原有 data-write-nav 选择器）。
+func createdLinkGlobal(set *jet.Set) jet.Func {
+	return func(a jet.Arguments) reflect.Value {
+		data := map[string]any{}
+		if a.IsSet(0) {
+			data["message"] = a.Get(0).Interface()
+		}
+		if a.IsSet(1) {
+			data["href"] = stringify(a.Get(1).Interface())
+		}
+		if a.IsSet(2) {
+			data["label"] = a.Get(2).Interface()
+		}
+		if a.IsSet(3) {
+			data["link"] = stringify(a.Get(3).Interface())
+		}
+		return reflect.ValueOf(renderPartial(set, createdLinkPartialPath, data))
 	}
 }
 

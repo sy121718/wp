@@ -51,6 +51,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("emptyState", emptyStateGlobal(set))
 	set.AddGlobal("pagerBar", pagerBarGlobal(set))
 	set.AddGlobal("csrfField", csrfFieldGlobal(set))
+	set.AddGlobal("createdLink", createdLinkGlobal(set))
 	set.AddGlobal("paginationProps", paginationPropsGlobal())
 	set.AddGlobal("catalogPaginationProps", catalogPaginationPropsGlobal())
 	set.AddGlobal("amount", amount)

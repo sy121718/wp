@@ -195,6 +195,7 @@
 | `taskBadge(status)` | 抓取任务状态枚举 | 状态 → 配色固定映射 |
 | `aiJobBadge(state)` | AI 任务状态枚举 | 同上 |
 | `severityBadge(severity)` | 严重度枚举 | 同上 |
+| `createdLink(message, href, label, link="data-created-link")` | 状态句 / 链接地址 / 文案均已就绪；`link` 是 `a` 上的 data 钩子 | 新建成功的「状态句 + 下一步链接」结论片段 |
 | `csrfField()` | — | 原生表单 CSRF 隐藏域 |
 | `emptyState(...)` | 见 1.4 | 空态 |
 | `pagerBar(...)` | 见 1.4 | 分页条 |
@@ -203,6 +204,23 @@
 {{badge("success", t("admin.menus.status.enabled", "启用"))}}
 {{taskBadge(.Status)}}
 {{csrfField()}}
+{{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)),
+    queryURL("/admin/products/edit", "project", .ProjectID, "product", .ID),
+    t("pRowEdit", "编辑"), "data-product-created-link")}}
+```
+
+### 4.1 新建成功结论片段 `created_link.html`
+
+新建成功不能发 302 / `HX-Redirect`，也不能在 Go 里拼界面 URL；发起表单用
+`data-write-nav="[data-<x>-created-link]"` 声明「从响应里找 `a[href]` 导航」。
+结论片段统一走 `created_link.html`（短标签 `createdLink`）：状态句、链接地址与文案都由
+调用点 Jet 生成，模块模板只剩一行，不再各写一份裸 HTML。
+迁移存量页面时第四个参数传原钩子（如 `data-product-created-link`），发起表单的选择器不必改。
+
+```jet
+{{createdLink(t("admin.article.ok.created", "文章已创建。写完正文后记得保存。"),
+    queryURL("/admin/articles/edit", "id", .ID),
+    t("admin.article.list.edit", "编辑"), "data-article-created-link")}}
 ```
 
 短标签的实现是「Go 只委托固定 Jet 片段并透传请求级 `t`/`lang`」——新增短标签照
