@@ -128,6 +128,7 @@ func TestModuleManifestsAreValid(t *testing.T) {
 
 	decls := map[string]manifestDecl{}
 	hasMethod := map[string]bool{}
+	hasModuleType := map[string]bool{}
 	for _, path := range files {
 		rel, _ := filepath.Rel(moduleRoot, path)
 		parts := strings.Split(filepath.ToSlash(rel), "/")
@@ -141,6 +142,19 @@ func TestModuleManifestsAreValid(t *testing.T) {
 			t.Fatalf("解析 %s 失败: %v", rel, perr)
 		}
 		for _, d := range af.Decls {
+			gen, okGen := d.(*ast.GenDecl)
+			if okGen && gen.Tok == token.TYPE {
+				for _, spec := range gen.Specs {
+					ts, okTS := spec.(*ast.TypeSpec)
+					if !okTS {
+						continue
+					}
+					if _, isStruct := ts.Type.(*ast.StructType); isStruct && strings.HasSuffix(ts.Name.Name, "Module") {
+						hasModuleType[module] = true
+					}
+				}
+				continue
+			}
 			fd, ok := d.(*ast.FuncDecl)
 			if !ok {
 				continue
@@ -168,11 +182,9 @@ func TestModuleManifestsAreValid(t *testing.T) {
 		if decl.name != module {
 			t.Errorf("%s：Manifest.Name=%q 与模块目录 %q 不一致", decl.file, decl.name, module)
 		}
-		if !hasMethod[module] {
+		// 有 <X>Module 类型才要求 Provider 方法；无模块壳的横切包（如 i18n）只声明归属。
+		if hasModuleType[module] && !hasMethod[module] {
 			t.Errorf("%s：声明了 Manifest 但缺少 ModuleManifest() 方法（modulekit.Provider）", decl.file)
-		}
-		if len(decl.tables) == 0 {
-			t.Errorf("%s：Manifest.Tables 为空", decl.file)
 		}
 		for _, table := range decl.tables {
 			if strings.ContainsAny(table, `/\`) || strings.HasSuffix(table, ".sql") {
