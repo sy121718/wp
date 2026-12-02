@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	inventorymodel "go_wp/internal/module/inventory/model"
 )
 
 // CostRevaluationReq 是成本重估单的输入。
@@ -50,15 +51,13 @@ func (s *Service) RevalueCost(ctx context.Context, req *CostRevaluationReq) (str
 			return inventoryenums.Err(inventoryenums.ErrStockNotFound)
 		}
 		no := fmt.Sprintf("CRV%s%s", now.Format("20060102"), revalID[:6])
-		if ierr := tx.WithContext(ctx).Exec(
-			`INSERT INTO inventory_cost_revaluations
-			 (id, project_id, reval_no, warehouse_sku_id, sku_code, warehouse_id, before_cost, after_cost,
-			  reason, attachment_ids, operator_id, operator_name, frozen_at, create_time)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?::timestamptz, now())`,
-			revalID, pid, no, row.ID, code, wh.ID, row.CostPrice, req.AfterCost,
-			strings.TrimSpace(req.Reason), attachmentJSON(req.AttachmentIDs),
-			strings.TrimSpace(req.OperatorID), strings.TrimSpace(req.OperatorName), now,
-		).Error; ierr != nil {
+		if ierr := s.m.InsertCostRevaluationTx(ctx, tx, &inventorymodel.CostRevaluationEntity{
+			ID: revalID, ProjectID: pid, RevalNo: no, WarehouseSKUID: row.ID,
+			SKUCode: code, WarehouseID: wh.ID, BeforeCost: row.CostPrice, AfterCost: req.AfterCost,
+			Reason: strings.TrimSpace(req.Reason), AttachmentIDs: attachmentJSON(req.AttachmentIDs),
+			OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
+			FrozenAt: &now, CreateTime: now,
+		}); ierr != nil {
 			return ierr
 		}
 		return s.m.UpdateStockCostTx(ctx, tx, row.ID, req.AfterCost, now)

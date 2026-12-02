@@ -18,6 +18,7 @@ import (
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/module/order/outbound/currencydict"
+	overviewhttp "go_wp/internal/module/overview/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	purchasemediaatt "go_wp/internal/module/purchase/outbound/mediaatt"
@@ -40,6 +41,11 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Core: w.core, CipherSecret: w.secret, Attachments: mediaatt.New(w.media.Service),
 	})
 	inventories := w.inventories.Service
+
+	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
+	w.overviews = overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{
+		Core: w.core, Stock: inventories,
+	})
 
 	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{Core: w.core})
 	members := w.membership.Service

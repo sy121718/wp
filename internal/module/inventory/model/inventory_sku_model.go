@@ -279,3 +279,38 @@ func (m *Model) ListDistinctProjectIDs(ctx context.Context) ([]string, error) {
 		Distinct().Pluck("project_id", &ids).Error
 	return ids, err
 }
+
+// CostRevaluationEntity 是 inventory_cost_revaluations 的一行。
+type CostRevaluationEntity struct {
+	ID             string     `gorm:"column:id;primaryKey"`
+	ProjectID      string     `gorm:"column:project_id;not null"`
+	RevalNo        string     `gorm:"column:reval_no;not null"`
+	WarehouseSKUID string     `gorm:"column:warehouse_sku_id;not null"`
+	SKUCode        string     `gorm:"column:sku_code;not null"`
+	WarehouseID    string     `gorm:"column:warehouse_id;not null"`
+	BeforeCost     *float64   `gorm:"column:before_cost"`
+	AfterCost      float64    `gorm:"column:after_cost;not null"`
+	Reason         string     `gorm:"column:reason;not null"`
+	AttachmentIDs  string     `gorm:"column:attachment_ids;not null"`
+	OperatorID     string     `gorm:"column:operator_id;not null"`
+	OperatorName   string     `gorm:"column:operator_name;not null"`
+	FrozenAt       *time.Time `gorm:"column:frozen_at"`
+	CreateTime     time.Time  `gorm:"column:create_time;not null"`
+}
+
+func (CostRevaluationEntity) TableName() string { return "inventory_cost_revaluations" }
+
+func (m *Model) InsertCostRevaluationTx(ctx context.Context, tx *gorm.DB, e *CostRevaluationEntity) error {
+	// attachment_ids 是 jsonb：空串会写不进去。
+	return tx.WithContext(ctx).Create(e).Error
+}
+
+func (m *Model) CreateSKUTx(ctx context.Context, tx *gorm.DB, e *SKUEntity) error {
+	return tx.WithContext(ctx).Create(e).Error
+}
+
+func (m *Model) UpdateSKUPatchTx(ctx context.Context, tx *gorm.DB, projectID, skuCode string, updates map[string]any) error {
+	updates["update_time"] = time.Now().UTC()
+	return tx.WithContext(ctx).Model(&SKUEntity{}).
+		Where("project_id = ? AND sku_code = ?", projectID, skuCode).Updates(updates).Error
+}

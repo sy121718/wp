@@ -1,0 +1,33 @@
+{* admin/inventory/inventory_alerts.html — 库存预警三 Tab 清单（缺货 / 低库存 / 积压）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("alertsTitle", "库存预警") }}{{end}}
+{{block topbarTitle()}}{{ t("alertsTitle", "库存预警") }}{{end}}
+{{block body()}}
+{{selectedProject := .SelectedProject}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("alertsTitle", "库存预警"))}}
+            <p class="page-sub">{{ t("alertsSub", "实时计算：缺货 / 低库存 / 积压；优先级 SKU 固定阈值 > 动态补货点。") }}</p>
+        </div>
+    </header>
+    <section class="card card-body">
+        <div class="tabs">
+            <div class="tab-list" role="tablist">
+                <button type="button" class="tab" data-tab="out" aria-selected="true">{{ t("alertsOut", "缺货") }}（{{ len(.OutOfStock) }}）</button>
+                <button type="button" class="tab" data-tab="low">{{ t("alertsLow", "低库存") }}（{{ len(.Low) }}）</button>
+                <button type="button" class="tab" data-tab="over">{{ t("alertsOver", "积压") }}（{{ len(.Over) }}）</button>
+            </div>
+            <div class="tab-panel" data-panel="out">
+                {{include "../partials/alert_table.html" map("Rows", .OutOfStock, "EmptyText", t("alertsOutEmpty", "没有缺货 SKU"))}}
+            </div>
+            <div class="tab-panel" data-panel="low" hidden>
+                {{include "../partials/alert_table.html" map("Rows", .Low, "EmptyText", t("alertsLowEmpty", "没有低库存 SKU"))}}
+            </div>
+            <div class="tab-panel" data-panel="over" hidden>
+                {{include "../partials/alert_table.html" map("Rows", .Over, "EmptyText", t("alertsOverEmpty", "没有积压 SKU"))}}
+            </div>
+        </div>
+    </section>
+</div>
+{{end}}

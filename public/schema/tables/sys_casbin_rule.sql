@@ -490,4 +490,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 INSERT INTO public.sys_casbin_rule VALUES
 	(8391, 'p', '1', '/api/mail/template/presets', 'GET', 'mail:template_presets', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8391, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(8392, 'p', '1', '/api/inventory/overview', 'GET', 'inventory:overview', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8392, true);

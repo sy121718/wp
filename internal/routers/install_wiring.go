@@ -33,6 +33,7 @@ import (
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	overviewhttp "go_wp/internal/module/overview/inbound/http"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
@@ -94,6 +95,7 @@ type moduleWiring struct {
 	membership  *membershiphttp.MembershipModule
 	orders      *orderhttp.OrderModule
 	fx          *fxhttp.FxModule
+	overviews   *overviewhttp.OverviewModule
 	corrections *correctionhttp.CorrectionModule
 	purchases   *purchasehttp.PurchaseModule
 	carts       *carthttp.CartModule
@@ -212,6 +214,7 @@ func (a *assembly) setupModules(w *moduleWiring) {
 	w.admin.Setup()
 	w.sysconfig.Setup()
 	w.fx.Setup()
+	w.overviews.Setup()
 	w.corrections.Setup()
 	w.artifacts.Setup()
 	w.publications.Setup()

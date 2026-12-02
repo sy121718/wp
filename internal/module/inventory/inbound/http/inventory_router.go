@@ -221,6 +221,14 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 func setupInventoryTransferPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService,
 	project projectcontract.ProjectLister, inventoryPages *inventoryPageHandle) {
 	transferPages := NewInventoryTransferPageHandle(svc, project, inventoryPages.listWarehouses)
+	skuPages := &skuCatalogHandle{svc: svc, projects: project}
+	pages.GET("/inventory/skus-catalog", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventorySKUCatalogPage)
+	pages.GET("/inventory/skus-catalog/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), skuPages.SKUCatalogNew)
+	pages.POST("/inventory/skus-catalog/create", builtin.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), pageview.HTMLFragment, skuPages.SKUCatalogCreate)
+	pages.GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage)
+	pages.GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage)
+	pages.POST("/inventory/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), pageview.HTMLFragment, skuPages.InventorySettingsSave)
+
 	pages.GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage)
 	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage)
 	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), pageview.HTMLFragment, transferPages.InventoryTransferNewPage)

@@ -518,4 +518,10 @@ INSERT INTO public.sys_permission VALUES
 INSERT INTO public.sys_permission VALUES
 	(714, 'mail:template_presets', '邮件模板预设', 'mail', '/api/mail/template/presets', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 714, true);
+INSERT INTO public.sys_permission VALUES
+	(715, 'inventory:overview', '查看仓库概览', 'inventory', '/api/inventory/overview', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(716, 'inventory:sku_catalog', '查看 SKU 目录', 'inventory', '/api/inventory/stock/list', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(717, 'inventory:alerts', '查看库存预警', 'inventory', '/api/inventory/stock/list', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(718, 'inventory:settings', '仓库设置', 'inventory', '/api/inventory/warehouse/list', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 718, true);

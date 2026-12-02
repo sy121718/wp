@@ -1,0 +1,51 @@
+{* admin/inventory/inventory_sku_catalog_new.html — 新建 SKU 主档抽屉。 *}
+<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
+      method="post" action="/admin/inventory/skus-catalog/create"
+      hx-post="/admin/inventory/skus-catalog/create" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="sku-new-code">{{ t("skuColCode", "SKU 编码") }}</label>
+            <input class="form-input" id="sku-new-code" type="text" name="skuCode" required autocomplete="off" maxlength="64">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-new-name">{{ t("skuColName", "名称") }}</label>
+            <input class="form-input" id="sku-new-name" type="text" name="name" autocomplete="off" maxlength="200">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-new-spec">{{ t("skuColSpec", "规格") }}</label>
+            <input class="form-input" id="sku-new-spec" type="text" name="specValue" autocomplete="off" maxlength="100">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-new-barcode">{{ t("skuColBarcode", "条码") }}</label>
+            <input class="form-input" id="sku-new-barcode" type="text" name="barcode" autocomplete="off" maxlength="64">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-new-unit">{{ t("skuColUnit", "单位") }}</label>
+            <input class="form-input" id="sku-new-unit" type="text" name="unit" autocomplete="off" maxlength="16">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-new-fixed">{{ t("skuAlertFixed", "预警固定阈值") }}</label>
+            <input class="form-input" id="sku-new-fixed" type="number" name="alertFixedThreshold" value="0" min="0">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-new-lead">{{ t("invSetLead", "默认提前期（天）") }}</label>
+            <input class="form-input" id="sku-new-lead" type="number" name="alertLeadDays" value="0" min="0">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="sku-new-safety">{{ t("invSetSafety", "默认安全天数") }}</label>
+            <input class="form-input" id="sku-new-safety" type="number" name="alertSafetyDays" value="0" min="0">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="checkbox"><input type="checkbox" name="alertDisabled" value="1"> {{ t("skuAlertOff", "该 SKU 不参与预警") }}</label>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("skuCatNew", "新建 SKU") }}</button>
+    </div>
+</form>

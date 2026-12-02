@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
@@ -166,35 +167,22 @@ func toSKUResp(e *inventorymodel.SKUEntity) *inventorydto.SKUResp {
 	}
 }
 
-// InventorySettings 是仓库设置的事实。
-type InventorySettings struct {
-	AlertEnabled           bool
-	DefaultLeadDays        int
-	DefaultSafetyDays      int
-	ReplenishCycleDays     int
-	OverstockDays          int
-	RequireShipVoucher     bool
-	RequireTransferVoucher bool
-	RequireReturnVoucher   bool
-	RequireRevalVoucher    bool
-}
-
 // GetInventorySettings 读仓库设置（无则返回默认值）。
-func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*InventorySettings, error) {
+func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
 	row, gerr := s.m.GetInventorySettings(ctx, pid)
 	if gerr != nil || row == nil {
-		return &InventorySettings{
+		return &inventorycontract.InventorySettings{
 			AlertEnabled: true, DefaultLeadDays: 7, DefaultSafetyDays: 7,
 			ReplenishCycleDays: 30, OverstockDays: 60,
 			RequireShipVoucher: true, RequireTransferVoucher: true,
 			RequireReturnVoucher: true, RequireRevalVoucher: true,
 		}, nil
 	}
-	return &InventorySettings{
+	return &inventorycontract.InventorySettings{
 		AlertEnabled: row.AlertEnabled, DefaultLeadDays: row.DefaultLeadDays,
 		DefaultSafetyDays: row.DefaultSafetyDays, ReplenishCycleDays: row.ReplenishCycleDays,
 		OverstockDays: row.OverstockDays, RequireShipVoucher: row.RequireShipVoucher,
@@ -204,7 +192,7 @@ func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*
 }
 
 // SaveInventorySettings 保存仓库设置并写设置审计。
-func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, in *InventorySettings,
+func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, in *inventorycontract.InventorySettings,
 	operatorID, operatorName string) error {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
@@ -251,17 +239,15 @@ func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID,
 		if len(updates) == 0 {
 			return nil
 		}
-		updates["update_time"] = time.Now().UTC()
-		return tx.WithContext(ctx).Model(&inventorymodel.SKUEntity{}).
-			Where("project_id = ? AND sku_code = ?", projectID, skuCode).Updates(updates).Error
+		return s.m.UpdateSKUPatchTx(ctx, tx, projectID, skuCode, updates)
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return err
 	}
 	now := time.Now().UTC()
-	return tx.WithContext(ctx).Create(&inventorymodel.SKUEntity{
+	return s.m.CreateSKUTx(ctx, tx, &inventorymodel.SKUEntity{
 		ID: uuid.NewString(), ProjectID: projectID, SKUCode: skuCode,
 		Name: name, ImageURL: imageURL, Barcode: barcode,
 		Status: inventoryenums.StatusActive, CreateTime: now, UpdateTime: now,
-	}).Error
+	})
 }

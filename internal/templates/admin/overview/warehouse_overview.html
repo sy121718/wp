@@ -1,0 +1,120 @@
+{* admin/overview/warehouse_overview.html — 仓库概览：核心卡 + 各仓出库对比 + SKU 排行 + 实时预警。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("ovWhTitle", "仓库概览") }}{{end}}
+{{block topbarTitle()}}{{ t("ovWhTitle", "仓库概览") }}{{end}}
+{{block body()}}
+{{st := .Stats}}
+{{selectedProject := .SelectedProject}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("ovWhTitle", "仓库概览"))}}
+            <p class="page-sub">{{ t("ovWhSub", "库存货值、各仓出库对比、SKU 出库排行与实时预警。") }}</p>
+        </div>
+        {{if len(.Projects) > 1}}
+        <div class="page-actions">
+            <form class="page-context form-inline" method="get" action="/admin/inventory/overview">
+                <select class="form-select" name="project" onchange="this.form.submit()">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+        </div>
+        {{end}}
+    </header>
+
+    <section class="grid-cards">
+        <div class="card card-body">
+            <p class="page-sub">{{ t("ovWhCount", "启用仓") }}</p>
+            <p class="stat-value">{{ st.EnabledWarehouses }}</p>
+        </div>
+        <div class="card card-body">
+            <p class="page-sub">{{ t("ovStockValue", "库存总货值") }}</p>
+            <p class="stat-value">{{ money(st.StockValue) }}</p>
+        </div>
+        <div class="card card-body">
+            <p class="page-sub">{{ t("ovOnHand", "总在库 / 可售") }}</p>
+            <p class="stat-value">{{ st.TotalOnHand }} / {{ st.TotalAvailable }}</p>
+        </div>
+        <div class="card card-body">
+            <p class="page-sub">{{ t("ovPeriodOut", "周期出库件数") }}</p>
+            <p class="stat-value">{{ st.PeriodOutQty }}</p>
+        </div>
+    </section>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("ovAlerts", "实时预警") }}</h2>
+        <p class="page-sub">{{badge("danger", sprintf("%s %d", t("ovAlertOut", "缺货"), st.OutAlertCount))}}
+            {{badge("warning", sprintf("%s %d", t("ovAlertLow", "低库存"), st.LowAlertCount))}}
+            {{badge("mute", sprintf("%s %d", t("ovAlertOver", "积压"), st.OverAlertCount))}}</p>
+        <p><a class="btn btn-sm" href="/admin/inventory/alerts?project={{selectedProject}}">{{ t("ovGoAlerts", "查看预警清单") }}</a></p>
+    </section>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("ovWhOutCmp", "各仓出库对比") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{ t("ovColWarehouse", "仓库") }}</th>
+                    <th>{{ t("ovColSkuCount", "SKU 数") }}</th>
+                    <th>{{ t("ovColOnHand", "在库") }}</th>
+                    <th>{{ t("ovColAvail", "可售") }}</th>
+                    <th>{{ t("ovColValue", "货值") }}</th>
+                    <th>{{ t("ovColPeriodOut", "周期出库") }}</th>
+                    <th>{{ t("ovColShare", "占比") }}</th>
+                </tr></thead>
+                <tbody>
+                {{if len(st.Warehouses) == 0}}
+                <tr><td colspan="7" class="cell-wrap">{{ t("ovNoWarehouses", "还没有启用的仓库") }}</td></tr>
+                {{else}}
+                {{range _, w := st.Warehouses}}
+                <tr>
+                    <td data-label="{{ t("ovColWarehouse", "仓库") }}">{{ w.WarehouseName }} <code>{{ w.WarehouseCode }}</code></td>
+                    <td data-label="{{ t("ovColSkuCount", "SKU 数") }}">{{ w.SKUCount }}</td>
+                    <td data-label="{{ t("ovColOnHand", "在库") }}">{{ w.OnHand }}</td>
+                    <td data-label="{{ t("ovColAvail", "可售") }}">{{ w.Available }}</td>
+                    <td data-label="{{ t("ovColValue", "货值") }}">{{ money(w.StockValue) }}</td>
+                    <td data-label="{{ t("ovColPeriodOut", "周期出库") }}">{{ w.PeriodOut }}</td>
+                    <td data-label="{{ t("ovColShare", "占比") }}">{{ printf("%.1f%%", w.OutSharePct) }}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("ovTopSku", "出库排行 Top 20") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{ t("ovColSku", "SKU") }}</th>
+                    <th>{{ t("ovColName", "名称") }}</th>
+                    <th>{{ t("ovColPeriodOut", "周期出库") }}</th>
+                    <th>{{ t("ovColDaily", "日均") }}</th>
+                    <th>{{ t("ovColAvail", "可售") }}</th>
+                    <th>{{ t("ovColDos", "预计可售天数") }}</th>
+                </tr></thead>
+                <tbody>
+                {{if len(st.TopSkus) == 0}}
+                <tr><td colspan="6" class="cell-wrap">{{ t("ovNoOut", "本周期还没有出库记录") }}</td></tr>
+                {{else}}
+                {{range _, k := st.TopSkus}}
+                <tr>
+                    <td data-label="{{ t("ovColSku", "SKU") }}"><code>{{ k.SKUCode }}</code></td>
+                    <td data-label="{{ t("ovColName", "名称") }}">{{ k.Name }}</td>
+                    <td data-label="{{ t("ovColPeriodOut", "周期出库") }}">{{ k.PeriodOut }}</td>
+                    <td data-label="{{ t("ovColDaily", "日均") }}">{{ printf("%.1f", k.DailyAvg) }}</td>
+                    <td data-label="{{ t("ovColAvail", "可售") }}">{{ k.Available }}</td>
+                    <td data-label="{{ t("ovColDos", "预计可售天数") }}">{{ printf("%.1f", k.DOS) }}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{{end}}

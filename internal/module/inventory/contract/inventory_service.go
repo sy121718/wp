@@ -36,6 +36,17 @@ type InventoryService interface {
 
 	BareSKUsByVariant(ctx context.Context, projectID string) (map[string]string, error)
 
+	// SKU 主档
+	ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error)
+	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
+	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
+	DeleteSKU(ctx context.Context, projectID, skuCode string) error
+
+	// 库存预警
+	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
+	GetInventorySettings(ctx context.Context, projectID string) (*InventorySettings, error)
+	SaveInventorySettings(ctx context.Context, projectID string, in *InventorySettings, operatorID, operatorName string) error
+
 	WarehouseStocksByProducts(ctx context.Context, projectID string, productIDs []string) (out []inventorydto.ProductWarehouseStock, err error)
 
 	UpdateStockTracking(ctx context.Context, req *inventorydto.UpdateStockTrackingReq) (res *inventorydto.StockResp, err error)
@@ -157,4 +168,17 @@ type TransferService interface {
 
 type StockAlertReader interface {
 	StockAlert(ctx context.Context, projectID string) (res *inventorydto.StockAlertResp, err error)
+}
+
+// InventorySettings 是仓库设置的事实（契约层，避免 dto→service 依赖）。
+type InventorySettings struct {
+	AlertEnabled           bool
+	DefaultLeadDays        int
+	DefaultSafetyDays      int
+	ReplenishCycleDays     int
+	OverstockDays          int
+	RequireShipVoucher     bool
+	RequireTransferVoucher bool
+	RequireReturnVoucher   bool
+	RequireRevalVoucher    bool
 }

@@ -1,0 +1,34 @@
+{* 库存预警表片段：Rows + EmptyText。 *}
+{{rows := .Rows}}
+<div class="table-wrap table-scroll" tabindex="0">
+    <table class="data-table">
+        <thead><tr>
+            <th>{{ t("skuColCode", "SKU 编码") }}</th>
+            <th>{{ t("skuColName", "名称") }}</th>
+            <th>{{ t("ovColAvail", "可售") }}</th>
+            <th>{{ t("ovColOnHand", "在库") }}</th>
+            <th>{{ t("alertColInTransit", "在途") }}</th>
+            <th>{{ t("ovColDaily", "日均") }}</th>
+            <th>{{ t("ovColDos", "预计可售天数") }}</th>
+            <th>{{ t("alertColSuggest", "建议补货") }}</th>
+        </tr></thead>
+        <tbody>
+        {{if len(rows) == 0}}
+        <tr><td colspan="8" class="cell-wrap">{{ .EmptyText }}</td></tr>
+        {{else}}
+        {{range _, a := rows}}
+        <tr>
+            <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ a.SKUCode }}</code></td>
+            <td data-label="{{ t("skuColName", "名称") }}">{{ a.Name }}</td>
+            <td data-label="{{ t("ovColAvail", "可售") }}">{{ a.Available }}</td>
+            <td data-label="{{ t("ovColOnHand", "在库") }}">{{ a.OnHand }}</td>
+            <td data-label="{{ t("alertColInTransit", "在途") }}">{{ a.InTransit }}</td>
+            <td data-label="{{ t("ovColDaily", "日均") }}">{{ printf("%.1f", a.DailyAvg) }}</td>
+            <td data-label="{{ t("ovColDos", "预计可售天数") }}">{{ printf("%.1f", a.DOS) }}</td>
+            <td data-label="{{ t("alertColSuggest", "建议补货") }}">{{ printf("%.0f", a.SuggestQty) }}</td>
+        </tr>
+        {{end}}
+        {{end}}
+        </tbody>
+    </table>
+</div>
