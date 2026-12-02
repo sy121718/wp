@@ -23,6 +23,7 @@
 | 门禁收口 | `d179449df` | 控制器瘦身、DTO 拆分、访客端点豁免、Redis 管道误判登记 | 架构门禁 |
 
 | 第一批返工 | `4e626bf0c` | M1~M3 阻塞项 + 6 项 mail 门禁清零 + 跨模块最小修复 | 对应单测/feature 全绿 |
+| 第二轮返工 | `a9ffc7216` | 5 项门禁清零 + SNS 严校验 + 商品卡片合规 + 统计/限速/计数修复 | mail 全包/feature(-race)、templates、architecture 中 mail 项 |
 | 补齐批次 | `be74fe568` | 条件树统一到自动化 filter、8 套模板预设、商品卡片块（contract 读口） | `mail_segment_eval_test.go`、`mail_template_presets_test.go`、`mail_template_product_card_test.go` |
 
 ---
@@ -145,6 +146,32 @@ _dmarc.shop.com.     TXT  "v=DMARC1; p=none; rua=mailto:dmarc@shop.com"
 - 事务账号不限速；仅被 `hard_bounce`/`complaint` 拦截。
 
 ---
+
+## 5.1 第二轮返工证据（按验收要求实跑两套完整命令）
+
+```
+$ go test ./internal/templates/... -count=1
+ok  go_wp/internal/templates        5.2s
+ok  go_wp/internal/templates/static/css  0.003s
+
+$ go test ./public/test/architecture/... -count=1
+--- 失败项全部属于 contenttemplate / project / inventory / theme_settings（并行会话在写改动），
+    对 mail 逐条核对零违规：
+      TestControllerHandlersStayOrchestrationOnly  → contenttemplate / project
+      TestControllerHandlerStatementCeilingDrops   → project
+      TestControllerQueryBinding                   → inventory
+      TestControllerMethodSize                     → contenttemplate / project
+      TestDTOFileNamesAreReqOrResp                 → inventory / overview / product
+      TestNoNewRawSQL                              → correction / inventory
+      TestTemplateTranslateKeysStayInUIDomain      → project/theme_settings(themeStructTitle)
+```
+- 本轮 mail 自身 5 项门禁（内联脚本 / 统一失败出口 / 事务边界 / 失败区 / 空态 partial）全部修绿。
+- SNS 验签已收敛为 `sns.<region>.amazonaws.com(.cn)` 严格正则，S3 桶伪造主机拒绝 + 禁重定向 + Subject 入签名；补用例。
+- 商品卡片改为经 product service + fx.BaseCurrency，价格走模板 `money()`，片段已登记；组合根在 fx 后接线。
+- 统计/限速/失败计数/`tags not_contains`/`CampaignBlockers` 接入均已修复。
+- 队列 worker 用例改用独立 Redis DB，全量并发不再互相抢消费。
+- 验证：`go test -race ./internal/module/mail/... ./pkg/mailer/... ./public/test/mail/feature/` 全绿；
+  权限缺口干净库 843 路由 / 361 受保护 / 417 策略，双向同源通过。
 
 ## 6. 待实施（超出本次交付范围，如实列出）
 - M7 后台可视化（图表/漏斗/进度条/轮询）与活动详情增强：当前交付后端聚合事实与 API，前端图表归模板层。
