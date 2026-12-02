@@ -63,10 +63,23 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		`{{import "../partials/list_shell.html"}}`,
 		`{{emptyState(`, `{{pagerBar(`, `{{csrfField()}}`,
 		`data-write`, `hx-post="/admin/demo/delete"`,
+		`name="projectId"`, `hx-get="/admin/demo/form?projectId=`,
 	} {
 		if !strings.Contains(string(list), want) {
 			t.Errorf("列表模板缺少 %q", want)
 		}
+	}
+	for _, bad := range []string{`?project=`, `name="project"`} {
+		if strings.Contains(string(list), bad) {
+			t.Errorf("列表模板不应包含旧参数名 %q", bad)
+		}
+	}
+	schema, err := os.ReadFile(filepath.Join(root, "public/schema/tables/demo_items.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(schema), "WHERE deleted_at IS NULL AND code <> ''") {
+		t.Errorf("建表唯一索引缺少非空短码过滤条件")
 	}
 	form, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_form.html"))
 	if err != nil {

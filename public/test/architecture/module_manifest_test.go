@@ -176,6 +176,19 @@ func TestModuleManifestsAreValid(t *testing.T) {
 		t.Fatal("没有扫描到任何 Manifest() —— 自包含协议判据成了空转")
 	}
 
+	entries, rerr := os.ReadDir(moduleRoot)
+	if rerr != nil {
+		t.Fatalf("读取模块根目录失败: %v", rerr)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		if _, ok := decls[entry.Name()]; !ok {
+			t.Errorf("模块 internal/module/%s 缺少 Manifest() 声明（T38 自包含协议）", entry.Name())
+		}
+	}
+
 	tables := map[string]string{}
 	shards := map[string]string{}
 	for module, decl := range decls {

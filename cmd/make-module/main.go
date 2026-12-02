@@ -727,13 +727,13 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
     {{yield listCardOpen(title=t("__NAME__Title", "__DISPLAY__"))}}
         <button type="button" class="btn btn-sm btn-primary"
                 data-drawer-open data-drawer-size="wide"
-                hx-get="/admin/__NAME__/form?project={{selectedProject}}"
+                hx-get="/admin/__NAME__/form?projectId={{selectedProject}}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 data-drawer-title="{{ t("__NAME__New", "新建") }}">＋ {{ t("__NAME__New", "新建") }}</button>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/__NAME__">
             <label class="sr-only" for="__NAME__-project">{{ t("__NAME__Title", "__DISPLAY__") }}</label>
-            <select class="form-select" id="__NAME__-project" name="project" onchange="this.form.submit()">
+            <select class="form-select" id="__NAME__-project" name="projectId" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
@@ -764,7 +764,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
                 <td class="col-actions">
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/__NAME__/form?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-get="/admin/__NAME__/form?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{ t("__NAME__Edit", "编辑") }}">{{ t("__NAME__Edit", "编辑") }}</button>
                     <button data-requires-js hidden type="submit" form="__NAME__-del-{{r.ID}}" class="btn btn-sm btn-danger"
@@ -839,7 +839,7 @@ ALTER TABLE ONLY public.__NAME___items
 
 -- @phase idx
 CREATE UNIQUE INDEX uq___NAME___items_project_code ON public.__NAME___items
-    USING btree (project_id, upper(code)) WHERE deleted_at IS NULL;
+    USING btree (project_id, upper(code)) WHERE deleted_at IS NULL AND code <> '';
 CREATE INDEX idx___NAME___items_project_sort ON public.__NAME___items
     USING btree (project_id, sort);
 

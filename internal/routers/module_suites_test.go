@@ -1,6 +1,10 @@
 package routers
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestModuleManifestsAreConsistent(t *testing.T) {
 	manifests := ModuleManifests()
@@ -9,7 +13,22 @@ func TestModuleManifestsAreConsistent(t *testing.T) {
 	}
 	known := map[string]bool{}
 	for _, m := range manifests {
+		if known[m.Name] {
+			t.Errorf("routers.ModuleManifests() 重复登记模块 %s", m.Name)
+		}
 		known[m.Name] = true
+	}
+	entries, err := os.ReadDir(filepath.Join("..", "module"))
+	if err != nil {
+		t.Fatalf("读取 internal/module 目录失败: %v", err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		if !known[entry.Name()] {
+			t.Errorf("模块 %s 未登记到 routers.ModuleManifests()", entry.Name())
+		}
 	}
 	for _, suite := range ModuleSuites() {
 		for _, module := range suite.Modules {
