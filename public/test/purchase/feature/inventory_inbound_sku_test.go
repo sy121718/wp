@@ -113,19 +113,42 @@ func TestPurchaseOrderLineRequiresWarehouseSKU(t *testing.T) {
 
 func (f *purchaseFixture) dropStockRows(t *testing.T, variantID string) {
 	t.Helper()
-	if err := f.db.Exec("DELETE FROM inventory_stocks WHERE variant_id = ?", variantID).Error; err != nil {
+	// 阶段 C：库存行只认 SKU、不写 variant_id；按裸码或变体清空，再补删 sku 为空的残留行。
+	bare := f.variantBareSKU(t, variantID)
+	if err := f.db.Exec("DELETE FROM inventory_stocks WHERE sku_code = ? OR variant_id = ? OR sku_code = ''", bare, variantID).Error; err != nil {
 		t.Fatalf("清空变体 %s 的库存行失败: %v", variantID, err)
 	}
 }
 
 func (f *purchaseFixture) stockSKUCode(t *testing.T, variantID, warehouseID string) string {
 	t.Helper()
+	// 阶段 C：库存行只认 SKU、不一定写 variant_id；优先按变体查，查不到再按裸码查。
 	var code string
-	if err := f.db.Raw("SELECT sku_code FROM inventory_stocks WHERE variant_id = ? AND warehouse_id = ?",
+	if err := f.db.Raw("SELECT sku_code FROM inventory_stocks WHERE variant_id = ? AND warehouse_id = ? LIMIT 1",
 		variantID, warehouseID).Scan(&code).Error; err != nil {
 		t.Fatalf("读库存行 sku_code 失败: %v", err)
 	}
+	if code != "" {
+		return code
+	}
+	var whCode string
+	f.db.Raw("SELECT code FROM inventory_warehouses WHERE id = ?", warehouseID).Scan(&whCode)
+	bare := productservice.StripWarehousePrefix(f.variantBareSKU(t, variantID), whCode)
+	if err := f.db.Raw("SELECT sku_code FROM inventory_stocks WHERE sku_code = ? AND warehouse_id = ? LIMIT 1",
+		bare, warehouseID).Scan(&code).Error; err != nil {
+		t.Fatalf("读库存行 sku_code 失败: %v", err)
+	}
 	return code
+}
+
+// variantBareSKU 取变体 SKU 的仓库侧裸码（剥掉仓前缀）。
+func (f *purchaseFixture) variantBareSKU(t *testing.T, variantID string) string {
+	t.Helper()
+	var sku string
+	if err := f.db.Raw("SELECT sku_code FROM product_variants WHERE id = ?", variantID).Scan(&sku).Error; err != nil {
+		t.Fatalf("读变体 SKU 失败: %v", err)
+	}
+	return sku
 }
 
 func (f *purchaseFixture) stockRowCount(t *testing.T, variantID string) int64 {

@@ -200,7 +200,7 @@ func TestPurchaseTerminalStates(t *testing.T) {
 		ProjectID: f.projectID, Code: "PO-TERM-1", SourceID: src.ID, WarehouseID: wh.ID,
 		Lines: []purchasedto.PurchaseLineReq{{
 			VariantID: v.ID, ProductID: p.ID, SKUCode: bareSKU(v.SKUCode, wh.Code),
-			Quantity: 3, UnitPrice: 5,
+			Quantity: 5, UnitPrice: 5,
 		}},
 	})
 	if err != nil {
@@ -213,17 +213,26 @@ func TestPurchaseTerminalStates(t *testing.T) {
 		t.Fatalf("pending 的单提前关单应报 ErrPurchaseStatusNotFinishable，实际 %v", err)
 	}
 
+	// 阶段 C：收齐即自动完结冻结，提前关单只能发生在未收齐的 partial 单上。
 	if _, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{
 		ProjectID: f.projectID, OrderID: order.ID, RequestID: "req-term-1",
 		Lines: []purchasedto.ReceiptLineReq{{LineID: order.Lines[0].ID, Quantity: 3}},
 	}); err != nil {
 		t.Fatalf("收货 3 件失败: %v", err)
 	}
+	var partialStatus string
+	if qerr := f.db.Raw("SELECT status FROM inventory_purchase_orders WHERE id = ?", order.ID).
+		Scan(&partialStatus).Error; qerr != nil {
+		t.Fatalf("读状态失败: %v", qerr)
+	}
+	if partialStatus != purchaseenums.PurchaseStatusPartial {
+		t.Fatalf("部分收货后状态应为 partial，实际 %q", partialStatus)
+	}
 	finished, err := f.purchase.FinishPurchaseOrder(ctx, &purchasedto.PurchaseStatusReq{
 		ProjectID: f.projectID, ID: order.ID, Remark: "供应商断供",
 	})
 	if err != nil {
-		t.Fatalf("received 的单提前关单应成功: %v", err)
+		t.Fatalf("partial 的单提前关单应成功: %v", err)
 	}
 	if finished.Status != purchaseenums.PurchaseStatusFinished {
 		t.Fatalf("关单后状态应是 finished，实际 %q", finished.Status)
@@ -239,8 +248,8 @@ func TestPurchaseTerminalStates(t *testing.T) {
 
 	if _, err := f.purchase.CancelPurchaseOrder(ctx, &purchasedto.PurchaseStatusReq{
 		ProjectID: f.projectID, ID: order.ID,
-	}); !errors.Is(err, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotCancelable)) {
-		t.Fatalf("finished 的单取消应报 ErrPurchaseStatusNotCancelable，实际 %v", err)
+	}); !errors.Is(err, purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)) {
+		t.Fatalf("finished 的单取消应报「已冻结」，实际 %v", err)
 	}
 
 	before := f.movementCount(t)

@@ -99,6 +99,7 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 	}
 	ctx := context.Background()
 	wh, ext, factory, p, v := seedPurchasePage(t, f)
+	_ = p
 
 	bare := bareSKU(v.SKUCode, wh.Code)
 
@@ -165,7 +166,7 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 		t.Fatalf("表单单价未落库：%+v", order.Lines[0])
 	}
 
-	if order.Lines[0].VariantID != v.ID || order.Lines[0].ProductID != p.ID || order.Lines[0].SKUCode != bare {
+	if order.Lines[0].SKUCode != bare {
 		t.Fatalf("采购行快照不正确（SKU 必须是仓库侧裸码 %q）：%+v", bare, order.Lines[0])
 	}
 
@@ -217,8 +218,9 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 	if got := f.stockQty(t, v.ID, wh.ID); got != 6 {
 		t.Fatalf("生产入库 2 后真源应为 6，实际 %d", got)
 	}
-	if got := variantCostIn(t, f, v.ID); got == nil || *got != 3.5 {
-		t.Fatalf("生产入库应把手工成本价 3.5 写回 SKU，实际 %v", got)
+	// 阶段 C：成本写进库存行（主币种），商品变体不再存成本。
+	if got := stockCostOfSKU(t, f, bareSKU(v.SKUCode, wh.Code), wh.ID); got == nil || *got != 3.5 {
+		t.Fatalf("生产入库应把手工成本价 3.5 写进库存行，实际 %v", got)
 	}
 
 	rec = httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&sku="+url.QueryEscape(bare))
@@ -245,6 +247,7 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		return
 	}
 	wh, ext, factory, p, v := seedPurchasePage(t, f)
+	_ = p
 
 	mustPurchaseOrder(t, f, "PO-MD-1", ext.ID, wh.ID, []purchasedto.PurchaseLineReq{purchaseLine(p, v, 3, 4.5)})
 	cost := 2.0

@@ -334,6 +334,8 @@ func sourceRow(s *purchasedto.SourceResp) purchasedto.SourceRowResp {
 		Status:      s.Status,
 		SettlePrice: settlePrice, HasSettlePrice: s.SettlePrice != nil,
 		Config: prettyJSON(s.Config), Sort: s.Sort, UpdatedAt: s.UpdatedAt,
+		PaymentTermDays: s.PaymentTermDays, DefaultCurrency: s.DefaultCurrency,
+		ContactName: s.ContactName, ContactPhone: s.ContactPhone,
 	}
 }
 

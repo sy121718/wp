@@ -196,18 +196,7 @@ func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
 	if m, merr := h.purchase.ThreeWayCompare(c.Request.Context(), selected, q.ID); merr == nil {
 		d.Match = m
 	}
-	d.CanPlace = view.Status == purchaseenums.PurchaseStatusDraft
-	d.CanReceipt = purchaseenums.IsReceivableStatus(view.Status)
-	d.CanFinish = view.Status == purchaseenums.PurchaseStatusReceived ||
-		view.Status == purchaseenums.PurchaseStatusPartial
-	d.CanException = view.Status == purchaseenums.PurchaseStatusOrdered ||
-		view.Status == purchaseenums.PurchaseStatusPartial ||
-		view.Status == purchaseenums.PurchaseStatusReceived
-	d.CanResume = view.Status == purchaseenums.PurchaseStatusException
-	d.CanCancel = view.Status == purchaseenums.PurchaseStatusDraft ||
-		view.Status == purchaseenums.PurchaseStatusOrdered ||
-		view.Status == purchaseenums.PurchaseStatusPartial ||
-		view.Status == purchaseenums.PurchaseStatusException
+	d.ApplyCapabilities(view.Status)
 	pageview.RenderPage(c, PurchaseDetailPageTemplate, d)
 }
 

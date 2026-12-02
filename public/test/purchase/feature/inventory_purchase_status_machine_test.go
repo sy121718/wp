@@ -116,18 +116,16 @@ func TestPurchaseExceptionPausesReceipt(t *testing.T) {
 		t.Fatalf("收满后状态应为 received，实际 %q", got)
 	}
 
+	// 阶段 C：收满即自动冻结，取消应报「已冻结」。
 	_, err = statusAction(t, f, order.ID, f.purchase.CancelPurchaseOrder)
-	purchaseErr(t, err, purchaseenums.ErrPurchaseStatusNotCancelable)
+	purchaseErr(t, err, purchaseenums.ErrPurchaseOrderFrozen)
 
-	markedFull, e := statusAction(t, f, order.ID, f.purchase.MarkPurchaseOrderException)
-	if e != nil {
-		t.Fatalf("已到货的单应允许标记异常: %v", e)
+	// 阶段 C：收齐即自动完结并冻结，之后标异常必须被拒（录错走更正，质量退回走采购退货）。
+	if _, e := statusAction(t, f, order.ID, f.purchase.MarkPurchaseOrderException); e == nil {
+		t.Fatalf("已收齐冻结的采购单不应允许标记异常")
 	}
-	if markedFull.Status != purchaseenums.PurchaseStatusException {
-		t.Fatalf("已到货标异常后状态应为 exception，实际 %q", markedFull.Status)
-	}
-	if _, e = statusAction(t, f, order.ID, f.purchase.CancelPurchaseOrder); e != nil {
-		t.Fatalf("异常中的单应允许取消: %v", e)
+	if _, e := statusAction(t, f, order.ID, f.purchase.CancelPurchaseOrder); e == nil {
+		t.Fatalf("已收齐冻结的采购单不应允许取消")
 	}
 }
 
@@ -167,8 +165,9 @@ func TestPurchaseCancelMatrix(t *testing.T) {
 	full := mustPurchaseOrder(t, f, "PO-CXL-FULL", src.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 2, 1)})
 	mustReceiveLine(t, f, full.ID, full.Lines[0].ID, 2, "CXL-FULL-1")
+	// 阶段 C：收齐即自动冻结，取消应报「已冻结」。
 	_, err = statusAction(t, f, full.ID, f.purchase.CancelPurchaseOrder)
-	purchaseErr(t, err, purchaseenums.ErrPurchaseStatusNotCancelable)
+	purchaseErr(t, err, purchaseenums.ErrPurchaseOrderFrozen)
 
 	closed := mustPurchaseOrder(t, f, "PO-CXL-CLOSED", src.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 5, 1)})
@@ -180,8 +179,9 @@ func TestPurchaseCancelMatrix(t *testing.T) {
 	if finished.Status != purchaseenums.PurchaseStatusFinished {
 		t.Fatalf("关单后状态应为 finished，实际 %q", finished.Status)
 	}
+	// 阶段 C：关单即完结冻结，取消先命中冻结守卫。
 	_, err = statusAction(t, f, closed.ID, f.purchase.CancelPurchaseOrder)
-	purchaseErr(t, err, purchaseenums.ErrPurchaseStatusNotCancelable)
+	purchaseErr(t, err, purchaseenums.ErrPurchaseOrderFrozen)
 
 	_, err = receiveLine(t, f, closed.ID, closed.Lines[0].ID, 1, "CXL-CLOSED-2")
 	purchaseErr(t, err, purchaseenums.ErrPurchaseStatusNotReceivable)

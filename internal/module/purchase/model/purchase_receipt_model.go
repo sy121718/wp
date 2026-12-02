@@ -142,7 +142,7 @@ func (m *Model) historyRows(db *gorm.DB) *gorm.DB {
 	return db.Table("inventory_purchase_receipt_items AS i").
 		Select("i.receipt_id, r.code AS receipt_code, r.kind, r.order_id, " +
 			"COALESCE(o.code, '') AS order_code, r.source_id, s.name AS source_name, s.type AS source_type, " +
-			"r.warehouse_id, i.variant_id, i.sku_code, " +
+			"r.warehouse_id, i.sku_code, " +
 			"i.quantity, i.unit_price, i.cost_updated, r.movement_batch_id, r.remark, r.operator_id, r.received_at").
 		Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id").
 		Joins("JOIN inventory_sources AS s ON s.id = r.source_id").
@@ -155,9 +155,6 @@ func applyHistoryFilter(q *gorm.DB, f HistoryFilter) *gorm.DB {
 	}
 	if f.SKUCode != "" {
 		q = q.Where("i.sku_code = ?", f.SKUCode)
-	}
-	if f.VariantID != "" {
-		q = q.Where("i.variant_id = ?", f.VariantID)
 	}
 	if f.SourceID != "" {
 		q = q.Where("r.source_id = ?", f.SourceID)

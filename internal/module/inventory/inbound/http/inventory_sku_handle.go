@@ -68,15 +68,15 @@ const InventoryCostRevalFormTemplate = "admin/inventory/inventory_cost_reval_for
 
 // CostRevalForm 渲染成本重估抽屉。
 func (h *skuCatalogHandle) CostRevalForm(c *gin.Context) {
-	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
+	q, err := binding.ParseQuery[inventorydto.CostRevalQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
 		return
 	}
 	pageview.RenderFragment(c, InventoryCostRevalFormTemplate, gin.H{
-		"SelectedProject": strings.TrimSpace(q.ProjectID),
-		"WarehouseID":     strings.TrimSpace(c.Query("warehouseId")),
-		"SKUCode":         strings.TrimSpace(c.Query("skuCode")),
+		"SelectedProject": q.ProjectID,
+		"WarehouseID":     q.WarehouseID,
+		"SKUCode":         q.SKUCode,
 	})
 }
 

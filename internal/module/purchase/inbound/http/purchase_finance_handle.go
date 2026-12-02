@@ -54,19 +54,25 @@ const (
 
 // PurchaseBillForm 渲染记账单抽屉。
 func (h *purchaseFinanceHandle) PurchaseBillForm(c *gin.Context) {
+	q, err := binding.ParseQuery[purchasedto.FinanceDrawerQuery](c)
+	if err != nil {
+		pageview.FailParam(c, purchaseErrScene)
+		return
+	}
 	pageview.RenderFragment(c, PurchaseBillFormTemplate, gin.H{
-		"SelectedProject": strings.TrimSpace(c.Query("project")),
-		"SourceID":        strings.TrimSpace(c.Query("sourceId")),
-		"OrderID":         strings.TrimSpace(c.Query("orderId")),
+		"SelectedProject": q.Project, "SourceID": q.SourceID, "OrderID": q.OrderID,
 	})
 }
 
 // PurchasePaymentForm 渲染登记付款抽屉。
 func (h *purchaseFinanceHandle) PurchasePaymentForm(c *gin.Context) {
+	q, err := binding.ParseQuery[purchasedto.FinanceDrawerQuery](c)
+	if err != nil {
+		pageview.FailParam(c, purchaseErrScene)
+		return
+	}
 	pageview.RenderFragment(c, PurchasePaymentFormTemplate, gin.H{
-		"SelectedProject": strings.TrimSpace(c.Query("project")),
-		"SourceID":        strings.TrimSpace(c.Query("sourceId")),
-		"OrderID":         strings.TrimSpace(c.Query("orderId")),
+		"SelectedProject": q.Project, "SourceID": q.SourceID, "OrderID": q.OrderID,
 	})
 }
 

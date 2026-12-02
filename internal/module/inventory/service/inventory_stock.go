@@ -86,6 +86,11 @@ func (s *Service) GetStock(ctx context.Context, req *inventorydto.GetStockReq) (
 		if e, err = s.m.GetStock(ctx, req.ID, projectID); err != nil {
 			return nil, mapStockNotFound(err)
 		}
+	} else if strings.TrimSpace(req.SKUCode) != "" && strings.TrimSpace(req.WarehouseID) != "" {
+		// 仓库域只认 SKU 编码：按「仓 × SKU」定位（阶段 C 起采购/调拨都走这条）。
+		if e, err = s.m.GetStockByWarehouseSKU(ctx, req.WarehouseID, req.SKUCode, projectID); err != nil {
+			return nil, mapStockNotFound(err)
+		}
 	} else if strings.TrimSpace(req.VariantID) != "" && strings.TrimSpace(req.WarehouseID) != "" {
 		if e, err = s.m.GetStockByVariantWarehouse(ctx, req.VariantID, req.WarehouseID, projectID); err != nil {
 			return nil, mapStockNotFound(err)

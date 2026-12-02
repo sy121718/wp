@@ -59,6 +59,7 @@ INSERT INTO public.inventory_change_reasons VALUES
 	(NULL, 'return_in', 'inventory.reason.return_in', 'in', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 6),
 	(NULL, 'manual_adjust', 'inventory.reason.manual_adjust', 'adjust', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 7),
 	(NULL, 'stocktake_adjust', 'inventory.reason.stocktake_adjust', 'adjust', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 8),
-	(NULL, 'sale_out', 'inventory.reason.sale_out', 'out', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 9) ON CONFLICT DO NOTHING;
+	(NULL, 'sale_out', 'inventory.reason.sale_out', 'out', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 9),
+	(NULL, 'purchase_return', 'inventory.reason.purchase_return', 'out', true, 'active', 15, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 10) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.inventory_change_reasons_id_new_seq', 9, true);
+SELECT pg_catalog.setval('public.inventory_change_reasons_id_new_seq', 10, true);

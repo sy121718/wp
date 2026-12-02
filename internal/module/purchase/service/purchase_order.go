@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -73,6 +74,20 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 		status = purchaseenums.PurchaseStatusDraft
 	}
 	shippingFee, taxFee, otherFee := feeOrZero(req.ShippingFee), feeOrZero(req.TaxFee), feeOrZero(req.OtherFee)
+	snapshot, _ := s.GetPurchaseSettings(ctx, projectID)
+	if snapshot == nil {
+		snapshot = &PurchaseSettings{AllocMethod: "qty", MatchTolerancePct: 5}
+	}
+	if snapshot.AllocMethod == "" {
+		snapshot.AllocMethod = "qty"
+	}
+	orderCurrency := strings.ToUpper(strings.TrimSpace(req.Currency))
+	if orderCurrency == "" {
+		orderCurrency = strings.ToUpper(strings.TrimSpace(snapshot.DefaultCurrency))
+	}
+	if orderCurrency == "" {
+		orderCurrency = "CNY"
+	}
 	order := &purchasemodel.PurchaseOrderEntity{
 		ID: orderID, ProjectID: projectID, Code: code,
 		SourceID: source.ID, WarehouseID: wh.ID,
@@ -81,7 +96,13 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 		Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
 		Metadata:    json.Or(req.Metadata, "{}"),
 		ShippingFee: shippingFee, TaxFee: taxFee, OtherFee: otherFee,
-		CreatedAt: now, UpdatedAt: now,
+		// 阶段 C：币种/汇率/付款状态与设置快照（建单时固化，后续改设置不回溯）。
+		Currency:                  orderCurrency,
+		PaymentStatus:             purchaseenums.PaymentStatusUnpaid,
+		PaymentTermDaysSnapshot:   snapshot.DefaultTermDays,
+		AllocMethodSnapshot:       snapshot.AllocMethod,
+		MatchTolerancePctSnapshot: snapshot.MatchTolerancePct,
+		CreatedAt:                 now, UpdatedAt: now,
 	}
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.m.CreatePurchaseOrderTx(ctx, tx, order, lines)
@@ -236,6 +257,18 @@ func (s *Service) settlePurchaseStatus(ctx context.Context, req *purchasedto.Pur
 		if lerr != nil {
 			return mapPurchaseOrderNotFound(lerr)
 		}
+		// 阶段 C：收齐即自动完结并冻结。对已冻结的单，只有「再次结案」按幂等成功处理，
+		// 其余状态动作一律拒绝（录错走更正，质量退回走采购退货）。
+		if locked.FrozenAt != nil {
+			if target == purchaseenums.PurchaseStatusFinished && locked.Status == purchaseenums.PurchaseStatusReceived {
+				order = locked
+				if list, qerr := s.m.ListPurchaseLinesTx(ctx, tx, locked.ID, projectID); qerr == nil {
+					lines = list
+				}
+				return nil
+			}
+			return purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)
+		}
 		if perr := assertPurchaseTransition(locked.Status, target); perr != nil {
 			return perr
 		}
@@ -256,6 +289,13 @@ func (s *Service) settlePurchaseStatus(ctx context.Context, req *purchasedto.Pur
 		locked.UpdatedAt = now
 		if uerr := s.m.UpdatePurchaseOrderTx(ctx, tx, locked); uerr != nil {
 			return uerr
+		}
+		// 完结即冻结：finished 是终态，落冻结列后只能走更正（不提供解冻/反完结）。
+		if next == purchaseenums.PurchaseStatusFinished {
+			if ferr := s.m.FreezePurchaseOrderTx(ctx, tx, locked.ID, projectID, now); ferr != nil {
+				return ferr
+			}
+			locked.FrozenAt = &now
 		}
 		order = locked
 		lines = list
@@ -449,15 +489,19 @@ func buildPurchaseLines(projectID, orderID, warehouseCode string, rows []purchas
 	seen := make(map[string]bool, len(rows))
 	lines = make([]*purchasemodel.PurchaseLineEntity, 0, len(rows))
 	for i, row := range rows {
-		variantID := strings.TrimSpace(row.VariantID)
-		if variantID == "" {
+		// 阶段 C 起采购行只认 SKU 编码，变体/商品只是可选线索。
+		lineKey := strings.ToUpper(strings.TrimSpace(row.SKUCode))
+		if lineKey == "" {
+			// 给了变体却没给 SKU：这是「缺仓库侧 SKU 编码」，比「行缺失」更精确。
+			if strings.TrimSpace(row.VariantID) != "" {
+				return nil, inventoryenums.Err(inventoryenums.ErrStockSKURequired)
+			}
 			return nil, purchaseenums.Err(purchaseenums.ErrPurchaseLineRequired)
 		}
-		if seen[variantID] {
-
+		if seen[lineKey] {
 			return nil, purchaseenums.Err(purchaseenums.ErrPurchaseLineDuplicate)
 		}
-		seen[variantID] = true
+		seen[lineKey] = true
 		if row.Quantity <= 0 {
 			return nil, purchaseenums.Err(purchaseenums.ErrPurchaseQuantityInvalid)
 		}

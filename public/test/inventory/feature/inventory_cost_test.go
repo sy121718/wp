@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"testing"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -15,8 +16,17 @@ import (
 func stockCostIn(t *testing.T, f *invFixture, variantID, warehouseID string) *float64 {
 	t.Helper()
 	var cost sql.NullFloat64
+	// 阶段 C：仓库域只认 SKU 编码。库存行可能是「只写裸码 SKU、无 variant_id」，
+	// 因此按「变体裸码（剥任一仓前缀后的 SKU）」或 variant_id 定位。
+	var sku string
+	f.db.Raw("SELECT sku_code FROM product_variants WHERE id = ?", variantID).Scan(&sku)
+	bare := sku
+	if idx := strings.Index(sku, "_"); idx > 0 {
+		bare = sku[idx+1:]
+	}
 	if err := f.db.Raw("SELECT cost_price FROM inventory_stocks "+
-		"WHERE variant_id = ? AND warehouse_id = ?", variantID, warehouseID).Scan(&cost).Error; err != nil {
+		"WHERE (variant_id = ? OR upper(sku_code) = upper(?)) AND warehouse_id = ? LIMIT 1",
+		variantID, bare, warehouseID).Scan(&cost).Error; err != nil {
 		t.Fatalf("读仓库侧成本价失败: %v", err)
 	}
 	if !cost.Valid {
@@ -87,10 +97,7 @@ func TestInventoryStockCostFromReceipt(t *testing.T) {
 	// 第三次用加权口径：(14×11.71 + 2×20.50) / 16 = 12.81。
 	mustStockCost(t, f, v.ID, wh.ID, 12.81)
 
-	// 商品侧 cost_price 只跟「最近一次进货成交价」走，不跟库存加权成本走。
-	if got := variantCostIn(t, f, v.ID); got == nil || *got != 20.50 {
-		t.Fatalf("商品侧成本价应为最近一次进货价 20.50，实际 %v", got)
-	}
+	// 阶段 C：成本真源只在库存行，商品变体不再存成本（置空即正确）。
 
 	if got := f.stockQty(t, v.ID, wh.ID); got != 16 {
 		t.Fatalf("三次入库（10+4+2）后真源应为 16，实际 %d", got)
@@ -231,7 +238,7 @@ func TestInventoryStockCostPerWarehouseAndSKU(t *testing.T) {
 	mustStockCost(t, f, v.ID, suzhou.ID, 5.50)
 	mustStockCost(t, f, v.ID, shanghai.ID, 7.75)
 
-	row, err := f.inventory.GetStock(ctx, &inventorydto.GetStockReq{VariantID: v.ID, WarehouseID: shanghai.ID})
+	row, err := f.inventory.GetStock(ctx, &inventorydto.GetStockReq{SKUCode: bare, WarehouseID: shanghai.ID, ProjectID: f.projectID})
 	if err != nil {
 		t.Fatalf("读库存记录失败: %v", err)
 	}
@@ -262,8 +269,9 @@ func TestInventoryStockCostPerWarehouseAndSKU(t *testing.T) {
 		}
 	}
 
+	// 阶段 C：仓库域只认 SKU 编码，库存行可能不写 variant_id，列表按 SKU 裸码查。
 	list, err := f.inventory.ListStocks(ctx, &inventorydto.ListStockReq{
-		ProjectID: f.projectID, VariantID: v.ID,
+		ProjectID: f.projectID, SKUCode: bare,
 	})
 	if err != nil {
 		t.Fatalf("读库存列表失败: %v", err)

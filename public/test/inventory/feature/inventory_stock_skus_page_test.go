@@ -80,7 +80,6 @@ func TestStockSKUsPageListsAllRows(t *testing.T) {
 		"已停用",
 
 		"暂无商品引用",
-
 	} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("台账页缺少 %q", want)
@@ -172,7 +171,7 @@ func TestStockSKUWriteActions(t *testing.T) {
 	}
 
 	if _, err := f.inventory.CreateStock(context.Background(), &inventorydto.CreateStockReq{
-		ProjectID: f.projectID, WarehouseID: sh.ID, SKUCode: "TEA-002", 		Quantity: 1, TrackQuantity: true,
+		ProjectID: f.projectID, WarehouseID: sh.ID, SKUCode: "TEA-002", Quantity: 1, TrackQuantity: true,
 	}); err != nil {
 		t.Fatalf("建第二个仓的行失败: %v", err)
 	}

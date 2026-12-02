@@ -24,11 +24,15 @@ type SourceRowResp struct {
 	RelatedParty bool
 	Status       string
 
-	SettlePrice    string
-	HasSettlePrice bool
-	Config         string
-	Sort           int
-	UpdatedAt      string
+	SettlePrice     string
+	HasSettlePrice  bool
+	Config          string
+	Sort            int
+	UpdatedAt       string
+	PaymentTermDays int
+	DefaultCurrency string
+	ContactName     string
+	ContactPhone    string
 }
 
 type SourceSummaryView struct {

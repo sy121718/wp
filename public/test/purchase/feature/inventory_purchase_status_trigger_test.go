@@ -44,12 +44,12 @@ func TestPurchaseStatusTriggerFollowsLineWrites(t *testing.T) {
 	}
 
 	extraProduct := mustProductPriced(t, f, "触发器商品-附加行", 299)
-	extraVariant := f.firstVariant(t, extraProduct.ID)
+	_ = extraProduct
 	if err := f.db.Exec(
 		"INSERT INTO inventory_purchase_order_lines "+
-			"(id, order_id, project_id, product_id, variant_id, sku_code, quantity, received_quantity, unit_price, sort, remark, metadata, create_time, update_time) "+
-			"VALUES (gen_random_uuid(), ?, ?, ?, ?, 'TRG-EXTRA', 1, 0, 1, 9, '', '{}'::jsonb, now(), now())",
-		order.ID, f.projectID, extraProduct.ID, extraVariant.ID).Error; err != nil {
+			"(id, order_id, project_id, sku_code, quantity, received_quantity, unit_price, sort, remark, metadata, create_time, update_time) "+
+			"VALUES (gen_random_uuid(), ?, ?, 'TRG-EXTRA', 1, 0, 1, 9, '', '{}'::jsonb, now(), now())",
+		order.ID, f.projectID).Error; err != nil {
 		t.Fatalf("直接插入明细行失败: %v", err)
 	}
 	if got := purchaseStatusIn(t, f, order.ID); got != "partial" {

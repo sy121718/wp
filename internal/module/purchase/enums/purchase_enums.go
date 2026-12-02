@@ -158,6 +158,11 @@ const (
 
 const (
 	DirectionIn = "in"
+
+	// 付款状态（独立于订单状态，由已付 vs 账单推导）。
+	PaymentStatusUnpaid  = "unpaid"
+	PaymentStatusPartial = "partial"
+	PaymentStatusPaid    = "paid"
 )
 
 const ErrStockLinesTooMany = "ErrStockLinesTooMany"

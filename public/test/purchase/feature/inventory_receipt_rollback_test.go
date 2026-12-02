@@ -41,8 +41,8 @@ func TestReceiptRollsBackAccountingWhenStockChangeFails(t *testing.T) {
 		t.Fatalf("入库单必须回滚掉，实际 %d 张", got)
 	}
 	var receiptItems int
-	if err := f.db.Raw("SELECT COUNT(*) FROM inventory_purchase_receipt_items WHERE variant_id = ?", v.ID).
-		Scan(&receiptItems).Error; err != nil {
+	if err := f.db.Raw("SELECT COUNT(*) FROM inventory_purchase_receipt_items WHERE sku_code = ?",
+		bareSKU(v.SKUCode, "SZ")).Scan(&receiptItems).Error; err != nil {
 		t.Fatalf("统计入库行失败: %v", err)
 	}
 	if receiptItems != 0 {

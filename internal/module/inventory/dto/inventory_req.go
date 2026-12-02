@@ -111,8 +111,10 @@ type UpdateStockTrackingReq struct {
 }
 
 type GetStockReq struct {
-	ID          string `form:"id"`
-	VariantID   string `form:"variantId"`
+	ID        string `form:"id"`
+	VariantID string `form:"variantId"`
+	// SKUCode + WarehouseID 是仓库域的定位口径（只认 SKU 编码，不依赖变体）。
+	SKUCode     string `form:"skuCode"`
 	WarehouseID string `form:"warehouseId"`
 
 	ProjectID string `form:"projectId"`

@@ -1,6 +1,7 @@
 package purchasedto
 
 import (
+	purchaseenums "go_wp/internal/module/purchase/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 )
@@ -71,6 +72,21 @@ type PurchaseDetailPageResp struct {
 	Match *ThreeWayMatchView
 
 	ListQuery string
+}
+
+// ApplyCapabilities 按单据状态填充可用动作。
+// 收齐或关单后单据已冻结，只允许走更正，因此除 resume 外的动作一律不可用。
+func (d *PurchaseDetailPageResp) ApplyCapabilities(status string) {
+	d.CanPlace = status == purchaseenums.PurchaseStatusDraft
+	d.CanReceipt = purchaseenums.IsReceivableStatus(status)
+	d.CanFinish = status == purchaseenums.PurchaseStatusPartial
+	d.CanCancel = status == purchaseenums.PurchaseStatusDraft ||
+		status == purchaseenums.PurchaseStatusOrdered ||
+		status == purchaseenums.PurchaseStatusPartial ||
+		status == purchaseenums.PurchaseStatusException
+	d.CanException = status == purchaseenums.PurchaseStatusOrdered ||
+		status == purchaseenums.PurchaseStatusPartial
+	d.CanResume = status == purchaseenums.PurchaseStatusException
 }
 
 // PurchaseReceiptPageResp 是采购单登记入库页的渲染数据。

@@ -285,58 +285,63 @@ func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseSer
 	purchases.assignments = assignment.NewStore(db)
 	purchases.assignables = assignables
 
-	pages.GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"), sourcePages.SourcesPage)
-	pages.GET("/inventory/sources/new", mw.PageAuthzAs("/api/inventory/source/create", "POST"), sourcePages.SourceNewPage)
-	pages.GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), sourcePages.SourceEditPage)
+	setupSourceRoutes(pages, sourcePages)
+	setupPurchasePageRoutes(pages, purchases)
+	if concrete, ok := svc.(*purchaseservice.Service); ok {
+		setupPurchaseFinanceRoutes(pages, &purchaseFinanceHandle{svc: concrete, projects: project})
+	}
+	setupPurchaseActionRoutes(pages, purchases)
+}
 
-	pages.POST("/inventory/sources/create", builtin.CasbinMiddlewareForPath("/api/inventory/source/create"), pageview.HTMLFragment, sourcePages.SourceCreate)
+// setupSourceRoutes 挂采购来源的页面与写入口。
+func setupSourceRoutes(pages *gin.RouterGroup, h *sourcePageHandle) {
+	pages.GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"), h.SourcesPage)
+	pages.GET("/inventory/sources/new", mw.PageAuthzAs("/api/inventory/source/create", "POST"), h.SourceNewPage)
+	pages.GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), h.SourceEditPage)
+	pages.POST("/inventory/sources/create", builtin.CasbinMiddlewareForPath("/api/inventory/source/create"), pageview.HTMLFragment, h.SourceCreate)
+	pages.POST("/inventory/sources/update", builtin.CasbinMiddlewareForPath("/api/inventory/source/update"), pageview.HTMLFragment, h.SourceUpdate)
+	pages.POST("/inventory/sources/delete", builtin.CasbinMiddlewareForPath("/api/inventory/source/delete"), pageview.HTMLFragment, h.SourceDelete)
+	pages.POST("/inventory/sources/bulk-delete", builtin.CasbinMiddlewareForPath("/api/inventory/source/delete"), pageview.HTMLFragment, h.SourcesBulkDelete)
+}
 
-	pages.POST("/inventory/sources/update", builtin.CasbinMiddlewareForPath("/api/inventory/source/update"), pageview.HTMLFragment, sourcePages.SourceUpdate)
-
-	pages.POST("/inventory/sources/delete", builtin.CasbinMiddlewareForPath("/api/inventory/source/delete"), pageview.HTMLFragment, sourcePages.SourceDelete)
-
-	pages.POST("/inventory/sources/bulk-delete", builtin.CasbinMiddlewareForPath("/api/inventory/source/delete"), pageview.HTMLFragment, sourcePages.SourcesBulkDelete)
-
-	pages.GET("/my/purchases", mw.PageAuthz("/admin/my/purchases"), purchases.MyPurchasesPage)
-	pages.GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), purchases.PurchasesPage)
+// setupPurchasePageRoutes 挂采购单列表 / 详情 / 新建 / 收货 / 生产入库页面。
+func setupPurchasePageRoutes(pages *gin.RouterGroup, h *purchasePageHandle) {
+	pages.GET("/my/purchases", mw.PageAuthz("/admin/my/purchases"), h.MyPurchasesPage)
+	pages.GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchasesPage)
 	pages.GET("/inventory/purchases/assign-form",
 		builtin.CasbinMiddlewareForPathAs("/admin/inventory/purchases/assign", http.MethodPost),
-		purchases.PurchaseAssignForm)
+		h.PurchaseAssignForm)
 	pages.POST("/inventory/purchases/assign",
 		builtin.CasbinMiddlewareForPath("/admin/inventory/purchases/assign"),
-		pageview.HTMLFragment, purchases.PurchaseAssignSave)
-	pages.GET("/inventory/purchases/new", mw.PageAuthzAs("/api/inventory/purchase/create", "POST"), purchases.PurchaseNewPage)
-	pages.GET("/inventory/purchases/detail", mw.PageAuthz("/api/inventory/purchase/get"), purchases.PurchaseDetailPage)
-	if concrete, ok := svc.(*purchaseservice.Service); ok {
-		fin := &purchaseFinanceHandle{svc: concrete, projects: project}
-		pages.GET("/inventory/purchases/settings", mw.PageAuthz("/api/inventory/purchase/list"), fin.PurchaseSettingsPage)
-		pages.POST("/inventory/purchases/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, fin.PurchaseSettingsSave)
-		pages.GET("/inventory/payables", mw.PageAuthz("/api/inventory/purchase/list"), fin.PayablesAgingPage)
-		pages.GET("/inventory/purchases/bill-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), pageview.HTMLFragment, fin.PurchaseBillForm)
-		pages.GET("/inventory/purchases/payment-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), pageview.HTMLFragment, fin.PurchasePaymentForm)
-		pages.POST("/inventory/purchases/bill", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, fin.RecordBill)
-		pages.POST("/inventory/purchases/payment", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, fin.RecordPayment)
-	}
-	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), pageview.HTMLFragment, purchases.PurchaseReceiptPage)
-	pages.GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), purchases.PurchaseProductionPage)
+		pageview.HTMLFragment, h.PurchaseAssignSave)
+	pages.GET("/inventory/purchases/new", mw.PageAuthzAs("/api/inventory/purchase/create", "POST"), h.PurchaseNewPage)
+	pages.GET("/inventory/purchases/detail", mw.PageAuthz("/api/inventory/purchase/get"), h.PurchaseDetailPage)
+	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), pageview.HTMLFragment, h.PurchaseReceiptPage)
+	pages.GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), h.PurchaseProductionPage)
+}
 
-	pages.POST("/inventory/purchases/create", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/create"), pageview.HTMLFragment, purchases.PurchaseCreate)
+// setupPurchaseFinanceRoutes 挂采购设置 / 应付账龄 / 账单与付款记账。
+func setupPurchaseFinanceRoutes(pages *gin.RouterGroup, h *purchaseFinanceHandle) {
+	pages.GET("/inventory/purchases/settings", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchaseSettingsPage)
+	pages.POST("/inventory/purchases/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseSettingsSave)
+	pages.GET("/inventory/payables", mw.PageAuthz("/api/inventory/purchase/list"), h.PayablesAgingPage)
+	pages.GET("/inventory/purchases/bill-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), pageview.HTMLFragment, h.PurchaseBillForm)
+	pages.GET("/inventory/purchases/payment-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), pageview.HTMLFragment, h.PurchasePaymentForm)
+	pages.POST("/inventory/purchases/bill", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.RecordBill)
+	pages.POST("/inventory/purchases/payment", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.RecordPayment)
+}
 
-	pages.POST("/inventory/purchases/update", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseUpdate)
-
-	pages.POST("/inventory/purchases/receipt", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/receipt"), pageview.HTMLFragment, purchases.PurchaseReceipt)
-
-	pages.POST("/inventory/purchases/production", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/production"), pageview.HTMLFragment, purchases.PurchaseProduction)
-
-	pages.POST("/inventory/purchases/finish", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseFinish)
-
-	pages.POST("/inventory/purchases/cancel", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseCancel)
-
-	pages.POST("/inventory/purchases/place", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchasePlace)
-
-	pages.POST("/inventory/purchases/exception", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseException)
-
-	pages.POST("/inventory/purchases/resume", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseResume)
+// setupPurchaseActionRoutes 挂采购单写操作入口。
+func setupPurchaseActionRoutes(pages *gin.RouterGroup, h *purchasePageHandle) {
+	pages.POST("/inventory/purchases/create", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/create"), pageview.HTMLFragment, h.PurchaseCreate)
+	pages.POST("/inventory/purchases/update", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseUpdate)
+	pages.POST("/inventory/purchases/receipt", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/receipt"), pageview.HTMLFragment, h.PurchaseReceipt)
+	pages.POST("/inventory/purchases/production", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/production"), pageview.HTMLFragment, h.PurchaseProduction)
+	pages.POST("/inventory/purchases/finish", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseFinish)
+	pages.POST("/inventory/purchases/cancel", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseCancel)
+	pages.POST("/inventory/purchases/place", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchasePlace)
+	pages.POST("/inventory/purchases/exception", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseException)
+	pages.POST("/inventory/purchases/resume", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseResume)
 }
 
 // Setup 挂载 purchase 的 API 与后台页面。

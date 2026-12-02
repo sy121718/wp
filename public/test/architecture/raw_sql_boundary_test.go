@@ -88,6 +88,23 @@ var rawSQLAllowedList = []rawSQLEntry{
 			"GORM 无 CTE API，且 Updates 只能写统一值；把 CASE 表达式塞进值位置能表达分支，" +
 			"但 UPDATE 上无法保留 SKIP LOCKED（PG 的 FOR UPDATE 只对 SELECT 有效）—— 去掉它就从「跳过被锁行」退化成「等锁」，语义不等价",
 	},
+	{
+		File: "internal/module/correction/model/correction_model.go",
+		Max:  1,
+		Reason: "SetCorrectionID 的 SELECT set_config('app.correction_id', ?, true)：" +
+			"这是 PG 会话/事务级 GUC 设置函数，无表无 Entity 可映射，GORM 没有表达能力。" +
+			"它是冻结触发器唯一的放行条件（同事务内已写入 doc_corrections 版本行才置位），" +
+			"必须与更正版本行落在同一个事务里，不能拆成裸连接或另开事务",
+	},
+	{
+		File: "internal/module/inventory/model/inventory_sku_model.go",
+		Max:  2,
+		Reason: "RebuildDailyOutTx 的当日汇总幂等重建：先 DELETE 当日桶、再 INSERT … SELECT 按流水聚合。" +
+			"INSERT … SELECT 里的 gen_random_uuid() 逐行生成主键、以及 " +
+			"((create_time AT TIME ZONE 'UTC')::date) 分桶表达式都无法用 GORM Create 表达" +
+			"（Create 只能写定值行、不能从另一张表选行；::date 也不能交给 GORM 的时区分桶）；" +
+			"且必须保持单事务内的「先删后建」原子性，拆成逐行写就会在中间态被读到空桶",
+	},
 }
 
 var rawSQLDebtList = []rawSQLEntry{}

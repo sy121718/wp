@@ -412,12 +412,11 @@ func TestPurchaseReceiptUpdatesVariantCost(t *testing.T) {
 	order := mustPurchaseOrder(t, f, "PO-COST-1", src.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 6, 7.5)})
 
-	res := mustReceiveLine(t, f, order.ID, order.Lines[0].ID, 3, "REQ-C1")
-	if !res.CostUpdated || len(res.Items) != 1 || !res.Items[0].CostUpdated {
-		t.Fatalf("入库后成本价应已写回：%+v", res)
-	}
-	if cost := variantCostIn(t, f, v.ID); cost == nil || *cost != 7.5 {
-		t.Fatalf("成本价应为采购单价 7.5，实际 %v", cost)
+	mustReceiveLine(t, f, order.ID, order.Lines[0].ID, 3, "REQ-C1")
+	// 阶段 C：成本真源在库存行（主币种移动加权平均），不再回写商品变体。
+	bare := bareSKU(v.SKUCode, wh.Code)
+	if cost := stockCostOfSKU(t, f, bare, wh.ID); cost == nil || *cost != 7.5 {
+		t.Fatalf("库存行成本应为采购单价 7.5，实际 %v", cost)
 	}
 
 	if detail, derr := f.products.Get(ctx, &productdto.GetReq{ID: p.ID}); derr != nil ||
@@ -435,11 +434,13 @@ func TestPurchaseReceiptUpdatesVariantCost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("按本次到货价收货失败: %v", err)
 	}
-	if res2.Items[0].UnitPrice != 8.25 || !res2.Items[0].CostUpdated {
-		t.Fatalf("本次到货价应写进入库行并回写成本：%+v", res2.Items[0])
+	if res2.Items[0].UnitPrice != 8.25 {
+		t.Fatalf("本次到货价应写进入库行：%+v", res2.Items[0])
 	}
-	if cost := variantCostIn(t, f, v.ID); cost == nil || *cost != 8.25 {
-		t.Fatalf("成本价应被本次到货价覆盖为 8.25，实际 %v", cost)
+	// 阶段 C：库存行成本按移动加权平均合并（3×7.5 + 3×8.25）/6 = 7.875。
+	// numeric(12,2) 四舍五入：7.875 → 7.88。
+	if cost := stockCostOfSKU(t, f, bareSKU(v.SKUCode, wh.Code), wh.ID); cost == nil || *cost != 7.88 {
+		t.Fatalf("库存行成本应为加权平均 7.88，实际 %v", cost)
 	}
 
 	history, herr := f.purchase.ListPurchaseHistory(ctx, &purchasedto.ListPurchaseHistoryReq{
@@ -490,8 +491,9 @@ func TestProductionInboundFromOwnFactory(t *testing.T) {
 		t.Fatalf("生产入库流水不正确：%+v（单据 %s）", mv, res.Code)
 	}
 
-	if got := variantCostIn(t, f, v.ID); got == nil || *got != 128.5 {
-		t.Fatalf("生产入库成本价应为手工填写的 128.5，实际 %v", got)
+	// 阶段 C：成本真源在库存行，生产入库同样只写库存行成本。
+	if got := stockCostOfSKU(t, f, bareSKU(v.SKUCode, wh.Code), wh.ID); got == nil || *got != 128.5 {
+		t.Fatalf("生产入库库存行成本应为 128.5，实际 %v", got)
 	}
 
 	_, err = f.purchase.RegisterProductionInbound(ctx, &purchasedto.ProductionInboundReq{
@@ -557,7 +559,7 @@ func TestPurchaseHistoryBySKU(t *testing.T) {
 	kinds := map[string]bool{}
 	prices := map[float64]bool{}
 	for _, h := range history {
-		if h.SKUCode != bare || h.VariantID != v.ID {
+		if h.SKUCode != bare {
 			t.Fatalf("进货历史串了 SKU：%+v", h)
 		}
 		if h.SourceName == "" || h.WarehouseName != "苏州仓" {
@@ -576,11 +578,12 @@ func TestPurchaseHistoryBySKU(t *testing.T) {
 		t.Fatalf("进货历史应保留当时的单价快照：%+v", prices)
 	}
 
-	byVariant, err := f.purchase.ListPurchaseHistory(ctx, &purchasedto.ListPurchaseHistoryReq{
-		ProjectID: f.projectID, VariantID: v.ID,
+	// 阶段 C：收货行只认 SKU（无 variant_id）；按 SKU 查进货历史。
+	bySKU, err := f.purchase.ListPurchaseHistory(ctx, &purchasedto.ListPurchaseHistoryReq{
+		ProjectID: f.projectID, SKUCode: bare,
 	})
-	if err != nil || len(byVariant) != 2 {
-		t.Fatalf("按变体查进货历史结果不一致：%v %+v", err, byVariant)
+	if err != nil || len(bySKU) != 2 {
+		t.Fatalf("按 SKU 查进货历史结果不一致：%v %+v", err, bySKU)
 	}
 	bySource, err := f.purchase.ListPurchaseHistory(ctx, &purchasedto.ListPurchaseHistoryReq{
 		ProjectID: f.projectID, SKUCode: bare, SourceID: factory.ID,
@@ -784,4 +787,17 @@ func TestFinishedAndCancelledPurchaseOrderAreNotEditable(t *testing.T) {
 	}); derr != nil {
 		t.Fatalf("草稿单应可编辑，实际 %v", derr)
 	}
+}
+
+// stockCostOfSKU 读库存行的主币种成本（阶段 C 起成本真源在库存行，不在商品变体）。
+func stockCostOfSKU(t *testing.T, f *purchaseFixture, skuCode, warehouseID string) *float64 {
+	t.Helper()
+	var row struct {
+		Cost *float64 `gorm:"column:cost"`
+	}
+	if err := f.db.Raw("SELECT cost_price AS cost FROM inventory_stocks WHERE sku_code = ? AND warehouse_id = ?",
+		skuCode, warehouseID).Scan(&row).Error; err != nil {
+		t.Fatalf("读库存行成本失败: %v", err)
+	}
+	return row.Cost
 }
