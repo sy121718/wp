@@ -569,7 +569,9 @@ func (h *Handle) TemplateSave(c *gin.Context) {
 	}
 	item, err := h.svc.UpsertTemplate(c.Request.Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
+		// 乐观锁冲突必须原样返回 409：编辑器据此提示「已被他人修改，请刷新」，
+		// 统一压成 400 会让前端无法区分冲突与参数错误。
+		pageview.FailScene(c, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, item)

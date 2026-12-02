@@ -66,7 +66,7 @@ var txBoundaryAllow = map[string]string{
 	"internal/module/page/service/page_publish_maintenance.go#GarbageCollectArtifacts": "可接受：产物文件删除（DeleteArtifact，第六批新识别；另有 defer 里的孤儿内容对象回收）+ MarkPayloadState 逐条记录失败原因，且能按 source_document 重建 —— 幂等可重跑",
 	"internal/module/presentation/service/presentation_stale.go#MarkStaleByDependency": "误报：两处写是互斥分支（模板换代只标 template 模式，其余依赖源两种模式都标），单次调用只执行一支；跨工程循环内每工程各一条带 RLS 作用域的 UPDATE，无需合并事务。",
 
-	"internal/module/mail/service/mail_campaign.go#DispatchCampaign": "可接受：逐收件人「写一条 mail_logs + 入队一封」是**独立单元**，按批（2000）推进并靠 AfterID 游标续跑；每个收件人的日志与队列消息跨系统（Redis/asynq）不可回滚，整批包事务会让行锁横跨 SMTP/队列往返。单条失败按设计继续下一条并留痕（渲染失败写 failed、入队失败 MarkLogEnqueueFailed 内部自成事务），幂等可重跑（已入队的不会再展开）",
+	"internal/module/mail/service/mail_campaign.go#DispatchCampaign": "可接受：逐收件人「写一条 mail_logs + 入队一封 + 推进快照行」是**独立单元**，按批（2000）推进并靠快照行 id 游标续跑；每个收件人的日志与队列消息跨系统（Redis/asynq）不可回滚，整批包事务会让行锁横跨 SMTP/队列往返。单条失败按设计继续下一条并留痕（渲染失败写 failed、入队失败 MarkLogEnqueueFailed 内部自成事务），幂等可重跑（已入队的快照行不再是 pending）",
 	"internal/module/mail/service/mail_send.go#SendTemplate":         "可接受：SendTemplate 是「落一条 pending 日志 → 准备（注入追踪/退订）→ 入队」的单封流程；入队失败由 MarkLogEnqueueFailed 在**自身事务**内把该日志置 failed（不留在 pending），准备失败写 failed 同理。日志与队列消息跨 Redis，无法与本次写同事务回滚；失败分支各自把状态收敛到 failed，不存在半截可发状态",
 	"internal/module/mail/service/mail_campaign.go#SaveCampaign":     "误报：CreateCampaign 与 UpdateCampaignFields 是**新建 / 更新二选一的互斥分支**（req.ID > 0 走更新、否则走新建），同一次调用只执行一支，不存在半截状态 —— 与 build_worker.go#execute 同形",
 	"internal/module/mail/service/mail_campaign.go#StartCampaign":    "可接受：两处 UpdateCampaignFields 是「置为发送中」与「降级也失败时退回草稿」的**补偿**，成功路径只写一次；补偿原先被 `_ =` 吞掉，本轮已改为结构化日志留痕（带 campaign_id）。队列是跨系统（Redis/asynq），按 AGENTS.md 的跨库条款处理：补偿幂等（写固定状态值）+ 留痕 + 可在后台重新保存收敛",

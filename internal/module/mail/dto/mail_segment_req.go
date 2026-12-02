@@ -33,6 +33,9 @@ type SubscribeReq struct {
 	Email     string `json:"email" form:"email"`
 	ListID    uint64 `json:"listId" form:"listId"`
 	ConsentIP string `json:"-" form:"-"`
+	// CaptchaID / Captcha 是站点验证码参数：公共表单防机器人，与登录同一套 pkg/captcha。
+	CaptchaID string `json:"captchaId" form:"captchaId"`
+	Captcha   string `json:"captcha" form:"captcha"`
 }
 
 // PreferenceSaveForm 是偏好中心保存表单：action 为 subscribe 或 unsubscribe。

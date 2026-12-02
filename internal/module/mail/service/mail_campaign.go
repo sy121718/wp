@@ -223,7 +223,11 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 	}); err != nil {
 		return nil, err
 	}
-	if err = enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: c.ID, AfterID: 0}); err != nil {
+	startPhase := campaignPhaseFull
+	if c.ABEnabled {
+		startPhase = campaignPhaseTest
+	}
+	if err = enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: c.ID, AfterID: 0, Phase: startPhase}); err != nil {
 		// 群发禁止同步兜底：入队失败把活动退回草稿并明确报错，不静默吞掉。
 		if rerr := s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now}); rerr != nil {
 			logger.Scene("mail").With("campaign_id", c.ID).
@@ -276,22 +280,32 @@ func campaignItemOf(e *mailmodel.MailCampaignEntity) *maildto.CampaignItem {
 
 const campaignDispatchBatch = 2000
 
-func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint64) (err error) {
+// campaignPhaseTest 是 A/B 活动的测试阶段：只发样本组，其余受众留在快照里等胜者。
+const campaignPhaseTest = "test"
+
+// campaignPhaseFull 是 A/B 活动的补发阶段：用胜者给剩余受众发送。
+const campaignPhaseFull = "full"
+
+// CampaignPhaseTestForTest 导出测试阶段值（feature 测试构造 payload 用）。
+const CampaignPhaseTestForTest = campaignPhaseTest
+
+// DispatchCampaign 按启动时固化的受众快照发送，游标是快照行 id。
+//
+// A/B 活动分两阶段（payload.Phase）：
+//   - test：只给样本内收件人发变体，样本外保持 pending，发完不 finish（等选胜者）；
+//   - full：胜者选出后用胜者主题/模板补发剩余 pending 行，发完 finish。
+func (s *Service) DispatchCampaign(ctx context.Context, req CampaignDispatchPayload) error {
+	campaignID, afterID, phase := req.CampaignID, req.AfterID, strings.TrimSpace(req.Phase)
 	c, err := s.m.GetCampaign(ctx, campaignID)
 	if err != nil {
-
 		return nil
 	}
 	if c.Status != mailmodel.CampaignStatusSending {
-
 		return nil
 	}
-
 	tpl, err := s.m.GetTemplateByID(ctx, c.TemplateID)
 	if err != nil {
-		_ = s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
-			"status": mailmodel.CampaignStatusFailed, "update_time": time.Now(),
-		})
+		s.failCampaign(ctx, campaignID, "模板不存在")
 		return nil
 	}
 	baseVars := map[string]any{}
@@ -299,22 +313,34 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 		baseVars[k] = v
 	}
 
-	cond, cerr := s.campaignAudienceCondition(ctx, c)
-	if cerr != nil {
-		_ = s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
-			"status": mailmodel.CampaignStatusFailed, "update_time": time.Now(),
-		})
-		return nil
+	abEnabled := c.ABEnabled
+	phase = normalizeCampaignPhase(phase, abEnabled)
+	// A/B 阶段 1 只取 pending 行；阶段 2 与普通活动取全部状态（pending 行才实际发送）。
+	statuses := []string(nil)
+	if abEnabled && phase == campaignPhaseTest {
+		statuses = []string{"pending"}
 	}
-	_ = cond
-	// 按启动时固化的受众快照发送：分群在发送期间变化不影响本次。游标是快照行 id。
-	snapshot, err := s.m.ListSnapshotRecipients(ctx, campaignID, afterID, campaignDispatchBatch)
+	snapshot, err := s.m.ListSnapshotRecipients(ctx, campaignID, afterID, statuses, campaignDispatchBatch)
 	if err != nil {
 		return err
 	}
 	if len(snapshot) == 0 {
-		return s.finishCampaign(ctx, campaignID)
+		return s.afterDispatchBatch(ctx, c, phase, afterID)
 	}
+
+	var abVariants []*mailmodel.MailCampaignVariantEntity
+	var winner *mailmodel.MailCampaignVariantEntity
+	if abEnabled {
+		abVariants, _ = s.m.ListVariants(ctx, campaignID)
+		if phase == campaignPhaseFull {
+			for _, v := range abVariants {
+				if v.IsWinner {
+					winner = v
+				}
+			}
+		}
+	}
+
 	contactIDs := make([]uint64, 0, len(snapshot))
 	for _, r := range snapshot {
 		contactIDs = append(contactIDs, r.ContactID)
@@ -325,66 +351,42 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 			byID[ct.ID] = ct
 		}
 	}
-	batch := make([]*mailmodel.MailContactEntity, 0, len(snapshot))
-	rowOf := make(map[uint64]*mailmodel.MailCampaignRecipientEntity, len(snapshot))
-	for _, r := range snapshot {
-		if ct, ok := byID[r.ContactID]; ok {
-			batch = append(batch, ct)
-			rowOf[ct.ID] = r
-		}
-	}
-	if len(batch) == 0 {
-		return s.finishCampaign(ctx, campaignID)
-	}
-
-	// A/B：启用时按 contact_id 哈希确定性分桶，决定该收件人用哪个变体的主题/模板。
-	var abVariants []*mailmodel.MailCampaignVariantEntity
-	if c.ABEnabled {
-		abVariants, _ = s.m.ListVariants(ctx, campaignID)
-	}
-	lastID := afterID
-	emails := make([]string, 0, len(batch))
-	for _, contact := range batch {
-		emails = append(emails, contact.Email)
+	emails := make([]string, 0, len(snapshot))
+	for _, ct := range byID {
+		emails = append(emails, ct.Email)
 	}
 	suppressed, _ := s.m.SuppressedEmailsByPurpose(ctx, emails, nil)
-	for _, contact := range batch {
-		if row, ok := rowOf[contact.ID]; ok {
-			lastID = row.ID
+
+	// 游标只认快照行 id：联系人的行被删/跳过也要继续往后翻页，不能用 contact.ID 覆盖。
+	lastID := afterID
+	for _, row := range snapshot {
+		lastID = row.ID
+		contact, ok := byID[row.ContactID]
+		if !ok {
+			// 联系人已不存在（GDPR 删除等）：快照行标记跳过，不阻断后续页。
+			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, row.ContactID, "skipped", 0)
+			continue
+		}
+		// A/B 阶段 1：样本外收件人留 pending，等胜者出来后补发。
+		if abEnabled && phase == campaignPhaseTest {
+			if ABVariantFor(contact.ID, abVariants, c.ABSamplePct) == nil {
+				continue
+			}
 		}
 		// 营销口径按全部原因抑制：命中即跳过，不落 pending（省一次无谓投递尝试）。
 		if suppressed[strings.ToLower(strings.TrimSpace(contact.Email))] {
-			_, _ = s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusSuppressed, "")
+			logID, _ := s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusSuppressed, "")
+			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, contact.ID, "suppressed", logID)
 			continue
 		}
-		vars := map[string]any{"email": contact.Email}
-		for k, v := range baseVars {
-			vars[k] = v
-		}
-		if contact.Name != nil {
-			vars["name"] = *contact.Name
-		}
-		sendHTML, sendText := bodyOf(tpl)
-		baseSubject := tpl.Subject
-		if c.ABEnabled {
-			if v := ABVariantFor(contact.ID, abVariants, c.ABSamplePct); v != nil {
-				if strings.TrimSpace(v.Subject) != "" {
-					baseSubject = v.Subject
-				}
-				if v.TemplateID != nil {
-					if vt, verr := s.m.GetTemplateByID(ctx, *v.TemplateID); verr == nil {
-						sendHTML, sendText = bodyOf(vt)
-					}
-				}
-			}
-		}
-		subject, html, text, rerr := RenderTemplate(baseSubject, sendHTML, sendText, vars)
-		if rerr != nil {
 
-			_, _ = s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusFailed, rerr.Error())
+		subject, html, text, variantID, rerr := s.campaignBodyFor(ctx, c, tpl, contact, baseVars, abVariants, phase, winner)
+		if rerr != nil {
+			logID, _ := s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusFailed, rerr.Error())
+			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, contact.ID, "failed", logID)
 			continue
 		}
-		logID, lerr := s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, subject, c.AccountID, mailmodel.LogStatusPending, "")
+		logID, lerr := s.writeCampaignLogFor(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, subject, c.AccountID, mailmodel.LogStatusPending, "", variantID)
 		if lerr != nil {
 			continue
 		}
@@ -392,7 +394,7 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 			Source:      SendSourceCampaign,
 			Purpose:     SendPurposeMarketing,
 			AccountID:   c.AccountID,
-			VariantID:   variantIDOf(contact.ID, abVariants, c.ABSamplePct),
+			VariantID:   variantID,
 			To:          contact.Email,
 			Subject:     subject,
 			HTML:        html,
@@ -405,23 +407,116 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 		in, perr := s.PrepareOutbound(in, logID)
 		if perr != nil {
 			_ = s.MarkLogEnqueueFailed(ctx, logID, campaignID, perr.Error())
-			lastID = contact.ID
+			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, contact.ID, "failed", logID)
 			continue
 		}
 		// 群发禁止同步兜底：队列未启用或入队报错一律把该封日志置 failed 并累计失败计数。
 		if qerr := s.enqueueOutbound(in, logID); qerr != nil {
 			_ = s.MarkLogEnqueueFailed(ctx, logID, campaignID, qerr.Error())
-		} else if in.VariantID > 0 {
-			// A/B：按变体累计「入队数」，用于到点选胜者（与活动 sent_count 同口径的近似）。
-			_ = s.m.UpdateVariantCounts(ctx, in.VariantID, 1, 0, 0)
+			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, contact.ID, "failed", logID)
+			continue
 		}
-		lastID = contact.ID
+		_ = s.m.MarkSnapshotRecipient(ctx, campaignID, contact.ID, "queued", logID)
+		if variantID > 0 {
+			// A/B：按变体累计「入队数」，用于到点选胜者（open/click 由事件处理回填）。
+			_ = s.m.UpdateVariantCounts(ctx, variantID, 1, 0, 0)
+		}
 	}
 
-	if len(batch) == campaignDispatchBatch {
-		return enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: campaignID, AfterID: lastID})
+	// 末页判定按快照行数：本批没有取满就说明后面没有更多行。
+	if len(snapshot) == campaignDispatchBatch {
+		return enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: campaignID, AfterID: lastID, Phase: phase})
 	}
-	return s.finishCampaign(ctx, campaignID)
+	return s.afterDispatchBatch(ctx, c, phase, lastID)
+}
+
+// afterDispatchBatch 在快照翻页结束后收尾：A/B 阶段 1 不结束（等胜者），
+// 阶段 2 与普通活动直接 finish；A/B 无变体配置时按普通活动处理。
+func (s *Service) afterDispatchBatch(ctx context.Context, c *mailmodel.MailCampaignEntity, phase string, lastID uint64) error {
+	if c == nil {
+		return nil
+	}
+	if c.ABEnabled && phase == campaignPhaseTest {
+		variants, verr := s.m.ListVariants(ctx, c.ID)
+		if verr != nil || len(variants) == 0 {
+			// 配了 A/B 却没有变体：按普通活动整批发送，避免活动永远停在 sending。
+			return s.resumeFullDispatch(ctx, c.ID)
+		}
+		return nil
+	}
+	return s.finishCampaign(ctx, c.ID)
+}
+
+// resumeFullDispatch 把 A/B 活动切到补发阶段：把所有 pending 行（含阶段 1 未发的样本外）
+// 用当前胜者/基线模板重新入队展开。
+func (s *Service) resumeFullDispatch(ctx context.Context, campaignID uint64) error {
+	if err := s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
+		"ab_sample_pct": 0, "update_time": time.Now(),
+	}); err != nil {
+		return err
+	}
+	return enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: campaignID, AfterID: 0, Phase: campaignPhaseFull})
+}
+
+// campaignBodyFor 选择本条收件人的主题与正文：A/B 阶段 1 按分桶选变体，
+// 阶段 2 固定用胜者（无胜者回落基线），并返回变体 ID 供日志回填。
+func (s *Service) campaignBodyFor(ctx context.Context, c *mailmodel.MailCampaignEntity, tpl *mailmodel.MailTemplateEntity,
+	contact *mailmodel.MailContactEntity, baseVars map[string]any,
+	abVariants []*mailmodel.MailCampaignVariantEntity, phase string, winner *mailmodel.MailCampaignVariantEntity) (subject, html, text string, variantID uint64, err error) {
+	vars := map[string]any{"email": contact.Email}
+	for k, v := range baseVars {
+		vars[k] = v
+	}
+	if contact.Name != nil {
+		vars["name"] = *contact.Name
+	}
+	sendHTML, sendText := bodyOf(tpl)
+	baseSubject := tpl.Subject
+	var v *mailmodel.MailCampaignVariantEntity
+	if c.ABEnabled {
+		if phase == campaignPhaseFull {
+			v = winner
+		} else {
+			v = ABVariantFor(contact.ID, abVariants, c.ABSamplePct)
+		}
+	}
+	if v != nil {
+		variantID = v.ID
+		if strings.TrimSpace(v.Subject) != "" {
+			baseSubject = v.Subject
+		}
+		if v.TemplateID != nil {
+			if vt, verr := s.m.GetTemplateByID(ctx, *v.TemplateID); verr == nil {
+				sendHTML, sendText = bodyOf(vt)
+			}
+		}
+	}
+	// 正式发送用宽松渲染：缺变量留空并记日志，模板里写错一个变量不该让整批失败。
+	subject, html, text, missing, rerr := RenderTemplateLenient(baseSubject, sendHTML, sendText, vars)
+	if len(missing) > 0 {
+		logger.Scene("mail").With("campaign_id", c.ID).With("contact_id", contact.ID).
+			With("missing", missing).Warn("活动模板渲染缺少变量，已按空值处理")
+	}
+	return subject, html, text, variantID, rerr
+}
+
+// normalizeCampaignPhase 归一阶段：非 A/B 活动恒为 full；A/B 活动未指定时按 test。
+func normalizeCampaignPhase(phase string, abEnabled bool) string {
+	if !abEnabled {
+		return campaignPhaseFull
+	}
+	if phase == campaignPhaseFull {
+		return campaignPhaseFull
+	}
+	return campaignPhaseTest
+}
+
+// failCampaign 把活动置 failed 并留下原因。
+func (s *Service) failCampaign(ctx context.Context, campaignID uint64, reason string) {
+	_ = s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
+		"status": mailmodel.CampaignStatusFailed, "update_time": time.Now(),
+	})
+	logger.Scene("mail").With("campaign_id", campaignID).Warn("活动已置失败：" + reason)
 }
 
 func (s *Service) finishCampaign(ctx context.Context, campaignID uint64) (err error) {
@@ -431,12 +526,20 @@ func (s *Service) finishCampaign(ctx context.Context, campaignID uint64) (err er
 }
 
 func (s *Service) writeCampaignLog(ctx context.Context, campaignID, contactID uint64, to, templateKey, subject string, accountID uint64, status, errMsg string) (id uint64, err error) {
+	return s.writeCampaignLogFor(ctx, campaignID, contactID, to, templateKey, subject, accountID, status, errMsg, 0)
+}
+
+// writeCampaignLogFor 写入活动发送日志；variantID > 0 时记下 A/B 归属（事件回填用）。
+func (s *Service) writeCampaignLogFor(ctx context.Context, campaignID, contactID uint64, to, templateKey, subject string, accountID uint64, status, errMsg string, variantID uint64) (id uint64, err error) {
 	e := &mailmodel.MailLogEntity{
 		ToEmail:     strings.TrimSpace(to),
 		Status:      status,
 		CampaignID:  &campaignID,
 		ContactID:   &contactID,
 		TemplateKey: strPtr(strings.TrimSpace(templateKey)),
+	}
+	if variantID > 0 {
+		e.VariantID = &variantID
 	}
 	if strings.TrimSpace(subject) != "" {
 		e.Subject = strPtr(subject)
@@ -480,6 +583,8 @@ const TaskMailCampaignDispatch = "mail:campaign_dispatch"
 type CampaignDispatchPayload struct {
 	CampaignID uint64 `json:"campaign_id"`
 	AfterID    uint64 `json:"after_id"`
+	// Phase 是 A/B 阶段：test（样本组）/ full（胜者补发）；普通活动为空。
+	Phase string `json:"phase,omitempty"`
 }
 
 var campaignDispatchTask = queue.NewTask(TaskMailCampaignDispatch, queue.WithQueue("default"), queue.WithMaxRetry(3))
@@ -506,7 +611,7 @@ func handleCampaignDispatch(db *gorm.DB, cipherSecret string) queue.Handler {
 			return errors.New("展开任务载荷缺少 campaign_id")
 		}
 		svc := NewService(db, cipherSecret)
-		return svc.DispatchCampaign(ctx, p.CampaignID, p.AfterID)
+		return svc.DispatchCampaign(ctx, p)
 	}
 }
 

@@ -65,6 +65,8 @@ const (
 	ErrListNotFound = "mailListGone"
 	// ErrDoubleOptInPending 是订阅需确认（double opt-in）的受控业务事实。
 	ErrDoubleOptInPending = "mailOptInPend"
+	// ErrCaptchaInvalid 是公共订阅验证码错误或已过期。
+	ErrCaptchaInvalid = "mailCaptchaBad"
 
 	MsgUnsubscribeDoneTitle = "mail.msg.unsubscribeDoneTitle"
 	MsgUnsubscribeDoneBody  = "mail.msg.unsubscribeDoneBody"
@@ -126,6 +128,7 @@ var errStatuses = map[string]int{
 	ErrSegmentNotFound:            http.StatusNotFound,
 	ErrListNotFound:               http.StatusNotFound,
 	ErrDoubleOptInPending:         http.StatusAccepted,
+	ErrCaptchaInvalid:             http.StatusBadRequest,
 }
 
 // StatusFor 返回业务错误声明的 HTTP 状态；未登记按参数错误处理。

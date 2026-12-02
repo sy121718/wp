@@ -11,6 +11,15 @@ type TrackPayload struct {
 	Purpose string
 }
 
+// 追踪 token 的业务用途：签发与消费两侧都必须使用同一常量，防止互用。
+const (
+	TrackPurposeOpen        = "open"
+	TrackPurposeClick       = "click"
+	TrackPurposeUnsubscribe = "unsub"
+	TrackPurposePreference  = "pref"
+	TrackPurposeOptIn       = "optin"
+)
+
 // MailAccountWebhook 是投递商入站回调定位账号所需的账号事实（含解密后的 webhook 密钥）。
 type MailAccountWebhook struct {
 	ID         uint64

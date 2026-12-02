@@ -9,6 +9,7 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/queue"
 )
 
@@ -167,7 +168,7 @@ func TestDispatchCampaignEnqueueFailureMarksFailed(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.DispatchCampaign(ctx, item.ID, 0); err != nil {
+	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatalf("展开不应把入队失败当致命错误返回: %v", err)
 	}
 	_, failed, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusFailed, 0, 10)

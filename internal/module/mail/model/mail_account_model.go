@@ -128,6 +128,8 @@ type MailLogEntity struct {
 
 	CampaignID    *uint64    `gorm:"column:campaign_id"`
 	ContactID     *uint64    `gorm:"column:contact_id"`
+	// VariantID 是 A/B 变体归属：追踪事件到达时按它回填变体的 open/click 计数。
+	VariantID *uint64 `gorm:"column:variant_id"`
 	Subject       *string    `gorm:"column:subject"`
 	Status        string     `gorm:"column:status"`
 	Provider      *string    `gorm:"column:provider"`
@@ -405,9 +407,15 @@ func (m *MailModel) ListLogs(ctx context.Context, toEmail, status string, offset
 }
 
 func (m *MailModel) IsSuppressed(ctx context.Context, email string) (suppressed bool, err error) {
+	addr := strings.TrimSpace(email)
+	if addr == "" {
+		return false, nil
+	}
+	// GDPR 删除后只剩哈希形式的抑制行，按明文查不到；两种形式都要命中。
 	var count int64
 	err = m.tx(ctx).Model(&MailSuppressionEntity{}).
-		Where("lower(email) = lower(?)", strings.TrimSpace(email)).Count(&count).Error
+		Where("lower(email) = lower(?) OR lower(email) = ?", addr, HashEmailForSuppression(addr)).
+		Count(&count).Error
 	return count > 0, err
 }
 
@@ -451,7 +459,20 @@ func (m *MailModel) SuppressedEmailsByPurposeTx(ctx context.Context, tx *gorm.DB
 	if err = q.Pluck("lower(email)", &rows).Error; err != nil {
 		return nil, err
 	}
+	// 查到的行可能是哈希形式（GDPR 删除后保留），调用方按明文邮箱查 map 会全部漏判；
+	// 这里把命中的哈希重新映射回请求里的明文邮箱。
+	hashToPlain := make(map[string]string, len(lowered))
+	for _, e := range emails {
+		v := strings.ToLower(strings.TrimSpace(e))
+		if v != "" {
+			hashToPlain[HashEmailForSuppression(v)] = v
+		}
+	}
 	for _, e := range rows {
+		if plain, ok := hashToPlain[e]; ok {
+			blocked[plain] = true
+			continue
+		}
 		blocked[e] = true
 	}
 	return blocked, nil

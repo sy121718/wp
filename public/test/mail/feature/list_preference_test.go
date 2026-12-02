@@ -7,7 +7,17 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/captcha"
 )
+
+// subscribeWithCaptcha 走真实验证码：公共订阅入口要求验证码一次性校验通过。
+func subscribeWithCaptcha(t *testing.T, f *fixture, email string, listID uint64) (*maildto.SubscribeResp, error) {
+	t.Helper()
+	id, code := captcha.Get().Generate()
+	return f.svc.Subscribe(context.Background(), &maildto.SubscribeReq{
+		Email: email, ListID: listID, CaptchaID: id, Captcha: code,
+	})
+}
 
 // TestSubscribeDoubleOptInFlow 校验 double opt-in：pending → 确认 → active。
 func TestSubscribeDoubleOptInFlow(t *testing.T) {
@@ -22,7 +32,7 @@ func TestSubscribeDoubleOptInFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := f.svc.Subscribe(ctx, &maildto.SubscribeReq{Email: "opt@example.com", ListID: list.ID})
+	res, err := subscribeWithCaptcha(t, f, "opt@example.com", list.ID)
 	if err != nil {
 		t.Fatalf("订阅失败: %v", err)
 	}
@@ -66,7 +76,7 @@ func TestSubscribeSingleOptInImmediate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := f.svc.Subscribe(ctx, &maildto.SubscribeReq{Email: "now@example.com", ListID: list.ID})
+	res, err := subscribeWithCaptcha(t, f, "now@example.com", list.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,11 +96,11 @@ func TestPreferenceCenterUnsubscribeAll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.Subscribe(ctx, &maildto.SubscribeReq{Email: "pref@example.com", ListID: list.ID}); err != nil {
+	if _, err := subscribeWithCaptcha(t, f, "pref@example.com", list.ID); err != nil {
 		t.Fatal(err)
 	}
 	contact, _ := f.m.GetContactByEmail(ctx, "pref@example.com")
-	token, err := f.svc.SignTrackToken(maildto.TrackPayload{ContactID: contact.ID})
+	token, err := f.svc.SignTrackToken(maildto.TrackPayload{ContactID: contact.ID, Purpose: maildto.TrackPurposePreference})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,8 +149,17 @@ func TestGdprExportAndErase(t *testing.T) {
 	if _, err := f.m.GetContact(ctx, contact.ID); err == nil {
 		t.Fatal("删除后联系人不应还能读到")
 	}
-	// 抑制名单里有哈希记录：原邮箱查不到，说明没有以明文保留。
-	if suppressed, _ := f.m.IsSuppressed(ctx, "gdpr@example.com"); suppressed {
-		t.Fatal("删除后不应以明文邮箱留在抑制名单")
+	// 删除后不得以明文保留在抑制名单，但按哈希的抑制必须仍然命中：
+	// 否则同一地址重新导入后可以再次群发，「彻底删除」的防再发就失效了。
+	var plainRows int64
+	if err := f.db.WithContext(ctx).Model(&mailmodel.MailSuppressionEntity{}).
+		Where("lower(email) = ?", "gdpr@example.com").Count(&plainRows).Error; err != nil {
+		t.Fatal(err)
+	}
+	if plainRows != 0 {
+		t.Fatal("抑制名单不应以明文邮箱保留被删除联系人")
+	}
+	if suppressed, _ := f.m.IsSuppressed(ctx, "gdpr@example.com"); !suppressed {
+		t.Fatal("GDPR 删除后同一地址再次导入必须被哈希抑制拦截")
 	}
 }

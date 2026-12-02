@@ -524,4 +524,9 @@ INSERT INTO public.sys_permission VALUES
 	(717, 'inventory:alerts', '查看库存预警', 'inventory', '/api/inventory/stock/list', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
 	(718, 'inventory:settings', '仓库设置', 'inventory', '/api/inventory/warehouse/list', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 718, true);
+INSERT INTO public.sys_permission VALUES
+	(719, 'mail:template_versions', '邮件模板历史版本', 'mail', '/api/mail/template/versions', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(720, 'mail:template_rollback', '回滚邮件模板版本', 'mail', '/api/mail/template/rollback', 'POST', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00'),
+	(721, 'mail:template_variables', '邮件模板变量目录', 'mail', '/api/mail/template/variables', 'GET', 1, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 721, true);

@@ -70,7 +70,7 @@ func TestQueueWorkerDeliversCampaignMail(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.DispatchCampaign(ctx, item.ID, 0); err != nil {
+	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatalf("展开失败: %v", err)
 	}
 

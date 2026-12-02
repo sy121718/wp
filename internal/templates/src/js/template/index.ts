@@ -280,6 +280,7 @@ function saveTemplate() {
     if (!subject) { setStatus('请先填主题'); if (subjectEl) { subjectEl.focus(); } return; }
 
     setStatus('保存中…');
+    var status = 0;
     fetch('/api/mail/template/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
@@ -291,13 +292,23 @@ function saveTemplate() {
             subject: subject,
             variables: varsEl ? String(varsEl.value || '').split(',').map(function (s: string) { return s.trim(); }).filter(Boolean) : [],
             // 可视化正文：块树。后端编译并回带产物（前端不拼 HTML）。
-            bodyJson: toJSON(tree)
-        } satisfies Pick<SaveTemplateReq, 'templateKey' | 'locale' | 'name' | 'subject' | 'variables' | 'bodyJson'>)
+            bodyJson: toJSON(tree),
+            // 乐观锁基线：新模板为 0，编辑时为页面注入的版本；冲突时后端返回 409。
+            baseVersion: Number(meta.version || 0)
+        } satisfies Pick<SaveTemplateReq, 'templateKey' | 'locale' | 'name' | 'subject' | 'variables' | 'bodyJson' | 'baseVersion'>)
     }).then(function (r) {
+        status = r.status;
         return r.json().catch(function () { return null; }) as Promise<SaveResponse | null>;
     }).then(function (body) {
+        if (status === 409) {
+            // 乐观锁冲突：不覆盖他人改动，提示刷新；保留本地未保存状态。
+            setStatus('模板已被他人修改，请刷新页面后再保存');
+            return;
+        }
         if (body && body.code === 200 && body.data) {
             dirty = false;
+            // 保存成功后把基线版本推进到刚落库的版本，后续保存不会自撞乐观锁。
+            meta.version = body.data.version;
             paintPreview(body.data.bodyCompiledHtml || '');
             paintText(body.data.bodyCompiledText || '');
             setStatus('已保存，预览已更新');

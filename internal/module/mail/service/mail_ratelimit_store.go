@@ -62,8 +62,11 @@ func (s *Service) rateAcquire(ctx context.Context, accountID uint64, ratePerHour
 }
 
 // acquireByMinInterval 在低速率（<1 封/10 秒）时按「上次放行 + 最小间隔」平滑放行。
-// 用 Redis `SetNX` 原子占位：先 NX 写 now；写成功即放行；写失败说明仍在间隔内，读旧值算等待。
-// 键 TTL 取 2 倍间隔，避免占位永不过期把后续放行全堵死。
+// 用 Redis `SetNX` 原子占位：写成功即放行；键存活说明仍在间隔内，读旧值算等待。
+//
+// 键 TTL 必须恰好等于 interval：TTL 大于间隔时，[interval, TTL) 区间内键仍存活，
+// SetNX 恒失败，并发 worker 会一起落进「读旧值→认为已过期→Set 放行」的非原子分支同时放行。
+// TTL 等于间隔后，「键存在 ⇒ 未到间隔」，SetNX 失败就是要等待，不存在竞态窗口。
 func (s *Service) acquireByMinInterval(ctx context.Context, accountID uint64, ratePerHour int, now time.Time) (time.Duration, error) {
 	interval := time.Hour / time.Duration(ratePerHour)
 	if interval < time.Second {
@@ -72,24 +75,20 @@ func (s *Service) acquireByMinInterval(ctx context.Context, accountID uint64, ra
 	if cache.IsInited() {
 		if client, err := cache.GetRedis(); err == nil {
 			key := fmt.Sprintf("mail:rate-last:%d", accountID)
-			ok, serr := client.SetNX(ctx, key, now.Unix(), interval*2).Result()
+			ok, serr := client.SetNX(ctx, key, now.Unix(), interval).Result()
 			if serr == nil {
 				if ok {
 					return 0, nil
 				}
 				prev, gerr := client.Get(ctx, key).Int64()
 				if gerr == nil && prev > 0 {
-					if elapsed := now.Sub(time.Unix(prev, 0)); elapsed < interval {
-						wait := interval - elapsed
-						if wait < time.Second {
-							wait = time.Second
-						}
-						return wait, nil
+					wait := interval - now.Sub(time.Unix(prev, 0))
+					if wait < time.Second {
+						wait = time.Second
 					}
-					// 理论上 SetNX 已失败但旧值已过间隔（例如 TTL 精度）：直接刷新占位并放行。
-					_ = client.Set(ctx, key, now.Unix(), interval*2).Err()
-					return 0, nil
+					return wait, nil
 				}
+				// 键刚过期（GET 已读不到）：下一轮 SetNX 会原子放行，短暂等待即可，不做非原子覆盖。
 				return time.Second, nil
 			}
 			logger.Scene("mail").With("account_id", accountID).Error(serr, "限速 Redis 不可用，降级为数据库最小间隔")

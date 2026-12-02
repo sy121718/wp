@@ -12,6 +12,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/captcha"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"
@@ -100,9 +101,13 @@ func (s *Service) ContactListMemberships(ctx context.Context, contactID uint64) 
 }
 
 // Subscribe 处理公共订阅：double opt-in 时为 pending 并发确认邮件，否则直接 active。
+// 公共表单必须带有效验证码（与登录同一套 pkg/captcha），验证码一次性消费。
 func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*maildto.SubscribeResp, error) {
 	if req == nil || strings.TrimSpace(req.Email) == "" {
 		return nil, mailenums.Err(mailenums.ErrEmailRequired)
+	}
+	if !captcha.Get().Verify(strings.TrimSpace(req.CaptchaID), strings.TrimSpace(req.Captcha), true) {
+		return nil, mailenums.Err(mailenums.ErrCaptchaInvalid)
 	}
 	email := strings.TrimSpace(req.Email)
 	if !strings.Contains(email, "@") {
@@ -185,8 +190,8 @@ func (s *Service) ConfirmDoubleOptIn(ctx context.Context, token string) (string,
 	if contactID == 0 || listID == 0 {
 		return "", errors.New("确认链接缺少联系人信息")
 	}
-	if p.Purpose != "optin" {
-		return "", errors.New("确认链接用途不正确")
+	if err := assertTrackPurpose(p, maildto.TrackPurposeOptIn); err != nil {
+		return "", err
 	}
 	contact, gerr := s.m.GetContact(ctx, contactID)
 	if gerr != nil {
@@ -209,10 +214,13 @@ func (s *Service) ConfirmDoubleOptIn(ctx context.Context, token string) (string,
 	return contact.Email, nil
 }
 
-// PreferenceCenter 按退订 token 渲染偏好中心。
+// PreferenceCenter 按偏好中心 token 渲染偏好中心。
 func (s *Service) PreferenceCenter(ctx context.Context, token string) (*maildto.PreferenceCenterView, error) {
 	p, err := s.ParseTrackToken(token)
 	if err != nil {
+		return nil, err
+	}
+	if err := assertTrackPurpose(p, maildto.TrackPurposePreference); err != nil {
 		return nil, err
 	}
 	if p.ContactID == 0 {
@@ -233,6 +241,9 @@ func (s *Service) PreferenceCenter(ctx context.Context, token string) (*maildto.
 func (s *Service) UpdatePreferences(ctx context.Context, token string, listIDs []uint64, action string) error {
 	p, err := s.ParseTrackToken(token)
 	if err != nil {
+		return err
+	}
+	if err := assertTrackPurpose(p, maildto.TrackPurposePreference); err != nil {
 		return err
 	}
 	if p.ContactID == 0 {
@@ -271,9 +282,13 @@ func (s *Service) UpdatePreferences(ctx context.Context, token string, listIDs [
 		}
 	}
 	// 列表状态更新与「全部退订 → 写抑制」在同一事务内完成，避免半截状态。
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		// 新增勾选走 Upsert：联系人此前不在该列表时，纯 UPDATE 影响 0 行，勾选落不了库。
 		for _, id := range activeIDs {
-			if err := s.m.UpdateListMemberStatusTx(ctx, tx, id, contact.ID, mailmodel.ListMemberStatusActive, now); err != nil {
+			if err := s.m.UpsertListMemberTx(ctx, tx, &mailmodel.MailListMemberEntity{
+				ListID: id, ContactID: contact.ID, Status: mailmodel.ListMemberStatusActive,
+				SubscribedAt: &now, ConsentSource: strPtr("preference"),
+			}); err != nil {
 				return err
 			}
 		}
@@ -285,20 +300,25 @@ func (s *Service) UpdatePreferences(ctx context.Context, token string, listIDs [
 		if action != "unsubscribe" {
 			return nil
 		}
-		allUnsub, err := s.m.AllListsInactiveTx(ctx, tx, contact.ID)
-		if err != nil {
-			return err
-		}
-		if !allUnsub {
-			return nil
-		}
+		// 全部退订：无条件把联系人状态与该联系人的所有列表关系置退订并写抑制，
+		// 不再依赖「所属公共列表全不活跃」才落抑制 —— 只订阅过非公开列表的联系人否则永远拦不住。
 		if uerr := s.m.UpdateContactStatusByEmailTx(ctx, tx, contact.Email, mailmodel.ContactStatusUnsubscribed, now); uerr != nil {
+			return uerr
+		}
+		if uerr := s.m.UpdateListMembersStatusByContactTx(ctx, tx, contact.ID, mailmodel.ListMemberStatusUnsubscribed, now); uerr != nil {
 			return uerr
 		}
 		return s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
 			Email: contact.Email, Reason: mailmodel.SuppressionReasonUnsubscribe, Source: strPtr("preference"),
 		})
-	})
+	}); uerr != nil {
+		return uerr
+	}
+	if action == "unsubscribe" {
+		// 真实退订入口触发 contact_unsubscribed 自动化（失败不影响退订本身）。
+		s.OnContactUnsubscribed(ctx, contact.ID)
+	}
+	return nil
 }
 
 // UnsubscribeAll 把联系人全部退订：状态置 unsubscribed 并写抑制。
@@ -332,6 +352,9 @@ func (s *Service) ExportContactData(ctx context.Context, contactID uint64) ([]by
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrContactNotFound)
 	}
+	// GDPR 访问权属于敏感操作：导出动作留审计（追加式 setting_audit_logs）。
+	logger.Scene("mail").With("contact_id", contactID).With("action", "gdpr_export").
+		Info("GDPR 导出联系人个人数据")
 	members, _ := s.ContactListMemberships(ctx, contact.ID)
 	payload := map[string]any{
 		"contact": map[string]any{
@@ -352,7 +375,7 @@ func (s *Service) EraseContactData(ctx context.Context, contactID uint64) error 
 		return mailenums.Err(mailenums.ErrContactNotFound)
 	}
 	hash := hashEmail(contact.Email)
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if aerr := s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
 			Email: hash, Reason: mailmodel.SuppressionReasonManual, Source: strPtr("gdpr_erase"),
 			Note: strPtr("GDPR 删除：保留哈希邮箱防止再次打扰"),
@@ -364,7 +387,13 @@ func (s *Service) EraseContactData(ctx context.Context, contactID uint64) error 
 		}
 		_, derr := s.m.DeleteContactsByIDsTx(ctx, tx, []uint64{contact.ID})
 		return derr
-	})
+	}); err != nil {
+		return err
+	}
+	// 被遗忘权执行留审计；邮箱本身不落日志（已删除，只记联系人与哈希指纹）。
+	logger.Scene("mail").With("contact_id", contactID).With("action", "gdpr_erase").
+		With("email_hash", hash).Info("GDPR 彻底删除联系人，保留哈希抑制防再发")
+	return nil
 }
 
 // hashEmail 是删除后保留的不可逆指纹：同地址再次导入时无法直接命中，只能人工核查。
@@ -381,7 +410,7 @@ func (s *Service) sendOptInConfirmation(ctx context.Context, contact *mailmodel.
 	}
 	// double opt-in 用 24h 独立 purpose token（不与追踪/退订 token 混用）。
 	token, err := s.SignTrackTokenWithTTL(maildto.TrackPayload{
-		ContactID: contact.ID, CampaignID: list.ID, Purpose: "optin",
+		ContactID: contact.ID, CampaignID: list.ID, Purpose: maildto.TrackPurposeOptIn,
 	}, 24*time.Hour)
 	if err != nil {
 		return err

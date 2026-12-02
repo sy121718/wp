@@ -6,6 +6,7 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	mailservice "go_wp/internal/module/mail/service"
 )
 
 func TestCampaignOnlySendsToSubscribed(t *testing.T) {
@@ -77,7 +78,7 @@ func TestCampaignOnlySendsToSubscribed(t *testing.T) {
 	}
 
 	// 队列启用后展开走异步：直接调用 DispatchCampaign 验证展开与日志落库。
-	if err = f.svc.DispatchCampaign(ctx, item.ID, 0); err != nil {
+	if err = f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatalf("展开失败: %v", err)
 	}
 	logs, total, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusPending, 0, 50)

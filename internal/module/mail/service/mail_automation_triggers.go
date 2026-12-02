@@ -67,6 +67,13 @@ func startMailAutomationScheduler(ctx context.Context, svc *Service, interval ti
 			logger.Scene("mail").With("queued", queued).
 				Info("自动化延时兜底：已重新投递到点的等待实例")
 		}
+		// segment_joined 没有天然事件源：同一轮里增量扫描分群新增成员并触发。
+		fired, serr := svc.ScanSegmentJoins(runCtx, segmentJoinBatch)
+		if serr != nil {
+			logger.Scene("mail").Error(serr, "分群加入扫描失败（下一轮重试）")
+		} else if fired > 0 {
+			logger.Scene("mail").With("fired", fired).Info("分群加入：已触发自动化实例")
+		}
 	}, interval)
 }
 
@@ -347,9 +354,17 @@ func (s *Service) fireTrigger(ctx context.Context, triggerType string, contactID
 	_, _ = s.StartRunsByTrigger(ctx, triggerType, contactID, extra)
 }
 
+// triggerParamsMatch 校验触发器参数：tag_added 比对标签，segment_joined 比对分群 id。
 func triggerParamsMatch(params map[string]any, extra map[string]any) bool {
 	if len(params) == 0 {
 		return true
+	}
+	if wantSeg := strings.TrimSpace(toString(params["segment_id"])); wantSeg != "" {
+		gotSeg := ""
+		if extra != nil {
+			gotSeg = strings.TrimSpace(toString(extra["segment_id"]))
+		}
+		return wantSeg == gotSeg
 	}
 	wantTag := strings.TrimSpace(toString(params["tag"]))
 	if wantTag == "" {

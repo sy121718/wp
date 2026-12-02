@@ -766,6 +766,39 @@ func (m *MailModel) ListVariants(ctx context.Context, campaignID uint64) (list [
 	return list, err
 }
 
+// VariantBelongs 判断变体属于哪个活动（事件回填按 campaign+variant 双键校验）。
+func (m *MailModel) VariantBelongs(ctx context.Context, campaignID, variantID uint64) (bool, error) {
+	if campaignID == 0 || variantID == 0 {
+		return false, nil
+	}
+	var count int64
+	err := m.tx(ctx).Model(&MailCampaignVariantEntity{}).
+		Where("id = ? AND campaign_id = ?", variantID, campaignID).Count(&count).Error
+	return count > 0, err
+}
+
+// BumpVariantOpenClick 按联系人在事件处理时回填变体的打开/点击计数。
+// 用 (campaign_id, contact_id) 定位收件人当时命中的变体，不信任请求侧传来的变体 ID。
+func (m *MailModel) BumpVariantOpenClick(ctx context.Context, campaignID, contactID uint64, eventType string) error {
+	col := "open_count"
+	if eventType == EventTypeClick {
+		col = "click_count"
+	}
+	// 变体归属记录在发送日志上（同一活动同一联系人只可能命中一个变体）。
+	var rows []uint64
+	if err := m.tx(ctx).Model(&MailLogEntity{}).
+		Where("campaign_id = ? AND contact_id = ? AND variant_id IS NOT NULL", campaignID, contactID).
+		Order("id DESC").Limit(1).Pluck("variant_id", &rows).Error; err != nil {
+		return err
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	return m.tx(ctx).Model(&MailCampaignVariantEntity{}).
+		Where("id = ? AND campaign_id = ?", rows[0], campaignID).
+		Update(col, gorm.Expr(col+" + 1")).Error
+}
+
 func (m *MailModel) UpdateVariantCounts(ctx context.Context, id uint64, sent, opens, clicks int) error {
 	return m.tx(ctx).Model(&MailCampaignVariantEntity{}).Where("id = ?", id).Updates(map[string]any{
 		"sent_count":  gorm.Expr("sent_count + ?", sent),
@@ -811,6 +844,12 @@ type MailStatBucket struct {
 	Unsub     int64
 }
 
+// mailDayBucketExpr 是统计桶的日期表达式：先按 UTC 切日，再转回同一时刻读回，
+// 保证扫描出来的 time.Time 与桶键是同一口径（AGENTS.md 聚合口径：::date 不用）。
+func mailDayBucketExpr(col string) string {
+	return "(date_trunc('day', " + col + " AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')"
+}
+
 // StatsSince 按日（UTC）聚合近 N 天投递与互动事实；桶键用 AT TIME ZONE 'UTC' 统一口径。
 func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot bool) (buckets []MailStatBucket, err error) {
 	// 发送事实：按 sent_at 计发送量（只含确实发出的日志）。
@@ -819,7 +858,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		N   int64
 	}
 	if err = m.tx(ctx).Model(&MailLogEntity{}).
-		Select("(sent_at AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n").
+		Select(mailDayBucketExpr("sent_at")+" AS day, COUNT(*) AS n").
 		Where("sent_at >= ? AND status IN ?", since, []string{LogStatusSent, LogStatusDelivered}).
 		Group("day").Order("day").Scan(&sent).Error; err != nil {
 		return nil, err
@@ -831,7 +870,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		N   int64
 	}
 	if err = m.tx(ctx).Model(&MailLogEntity{}).
-		Select("(create_time AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n").
+		Select(mailDayBucketExpr("create_time")+" AS day, COUNT(*) AS n").
 		Where("create_time >= ? AND status = ?", since, LogStatusFailed).
 		Group("day").Scan(&fails).Error; err != nil {
 		return nil, err
@@ -845,7 +884,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		N   int64
 	}
 	if err = m.tx(ctx).Model(&MailLogEntity{}).
-		Select("(delivered_at AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n").
+		Select(mailDayBucketExpr("delivered_at")+" AS day, COUNT(*) AS n").
 		Where("delivered_at >= ?", since).
 		Group("day").Scan(&dlv).Error; err != nil {
 		return nil, err
@@ -862,7 +901,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 	}
 	var evs []evRow
 	q := m.tx(ctx).Model(&MailCampaignEventEntity{}).
-		Select("(create_time AT TIME ZONE 'UTC')::date AS day, event_type AS type, COUNT(DISTINCT contact_id) AS n").
+		Select(mailDayBucketExpr("create_time")+" AS day, event_type AS type, COUNT(DISTINCT contact_id) AS n").
 		Where("create_time >= ?", since)
 	if !includeBot {
 		q = q.Where("is_bot = false")
@@ -955,17 +994,56 @@ func (m *MailModel) SnapshotRecipients(ctx context.Context, campaignID uint64, c
 }
 
 // ListSnapshotRecipients 取快照里的行（按快照行 id 游标分批）。
-func (m *MailModel) ListSnapshotRecipients(ctx context.Context, campaignID, afterID uint64, limit int) (list []*MailCampaignRecipientEntity, err error) {
+// statuses 非空时只取指定状态的行（A/B 阶段 1 只发 pending 的样本行）。
+func (m *MailModel) ListSnapshotRecipients(ctx context.Context, campaignID, afterID uint64, statuses []string, limit int) (list []*MailCampaignRecipientEntity, err error) {
 	if limit <= 0 {
 		limit = 500
 	}
 	q := m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
 		Where("campaign_id = ?", campaignID)
+	if len(statuses) > 0 {
+		q = q.Where("status IN ?", statuses)
+	}
 	if afterID > 0 {
 		q = q.Where("id > ?", afterID)
 	}
 	err = q.Order("id ASC").Limit(limit).Find(&list).Error
 	return list, err
+}
+
+// ResetSnapshotRecipientsToPending 把快照里指定状态的行退回 pending（A/B 阶段 2 补发用）。
+func (m *MailModel) ResetSnapshotRecipientsToPending(ctx context.Context, campaignID uint64, statuses []string) (int64, error) {
+	if campaignID == 0 || len(statuses) == 0 {
+		return 0, nil
+	}
+	res := m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND status IN ?", campaignID, statuses).
+		Updates(map[string]any{"status": "pending", "log_id": nil, "update_time": time.Now()})
+	return res.RowsAffected, res.Error
+}
+
+// SetSnapshotRecipientsStatus 把快照里指定状态的行统一改为目标状态（A/B 非样本行跳过/退订处理）。
+func (m *MailModel) SetSnapshotRecipientsStatus(ctx context.Context, campaignID uint64, from []string, to string) (int64, error) {
+	if campaignID == 0 || strings.TrimSpace(to) == "" {
+		return 0, nil
+	}
+	q := m.tx(ctx).Model(&MailCampaignRecipientEntity{}).Where("campaign_id = ?", campaignID)
+	if len(from) > 0 {
+		q = q.Where("status IN ?", from)
+	}
+	res := q.Updates(map[string]any{"status": to, "update_time": time.Now()})
+	return res.RowsAffected, res.Error
+}
+
+// MarkSnapshotRecipient 把一条快照行推进到已处理状态（queued/suppressed/failed）
+// 并记下对应发送日志。快照行与发送日志一一对应，逐行更新即可。
+func (m *MailModel) MarkSnapshotRecipient(ctx context.Context, campaignID, contactID uint64, status string, logID uint64) error {
+	if campaignID == 0 || contactID == 0 || strings.TrimSpace(status) == "" {
+		return nil
+	}
+	return m.tx(ctx).Model(&MailCampaignRecipientEntity{}).
+		Where("campaign_id = ? AND contact_id = ?", campaignID, contactID).
+		Updates(map[string]any{"status": status, "log_id": logID, "update_time": time.Now()}).Error
 }
 
 // ContactsByIDs 按 ID 集合取联系人（活动按快照发送时用）。

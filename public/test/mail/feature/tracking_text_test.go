@@ -66,7 +66,7 @@ func TestMailTrackingUnsubscribeFailTextControlled(t *testing.T) {
 		{
 
 			name:  "联系人查不到",
-			token: mustSignToken(t, f, maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: 99_999_999}),
+			token: mustSignToken(t, f, maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: 99_999_999, Purpose: maildto.TrackPurposeUnsubscribe}),
 		},
 	}
 	for _, tc := range cases {
@@ -92,7 +92,7 @@ func TestMailTrackingUnsubscribeDonePageLocalizedAndEscaped(t *testing.T) {
 	if err := f.m.CreateContact(context.Background(), contact); err != nil {
 		t.Fatalf("建联系人失败: %v", err)
 	}
-	token := mustSignToken(t, f, maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID})
+	token := mustSignToken(t, f, maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID, Purpose: maildto.TrackPurposeUnsubscribe})
 
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/_t/u/"+token, nil))
@@ -134,7 +134,7 @@ func TestMailTrackingUnsubscribeDonePageFollowsRequestLanguage(t *testing.T) {
 	if err := f.m.CreateContact(context.Background(), contact); err != nil {
 		t.Fatalf("建联系人失败: %v", err)
 	}
-	token := mustSignToken(t, f, maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID})
+	token := mustSignToken(t, f, maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID, Purpose: maildto.TrackPurposeUnsubscribe})
 
 	req := httptest.NewRequest(http.MethodGet, "/_t/u/"+token, nil)
 	req.Header.Set("Accept-Language", "en-US,en;q=0.9")

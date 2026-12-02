@@ -7,6 +7,7 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	mailservice "go_wp/internal/module/mail/service"
 )
 
 // TestABCampaignDispatchUsesVariantsAndSelectsWinner 校验 A/B 活动按分桶选变体、
@@ -72,7 +73,7 @@ func TestABCampaignDispatchUsesVariantsAndSelectsWinner(t *testing.T) {
 		t.Fatal(err)
 	}
 	enableFeatureQueue(t)
-	if err := f.svc.DispatchCampaign(ctx, item.ID, 0); err != nil {
+	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatalf("展开失败: %v", err)
 	}
 	variants, _ := f.m.ListVariants(ctx, item.ID)

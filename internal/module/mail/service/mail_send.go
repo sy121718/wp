@@ -81,8 +81,13 @@ func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput
 	if err != nil {
 		return in, err
 	}
+	prefURL, err := s.preferenceURL(payload)
+	if err != nil {
+		return in, err
+	}
 	block, err := templates.RenderFragmentForLang("mail_template_unsubscribe", in.Locale, maildto.TemplateUnsubscribeView{
 		UnsubscribeURL: unsubURL,
+		PreferenceURL:  prefURL,
 	})
 	if err != nil {
 		return in, err
@@ -184,11 +189,30 @@ func (s *Service) unsubscribeURL(p maildto.TrackPayload) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	p.Purpose = maildto.TrackPurposeUnsubscribe
 	token, err := s.SignTrackToken(p)
 	if err != nil {
 		return "", err
 	}
 	return base + TrackUnsubscribePath + token, nil
+}
+
+// preferenceURL 签发偏好中心 token（用途 pref），与退订 token 分离，不能互相代替。
+func (s *Service) preferenceURL(p maildto.TrackPayload) (string, error) {
+	if p.ContactID == 0 {
+		return "", nil
+	}
+	base, err := trackingBaseURL()
+	if err != nil {
+		return "", err
+	}
+	token, err := s.SignTrackToken(maildto.TrackPayload{
+		ContactID: p.ContactID, Purpose: maildto.TrackPurposePreference,
+	})
+	if err != nil {
+		return "", err
+	}
+	return base + "/_t/p/" + token, nil
 }
 
 // defaultAccountFor 按用途取默认账号；没有默认账号时取该用途第一个启用账号。

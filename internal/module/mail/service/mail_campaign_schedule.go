@@ -119,12 +119,20 @@ func (s *Service) revalidateAndStart(ctx context.Context, campaignID uint64) err
 	if total == 0 {
 		return mailenums.Err(mailenums.ErrCampaignNoRecipient)
 	}
+	// 定时活动与立即启动必须走同一条快照链路：不落快照，展开阶段读到空列表会直接把活动标 sent。
+	if err = s.snapshotAudience(ctx, campaignID, cond); err != nil {
+		return err
+	}
 	if err = s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
 		"started_at": time.Now(), "total_count": total, "sent_count": 0, "failed_count": 0,
 	}); err != nil {
 		return err
 	}
-	if qerr := enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: campaignID, AfterID: 0}); qerr != nil {
+	phase := campaignPhaseFull
+	if c.ABEnabled {
+		phase = campaignPhaseTest
+	}
+	if qerr := enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: campaignID, AfterID: 0, Phase: phase}); qerr != nil {
 		return qerr
 	}
 	return nil

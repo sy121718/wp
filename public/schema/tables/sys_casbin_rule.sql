@@ -493,4 +493,9 @@ INSERT INTO public.sys_casbin_rule VALUES
 INSERT INTO public.sys_casbin_rule VALUES
 	(8392, 'p', '1', '/api/inventory/overview', 'GET', 'inventory:overview', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8392, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(8393, 'p', '1', '/api/mail/template/versions', 'GET', 'mail:template_versions', NULL, NULL),
+	(8394, 'p', '1', '/api/mail/template/rollback', 'POST', 'mail:template_rollback', NULL, NULL),
+	(8395, 'p', '1', '/api/mail/template/variables', 'GET', 'mail:template_variables', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8395, true);

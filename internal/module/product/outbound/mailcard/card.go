@@ -7,10 +7,7 @@ import (
 	"context"
 	"strings"
 
-	"gorm.io/gorm"
-
 	mailcontract "go_wp/internal/module/mail/contract"
-	"go_wp/pkg/rls"
 	"go_wp/pkg/seo"
 )
 
@@ -26,38 +23,32 @@ type CurrencyReader interface {
 
 // Reader 实现 mailcontract.ProductCardPort。
 type Reader struct {
-	db         *gorm.DB
 	Products   ProductCardFactsReader
 	Currencies CurrencyReader
 }
 
-// New 构造商品卡片读口；db 用于给读口套工程 RLS 作用域。
-func New(db *gorm.DB, products ProductCardFactsReader, currencies CurrencyReader) *Reader {
-	return &Reader{db: db, Products: products, Currencies: currencies}
+// New 构造商品卡片读口；工程 RLS 作用域由 product service 的读口自身保证。
+func New(products ProductCardFactsReader, currencies CurrencyReader) *Reader {
+	return &Reader{Products: products, Currencies: currencies}
 }
 
 var _ mailcontract.ProductCardPort = (*Reader)(nil)
 
 // ProductCardFacts 取商品事实并补齐币种与站点绝对链接。
+//
+// product 表带 FORCE RLS，作用域由 ProductCardFacts 读口自己在其事务内设置；
+// 这里再包一层 InProjectScope 也不会把 tx 传下去（契约不接受事务句柄），
+// 外层作用域对读口使用的连接池无效，反而是假作用域——故不重复包装。
 func (r *Reader) ProductCardFacts(ctx context.Context, projectID, productID string) (mailcontract.ProductCardFacts, bool, error) {
 	if r == nil || r.Products == nil || strings.TrimSpace(productID) == "" {
 		return mailcontract.ProductCardFacts{}, false, nil
 	}
-	// product 表带 FORCE RLS：必须在工程作用域内读，否则缺 project_id 时查空。
 	// projectID 为空时明确返回 found=false（不猜工程），由调用方决定是否降级为空卡片。
 	if strings.TrimSpace(projectID) == "" {
 		return mailcontract.ProductCardFacts{}, false, nil
 	}
-	var facts mailcontract.ProductCardFacts
-	var found bool
-	if err := rls.InProjectScope(ctx, r.db, projectID, func(tx *gorm.DB) error {
-		f, ok, cerr := r.Products.ProductCardFacts(ctx, projectID, productID)
-		if cerr != nil {
-			return cerr
-		}
-		facts, found = f, ok
-		return nil
-	}); err != nil {
+	facts, found, err := r.Products.ProductCardFacts(ctx, projectID, productID)
+	if err != nil {
 		return mailcontract.ProductCardFacts{}, false, err
 	}
 	if !found {

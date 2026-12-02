@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	mailcontract "go_wp/internal/module/mail/contract"
+	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	pageview "go_wp/pkg/view"
@@ -37,9 +38,10 @@ var transparentGIF = []byte{
 }
 
 // Open 记录打开事件并返回透明占位图。
+// 只接受 purpose=open 的 token：点击/退订/确认 token 拿来当像素打点一律不记事件。
 func (h *trackingHandle) Open(c *gin.Context) {
 	token := strings.TrimSuffix(c.Param("token"), ".gif")
-	if p, err := h.svc.ParseTrackToken(token); err == nil {
+	if p, err := h.svc.ParseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
 		h.svc.RecordTrackEvent(c.Request.Context(), p, mailmodel.EventTypeOpen, c.ClientIP(), c.Request.UserAgent())
 	}
 	c.Header("Cache-Control", "no-store, no-cache, must-revalidate, private")
@@ -49,7 +51,7 @@ func (h *trackingHandle) Open(c *gin.Context) {
 // Click 记录点击事件并跳回原链接。只允许 http/https，防止被签发的 token 携带危险协议。
 func (h *trackingHandle) Click(c *gin.Context) {
 	p, err := h.svc.ParseTrackToken(c.Param("token"))
-	if err != nil || !isRedirectableURL(p.URL) {
+	if err != nil || p.Purpose != maildto.TrackPurposeClick || !isRedirectableURL(p.URL) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
 		c.String(http.StatusBadRequest,
 			mailVisitorText(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText))

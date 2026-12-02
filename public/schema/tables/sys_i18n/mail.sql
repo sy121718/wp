@@ -1606,5 +1606,9 @@ INSERT INTO public.sys_i18n VALUES
 	(16143, 'mailTrgUnsub', 'zh-CN', '全部退订', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器'),
 	(16144, 'mailTrgUnsub', 'en-US', 'Unsubscribed entirely', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器'),
 	(16145, 'mailTrgSegJoin', 'zh-CN', '加入分群', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器'),
-	(16146, 'mailTrgSegJoin', 'en-US', 'Joined a segment', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器')
+	(16146, 'mailTrgSegJoin', 'en-US', 'Joined a segment', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器'),
+	(16147, 'mailPrefLink', 'zh-CN', '管理订阅偏好', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'fragments/mail_template_unsubscribe.jet: 偏好中心入口'),
+	(16148, 'mailPrefLink', 'en-US', 'Manage preferences', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'fragments/mail_template_unsubscribe.jet: 偏好中心入口'),
+	(16149, 'mailCaptchaBad', 'zh-CN', '验证码错误或已过期', 400, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 公共订阅验证码'),
+	(16150, 'mailCaptchaBad', 'en-US', 'CAPTCHA is wrong or expired', 400, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 公共订阅验证码')
 ON CONFLICT DO NOTHING;

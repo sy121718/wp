@@ -56,6 +56,7 @@ func abMetricValue(v *mailmodel.MailCampaignVariantEntity, metric string) int {
 }
 
 // SelectABWinner 统计并标记胜者（自动选胜者时由调度任务调用）。
+// 选出胜者后把活动切到补发阶段，用胜者给样本外受众补发（阶段 2 完成后才置 sent）。
 func (s *Service) SelectABWinner(ctx context.Context, campaignID uint64) (*mailmodel.MailCampaignVariantEntity, error) {
 	c, err := s.m.GetCampaign(ctx, campaignID)
 	if err != nil {
@@ -76,5 +77,13 @@ func (s *Service) SelectABWinner(ctx context.Context, campaignID uint64) (*mailm
 		return nil, err
 	}
 	winner.IsWinner = true
+	// 胜者确定后补发剩余受众：样本外仍是 pending，切成 full 阶段后按胜者入队。
+	if c.Status == mailmodel.CampaignStatusSending {
+		if err := enqueueCampaignDispatch(CampaignDispatchPayload{
+			CampaignID: campaignID, AfterID: 0, Phase: campaignPhaseFull,
+		}); err != nil {
+			return winner, err
+		}
+	}
 	return winner, nil
 }

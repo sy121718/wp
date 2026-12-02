@@ -18,6 +18,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/seo"
 )
@@ -111,6 +112,14 @@ func (s *Service) trackSignature(b64 string) string {
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))[:22]
 }
 
+// assertTrackPurpose 校验 token 载荷的用途；不匹配按无效链接处理。
+func assertTrackPurpose(p maildto.TrackPayload, want string) error {
+	if strings.TrimSpace(p.Purpose) != want {
+		return errors.New("追踪 token 用途不正确")
+	}
+	return nil
+}
+
 // InjectTracking 把正文中的可追踪外链改写为绝对点击地址，并在 </body> 前插入打开像素。
 // 输出地址以 pkg/seo.SiteBaseURL() 为基址；基址缺失时返回明确错误，而不是输出相对路径。
 func (s *Service) InjectTracking(html string, p maildto.TrackPayload) (string, error) {
@@ -126,7 +135,9 @@ func (s *Service) InjectTracking(html string, p maildto.TrackPayload) (string, e
 		return "", err
 	}
 
-	open, oerr := s.SignTrackToken(maildto.TrackPayload{LogID: p.LogID, CampaignID: p.CampaignID, ContactID: p.ContactID})
+	open, oerr := s.SignTrackToken(maildto.TrackPayload{
+		LogID: p.LogID, CampaignID: p.CampaignID, ContactID: p.ContactID, Purpose: maildto.TrackPurposeOpen,
+	})
 	if oerr != nil {
 		return "", oerr
 	}
@@ -173,7 +184,8 @@ func (s *Service) rewriteLinks(html string, p maildto.TrackPayload, base string)
 			continue
 		}
 		token, err := s.SignTrackToken(maildto.TrackPayload{
-			LogID: p.LogID, CampaignID: p.CampaignID, ContactID: p.ContactID, URL: raw,
+			LogID: p.LogID, CampaignID: p.CampaignID, ContactID: p.ContactID,
+			Purpose: maildto.TrackPurposeClick, URL: raw,
 		})
 		if err != nil {
 			return "", err
@@ -240,6 +252,9 @@ func (s *Service) UnsubscribeByToken(ctx context.Context, token, ip, ua string) 
 	if err != nil {
 		return "", err
 	}
+	if err := assertTrackPurpose(p, maildto.TrackPurposeUnsubscribe); err != nil {
+		return "", err
+	}
 	var contact *mailmodel.MailContactEntity
 	if p.ContactID > 0 {
 		contact, err = s.m.GetContact(ctx, p.ContactID)
@@ -266,6 +281,8 @@ func (s *Service) UnsubscribeByToken(ctx context.Context, token, ip, ua string) 
 	}
 
 	s.RecordTrackEvent(ctx, p, mailmodel.EventTypeUnsubscribe, ip, ua)
+	// 真实退订入口触发 contact_unsubscribed 自动化（失败不影响退订本身）。
+	s.OnContactUnsubscribed(ctx, contact.ID)
 	return contact.Email, nil
 }
 
@@ -329,10 +346,23 @@ func handleTrackEvent(db *gorm.DB, cipherSecret string) queue.Handler {
 			if cerr := m.CreateEventTx(ctx, tx, e); cerr != nil {
 				return cerr
 			}
-
+			// 机器人事件不更新联系人活跃度，也不触发自动化：代理预取不应把联系人推向画像。
+			if e.IsBot {
+				return nil
+			}
 			return m.UpdateContactFieldsTx(ctx, tx, p.ContactID, map[string]any{"last_activity_at": time.Now()})
 		}); err != nil {
 			return err
+		}
+		if e.IsBot {
+			return nil
+		}
+		// A/B：事件到达时按日志上的变体归属回填 open/click 计数（按联系人定位，不信任请求参数）。
+		if p.CampaignID > 0 && (p.EventType == mailmodel.EventTypeOpen || p.EventType == mailmodel.EventTypeClick) {
+			if berr := m.BumpVariantOpenClick(ctx, p.CampaignID, p.ContactID, p.EventType); berr != nil {
+				logger.Scene("mail").With("campaign_id", p.CampaignID).With("contact_id", p.ContactID).
+					Error(berr, "A/B 变体计数回填失败（事件已落库）")
+			}
 		}
 
 		svc := NewService(db, cipherSecret)

@@ -126,7 +126,7 @@ func TestClickRedirectsToSignedTarget(t *testing.T) {
 		return
 	}
 	token, err := f.svc.SignTrackToken(maildto.TrackPayload{
-		LogID: 1, CampaignID: 2, ContactID: 3, URL: "https://shop.example.com/x",
+		LogID: 1, CampaignID: 2, ContactID: 3, Purpose: maildto.TrackPurposeClick, URL: "https://shop.example.com/x",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -152,7 +152,7 @@ func TestOpenAlwaysReturnsPixel(t *testing.T) {
 	if router == nil {
 		return
 	}
-	token, _ := f.svc.SignTrackToken(maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: 3})
+	token, _ := f.svc.SignTrackToken(maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: 3, Purpose: maildto.TrackPurposeUnsubscribe})
 	for _, path := range []string{"/_t/o/" + token + ".gif", "/_t/o/bogus.gif"} {
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
@@ -177,7 +177,7 @@ func TestUnsubscribeWritesSuppressionAndStatus(t *testing.T) {
 	if err := f.m.CreateContact(ctx, contact); err != nil {
 		t.Fatal(err)
 	}
-	token, err := f.svc.SignTrackToken(maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID})
+	token, err := f.svc.SignTrackToken(maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID, Purpose: maildto.TrackPurposeUnsubscribe})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestUnsubscribeOneClick(t *testing.T) {
 	if err := f.m.CreateContact(ctx, contact); err != nil {
 		t.Fatal(err)
 	}
-	token, err := f.svc.SignTrackToken(maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID})
+	token, err := f.svc.SignTrackToken(maildto.TrackPayload{LogID: 1, CampaignID: 2, ContactID: contact.ID, Purpose: maildto.TrackPurposeUnsubscribe})
 	if err != nil {
 		t.Fatal(err)
 	}

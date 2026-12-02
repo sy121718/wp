@@ -25,7 +25,8 @@ CREATE TABLE public.mail_logs (
     delivered_at timestamp with time zone,
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     campaign_id bigint,
-    contact_id bigint
+    contact_id bigint,
+    variant_id bigint
 );
 
 ALTER SEQUENCE public.mail_logs_id_seq OWNED BY public.mail_logs.id;
