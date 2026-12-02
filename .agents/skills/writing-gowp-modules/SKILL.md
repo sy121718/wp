@@ -41,7 +41,7 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
    - `Setup()` 挂路由、MCP、任务、页面；
    - `Tasks() []lifecycle.BackgroundTask` 返回后台循环。
 5. 组合根 `internal/routers` 显式 `New`/`Link`/`Setup`，按依赖顺序；不反射、不全局单例。
-6. 路由：API 用 `mw.CasbinMiddlewareForPath`；页面用 `mw.PageAuthz` / `PageAuthzAs`；HTML 写端点声明 `pageview.HTMLFragment`。
+6. 路由：API 如需覆盖鉴权对象用 `builtin.CasbinMiddlewareForPath`（也可经 `mw.CasbinMiddlewareForPath`）；页面用 `mw.PageAuthz` / `PageAuthzAs`；HTML 写端点声明 `pageview.HTMLFragment`。
 7. 数据库：`public/schema/tables/<mod>.sql`；词条分片 `public/schema/tables/sys_i18n/<mod>.sql`（zh-CN + en-US 成对）。
 8. 权限：`sys_permission.sql` 与 `sys_casbin_rule.sql` 各补入口行；需要菜单补 `sys_menus.sql`。
 9. 页面按 [docs/ui-components.md](../../../docs/ui-components.md) 标准部件写；写端点用 `pkg/view.OnScene`。

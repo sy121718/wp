@@ -26,7 +26,7 @@ description: 写 go_wp 后端写端点时使用：pkg/binding 三入口、pkg/vi
    | 查询串 | `binding.ParseQuery[T](c)` |
    | 普通表单 | `pkg/view.OnScene(scene).BindForm[T]` 或 `binding.ParseForm[T]` |
    | JSON | `OnScene(scene).BindJSON[T]` 或 `binding.ParseJSON[T]` |
-   | 文件上传 | `ginbinding.FormMultipart[T](c)`（仅 multipart） |
+   | 文件上传 | `c.ShouldBindWith(&req, ginbinding.FormMultipart)`（仅 multipart） |
 
 2. 写端点优先用 `OnScene` 泛型骨架：
    ```go

@@ -10,7 +10,7 @@
 | `binding.ParseQuery[T](c)` | 只读查询串 | 按 `listquery` tag 回填 `ListQuery` |
 | `binding.ParseForm[T](c)` | 只读 body；urlencoded / multipart | 非表单编码直接报错；不合并 query |
 | `binding.ParseJSON[T](c)` | 只读 body；JSON | 空体/表单体统一报错 |
-| `ginbinding.FormMultipart[T](c)` | 只接受 multipart | 文件上传唯一例外；检查错误 |
+| `c.ShouldBindWith(&req, ginbinding.FormMultipart)` | 只接受 multipart | 文件上传唯一例外；检查错误 |
 
 ```go
 req, err := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
