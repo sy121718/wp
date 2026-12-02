@@ -5,6 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -134,4 +135,26 @@ func toStockLines(lines []ordercontract.StockLine) []inventorydto.StockChangeLin
 		})
 	}
 	return out
+}
+
+var _ inventorycontract.OutboundOperator = (*Operator)(nil)
+
+// CreateOutbound 建出库单。
+func (o *Operator) CreateOutbound(ctx context.Context, in *inventorycontract.OutboundDraft) (string, error) {
+	return o.svc.CreateOutboundDraft(ctx, in)
+}
+
+// CancelOutbound 撤销待出库单。
+func (o *Operator) CancelOutbound(ctx context.Context, projectID, id string) error {
+	return o.svc.CancelOutboundDraft(ctx, projectID, id)
+}
+
+// OutboundFactsBySourceRef 按引用号回读出库单事实。
+func (o *Operator) OutboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.OutboundOrderFacts, error) {
+	return o.svc.OutboundFacts(ctx, projectID, sourceRef)
+}
+
+// CreateReturnInbound 建退货入库单。
+func (o *Operator) CreateReturnInbound(ctx context.Context, in *inventorycontract.ReturnInboundDraft) (string, error) {
+	return o.svc.CreateReturnInboundDraft(ctx, in)
 }

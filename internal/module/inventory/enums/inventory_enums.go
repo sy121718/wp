@@ -98,6 +98,16 @@ const (
 
 	ErrAttachmentRequired = "ErrAttachmentRequired"
 
+	// 出库单 / 退货入库单
+	ErrOutboundNotFound        = "ErrOutboundNotFound"
+	ErrOutboundStatusInvalid   = "ErrOutboundStatusInvalid"
+	ErrOutboundLinesRequired   = "ErrOutboundLinesRequired"
+	ErrOutboundSourceRefTaken  = "ErrOutboundSrcTaken"
+	ErrReturnInboundNotFound   = "ErrReturnInboundNotFound"
+	ErrReturnInboundStatusBad  = "ErrRetInboundStatus"
+	ErrReturnInboundLinesReq   = "ErrRetInboundLines"
+	ErrOutboundVoucherRequired = "ErrOutboundVoucher"
+
 	ErrAttachmentNotFound = "ErrAttachmentNotFound"
 
 	ErrStockNotEnough = "ErrStockNotEnough"
@@ -214,6 +224,14 @@ var errStatuses = map[string]int{
 	ErrTransferStatusInvalid:       http.StatusConflict,
 	ErrTransferToWarehouseRequired: http.StatusUnprocessableEntity,
 	ErrAttachmentRequired:          http.StatusBadRequest,
+	ErrOutboundNotFound:            http.StatusNotFound,
+	ErrOutboundStatusInvalid:       http.StatusConflict,
+	ErrOutboundLinesRequired:       http.StatusBadRequest,
+	ErrOutboundSourceRefTaken:      http.StatusConflict,
+	ErrReturnInboundNotFound:       http.StatusNotFound,
+	ErrReturnInboundStatusBad:      http.StatusConflict,
+	ErrReturnInboundLinesReq:       http.StatusBadRequest,
+	ErrOutboundVoucherRequired:     http.StatusBadRequest,
 	ErrAttachmentNotFound:          http.StatusNotFound,
 	ErrStockNotEnough:              http.StatusConflict,
 	ErrExternalSKUProductConflict:  http.StatusConflict,
