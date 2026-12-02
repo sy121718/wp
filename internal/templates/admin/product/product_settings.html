@@ -28,7 +28,7 @@
                     <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" {{if st.WarnBelowCost}}checked{{end}}> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="set-bundle-layout">{{ t("pSetBundleLayout", "套装默认样式") }}</label>
+                    <label class="form-label" for="set-bundle-layout">{{ t("pSetBdlLayout", "套装默认样式") }}</label>
                     <select class="form-select" id="set-bundle-layout" name="defaultBundleLayout">
                         <option value="list"{{if st.DefaultBundleLayout == "list"}} selected{{end}}>{{ t("pSetLayoutList", "列表") }}</option>
                         <option value="table"{{if st.DefaultBundleLayout == "table"}} selected{{end}}>{{ t("pSetLayoutTable", "表格") }}</option>
@@ -42,6 +42,55 @@
             <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
         </div>
     </form>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("pSetTplTitle", "前端模板绑定") }}</h2>
+        <p class="page-sub">{{ t("pSetTplSub", "设默认商品详情/列表模板；切换即生效并写设置审计。") }}</p>
+        {{b := .Binding}}
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label" for="set-tpl-detail">{{ t("pSetTplDetail", "默认商品详情模板") }}</label>
+                <form data-write method="post" action="/admin/products/settings/template-bind"
+                      hx-post="/admin/products/settings/template-bind" hx-target="find [data-write-result]"
+                      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+                      class="form-inline">
+                    <input type="hidden" name="csrf_token" value="{{csrf}}">
+                    <input type="hidden" name="projectId" value="{{selectedProject}}">
+                    <input type="hidden" name="role" value="detail">
+                    <div data-write-result></div>
+                    <select class="form-select" id="set-tpl-detail" name="templateId">
+                        {{range _, opt := b.DetailOptions}}
+                        <option value="{{opt.ID}}"{{if opt.IsDefault}} selected{{end}}>{{opt.Name}}{{if opt.IsDefault}} · {{ t("pSetTplCurrent", "当前") }}{{end}}</option>
+                        {{end}}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
+                </form>
+                {{if b.DetailDefault}}<p class="hint"><a href="/admin/content-templates/edit?id={{b.DetailDefault.ID}}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="set-tpl-archive">{{ t("pSetTplArchive", "默认商品列表模板") }}</label>
+                <form data-write method="post" action="/admin/products/settings/template-bind"
+                      hx-post="/admin/products/settings/template-bind" hx-target="find [data-write-result]"
+                      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+                      class="form-inline">
+                    <input type="hidden" name="csrf_token" value="{{csrf}}">
+                    <input type="hidden" name="projectId" value="{{selectedProject}}">
+                    <input type="hidden" name="role" value="archive">
+                    <div data-write-result></div>
+                    <select class="form-select" id="set-tpl-archive" name="templateId">
+                        {{range _, opt := b.ArchiveOptions}}
+                        <option value="{{opt.ID}}"{{if opt.IsDefault}} selected{{end}}>{{opt.Name}}{{if opt.IsDefault}} · {{ t("pSetTplCurrent", "当前") }}{{end}}</option>
+                        {{end}}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
+                </form>
+                {{if b.ArchiveDefault}}<p class="hint"><a href="/admin/content-templates/edit?id={{b.ArchiveDefault.ID}}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
+            </div>
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-sm" href="/admin/content-templates?project={{selectedProject}}&amp;entityType=product">{{ t("pSetTplDispatch", "条件分发与全部模板") }}</a>
+        </div>
+    </section>
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("pSetBasics", "基础资料") }}</h2>

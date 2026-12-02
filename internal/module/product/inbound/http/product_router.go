@@ -188,10 +188,12 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 	registerProductTagPages(pages, productPages)
 	registerProductPricingPages(pages, productPages)
 	if projects != nil {
-		settings := &productSettingsHandle{products: products, projects: projects}
+		settings := &productSettingsHandle{products: products, projects: projects, templates: contentTemplates}
 		pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), settings.ProductSettingsPage)
 		pages.POST("/products/settings/save",
 			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsSave)
+		pages.POST("/products/settings/template-bind",
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsTemplateBind)
 	}
 	return productPages
 }

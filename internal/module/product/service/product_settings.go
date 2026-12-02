@@ -108,3 +108,19 @@ func (s *Service) BelowCostWarning(ctx context.Context, projectID string, varian
 	}
 	return out
 }
+
+// RecordSettingAudit 写一条商品设置变更审计（供前端模板绑定等设置动作复用）。
+func (s *Service) RecordSettingAudit(ctx context.Context, projectID, settingKey, operatorID, operatorName string) error {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	pidCopy := pid
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		return s.m.InsertProductSettingAuditTx(ctx, tx, &productmodel.SettingAuditEntity{
+			ID: uuid.NewString(), ProjectID: &pidCopy, Module: "product", SettingKey: settingKey,
+			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
+		})
+	})
+}

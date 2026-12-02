@@ -114,4 +114,5 @@ type ProductService interface {
 	GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error)
 	SaveProductSettings(ctx context.Context, projectID string, in *productdto.ProductSettingsResp, operatorID, operatorName string) error
 	BelowCostWarning(ctx context.Context, projectID string, variants []*productdto.VariantResp) []string
+	RecordSettingAudit(ctx context.Context, projectID, settingKey, operatorID, operatorName string) error
 }
