@@ -31,35 +31,12 @@ func (s *Service) UpdateStock(ctx context.Context, req *inventorydto.UpdateStock
 	if status != "" && status != inventoryenums.StatusActive && status != inventoryenums.StatusDisabled {
 		return nil, inventoryenums.Err(inventoryenums.ErrStockStatusInvalid)
 	}
-	name := strings.TrimSpace(req.Name)
-	if len([]rune(name)) > maxStockNameLen {
-		return nil, inventoryenums.ErrDetail(inventoryenums.ErrStockNameTooLong,
-			i18n.ErrorDetail(inventoryenums.DetailStockNameLimit, "max", strconv.Itoa(maxStockNameLen)))
-	}
-	barcode := strings.TrimSpace(req.Barcode)
-	if len(barcode) > maxStockBarcodeLen {
-		return nil, inventoryenums.ErrDetail(inventoryenums.ErrStockBarcodeTooLong,
-			i18n.ErrorDetail(inventoryenums.DetailStockBarcodeLimit, "max", strconv.Itoa(maxStockBarcodeLen)))
-	}
 	remark := strings.TrimSpace(req.Remark)
 	if len([]rune(remark)) > maxStockRemarkLen {
 		return nil, inventoryenums.ErrDetail(inventoryenums.ErrStockRemarkTooLong,
 			i18n.ErrorDetail(inventoryenums.DetailStockRemarkLimit, "max", strconv.Itoa(maxStockRemarkLen)))
 	}
-	imageURL := strings.TrimSpace(req.ImageURL)
-	if len(imageURL) > maxStockImageURLLen {
-		return nil, inventoryenums.ErrDetail(inventoryenums.ErrStockImageTooLong,
-			i18n.ErrorDetail(inventoryenums.DetailStockImageLimit, "max", strconv.Itoa(maxStockImageURLLen)))
-	}
-	cost, err := normalizeExplicitCost(req.CostPrice)
-	if err != nil {
-		return nil, err
-	}
 	freight, err := normalizeFreight(req.FreightPrice)
-	if err != nil {
-		return nil, err
-	}
-	fx, err := normalizeFXRate(req.CostFXRate)
 	if err != nil {
 		return nil, err
 	}
@@ -82,41 +59,15 @@ func (s *Service) UpdateStock(ctx context.Context, req *inventorydto.UpdateStock
 			inventorymodel.PtrString(row.ProductID)); aerr != nil {
 			return aerr
 		}
-		costCurrency := strings.TrimSpace(req.CostCurrency)
-		if costCurrency == "" {
-			costCurrency = row.CostCurrency
-		}
-		baseCurrency := strings.TrimSpace(req.CostBaseCurrency)
-		if baseCurrency == "" {
-			baseCurrency = costCurrency
-		}
-		if fx == nil && !strings.EqualFold(costCurrency, baseCurrency) {
-
-			fx = nil
-		} else if fx == nil && strings.EqualFold(costCurrency, baseCurrency) {
-			fx = nil
-		}
+		// 成本不可手改：只能走「成本重估单」；这里只维护仓维度的外部编码、备注、运费与状态。
 		patch := map[string]any{
-			"name":               name,
-			"image_url":          imageURL,
-			"barcode":            barcode,
-			"remark":             remark,
-			"external_sku":       externalSKU,
-			"cost_price":         cost,
-			"freight_price":      freightPriceOr(row.FreightPrice, freight),
-			"cost_currency":      costCurrency,
-			"cost_base_currency": baseCurrency,
-			"cost_fx_rate":       fx,
-			"update_time":        time.Now().UTC(),
+			"remark":        remark,
+			"external_sku":  externalSKU,
+			"freight_price": freightPriceOr(row.FreightPrice, freight),
+			"update_time":   time.Now().UTC(),
 		}
 		if status != "" {
 			patch["status"] = status
-		}
-		if req.AlertThreshold != nil {
-			if *req.AlertThreshold < 0 {
-				return inventoryenums.Err(inventoryenums.ErrInvalidParam)
-			}
-			patch["alert_threshold"] = *req.AlertThreshold
 		}
 		if uerr := s.m.UpdateStockFieldsTx(ctx, tx, req.ID, projectID, patch); uerr != nil {
 			return uerr

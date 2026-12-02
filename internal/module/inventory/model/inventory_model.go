@@ -48,25 +48,13 @@ type StockEntity struct {
 
 	ReservedQuantity int `gorm:"column:reserved_quantity;not null"`
 
+	// 成本是主币种移动加权平均；展示字段（名称/图片/条码/预警覆盖）在 inventory_skus 主档。
 	CostPrice *float64 `gorm:"column:cost_price"`
-
-	Name string `gorm:"column:name;not null"`
-
-	ImageURL string `gorm:"column:image_url;not null"`
-
-	Barcode string `gorm:"column:barcode;not null"`
 
 	FreightPrice *float64 `gorm:"column:freight_price;not null;default:70"`
 
-	CostCurrency     string   `gorm:"column:cost_currency;not null;default:CNY"`
-	CostBaseCurrency string   `gorm:"column:cost_base_currency;not null;default:CNY"`
-	CostFXRate       *float64 `gorm:"column:cost_fx_rate"`
-
 	Status string `gorm:"column:status;not null;default:active"`
 	Remark string `gorm:"column:remark;not null"`
-
-	// AlertThreshold 是低库存预警阈值：可售 <= 本值（且本值 > 0）时计入低库存预警。
-	AlertThreshold int `gorm:"column:alert_threshold;not null;default:0"`
 
 	Metadata  json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
 	CreatedAt time.Time       `gorm:"column:create_time;not null"`
@@ -92,17 +80,14 @@ type StockRow struct {
 	ReservedQuantity int      `gorm:"column:reserved_quantity"`
 	CostPrice        *float64 `gorm:"column:cost_price"`
 
-	Name             string    `gorm:"column:name"`
-	ImageURL         string    `gorm:"column:image_url"`
-	Barcode          string    `gorm:"column:barcode"`
-	FreightPrice     *float64  `gorm:"column:freight_price"`
-	CostCurrency     string    `gorm:"column:cost_currency"`
-	CostBaseCurrency string    `gorm:"column:cost_base_currency"`
-	CostFXRate       *float64  `gorm:"column:cost_fx_rate"`
-	Status           string    `gorm:"column:status"`
-	Remark           string    `gorm:"column:remark"`
-	CreatedAt        time.Time `gorm:"column:create_time"`
-	UpdatedAt        time.Time `gorm:"column:update_time"`
+	Name         string    `gorm:"column:sku_name"`
+	ImageURL     string    `gorm:"column:sku_image_url"`
+	Barcode      string    `gorm:"column:sku_barcode"`
+	FreightPrice *float64  `gorm:"column:freight_price"`
+	Status       string    `gorm:"column:status"`
+	Remark       string    `gorm:"column:remark"`
+	CreatedAt    time.Time `gorm:"column:create_time"`
+	UpdatedAt    time.Time `gorm:"column:update_time"`
 }
 
 type StockFilter struct {
@@ -420,11 +405,12 @@ func stockRowsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 	return db.WithContext(ctx).Table("inventory_stocks AS s").
 		Select("s.id, s.project_id, s.warehouse_id, s.product_id, s.variant_id, s.sku_code, " +
 			"s.external_sku, s.track_quantity, s.quantity, s.reserved_quantity, s.cost_price, " +
-			"s.name, s.image_url, s.barcode, s.freight_price, s.cost_currency, s.cost_base_currency, " +
-			"s.cost_fx_rate, s.status, s.remark, " +
+			"s.freight_price, s.status, s.remark, " +
 			"s.create_time, s.update_time, " +
+			"k.name AS sku_name, k.image_url AS sku_image_url, k.barcode AS sku_barcode, " +
 			"w.code AS warehouse_code, w.name AS warehouse_name").
-		Joins("JOIN inventory_warehouses AS w ON w.id = s.warehouse_id")
+		Joins("JOIN inventory_warehouses AS w ON w.id = s.warehouse_id").
+		Joins("LEFT JOIN inventory_skus AS k ON k.project_id = s.project_id AND k.sku_code = s.sku_code")
 }
 
 func applyStockFilter(q *gorm.DB, f StockFilter) *gorm.DB {
@@ -479,19 +465,17 @@ type WarehouseSKURow struct {
 
 	TrackQuantity bool `gorm:"column:track_quantity"`
 
-	Name             string    `gorm:"column:name"`
-	ImageURL         string    `gorm:"column:image_url"`
-	Barcode          string    `gorm:"column:barcode"`
-	FreightPrice     *float64  `gorm:"column:freight_price"`
-	CostCurrency     string    `gorm:"column:cost_currency"`
-	CostBaseCurrency string    `gorm:"column:cost_base_currency"`
-	CostFXRate       *float64  `gorm:"column:cost_fx_rate"`
-	Status           string    `gorm:"column:status"`
-	Remark           string    `gorm:"column:remark"`
-	CostPrice        *float64  `gorm:"column:cost_price"`
-	AlertThreshold   int       `gorm:"column:alert_threshold"`
-	CreatedAt        time.Time `gorm:"column:create_time"`
-	UpdatedAt        time.Time `gorm:"column:update_time"`
+	Name           string    `gorm:"column:sku_name"`
+	ImageURL       string    `gorm:"column:sku_image_url"`
+	Barcode        string    `gorm:"column:sku_barcode"`
+	FreightPrice   *float64  `gorm:"column:freight_price"`
+	Status         string    `gorm:"column:status"`
+	Remark         string    `gorm:"column:remark"`
+	CostPrice      *float64  `gorm:"column:cost_price"`
+	AlertThreshold int       `gorm:"column:alert_threshold"`
+	DeductPriority int       `gorm:"column:deduct_priority"`
+	CreatedAt      time.Time `gorm:"column:create_time"`
+	UpdatedAt      time.Time `gorm:"column:update_time"`
 }
 
 type WarehouseSKUFilter struct {
@@ -509,11 +493,14 @@ func warehouseSKUsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 			"s.quantity, s.reserved_quantity, s.track_quantity, " +
 
 			"s.cost_price, s.update_time, " +
-			"s.name, s.image_url, s.barcode, s.freight_price, s.cost_currency, s.cost_base_currency, " +
-			"s.cost_fx_rate, s.status, s.remark, s.alert_threshold, s.create_time, " +
+			"s.freight_price, s.status, s.remark, s.create_time, " +
+			"k.name AS sku_name, k.image_url AS sku_image_url, k.barcode AS sku_barcode, " +
+			"COALESCE(k.alert_fixed_threshold, 0) AS alert_threshold, " +
 			"w.code AS warehouse_code, w.name AS warehouse_name, w.is_default AS is_default, " +
+			"w.deduct_priority AS deduct_priority, " +
 			"(s.variant_id IS NOT NULL) AS has_variant").
-		Joins("JOIN inventory_warehouses AS w ON w.id = s.warehouse_id")
+		Joins("JOIN inventory_warehouses AS w ON w.id = s.warehouse_id").
+		Joins("LEFT JOIN inventory_skus AS k ON k.project_id = s.project_id AND k.sku_code = s.sku_code")
 }
 
 func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
@@ -528,7 +515,7 @@ func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 	}
 	if kw := f.Keyword; kw != "" {
 		like := "%" + kw + "%"
-		q = q.Where("(s.sku_code ILIKE ? OR s.external_sku ILIKE ? OR s.name ILIKE ? OR s.barcode = ?)",
+		q = q.Where("(s.sku_code ILIKE ? OR s.external_sku ILIKE ? OR k.name ILIKE ? OR k.barcode = ?)",
 			like, like, like, kw)
 	}
 	return q
@@ -691,4 +678,43 @@ func (m *Model) CreateWarehouseTx(ctx context.Context, tx *gorm.DB, e *Warehouse
 		}
 	}
 	return tx.WithContext(ctx).Create(e).Error
+}
+
+// ListStocksBySKUCodesTx 取一批 SKU 在所有仓的库存行（含仓的扣减优先级），供跨仓预占规划。
+func (m *Model) ListStocksBySKUCodesTx(ctx context.Context, tx *gorm.DB, projectID string, codes []string) (
+	[]*WarehouseSKURow, error) {
+	if len(codes) == 0 {
+		return nil, nil
+	}
+	out := make([]*WarehouseSKURow, 0, len(codes)*4)
+	err := tx.WithContext(ctx).Table("inventory_stocks AS s").
+		Select("s.id, s.warehouse_id, s.sku_code, s.quantity, s.reserved_quantity, s.track_quantity, "+
+			"s.cost_price, w.code AS warehouse_code, w.name AS warehouse_name, "+
+			"w.deduct_priority AS deduct_priority, w.sort AS warehouse_sort").
+		Joins("JOIN inventory_warehouses AS w ON w.id = s.warehouse_id AND w.status = 'active'").
+		Where("s.project_id = ? AND s.status = 'active' AND upper(s.sku_code) IN ?", projectID, codes).
+		Order("w.deduct_priority ASC, w.sort ASC, w.id ASC").Scan(&out).Error
+	return out, err
+}
+
+// SKUSimpleRow 是预警引擎需要的 SKU 主档精简行。
+type SKUSimpleRow struct {
+	SKUCode             string `gorm:"column:sku_code"`
+	Name                string `gorm:"column:name"`
+	AlertFixedThreshold int    `gorm:"column:alert_fixed_threshold"`
+	AlertLeadDays       int    `gorm:"column:alert_lead_days"`
+	AlertSafetyDays     int    `gorm:"column:alert_safety_days"`
+	AlertDisabled       bool   `gorm:"column:alert_disabled"`
+	Status              string `gorm:"column:status"`
+}
+
+func (m *Model) ListSKUSimple(ctx context.Context, projectID string) ([]*SKUSimpleRow, error) {
+	var out []*SKUSimpleRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_skus").
+			Select("sku_code, name, alert_fixed_threshold, alert_lead_days, alert_safety_days, alert_disabled, status").
+			Where("project_id = ? AND status = 'active'", projectID).
+			Scan(&out).Error
+	})
+	return out, err
 }

@@ -33,6 +33,9 @@ type Service struct {
 
 	// sheetReader 读取媒体库里已入库的表格附件（Excel 导入用）。
 	sheetReader inventorycontract.SheetReader
+
+	// inTransit 是采购在途只读端口（阶段 B 默认空；阶段 C 由组合根登记真实实现）。
+	inTransit inventorycontract.InTransitReader
 }
 
 // NewService 交出库存服务：数据库与跨模块契约在构造时给齐，model 由本构造函数组合。
@@ -43,10 +46,18 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecr
 		project:      project,
 		cipherSecret: cipherSecret,
 		attachments:  attachments,
+		inTransit:    inventorycontract.NoopInTransit(),
 	}
 }
 
 // InventoryLinkDeps 是库存模块的晚接依赖。
+// SetInTransitReader 登记采购在途只读端口（阶段 C 由组合根注入）。
+func (s *Service) SetInTransitReader(r inventorycontract.InTransitReader) {
+	if r != nil {
+		s.inTransit = r
+	}
+}
+
 type InventoryLinkDeps struct {
 	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
 

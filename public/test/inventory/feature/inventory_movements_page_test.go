@@ -33,8 +33,11 @@ func newMovementsPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
 
 func seedStockRow(t *testing.T, f *invFixture, warehouseID, sku, name string, cost float64) string {
 	t.Helper()
+	_, _ = f.inventory.CreateSKU(context.Background(), &inventorydto.CreateSKUReq{
+		ProjectID: f.projectID, SKUCode: sku, Name: name,
+	})
 	row, err := f.inventory.CreateStock(context.Background(), &inventorydto.CreateStockReq{
-		ProjectID: f.projectID, WarehouseID: warehouseID, SKUCode: sku, Name: name,
+		ProjectID: f.projectID, WarehouseID: warehouseID, SKUCode: sku,
 		CostPrice: floatPtr(cost), TrackQuantity: true,
 	})
 	if err != nil {
@@ -71,7 +74,7 @@ func TestMovementsPageRendersSnapshotColumns(t *testing.T) {
 	changeStockOnRow(t, f, nil, v.ID, wh.ID, "TEA-500", inventoryenums.DirectionIn, "purchase_in", 10)
 
 	if _, err := f.inventory.UpdateStock(context.Background(), &inventorydto.UpdateStockReq{
-		ProjectID: f.projectID, ID: stockID, Name: "红茶 500ml（新包装）", CostPrice: floatPtr(987.65),
+		ProjectID: f.projectID, ID: stockID, Remark: "改备注验证更新",
 	}); err != nil {
 		t.Fatalf("改主档失败: %v", err)
 	}

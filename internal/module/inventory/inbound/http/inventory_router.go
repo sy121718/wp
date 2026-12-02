@@ -10,9 +10,11 @@ import (
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorymcp "go_wp/internal/module/inventory/inbound/mcp"
+	inventorytasks "go_wp/internal/module/inventory/inbound/tasks"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
@@ -226,6 +228,14 @@ func setupInventoryTransferPages(pages *gin.RouterGroup, svc inventorycontract.I
 		builtin.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
 		pageview.HTMLFragment,
 		transferPages.InventoryTransferActionPage)
+}
+
+// Tasks 交出仓库的后台循环（夜间 SKU 出库汇总）。
+func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
+	if m == nil || m.Service == nil {
+		return nil
+	}
+	return inventorytasks.Tasks(m.Service)
 }
 
 // RegisterTools 把 inventory 的 MCP 工具注册到应用工具表。

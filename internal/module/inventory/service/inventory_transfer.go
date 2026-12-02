@@ -610,14 +610,14 @@ func (s *Service) ListTransferStockOptions(ctx context.Context, req *inventorydt
 	}
 	keyword := strings.ToLower(strings.TrimSpace(req.Keyword))
 	limit := transferStockOptionLimit(req.Limit)
+	skuNames, _ := s.skuNameIndex(ctx, projectID)
 	list = make([]*inventorydto.TransferStockOptionResp, 0, len(rows))
 	for _, r := range rows {
 		available := availableOf(r.Quantity, r.ReservedQuantity)
 		if available <= 0 {
 			continue
 		}
-		if keyword != "" && !strings.Contains(strings.ToLower(r.SKUCode), keyword) &&
-			!strings.Contains(strings.ToLower(r.Name), keyword) {
+		if keyword != "" && !strings.Contains(strings.ToLower(r.SKUCode), keyword) {
 			continue
 		}
 		variantID := ""
@@ -626,7 +626,7 @@ func (s *Service) ListTransferStockOptions(ctx context.Context, req *inventorydt
 		}
 		list = append(list, &inventorydto.TransferStockOptionResp{
 			StockID: r.ID, SKUCode: r.SKUCode, VariantID: variantID,
-			Name:     r.Name,
+			Name:     skuNames[r.SKUCode],
 			Quantity: r.Quantity, ReservedQuantity: r.ReservedQuantity,
 			AvailableQuantity: available,
 		})

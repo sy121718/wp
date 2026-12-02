@@ -342,3 +342,18 @@ type TransferActionPageResp struct {
 
 	ListQuery string
 }
+
+// StockAlertRow 是库存预警的一行（实时计算）。
+type StockAlertRow struct {
+	SKUCode      string  `json:"skuCode"`
+	Name         string  `json:"name"`
+	Level        string  `json:"level"`
+	Available    int     `json:"available"`
+	OnHand       int     `json:"onHand"`
+	Reserved     int     `json:"reserved"`
+	InTransit    int     `json:"inTransit"`
+	DailyAvg     float64 `json:"dailyAvg"`
+	DOS          float64 `json:"dos"`
+	ReorderPoint float64 `json:"reorderPoint"`
+	SuggestQty   float64 `json:"suggestQty"`
+}

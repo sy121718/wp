@@ -63,7 +63,7 @@ func TestStockSKUsPageListsAllRows(t *testing.T) {
 	if _, err := f.inventory.CreateStock(ctx, &inventorydto.CreateStockReq{
 		ProjectID: f.projectID, WarehouseID: wh.ID, SKUCode: "GREEN-500", Name: "绿茶 500ml",
 		Quantity: 3, TrackQuantity: true, CostPrice: floatPtr(2.4),
-		CostCurrency: "USD", CostBaseCurrency: "CNY", Status: "disabled",
+		Status: "disabled",
 	}); err != nil {
 		t.Fatalf("建停用货行失败: %v", err)
 	}
@@ -81,7 +81,6 @@ func TestStockSKUsPageListsAllRows(t *testing.T) {
 
 		"暂无商品引用",
 
-		"汇率未固化",
 	} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("台账页缺少 %q", want)
@@ -112,44 +111,50 @@ func TestStockSKUWriteActions(t *testing.T) {
 
 	var row struct {
 		ID       string
-		Name     string
-		Barcode  string
 		Quantity int
 		Cost     *float64 `gorm:"column:cost_price"`
 	}
-	if err := f.db.Raw("SELECT id, name, barcode, quantity, cost_price FROM inventory_stocks "+
+	if err := f.db.Raw("SELECT id, quantity, cost_price FROM inventory_stocks "+
 		"WHERE project_id = ? AND warehouse_id = ? AND sku_code = ?",
 		f.projectID, sz.ID, "TEA-001").Scan(&row).Error; err != nil {
 		t.Fatalf("读新建的行失败: %v", err)
 	}
-	if row.ID == "" || row.Name != "乌龙 500ml" || row.Barcode != "6901234567890" || row.Quantity != 7 {
+	if row.ID == "" || row.Quantity != 7 {
 		t.Fatalf("新建落库不对：%+v", row)
+	}
+	// 名称与条码归 SKU 主档：新建库存行时应同步建档。
+	var sku struct {
+		Name    string
+		Barcode string
+	}
+	if err := f.db.Raw("SELECT name, barcode FROM inventory_skus WHERE project_id = ? AND sku_code = ?",
+		f.projectID, "TEA-001").Scan(&sku).Error; err != nil {
+		t.Fatalf("读 SKU 主档失败: %v", err)
+	}
+	if sku.Name != "乌龙 500ml" || sku.Barcode != "6901234567890" {
+		t.Fatalf("SKU 主档未同步：%+v", sku)
 	}
 	if row.Cost == nil || *row.Cost != 21 {
 		t.Fatalf("新建时提交的成本价 21.00 应落库，实际 %v", row.Cost)
 	}
 
+	// 成本不可手改：改名走主档（库存行不存名），成本走重估单。
 	rec = postForm(engine, "/admin/inventory/stock/update", url.Values{
-		"projectId": {f.projectID}, "id": {row.ID}, "name": {"乌龙 500ml（新包装）"},
-		"costPrice": {"23.40"}, "status": {"active"},
+		"projectId": {f.projectID}, "id": {row.ID}, "remark": {"改备注"},
+		"status": {"active"},
 	})
 	if rec.Code != 200 {
-		t.Fatalf("改主档应 200，实际 %d：%s", rec.Code, rec.Body.String())
+		t.Fatalf("改货行应 200，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	var after struct {
-		Name     string
 		Quantity int
-		Cost     *float64 `gorm:"column:cost_price"`
 	}
-	if err := f.db.Raw("SELECT name, quantity, cost_price FROM inventory_stocks WHERE id = ?", row.ID).
+	if err := f.db.Raw("SELECT quantity FROM inventory_stocks WHERE id = ?", row.ID).
 		Scan(&after).Error; err != nil {
 		t.Fatalf("回读行失败: %v", err)
 	}
-	if after.Name != "乌龙 500ml（新包装）" || after.Quantity != 7 {
-		t.Fatalf("改主档后应改名且数量仍为 7，实际 %+v", after)
-	}
-	if after.Cost == nil || *after.Cost != 23.40 {
-		t.Fatalf("改主档后成本应为 23.40，实际 %v", after.Cost)
+	if after.Quantity != 7 {
+		t.Fatalf("改货行后数量应仍为 7，实际 %d", after.Quantity)
 	}
 
 	rec = postForm(engine, "/admin/inventory/stock/status", url.Values{
@@ -167,8 +172,7 @@ func TestStockSKUWriteActions(t *testing.T) {
 	}
 
 	if _, err := f.inventory.CreateStock(context.Background(), &inventorydto.CreateStockReq{
-		ProjectID: f.projectID, WarehouseID: sh.ID, SKUCode: "TEA-002", Name: "上海那批",
-		Quantity: 1, TrackQuantity: true,
+		ProjectID: f.projectID, WarehouseID: sh.ID, SKUCode: "TEA-002", 		Quantity: 1, TrackQuantity: true,
 	}); err != nil {
 		t.Fatalf("建第二个仓的行失败: %v", err)
 	}

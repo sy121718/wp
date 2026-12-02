@@ -51,6 +51,8 @@ type changeItem struct {
 	reason    *inventorymodel.ReasonEntity
 
 	cost       *float64
+	skuName    string
+	skuImage   string
 	warehouse  *inventorymodel.WarehouseEntity
 	sourceType string
 	sourceRef  string
@@ -352,12 +354,18 @@ func (s *Service) buildChangeItems(ctx context.Context, projectID, direction, de
 		if cerr != nil {
 			return nil, cerr
 		}
+		skuName, skuImage := "", ""
+		if sku, kerr := s.m.GetSKU(ctx, projectID, key.skuCode); kerr == nil && sku != nil {
+			skuName, skuImage = sku.Name, sku.ImageURL
+		}
 		items = append(items, changeItem{
 			key:           key,
 			variantID:     variantID,
 			direction:     direction,
 			quantity:      quantity,
 			cost:          cost,
+			skuName:       skuName,
+			skuImage:      skuImage,
 			projectID:     wh.ProjectID,
 			productID:     strings.TrimSpace(line.ProductID),
 			skuCode:       key.skuCode,
@@ -659,8 +667,8 @@ func movementOf(it changeItem, e *inventorymodel.StockEntity, before, after, del
 
 		StockID: &e.ID,
 
-		StockName:     e.Name,
-		StockImageURL: e.ImageURL,
+		StockName:     it.skuName,
+		StockImageURL: it.skuImage,
 		SourceType:    it.sourceType, SourceRef: it.sourceRef,
 		Remark: it.remark, OperatorID: it.operatorID, OperatorName: it.operatorName,
 		AttachmentIDs: attachmentIDsJSON(it.attachmentIDs),

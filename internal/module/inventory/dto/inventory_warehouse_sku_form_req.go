@@ -48,42 +48,30 @@ func (r *WarehouseSKUFormReq) StatusValue() string {
 
 func (r *WarehouseSKUFormReq) CreateReq() *CreateStockReq {
 	return &CreateStockReq{
-		ProjectID:        strings.TrimSpace(r.ProjectID),
-		WarehouseID:      strings.TrimSpace(r.WarehouseID),
-		SKUCode:          strings.TrimSpace(r.SKUCode),
-		ExternalSKU:      strings.TrimSpace(r.ExternalSKU),
-		Name:             strings.TrimSpace(r.Name),
-		ImageURL:         strings.TrimSpace(r.ImageURL),
-		Barcode:          strings.TrimSpace(r.Barcode),
-		Remark:           strings.TrimSpace(r.Remark),
-		Status:           r.StatusValue(),
-		Quantity:         formInt(r.Quantity, 0),
-		TrackQuantity:    formBool(r.TrackQuantity),
-		CostPrice:        formFloatPtr(r.CostPrice),
-		FreightPrice:     formFloatPtr(r.FreightPrice),
-		CostCurrency:     strings.TrimSpace(r.CostCurrency),
-		CostBaseCurrency: strings.TrimSpace(r.CostBaseCurrency),
-		CostFXRate:       formFloatPtr(r.CostFXRate),
-		AlertThreshold:   formInt(r.AlertThreshold, 0),
+		ProjectID:     strings.TrimSpace(r.ProjectID),
+		WarehouseID:   strings.TrimSpace(r.WarehouseID),
+		SKUCode:       strings.TrimSpace(r.SKUCode),
+		ExternalSKU:   strings.TrimSpace(r.ExternalSKU),
+		Name:          strings.TrimSpace(r.Name),
+		ImageURL:      strings.TrimSpace(r.ImageURL),
+		Barcode:       strings.TrimSpace(r.Barcode),
+		Remark:        strings.TrimSpace(r.Remark),
+		Status:        r.StatusValue(),
+		Quantity:      formInt(r.Quantity, 0),
+		TrackQuantity: formBool(r.TrackQuantity),
+		CostPrice:     formFloatPtr(r.CostPrice),
+		FreightPrice:  formFloatPtr(r.FreightPrice),
 	}
 }
 
 func (r *WarehouseSKUFormReq) UpdateReq() *UpdateStockReq {
 	return &UpdateStockReq{
-		ProjectID:        strings.TrimSpace(r.ProjectID),
-		ID:               strings.TrimSpace(r.ID),
-		Name:             strings.TrimSpace(r.Name),
-		ExternalSKU:      strings.TrimSpace(r.ExternalSKU),
-		ImageURL:         strings.TrimSpace(r.ImageURL),
-		Barcode:          strings.TrimSpace(r.Barcode),
-		Remark:           strings.TrimSpace(r.Remark),
-		Status:           r.StatusValue(),
-		CostPrice:        formFloatPtr(r.CostPrice),
-		FreightPrice:     formFloatPtr(r.FreightPrice),
-		CostCurrency:     strings.TrimSpace(r.CostCurrency),
-		CostBaseCurrency: strings.TrimSpace(r.CostBaseCurrency),
-		CostFXRate:       formFloatPtr(r.CostFXRate),
-		AlertThreshold:   formIntPtr(r.AlertThreshold),
+		ProjectID:    strings.TrimSpace(r.ProjectID),
+		ID:           strings.TrimSpace(r.ID),
+		ExternalSKU:  strings.TrimSpace(r.ExternalSKU),
+		Remark:       strings.TrimSpace(r.Remark),
+		Status:       r.StatusValue(),
+		FreightPrice: formFloatPtr(r.FreightPrice),
 	}
 }
 

@@ -166,18 +166,15 @@ type CreateStockReq struct {
 	TrackQuantity bool     `json:"trackQuantity" form:"trackQuantity"`
 	CostPrice     *float64 `json:"costPrice" form:"costPrice"`
 
-	Name             string   `json:"name" form:"name"`
-	ImageURL         string   `json:"imageUrl" form:"imageUrl"`
-	Barcode          string   `json:"barcode" form:"barcode"`
-	Remark           string   `json:"remark" form:"remark"`
-	Status           string   `json:"status" form:"status"`
-	FreightPrice     *float64 `json:"freightPrice" form:"freightPrice"`
-	CostCurrency     string   `json:"costCurrency" form:"costCurrency"`
-	CostBaseCurrency string   `json:"costBaseCurrency" form:"costBaseCurrency"`
-	CostFXRate       *float64 `json:"costFxRate" form:"costFxRate"`
+	// 展示字段不入库存行，而是同步进 SKU 主档（名称 / 图片 / 条码）。
+	Name     string `json:"name" form:"name"`
+	ImageURL string `json:"imageUrl" form:"imageUrl"`
+	Barcode  string `json:"barcode" form:"barcode"`
 
-	// AlertThreshold 是低库存预警阈值（0 = 不按阈值预警，只按缺货判定）。
-	AlertThreshold int `json:"alertThreshold" form:"alertThreshold"`
+	Remark       string   `json:"remark" form:"remark"`
+	Status       string   `json:"status" form:"status"`
+	FreightPrice *float64 `json:"freightPrice" form:"freightPrice"`
+
 	// OperatorID / OperatorName 由控制器注入（身份只从会话取），用于初始数量入库流水的操作人留痕。
 	OperatorID   string `json:"-" form:"-"`
 	OperatorName string `json:"-" form:"-"`
@@ -187,19 +184,10 @@ type UpdateStockReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 	ID        string `json:"id" form:"id" binding:"required"`
 
-	Name             string   `json:"name" form:"name"`
-	ExternalSKU      string   `json:"externalSku" form:"externalSku"`
-	ImageURL         string   `json:"imageUrl" form:"imageUrl"`
-	Barcode          string   `json:"barcode" form:"barcode"`
-	Remark           string   `json:"remark" form:"remark"`
-	Status           string   `json:"status" form:"status"`
-	CostPrice        *float64 `json:"costPrice" form:"costPrice"`
-	FreightPrice     *float64 `json:"freightPrice" form:"freightPrice"`
-	CostCurrency     string   `json:"costCurrency" form:"costCurrency"`
-	CostBaseCurrency string   `json:"costBaseCurrency" form:"costBaseCurrency"`
-	CostFXRate       *float64 `json:"costFxRate" form:"costFxRate"`
-	// AlertThreshold 留空 = 不改；0 = 关闭阈值预警。
-	AlertThreshold *int `json:"alertThreshold" form:"alertThreshold"`
+	ExternalSKU  string   `json:"externalSku" form:"externalSku"`
+	Remark       string   `json:"remark" form:"remark"`
+	Status       string   `json:"status" form:"status"`
+	FreightPrice *float64 `json:"freightPrice" form:"freightPrice"`
 }
 
 type UpdateStockStatusReq struct {

@@ -208,10 +208,12 @@ func (s *Service) toStockResp(ctx context.Context, e *inventorymodel.StockEntity
 
 		CostPrice: e.CostPrice,
 
-		Name: e.Name, ImageURL: e.ImageURL, Barcode: e.Barcode, Remark: e.Remark,
+		Remark: e.Remark,
 		Status: e.Status, FreightPrice: e.FreightPrice,
-		CostCurrency: e.CostCurrency, CostBaseCurrency: e.CostBaseCurrency, CostFXRate: e.CostFXRate,
 		CreatedAt: e.CreatedAt.Format(time.RFC3339), UpdatedAt: e.UpdatedAt.Format(time.RFC3339),
+	}
+	if sku, kerr := s.m.GetSKU(ctx, e.ProjectID, e.SKUCode); kerr == nil && sku != nil {
+		resp.Name, resp.ImageURL, resp.Barcode = sku.Name, sku.ImageURL, sku.Barcode
 	}
 	if wh, err := s.m.GetWarehouse(ctx, e.WarehouseID, e.ProjectID); err == nil {
 		resp.WarehouseCode, resp.WarehouseName = wh.Code, wh.Name
@@ -239,7 +241,7 @@ func toStockRespList(rows []*inventorymodel.StockRow) []*inventorydto.StockResp 
 			CostPrice: r.CostPrice,
 			Name:      r.Name, ImageURL: r.ImageURL, Barcode: r.Barcode, Remark: r.Remark,
 			Status: r.Status, FreightPrice: r.FreightPrice,
-			CostCurrency: r.CostCurrency, CostBaseCurrency: r.CostBaseCurrency, CostFXRate: r.CostFXRate,
+
 			CreatedAt: r.CreatedAt.Format(time.RFC3339), UpdatedAt: r.UpdatedAt.Format(time.RFC3339),
 		})
 	}
@@ -820,8 +822,8 @@ func toWarehouseSKUResp(r *inventorymodel.WarehouseSKURow) *inventorydto.Warehou
 		TrackQuantity:     r.TrackQuantity,
 
 		CostPrice: r.CostPrice, FreightPrice: r.FreightPrice,
-		CostCurrency: r.CostCurrency, CostBaseCurrency: r.CostBaseCurrency, CostFXRate: r.CostFXRate,
 		Name: r.Name, ImageURL: r.ImageURL, Barcode: r.Barcode, Remark: r.Remark, Status: r.Status,
+		AlertThreshold: r.AlertThreshold,
 		CreatedAt: r.CreatedAt.Format(time.RFC3339), UpdatedAt: r.UpdatedAt.Format(time.RFC3339),
 	}
 }
@@ -840,9 +842,12 @@ func (s *Service) toWarehouseSKURespFromEntity(ctx context.Context, e *inventory
 		AvailableQuantity: availableOf(e.Quantity, e.ReservedQuantity),
 		TrackQuantity:     e.TrackQuantity,
 		CostPrice:         e.CostPrice, FreightPrice: e.FreightPrice,
-		CostCurrency: e.CostCurrency, CostBaseCurrency: e.CostBaseCurrency, CostFXRate: e.CostFXRate,
-		Name: e.Name, ImageURL: e.ImageURL, Barcode: e.Barcode, Remark: e.Remark, Status: e.Status,
+		Remark: e.Remark, Status: e.Status,
 		CreatedAt: e.CreatedAt.Format(time.RFC3339), UpdatedAt: e.UpdatedAt.Format(time.RFC3339),
+	}
+	if sku, kerr := s.m.GetSKU(ctx, e.ProjectID, e.SKUCode); kerr == nil && sku != nil {
+		resp.Name, resp.ImageURL, resp.Barcode = sku.Name, sku.ImageURL, sku.Barcode
+		resp.AlertThreshold = sku.AlertFixedThreshold
 	}
 	if wh, werr := s.m.GetWarehouse(ctx, e.WarehouseID, e.ProjectID); werr == nil {
 		resp.WarehouseCode, resp.WarehouseName, resp.IsDefault = wh.Code, wh.Name, wh.IsDefault

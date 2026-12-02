@@ -87,16 +87,17 @@ func (s *Service) ParseStockImportFile(ctx context.Context, projectID, warehouse
 	}); lerr != nil {
 		return nil, lerr
 	}
+	skuNames, _ := s.skuNameIndex(ctx, pid)
 	rowsResp := make([]inventorydto.StockImportPreviewRow, 0, len(raw))
 	for i, r := range raw {
 		row := inventorydto.StockImportPreviewRow{
 			Index: i + 1, RawSKU: r.SKU, RawName: r.Name, RawQuantity: r.Quantity,
 		}
-		matched := matchImportStock(rows, wh.Code, r)
+		matched := matchImportStock(rows, skuNames, wh.Code, r)
 		if matched != nil {
 			row.MatchedStockID = matched.ID
 			row.MatchedSKU = matched.SKUCode
-			row.MatchedName = matched.Name
+			row.MatchedName = matched.skuName
 			row.CurrentQuantity = matched.Quantity
 			row.MatchedBy = matched.by
 			row.Delta = r.Quantity - matched.Quantity
@@ -117,10 +118,11 @@ type importRawRow struct {
 
 type importMatch struct {
 	*inventorymodel.StockEntity
-	by string
+	skuName string
+	by      string
 }
 
-func matchImportStock(stocks []*inventorymodel.StockEntity, warehouseCode string, r importRawRow) *importMatch {
+func matchImportStock(stocks []*inventorymodel.StockEntity, skuNames map[string]string, warehouseCode string, r importRawRow) *importMatch {
 	bare := strings.TrimSpace(r.SKU)
 	if bare != "" {
 		if normalized, err := normalizeStockSKU(bare, warehouseCode); err == nil {
@@ -128,7 +130,7 @@ func matchImportStock(stocks []*inventorymodel.StockEntity, warehouseCode string
 		}
 		for _, st := range stocks {
 			if st.SKUCode == bare && bare != "" {
-				return &importMatch{StockEntity: st, by: "exact"}
+				return &importMatch{StockEntity: st, skuName: skuNames[st.SKUCode], by: "exact"}
 			}
 		}
 	}
@@ -136,8 +138,9 @@ func matchImportStock(stocks []*inventorymodel.StockEntity, warehouseCode string
 	if name != "" {
 		lower := strings.ToLower(name)
 		for _, st := range stocks {
-			if st.Name != "" && strings.Contains(strings.ToLower(st.Name), lower) {
-				return &importMatch{StockEntity: st, by: "fuzzy"}
+			name := skuNames[st.SKUCode]
+			if name != "" && strings.Contains(strings.ToLower(name), lower) {
+				return &importMatch{StockEntity: st, skuName: name, by: "fuzzy"}
 			}
 		}
 	}
@@ -265,6 +268,7 @@ func (s *Service) CommitStockImport(ctx context.Context, req *inventorydto.Stock
 	}
 	now := time.Now().UTC()
 	out := &inventorydto.StockImportCommitResp{}
+	skuNames, skuImages := s.skuNameIndex(ctx, pid)
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		for i := range req.Rows {
 			row := req.Rows[i]
@@ -298,7 +302,7 @@ func (s *Service) CommitStockImport(ctx context.Context, req *inventorydto.Stock
 				Direction: inventoryenums.DirectionAdjust, Quantity: abs(delta), Delta: delta,
 				QuantityBefore: stockRow.Quantity, QuantityAfter: row.TargetQuantity,
 				ReasonID: &reason.ID, ReasonCode: reason.Code, StockID: &stockID,
-				StockName: stockRow.Name, StockImageURL: stockRow.ImageURL,
+				StockName: skuNames[stockRow.SKUCode], StockImageURL: skuImages[stockRow.SKUCode],
 				SourceType: inventoryenums.MovementSourceBatchImport, SourceRef: stockRow.SKUCode,
 				Remark: strings.TrimSpace(req.Remark), OperatorID: req.OperatorID, OperatorName: req.OperatorName,
 				AttachmentIDs: json.RawMessage("[]"),
@@ -348,7 +352,7 @@ func (s *Service) importCommitStockRow(ctx context.Context, tx *gorm.DB, project
 	}
 	created := &inventorymodel.StockEntity{
 		ID: uuid.NewString(), ProjectID: projectID, WarehouseID: wh.ID,
-		SKUCode: bare, Name: strings.TrimSpace(row.Name),
+		SKUCode:       bare,
 		TrackQuantity: true, Quantity: 0,
 		Status:   inventoryenums.StatusActive,
 		Metadata: json.RawMessage("{}"), CreatedAt: now, UpdatedAt: now,
@@ -357,4 +361,19 @@ func (s *Service) importCommitStockRow(ctx context.Context, tx *gorm.DB, project
 		return nil, cerr
 	}
 	return created, nil
+}
+
+// skuNameIndex 取工程内 SKU 主档的 名称 / 图片 映射（展示字段的唯一来源）。
+func (s *Service) skuNameIndex(ctx context.Context, projectID string) (names, images map[string]string) {
+	names = map[string]string{}
+	images = map[string]string{}
+	list, err := s.m.ListSKUs(ctx, inventorymodel.SKUFilter{ProjectID: projectID}, 2000, 0)
+	if err != nil {
+		return names, images
+	}
+	for _, k := range list {
+		names[k.SKUCode] = k.Name
+		images[k.SKUCode] = k.ImageURL
+	}
+	return names, images
 }

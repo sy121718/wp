@@ -110,6 +110,9 @@ const (
 
 	ErrWarehouseSKUCodeTaken = "ErrWarehouseSKUCodeTaken"
 
+	// SKU 主档
+	ErrSKUInUse = "ErrSKUInUse"
+
 	ErrExternalSKUInvalid = "ErrExternalSKUInvalid"
 
 	ErrExternalSKUProductConflict = "ErrExternalSKUProductConflict"
@@ -194,6 +197,7 @@ var errStatuses = map[string]int{
 
 	ErrWarehouseCodeTaken:          http.StatusConflict,
 	ErrWarehouseSKUCodeTaken:       http.StatusConflict,
+	ErrSKUInUse:                    http.StatusConflict,
 	ErrWarehouseIsDefault:          http.StatusConflict,
 	ErrWarehouseHasStock:           http.StatusConflict,
 	ErrWarehouseDisabled:           http.StatusConflict,
