@@ -1,6 +1,10 @@
 package productcontract
 
-import json "go_wp/pkg/jsonx"
+import (
+	productdto "go_wp/internal/module/product/dto"
+
+	json "go_wp/pkg/jsonx"
+)
 
 import "context"
 
@@ -25,11 +29,8 @@ type VariantSnapshot struct {
 	IsBundle         bool
 }
 
-// SKUVariantLine 是变量的 SKU 构成一项（下单冻结到订单行）。
-type SKUVariantLine struct {
-	SKUCode string
-	Qty     int
-}
+// SKUVariantLine 是变量的 SKU 构成一项（下单冻结到订单行）；契约=dto 类型别名，结构只保留一份。
+type SKUVariantLine = productdto.SKULineReq
 
 type VariantSnapshotPort interface {
 	VariantSnapshots(ctx context.Context, variantIDs []string, projectID string) (list []*VariantSnapshot, err error)
