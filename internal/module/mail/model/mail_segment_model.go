@@ -274,3 +274,12 @@ func (m *MailModel) AllListsInactiveTx(ctx context.Context, tx *gorm.DB, contact
 	}
 	return active == 0, nil
 }
+
+// ListMembershipsOfContact 返回联系人在指定列表集合里的订阅关系。
+func (m *MailModel) ListMembershipsOfContact(ctx context.Context, contactID uint64, listIDs []uint64) (rows []*MailListMemberEntity, err error) {
+	if len(listIDs) == 0 {
+		return nil, nil
+	}
+	err = m.tx(ctx).Where("contact_id = ? AND list_id IN ?", contactID, listIDs).Find(&rows).Error
+	return rows, err
+}

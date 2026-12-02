@@ -1574,5 +1574,21 @@ INSERT INTO public.sys_i18n VALUES
 	(16111, 'mailTplConflict', 'zh-CN', '模板已被他人修改，请刷新后再保存', 409, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/service: 模板乐观锁冲突'),
 	(16112, 'mailTplConflict', 'en-US', 'The template was changed by someone else; reload before saving', 409, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'error', 'mail/service: 模板乐观锁冲突'),
 	(16113, 'mailAccProvider', 'zh-CN', '投递方式', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: provider 切换'),
-	(16114, 'mailAccProvider', 'en-US', 'Delivery method', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: provider 切换')
+	(16114, 'mailAccProvider', 'en-US', 'Delivery method', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail_account_form.html: provider 切换'),
+	(16115, 'mailPresetHi', 'zh-CN', '欢迎邮件', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16116, 'mailPresetHi', 'en-US', 'Welcome', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16117, 'mailPresetSale', 'zh-CN', '促销活动', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16118, 'mailPresetSale', 'en-US', 'Promotion', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16119, 'mailPresetNew', 'zh-CN', '新品上架', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16120, 'mailPresetNew', 'en-US', 'New arrivals', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16121, 'mailPresetOrder', 'zh-CN', '订单确认', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16122, 'mailPresetOrder', 'en-US', 'Order confirmation', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16123, 'mailPresetCart', 'zh-CN', '弃购提醒', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16124, 'mailPresetCart', 'en-US', 'Abandoned cart', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16125, 'mailPresetMon', 'zh-CN', '月度摘要', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16126, 'mailPresetMon', 'en-US', 'Monthly digest', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16127, 'mailPresetInv', 'zh-CN', '活动邀请', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16128, 'mailPresetInv', 'en-US', 'Event invite', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16129, 'mailPresetNote', 'zh-CN', '简约通知', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16130, 'mailPresetNote', 'en-US', 'Simple notice', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称')
 ON CONFLICT DO NOTHING;

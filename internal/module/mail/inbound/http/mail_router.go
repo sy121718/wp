@@ -47,6 +47,7 @@ func setupMailRoutes(g *mw.RouteGroup, svc *mailservice.Service) {
 	mail.POST("/account/default", handle.AccountSetDefault)
 	mail.POST("/account/test", handle.AccountTestSend)
 	mail.GET("/template/list", handle.TemplateList)
+	mail.GET("/template/presets", handle.TemplatePresetsAPI)
 	mail.POST("/template/save", handle.TemplateSave)
 	mail.POST("/template/delete", handle.TemplateDelete)
 	mail.GET("/contact/list", handle.ContactList)

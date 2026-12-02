@@ -487,4 +487,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8389, 'p', '1', '/api/mail/account/health', 'GET', 'mail:account_health', NULL, NULL),
 	(8390, 'p', '1', '/api/mail/account/domain-auth', 'GET', 'mail:domain_auth', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8390, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(8391, 'p', '1', '/api/mail/template/presets', 'GET', 'mail:template_presets', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8391, true);

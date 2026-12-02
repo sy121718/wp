@@ -28,6 +28,11 @@ const (
 )
 
 func (s *Service) evalConditions(ctx context.Context, contact *mailmodel.MailContactEntity, params map[string]any) (bool, error) {
+	// 条件树优先：与分群共用同一套条件模型（白名单 + 结构 + 深度/节点上限），
+	// 旧 conditions 仅作兼容形态保留给尚未迁移的自动化定义。
+	if tree, ok := params["tree"].(map[string]any); ok && len(tree) > 0 {
+		return s.EvalSegmentTree(ctx, contact, tree)
+	}
 	raw, _ := params["conditions"].([]any)
 	if len(raw) == 0 {
 		return false, errors.New(mailenums.EncodeRunText(mailenums.RunKeyCondMissing, nil))

@@ -895,3 +895,12 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 	}
 	return buckets, nil
 }
+
+// CountContactEventsSince 统计联系人某类事件在 since 之后的次数（自动化条件树用）。
+func (m *MailModel) CountContactEventsSince(ctx context.Context, contactID uint64, eventType string, since time.Time) (count int64, err error) {
+	err = m.tx(ctx).Model(&MailCampaignEventEntity{}).
+		Where("contact_id = ? AND event_type = ? AND create_time >= ? AND is_bot = false",
+			contactID, eventType, since).
+		Count(&count).Error
+	return count, err
+}

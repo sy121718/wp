@@ -76,3 +76,19 @@ type TemplateNodeInnerView struct {
 	Height      string
 	IsSocial    bool
 }
+
+// TemplatePresetItem 是模板预设条目（body_json 可直接作为新建模板的正文）。
+type TemplatePresetItem struct {
+	Key      string          `json:"key"`
+	NameKey  string          `json:"nameKey"`
+	Category string          `json:"category"`
+	BodyJSON json.RawMessage `json:"bodyJson"`
+}
+
+// TemplateProductCardView 是商品卡片块的渲染事实（价格文本已格式化，图片/链接已转义）。
+type TemplateProductCardView struct {
+	Title     string
+	PriceText string
+	ImageURL  string
+	URL       string
+}

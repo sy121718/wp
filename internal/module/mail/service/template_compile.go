@@ -51,13 +51,15 @@ const (
 	tplSpacer  = "spacer"
 	tplSocial  = "social"
 	tplRaw     = "raw"
+	// tplProductCard 是商品卡片块：编辑器只存商品 ID，编译期经 contract 读口取事实后替换为卡片 HTML。
+	tplProductCard = "product_card"
 )
 
 var validChildren = map[string][]string{
 	tplBody:    {tplWrapper, tplSection, tplRaw},
 	tplWrapper: {tplSection, tplRaw},
 	tplSection: {tplColumn, tplGroup, tplRaw},
-	tplColumn:  {tplText, tplButton, tplImage, tplDivider, tplSpacer, tplSocial, tplRaw},
+	tplColumn:  {tplText, tplButton, tplImage, tplDivider, tplSpacer, tplSocial, tplProductCard, tplRaw},
 	tplGroup:   {tplColumn},
 	tplText:    nil,
 	tplButton:  nil,
@@ -66,6 +68,8 @@ var validChildren = map[string][]string{
 	tplSpacer:  nil,
 	tplSocial:  nil,
 	tplRaw:     nil,
+	// product_card 由编译前置步骤展开成 raw，保留叶子形态以防未注入端口时无子节点。
+	tplProductCard: nil,
 }
 
 const tplContainerWidth = 600

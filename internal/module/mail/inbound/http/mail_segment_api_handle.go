@@ -140,3 +140,13 @@ func (h *Handle) ContactErase(c *gin.Context) {
 	}
 	response.Success(c, map[string]any{"erased": true})
 }
+
+// TemplatePresetsAPI 返回内置模板预设（body_json 可直接用于新建模板）。
+func (h *Handle) TemplatePresetsAPI(c *gin.Context) {
+	items, err := h.svc.ListTemplatePresets(c.Request.Context())
+	if err != nil {
+		response.ErrorStatusAuto(c, "mail", err)
+		return
+	}
+	response.Success(c, items)
+}

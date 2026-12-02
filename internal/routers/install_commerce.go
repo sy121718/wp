@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"go_wp/internal/module/product/outbound/mailcard"
 
 	"github.com/gin-gonic/gin"
 
@@ -30,6 +31,10 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Core: w.core, MasterData: w.masterdata.Service,
 	})
 	products := w.products.Service
+	// 邮件商品卡片块的商品事实经 mail 的 contract 端口读取（不跨模块 import 内部）。
+	if w.mail != nil && w.mail.Service != nil {
+		w.mail.Service.SetProductCardPort(mailcard.New(w.core.DB))
+	}
 
 	w.inventories = inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{
 		Core: w.core, CipherSecret: w.secret, Attachments: mediaatt.New(w.media.Service),
