@@ -87,9 +87,17 @@
 | [T35](T35-模板里重复的状态徽标分支收成专用短标签.md) | 模板里重复的状态 → 徽标分支收成专用短标签 | P3 | S | 无（样板：`7dcefa616`） |  |
 | [T36](T36-把一个模块只留一个-Deps-推广到其余模块.md) | 把「一个模块只留一个 Deps」从试点推广到其余 12 个模块（**最初痛点的收尾**） | P1 | L | 无（样板：`5d569bfa4`） | 已定：E 类收进 `Core` |
 
+### 批 6：后台 UI 部件库与框架化演进（2026-12-02 追加）
+
+| 编号 | 任务 | 优先级 | 工作量 | 前置依赖 | 需决策 |
+|---|---|---|---|---|---|
+| [T37](T37-后台-UI-部件库收官与部件手册.md) | 后台 UI 部件库收官（`form_shell` / `form_field` / `drawer_shell` + 短标签 + 黄金样板 + 部件手册） | P1 | M–L | T35 |  |
+| [T38](T38-框架化演进-模块脚手架与自包含协议.md) | 框架化演进：`cmd/make-module` 脚手架、模块自包含协议与业务套件可选装配 | P2 | L | T25、T36、T37 | 单仓套件 vs 双仓拆分时机 |
+
 ## 当前进度（2026-12-01）
 
 - **已完成并提交**：T01–T29、T31–T36 全部完成（其中 T25 批 1/2/3/4/5/6 提交为 `e5220ed67`、`251eff3ae`、`40aad264d`、`e6480539a`、`342577cc2`、`e283a3496`，全仓 `service` 互依赖 10→1 对，下层对业务 `import` 归零；T28 拆分 `sys_i18n`：`341ba2c17`；T31 拆分 8 个超大文件：`aecd109f2`–`c6ccbab93`；T34 分页收敛：`101ab7ac0`–`554227d9e`；T35 徽标短标签：`09b846274`–`58ce89d6f`；T36 全模块单一 `Deps` + `Core`：`6746aa1a1`–`f4c079305`）。
+- **待做（下阶段储备）**：[T37](T37-后台-UI-部件库收官与部件手册.md)（后台 UI 部件库收官与手册）、[T38](T38-框架化演进-模块脚手架与自包含协议.md)（模块脚手架与框架化演进）。
 - **已取消**：T30（不做）。
 - **门禁基线**：`go build ./...`（已提交仓）、`TestEngineDoesNotImportBusiness`、`TestServiceMutualDependencyCeiling`（上限 1 对）、`TestDTOFileNamesAreReqOrResp`、`TestContractPackagesDoNotReachBuilderCore`、`TestNoDanglingDocsPointers`、`TestBudgetLedgerPathsExist`、`TestScanRootsExist` 全过；全量 `public/test/architecture` 另有 6 项近期业务提交遗留门禁待修（`TestControllerHandlersStayOrchestrationOnly`、`TestControllerHandlerStatementCeilingDrops`、`TestControllerQueryBinding`、`TestControllerMethodSize`、`TestNoNewRawSQL`、`TestTemplateTranslateKeysStayInUIDomain`）。
 
