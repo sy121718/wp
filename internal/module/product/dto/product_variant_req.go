@@ -61,12 +61,21 @@ type SynthesizeVariantsFormReq struct {
 	ProjectID     string `form:"projectId"`
 	ProductID     string `form:"productId" binding:"required"`
 	AttributeName string `form:"attributeName"`
-	SKUText       string `form:"skuText"`
+	SKUText       string   `form:"skuText"`
+	SKUCodes      []string `form:"skuCodes"`
 }
 
 // ToReq 把换行/逗号分隔的 SKU 文本拆成编码列表。
 func (f *SynthesizeVariantsFormReq) ToReq() *SynthesizeVariantsReq {
-	codes := make([]string, 0)
+	codes := make([]string, 0, len(f.SKUCodes))
+	seen := map[string]bool{}
+	for _, raw := range f.SKUCodes {
+		code := strings.TrimSpace(raw)
+		if code != "" && !seen[code] {
+			seen[code] = true
+			codes = append(codes, code)
+		}
+	}
 	for _, part := range strings.FieldsFunc(f.SKUText, func(r rune) bool {
 		return r == '\n' || r == '\r' || r == ',' || r == ' ' || r == '\t'
 	}) {

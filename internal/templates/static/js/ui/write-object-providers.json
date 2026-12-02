@@ -29,10 +29,12 @@
       "defaultPrice",
       "defaultImage",
       "metadata",
+      "customAttributes",
+      "bundleConfig",
       "clearDefaultPrice",
       "clearWeight"
     ],
-    "fieldsHash": "0f0639163b204e06",
+    "fieldsHash": "8de5ef351abfcb87",
     "cases": [
       {
         "name": "空数值与空 SKU（清空语义）",
