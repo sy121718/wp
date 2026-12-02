@@ -142,6 +142,13 @@ func TestCreatedLinkShortTag(t *testing.T) {
 		t.Fatalf("自定义 data 钩子未生效：%q", out)
 	}
 
+	// 第四个参数只接受 data-* 小写 kebab；非法属性名回退默认钩子，不能拼进标签。
+	out = executeShortTag(t, shortTagSet(t,
+		`{{createdLink("x", "/y", "打开", "onmouseover")}}`), nil)
+	if strings.Contains(out, "onmouseover") || !strings.Contains(out, "data-created-link") {
+		t.Fatalf("非法 data 钩子未回退默认值：%q", out)
+	}
+
 	// 链接与文案都必须是 Jet 转义后的安全输出。
 	out = executeShortTag(t, shortTagSet(t, `{{createdLink("标题 <x>", "/x?a=1&b=2", "编辑")}}`), nil)
 	if strings.Contains(out, "<x>") || strings.Contains(out, `href="/x?a=1&b=2"`) {

@@ -3,11 +3,16 @@ package jet
 import (
 	"fmt"
 	"reflect"
+	"regexp"
 
 	"github.com/CloudyKit/jet/v6"
 
 	"go_wp/pkg/view/ui"
 )
+
+// createdLinkAttrPattern 是 createdLink 第四个参数（a 上的 data 钩子名）的允许形状。
+// 只接受 data- 小写 kebab 形式，防止把任意属性名（如 onmouseover）拼进标签。
+var createdLinkAttrPattern = regexp.MustCompile(`^data-[a-z0-9-]+$`)
 
 const (
 	badgePartialPath           = "admin/partials/badge.html"
@@ -107,7 +112,9 @@ func createdLinkGlobal(set *jet.Set) jet.Func {
 			data["label"] = a.Get(2).Interface()
 		}
 		if a.IsSet(3) {
-			data["link"] = stringify(a.Get(3).Interface())
+			if link := stringify(a.Get(3).Interface()); createdLinkAttrPattern.MatchString(link) {
+				data["link"] = link
+			}
 		}
 		return reflect.ValueOf(renderPartial(set, createdLinkPartialPath, data))
 	}
