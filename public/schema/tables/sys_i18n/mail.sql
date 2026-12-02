@@ -1590,5 +1590,13 @@ INSERT INTO public.sys_i18n VALUES
 	(16127, 'mailPresetInv', 'zh-CN', '活动邀请', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
 	(16128, 'mailPresetInv', 'en-US', 'Event invite', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
 	(16129, 'mailPresetNote', 'zh-CN', '简约通知', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
-	(16130, 'mailPresetNote', 'en-US', 'Simple notice', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称')
+	(16130, 'mailPresetNote', 'en-US', 'Simple notice', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 模板预设名称'),
+	(16131, 'mailBlockNoTpl', 'zh-CN', '缺少模板', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16132, 'mailBlockNoTpl', 'en-US', 'Missing template', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16133, 'mailBlockNoAud', 'zh-CN', '没有受众', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16134, 'mailBlockNoAud', 'en-US', 'No audience', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16135, 'mailBlockAcct', 'zh-CN', '账号不可用', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16136, 'mailBlockAcct', 'en-US', 'Account unavailable', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16137, 'mailBlockBase', 'zh-CN', '缺少站点基址', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16138, 'mailBlockBase', 'en-US', 'Site base URL missing', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因')
 ON CONFLICT DO NOTHING;

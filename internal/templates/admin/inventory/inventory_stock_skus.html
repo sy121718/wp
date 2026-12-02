@@ -171,6 +171,13 @@
                             data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
                     {{end}}
                     {{if isset(.Buttons["inventory.stock_update"])}}
+                    <button type="button" class="btn btn-sm btn-ghost"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/cost-reval/new?project={{selectedProject}}&amp;warehouseId={{r.WarehouseID}}&amp;skuCode={{r.SKUCode}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{ t("revalTitle", "成本重估") }}">{{ t("revalTitle", "成本重估") }}</button>
+                    {{end}}
+                    {{if isset(.Buttons["inventory.stock_update"])}}
                     <button type="submit" form="sk-toggle-{{r.ID}}" class="btn btn-sm">
                         {{if r.Status == "disabled"}}{{t("admin.inventory.stock_skus.enable", "启用")}}{{else}}{{t("admin.inventory.stock_skus.disable", "停用")}}{{end}}
                     </button>

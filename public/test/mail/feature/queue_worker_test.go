@@ -104,7 +104,8 @@ func enableWorkerQueue(t *testing.T, f *fixture) {
 	cfg.Set("queue.run_worker", true)
 	cfg.Set("queue.redis.host", "127.0.0.1")
 	cfg.Set("queue.redis.port", 6379)
-	cfg.Set("queue.redis.db", 0)
+	// 独立 Redis DB，避免与同包其它用例（共享 db 0）的任务互相抢消费。
+	cfg.Set("queue.redis.db", 15)
 	if err := queue.Init(cfg); err != nil {
 		t.Skipf("本地 Redis 不可用，跳过队列 worker 用例: %v", err)
 	}

@@ -3,5 +3,5 @@
 {{if .ImageURL}}<td width="96" style="padding:8px"><img src="{{.ImageURL}}" alt="{{.Title}}" width="80" style="border-radius:8px;display:block"></td>{{end}}
 <td style="padding:8px 12px;font-family:system-ui,-apple-system,Segoe UI,sans-serif">
 {{if .URL}}<a href="{{.URL}}" style="color:#1f2328;font-weight:600;text-decoration:none">{{.Title}}</a>{{else}}<span style="font-weight:600">{{.Title}}</span>{{end}}
-<div style="margin-top:6px;color:#c0392b;font-weight:600">{{.PriceText}}</div>
+<div style="margin-top:6px;color:#c0392b;font-weight:600">{{money(.PriceCents, .Currency)}}</div>
 </td></tr></table>

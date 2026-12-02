@@ -179,9 +179,9 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 		return nil, mailenums.Err(mailenums.ErrCampaignNotDraft)
 	}
 
-	// 营销发送需要进程级站点基址：缺失即拒绝启动，避免展开到一半才逐封失败。
-	if trackingBaseURLMissing() {
-		return nil, mailenums.Err(mailenums.ErrNoSiteBaseURL)
+	// 启动前用阻断原因做一次完整校验（缺模板/无受众/账号暂停/缺基址），有则直接给出明确业务错误。
+	if blockers, berr := s.CampaignBlockers(ctx, req.CampaignID); berr == nil && len(blockers) > 0 {
+		return nil, mailenums.BlockerErr(blockers[0])
 	}
 	tpl, terr := s.m.GetTemplateByID(ctx, c.TemplateID)
 	if terr != nil {

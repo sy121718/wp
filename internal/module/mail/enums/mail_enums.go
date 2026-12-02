@@ -138,3 +138,19 @@ func StatusFor(key string) int {
 
 // Err 只声明 key 与状态码；文案由词库统一取词。
 func Err(key string) error { return facing.WithStatus(facing.New(key), StatusFor(key)) }
+
+// BlockedCampaignKeys 是活动阻断原因 key 到业务错误 key 的映射（错误 key 走词库取词）。
+var blockedCampaignErrors = map[string]string{
+	"mailBlockNoTpl": ErrTemplateNotFound,
+	"mailBlockNoAud": ErrCampaignNoRecipient,
+	"mailBlockAcct":  ErrAccountDisabled,
+	"mailBlockBase":  ErrNoSiteBaseURL,
+}
+
+// BlockerErr 把活动阻断原因 key 转成对应业务错误。
+func BlockerErr(blocker string) error {
+	if key, ok := blockedCampaignErrors[blocker]; ok {
+		return Err(key)
+	}
+	return Err(ErrInvalidParam)
+}

@@ -283,3 +283,29 @@ func (m *MailModel) ListMembershipsOfContact(ctx context.Context, contactID uint
 	err = m.tx(ctx).Where("contact_id = ? AND list_id IN ?", contactID, listIDs).Find(&rows).Error
 	return rows, err
 }
+
+// CreateListTx 是创建列表的事务内版本。
+func (m *MailModel) CreateListTx(ctx context.Context, tx *gorm.DB, e *MailListEntity) error {
+	return m.txOr(ctx, tx).Create(e).Error
+}
+
+// UpdateListFieldsTx 是更新列表字段的事务内版本。
+func (m *MailModel) UpdateListFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	return m.txOr(ctx, tx).Model(&MailListEntity{}).Where("id = ?", id).Updates(fields).Error
+}
+
+// CreateSegmentTx 是创建分群的事务内版本。
+func (m *MailModel) CreateSegmentTx(ctx context.Context, tx *gorm.DB, e *MailSegmentEntity) error {
+	return m.txOr(ctx, tx).Create(e).Error
+}
+
+// UpdateSegmentFieldsTx 是更新分群字段的事务内版本。
+func (m *MailModel) UpdateSegmentFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	return m.txOr(ctx, tx).Model(&MailSegmentEntity{}).Where("id = ?", id).Updates(fields).Error
+}

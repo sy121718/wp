@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -27,6 +28,7 @@ type SNSEnvelope struct {
 	TopicArn         string `json:"TopicArn"`
 	Message          string `json:"Message"`
 	Timestamp        string `json:"Timestamp"`
+	Subject          string `json:"Subject"`
 	SignatureVersion string `json:"SignatureVersion"`
 	Signature        string `json:"Signature"`
 	SigningCertURL   string `json:"SigningCertURL"`
@@ -48,7 +50,12 @@ type SNSVerifier struct {
 
 // NewSNSVerifier 构造默认验签器：只允许 amazonaws.com 的 SNS 证书地址。
 func NewSNSVerifier() *SNSVerifier {
-	return &SNSVerifier{client: &http.Client{Timeout: 3 * time.Second}}
+	return &SNSVerifier{client: &http.Client{
+		Timeout: 3 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}}
 }
 
 // ParseSNSEnvelope 解析 SNS 外壳。
@@ -92,16 +99,23 @@ func (v *SNSVerifier) VerifySNS(env *SNSEnvelope) error {
 	return fmt.Errorf("不支持的 SNS 签名版本: %s", env.SignatureVersion)
 }
 
-// checkCertURL 只允许 https://sns.<host>/… 且主机以 .amazonaws.com 结尾。
+// snsCertHostRe 只允许 SNS 官方证书主机：sns.<region>.amazonaws.com(.cn)。
+// 不能只判「后缀 amazonaws.com 且含 sns」—— 攻击者可注册 S3 桶 evil-sns.s3.amazonaws.com 放自签证书。
+var snsCertHostRe = regexp.MustCompile(`^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$`)
+
+// checkCertURL 只允许 https 的 SNS 官方证书主机；要求端口为空/443 且路径以 .pem 结尾。
 func (v *SNSVerifier) checkCertURL(raw string) error {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" {
 		return errors.New("SNS 证书地址必须为 https")
 	}
+	if p := u.Port(); p != "" && p != "443" {
+		return errors.New("SNS 证书地址端口不合法")
+	}
 	host := strings.ToLower(u.Hostname())
 	allowed := v.AllowedHosts
 	if len(allowed) == 0 {
-		if !strings.HasSuffix(host, ".amazonaws.com") || !strings.Contains(host, "sns") {
+		if !snsCertHostRe.MatchString(host) {
 			return fmt.Errorf("SNS 证书地址主机不被信任: %s", host)
 		}
 		return nil
@@ -120,7 +134,9 @@ func (v *SNSVerifier) fetchCert(certURL string) ([]byte, error) {
 	}
 	client := v.client
 	if client == nil {
-		client = &http.Client{Timeout: 3 * time.Second}
+		client = &http.Client{Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}}
 	}
 	resp, err := client.Get(certURL)
 	if err != nil {
@@ -158,6 +174,10 @@ func buildSNSCanonicalString(env *SNSEnvelope) string {
 		pairs = map[string]string{
 			"Message": env.Message, "MessageId": env.MessageID, "Timestamp": env.Timestamp,
 			"TopicArn": env.TopicArn, "Type": env.Type,
+		}
+		// 真实 SNS 通知可能带 Subject；AWS 规范要求 Subject 非空时参与签名串。
+		if strings.TrimSpace(env.Subject) != "" {
+			pairs["Subject"] = env.Subject
 		}
 	case "subscriptionconfirmation", "unsubscribeconfirmation":
 		pairs = map[string]string{

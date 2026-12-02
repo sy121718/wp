@@ -37,7 +37,7 @@ func TestExpandProductCards(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"红茶礼盒", "CNY 128.00", "https://shop.example.com/p/7"} {
+	for _, want := range []string{"红茶礼盒", "128", "https://shop.example.com/p/7"} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("卡片 HTML 缺少 %q：\n%s", want, html)
 		}
@@ -62,17 +62,5 @@ func TestExpandProductCardsWithoutPort(t *testing.T) {
 	s.ExpandProductCards(context.Background(), &tree)
 	if _, _, err := CompileTemplate(tree); err != nil {
 		t.Fatalf("未接线端口不应阻断编译: %v", err)
-	}
-}
-
-func TestFormatPrice(t *testing.T) {
-	if got := formatPrice(128, "CNY"); got != "CNY 128.00" {
-		t.Fatalf("got %q", got)
-	}
-	if got := formatPrice(0.05, ""); got != "0.05" {
-		t.Fatalf("got %q", got)
-	}
-	if got := formatPrice(12.34, "USD"); got != "USD 12.34" {
-		t.Fatalf("got %q", got)
 	}
 }

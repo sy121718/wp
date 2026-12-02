@@ -18,6 +18,7 @@
     <form data-write id="mail-seg-form" hx-post="/admin/mail/segment/save"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
       <div data-write-result role="status"></div>
+      <p class="form-hint" data-write-status role="status" hidden></p>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       <input type="hidden" name="id" value="0">
       <div class="form-field">
@@ -35,6 +36,7 @@
     </form>
     <form id="mail-seg-preview" data-write hx-post="/admin/mail/segment/preview"
           hx-target="#seg-preview" hx-swap="innerHTML" hx-sync="this:drop">
+      <p class="form-hint" data-write-status role="status" hidden></p>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       <textarea class="form-input" name="condition_json" rows="3" placeholder='{{t("mailSegCond", "条件（JSON）")}}'></textarea>
     </form>
@@ -48,7 +50,7 @@
       <thead><tr><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
       <tbody>
       {{if len(.Segments) == 0}}
-      <tr><td colspan="3" class="cell-wrap"><div class="empty-state"><p class="empty-title">{{ t("mailSegEmpty", "还没有分群") }}</p></div></td></tr>
+      <tr><td colspan="3" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("mailSegEmpty", "还没有分群"))}}</td></tr>
       {{else}}
       {{range _, sg := .Segments}}
       <tr>

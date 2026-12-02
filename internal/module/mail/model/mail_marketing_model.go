@@ -813,18 +813,31 @@ type MailStatBucket struct {
 
 // StatsSince 按日（UTC）聚合近 N 天投递与互动事实；桶键用 AT TIME ZONE 'UTC' 统一口径。
 func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot bool) (buckets []MailStatBucket, err error) {
-	// 发送事实：mail_logs.status 与 sent_at。
+	// 发送事实：按 sent_at 计发送量（只含确实发出的日志）。
 	var sent []struct {
-		Day  time.Time
-		N    int64
-		Perm int64
+		Day time.Time
+		N   int64
 	}
 	if err = m.tx(ctx).Model(&MailLogEntity{}).
-		Select("date_trunc('day', (sent_at AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n, "+
-			"COUNT(*) FILTER (WHERE status = ?) AS perm", LogStatusFailed).
-		Where("sent_at >= ?", since).
+		Select("date_trunc('day', (sent_at AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n").
+		Where("sent_at >= ? AND status IN ?", since, []string{LogStatusSent, LogStatusDelivered}).
 		Group("day").Order("day").Scan(&sent).Error; err != nil {
 		return nil, err
+	}
+	// 失败/退信按 create_time 计（failed 日志通常没有 sent_at，用 sent_at 过滤会恒漏算）。
+	failByDay := map[string]int64{}
+	var fails []struct {
+		Day time.Time
+		N   int64
+	}
+	if err = m.tx(ctx).Model(&MailLogEntity{}).
+		Select("date_trunc('day', (create_time AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n").
+		Where("create_time >= ? AND status = ?", since, LogStatusFailed).
+		Group("day").Scan(&fails).Error; err != nil {
+		return nil, err
+	}
+	for _, f := range fails {
+		failByDay[f.Day.Format("2006-01-02")] = f.N
 	}
 	deliv := map[string]int64{}
 	var dlv []struct {
@@ -874,7 +887,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 			Day:       day,
 			Sent:      s.N,
 			Delivered: deliv[day],
-			Bounced:   s.Perm,
+			Bounced:   failByDay[day],
 		}
 		order = append(order, day)
 	}

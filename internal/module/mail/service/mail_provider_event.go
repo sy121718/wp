@@ -271,7 +271,9 @@ func (s *Service) confirmSNSSubscription(ctx context.Context, subscribeURL strin
 	}
 	client := s.webhookClient
 	if client == nil {
-		client = &http.Client{Timeout: 3 * time.Second}
+		client = &http.Client{Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}}
 	}
 	req, rerr := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if rerr != nil {

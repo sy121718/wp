@@ -253,10 +253,18 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 	sender, _, err := s.senderFor(ctx, in.AccountID)
 	if err != nil {
 		outcome := DeliveredOutcome{Kind: string(mailer.KindConfiguration), Message: err.Error()}
-		_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
-			"status":        mailmodel.LogStatusFailed,
-			"error_kind":    outcome.Kind,
-			"error_message": outcome.Message,
+		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+				"status":        mailmodel.LogStatusFailed,
+				"error_kind":    outcome.Kind,
+				"error_message": outcome.Message,
+			}); uerr != nil {
+				return uerr
+			}
+			if in.CampaignID > 0 {
+				return s.m.IncrCampaignCountsTx(ctx, tx, in.CampaignID, 0, 1)
+			}
+			return nil
 		})
 		return outcome, nil
 	}
@@ -287,8 +295,16 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 	if outcome.Kind == string(mailer.KindTemporary) {
 		// 重试耗尽（已达队列 MaxRetry）后必须落 failed，不能停在 pending。
 		if exhausted, _ := s.m.RetryExhausted(ctx, logID, 3); exhausted {
-			_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
-				"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
+			_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+				if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+					"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
+				}); uerr != nil {
+					return uerr
+				}
+				if in.CampaignID > 0 {
+					return s.m.IncrCampaignCountsTx(ctx, tx, in.CampaignID, 0, 1)
+				}
+				return nil
 			})
 			return outcome, nil
 		}

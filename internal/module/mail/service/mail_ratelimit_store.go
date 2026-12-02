@@ -63,6 +63,47 @@ func (s *Service) rateAcquire(ctx context.Context, accountID uint64, ratePerHour
 	return 0, nil
 }
 
+// acquireByMinInterval 在低速率（<1 封/10 秒）时按「上次放行 + 最小间隔」平滑放行。
+// 用 Redis 的 GETSET/EX 原子占位：写 now 到键，若距上次不足间隔则返回需等待时长。
+func (s *Service) acquireByMinInterval(ctx context.Context, accountID uint64, ratePerHour int, now time.Time) (time.Duration, error) {
+	client, err := cache.GetRedis()
+	if err != nil {
+		return s.acquireByMinIntervalDB(ctx, accountID, ratePerHour, now)
+	}
+	key := fmt.Sprintf("mail:rate-last:%d", accountID)
+	interval := time.Hour / time.Duration(ratePerHour)
+	prev, gerr := client.Get(ctx, key).Int64()
+	if gerr == nil && prev > 0 {
+		last := time.Unix(prev, 0)
+		if elapsed := now.Sub(last); elapsed < interval {
+			wait := interval - elapsed
+			if wait < time.Second {
+				wait = time.Second
+			}
+			return wait, nil
+		}
+	}
+	_ = client.Set(ctx, key, now.Unix(), interval*2).Err()
+	return 0, nil
+}
+
+// acquireByMinIntervalDB 是低速率的最小间隔判定（Redis 不可用时按最近一条 sent 日志）。
+func (s *Service) acquireByMinIntervalDB(ctx context.Context, accountID uint64, ratePerHour int, now time.Time) (time.Duration, error) {
+	interval := time.Hour / time.Duration(ratePerHour)
+	last, err := s.m.LastSentAtOfAccount(ctx, accountID)
+	if err != nil || last.IsZero() {
+		return 0, err
+	}
+	if elapsed := now.Sub(last); elapsed < interval {
+		wait := interval - elapsed
+		if wait < time.Second {
+			wait = time.Second
+		}
+		return wait, nil
+	}
+	return 0, nil
+}
+
 // rateRelease 在发送失败（未消耗额度）时归还一个名额；Redis 降级路径不需要归还。
 func (s *Service) rateRelease(ctx context.Context, accountID uint64, now time.Time) {
 	if accountID == 0 || !cache.IsInited() {

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
@@ -36,8 +38,10 @@ func (s *Service) SaveSegment(ctx context.Context, req *maildto.SaveSegmentReq) 
 		if _, gerr := s.m.GetSegment(ctx, req.ID); gerr != nil {
 			return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
 		}
-		if uerr := s.m.UpdateSegmentFields(ctx, req.ID, map[string]any{
-			"name": strings.TrimSpace(req.Name), "condition_json": conditionJSON, "update_time": now,
+		if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			return s.m.UpdateSegmentFieldsTx(ctx, tx, req.ID, map[string]any{
+				"name": strings.TrimSpace(req.Name), "condition_json": conditionJSON, "update_time": now,
+			})
 		}); uerr != nil {
 			return nil, uerr
 		}
@@ -45,7 +49,9 @@ func (s *Service) SaveSegment(ctx context.Context, req *maildto.SaveSegmentReq) 
 		e := &mailmodel.MailSegmentEntity{
 			Name: strings.TrimSpace(req.Name), ConditionJSON: conditionJSON, Status: "active",
 		}
-		if cerr := s.m.CreateSegment(ctx, e); cerr != nil {
+		if cerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			return s.m.CreateSegmentTx(ctx, tx, e)
+		}); cerr != nil {
 			return nil, cerr
 		}
 		req.ID = e.ID

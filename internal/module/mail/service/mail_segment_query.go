@@ -283,11 +283,11 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 		}
 		return &SegmentCondition{SQL: col + " " + op + " ?", Args: []any{toString(n.Value)}}, nil
 	case field == "tags":
-		op := "@>"
+		// contains = 标签数组包含该标签（@>）；not_contains = 不包含（NOT @>）。
 		if cmp == "not_contains" {
-			op = "<@"
+			return &SegmentCondition{SQL: "NOT (tags @> ?::text[])", Args: []any{mailmodel.StringArray{toString(n.Value)}}}, nil
 		}
-		return &SegmentCondition{SQL: "tags " + op + " ?::text[]", Args: []any{mailmodel.StringArray{toString(n.Value)}}}, nil
+		return &SegmentCondition{SQL: "tags @> ?::text[]", Args: []any{mailmodel.StringArray{toString(n.Value)}}}, nil
 	case field == "list":
 		arr := uintSlice(n.Value)
 		op := "IN"

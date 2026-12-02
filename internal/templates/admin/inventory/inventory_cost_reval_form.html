@@ -1,0 +1,40 @@
+{* admin/inventory/inventory_cost_reval_form.html — 成本重估抽屉：只影响后续出库，历史不动。 *}
+<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
+      method="post" action="/admin/inventory/cost-reval"
+      hx-post="/admin/inventory/cost-reval" hx-target="find [data-write-result]"
+      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
+    <input type="hidden" name="skuCode" value="{{ .SKUCode }}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <p class="hint">{{ t("revalHint", "重估只改该仓该 SKU 的主币种移动加权平均成本，影响后续出库；历史流水与已冻结单据不变。") }}</p>
+    <div class="form-grid">
+        <div class="form-field form-field--wide">
+            <label class="form-label">{{ t("skuColCode", "SKU 编码") }}</label>
+            <input class="form-input" type="text" value="{{ .SKUCode }}" readonly>
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="reval-cost">{{ t("revalCost", "新成本（主币种）") }}</label>
+            <input class="form-input" id="reval-cost" type="text" name="afterCost" inputmode="decimal" required autocomplete="off">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label req" for="reval-reason">{{ t("corrReason", "原因") }}</label>
+            <textarea class="form-textarea" id="reval-reason" name="reason" rows="3" required maxlength="500"></textarea>
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label">{{ t("revalVoucher", "凭证") }}</label>
+            <div class="attach-pick" data-attach-pick>
+                <div class="attach-grid" data-attach-grid></div>
+                <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</button>
+                <div data-attach-values data-attach-name="attachmentIds"></div>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("revalSubmit", "提交重估") }}</button>
+    </div>
+</form>

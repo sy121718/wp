@@ -114,6 +114,7 @@ func CheckReleaseTemplateFieldsForKnownViews(t *testing.T, releaseViews []Releas
 		{"mail_template_block.jet", maildto.TemplateBlockView{}},
 		{"mail_template_node_inner.jet", maildto.TemplateNodeInnerView{}},
 		{"mail_template_unsubscribe.jet", maildto.TemplateUnsubscribeView{}},
+		{"mail_template_product_card.jet", maildto.TemplateProductCardView{}},
 	} {
 		t.Run("fragments/"+tc.name, func(t *testing.T) {
 			if err := fragments.Check(tc.name, jettest.GoValue(tc.data)); err != nil {

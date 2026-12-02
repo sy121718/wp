@@ -16,7 +16,7 @@ func TestCompileSegmentConditionValid(t *testing.T) {
 		"status in":         {`{"field":"status","cmp":"in","value":["subscribed","pending"]}`, "status IN (?)", 1},
 		"source ne":         {`{"field":"source","cmp":"ne","value":"import"}`, "source <> ?", 1},
 		"tags contains":     {`{"field":"tags","cmp":"contains","value":"vip"}`, "tags @> ?::text[]", 1},
-		"tags not":          {`{"field":"tags","cmp":"not_contains","value":"vip"}`, "tags <@ ?::text[]", 1},
+		"tags not":          {`{"field":"tags","cmp":"not_contains","value":"vip"}`, "NOT (tags @> ?::text[])", 1},
 		"list in":           {`{"field":"list","cmp":"in","value":[1,2]}`, "id IN (SELECT contact_id FROM mail_list_members", 1},
 		"list not_in":       {`{"field":"list","cmp":"not_in","value":[3]}`, "id NOT IN (SELECT contact_id FROM mail_list_members", 1},
 		"subscribed within": {`{"field":"subscribed_at","cmp":"within_days","value":30}`, "subscribed_at >= now()", 1},

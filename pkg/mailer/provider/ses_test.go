@@ -232,6 +232,13 @@ func TestSNSVerifyWithCert(t *testing.T) {
 	if err := v.VerifySNS(&evil); err == nil {
 		t.Fatal("非 amazonaws.com 证书主机应被拒绝")
 	}
+
+	// 高危绕过：S3 桶主机含 sns 但不是 SNS 官方证书主机，必须拒绝。
+	s3 := *env
+	s3.SigningCertURL = "https://evil-sns.s3.amazonaws.com/cert.pem"
+	if err := v.VerifySNS(&s3); err == nil {
+		t.Fatal("S3 桶主机不得被当作 SNS 证书主机")
+	}
 }
 
 func makeTestCert(t *testing.T) (*rsa.PrivateKey, []byte) {

@@ -2,7 +2,7 @@ package mailservice
 
 import (
 	"context"
-	"strconv"
+	"math"
 	"strings"
 
 	mailcontract "go_wp/internal/module/mail/contract"
@@ -51,23 +51,14 @@ func renderProductCardHTML(ctx context.Context, port mailcontract.ProductCardPor
 	}
 	// HTML 由 Jet 片段渲染（Go 不拼界面 HTML）；这里只交事实。
 	out, err := templates.RenderFragmentForLang("mail_template_product_card", "", maildto.TemplateProductCardView{
-		Title:     facts.Title,
-		PriceText: formatPrice(facts.Price, facts.Currency),
-		ImageURL:  facts.ImageURL,
-		URL:       facts.URL,
+		Title:      facts.Title,
+		PriceCents: int64(math.Round(facts.Price * 100)),
+		Currency:   facts.Currency,
+		ImageURL:   facts.ImageURL,
+		URL:        facts.URL,
 	})
 	if err != nil {
 		return ""
 	}
 	return out
-}
-
-// formatPrice 把元金额格式化成「币种 两位小数」文本（展示格式化）。
-func formatPrice(price float64, currency string) string {
-	cur := strings.ToUpper(strings.TrimSpace(currency))
-	prefix := ""
-	if cur != "" {
-		prefix = cur + " "
-	}
-	return prefix + strconv.FormatFloat(price, 'f', 2, 64)
 }

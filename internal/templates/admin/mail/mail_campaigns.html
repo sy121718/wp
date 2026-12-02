@@ -43,6 +43,7 @@
     <form data-write hx-post="/admin/mail/campaigns/bulk-delete" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
+      <p class="form-hint" data-write-status role="status" hidden></p>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canDeleteCampaign}}{{if len(.Campaigns) > 0}}
@@ -53,12 +54,12 @@
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.marketing.campaigns.col.name", "名称") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.status", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.progress", "进度") }}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.marketing.campaigns.col.name", "名称") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.status", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.progress", "进度") }}</th><th>{{t("mailCampAt", "定时发送（留空立即发送）")}}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
-         勾选 / 名称 / 状态 / 目标标签 / 进度 / 操作）。 *}
+         勾选 / 名称 / 状态 / 目标标签 / 进度 / 定时 / 操作）。 *}
       {{if len(.Campaigns) == 0}}
-      <tr><td colspan="6" class="cell-wrap">
+      <tr><td colspan="7" class="cell-wrap">
     <div class="empty-state">
       <p class="empty-title">{{ t("admin.mail.marketing.campaigns.empty.title", "还没有活动") }}</p>
       {{if canSaveCampaign}}
@@ -82,6 +83,7 @@
         </td>
         <td>{{if cp.SegmentID == 0}}{{t("admin.mail.marketing.campaigns.all_subscribed", "全部已订阅")}}{{else}}#{{cp.SegmentID}}{{end}}</td>
         <td class="text-sm">{{t("admin.mail.marketing.progress.sent", "成功 ")}}{{cp.SentCount}}{{t("admin.mail.marketing.progress.failed", " / 失败 ")}}{{cp.FailedCount}}{{t("admin.mail.marketing.progress.target", " / 目标 ")}}{{cp.TotalCount}}</td>
+        <td>{{if cp.Status == "scheduled"}}<span class="text-mute">—</span>{{else}}<input class="form-input" type="datetime-local" name="schedule_at" form="campaign-plan-{{cp.ID}}" aria-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{end}}</td>
         <td class="col-actions">
           <a class="btn btn-sm btn-ghost" href="/admin/mail/campaign?id={{cp.ID}}">{{t("admin.mail.marketing.campaigns.report", "报表")}}</a>
           {{if cp.Status == "scheduled"}}
@@ -119,8 +121,6 @@
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{cp.ID}}">
-    <label class="form-label" for="plan-at-{{cp.ID}}">{{t("mailCampAt", "定时发送（留空立即发送）")}}</label>
-    <input class="form-input" id="plan-at-{{cp.ID}}" type="datetime-local" name="schedule_at">
   </form>
   {{end}}
   <form id="campaign-del-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/delete"

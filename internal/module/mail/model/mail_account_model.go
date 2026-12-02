@@ -560,11 +560,14 @@ func (m *MailModel) SentSameKeySince(ctx context.Context, accountID uint64, to, 
 		return false, nil
 	}
 	var count int64
+	// SQL 侧也做同样规范化（去 Re:/Fwd: 前缀、压缩空白），否则带前缀/多空格的历史主题匹配不到。
+	normExpr := `regexp_replace(regexp_replace(lower(btrim(subject)),
+		'^(re:|fw:|fwd:)\s*', '', 'g'), '\s+', ' ', 'g')`
 	q := m.tx(ctx).Model(&MailLogEntity{}).
 		Where("account_id = ? AND lower(to_email) = lower(?) AND create_time >= ?",
 			accountID, strings.TrimSpace(to), since).
 		Where("status IN ?", []string{LogStatusSent, LogStatusDelivered}).
-		Where("lower(btrim(subject)) = ?", norm)
+		Where(normExpr+" = ?", norm)
 	if excludeLogID > 0 {
 		q = q.Where("id <> ?", excludeLogID)
 	}
@@ -745,4 +748,16 @@ func (m *MailModel) PauseAccountTx(ctx context.Context, tx *gorm.DB, id uint64, 
 	return m.txOr(ctx, tx).Model(&MailAccountEntity{}).Where("id = ?", id).Updates(map[string]any{
 		"status": AccountStatusPaused, "pause_reason": strings.TrimSpace(reason), "update_time": at,
 	}).Error
+}
+
+// LastSentAtOfAccount 返回账号最近一次成功发送的时刻（低速率最小间隔判定用）。
+func (m *MailModel) LastSentAtOfAccount(ctx context.Context, accountID uint64) (time.Time, error) {
+	var rows []time.Time
+	err := m.tx(ctx).Model(&MailLogEntity{}).
+		Where("account_id = ? AND status IN ?", accountID, []string{LogStatusSent, LogStatusDelivered}).
+		Order("sent_at DESC").Limit(1).Pluck("sent_at", &rows).Error
+	if err != nil || len(rows) == 0 {
+		return time.Time{}, err
+	}
+	return rows[0], nil
 }

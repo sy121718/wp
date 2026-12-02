@@ -30,9 +30,12 @@ func (s *Service) SaveList(ctx context.Context, req *maildto.SaveListReq) (*mail
 		if _, err := s.m.GetList(ctx, req.ID); err != nil {
 			return nil, mailenums.Err(mailenums.ErrListNotFound)
 		}
-		if err := s.m.UpdateListFields(ctx, req.ID, map[string]any{
-			"name": strings.TrimSpace(req.Name), "description": desc,
-			"double_opt_in": req.DoubleOptIn, "is_public": req.IsPublic, "update_time": now,
+		// 更新是唯一写；包事务保持与创建一致的边界（回读在事务外）。
+		if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			return s.m.UpdateListFieldsTx(ctx, tx, req.ID, map[string]any{
+				"name": strings.TrimSpace(req.Name), "description": desc,
+				"double_opt_in": req.DoubleOptIn, "is_public": req.IsPublic, "update_time": now,
+			})
 		}); err != nil {
 			return nil, err
 		}
@@ -44,7 +47,9 @@ func (s *Service) SaveList(ctx context.Context, req *maildto.SaveListReq) (*mail
 		if req.Description == "" {
 			e.Description = nil
 		}
-		if err := s.m.CreateList(ctx, e); err != nil {
+		if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			return s.m.CreateListTx(ctx, tx, e)
+		}); err != nil {
 			return nil, err
 		}
 		req.ID = e.ID

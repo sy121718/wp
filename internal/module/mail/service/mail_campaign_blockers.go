@@ -9,9 +9,9 @@ import (
 // 活动不可启动的原因 key（前端模板按 key 取词，后端只给事实）。
 const (
 	BlockerNoTemplate = "mailBlockNoTpl"
-	BlockerNoAudience = "mailBlockNoAudience"
-	BlockerAccountOff = "mailBlockAccount"
-	BlockerNoBaseURL  = "mailBlockNoBase"
+	BlockerNoAudience = "mailBlockNoAud"
+	BlockerAccountOff = "mailBlockAcct"
+	BlockerNoBaseURL  = "mailBlockBase"
 )
 
 // CampaignBlockers 返回活动不能启动的原因列表；空表示可启动。

@@ -33,24 +33,11 @@
             <input class="form-input" id="sku-edit-alert" type="number" name="alertThreshold" inputmode="numeric" step="1" min="0" value="{{if r.AlertThreshold}}{{r.AlertThreshold}}{{end}}" placeholder="{{ t("invAlertPh", "留空 = 不改；填 0 = 关闭阈值预警") }}">
             <p class="hint">{{ t("invAlertHint", "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。") }}</p>
         </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-cost">{{ t("admin.inventory.stock_skus.cost", "成本价") }}</label>
-            <input class="form-input" id="sku-edit-cost" type="text" name="costPrice" value="{{r.CostText}}" inputmode="decimal" autocomplete="off">
-            <p class="hint">{{ t("admin.inventory.stock_skus.costHint", "留空 = 尚未核算（会显示 —，不是 0）；填 0 是显式的零成本。") }}</p>
-        </div>
-        <div class="form-field">
+<div class="form-field">
             <label class="form-label" for="sku-edit-freight">{{ t("admin.inventory.stock_skus.col.freight", "运费") }}</label>
             <input class="form-input" id="sku-edit-freight" type="text" name="freightPrice" value="{{r.FreightText}}" inputmode="decimal" autocomplete="off">
         </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-currency">{{ t("admin.inventory.stock_skus.costCurrency", "成本币种") }}</label>
-            <input class="form-input" id="sku-edit-currency" type="text" name="costCurrency" value="{{r.CurrencyText}}" autocomplete="off" maxlength="8">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-edit-fx">{{ t("admin.inventory.stock_skus.fxRate", "汇率") }}</label>
-            <input class="form-input" id="sku-edit-fx" type="text" name="costFxRate" value="{{r.FXText}}" inputmode="decimal" autocomplete="off">
-        </div>
-        <div class="form-field">
+<div class="form-field">
             <label class="form-label" for="sku-edit-status">{{ t("admin.inventory.col.status", "状态") }}</label>
             <select class="form-select" id="sku-edit-status" name="status">
                 {{range _, o := .StatusOptions}}

@@ -87,8 +87,9 @@ type TemplatePresetItem struct {
 
 // TemplateProductCardView 是商品卡片块的渲染事实（价格文本已格式化，图片/链接已转义）。
 type TemplateProductCardView struct {
-	Title     string
-	PriceText string
-	ImageURL  string
-	URL       string
+	Title      string
+	PriceCents int64
+	Currency   string
+	ImageURL   string
+	URL        string
 }
