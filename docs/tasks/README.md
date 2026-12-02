@@ -96,10 +96,19 @@
 | [T39](T39-基础设施泛型底座收敛-控制器写骨架与分页及事务包装.md) | ✅ 已完成（`c051190b1`–`cbc3059c7`）：`pkg/view.OnScene`、`pagination.Result[T]` 与 `InProjectScopeTx[R]` | P1 | M | T34 |  |
 | [T40](T40-对标-laravel-rust-建立分主题框架手册与-AI-Skills.md) | ✅ 已完成（自 `69f2c6b1e` 起）：分主题框架手册 `docs/guide/` 与仓库 `.agents/skills` | P1 | M | T37、T39 |  |
 
+### 批 7：红灯收口、i18n 全仓扁平化与债务清零（2026-12-02 追加）
+
+| 编号 | 任务 | 优先级 | 工作量 | 前置依赖 | 需决策 |
+|---|---|---|---|---|---|
+| [T41](T41-修复红灯门禁-T36至T39扫描器与构建编译收尾.md) | 修复红灯门禁（T36–T39 扫描器偏差、鉴权误报、`go vet` 与 `themeStructTitle`） | P0 | S | 无 | 已定 |
+| [T42](T42-清理控制器ginH回潮与超限回归及前端组件红灯.md) | 清理控制器 `gin.H` 回潮、超限回归与前端组件 TS/CSS/词条红灯 | P1 | M | 待前端/商品并发会话提交后 | 已定 |
+| [T43](T43-全仓i18n旧点分与超长Key分批扁平化收官.md) | 全仓 i18n 旧点分（5,300）与超长 Key（285）分批（B0–B5）扁平化收官 | P1 | XL | 建议在 T41 之后按批独立交付 | 已定 |
+| [T44](T44-后台存量空态徽标与低量架构债务台账清零.md) | 后台存量空态/徽标（61+77）与低量架构债务台账清零 | P2 | M | T41、T42 | 已定 |
+
 ## 当前进度（2026-12-02）
 
-- **已完成并提交**：T01–T29、T31–T36、T37（`2c907606e`–`e48c40d72`：标准表单/字段/抽屉/新建链接壳 + 全局短标签 + `masterdata`/`inventory` 黄金样板 + 部件手册）、T39（`c051190b1`–`cbc3059c7`：`pkg/pagination.Result[T]`、`utils.AnySlice[T]`、`rls.InProjectScopeTx[R]`/`database.WithTx[R]`、`pkg/view.OnScene` Go 1.27 泛型写骨架与扫描器识别）、T40（`69f2c6b1e` 起：`docs/guide/` 6 份主题手册 + 目录导读、`.agents/skills` 7 个情景化技能包）。（注：T25 全仓 `service` 互依赖 10→1 对，下层对业务 `import` 归零；T28 拆分 `sys_i18n`；T31 拆分 8 个超大文件；T34 分页收敛；T35 徽标短标签；T36 全模块单一 `Deps` + `Core`。）
-- **待做（下阶段储备）**：[T38](T38-框架化演进-模块脚手架与自包含协议.md)（`cmd/make-module` 模块脚手架与套件化装配）。
+- **已完成并提交**：T01–T29、T31–T36、T37（`2c907606e`–`e48c40d72`：标准表单/字段/抽屉/新建链接壳 + 全局短标签 + `masterdata`/`inventory` 黄金样板 + 部件手册）、T38（`7cf3939d0`–`a8f7b91a5`：`cmd/make-module`、`pkg/modulekit` 自包含协议、套件 `Plan` 与 `cmd/module-info` 裁剪，单仓方案）、T39（`c051190b1`–`cbc3059c7`：`pkg/pagination.Result[T]`、`utils.AnySlice[T]`、`rls.InProjectScopeTx[R]`/`database.WithTx[R]`、`pkg/view.OnScene` Go 1.27 泛型写骨架与扫描器识别）、T40（`69f2c6b1e` 起：`docs/guide/` 6 份主题手册 + 目录导读、`.agents/skills` 7 个情景化技能包）。（注：T25 全仓 `service` 互依赖 10→1 对，下层对业务 `import` 归零；T28 拆分 `sys_i18n`；T31 拆分 8 个超大文件；T34 分页收敛；T35 徽标短标签；T36 全模块单一 `Deps` + `Core`。）
+- **待做（按优先级推进）**：[T41](T41-修复红灯门禁-T36至T39扫描器与构建编译收尾.md)（P0 可立即执行）→ [T42](T42-清理控制器ginH回潮与超限回归及前端组件红灯.md)（待并发前端提交后）→ [T43](T43-全仓i18n旧点分与超长Key分批扁平化收官.md)（B0–B5 分批收官）→ [T44](T44-后台存量空态徽标与低量架构债务台账清零.md)（清零存量台账）。
 - **已取消**：T30（不做）。
 - **规则更新**：T37/T39 新底座约定、模块 5k–20k 行黄金粒度与 `type Xxx = dto.Xxx` 单向契约已写入根目录 [AGENTS.md](../../AGENTS.md)。
 
@@ -130,6 +139,7 @@ flowchart LR
 - [data/redundant-indexes.tsv](data/redundant-indexes.tsv)：T30：10 条前缀重复索引
 - [data/large-files.tsv](data/large-files.tsv)：T31：超大文件
 - [data/gofmt-unformatted.txt](data/gofmt-unformatted.txt)：T07：86 个未格式化文件
+- [data/i18n-nonflat-inventory.tsv](data/i18n-nonflat-inventory.tsv)：T43：全仓 5,585 条不合规 i18n key 盘点与 B0–B4 分批清单
 
 ## 已经做完的
 
