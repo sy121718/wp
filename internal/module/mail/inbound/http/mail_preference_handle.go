@@ -98,13 +98,25 @@ func (h *preferenceHandle) Subscribe(c *gin.Context) {
 	res, serr := h.svc.Subscribe(c.Request.Context(), req)
 	if serr != nil {
 		mailVisitorLogError(c, serr, "公共订阅失败")
-		// 保留底层业务错误码与状态：验证码错误（mailCaptchaBad）要能被前端区分出来，
+		// 保留底层业务错误码、状态与文案：验证码错误（mailCaptchaBad）要能被前端区分出来，
 		// 不能统一压成 invalidParam —— 用户重填验证码与重填邮箱是两种不同的引导。
 		status := statusOf(serr)
-		c.JSON(status, gin.H{"code": status, "message": mailVisitorText(c, mailenums.ErrInvalidParam, "订阅失败")})
+		c.JSON(status, gin.H{"code": status, "message": subscribeErrorMessage(c, serr)})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "ok", "data": res})
+}
+
+// subscribeErrorMessage 优先用底层业务错误的 key 取词，取不到再回退通用文案。
+func subscribeErrorMessage(c *gin.Context, err error) string {
+	if fact, ok := facing.FactOf(err); ok && strings.TrimSpace(fact.Key) != "" {
+		fallback := fact.Fallback
+		if fallback == "" {
+			fallback = "订阅失败"
+		}
+		return mailVisitorText(c, fact.Key, fallback)
+	}
+	return mailVisitorText(c, mailenums.ErrInvalidParam, "订阅失败")
 }
 
 // statusOf 取业务错误声明的 HTTP 状态（如 double opt-in pending 的 202），未声明按 400。

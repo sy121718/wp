@@ -2,12 +2,15 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	maildto "go_wp/internal/module/mail/dto"
+	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
+	"go_wp/pkg/facing"
 )
 
 // TestScheduledCampaignSnapshotsAudience 定时活动到点必须落快照再展开：
@@ -255,5 +258,27 @@ func TestPreferenceAddToNewListUpserts(t *testing.T) {
 	}
 	if member.Status != mailmodel.ListMemberStatusActive {
 		t.Fatalf("新勾选列表成员应为 active，实际 %s", member.Status)
+	}
+}
+
+// TestSubscribeCaptchaErrorKeepsBusinessCode 公共订阅验证码错误必须保留 mailCaptchaBad 的
+// HTTP 状态（400）与可区分文案，不得被压成通用 invalidParam。
+func TestSubscribeCaptchaErrorKeepsBusinessCode(t *testing.T) {
+	f := newAccountFixture(t)
+	if f == nil {
+		return
+	}
+	list, err := f.svc.SaveList(context.Background(), &maildto.SaveListReq{Name: "验证码列表", IsPublic: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, serr := f.svc.Subscribe(context.Background(), &maildto.SubscribeReq{
+		Email: "nocap@example.com", ListID: list.ID,
+	})
+	if !errors.Is(serr, mailenums.Err(mailenums.ErrCaptchaInvalid)) {
+		t.Fatalf("缺验证码应返回 mailCaptchaBad，实际 %v", serr)
+	}
+	if status, ok := facing.StatusOf(serr); !ok || status != 400 {
+		t.Fatalf("mailCaptchaBad 应声明 400，实际 %v %v", status, ok)
 	}
 }
