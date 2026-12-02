@@ -154,18 +154,12 @@ func (h *Handle) TemplatePresetsAPI(c *gin.Context) {
 
 // TemplateVersionsAPI 列出模板最近 20 个历史版本。
 func (h *Handle) TemplateVersionsAPI(c *gin.Context) {
-	q, perr := binding.ParseQuery[maildto.PageQuery](c)
+	q, perr := binding.ParseQuery[maildto.TemplateVersionQuery](c)
 	if perr != nil {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	_ = q
-	id, _ := strconv.ParseUint(strings.TrimSpace(c.Query("templateId")), 10, 64)
-	if id == 0 {
-		pageview.FailParam(c, "mail")
-		return
-	}
-	items, serr := h.svc.ListTemplateVersions(c.Request.Context(), id)
+	items, serr := h.svc.ListTemplateVersions(c.Request.Context(), q.TemplateID)
 	if serr != nil {
 		pageview.FailScene(c, "mail", serr)
 		return

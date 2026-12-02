@@ -74,3 +74,8 @@ type TemplateRollbackForm struct {
 	Locale      string `form:"locale"`
 	Version     string `form:"version"`
 }
+
+// TemplateVersionQuery 是模板历史版本查询参数。
+type TemplateVersionQuery struct {
+	TemplateID uint64 `form:"templateId" listquery:"templateId"`
+}
