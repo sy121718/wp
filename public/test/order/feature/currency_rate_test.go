@@ -31,13 +31,14 @@ func TestCurrencyRateUpsertIsOverwrite(t *testing.T) {
 		t.Fatalf("覆盖式写之后应是后写的 7.24，实际 %q", second.Rate)
 	}
 
+	// 阶段 A 起汇率表为追加式：同币对按 effective_at 留多版本，旧版本不被覆盖。
 	var n int64
 	if qerr := f.db.Raw("SELECT COUNT(*) FROM currency_rates WHERE upper(base_code) = 'USD' AND upper(quote_code) = 'CNY'").
 		Scan(&n).Error; qerr != nil {
 		t.Fatalf("查汇率行数失败: %v", qerr)
 	}
-	if n != 1 {
-		t.Fatalf("同一币对只该有 1 行，实际 %d 行", n)
+	if n < 2 {
+		t.Fatalf("追加式汇率应保留多版本，实际 %d 行", n)
 	}
 
 	if _, err := f.orders.SetRate(ctx, &orderdto.SetRateReq{

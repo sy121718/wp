@@ -36,6 +36,17 @@ type OrderItemEntity struct {
 
 func (OrderItemEntity) TableName() string { return "order_items" }
 
+// BeforeCreate 补齐快照类 NOT NULL 默认值（调用方没填时给空快照）。
+func (e *OrderItemEntity) BeforeCreate(tx *gorm.DB) error {
+	if len(e.CategorySnapshot) == 0 {
+		e.CategorySnapshot = json.RawMessage("[]")
+	}
+	if len(e.SKULines) == 0 {
+		e.SKULines = json.RawMessage("[]")
+	}
+	return nil
+}
+
 type OrderItemModel struct{ db *gorm.DB }
 
 func NewOrderItemModel(db *gorm.DB) *OrderItemModel { return &OrderItemModel{db: db} }
@@ -71,32 +82,6 @@ func (m *OrderItemModel) ListByOrderIDTx(ctx context.Context, tx *gorm.DB, order
 	err = tx.WithContext(ctx).Model(&OrderItemEntity{}).
 		Where("order_id = ?", orderID).Order("id ASC").Find(&list).Error
 	return list, err
-}
-
-func (m *OrderItemModel) WarehouseByIDs(ctx context.Context, ids []uint64) (out map[uint64]string, err error) {
-	out = make(map[uint64]string, len(ids))
-	if len(ids) == 0 {
-		return out, nil
-	}
-	var rows []struct {
-		ID          uint64  `gorm:"column:id"`
-		WarehouseID *string `gorm:"column:warehouse_id"`
-	}
-	if err = m.DB(ctx).Select("id, warehouse_id").Where("id IN ?", ids).Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		if r.WarehouseID != nil && *r.WarehouseID != "" {
-			out[r.ID] = *r.WarehouseID
-		}
-	}
-	return out, nil
-}
-
-func (m *OrderItemModel) SetWarehouseIDIfNullTx(ctx context.Context, tx *gorm.DB, id uint64, warehouseID string) error {
-	return tx.WithContext(ctx).Model(&OrderItemEntity{}).
-		Where("id = ? AND warehouse_id IS NULL", id).
-		Update("warehouse_id", warehouseID).Error
 }
 
 // SKULine 是订单行冻结的 SKU 构成一项。

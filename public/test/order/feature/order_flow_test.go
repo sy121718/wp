@@ -15,6 +15,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	fxservice "go_wp/internal/module/fx/service"
 	orderservice "go_wp/internal/module/order/service"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
@@ -114,6 +115,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	logModel := ordermodel.NewOrderStatusLogModel(db)
 	couponModel := ordermodel.NewCouponModel(db)
 	returnModel := ordermodel.NewReturnModel(db)
+	fxSvc := fxservice.NewService(fxservice.Deps{DB: db, Projects: projects})
 	orders := orderservice.NewService(orderservice.ServiceDeps{
 		DB:              db,
 		Product:         products,
@@ -124,6 +126,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 		Warehouses:      orderstock.NewWarehouseResolver(inv),
 		WarehouseSource: orderstock.NewWarehouseSource(inv),
 		StockProbe:      orderstock.NewShipProbe(inv, products),
+		FX:              fxSvc,
 	})
 
 	return &orderFixture{
@@ -145,6 +148,7 @@ func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orde
 		Warehouses:      orderstock.NewWarehouseResolver(f.inventory),
 		WarehouseSource: orderstock.NewWarehouseSource(f.inventory),
 		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
+		FX:              fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
 	})
 
 	return svc

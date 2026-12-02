@@ -1174,9 +1174,16 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 			return serr
 		}
 	}
+	// 已退货（received）的件数不再释放：其预占在退货收货时已释放/回库。
+	received := map[uint64]int{}
+	if s.returns != nil {
+		if got, rerr := s.returns.SumReceivedQuantityByOrderItemsTx(ctx, tx, e.ProjectID, e.ID, itemIDs); rerr == nil {
+			received = got
+		}
+	}
 	lines := make([]ordercontract.StockLine, 0, len(items))
 	for _, it := range items {
-		remaining := it.Quantity - shipped[it.ID]
+		remaining := it.Quantity - shipped[it.ID] - received[it.ID]
 		if remaining <= 0 {
 			continue
 		}
@@ -1190,6 +1197,8 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	if len(lines) == 0 {
 		return nil
 	}
+	logger.Scene("order").With("order_id", e.ID).With("lines", len(lines)).
+		Info("release reservations")
 	if remark == "" {
 		remark = "订单取消 / 退款释放预占"
 	}

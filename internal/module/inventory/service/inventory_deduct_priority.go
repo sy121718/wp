@@ -13,6 +13,7 @@ type deductCandidate struct {
 	warehouseID   string
 	skuCode       string
 	available     int
+	reserved      int
 	trackQuantity bool
 	take          int
 }
@@ -129,7 +130,8 @@ func (s *Service) deductCandidatesOf(ctx context.Context, projectID string, vari
 		}
 		out = append(out, &deductCandidate{
 			variantID: *r.VariantID, warehouseID: r.WarehouseID, skuCode: r.SKUCode,
-			available: availableOf(r.Quantity, r.ReservedQuantity), trackQuantity: r.TrackQuantity,
+			available: availableOf(r.Quantity, r.ReservedQuantity), reserved: r.ReservedQuantity,
+			trackQuantity: r.TrackQuantity,
 		})
 	}
 	return out, nil

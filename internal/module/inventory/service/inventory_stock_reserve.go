@@ -63,7 +63,7 @@ func (s *Service) reserveStockOn(ctx context.Context, tx *gorm.DB,
 	if err != nil {
 		return nil, err
 	}
-	targets, err := s.reserveTargets(ctx, projectID, req.Lines)
+	targets, err := s.reserveTargets(ctx, projectID, req.Lines, op.sign)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ type reserveTarget struct {
 }
 
 func (s *Service) reserveTargets(ctx context.Context, projectID string,
-	lines []inventorydto.ReserveStockLine) (targets []*reserveTarget, err error) {
+	lines []inventorydto.ReserveStockLine, sign int) (targets []*reserveTarget, err error) {
 	for i := range lines {
 		if strings.TrimSpace(lines[i].VariantID) == "" {
 			return nil, inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
@@ -103,7 +103,9 @@ func (s *Service) reserveTargets(ctx context.Context, projectID string,
 		}
 	}
 	// 未指定仓库的行按扣减优先级跨仓拆分；这里拿到的是带仓的行。
-	lines, err = s.assignReserveWarehouses(ctx, projectID, lines)
+	// 释放方向必须按「已预占的量」在仓间摊回，而不是按新可用量重新分配
+	// （可用量已扣掉预占，按可用量摊会误报不足）。
+	lines, err = s.assignReserveWarehousesBySign(ctx, projectID, lines, sign)
 	if err != nil {
 		return nil, err
 	}
@@ -152,8 +154,19 @@ func (s *Service) reserveTargets(ctx context.Context, projectID string,
 // 为什么必须支持未指定：订单抓单 / 代客建单只认变体，不先选仓；
 // 让调用方先查默认仓再填进来，等于把「默认仓」重新升级成硬依赖 ——
 // 默认仓停用或缺失时整单预占失败，而货明明摆在别的仓里。
+// assignReserveWarehousesBySign 按方向挑摊回口径：预占(+1)按可用量，释放(-1)按已预占量。
+func (s *Service) assignReserveWarehousesBySign(ctx context.Context, projectID string,
+	lines []inventorydto.ReserveStockLine, sign int) (out []inventorydto.ReserveStockLine, err error) {
+	return s.assignReserveWarehousesWith(ctx, projectID, lines, sign)
+}
+
 func (s *Service) assignReserveWarehouses(ctx context.Context, projectID string,
 	lines []inventorydto.ReserveStockLine) (out []inventorydto.ReserveStockLine, err error) {
+	return s.assignReserveWarehousesWith(ctx, projectID, lines, 1)
+}
+
+func (s *Service) assignReserveWarehousesWith(ctx context.Context, projectID string,
+	lines []inventorydto.ReserveStockLine, sign int) (out []inventorydto.ReserveStockLine, err error) {
 	hasPending := false
 	variantIDs := make([]string, 0, len(lines))
 	seen := make(map[string]bool, len(lines))
@@ -180,7 +193,12 @@ func (s *Service) assignReserveWarehouses(ctx context.Context, projectID string,
 		if c == nil || c.variantID == "" || !c.trackQuantity {
 			continue
 		}
-		avail[c.variantID] = append(avail[c.variantID], *c)
+		entry := *c
+		if sign < 0 {
+			// 释放：按每仓已预占的量摊回（可用量已扣掉预占，不能按可用量摊）。
+			entry.available = c.reserved
+		}
+		avail[c.variantID] = append(avail[c.variantID], entry)
 	}
 	out = make([]inventorydto.ReserveStockLine, len(lines))
 	copy(out, lines)

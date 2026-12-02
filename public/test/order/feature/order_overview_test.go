@@ -43,6 +43,7 @@ func mkOverviewItem(t *testing.T, im *ordermodel.OrderItemModel, orderID uint64,
 		Quantity:     qty,
 		LineSubtotal: lineTotal,
 		LineTotal:    lineTotal,
+		SKULines:     ordermodel.EncodeSKULines([]ordermodel.SKULine{{SKUCode: sku, Qty: 1}}),
 		CreateTime:   time.Date(2026, 9, 2, 12, 0, 0, 0, time.UTC),
 	}}
 	if err := im.CreateBatch(context.Background(), items); err != nil {

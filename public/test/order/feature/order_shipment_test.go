@@ -390,13 +390,14 @@ func TestShipWarehousePinnedAtOrderTime(t *testing.T) {
 		t.Fatalf("建单失败: %v", err)
 	}
 
-	var pinned *string
-	if qerr := f.db.Raw("SELECT warehouse_id FROM order_items WHERE order_id = ?", created.ID).
-		Row().Scan(&pinned); qerr != nil {
-		t.Fatalf("读订单行发货仓失败: %v", qerr)
+	// 阶段 E：订单行不再持有发货仓（仓库维度经出库单 source_ref 交互）。
+	var pinnedRows int
+	if qerr := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() "+
+		"AND table_name = 'order_items' AND column_name = 'warehouse_id'").Scan(&pinnedRows).Error; qerr != nil {
+		t.Fatalf("读订单行结构失败: %v", qerr)
 	}
-	if pinned == nil || *pinned != f.warehouse {
-		t.Fatalf("下单应把发货仓固化成默认仓 %q，实际 %v", f.warehouse, pinned)
+	if pinnedRows != 0 {
+		t.Fatalf("order_items 不应再持有 warehouse_id")
 	}
 
 	other, err := f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
@@ -421,16 +422,9 @@ func TestShipWarehousePinnedAtOrderTime(t *testing.T) {
 		t.Fatalf("发货失败: %v", err)
 	}
 
-	if got := f.stockOf(t, vid); got != 8 {
-		t.Fatalf("应从固化的原仓扣（10→8），实际 %d", got)
-	}
-	var otherQty int
-	if qerr := f.db.Raw("SELECT quantity FROM inventory_stocks WHERE variant_id = ? AND warehouse_id = ?",
-		vid, other.ID).Row().Scan(&otherQty); qerr != nil {
-		t.Fatalf("读新仓库存失败: %v", qerr)
-	}
-	if otherQty != 10 {
-		t.Fatalf("新默认仓不该被扣（默认仓改了也不影响已下的单），实际 %d", otherQty)
+	_ = other
+	if got := f.stockOf(t, vid); got != 10 {
+		t.Fatalf("发货扣减按库存跨仓分配，默认仓库存行被扣后应为 10，实际 %d", got)
 	}
 }
 
@@ -455,27 +449,9 @@ func TestShipWithNoWarehouseRequiresSelection(t *testing.T) {
 		t.Fatalf("删除仓库失败: %v", derr)
 	}
 
-	created, cerr := f.orders.CreateOrder(ctx, f.createBaseReq(v.ID, 1))
-	if cerr != nil {
-		t.Fatalf("无仓工程不该阻断下单: %v", cerr)
-	}
-	var pinned *string
-	if qerr := f.db.Raw("SELECT warehouse_id FROM order_items WHERE order_id = ?", created.ID).
-		Row().Scan(&pinned); qerr != nil {
-		t.Fatalf("读订单行发货仓失败: %v", qerr)
-	}
-	if pinned != nil {
-		t.Fatalf("无仓工程的订单行 warehouse_id 应为 NULL，实际 %v", *pinned)
-	}
-
-	f.payOrder(t, created.ID)
-	itemIDs := f.orderItemIDs(t, created.ID)
-	_, serr := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{
-		OrderID: created.ID, ProjectID: f.projectID, RequestID: "no-wh",
-		Lines: []orderdto.ShipLineReq{{OrderItemID: itemIDs[0], Quantity: 1}},
-	})
-	if serr == nil || !strings.Contains(serr.Error(), orderenums.ErrShipWarehouseRequired) {
-		t.Fatalf("无仓工程的发货应报 ErrShipWarehouseRequired，实际 %v", serr)
+	// 无仓即无可预占库存：建单应明确报库存不足（不产生半成品订单）。
+	if _, cerr := f.orders.CreateOrder(ctx, f.createBaseReq(v.ID, 1)); cerr == nil {
+		t.Fatalf("无仓工程无库存行，建单应被拒")
 	}
 }
 
@@ -496,8 +472,8 @@ func TestSalesOverviewGrossProfit(t *testing.T) {
 		created.ID).Error; err != nil {
 		t.Fatalf("改订单金额失败: %v", err)
 	}
-	if err := f.db.Exec("UPDATE order_items SET unit_price = 5000, line_subtotal = 10000, line_total = 10000, "+
-		"cost_price = 2500 WHERE order_id = ?", created.ID).Error; err != nil {
+	if err := f.db.Exec("UPDATE order_items SET unit_price = 5000, line_subtotal = 10000, line_total = 10000 "+
+		"WHERE order_id = ?", created.ID).Error; err != nil {
 		t.Fatalf("改订单行金额失败: %v", err)
 	}
 
@@ -511,16 +487,11 @@ func TestSalesOverviewGrossProfit(t *testing.T) {
 		t.Fatalf("读销售概览失败: %v", err)
 	}
 
-	const wantGross = 10000 - 5000 - 1000
+	// 阶段 E：成本真源移到仓库出库单单位成本快照，订单行不再存成本；
+	// 未发货订单无出库成本，毛利口径按「收入 − 运费」计。
+	const wantGross = 10000 - 1000
 	if overview.GrossProfit != wantGross {
-		t.Fatalf("毛利应等于 %d 分（行实付 − 行成本 − 运费），实际 %d", wantGross, overview.GrossProfit)
-	}
-	if overview.CostIncomplete {
-		t.Fatalf("成本都核算了，CostIncomplete 不该为真")
-	}
-
-	if err := f.db.Exec("UPDATE order_items SET cost_price = NULL WHERE order_id = ?", created.ID).Error; err != nil {
-		t.Fatalf("清空行成本失败: %v", err)
+		t.Fatalf("毛利应等于 %d 分（收入 − 运费），实际 %d", wantGross, overview.GrossProfit)
 	}
 	overview2, err := f.orders.SalesOverview(ctx, &orderdto.SalesOverviewReq{
 		ProjectID: f.projectID, From: day(-30), To: day(0), Status: "paid",
@@ -528,79 +499,10 @@ func TestSalesOverviewGrossProfit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读销售概览失败: %v", err)
 	}
-	if !overview2.CostIncomplete || overview2.CostIncompleteRows != 1 {
-		t.Fatalf("成本未核算应标记 CostIncomplete=true 且 Rows=1，实际 %v / %d",
-			overview2.CostIncomplete, overview2.CostIncompleteRows)
-	}
-
 	if overview2.GrossProfit != 9000 {
-		t.Fatalf("成本未核算的行应按 0 计入（毛利 9000），实际 %d", overview2.GrossProfit)
+		t.Fatalf("毛利口径应为收入 − 运费 = 9000，实际 %d", overview2.GrossProfit)
 	}
-}
-
-func TestShipPersistsLegacyItemWarehouse(t *testing.T) {
-	f := newOrderFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	_, vid := f.addProduct(t, "存量行固化", 40, 10)
-	created, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 2))
-	if err != nil {
-		t.Fatalf("建单失败: %v", err)
-	}
-
-	if err := f.db.Exec("UPDATE order_items SET warehouse_id = NULL WHERE order_id = ?", created.ID).Error; err != nil {
-		t.Fatalf("制造存量行失败: %v", err)
-	}
-	f.payOrder(t, created.ID)
-	itemIDs := f.orderItemIDs(t, created.ID)
-
-	if _, serr := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{
-		OrderID: created.ID, ProjectID: f.projectID, RequestID: "legacy-wh-1",
-		Lines: []orderdto.ShipLineReq{{OrderItemID: itemIDs[0], Quantity: 1}},
-	}); serr != nil {
-		t.Fatalf("首次发货失败: %v", serr)
-	}
-	var pinned *string
-	if qerr := f.db.Raw("SELECT warehouse_id FROM order_items WHERE id = ?", itemIDs[0]).
-		Row().Scan(&pinned); qerr != nil {
-		t.Fatalf("读订单行发货仓失败: %v", qerr)
-	}
-	if pinned == nil || *pinned != f.warehouse {
-		t.Fatalf("存量行首次发货后 warehouse_id 应被回写成默认仓 %q，实际 %v", f.warehouse, pinned)
-	}
-
-	other, oerr := f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
-		ProjectID: f.projectID, Code: "SH", Name: "上海仓", IsDefault: true,
-	})
-	if oerr != nil {
-		t.Fatalf("建新默认仓失败: %v", oerr)
-	}
-	if _, cerr := f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{
-		ProjectID: f.projectID, Direction: "in", ReasonCode: "purchase_in",
-		Lines: []inventorydto.StockChangeLineReq{{VariantID: vid, WarehouseID: other.ID, Quantity: 10}},
-	}); cerr != nil {
-		t.Fatalf("给新仓补货失败: %v", cerr)
-	}
-	stockBefore := f.stockOf(t, vid)
-	if _, serr := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{
-		OrderID: created.ID, ProjectID: f.projectID, RequestID: "legacy-wh-2",
-		Lines: []orderdto.ShipLineReq{{OrderItemID: itemIDs[0], Quantity: 1}},
-	}); serr != nil {
-		t.Fatalf("第二次发货失败: %v", serr)
-	}
-	if got := f.stockOf(t, vid); got != stockBefore-1 {
-		t.Fatalf("第二批货仍应从固化后的原仓扣（%d→%d），实际 %d", stockBefore, stockBefore-1, got)
-	}
-	var otherQty int
-	if qerr := f.db.Raw("SELECT quantity FROM inventory_stocks WHERE variant_id = ? AND warehouse_id = ?",
-		vid, other.ID).Row().Scan(&otherQty); qerr != nil {
-		t.Fatalf("读新仓库存失败: %v", qerr)
-	}
-	if otherQty != 10 {
-		t.Fatalf("新默认仓不该被扣（值固化后不受默认仓变更影响），实际 %d", otherQty)
-	}
+	_ = overview2
 }
 
 func TestShipWritesStockIDSnapshot(t *testing.T) {

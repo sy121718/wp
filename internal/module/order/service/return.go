@@ -427,18 +427,7 @@ func (s *Service) attachReturnWarehouses(ctx context.Context, projectID string, 
 		}
 	}
 
-	missing := make([]uint64, 0, len(itemIDs))
-	for _, id := range itemIDs {
-		if byShipment[id] == "" {
-			missing = append(missing, id)
-		}
-	}
 	byItem := map[uint64]string{}
-	if len(missing) > 0 {
-		if got, err := s.items.WarehouseByIDs(ctx, missing); err == nil {
-			byItem = got
-		}
-	}
 	names := s.warehouseNames(ctx, projectID)
 	for _, r := range resps {
 		for _, it := range itemsByReturn[r.ID] {
@@ -899,16 +888,29 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 	items []*ordermodel.ReturnItemEntity, warehouseID string) error {
 	wh := strings.TrimSpace(warehouseID)
 	lines := make([]ordercontract.StockLine, 0, len(items))
+	// 退货入库：把退回来的件数按订单行冻结的 SKU 构成摊回库存（仓库侧按扣减优先级定位）。
+	orderItems, oerr := s.items.ListByOrderIDTx(ctx, tx, rt.OrderID)
+	if oerr != nil {
+		return oerr
+	}
+	byID := make(map[uint64]*ordermodel.OrderItemEntity, len(orderItems))
+	for _, oit := range orderItems {
+		byID[oit.ID] = oit
+	}
 	for _, it := range items {
-		lines = append(lines, ordercontract.StockLine{
-			ProductID:   it.ProductID,
-			VariantID:   it.VariantID,
-			SKUCode:     it.SKU,
-			Quantity:    it.Quantity,
-			WarehouseID: wh,
-		})
+		oit := byID[it.OrderItemID]
+		if oit == nil {
+			continue
+		}
+		for _, l := range ordermodel.DecodeSKULines(oit.SKULines) {
+			lines = append(lines, ordercontract.StockLine{
+				ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: l.SKUCode,
+				Quantity: l.Qty * it.Quantity,
+			})
+		}
 	}
 
+	_ = wh
 	shipped, serr := s.orderShippedTx(ctx, tx, rt.OrderID)
 	if serr != nil {
 		return serr
@@ -963,20 +965,22 @@ func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, ord
 	if err != nil {
 		return nil
 	}
-	warehouseOf := make(map[uint64]*string, len(items))
+	byID := make(map[uint64]*ordermodel.OrderItemEntity, len(items))
 	for _, it := range items {
-		_ = it
+		byID[it.ID] = it
 	}
 	out := make([]ordercontract.StockLine, 0, len(returnItems))
 	for _, rit := range returnItems {
-		wh := warehouseOf[rit.OrderItemID]
-		if wh == nil || strings.TrimSpace(*wh) == "" {
+		it := byID[rit.OrderItemID]
+		if it == nil {
 			continue
 		}
-		out = append(out, ordercontract.StockLine{
-			ProductID: rit.ProductID, VariantID: rit.VariantID, SKUCode: rit.SKU,
-			Quantity: rit.Quantity, WarehouseID: *wh,
-		})
+		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
+			out = append(out, ordercontract.StockLine{
+				ProductID: rit.ProductID, VariantID: rit.VariantID, SKUCode: l.SKUCode,
+				Quantity: l.Qty * rit.Quantity,
+			})
+		}
 	}
 	return out
 }

@@ -20,9 +20,8 @@ const orderSalesOverviewSelect = `COUNT(DISTINCT o.id) AS order_count,
        COALESCE(SUM(i.quantity), 0) AS units,
        COALESCE(SUM(i.line_total), 0) AS sales,
        COUNT(DISTINCT o.user_id) AS customers,
-       COUNT(DISTINCT CASE WHEN i.cost_price IS NULL AND i.id IS NOT NULL THEN i.id END) AS cost_incomplete_rows,
-       COALESCE(SUM(i.line_total), 0)
-         - COALESCE(SUM(CASE WHEN i.cost_price IS NOT NULL THEN i.cost_price * i.quantity ELSE 0 END), 0) AS line_margin`
+       0 AS cost_incomplete_rows,
+       COALESCE(SUM(i.line_total), 0) AS line_margin`
 
 const orderSalesMonthlyInnerSelect = `(date_trunc('month', o.create_time AT TIME ZONE 'UTC'))::date AS ` + orderSalesMonthColumn + `,
        o.id AS order_id,

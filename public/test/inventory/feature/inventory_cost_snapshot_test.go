@@ -147,15 +147,26 @@ func TestCostSnapshotMigrationAppliesIdempotently(t *testing.T) {
 	if err := schema.Apply(f.db); err != nil {
 		t.Fatalf("载入 schema 失败（幂等性被破坏）: %v", err)
 	}
-	var nullable string
-	var hasDefault bool
-	if err := f.db.Raw("SELECT is_nullable, (column_default IS NOT NULL) FROM information_schema.columns "+
+	// 阶段 E：order_items 不再存成本（成本经仓库出库单单位成本快照承载），
+	// 这里改为断言该列已下线、且出库单明细保留冻结单位成本快照列。
+	var orderCostColumns int
+	if err := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns "+
 		"WHERE table_schema = current_schema() AND table_name = 'order_items' AND column_name = 'cost_price'").
-		Row().Scan(&nullable, &hasDefault); err != nil {
-		t.Fatalf("读 order_items.cost_price 结构失败: %v", err)
+		Scan(&orderCostColumns).Error; err != nil {
+		t.Fatalf("读 order_items 结构失败: %v", err)
 	}
-	if nullable != "YES" || hasDefault {
-		t.Fatalf("order_items.cost_price 应为可空且无默认值，实际 nullable=%s default=%v", nullable, hasDefault)
+	if orderCostColumns != 0 {
+		t.Fatalf("order_items.cost_price 应已下线（订单域经出库单快照承载成本）")
+	}
+	var snapColumns int
+	if err := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns "+
+		"WHERE table_schema = current_schema() AND table_name = 'inventory_outbound_order_items' "+
+		"AND column_name = 'unit_cost_snapshot'").
+		Scan(&snapColumns).Error; err != nil {
+		t.Fatalf("读 inventory_outbound_order_items 结构失败: %v", err)
+	}
+	if snapColumns != 1 {
+		t.Fatalf("inventory_outbound_order_items.unit_cost_snapshot 应存在（冻结成本快照）")
 	}
 	var unitCostType string
 	if err := f.db.Raw("SELECT data_type FROM information_schema.columns " +
