@@ -2,34 +2,73 @@ package presentationservice
 
 import (
 	"context"
+	"slices"
 	"strings"
 
-	presentationcontract "go_wp/internal/module/presentation/contract"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	"go_wp/internal/pipeline"
 )
 
-// ListTemplateImpactInstances 列出工程内全部实例行，供模板模块反查影响面。
-//
-// 走 List 而不是直接读实例表：影响面里的「实例文档」是渲染用的合并文档
-// （模板快照在 apply 语义下合并 override），与真正出页的内容一致。
-func (s *Service) ListTemplateImpactInstances(ctx context.Context, projectID string) ([]presentationcontract.TemplateImpactInstance, error) {
-	if s == nil || strings.TrimSpace(projectID) == "" {
-		return nil, nil
+var _ contenttemplatecontract.ImpactProvider = (*Service)(nil)
+
+// ListTemplateImpactRefs 实现 contenttemplatecontract.ImpactProvider：
+// 列出工程内全部实例（走 List 取应用模板快照并合并 override 后的文档），
+// 返回绑定目标模板的实例主绑定及文档内结构槽位绑定。
+func (s *Service) ListTemplateImpactRefs(ctx context.Context, projectID string,
+	templateIDs []string) (refs []contenttemplatecontract.TemplateReference, unparsable int, err error) {
+	projectID = strings.TrimSpace(projectID)
+	if s == nil || projectID == "" || len(templateIDs) == 0 {
+		return nil, 0, nil
+	}
+	known := make(map[string]struct{}, len(templateIDs))
+	for _, id := range templateIDs {
+		if id = strings.TrimSpace(id); id != "" {
+			known[id] = struct{}{}
+		}
+	}
+	if len(known) == 0 {
+		return nil, 0, nil
 	}
 	list, err := s.List(ctx, &presentationdto.ListReq{ProjectID: projectID})
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	out := make([]presentationcontract.TemplateImpactInstance, 0, len(list))
 	for _, inst := range list {
 		if inst == nil {
 			continue
 		}
-		out = append(out, presentationcontract.TemplateImpactInstance{
-			ID: inst.ID, TemplateID: inst.TemplateID, EntityType: inst.EntityType,
-			EntityID: inst.EntityID, URLPath: inst.URLPath, RenderMode: inst.RenderMode,
-			Document: inst.Document,
-		})
+		if tid := strings.TrimSpace(inst.TemplateID); tid != "" {
+			if _, ok := known[tid]; ok {
+				refs = append(refs, contenttemplatecontract.TemplateReference{
+					TemplateID: tid, Kind: contenttemplatecontract.ReferenceKindInstance,
+					InstanceID: inst.ID, EntityType: inst.EntityType, EntityID: inst.EntityID,
+					URLPath: inst.URLPath, RenderMode: inst.RenderMode,
+				})
+			}
+		}
+		if len(inst.Document) == 0 {
+			continue
+		}
+		bindings, perr := pipeline.ParseStructureBindings(inst.Document)
+		if perr != nil {
+			unparsable++
+			continue
+		}
+		slotsByTemplate := map[string][]string{}
+		for slot, id := range bindings.TemplateBindings() {
+			if _, ok := known[id]; ok {
+				slotsByTemplate[id] = append(slotsByTemplate[id], slot)
+			}
+		}
+		for id, slots := range slotsByTemplate {
+			slices.Sort(slots)
+			refs = append(refs, contenttemplatecontract.TemplateReference{
+				TemplateID: id, Kind: contenttemplatecontract.ReferenceKindInstance, Slots: slots,
+				InstanceID: inst.ID, EntityType: inst.EntityType, EntityID: inst.EntityID,
+				URLPath: inst.URLPath, RenderMode: inst.RenderMode,
+			})
+		}
 	}
-	return out, nil
+	return refs, unparsable, nil
 }

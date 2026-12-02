@@ -1,29 +1,21 @@
 package contenttemplateservice
 
 import (
-	"bytes"
 	"cmp"
 	"context"
-	json "go_wp/pkg/jsonx"
 	"slices"
 	"strings"
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	"go_wp/pkg/builder"
-	publish "go_wp/pkg/publish"
 )
 
-// impactSourcesReady 表示影响面反查是否可用；两个源都没有时调用方给「不可用」而不是空列表，
+// impactSourcesReady 表示影响面反查是否可用；未登记任何提供方时调用方给「不可用」而不是空列表，
 // 让界面区分「没人用」和「没能力查」。
 func (s *Service) impactSourcesReady() bool {
-	return s != nil && (s.impactPages != nil || s.impactInstances != nil)
+	return s != nil && len(s.impactProviders) > 0
 }
 
-// listTemplateReferences 汇总一个工程里仍引用给定模板的事实。
-//
-// 三个来源都要覆盖：页面草稿的 structure 绑定、页面已构建产物声明的依赖、
-// 自动发布实例的模板绑定与实例文档绑定。只扫草稿会漏掉「草稿解绑但线上产物仍在跑」
-// 的页面；只有文档解析失败时才退化为按 id 子串兜底，并把条数计入 unparsable 交界面提示。
+// listTemplateReferences 汇总已登记提供方反馈的模板引用事实，负责合并、去重与排序。
 func (s *Service) listTemplateReferences(ctx context.Context, projectID string,
 	templateIDs []string) (refs []contenttemplatedto.TemplateReference, unparsable int, err error) {
 	projectID = strings.TrimSpace(projectID)
@@ -31,10 +23,17 @@ func (s *Service) listTemplateReferences(ctx context.Context, projectID string,
 		return nil, 0, nil
 	}
 	known := make(map[string]struct{}, len(templateIDs))
+	targetIDs := make([]string, 0, len(templateIDs))
 	for _, id := range templateIDs {
 		if id = strings.TrimSpace(id); id != "" {
-			known[id] = struct{}{}
+			if _, ok := known[id]; !ok {
+				known[id] = struct{}{}
+				targetIDs = append(targetIDs, id)
+			}
 		}
+	}
+	if len(targetIDs) == 0 {
+		return nil, 0, nil
 	}
 	seen := map[string]struct{}{}
 	add := func(ref contenttemplatedto.TemplateReference) {
@@ -46,91 +45,17 @@ func (s *Service) listTemplateReferences(ctx context.Context, projectID string,
 		refs = append(refs, ref)
 	}
 
-	if s.impactPages != nil {
-		drafts, derr := s.impactPages.ListDrafts(ctx)
-		if derr != nil {
-			return nil, 0, derr
+	for _, provider := range s.impactProviders {
+		if provider == nil {
+			continue
 		}
-		for i := range drafts {
-			d := &drafts[i]
-			if strings.TrimSpace(d.ProjectID) != projectID {
-				continue
-			}
-			title, slotsByTemplate, perr := structureBindingsInDocument(d.DraftDocument)
-			if perr != nil {
-				unparsable++
-
-				for id := range known {
-					if bytes.Contains(d.DraftDocument, []byte(id)) {
-						add(contenttemplatedto.TemplateReference{
-							TemplateID: id, Kind: contenttemplatedto.ReferenceKindPage,
-							PageID: d.ID, PagePath: d.DraftPath,
-						})
-					}
-				}
-				continue
-			}
-			for id, slots := range slotsByTemplate {
-				if _, ok := known[id]; !ok {
-					continue
-				}
-				add(contenttemplatedto.TemplateReference{
-					TemplateID: id, Kind: contenttemplatedto.ReferenceKindPage, Slots: slots,
-					PageID: d.ID, PagePath: d.DraftPath, PageTitle: title,
-				})
-			}
+		partRefs, partUnparsable, perr := provider.ListTemplateImpactRefs(ctx, projectID, targetIDs)
+		if perr != nil {
+			return nil, 0, perr
 		}
-	}
-
-	if s.impactInstances != nil {
-		list, lerr := s.impactInstances.ListTemplateImpactInstances(ctx, projectID)
-		if lerr != nil {
-			return nil, 0, lerr
-		}
-		for _, inst := range list {
-			if tid := strings.TrimSpace(inst.TemplateID); tid != "" {
-				if _, ok := known[tid]; ok {
-					add(contenttemplatedto.TemplateReference{
-						TemplateID: tid, Kind: contenttemplatedto.ReferenceKindInstance,
-						InstanceID: inst.ID, EntityType: inst.EntityType, EntityID: inst.EntityID,
-						URLPath: inst.URLPath, RenderMode: inst.RenderMode,
-					})
-				}
-			}
-			if len(inst.Document) == 0 {
-				continue
-			}
-			_, slotsByTemplate, perr := structureBindingsInDocument(inst.Document)
-			if perr != nil {
-				unparsable++
-				continue
-			}
-			for id, slots := range slotsByTemplate {
-				if _, ok := known[id]; !ok {
-					continue
-				}
-				add(contenttemplatedto.TemplateReference{
-					TemplateID: id, Kind: contenttemplatedto.ReferenceKindInstance, Slots: slots,
-					InstanceID: inst.ID, EntityType: inst.EntityType, EntityID: inst.EntityID,
-					URLPath: inst.URLPath, RenderMode: inst.RenderMode,
-				})
-			}
-		}
-	}
-
-	if s.impactPages != nil {
-		for id := range known {
-			dep := publish.ContentTemplateKey(id)
-			hit, derr := s.impactPages.FindPagesByDependency(ctx, projectID, dep.Kind, dep.Key)
-			if derr != nil {
-				return nil, 0, derr
-			}
-			for i := range hit {
-				add(contenttemplatedto.TemplateReference{
-					TemplateID: id, Kind: contenttemplatedto.ReferenceKindPage,
-					PageID: hit[i].ID, PageTitle: hit[i].Title,
-				})
-			}
+		unparsable += partUnparsable
+		for _, ref := range partRefs {
+			add(ref)
 		}
 	}
 
@@ -142,33 +67,4 @@ func (s *Service) listTemplateReferences(ctx context.Context, projectID string,
 		)
 	})
 	return refs, unparsable, nil
-}
-
-// structureBindingsInDocument 从页面 / 实例文档里读结构模板槽位绑定与 SEO 标题。
-func structureBindingsInDocument(doc json.RawMessage) (title string,
-	slotsByTemplate map[string][]string, err error) {
-	if len(doc) == 0 {
-		return "", nil, nil
-	}
-	var parsed struct {
-		Settings struct {
-			Structure builder.StructureBindings `json:"structure"`
-			SEO       struct {
-				Title string `json:"title"`
-			} `json:"seo"`
-		} `json:"settings"`
-	}
-	if jerr := json.Unmarshal(doc, &parsed); jerr != nil {
-		return "", nil, jerr
-	}
-	for slot, id := range parsed.Settings.Structure.TemplateBindings() {
-		if slotsByTemplate == nil {
-			slotsByTemplate = map[string][]string{}
-		}
-		slotsByTemplate[id] = append(slotsByTemplate[id], slot)
-	}
-	for id := range slotsByTemplate {
-		slices.Sort(slotsByTemplate[id])
-	}
-	return strings.TrimSpace(parsed.Settings.SEO.Title), slotsByTemplate, nil
 }

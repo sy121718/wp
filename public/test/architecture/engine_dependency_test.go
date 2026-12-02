@@ -42,9 +42,7 @@ var (
 )
 
 var allowedServiceMutualDependencyPairs = map[string]string{
-	"contenttemplate<->page":         "T25 批 3 待清（主工作树 contenttemplate 存在并发会话未提交改动，合入后收口）",
-	"contenttemplate<->presentation": "T25 批 3 待清（主工作树 contenttemplate 存在并发会话未提交改动，合入后收口）",
-	"inventory<->product":            "领域强协作（SKU/变体与库存实时同步），T25 评审表决策暂时保留",
+	"inventory<->product": "领域强协作（SKU/变体与库存实时同步），T25 评审表决策暂时保留",
 }
 
 type serviceModuleImport struct {
@@ -150,6 +148,8 @@ func TestEngineDoesNotImportBusiness(t *testing.T) {
 			reason = fmt.Sprintf("基础层 %q 不得反向依赖引擎/通用层 %q", item.owner, item.target)
 		case item.owner == "block" && (engineHighLayerMods[item.target] || commonLayerMods[item.target] || item.target == "contenttemplate"):
 			reason = fmt.Sprintf("区块底层 %q 不得反向依赖上层 %q", item.owner, item.target)
+		case item.owner == "contenttemplate" && (engineHighLayerMods[item.target] || commonLayerMods[item.target]):
+			reason = fmt.Sprintf("内容模板引擎 %q 不得反向依赖上层 %q", item.owner, item.target)
 		}
 		if reason == "" {
 			continue

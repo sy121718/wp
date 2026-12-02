@@ -11,7 +11,6 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
@@ -91,13 +90,12 @@ func setupContentTemplatePages(adminPages *gin.RouterGroup,
 type ContentTemplateDeps struct {
 	Core *appcore.Core
 
-	Entities    core.EntitySourceRegistry
-	Invalidator contenttemplateservice.DependencyInvalidator
-	Pages       contenttemplateservice.ImpactPageReader
-	Instances   presentationcontract.TemplateImpactReader
-	Products    productcontract.ProductService
-	Contents    contentcontract.ContentService
-	Assignables assignment.Directory
+	Entities        core.EntitySourceRegistry
+	Invalidator     contenttemplateservice.DependencyInvalidator
+	ImpactProviders []contenttemplatecontract.ImpactProvider
+	Products        productcontract.ProductService
+	Contents        contentcontract.ContentService
+	Assignables     assignment.Directory
 }
 
 // ContentTemplateModule 是 contenttemplate 模块的装配结果。
@@ -133,9 +131,8 @@ func (m *ContentTemplateModule) Link(d ContentTemplateDeps) {
 		m.assignables = d.Assignables
 	}
 	m.Service.Link(contenttemplateservice.ContentTemplateLinkDeps{
-		Invalidator: d.Invalidator,
-		Pages:       d.Pages,
-		Instances:   d.Instances,
+		Invalidator:     d.Invalidator,
+		ImpactProviders: d.ImpactProviders,
 	})
 }
 

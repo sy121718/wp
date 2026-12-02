@@ -18,6 +18,7 @@ import (
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	commenthttp "go_wp/internal/module/comment/inbound/http"
 	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
@@ -173,12 +174,11 @@ func (a *assembly) linkModules(w *moduleWiring) {
 	})
 	w.products.RegisterSources(w.content.Entities, w.content.Collections)
 	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{
-		Invalidator: ctports.NewDependencyInvalidator(a.fanout),
-		Pages:       pageSvc,
-		Instances:   instances,
-		Products:    products,
-		Contents:    w.content.Service,
-		Assignables: w.assignables,
+		Invalidator:     ctports.NewDependencyInvalidator(a.fanout),
+		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc, instances},
+		Products:        products,
+		Contents:        w.content.Service,
+		Assignables:     w.assignables,
 	})
 	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: ctports.NewStructureTemplateOptions(templates),

@@ -159,7 +159,9 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 
 	plain := createUnionPage(t, pageSvc, project.ID, "/union-plain", plainDoc)
 
-	tplSvc.Link(contenttemplateservice.ContentTemplateLinkDeps{Pages: pageSvc})
+	tplSvc.Link(contenttemplateservice.ContentTemplateLinkDeps{
+		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc.(contenttemplatecontract.ImpactProvider)},
+	})
 	impact, err := tplSvc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: project.ID})
 	if err != nil {
 		t.Fatalf("引用反查失败: %v", err)

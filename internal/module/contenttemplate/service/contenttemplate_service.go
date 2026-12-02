@@ -13,8 +13,6 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
-	pagecontract "go_wp/internal/module/page/contract"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -23,12 +21,6 @@ import (
 
 const systemCreator = "00000000-0000-0000-0000-000000000000"
 
-// ImpactPageReader 是内容模板影响面反查所需的最小页面读口。
-type ImpactPageReader interface {
-	pagecontract.PageDependencyLookup
-	ListDrafts(ctx context.Context) (res []pagecontract.PageDraftResp, err error)
-}
-
 type Service struct {
 	m        *contenttemplatemodel.Model
 	project  projectcontract.ProjectReader
@@ -36,9 +28,8 @@ type Service struct {
 
 	invalidator DependencyInvalidator
 
-	// 影响面反查的两个跨模块读口；都未装配时 Impact 回答「不可用」。
-	impactPages     ImpactPageReader
-	impactInstances presentationcontract.TemplateImpactReader
+	// 影响面反查的只读登记端口；未登记任何提供方时 Impact 回答「不可用」。
+	impactProviders []contenttemplatecontract.ImpactProvider
 
 	// refs 是删除事务内的引用反查端口；未装配时删除 fail-closed。
 	refs contenttemplatecontract.TemplateReferenceTxReader
@@ -55,11 +46,10 @@ type DependencyInvalidator interface {
 	Invalidate(ctx context.Context, kind, key string)
 }
 
-// ContentTemplateLinkDeps 是内容模板的晚接依赖：失效扇出与影响面反查读口。
+// ContentTemplateLinkDeps 是内容模板的晚接依赖：失效扇出与影响面反查登记口。
 type ContentTemplateLinkDeps struct {
-	Invalidator DependencyInvalidator
-	Pages       ImpactPageReader
-	Instances   presentationcontract.TemplateImpactReader
+	Invalidator     DependencyInvalidator
+	ImpactProviders []contenttemplatecontract.ImpactProvider
 }
 
 // Link 接齐内容模板的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -70,11 +60,14 @@ func (s *Service) Link(d ContentTemplateLinkDeps) {
 	if d.Invalidator != nil {
 		s.invalidator = d.Invalidator
 	}
-	if d.Pages != nil {
-		s.impactPages = d.Pages
-	}
-	if d.Instances != nil {
-		s.impactInstances = d.Instances
+	if d.ImpactProviders != nil {
+		providers := make([]contenttemplatecontract.ImpactProvider, 0, len(d.ImpactProviders))
+		for _, p := range d.ImpactProviders {
+			if p != nil {
+				providers = append(providers, p)
+			}
+		}
+		s.impactProviders = providers
 	}
 }
 

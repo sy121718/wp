@@ -10,22 +10,21 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/facing"
 )
 
-// impactInstanceSource 只实现实例读口；页面草稿那一半由 production 侧的页面服务提供。
+// impactInstanceSource 只实现实例影响面提供方；页面草稿那一半由 production 侧的页面服务提供。
 type impactInstanceSource struct {
-	rows []presentationcontract.TemplateImpactInstance
+	rows []contenttemplatecontract.TemplateReference
 	err  error
 }
 
-func (s *impactInstanceSource) ListTemplateImpactInstances(_ context.Context, _ string) (
-	[]presentationcontract.TemplateImpactInstance, error) {
+func (s *impactInstanceSource) ListTemplateImpactRefs(_ context.Context, _ string, _ []string) (
+	[]contenttemplatecontract.TemplateReference, int, error) {
 	if s.err != nil {
-		return nil, s.err
+		return nil, 0, s.err
 	}
-	return s.rows, nil
+	return s.rows, 0, nil
 }
 
 func TestTemplateImpactReportsAvailabilityAndReferences(t *testing.T) {
@@ -53,11 +52,12 @@ func TestTemplateImpactReportsAvailabilityAndReferences(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建结构模板失败: %v", err)
 	}
-	svc.Link(contenttemplateservice.ContentTemplateLinkDeps{Instances: &impactInstanceSource{
-		rows: []presentationcontract.TemplateImpactInstance{{
-			ID: "inst-1", TemplateID: header.ID, EntityType: "product", EntityID: "p-1", URLPath: "/p/1",
+	svc.Link(contenttemplateservice.ContentTemplateLinkDeps{ImpactProviders: []contenttemplatecontract.ImpactProvider{&impactInstanceSource{
+		rows: []contenttemplatecontract.TemplateReference{{
+			TemplateID: header.ID, Kind: contenttemplatecontract.ReferenceKindInstance,
+			InstanceID: "inst-1", EntityType: "product", EntityID: "p-1", URLPath: "/p/1",
 		}},
-	}})
+	}}})
 	res, err = svc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: projectID})
 	if err != nil {
 		t.Fatalf("Impact 失败: %v", err)
@@ -66,7 +66,7 @@ func TestTemplateImpactReportsAvailabilityAndReferences(t *testing.T) {
 		t.Fatalf("注入实例读口后应 Available=true 且 1 条引用，实际 %+v", res)
 	}
 
-	svc.Link(contenttemplateservice.ContentTemplateLinkDeps{Instances: &impactInstanceSource{err: context.DeadlineExceeded}})
+	svc.Link(contenttemplateservice.ContentTemplateLinkDeps{ImpactProviders: []contenttemplatecontract.ImpactProvider{&impactInstanceSource{err: context.DeadlineExceeded}}})
 	if _, err = svc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: projectID}); err == nil {
 		t.Fatal("端口报错时 Impact 应上抛错误")
 	}
