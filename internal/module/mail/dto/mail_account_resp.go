@@ -22,6 +22,7 @@ type AccountItem struct {
 	// WebhookURL 是投递商回调地址（含不可猜 token），页面复制给厂商配置。
 	WebhookURL     string `json:"webhookUrl"`
 	SESRegion      string `json:"sesRegion"`
+	HasConfig      bool   `json:"hasConfig"`
 	HasPassword    bool   `json:"hasPassword"`
 	Incomplete     bool   `json:"incomplete"`
 	LastCheckAt    string `json:"lastCheckAt"`

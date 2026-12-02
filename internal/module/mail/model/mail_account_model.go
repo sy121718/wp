@@ -561,8 +561,9 @@ func (m *MailModel) SentSameKeySince(ctx context.Context, accountID uint64, to, 
 	}
 	var count int64
 	// SQL 侧也做同样规范化（去 Re:/Fwd: 前缀、压缩空白），否则带前缀/多空格的历史主题匹配不到。
+	// 前缀可叠加（Re: Fwd: …），用 + 一次剥净，与 Go 侧循环剥离一致。
 	normExpr := `regexp_replace(regexp_replace(lower(btrim(subject)),
-		'^(re:|fw:|fwd:)\s*', '', 'g'), '\s+', ' ', 'g')`
+		'^((re:|fw:|fwd:)\s*)+', '', 'g'), '\s+', ' ', 'g')`
 	q := m.tx(ctx).Model(&MailLogEntity{}).
 		Where("account_id = ? AND lower(to_email) = lower(?) AND create_time >= ?",
 			accountID, strings.TrimSpace(to), since).

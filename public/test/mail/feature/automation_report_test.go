@@ -95,7 +95,7 @@ func TestRunDetailExplainsFailure(t *testing.T) {
 		newNode("n1", "trigger", nil, "n2"),
 		map[string]any{
 			"key": "n2", "type": "branch",
-			"params": map[string]any{"conditions": []any{"外星人登录过"}},
+			"params": map[string]any{"tree": map[string]any{"field": "user.password", "cmp": "eq", "value": "x"}},
 			"yes":    "n3", "no": "n3",
 		},
 		newNode("n3", "end", nil, ""),
@@ -109,13 +109,13 @@ func TestRunDetailExplainsFailure(t *testing.T) {
 	}
 	row, _ := f.m.GetRun(ctx, run.ID)
 	if row.Status != mailmodel.RunStatusFailed {
-		t.Fatalf("未知条件应让实例失败，实际 %s", row.Status)
+		t.Fatalf("白名单外条件应让实例失败，实际 %s", row.Status)
 	}
 	detail, err := f.svc.AutomationRunDetail(ctx, run.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if explain := mailenums.FormatRunText(func(_, fallback string) string { return fallback }, detail.Explain); !strings.Contains(explain, "失败") || !strings.Contains(explain, "外星人登录过") {
+	if explain := mailenums.FormatRunText(func(_, fallback string) string { return fallback }, detail.Explain); !strings.Contains(explain, "失败") || !strings.Contains(explain, "白名单") {
 		t.Fatalf("失败解释应说明哪一步、什么原因，实际 %q", explain)
 	}
 }

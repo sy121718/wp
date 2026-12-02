@@ -48,7 +48,7 @@ func TestNormalizeDefinition(t *testing.T) {
 			"entry": "n1",
 			"nodes": []any{
 				map[string]any{"key": "n1", "type": "branch",
-					"params": map[string]any{"conditions": []any{"opened"}},
+					"params": map[string]any{"tree": map[string]any{"field": "event.open", "cmp": "within_days_count", "value": map[string]any{"days": 30, "min": 1}}},
 					"yes":    "n2", "no": "n3"},
 			},
 		}
@@ -62,8 +62,8 @@ func TestNormalizeDefinition(t *testing.T) {
 			t.Fatalf("分支两条出边未折进 out: %v", out)
 		}
 		params := node["params"].(map[string]any)
-		if params["mode"] != ConditionModeAll {
-			t.Fatalf("v1 的 branch 缺 mode 时应补 all（v1 是 AND 语义），实际 %v", params["mode"])
+		if _, ok := params["tree"]; !ok {
+			t.Fatalf("v1 的 branch conditions 应迁成条件树 tree，实际 %v", params)
 		}
 	})
 
@@ -96,8 +96,7 @@ func TestNormalizeDefinition(t *testing.T) {
 			"nodes": []any{
 				map[string]any{"key": "n1", "type": "filter",
 					"params": map[string]any{
-						"mode":       ConditionModeAny,
-						"conditions": []any{"opened"},
+						"tree": map[string]any{"field": "status", "cmp": "eq", "value": "subscribed"},
 					},
 					"out": map[string]any{"yes": "n2", "no": "n3"}},
 			},
@@ -109,8 +108,8 @@ func TestNormalizeDefinition(t *testing.T) {
 			t.Fatalf("v2 的 out 被改动了: %v", out)
 		}
 		params := node["params"].(map[string]any)
-		if params["mode"] != ConditionModeAny {
-			t.Fatalf("v2 已显式声明的 mode 不该被覆盖，实际 %v", params["mode"])
+		if _, ok := params["tree"]; !ok {
+			t.Fatalf("v2 已显式声明的条件树不该被覆盖，实际 %v", params)
 		}
 	})
 
@@ -224,7 +223,7 @@ func TestParseDefinitionUpgradesV1(t *testing.T) {
 		"nodes": []any{
 			map[string]any{"key": "n1", "type": "trigger", "next": "n2"},
 			map[string]any{"key": "n2", "type": "branch",
-				"params": map[string]any{"conditions": []any{"opened"}},
+				"params": map[string]any{"tree": map[string]any{"field": "event.open", "cmp": "within_days_count", "value": map[string]any{"days": 30, "min": 1}}},
 				"yes":    "n3", "no": "n3"},
 			map[string]any{"key": "n3", "type": "end"},
 		},
@@ -299,7 +298,7 @@ func TestAutomationItemProjectsLegacyNodeType(t *testing.T) {
 			"nodes": []any{
 				map[string]any{"key": "n1", "type": "filter",
 					"params": map[string]any{
-						"mode": ConditionModeAll, "conditions": []any{"opened"},
+						"tree": map[string]any{"field": "status", "cmp": "eq", "value": "subscribed"},
 					},
 					"out": map[string]any{"yes": "n2", "no": "n3"}},
 				map[string]any{"key": "n2", "type": "end", "out": map[string]any{}},

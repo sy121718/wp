@@ -40,6 +40,31 @@ export type ParseParamResult = ParseParamOk | ParseParamErr;
 /** WEBHOOK_SCHEME_RE 回调地址必须是 https。 */
 const WEBHOOK_SCHEME_RE = /^https:\/\//i;
 
+/** parseConditionLine 把「字段=值」一行解析成条件树叶子；缺 '=' 时按 status eq 处理。 */
+export function parseConditionLine(line: string): Record<string, unknown> {
+    var eq = line.indexOf('=');
+    if (eq < 0) { return { field: 'status', cmp: 'eq', value: line }; }
+    var field = line.slice(0, eq).trim();
+    var value = line.slice(eq + 1).trim();
+    if (field === 'tags') { return { field: 'tags', cmp: 'contains', value: value }; }
+    return { field: field, cmp: 'eq', value: value };
+}
+
+/** flattenTreeLeaves 把条件树摊平成叶子列表（只用于回显，不参与求值）。 */
+export function flattenTreeLeaves(tree: unknown): Array<Record<string, unknown>> {
+    var out: Array<Record<string, unknown>> = [];
+    function walk(n: any) {
+        if (!n || typeof n !== 'object') { return; }
+        if (Array.isArray(n.children)) {
+            n.children.forEach(walk);
+            return;
+        }
+        if (n.field) { out.push(n); }
+    }
+    walk(tree);
+    return out;
+}
+
 /** splitList 逗号 / 中文逗号 / 顿号分隔 → 去空白去空项。 */
 const LIST_SEPARATOR_RE = /[，、]/g;
 
@@ -99,9 +124,11 @@ export function parseParam(type: string, raw: string | null | undefined): ParseP
         return { ok: true, params: { add: tags } };
     }
     if (type === 'branch' || type === 'filter') {
-        var conds = splitList(v);
-        if (!conds.length) { return { ok: false, error: '条件分支至少填一个条件' }; }
-        return { ok: true, params: { conditions: conds } };
+        // 条件统一为条件树：每个非空行是一条 status/tags 等白名单叶子，整体 and。
+        var lines = splitList(v);
+        if (!lines.length) { return { ok: false, error: '条件分支至少填一个条件' }; }
+        var children = lines.map(function (line) { return parseConditionLine(line); });
+        return { ok: true, params: { tree: { op: 'and', children: children } } };
     }
     if (type === 'webhook') {
         if (!WEBHOOK_SCHEME_RE.test(v)) { return { ok: false, error: '回调地址必须以 https:// 开头' }; }

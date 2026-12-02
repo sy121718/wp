@@ -19,7 +19,7 @@
 // 服务端在改图时推进版本，而**正在跑的实例读的是当前 definition** —— 改图会让它们撞到
 // 已不存在的节点 key。所以 structureEditable=false 时保存要被拒绝并说清「先暂停流程」。
 
-import { readJSON, parseParam, PARAM_HINT_FALLBACK } from './graph.js';
+import { readJSON, parseParam, PARAM_HINT_FALLBACK, flattenTreeLeaves } from './graph.js';
 import type { AutoNode, AutoNodeType, AutoState, AutoFromOutlet } from './state.js';
 import {
     createState, nodeByKey, outletsOf, isTerminal, addNode, removeNode, moveNode,
@@ -287,11 +287,9 @@ function paramInputText(n: AutoNode): string {
         return add.join(', ') + (remove.length ? ' - ' + remove.join(', ') : '');
     }
     if (n.type === 'filter') {
-        var conds = Array.isArray(p.conditions) ? p.conditions : [];
-        return conds.map(function (c) {
-            if (typeof c === 'string') { return c; }
-            return (c.field + ' ' + c.op + ' ' + c.value);
-        }).join(', ');
+        var tree = (p.tree && typeof p.tree === 'object') ? p.tree : null;
+        var leaves = tree ? flattenTreeLeaves(tree) : [];
+        return leaves.map(function (c) { return (c.field + ' ' + c.cmp + ' ' + c.value); }).join(', ');
     }
     if (n.type === 'webhook') { return String(p.url || ''); }
     return '';

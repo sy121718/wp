@@ -12,8 +12,10 @@ type SaveSegmentReq struct {
 
 // SegmentPreviewReq 是分群人数预览请求。
 type SegmentPreviewReq struct {
-	ID            uint64          `json:"id" form:"id"`
-	ConditionJSON json.RawMessage `json:"conditionJson" form:"-"`
+	ID uint64 `json:"id" form:"id"`
+	// Name 只为「预览按钮复用保存表单、字段随表单一起提交」而接受，预览本身不读它。
+	Name          string          `json:"name" form:"name"`
+	ConditionJSON json.RawMessage `json:"conditionJson" form:"condition_json"`
 }
 
 // SaveListReq 是列表新建/编辑请求。
@@ -49,6 +51,9 @@ type SegmentSaveForm struct {
 
 // SegmentPreviewForm 是分群预览表单。
 type SegmentPreviewForm struct {
+	// ID / Name 仅因「预览按钮复用保存表单」而随表单提交，预览不读取。
+	ID            string `form:"id"`
+	Name          string `form:"name"`
 	ConditionJSON string `form:"condition_json"`
 }
 

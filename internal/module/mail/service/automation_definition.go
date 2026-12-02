@@ -123,8 +123,17 @@ func normalizeNode(node map[string]any) map[string]any {
 			params = map[string]any{}
 			dst["params"] = params
 		}
-		if mode, _ := params["mode"].(string); strings.TrimSpace(mode) == "" {
-			params["mode"] = ConditionModeAll
+		// 旧 v1 定义可能带扁平 conditions：迁移为条件树（每项按 status=值 叶子）。
+		if _, hasTree := params["tree"]; !hasTree {
+			if conds := toStringSlice(params["conditions"]); len(conds) > 0 {
+				children := make([]any, 0, len(conds))
+				for _, cond := range conds {
+					children = append(children, map[string]any{"field": "status", "cmp": "eq", "value": cond})
+				}
+				params["tree"] = map[string]any{"op": "and", "children": children}
+			}
+			delete(params, "conditions")
+			delete(params, "mode")
 		}
 	}
 	return dst

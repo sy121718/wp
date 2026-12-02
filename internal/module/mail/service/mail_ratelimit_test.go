@@ -1,8 +1,11 @@
 package mailservice
 
 import (
+	"context"
 	"testing"
 	"time"
+
+	"go_wp/pkg/cache"
 )
 
 // TestRateLimiterTable 校验令牌桶：60/h 连续取 100 次只有 60 次成功，其余给出等待时长。
@@ -48,5 +51,28 @@ func TestRateLimiterUnlimited(t *testing.T) {
 		if granted, _ := l.Take(now); !granted {
 			t.Fatal("rate=0 应不限速")
 		}
+	}
+}
+
+// TestRateLimitLowRateUsesMinInterval 低速率（<360/h）不得夹底成 1 造成超发：
+// 60/h 应等价「60 秒一个」，而不是每 10 秒 1 封。
+func TestRateLimitLowRateUsesMinInterval(t *testing.T) {
+	if !cache.IsInited() {
+		t.Skip("Redis 未初始化，跳过")
+	}
+	s := NewService(nil, "")
+	ctx := context.Background()
+	now := time.Now()
+	// 第一次放行。
+	if wait, err := s.rateAcquire(ctx, 999001, 60, now); err != nil || wait != 0 {
+		t.Fatalf("首封应放行: wait=%v err=%v", wait, err)
+	}
+	// 5 秒后应被拦（间隔 60 秒）。
+	if wait, err := s.rateAcquire(ctx, 999001, 60, now.Add(5*time.Second)); err != nil || wait == 0 {
+		t.Fatalf("5 秒后应等待: wait=%v err=%v", wait, err)
+	}
+	// 65 秒后放行。
+	if wait, err := s.rateAcquire(ctx, 999001, 60, now.Add(65*time.Second)); err != nil || wait != 0 {
+		t.Fatalf("65 秒后应放行: wait=%v err=%v", wait, err)
 	}
 }

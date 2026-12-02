@@ -80,7 +80,7 @@ func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	if err = s.m.CreateAccount(ctx, e); err != nil {
 		return nil, err
 	}
-	return accountItemOf(e), nil
+	return s.accountItemWithConfig(e), nil
 }
 
 func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq) (res *maildto.AccountItem, err error) {
@@ -134,7 +134,7 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	if err != nil {
 		return nil, err
 	}
-	return accountItemOf(e), nil
+	return s.accountItemWithConfig(e), nil
 }
 
 func (s *Service) ListAccounts(ctx context.Context, purpose string) (res []*maildto.AccountItem, err error) {
@@ -144,7 +144,7 @@ func (s *Service) ListAccounts(ctx context.Context, purpose string) (res []*mail
 	}
 	res = make([]*maildto.AccountItem, 0, len(list))
 	for _, e := range list {
-		res = append(res, accountItemOf(e))
+		res = append(res, s.accountItemWithConfig(e))
 	}
 	return res, nil
 }
@@ -156,7 +156,7 @@ func (s *Service) ListAccountsPage(ctx context.Context, purpose string, page, li
 	}
 	res = make([]*maildto.AccountItem, 0, len(list))
 	for _, e := range list {
-		res = append(res, accountItemOf(e))
+		res = append(res, s.accountItemWithConfig(e))
 	}
 	return res, total, current, nil
 }
@@ -330,6 +330,7 @@ func describeSendError(err error) (kind string, msg string) {
 	return string(e.Kind), msg
 }
 
+// accountItemOf 只交非敏感事实；SES 区域与「是否已配置凭据」需解密 config，由 Service 包装补。
 func accountItemOf(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
 	item := &maildto.AccountItem{
 		ID:             e.ID,
@@ -346,7 +347,8 @@ func accountItemOf(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
 		Status:         e.Status,
 
 		HasPassword: e.PasswordCipher != nil && *e.PasswordCipher != "",
-		Incomplete:  e.Host == nil || e.Port == nil,
+		// API 投递商（SES）不用 SMTP 主机端口；只有 smtp 才按 Host/Port 判不完整。
+		Incomplete: strings.ToLower(strings.TrimSpace(e.Provider)) != "ses" && (e.Host == nil || e.Port == nil),
 	}
 	if e.PauseReason != nil {
 		item.PauseReason = *e.PauseReason
@@ -374,6 +376,22 @@ func accountItemOf(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
 	}
 	if e.LastCheckError != nil {
 		item.LastCheckError = *e.LastCheckError
+	}
+	return item
+}
+
+// accountItemWithConfig 在基础事实之上解密 config，补齐 SES 区域与「已配置」标识。
+func (s *Service) accountItemWithConfig(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
+	item := accountItemOf(e)
+	if _, cfg := s.decryptConfigSecret(e); cfg != nil {
+		item.SESRegion = cfg.Region
+		item.HasConfig = strings.TrimSpace(cfg.AccessKey) != "" || strings.TrimSpace(cfg.WebhookKey) != ""
+		if strings.ToLower(strings.TrimSpace(e.Provider)) == "ses" {
+			// SES 账号完整 = 有区域 + 有 AccessKey（凭据解密得到）。
+			item.Incomplete = strings.TrimSpace(cfg.Region) == "" || strings.TrimSpace(cfg.AccessKey) == ""
+		}
+	} else if strings.ToLower(strings.TrimSpace(e.Provider)) == "ses" {
+		item.Incomplete = true
 	}
 	return item
 }

@@ -233,12 +233,40 @@ func TestSNSVerifyWithCert(t *testing.T) {
 		t.Fatal("非 amazonaws.com 证书主机应被拒绝")
 	}
 
+	// 证书须在有效期内：把 NotBefore 推到未来应被拒。
+	expiredKey, expiredPEM := makeTestCertWithWindow(t, time.Now().Add(time.Hour), time.Now().Add(2*time.Hour))
+	_ = expiredKey
+	expiredEnv := *env
+	expiredEnv.SigningCertURL = "https://sns.us-east-1.amazonaws.com/cert.pem"
+	vexp := NewSNSVerifier()
+	vexp.Fetch = func(_ context.Context, _ string) ([]byte, error) { return expiredPEM, nil }
+	if err := vexp.VerifySNS(&expiredEnv); err == nil {
+		t.Fatal("未生效证书应被拒绝")
+	}
+
 	// 高危绕过：S3 桶主机含 sns 但不是 SNS 官方证书主机，必须拒绝。
 	s3 := *env
 	s3.SigningCertURL = "https://evil-sns.s3.amazonaws.com/cert.pem"
 	if err := v.VerifySNS(&s3); err == nil {
 		t.Fatal("S3 桶主机不得被当作 SNS 证书主机")
 	}
+}
+
+func makeTestCertWithWindow(t *testing.T, notBefore, notAfter time.Time) (*rsa.PrivateKey, []byte) {
+	t.Helper()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: "sns-test-window"},
+		NotBefore: notBefore, NotAfter: notAfter,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 }
 
 func makeTestCert(t *testing.T) (*rsa.PrivateKey, []byte) {

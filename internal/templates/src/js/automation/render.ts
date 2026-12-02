@@ -10,6 +10,7 @@
 import { outletsOf, isTerminal, outletLabel } from './state.js';
 import type { AutoNode, AutoState } from './state.js';
 import type { AutoParams } from './graph.js';
+import { flattenTreeLeaves } from './graph.js';
 
 /** NODE_W / NODE_H 节点盒尺寸（与 automation.css 的 .auto-node 一致）。 */
 export var NODE_W = 180;
@@ -39,8 +40,9 @@ export function nodeParamText(node: AutoNode): string {
     if (node.type === 'email') { return String(p.template_key || ''); }
     if (node.type === 'tag') { return joinList(p.add) + (joinList(p.remove) ? ' / -' + joinList(p.remove) : ''); }
     if (node.type === 'filter') {
-        var conds = Array.isArray(p.conditions) ? p.conditions : [];
-        return (p.mode === 'any' ? 'any: ' : '') + conds.map(conditionText).join(' & ');
+        var tree = (p.tree && typeof p.tree === 'object') ? p.tree : null;
+        var leaves = tree ? flattenTreeLeaves(tree) : [];
+        return leaves.map(conditionText).join(' & ');
     }
     if (node.type === 'list_status_branch') { return 'status'; }
     if (node.type === 'ab_test') {
@@ -59,8 +61,8 @@ function joinList(v: unknown): string {
 function conditionText(c: unknown): string {
     if (typeof c === 'string') { return c; }
     if (c && typeof c === 'object') {
-        var cond = c as { field?: unknown; op?: unknown; value?: unknown };
-        return String(cond.field || '') + ' ' + String(cond.op || '') + ' ' + String(cond.value === undefined ? '' : cond.value);
+        var cond = c as { field?: unknown; cmp?: unknown; value?: unknown };
+        return String(cond.field || '') + ' ' + String(cond.cmp || '') + ' ' + String(cond.value === undefined ? '' : cond.value);
     }
     return '';
 }

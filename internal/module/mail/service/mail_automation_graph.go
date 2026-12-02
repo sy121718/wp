@@ -32,12 +32,6 @@ const (
 	NodeTypeEnd              = "end"
 )
 
-const (
-	ConditionModeAll = "all"
-
-	ConditionModeAny = "any"
-)
-
 type AutomationDefinition struct {
 	Schema int              `json:"schema"`
 	Entry  string           `json:"entry"`
@@ -207,15 +201,12 @@ func nodeArity(n AutomationNode) (int, error) {
 			return 0, graphErr(mailenums.DetailGraphNeedTwoArms,
 				"节点 {node}: 条件分支需要 yes 与 no 两条出边", "node", key)
 		}
-		if len(toStringSlice(n.Params["conditions"])) == 0 {
+		// 条件唯一形态是条件树（与分群共用白名单/结构）。这里做结构性校验；
+		// 运行时由 EvalSegmentTree 做完整白名单与值校验。
+		tree, ok := n.Params["tree"].(map[string]any)
+		if !ok || len(tree) == 0 {
 			return 0, graphErr(mailenums.DetailGraphNeedCondition,
 				"节点 {node}: 条件分支需要至少一个条件", "node", key)
-		}
-
-		if !conditionModeValid(n.Params) {
-			return 0, graphErr(mailenums.DetailGraphBadCondition,
-				"节点 {node}: 模式只能是 all 或 any", "node", key,
-				"reason", "mode="+toString(n.Params["mode"]))
 		}
 		return 2, nil
 	case NodeTypeTag:
@@ -335,14 +326,6 @@ func abVariants(params map[string]any) []abVariant {
 		out = append(out, abVariant{ID: id, Name: toString(v["name"]), Weight: weight})
 	}
 	return out
-}
-
-func conditionModeValid(params map[string]any) bool {
-	switch strings.TrimSpace(toString(params["mode"])) {
-	case "", ConditionModeAll, ConditionModeAny:
-		return true
-	}
-	return false
 }
 
 func toInt(v any) (int, bool) {

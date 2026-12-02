@@ -1598,5 +1598,9 @@ INSERT INTO public.sys_i18n VALUES
 	(16135, 'mailBlockAcct', 'zh-CN', '账号不可用', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
 	(16136, 'mailBlockAcct', 'en-US', 'Account unavailable', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
 	(16137, 'mailBlockBase', 'zh-CN', '缺少站点基址', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
-	(16138, 'mailBlockBase', 'en-US', 'Site base URL missing', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因')
+	(16138, 'mailBlockBase', 'en-US', 'Site base URL missing', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 活动阻断原因'),
+	(16139, 'mailAccResume', 'zh-CN', '恢复发送', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复'),
+	(16140, 'mailAccResume', 'en-US', 'Resume sending', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复'),
+	(16141, 'mailAccResumeOk', 'zh-CN', '恢复该账号的发送？请确认退信率已回落。', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复确认'),
+	(16142, 'mailAccResumeOk', 'en-US', 'Resume sending for this account? Confirm the bounce rate has recovered.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复确认')
 ON CONFLICT DO NOTHING;

@@ -819,7 +819,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		N   int64
 	}
 	if err = m.tx(ctx).Model(&MailLogEntity{}).
-		Select("date_trunc('day', (sent_at AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n").
+		Select("(sent_at AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n").
 		Where("sent_at >= ? AND status IN ?", since, []string{LogStatusSent, LogStatusDelivered}).
 		Group("day").Order("day").Scan(&sent).Error; err != nil {
 		return nil, err
@@ -831,7 +831,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		N   int64
 	}
 	if err = m.tx(ctx).Model(&MailLogEntity{}).
-		Select("date_trunc('day', (create_time AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n").
+		Select("(create_time AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n").
 		Where("create_time >= ? AND status = ?", since, LogStatusFailed).
 		Group("day").Scan(&fails).Error; err != nil {
 		return nil, err
@@ -845,7 +845,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		N   int64
 	}
 	if err = m.tx(ctx).Model(&MailLogEntity{}).
-		Select("date_trunc('day', (delivered_at AT TIME ZONE 'UTC')) AS day, COUNT(*) AS n").
+		Select("(delivered_at AT TIME ZONE 'UTC')::date AS day, COUNT(*) AS n").
 		Where("delivered_at >= ?", since).
 		Group("day").Scan(&dlv).Error; err != nil {
 		return nil, err
@@ -862,7 +862,7 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 	}
 	var evs []evRow
 	q := m.tx(ctx).Model(&MailCampaignEventEntity{}).
-		Select("date_trunc('day', (create_time AT TIME ZONE 'UTC')) AS day, event_type AS type, COUNT(DISTINCT contact_id) AS n").
+		Select("(create_time AT TIME ZONE 'UTC')::date AS day, event_type AS type, COUNT(DISTINCT contact_id) AS n").
 		Where("create_time >= ?", since)
 	if !includeBot {
 		q = q.Where("is_bot = false")
@@ -890,6 +890,13 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 			Bounced:   failByDay[day],
 		}
 		order = append(order, day)
+	}
+	// 纯失败日（当日无成功发送、只有 failed/退信）也要成桶，否则整日丢失。
+	for day, n := range failByDay {
+		if byDay[day] == nil {
+			byDay[day] = &MailStatBucket{Day: day, Bounced: n}
+			order = append(order, day)
+		}
 	}
 	for day, types := range evMap {
 		if byDay[day] == nil {

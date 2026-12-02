@@ -31,14 +31,13 @@
       </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">{{ t("mailSegSave", "保存分群") }}</button>
-        <button type="submit" form="mail-seg-preview" class="btn">{{ t("mailSegPreview", "预览人数") }}</button>
+        {{* 预览复用本表单的 condition_json：HTMX 用 formaction 覆盖提交地址，字段随表单一起发。 *}}
+        <button type="submit" class="btn"
+                formaction="/admin/mail/segment/preview"
+                hx-post="/admin/mail/segment/preview"
+                hx-target="#seg-preview" hx-swap="innerHTML"
+                hx-sync="#mail-seg-form:drop">{{ t("mailSegPreview", "预览人数") }}</button>
       </div>
-    </form>
-    <form id="mail-seg-preview" data-write hx-post="/admin/mail/segment/preview"
-          hx-target="#seg-preview" hx-swap="innerHTML" hx-sync="this:drop">
-      <p class="form-hint" data-write-status role="status" hidden></p>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
-      <textarea class="form-input" name="condition_json" rows="3" placeholder='{{t("mailSegCond", "条件（JSON）")}}'></textarea>
     </form>
     <div id="seg-preview" role="status"></div>
   </section>

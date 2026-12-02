@@ -272,9 +272,11 @@ func TestFilterModeAnyTakesYes(t *testing.T) {
 		{
 			"key": "n2", "type": "filter",
 			"params": map[string]any{
-
-				"mode":       "any",
-				"conditions": []any{"opened", "subscribed"},
+				// mode 已随旧双轨删除：任一条件用条件树的 or 节点表达。
+				"tree": map[string]any{"op": "or", "children": []any{
+					map[string]any{"field": "event.open", "cmp": "within_days_count", "value": map[string]any{"days": 30, "min": 1}},
+					map[string]any{"field": "status", "cmp": "eq", "value": "subscribed"},
+				}},
 			},
 			"out": map[string]any{"yes": "n3", "no": "n4"},
 		},
@@ -293,7 +295,7 @@ func TestFilterModeAnyTakesYes(t *testing.T) {
 	}
 	joined := strings.Join(after.Tags, ",")
 	if !strings.Contains(joined, "went_yes") {
-		t.Fatalf("mode=any 时任一条件满足应走 yes，实际标签 %v", after.Tags)
+		t.Fatalf("or 条件树任一满足应走 yes，实际标签 %v", after.Tags)
 	}
 }
 

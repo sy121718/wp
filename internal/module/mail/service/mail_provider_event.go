@@ -265,9 +265,13 @@ func truncate(s string, n int) string {
 // confirmSNSSubscription 完成 SNS 订阅确认：GET SubscribeURL。
 // 只允许 https 且主机为 amazonaws.com（防 SSRF），限 3 秒。
 func (s *Service) confirmSNSSubscription(ctx context.Context, subscribeURL string) error {
-	u, err := url.Parse(strings.TrimSpace(subscribeURL))
-	if err != nil || u.Scheme != "https" || !strings.HasSuffix(strings.ToLower(u.Hostname()), ".amazonaws.com") {
+	// 复用与证书同一套严格主机校验：只允许 sns.<region>.amazonaws.com(.cn)，拒绝 S3 桶等伪造主机。
+	if err := provider.VerifySNSHost(subscribeURL); err != nil {
 		return errors.New("SNS 订阅确认地址不被信任")
+	}
+	u, err := url.Parse(strings.TrimSpace(subscribeURL))
+	if err != nil {
+		return errors.New("SNS 订阅确认地址不合法")
 	}
 	client := s.webhookClient
 	if client == nil {

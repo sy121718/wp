@@ -112,6 +112,9 @@ func (v *SNSVerifier) checkCertURL(raw string) error {
 	if p := u.Port(); p != "" && p != "443" {
 		return errors.New("SNS 证书地址端口不合法")
 	}
+	if !strings.HasSuffix(strings.ToLower(u.Path), ".pem") {
+		return errors.New("SNS 证书地址路径必须以 .pem 结尾")
+	}
 	host := strings.ToLower(u.Hostname())
 	allowed := v.AllowedHosts
 	if len(allowed) == 0 {
@@ -158,6 +161,10 @@ func parseCertPublicKey(pemBytes []byte) (*rsa.PublicKey, error) {
 	if err != nil {
 		return nil, err
 	}
+	now := time.Now()
+	if now.Before(cert.NotBefore) || now.After(cert.NotAfter) {
+		return nil, errors.New("SNS 证书不在有效期内")
+	}
 	pub, ok := cert.PublicKey.(*rsa.PublicKey)
 	if !ok {
 		return nil, errors.New("SNS 证书公钥不是 RSA")
@@ -203,6 +210,21 @@ func buildSNSCanonicalString(env *SNSEnvelope) string {
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+// VerifySNSHost 是供服务层复用的同一套严格主机校验（订阅确认 URL 用）。
+func VerifySNSHost(raw string) error {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme != "https" {
+		return errors.New("不是合法的 https 地址")
+	}
+	if p := u.Port(); p != "" && p != "443" {
+		return errors.New("端口不合法")
+	}
+	if !snsCertHostRe.MatchString(strings.ToLower(u.Hostname())) {
+		return fmt.Errorf("主机不被信任: %s", u.Hostname())
+	}
+	return nil
 }
 
 // IsSubscriptionConfirmation 判断是否 SNS 订阅确认，返回需要 GET 的 SubscribeURL。

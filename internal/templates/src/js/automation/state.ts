@@ -270,7 +270,7 @@ export function addNode(
 /** defaultParams 新节点的参数初值（够过校验的最小合法值）。 */
 function defaultParams(type: string): AutoParams {
     if (type === 'delay') { return { minutes: 60 }; }
-    if (type === 'filter') { return { mode: 'all', conditions: [] }; }
+    if (type === 'filter') { return { tree: { op: 'and', children: [] } }; }
     if (type === 'tag') { return { add: [] }; }
     if (type === 'ab_test') {
         return { variants: [{ id: 'v1', name: 'A', weight: 50 }, { id: 'v2', name: 'B', weight: 50 }] };

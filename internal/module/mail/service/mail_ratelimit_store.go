@@ -25,13 +25,14 @@ func (s *Service) rateAcquire(ctx context.Context, accountID uint64, ratePerHour
 	if ratePerHour <= 0 || accountID == 0 {
 		return 0, nil
 	}
-	slot := now.UTC().Truncate(rateSlotSeconds * time.Second)
-	key := fmt.Sprintf("mail:rate:%d:%d", accountID, slot.Unix())
-	// 每 10 秒桶容量 = rate_per_hour * 10 / 3600，向上取整且至少 1。
+	// 每 10 秒桶容量 = rate_per_hour * 10 / 3600。容量 < 1（低速率）时不能夹底成 1，
+	// 否则最高放行 6 封/分钟（360/h），击穿低配额；此时改按「两次放行最小间隔 = 3600/rate 秒」。
 	bucket := ratePerHour * rateSlotSeconds / 3600
 	if bucket < 1 {
-		bucket = 1
+		return s.acquireByMinInterval(ctx, accountID, ratePerHour, now)
 	}
+	slot := now.UTC().Truncate(rateSlotSeconds * time.Second)
+	key := fmt.Sprintf("mail:rate:%d:%d", accountID, slot.Unix())
 	if cache.IsInited() {
 		n, incrErr := s.incrRateSlot(ctx, key)
 		if incrErr == nil {
@@ -48,15 +49,12 @@ func (s *Service) rateAcquire(ctx context.Context, accountID uint64, ratePerHour
 		}
 		logger.Scene("mail").With("account_id", accountID).Error(incrErr, "限速 Redis 不可用，降级为数据库计数")
 	}
-	// DB 降级也走平滑：按近 60 秒计数与「每分钟额度」比较。
+	// DB 降级也走平滑：按近 60 秒计数与「每分钟额度（向上取整）」比较，不夹底到 1。
 	sent, err := s.m.CountSentSince(ctx, accountID, now.Add(-time.Minute))
 	if err != nil {
 		return 0, err
 	}
-	perMinute := ratePerHour / 60
-	if perMinute < 1 {
-		perMinute = 1
-	}
+	perMinute := (ratePerHour + 59) / 60
 	if sent >= int64(perMinute) {
 		return time.Minute, nil
 	}
@@ -64,32 +62,48 @@ func (s *Service) rateAcquire(ctx context.Context, accountID uint64, ratePerHour
 }
 
 // acquireByMinInterval 在低速率（<1 封/10 秒）时按「上次放行 + 最小间隔」平滑放行。
-// 用 Redis 的 GETSET/EX 原子占位：写 now 到键，若距上次不足间隔则返回需等待时长。
+// 用 Redis `SetNX` 原子占位：先 NX 写 now；写成功即放行；写失败说明仍在间隔内，读旧值算等待。
+// 键 TTL 取 2 倍间隔，避免占位永不过期把后续放行全堵死。
 func (s *Service) acquireByMinInterval(ctx context.Context, accountID uint64, ratePerHour int, now time.Time) (time.Duration, error) {
-	client, err := cache.GetRedis()
-	if err != nil {
-		return s.acquireByMinIntervalDB(ctx, accountID, ratePerHour, now)
-	}
-	key := fmt.Sprintf("mail:rate-last:%d", accountID)
 	interval := time.Hour / time.Duration(ratePerHour)
-	prev, gerr := client.Get(ctx, key).Int64()
-	if gerr == nil && prev > 0 {
-		last := time.Unix(prev, 0)
-		if elapsed := now.Sub(last); elapsed < interval {
-			wait := interval - elapsed
-			if wait < time.Second {
-				wait = time.Second
+	if interval < time.Second {
+		interval = time.Second
+	}
+	if cache.IsInited() {
+		if client, err := cache.GetRedis(); err == nil {
+			key := fmt.Sprintf("mail:rate-last:%d", accountID)
+			ok, serr := client.SetNX(ctx, key, now.Unix(), interval*2).Result()
+			if serr == nil {
+				if ok {
+					return 0, nil
+				}
+				prev, gerr := client.Get(ctx, key).Int64()
+				if gerr == nil && prev > 0 {
+					if elapsed := now.Sub(time.Unix(prev, 0)); elapsed < interval {
+						wait := interval - elapsed
+						if wait < time.Second {
+							wait = time.Second
+						}
+						return wait, nil
+					}
+					// 理论上 SetNX 已失败但旧值已过间隔（例如 TTL 精度）：直接刷新占位并放行。
+					_ = client.Set(ctx, key, now.Unix(), interval*2).Err()
+					return 0, nil
+				}
+				return time.Second, nil
 			}
-			return wait, nil
+			logger.Scene("mail").With("account_id", accountID).Error(serr, "限速 Redis 不可用，降级为数据库最小间隔")
 		}
 	}
-	_ = client.Set(ctx, key, now.Unix(), interval*2).Err()
-	return 0, nil
+	return s.acquireByMinIntervalDB(ctx, accountID, ratePerHour, now)
 }
 
 // acquireByMinIntervalDB 是低速率的最小间隔判定（Redis 不可用时按最近一条 sent 日志）。
 func (s *Service) acquireByMinIntervalDB(ctx context.Context, accountID uint64, ratePerHour int, now time.Time) (time.Duration, error) {
 	interval := time.Hour / time.Duration(ratePerHour)
+	if interval < time.Second {
+		interval = time.Second
+	}
 	last, err := s.m.LastSentAtOfAccount(ctx, accountID)
 	if err != nil || last.IsZero() {
 		return 0, err

@@ -90,6 +90,9 @@
           {{if not a.IsDefault}}
           <button data-requires-js hidden type="submit" form="account-default-{{a.ID}}" class="btn btn-sm">{{t("admin.mail.accounts.action.set_default", "设为默认")}}</button>
           {{end}}
+          {{if a.PauseReason != ""}}
+          <button data-requires-js hidden type="submit" form="account-resume-{{a.ID}}" class="btn btn-sm">{{t("mailAccResume", "恢复发送")}}</button>
+          {{end}}
           <button data-requires-js hidden type="submit" form="account-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admin.mail.action.delete", "删除")}}</button>
         </td>
       </tr>
@@ -113,6 +116,13 @@
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}
+  <form id="account-resume-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/resume"
+        hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+        hx-confirm="{{t("mailAccResumeOk", "恢复该账号的发送？请确认退信率已回落。")}}">
+    <div data-write-result></div>
+    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    <input type="hidden" name="id" value="{{a.ID}}">
+  </form>
   <form id="account-del-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("admin.mail.accounts.confirm.delete", "删除该发信账号？正在用它发信的邮件会失败。")}}">

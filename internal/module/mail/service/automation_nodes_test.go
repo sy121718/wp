@@ -198,7 +198,7 @@ func TestNodeArityAcceptsValidNewNodes(t *testing.T) {
 		},
 		"filter": {
 			Key: "f1", Type: NodeTypeFilter,
-			Params: map[string]any{"mode": ConditionModeAll, "conditions": []any{"opened"}},
+			Params: map[string]any{"tree": map[string]any{"field": "status", "cmp": "eq", "value": "subscribed"}},
 			Out:    map[string]string{"yes": "n2", "no": "n3"},
 		},
 	}

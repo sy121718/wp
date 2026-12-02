@@ -222,7 +222,7 @@ func TestAutomationBranchOnTag(t *testing.T) {
 		newNode("n1", "trigger", nil, "n2"),
 		map[string]any{
 			"key": "n2", "type": "branch",
-			"params": map[string]any{"conditions": []any{"has_tag:vip"}},
+			"params": map[string]any{"tree": map[string]any{"field": "tags", "cmp": "contains", "value": "vip"}},
 			"yes":    "n3", "no": "n4",
 		},
 		newNode("n3", "tag", map[string]any{"add": []any{"got_vip_path"}}, "n5"),
