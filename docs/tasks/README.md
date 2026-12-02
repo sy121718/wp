@@ -91,16 +91,17 @@
 
 | 编号 | 任务 | 优先级 | 工作量 | 前置依赖 | 需决策 |
 |---|---|---|---|---|---|
-| [T37](T37-后台-UI-部件库收官与部件手册.md) | 后台 UI 部件库收官（`form_shell` / `form_field` / `drawer_shell` + 短标签 + 黄金样板 + 部件手册） | P1 | M–L | T35 |  |
+| [T37](T37-后台-UI-部件库收官与部件手册.md) | ✅ 已完成（`2c907606e`–`e48c40d72`）：后台 UI 部件库收官与 [ui-components.md](../ui-components.md) | P1 | M–L | T35 |  |
 | [T38](T38-框架化演进-模块脚手架与自包含协议.md) | 框架化演进：`cmd/make-module` 脚手架、模块自包含协议与业务套件可选装配 | P2 | L | T25、T36、T37、T39 | 单仓套件 vs 双仓拆分时机 |
-| [T39](T39-基础设施泛型底座收敛-控制器写骨架与分页及事务包装.md) | 基础设施泛型底座收敛：`pkg/view` 控制器写骨架（Go 1.27 泛型方法）、`pagination.Result[T]` 与 `InProjectScopeTx[R]` | P1 | M | T34 |  |
+| [T39](T39-基础设施泛型底座收敛-控制器写骨架与分页及事务包装.md) | ✅ 已完成（`c051190b1`–`cbc3059c7`）：`pkg/view.OnScene`、`pagination.Result[T]` 与 `InProjectScopeTx[R]` | P1 | M | T34 |  |
+| [T40](T40-对标-laravel-rust-建立分主题框架手册与-AI-Skills.md) | 对标 `laravel/rust`：分主题框架手册与仓库 `.agents/skills` | P1 | M | T37、T39 |  |
 
-## 当前进度（2026-12-01）
+## 当前进度（2026-12-02）
 
-- **已完成并提交**：T01–T29、T31–T36 全部完成（其中 T25 批 1/2/3/4/5/6 提交为 `e5220ed67`、`251eff3ae`、`40aad264d`、`e6480539a`、`342577cc2`、`e283a3496`，全仓 `service` 互依赖 10→1 对，下层对业务 `import` 归零；T28 拆分 `sys_i18n`：`341ba2c17`；T31 拆分 8 个超大文件：`aecd109f2`–`c6ccbab93`；T34 分页收敛：`101ab7ac0`–`554227d9e`；T35 徽标短标签：`09b846274`–`58ce89d6f`；T36 全模块单一 `Deps` + `Core`：`6746aa1a1`–`f4c079305`）。
-- **待做（下阶段储备）**：[T37](T37-后台-UI-部件库收官与部件手册.md)（后台 UI 部件库收官与手册）、[T39](T39-基础设施泛型底座收敛-控制器写骨架与分页及事务包装.md)（基础设施泛型底座收敛）、[T38](T38-框架化演进-模块脚手架与自包含协议.md)（模块脚手架与框架化演进）。
+- **已完成并提交**：T01–T29、T31–T36、T37（`2c907606e`–`e48c40d72`：标准表单/字段/抽屉/新建链接壳 + 全局短标签 + `masterdata`/`inventory` 黄金样板 + 部件手册）、T39（`c051190b1`–`cbc3059c7`：`pkg/pagination.Result[T]`、`utils.AnySlice[T]`、`rls.InProjectScopeTx[R]`/`database.WithTx[R]`、`pkg/view.OnScene` Go 1.27 泛型写骨架与扫描器识别）。（注：T25 全仓 `service` 互依赖 10→1 对，下层对业务 `import` 归零；T28 拆分 `sys_i18n`；T31 拆分 8 个超大文件；T34 分页收敛；T35 徽标短标签；T36 全模块单一 `Deps` + `Core`。）
+- **待做（下阶段储备）**：[T40](T40-对标-laravel-rust-建立分主题框架手册与-AI-Skills.md)（分主题框架手册与 `.agents/skills`）、[T38](T38-框架化演进-模块脚手架与自包含协议.md)（`cmd/make-module` 模块脚手架与套件化装配）。
 - **已取消**：T30（不做）。
-- **门禁基线**：`go build ./...`（已提交仓）、`TestEngineDoesNotImportBusiness`、`TestServiceMutualDependencyCeiling`（上限 1 对）、`TestDTOFileNamesAreReqOrResp`、`TestContractPackagesDoNotReachBuilderCore`、`TestNoDanglingDocsPointers`、`TestBudgetLedgerPathsExist`、`TestScanRootsExist` 全过；全量 `public/test/architecture` 另有 6 项近期业务提交遗留门禁待修（`TestControllerHandlersStayOrchestrationOnly`、`TestControllerHandlerStatementCeilingDrops`、`TestControllerQueryBinding`、`TestControllerMethodSize`、`TestNoNewRawSQL`、`TestTemplateTranslateKeysStayInUIDomain`）。
+- **规则更新**：T37/T39 新底座约定、模块 5k–20k 行黄金粒度与 `type Xxx = dto.Xxx` 单向契约已写入根目录 [AGENTS.md](../../AGENTS.md)。
 
 ## 依赖关系
 
