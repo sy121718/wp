@@ -270,3 +270,18 @@ $ bash scripts/check-write-fields.sh
 ```
 
 新增 schema：`mail_segment_watermarks`（分群加入水位）；`mail_logs` 增列 `variant_id`（A/B 归属）。
+
+## 9. 第五轮终验 4 项必改 + 2 项顺手（提交 47846dad6）
+
+| 项 | 修法 | 断言 |
+|---|---|---|
+| 1. 阶段 2/重试重复群发 | 所有分发阶段只查 `pending` 快照行；skipped 用 NoLog 变体保持 log_id NULL | `TestABFullPhaseDoesNotResendSample`：样本恰好 1 条日志、最终置 sent |
+| 2. segment_id 校验失效 + 跨表 ID | `toUint64` 兼容 string/float64/int/uint64；删 `ConfirmDoubleOptIn` 里的 `OnSegmentJoined(listID)` | `TestTriggerParamsMatchSegmentID`（数字/字符串各匹配与不匹配） |
+| 3. GDPR 审计未落库/缺操作人 | 导出与删除写追加式 `setting_audit_logs`（删除同事务），控制器传 `operator_id/operator_name` | `TestGDPRHashSuppressionBlocksResend` 追加审计行断言 |
+| 4. void 标签与 data URI | void 元素不写闭合标签；`data:` 只对 src 放行 png/jpeg/gif/webp，href 禁 data:，svg+xml 拦下 | `TestSanitizeVoidTagsAndDataURI` |
+| 顺手 1 | 公共订阅失败保留底层业务状态码 | — |
+| 顺手 2 | `StatsSince` 桶键 `Day.UTC().Format` | — |
+
+验证（实跑）：`go test -race` 邮件六包全绿；`go build ./...` 无输出；
+`public/test/architecture` 对 mail 0 命中；`internal/templates` 失败仅 purchase/source_edit；
+`check-i18n-keys-seeded.sh` 对 mail 零失败。
