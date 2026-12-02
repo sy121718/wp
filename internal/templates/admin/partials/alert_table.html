@@ -7,7 +7,7 @@
             <th>{{ t("skuColName", "名称") }}</th>
             <th>{{ t("ovColAvail", "可售") }}</th>
             <th>{{ t("ovColOnHand", "在库") }}</th>
-            <th>{{ t("alertColInTransit", "在途") }}</th>
+            <th>{{ t("alertInTransit", "在途") }}</th>
             <th>{{ t("ovColDaily", "日均") }}</th>
             <th>{{ t("ovColDos", "预计可售天数") }}</th>
             <th>{{ t("alertColSuggest", "建议补货") }}</th>
@@ -22,10 +22,10 @@
             <td data-label="{{ t("skuColName", "名称") }}">{{ a.Name }}</td>
             <td data-label="{{ t("ovColAvail", "可售") }}">{{ a.Available }}</td>
             <td data-label="{{ t("ovColOnHand", "在库") }}">{{ a.OnHand }}</td>
-            <td data-label="{{ t("alertColInTransit", "在途") }}">{{ a.InTransit }}</td>
-            <td data-label="{{ t("ovColDaily", "日均") }}">{{ printf("%.1f", a.DailyAvg) }}</td>
-            <td data-label="{{ t("ovColDos", "预计可售天数") }}">{{ printf("%.1f", a.DOS) }}</td>
-            <td data-label="{{ t("alertColSuggest", "建议补货") }}">{{ printf("%.0f", a.SuggestQty) }}</td>
+            <td data-label="{{ t("alertInTransit", "在途") }}">{{ a.InTransit }}</td>
+            <td data-label="{{ t("ovColDaily", "日均") }}">{{ fixed(a.DailyAvg, 1) }}</td>
+            <td data-label="{{ t("ovColDos", "预计可售天数") }}">{{ fixed(a.DOS, 1) }}</td>
+            <td data-label="{{ t("alertColSuggest", "建议补货") }}">{{ fixed(a.SuggestQty, 0) }}</td>
         </tr>
         {{end}}
         {{end}}

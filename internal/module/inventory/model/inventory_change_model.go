@@ -59,6 +59,7 @@ type MovementEntity struct {
 	AttachmentIDs json.RawMessage `gorm:"column:attachment_ids;type:jsonb;not null"`
 
 	UnitCost  *float64  `gorm:"column:unit_cost"`
+	TotalCost *float64  `gorm:"column:total_cost"`
 	BatchID   string    `gorm:"column:batch_id;not null"`
 	CreatedAt time.Time `gorm:"column:create_time;not null"`
 }

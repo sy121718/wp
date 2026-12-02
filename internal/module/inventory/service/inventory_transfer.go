@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/utils"
 	"sort"
 	"strconv"
 	"strings"
@@ -431,7 +432,102 @@ func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymod
 			return aerr
 		}
 	}
-	return nil
+	// 成本合并 + 流水：源仓出库单位成本随调拨带到目标仓，按移动加权平均合并。
+	// 流水必须留痕（入库记正、出库记负），否则这次移库在账上不存在。
+	return s.recordTransferMovementsTx(ctx, tx, e, items, now)
+}
+
+// recordTransferMovementsTx 为调拨签收补写源仓出库与目标仓入库流水，
+// 并把源仓成本按移动加权平均合并进目标仓库存行。
+func (s *Service) recordTransferMovementsTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
+	items []*inventorymodel.TransferItemEntity, now time.Time) error {
+	toWarehouseID := derefWarehouseID(e.ToWarehouseID)
+	srcRows, serr := s.m.ListStocksByWarehouseTx(ctx, tx, e.ProjectID, e.FromWarehouseID)
+	if serr != nil {
+		return serr
+	}
+	dstRows, derr := s.m.ListStocksByWarehouseTx(ctx, tx, e.ProjectID, toWarehouseID)
+	if derr != nil {
+		return derr
+	}
+	srcByID := make(map[string]*inventorymodel.StockEntity, len(srcRows))
+	for _, r := range srcRows {
+		srcByID[r.ID] = r
+	}
+	dstByKey := make(map[string]*inventorymodel.StockEntity, len(dstRows))
+	for _, r := range dstRows {
+		dstByKey[r.SKUCode] = r
+	}
+	skuNames, skuImages := s.skuNameIndex(ctx, e.ProjectID)
+	movements := make([]*inventorymodel.MovementEntity, 0, len(items)*2)
+	batchID := uuid.NewString()
+	for _, it := range items {
+		src := srcByID[it.StockID]
+		if src == nil {
+			continue
+		}
+		unitCost := src.CostPrice
+		// 目标仓成本按移动加权平均合并：（旧在库 × 旧成本 + 本次数量 × 源成本）/（旧 + 本次）。
+		if dst := dstByKey[it.SKUCode]; dst != nil && unitCost != nil && src.CostPrice != nil {
+			if merged := weightedAvgCost(dst.Quantity, dst.CostPrice, it.Quantity, *src.CostPrice); merged != nil {
+				if uerr := s.m.UpdateStockCostTx(ctx, tx, dst.ID, *merged, now); uerr != nil {
+					return uerr
+				}
+			}
+		}
+		// 源仓出库流水（负）
+		movements = append(movements, &inventorymodel.MovementEntity{
+			ID: utils.NewTimeOrderedID(), ProjectID: e.ProjectID, WarehouseID: e.FromWarehouseID,
+			VariantID: src.VariantID, SKUCode: it.SKUCode,
+			Direction: "out", Quantity: it.Quantity, Delta: -it.Quantity,
+			QuantityBefore: src.Quantity + it.Quantity, QuantityAfter: src.Quantity,
+			StockID: &src.ID, StockName: skuNames[it.SKUCode], StockImageURL: skuImages[it.SKUCode],
+			ReasonCode: "transfer_in", SourceType: inventoryenums.MovementSourceTransfer, SourceRef: e.TransferNo,
+			OperatorID: strconv.FormatInt(e.ReceivedBy, 10), BatchID: batchID, CreatedAt: now,
+			UnitCost: unitCost, TotalCost: costOf(unitCost, it.Quantity),
+			AttachmentIDs: json.RawMessage("[]"),
+		})
+		// 目标仓入库流水（正）
+		if dst := dstByKey[it.SKUCode]; dst != nil {
+			movements = append(movements, &inventorymodel.MovementEntity{
+				ID: utils.NewTimeOrderedID(), ProjectID: e.ProjectID, WarehouseID: toWarehouseID,
+				VariantID: it.VariantID, SKUCode: it.SKUCode,
+				Direction: "in", Quantity: it.Quantity, Delta: it.Quantity,
+				QuantityBefore: dst.Quantity - it.Quantity, QuantityAfter: dst.Quantity,
+				StockID: &dst.ID, StockName: skuNames[it.SKUCode], StockImageURL: skuImages[it.SKUCode],
+				ReasonCode: "transfer_in", SourceType: inventoryenums.MovementSourceTransfer, SourceRef: e.TransferNo,
+				OperatorID: strconv.FormatInt(e.ReceivedBy, 10), BatchID: batchID, CreatedAt: now,
+				UnitCost: unitCost, TotalCost: costOf(unitCost, it.Quantity),
+				AttachmentIDs: json.RawMessage("[]"),
+			})
+		}
+	}
+	if len(movements) == 0 {
+		return nil
+	}
+	return s.m.CreateMovementsTx(ctx, tx, movements)
+}
+
+// weightedAvgCost 计算移动加权平均成本；旧数量 <= 0 或旧成本为空时直接取本次成本。
+func weightedAvgCost(oldQty int, oldCost *float64, addQty int, addCost float64) *float64 {
+	if addQty <= 0 {
+		return nil
+	}
+	if oldQty <= 0 || oldCost == nil {
+		v := addCost
+		return &v
+	}
+	v := (*oldCost*float64(oldQty) + addCost*float64(addQty)) / float64(oldQty+addQty)
+	return &v
+}
+
+// costOf 计算流水金额；成本为空时返回 nil（尚未核算）。
+func costOf(unitCost *float64, qty int) *float64 {
+	if unitCost == nil {
+		return nil
+	}
+	v := *unitCost * float64(qty)
+	return &v
 }
 
 func srcProductID(rows []*inventorymodel.StockEntity, stockID string) *string {
@@ -934,7 +1030,6 @@ func derefWarehouseID(id *string) string {
 	}
 	return strings.TrimSpace(*id)
 }
-
 
 func mapTransferNotFound(err error) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {

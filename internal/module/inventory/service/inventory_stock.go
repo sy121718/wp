@@ -824,7 +824,7 @@ func toWarehouseSKUResp(r *inventorymodel.WarehouseSKURow) *inventorydto.Warehou
 		CostPrice: r.CostPrice, FreightPrice: r.FreightPrice,
 		Name: r.Name, ImageURL: r.ImageURL, Barcode: r.Barcode, Remark: r.Remark, Status: r.Status,
 		AlertThreshold: r.AlertThreshold,
-		CreatedAt: r.CreatedAt.Format(time.RFC3339), UpdatedAt: r.UpdatedAt.Format(time.RFC3339),
+		CreatedAt:      r.CreatedAt.Format(time.RFC3339), UpdatedAt: r.UpdatedAt.Format(time.RFC3339),
 	}
 }
 

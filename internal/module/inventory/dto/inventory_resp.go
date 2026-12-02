@@ -60,7 +60,8 @@ type WarehouseResp struct {
 	IsDefault bool   `json:"isDefault"`
 	Sort      int    `json:"sort"`
 
-	DeductPriority int `json:"deductPriority"`
+	DeductPriority int  `json:"deductPriority"`
+	Sellable       bool `json:"sellable"`
 
 	ThirdParty *WarehouseThirdPartyResp `json:"thirdParty,omitempty"`
 	CreatedAt  string                   `json:"createdAt"`

@@ -44,8 +44,10 @@ type InventoryService interface {
 
 	// 库存预警
 	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
+	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
 	GetInventorySettings(ctx context.Context, projectID string) (*InventorySettings, error)
 	SaveInventorySettings(ctx context.Context, projectID string, in *InventorySettings, operatorID, operatorName string) error
+	RevalueCost(ctx context.Context, req *CostRevaluationReq) (string, error)
 
 	WarehouseStocksByProducts(ctx context.Context, projectID string, productIDs []string) (out []inventorydto.ProductWarehouseStock, err error)
 
@@ -181,4 +183,16 @@ type InventorySettings struct {
 	RequireTransferVoucher bool
 	RequireReturnVoucher   bool
 	RequireRevalVoucher    bool
+}
+
+// CostRevaluationReq 是成本重估单的输入（契约层）。
+type CostRevaluationReq struct {
+	ProjectID     string
+	WarehouseID   string
+	SKUCode       string
+	AfterCost     float64
+	Reason        string
+	AttachmentIDs []int64
+	OperatorID    string
+	OperatorName  string
 }

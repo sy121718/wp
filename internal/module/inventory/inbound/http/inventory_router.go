@@ -225,6 +225,8 @@ func setupInventoryTransferPages(pages *gin.RouterGroup, svc inventorycontract.I
 	pages.GET("/inventory/skus-catalog", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventorySKUCatalogPage)
 	pages.GET("/inventory/skus-catalog/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), skuPages.SKUCatalogNew)
 	pages.POST("/inventory/skus-catalog/create", builtin.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), pageview.HTMLFragment, skuPages.SKUCatalogCreate)
+	pages.GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm)
+	pages.POST("/inventory/cost-reval", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment, skuPages.CostRevalSubmit)
 	pages.GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage)
 	pages.GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage)
 	pages.POST("/inventory/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), pageview.HTMLFragment, skuPages.InventorySettingsSave)

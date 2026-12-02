@@ -30,6 +30,7 @@ type WarehouseFormReq struct {
 	IsDefault string `form:"isDefault"`
 
 	DeductPriority string `form:"deductPriority"`
+	Sellable       string `form:"sellable"`
 
 	Provider        string `form:"provider"`
 	ExternalCode    string `form:"externalCode"`
@@ -67,6 +68,7 @@ func (r *WarehouseFormReq) CreateReq() *CreateWarehouseReq {
 		IsDefault:      formBool(r.IsDefault),
 		Sort:           formInt(r.Sort, 0),
 		DeductPriority: formInt(r.DeductPriority, DefaultDeductPriority),
+		Sellable:       formBoolDefault(r.Sellable),
 		ThirdParty:     r.ThirdParty(typ),
 	}
 }
@@ -82,6 +84,7 @@ func (r *WarehouseFormReq) UpdateReq() *UpdateWarehouseReq {
 	}
 	sort := formInt(r.Sort, 0)
 	priority := formInt(r.DeductPriority, DefaultDeductPriority)
+	sellable := formBoolDefault(r.Sellable)
 	return &UpdateWarehouseReq{
 		ID:             strings.TrimSpace(r.ID),
 		Code:           &code,
@@ -90,6 +93,7 @@ func (r *WarehouseFormReq) UpdateReq() *UpdateWarehouseReq {
 		Type:           &typ,
 		Sort:           &sort,
 		DeductPriority: &priority,
+		Sellable:       &sellable,
 		ThirdParty:     r.ThirdParty(typ),
 	}
 }
@@ -106,4 +110,10 @@ type WarehouseDeleteFormReq struct {
 type WarehouseBulkFormReq struct {
 	ProjectID string   `form:"projectId"`
 	IDs       []string `form:"ids"`
+}
+
+// formBoolDefault 把「缺省即 true」的布尔字段解析出来：checkbox 未勾选时表单不提交该键，
+// 与「显式提交 0 / false」要区分开。这里按常见约定：空串 = false。
+func formBoolDefault(raw string) bool {
+	return formBool(raw)
 }

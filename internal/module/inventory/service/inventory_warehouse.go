@@ -58,7 +58,7 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 	e := &inventorymodel.WarehouseEntity{
 		ID: uuid.NewString(), ProjectID: projectID,
 		Code: code, Name: name, Type: typ, Status: status,
-		Sort: req.Sort, DeductPriority: priority,
+		Sort: req.Sort, DeductPriority: priority, Sellable: req.Sellable,
 		Config:    config,
 		Metadata:  json.Or(req.Metadata, "{}"),
 		CreatedAt: now, UpdatedAt: now,
@@ -137,6 +137,9 @@ func (s *Service) UpdateWarehouse(ctx context.Context, req *inventorydto.UpdateW
 			return nil, perr
 		}
 		e.DeductPriority = priority
+	}
+	if req.Sellable != nil {
+		e.Sellable = *req.Sellable
 	}
 	if req.Status != nil {
 		status, serr := normalizeStatus(*req.Status)
@@ -342,8 +345,8 @@ func toWarehouseResp(e *inventorymodel.WarehouseEntity) *inventorydto.WarehouseR
 	resp := &inventorydto.WarehouseResp{
 		ID: e.ID, ProjectID: e.ProjectID, Code: e.Code, Name: e.Name,
 		Type: e.Type, Status: e.Status, IsDefault: e.IsDefault, Sort: e.Sort,
-		DeductPriority: e.DeductPriority,
-		CreatedAt:      e.CreatedAt.Format(time.RFC3339), UpdatedAt: e.UpdatedAt.Format(time.RFC3339),
+		DeductPriority: e.DeductPriority, Sellable: e.Sellable,
+		CreatedAt: e.CreatedAt.Format(time.RFC3339), UpdatedAt: e.UpdatedAt.Format(time.RFC3339),
 	}
 
 	if e.Type == inventoryenums.WarehouseTypeThirdParty {

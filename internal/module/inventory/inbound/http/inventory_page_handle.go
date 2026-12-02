@@ -106,7 +106,7 @@ func (h *inventoryPageHandle) inventoryOverviewData(c *gin.Context,
 	for _, w := range warehouses {
 		row := inventorydto.InventoryOverviewRowResp{
 			ID: w.ID, Code: w.Code, Name: w.Name, Type: w.Type, Status: w.Status,
-			IsDefault: w.IsDefault, Sort: w.Sort, DeductPriority: w.DeductPriority,
+			IsDefault: w.IsDefault, Sellable: w.Sellable, Sort: w.Sort, DeductPriority: w.DeductPriority,
 			ThirdParty: w.ThirdParty,
 		}
 		if s := byWarehouse[w.ID]; s != nil {

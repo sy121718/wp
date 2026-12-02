@@ -188,8 +188,8 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, 
 	(16344, 'alertsLowEmpty', 'en-US', 'No low-stock SKUs', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
 	(16345, 'alertsOverEmpty', 'zh-CN', '没有积压 SKU', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
 	(16346, 'alertsOverEmpty', 'en-US', 'No overstock SKUs', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
-	(16347, 'alertColInTransit', 'zh-CN', '在途', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
-	(16348, 'alertColInTransit', 'en-US', 'In transit', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
+	(16347, 'alertInTransit', 'zh-CN', '在途', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
+	(16348, 'alertInTransit', 'en-US', 'In transit', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
 	(16349, 'alertColSuggest', 'zh-CN', '建议补货', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
 	(16350, 'alertColSuggest', 'en-US', 'Suggested reorder', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
 	(16351, 'invSetTitle', 'zh-CN', '仓库设置', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages'),
@@ -220,4 +220,24 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, 
 	(16376, 'invSetRevalV', 'en-US', 'Require voucher for cost revaluation', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b pages')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 16376, true);
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(16377, 'skuNameHint', 'zh-CN', '名称 / 条码 / 图片归 SKU 主档，请到「SKU 目录」修改。', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16378, 'skuNameHint', 'en-US', 'Name / barcode / image live in SKU master data; edit them under SKU catalog.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16379, 'revalTitle', 'zh-CN', '成本重估', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16380, 'revalTitle', 'en-US', 'Cost revaluation', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16381, 'revalHint', 'zh-CN', '重估只改该仓该 SKU 的主币种移动加权平均成本，影响后续出库；历史流水与已冻结单据不变。', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16382, 'revalHint', 'en-US', 'Revaluation changes only this warehouse SKU''s base-currency weighted-average cost for future outbound; history and frozen documents are untouched.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16383, 'revalCost', 'zh-CN', '新成本（主币种）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16384, 'revalCost', 'en-US', 'New cost (base currency)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16385, 'revalVoucher', 'zh-CN', '凭证', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16386, 'revalVoucher', 'en-US', 'Voucher', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16387, 'revalPick', 'zh-CN', '从媒体库选凭证', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16388, 'revalPick', 'en-US', 'Pick a voucher from the media library', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16389, 'revalSubmit', 'zh-CN', '提交重估', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16390, 'revalSubmit', 'en-US', 'Submit revaluation', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16391, 'whSellable', 'zh-CN', '参与销售（可售与预占只计入参与销售的仓）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework'),
+	(16392, 'whSellable', 'en-US', 'Participates in sales (only sellable warehouses count toward availability and reservations)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'inventory', 'stage-b rework')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 16392, true);

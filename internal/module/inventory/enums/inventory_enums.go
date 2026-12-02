@@ -186,6 +186,10 @@ const (
 
 	// MovementSourceBatchImport 表示这次变动来自 Excel 批量更新库存（整批盘点）。
 	MovementSourceBatchImport = "batch_import"
+	// MovementSourceTransfer 表示这次变动来自调拨签收（源仓出 / 目标仓入）。
+	MovementSourceTransfer = "transfer"
+	// MovementSourceReval 表示这次变动来自成本重估（只改成本，不动数量）。
+	MovementSourceReval = "cost_reval"
 )
 
 var errStatuses = map[string]int{

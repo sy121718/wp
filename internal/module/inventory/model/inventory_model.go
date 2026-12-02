@@ -22,7 +22,8 @@ type WarehouseEntity struct {
 	IsDefault bool   `gorm:"column:is_default;not null"`
 	Sort      int    `gorm:"column:sort;not null"`
 
-	DeductPriority int `gorm:"column:deduct_priority;not null"`
+	DeductPriority int  `gorm:"column:deduct_priority;not null"`
+	Sellable       bool `gorm:"column:sellable;not null"`
 
 	Config    json.RawMessage `gorm:"column:config;type:jsonb;not null"`
 	Metadata  json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`

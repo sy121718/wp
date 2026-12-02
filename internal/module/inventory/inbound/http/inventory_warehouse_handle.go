@@ -210,8 +210,8 @@ func warehouseRow(w *inventorydto.WarehouseResp) inventorydto.WarehouseRowResp {
 		ID: w.ID, Code: w.Code, Name: w.Name, Type: w.Type, Status: w.Status,
 		IsDefault:      w.IsDefault,
 		Sort:           w.Sort,
-		DeductPriority: w.DeductPriority,
-		ThirdParty:     w.ThirdParty,
+		DeductPriority: w.DeductPriority, Sellable: w.Sellable,
+		ThirdParty: w.ThirdParty,
 	}
 }
 

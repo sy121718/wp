@@ -34,7 +34,7 @@
             <input class="form-input" id="wh-new-priority" type="number" name="deductPriority" value="100" inputmode="numeric" step="1" min="0">
         </div>
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="sellable" value="1" {{if .Warehouse.Sellable}}checked{{end}}> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="sellable" value="1" checked> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
                 </div>
         <div class="form-field">
             <label class="checkbox"><input type="checkbox" name="isDefault" value="1"> {{ t("admin.inventory.setDefault", "设为默认仓") }}</label>

@@ -63,6 +63,41 @@ func (h *skuCatalogHandle) InventorySKUCatalogPage(c *gin.Context) {
 	})
 }
 
+// InventoryCostRevalFormTemplate 是成本重估抽屉。
+const InventoryCostRevalFormTemplate = "admin/inventory/inventory_cost_reval_form.html"
+
+// CostRevalForm 渲染成本重估抽屉。
+func (h *skuCatalogHandle) CostRevalForm(c *gin.Context) {
+	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
+	if err != nil {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	pageview.RenderFragment(c, InventoryCostRevalFormTemplate, gin.H{
+		"SelectedProject": strings.TrimSpace(q.ProjectID),
+		"WarehouseID":     strings.TrimSpace(c.Query("warehouseId")),
+		"SKUCode":         strings.TrimSpace(c.Query("skuCode")),
+	})
+}
+
+// CostRevalSubmit 提交成本重估单。
+func (h *skuCatalogHandle) CostRevalSubmit(c *gin.Context) {
+	form, err := binding.ParseForm[inventorydto.CostRevalForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
+		return
+	}
+	if _, serr := h.svc.RevalueCost(c.Request.Context(), &inventorycontract.CostRevaluationReq{
+		ProjectID: form.ProjectID, WarehouseID: form.WarehouseID, SKUCode: form.SKUCode,
+		AfterCost: form.AfterCost, Reason: form.Reason, AttachmentIDs: form.AttachmentIDs,
+		OperatorID: operatorIDStr(c), OperatorName: builtin.OperatorName(c),
+	}); serr != nil {
+		pageview.FailScene(c, inventoryErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
 // InventorySKUCatalogNewTemplate 是新建 SKU 抽屉。
 const InventorySKUCatalogNewTemplate = "admin/inventory/inventory_sku_catalog_new.html"
 
@@ -107,28 +142,16 @@ func (h *skuCatalogHandle) InventoryAlertsPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
 		return
 	}
-	alerts, aerr := h.svc.StockAlerts(c.Request.Context(), selected)
-	if aerr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, aerr)
-		return
+	pageview.RenderPage(c, InventoryAlertsPageTemplate, h.alertsData(c, list, selected))
+}
+
+// alertsData 取三类预警分组（数据聚合在 service，控制器只组装视图事实）。
+func (h *skuCatalogHandle) alertsData(c *gin.Context, list []projectcontract.ProjectResp, selected string) gin.H {
+	out, low, over, err := h.svc.AlertsByLevel(c.Request.Context(), selected)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, err)
 	}
-	out := make([]*inventorydto.StockAlertRow, 0)
-	low := make([]*inventorydto.StockAlertRow, 0)
-	over := make([]*inventorydto.StockAlertRow, 0)
-	for _, a := range alerts {
-		switch a.Level {
-		case "out":
-			out = append(out, a)
-		case "low":
-			low = append(low, a)
-		case "over":
-			over = append(over, a)
-		}
-	}
-	pageview.RenderPage(c, InventoryAlertsPageTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected,
-		"OutOfStock": out, "Low": low, "Over": over,
-	})
+	return gin.H{"Projects": list, "SelectedProject": selected, "OutOfStock": out, "Low": low, "Over": over}
 }
 
 // InventorySettingsPage 渲染仓库设置页。
@@ -188,6 +211,8 @@ type inventoryContractSvc interface {
 	ListSKUs(ctx context.Context, req *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error)
 	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
 	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
+	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
 	GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error)
 	SaveInventorySettings(ctx context.Context, projectID string, in *inventorycontract.InventorySettings, operatorID, operatorName string) error
+	RevalueCost(ctx context.Context, req *inventorycontract.CostRevaluationReq) (string, error)
 }

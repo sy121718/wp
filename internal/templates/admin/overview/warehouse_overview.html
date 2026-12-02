@@ -45,9 +45,9 @@
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("ovAlerts", "实时预警") }}</h2>
-        <p class="page-sub">{{badge("danger", sprintf("%s %d", t("ovAlertOut", "缺货"), st.OutAlertCount))}}
-            {{badge("warning", sprintf("%s %d", t("ovAlertLow", "低库存"), st.LowAlertCount))}}
-            {{badge("mute", sprintf("%s %d", t("ovAlertOver", "积压"), st.OverAlertCount))}}</p>
+        <p class="page-sub">{{badge("danger", sprintf("%s %s", t("ovAlertOut", "缺货"), fixed(st.OutAlertCount, 0)))}}
+            {{badge("warning", sprintf("%s %s", t("ovAlertLow", "低库存"), fixed(st.LowAlertCount, 0)))}}
+            {{badge("mute", sprintf("%s %s", t("ovAlertOver", "积压"), fixed(st.OverAlertCount, 0)))}}</p>
         <p><a class="btn btn-sm" href="/admin/inventory/alerts?project={{selectedProject}}">{{ t("ovGoAlerts", "查看预警清单") }}</a></p>
     </section>
 
@@ -76,7 +76,7 @@
                     <td data-label="{{ t("ovColAvail", "可售") }}">{{ w.Available }}</td>
                     <td data-label="{{ t("ovColValue", "货值") }}">{{ money(w.StockValue) }}</td>
                     <td data-label="{{ t("ovColPeriodOut", "周期出库") }}">{{ w.PeriodOut }}</td>
-                    <td data-label="{{ t("ovColShare", "占比") }}">{{ printf("%.1f%%", w.OutSharePct) }}</td>
+                    <td data-label="{{ t("ovColShare", "占比") }}">{{ fixed(w.OutSharePct, 1) }}%</td>
                 </tr>
                 {{end}}
                 {{end}}
@@ -106,9 +106,9 @@
                     <td data-label="{{ t("ovColSku", "SKU") }}"><code>{{ k.SKUCode }}</code></td>
                     <td data-label="{{ t("ovColName", "名称") }}">{{ k.Name }}</td>
                     <td data-label="{{ t("ovColPeriodOut", "周期出库") }}">{{ k.PeriodOut }}</td>
-                    <td data-label="{{ t("ovColDaily", "日均") }}">{{ printf("%.1f", k.DailyAvg) }}</td>
+                    <td data-label="{{ t("ovColDaily", "日均") }}">{{ fixed(k.DailyAvg, 1) }}</td>
                     <td data-label="{{ t("ovColAvail", "可售") }}">{{ k.Available }}</td>
-                    <td data-label="{{ t("ovColDos", "预计可售天数") }}">{{ printf("%.1f", k.DOS) }}</td>
+                    <td data-label="{{ t("ovColDos", "预计可售天数") }}">{{ fixed(k.DOS, 1) }}</td>
                 </tr>
                 {{end}}
                 {{end}}

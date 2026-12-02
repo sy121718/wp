@@ -30,6 +30,7 @@ type CreateWarehouseReq struct {
 	Metadata       json.RawMessage `json:"metadata" form:"metadata"`
 
 	ThirdParty *WarehouseThirdPartyReq `json:"thirdParty" form:"thirdParty"`
+	Sellable   bool                    `json:"sellable" form:"sellable"`
 }
 
 type UpdateWarehouseReq struct {
@@ -49,6 +50,7 @@ type UpdateWarehouseReq struct {
 	Metadata json.RawMessage `json:"metadata" form:"metadata"`
 
 	ThirdParty *WarehouseThirdPartyReq `json:"thirdParty" form:"thirdParty"`
+	Sellable   *bool                   `json:"sellable" form:"sellable"`
 }
 
 type GetWarehouseReq struct {

@@ -9,25 +9,14 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 )
 
-// CostRevaluationReq 是成本重估单的输入。
-type CostRevaluationReq struct {
-	ProjectID     string
-	WarehouseID   string
-	SKUCode       string
-	AfterCost     float64
-	Reason        string
-	AttachmentIDs []int64
-	OperatorID    string
-	OperatorName  string
-}
-
 // RevalueCost 建成本重估单并更新库存行成本。
 // 只影响后续出库：历史流水与已冻结单据的单位成本快照不变。
-func (s *Service) RevalueCost(ctx context.Context, req *CostRevaluationReq) (string, error) {
+func (s *Service) RevalueCost(ctx context.Context, req *inventorycontract.CostRevaluationReq) (string, error) {
 	if req == nil || strings.TrimSpace(req.Reason) == "" {
 		return "", inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
@@ -37,6 +26,16 @@ func (s *Service) RevalueCost(ctx context.Context, req *CostRevaluationReq) (str
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return "", err
+	}
+	// 凭证要求由仓库设置决定；附件必须真实存在于媒体库。
+	settings, _ := s.GetInventorySettings(ctx, pid)
+	if settings != nil && settings.RequireRevalVoucher && len(req.AttachmentIDs) == 0 {
+		return "", inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
+	}
+	if len(req.AttachmentIDs) > 0 {
+		if _, aerr := s.resolveAttachmentIDs(ctx, pid, req.AttachmentIDs); aerr != nil {
+			return "", aerr
+		}
 	}
 	wh, err := s.resolveWarehouse(ctx, pid, req.WarehouseID)
 	if err != nil {

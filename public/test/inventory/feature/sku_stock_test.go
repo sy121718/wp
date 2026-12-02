@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -146,5 +147,150 @@ func TestStockAlertsLevels(t *testing.T) {
 	}
 	if _, ok := byCode["QUIET"]; ok {
 		t.Fatalf("勾选不预警的 SKU 不应出现")
+	}
+}
+
+// SKU 有库存行后被物理删除应被拒。
+func TestDeleteReferencedSKURejected(t *testing.T) {
+	svc, db, pid := newFixture(t)
+	if db == nil {
+		return
+	}
+	w1 := seedWarehouse(t, db, pid, "WH1", true, 1)
+	if _, err := svc.CreateSKU(context.Background(), &inventorydto.CreateSKUReq{
+		ProjectID: pid, SKUCode: "USED-1", Name: "被引用",
+	}); err != nil {
+		t.Fatalf("建 SKU: %v", err)
+	}
+	seedStock(t, db, pid, w1, "USED-1", 5, 0)
+	if err := svc.DeleteSKU(context.Background(), pid, "USED-1"); err == nil {
+		t.Fatalf("被库存引用的 SKU 不允许物理删除")
+	}
+}
+
+// 流水表追加式：直接 UPDATE / DELETE 被触发器拒绝。
+func TestMovementAppendOnlyTrigger(t *testing.T) {
+	svc, db, pid := newFixture(t)
+	if db == nil {
+		return
+	}
+	w1 := seedWarehouse(t, db, pid, "WH1", true, 1)
+	seedStock(t, db, pid, w1, "M-1", 5, 0)
+	var mvID string
+	if err := db.Raw(`INSERT INTO inventory_stock_movements
+		(id, project_id, warehouse_id, sku_code, direction, reason_code, quantity, delta, quantity_before, quantity_after, batch_id, create_time)
+		VALUES (gen_random_uuid(), ?, ?, 'M-1', 'out', 'manual_out', 1, -1, 5, 4, gen_random_uuid(), now()) RETURNING id`,
+		pid, w1).Scan(&mvID).Error; err != nil {
+		t.Fatalf("造流水: %v", err)
+	}
+	if err := db.Exec(`UPDATE inventory_stock_movements SET delta = 0 WHERE id = ?`, mvID).Error; err == nil {
+		t.Fatalf("流水 UPDATE 应被触发器拒绝")
+	}
+	if err := db.Exec(`DELETE FROM inventory_stock_movements WHERE id = ?`, mvID).Error; err == nil {
+		t.Fatalf("流水 DELETE 应被触发器拒绝")
+	}
+	_ = svc
+}
+
+// 成本重估：历史流水不变、只影响库存行成本；重估单不可改删。
+func TestCostRevaluationKeepsHistory(t *testing.T) {
+	svc, db, pid := newFixture(t)
+	if db == nil {
+		return
+	}
+	w1 := seedWarehouse(t, db, pid, "WH1", true, 1)
+	seedStock(t, db, pid, w1, "REV-1", 10, 0)
+	if err := db.Exec(`UPDATE inventory_stocks SET cost_price = 5 WHERE project_id = ? AND sku_code = 'REV-1'`, pid).Error; err != nil {
+		t.Fatal(err)
+	}
+	// 造一条历史流水，成本 5。
+	var mvID string
+	if err := db.Raw(`INSERT INTO inventory_stock_movements
+		(id, project_id, warehouse_id, sku_code, direction, reason_code, quantity, delta, quantity_before, quantity_after, unit_cost, total_cost, batch_id, create_time)
+		VALUES (gen_random_uuid(), ?, ?, 'REV-1', 'out', 'manual_out', 2, -2, 10, 8, 5, -10, gen_random_uuid(), now()) RETURNING id`,
+		pid, w1).Scan(&mvID).Error; err != nil {
+		t.Fatalf("造流水: %v", err)
+	}
+	// 关闭凭证要求，便于重估。
+	if err := svc.SaveInventorySettings(context.Background(), pid, &inventorycontract.InventorySettings{
+		AlertEnabled: true, DefaultLeadDays: 7, DefaultSafetyDays: 7,
+		ReplenishCycleDays: 30, OverstockDays: 60, RequireRevalVoucher: false,
+	}, "1", "tester"); err != nil {
+		t.Fatalf("关凭证: %v", err)
+	}
+	revalID, err := svc.RevalueCost(context.Background(), &inventorycontract.CostRevaluationReq{
+		ProjectID: pid, WarehouseID: w1, SKUCode: "REV-1", AfterCost: 12, Reason: "供应商调价",
+	})
+	if err != nil {
+		t.Fatalf("重估失败: %v", err)
+	}
+	// 库存行成本更新
+	var cost float64
+	if err := db.Raw(`SELECT cost_price FROM inventory_stocks WHERE project_id = ? AND sku_code = 'REV-1'`, pid).Scan(&cost).Error; err != nil {
+		t.Fatal(err)
+	}
+	if cost != 12 {
+		t.Fatalf("重估后库存行成本应为 12，实际 %v", cost)
+	}
+	// 历史流水成本不变
+	var histCost float64
+	if err := db.Raw(`SELECT unit_cost FROM inventory_stock_movements WHERE id = ?`, mvID).Scan(&histCost).Error; err != nil {
+		t.Fatal(err)
+	}
+	if histCost != 5 {
+		t.Fatalf("历史流水单位成本应保持 5，实际 %v", histCost)
+	}
+	// 重估单不可改删
+	if err := db.Exec(`UPDATE inventory_cost_revaluations SET after_cost = 99 WHERE id = ?`, revalID).Error; err == nil {
+		t.Fatalf("重估单 UPDATE 应被拒绝")
+	}
+	if err := db.Exec(`DELETE FROM inventory_cost_revaluations WHERE id = ?`, revalID).Error; err == nil {
+		t.Fatalf("重估单 DELETE 应被拒绝")
+	}
+}
+
+// 每日汇总幂等：清空后由流水重建结果一致。
+func TestDailyOutRebuildIsIdempotent(t *testing.T) {
+	svc, db, pid := newFixture(t)
+	if db == nil {
+		return
+	}
+	w1 := seedWarehouse(t, db, pid, "WH1", true, 1)
+	seedStock(t, db, pid, w1, "D-1", 100, 0)
+	day := time.Now().UTC().AddDate(0, 0, -1)
+	mid := time.Date(day.Year(), day.Month(), day.Day(), 12, 0, 0, 0, time.UTC)
+	for i := 0; i < 3; i++ {
+		if err := db.Exec(`INSERT INTO inventory_stock_movements
+			(id, project_id, warehouse_id, sku_code, direction, reason_code, quantity, delta, quantity_before, quantity_after, batch_id, create_time)
+			VALUES (gen_random_uuid(), ?, ?, 'D-1', 'out', 'manual_out', 1, -1, 5, 4, gen_random_uuid(), ?)`,
+			pid, w1, mid).Error; err != nil {
+			t.Fatalf("造流水: %v", err)
+		}
+	}
+	if err := svc.RebuildDailyOut(context.Background(), pid, day); err != nil {
+		t.Fatalf("首次重建: %v", err)
+	}
+	if err := svc.RebuildDailyOut(context.Background(), pid, day); err != nil {
+		t.Fatalf("重复重建: %v", err)
+	}
+	var n int
+	if err := db.Raw(`SELECT COALESCE(SUM(out_quantity),0) FROM inventory_sku_daily_out WHERE project_id = ? AND sku_code = 'D-1'`, pid).Scan(&n).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n != 3 {
+		t.Fatalf("幂等重建后出库合计应为 3，实际 %d", n)
+	}
+	if err := db.Exec(`DELETE FROM inventory_sku_daily_out WHERE project_id = ?`, pid).Error; err != nil {
+		t.Fatalf("清空派生表: %v", err)
+	}
+	if err := svc.RebuildDailyOut(context.Background(), pid, day); err != nil {
+		t.Fatalf("清空后重建: %v", err)
+	}
+	var n2 int
+	if err := db.Raw(`SELECT COALESCE(SUM(out_quantity),0) FROM inventory_sku_daily_out WHERE project_id = ? AND sku_code = 'D-1'`, pid).Scan(&n2).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n2 != 3 {
+		t.Fatalf("清空重建结果应与原一致（3），实际 %d", n2)
 	}
 }

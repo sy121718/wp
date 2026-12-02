@@ -7,21 +7,15 @@ import (
 
 	"go_wp/internal/appcore"
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	overviewdto "go_wp/internal/module/overview/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 )
 
 // WarehouseOverviewPageTemplate 是仓库概览页模板。
 const WarehouseOverviewPageTemplate = "admin/overview/warehouse_overview.html"
-
-type overviewQuery struct {
-	Project string `form:"project"`
-	From    string `form:"from"`
-	To      string `form:"to"`
-}
 
 type overviewHandle struct {
 	stats    inventorycontract.OverviewStatsReader
@@ -59,11 +53,8 @@ func (m *OverviewModule) Setup() {
 		mw.PageAuthz("/api/inventory/overview"), m.handle.WarehouseOverviewPage)
 }
 
-// Tasks 交出 overview 的后台循环（当前无）。
-func (m *OverviewModule) Tasks() []lifecycle.BackgroundTask { return nil }
-
 func (h *overviewHandle) WarehouseOverviewPage(c *gin.Context) {
-	q, err := binding.ParseQuery[overviewQuery](c)
+	q, err := binding.ParseQuery[overviewdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "overview")
 		return

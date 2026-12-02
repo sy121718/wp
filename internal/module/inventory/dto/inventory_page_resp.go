@@ -100,6 +100,7 @@ type WarehouseRowResp struct {
 	Type      string
 	Status    string
 	IsDefault bool
+	Sellable  bool
 	Sort      int
 
 	DeductPriority int
@@ -138,6 +139,7 @@ type InventoryOverviewRowResp struct {
 	Type      string
 	Status    string
 	IsDefault bool
+	Sellable  bool
 	Sort      int
 
 	DeductPriority int

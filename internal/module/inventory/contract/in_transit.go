@@ -4,7 +4,7 @@ import "context"
 
 // InTransitLine 是某 SKU 的在途量（阶段 C 起由 purchase 提供）。
 type InTransitLine struct {
-	SKUCode string
+	SKUCode  string
 	Quantity int
 }
 

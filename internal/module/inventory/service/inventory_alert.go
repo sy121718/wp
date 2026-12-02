@@ -185,3 +185,26 @@ func (s *Service) RebuildAllDailyOut(ctx context.Context, day time.Time) error {
 	}
 	return first
 }
+
+// AlertsByLevel 按等级分组返回预警（供页面直接渲染，控制器不聚合）。
+func (s *Service) AlertsByLevel(ctx context.Context, projectID string) (
+	out, low, over []*inventorydto.StockAlertRow, err error) {
+	alerts, aerr := s.StockAlerts(ctx, projectID)
+	if aerr != nil {
+		return nil, nil, nil, aerr
+	}
+	out = make([]*inventorydto.StockAlertRow, 0)
+	low = make([]*inventorydto.StockAlertRow, 0)
+	over = make([]*inventorydto.StockAlertRow, 0)
+	for _, a := range alerts {
+		switch a.Level {
+		case AlertOutOfStock:
+			out = append(out, a)
+		case AlertLowStock:
+			low = append(low, a)
+		case AlertOverstock:
+			over = append(over, a)
+		}
+	}
+	return out, low, over, nil
+}
