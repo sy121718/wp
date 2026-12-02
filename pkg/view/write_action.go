@@ -15,10 +15,20 @@ import (
 // 同一模块的写端点共用一个 scene（只进日志与失败事件归类，不是业务语义）；
 // 表单与 JSON 是两组严格分立的方法，调用方显式选择协议，绝不按请求头猜。
 // 进入任何入口都会先写 Cache-Control: no-store。
-type SceneAction struct{ scene string }
+type SceneAction struct {
+	scene     string
+	bindError error
+}
 
 // OnScene 建立绑定 scene 的写动作入口。
 func OnScene(scene string) SceneAction { return SceneAction{scene: scene} }
+
+// WithBindError 让绑定/校验失败统一交这条已声明的业务错误事实；
+// 缺省保留原始绑定错误（与 product 旧骨架语义一致）。
+func (a SceneAction) WithBindError(err error) SceneAction {
+	a.bindError = err
+	return a
+}
 
 // formPresenceValidator 在绑定前检查原始表单的「出现 / 清空」语义：
 // 绑定会把空串压成零值，绑定后就分不清「显式 0」与「空白」。
@@ -180,6 +190,9 @@ func (a SceneAction) ConvertAndRunFormErr[Form, Req any](c *gin.Context,
 
 // failBinding 是绑定/校验失败的统一出口：400 + 场景。
 func (a SceneAction) failBinding(c *gin.Context, err error) {
+	if a.bindError != nil {
+		err = a.bindError
+	}
 	FailStatus(c, http.StatusBadRequest, a.scene, err)
 }
 

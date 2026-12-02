@@ -214,7 +214,7 @@ func (h *Handle) RolesEditPage(c *gin.Context) {
 }
 
 func (h *Handle) RolesCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RoleFormReq](c)
+	req, ok := adminWrite.BindForm[admindto.RoleFormReq](c)
 	if !ok {
 		return
 	}
@@ -234,7 +234,7 @@ func (h *Handle) RolesCreate(c *gin.Context) {
 }
 
 func (h *Handle) RolesUpdate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RoleFormReq](c)
+	req, ok := adminWrite.BindForm[admindto.RoleFormReq](c)
 	if !ok {
 		return
 	}
@@ -253,7 +253,7 @@ func (h *Handle) RolesUpdate(c *gin.Context) {
 }
 
 func (h *Handle) RolesDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RoleDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.RoleDeleteReq](c)
 	if !ok {
 		return
 	}
@@ -268,7 +268,7 @@ func (h *Handle) RolesDelete(c *gin.Context) {
 }
 
 func (h *Handle) RolesBulkDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RoleDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.RoleDeleteReq](c)
 	if !ok {
 		return
 	}

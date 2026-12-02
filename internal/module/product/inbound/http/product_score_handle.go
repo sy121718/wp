@@ -18,8 +18,8 @@ func (h *ProductPageHandle) seoTitleSources() productservice.SeoTitleExtraSource
 
 // SeoScore 返回商品评分事实的 Jet HTML，不保存编辑内容。
 func (h *ProductPageHandle) SeoScore(c *gin.Context) {
-	req := bindProductForm[productdto.ScorePanelReq](c)
-	if req == nil {
+	req, ok := productWrite.BindForm[productdto.ScorePanelReq](c)
+	if !ok {
 		return
 	}
 	res, err := productservice.SeoScore(c.Request.Context(), h.products, h.instances, h.seoTitleSources(), scoring.KindProduct, req, response.RequestLanguage(c))
@@ -32,8 +32,8 @@ func (h *ProductPageHandle) SeoScore(c *gin.Context) {
 
 // CategorySeoScore 返回分类评分事实的 Jet HTML。
 func (h *ProductPageHandle) CategorySeoScore(c *gin.Context) {
-	req := bindProductForm[productdto.ScorePanelReq](c)
-	if req == nil {
+	req, ok := productWrite.BindForm[productdto.ScorePanelReq](c)
+	if !ok {
 		return
 	}
 	res, err := productservice.SeoScore(c.Request.Context(), h.products, h.instances, h.seoTitleSources(), scoring.KindCategory, req, response.RequestLanguage(c))
@@ -46,8 +46,8 @@ func (h *ProductPageHandle) CategorySeoScore(c *gin.Context) {
 
 // BrandSeoScore 返回品牌评分事实的 Jet HTML。
 func (h *ProductPageHandle) BrandSeoScore(c *gin.Context) {
-	req := bindProductForm[productdto.ScorePanelReq](c)
-	if req == nil {
+	req, ok := productWrite.BindForm[productdto.ScorePanelReq](c)
+	if !ok {
 		return
 	}
 	res, err := productservice.SeoScore(c.Request.Context(), h.products, h.instances, h.seoTitleSources(), scoring.KindBrand, req, response.RequestLanguage(c))

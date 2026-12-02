@@ -87,37 +87,25 @@ func NewProductPageHandle(products productcontract.ProductService,
 
 // Create 绑定新建表单，交 Service 创建并由 Jet 提供真实编辑链接。
 func (h *ProductHandle) Create(c *gin.Context) {
-	runProductWriteResult(c,
-		func(c *gin.Context, req *productdto.CreateReq) { req.OperatorID = builtin.OperatorName(c) },
-		func(ctx context.Context, req *productdto.CreateReq) (any, error) { return h.svc.Create(ctx, req) },
-		func(c *gin.Context, res any) { pageview.RenderFragment(c, productCreatedTemplate, res) })
+	productWrite.RunForm[productdto.CreateReq, *productdto.ProductResp](c,
+		func(ctx context.Context, req *productdto.CreateReq) (*productdto.ProductResp, error) {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.Create(ctx, req)
+		},
+		func(c *gin.Context, res *productdto.ProductResp) {
+			pageview.RenderFragment(c, productCreatedTemplate, res)
+		})
 }
 
 // Update 接收编辑器的结构化对象，结果交 Jet，失败不替换已编辑内容。
-// 编辑器提交的是 JSON 对象，失败必须落 HTML 错误区而不是 JSON 参数出口，
-// 因此用 ParseJSON 取错误事实，而不是 JSON[T] 的 JSON 参数出口。
+// 编辑器提交的是 JSON 对象，失败落 HTML 错误区而不是 JSON 参数出口。
 func (h *ProductHandle) Update(c *gin.Context) {
-	req, ok := updateForm(c)
-	if !ok {
-		return
-	}
-	if _, err := h.svc.Update(c.Request.Context(), req); err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	pageview.Success(c)
-}
-
-// updateForm 绑定编辑器提交的结构化对象并注入可信操作人；失败已由这里写出 400。
-func updateForm(c *gin.Context) (*productdto.UpdateReq, bool) {
-	c.Header("Cache-Control", "no-store")
-	req, err := binding.ParseJSON[productdto.UpdateReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
-		return nil, false
-	}
-	req.OperatorID = builtin.OperatorName(c)
-	return req, true
+	productWrite.RunJSON[productdto.UpdateReq, *productdto.ProductResp](c,
+		func(ctx context.Context, req *productdto.UpdateReq) (*productdto.ProductResp, error) {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.Update(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.ProductResp) { pageview.Success(c) })
 }
 
 // Get 读取单个商品事实。
@@ -152,109 +140,96 @@ func (h *ProductHandle) List(c *gin.Context) {
 
 // Delete 只绑定写入 body，操作人始终取自当前登录态。
 func (h *ProductHandle) Delete(c *gin.Context) {
-	runProductWriteErrWith(c,
-		func(c *gin.Context, req *productdto.DeleteReq) { req.OperatorID = builtin.OperatorName(c) },
-		func(ctx context.Context, req *productdto.DeleteReq) error { return h.svc.Delete(ctx, req) },
-		productWriteOK)
+	productWrite.RunFormErr[productdto.DeleteReq](c,
+		func(ctx context.Context, req *productdto.DeleteReq) error {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.Delete(ctx, req)
+		}, pageview.Success)
 }
 
 // BulkDelete 保留 Service 的整批原子语义，失败事实交共享 Jet 出口。
 func (h *ProductHandle) BulkDelete(c *gin.Context) {
-	runProductWriteEnd(c, func(ctx context.Context, req *productdto.BulkDeleteReq) error {
-		_, err := h.svc.BulkDeleteProducts(ctx, req)
-		return err
-	}, productWriteOK)
+	productWrite.RunFormErr[productdto.BulkDeleteReq](c,
+		func(ctx context.Context, req *productdto.BulkDeleteReq) error {
+			_, err := h.svc.BulkDeleteProducts(ctx, req)
+			return err
+		}, pageview.Success)
 }
 
 // CreateVariant 绑定变体创建表单并注入可信操作人。
 func (h *ProductHandle) CreateVariant(c *gin.Context) {
-	runProductWriteErrWith(c,
-		func(c *gin.Context, req *productdto.CreateVariantReq) { req.OperatorID = builtin.OperatorName(c) },
+	productWrite.RunFormErr[productdto.CreateVariantReq](c,
 		func(ctx context.Context, req *productdto.CreateVariantReq) error {
+			req.OperatorID = builtin.OperatorName(c)
 			_, err := h.svc.CreateVariant(ctx, req)
 			return err
-		},
-		productWriteOK)
+		}, pageview.Success)
 }
 
 // UpdateVariant 接收变体结构化对象并交 JSON 结果。
 func (h *ProductHandle) UpdateVariant(c *gin.Context) {
-	req, err := binding.ParseJSON[productdto.UpdateVariantReq](c)
-	if err != nil {
-		pageview.FailParam(c, "product")
-		return
-	}
-
-	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.UpdateVariant(c.Request.Context(), req)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	response.SuccessWithMessage(c, productenums.MsgUpdateSuccess, res)
+	productWrite.RunJSON[productdto.UpdateVariantReq, *productdto.VariantResp](c,
+		func(ctx context.Context, req *productdto.UpdateVariantReq) (*productdto.VariantResp, error) {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.UpdateVariant(ctx, req)
+		},
+		func(c *gin.Context, res *productdto.VariantResp) {
+			response.SuccessWithMessage(c, productenums.MsgUpdateSuccess, res)
+		})
 }
 
 // DeleteVariant 删除变体并交统一成功出口。
 func (h *ProductHandle) DeleteVariant(c *gin.Context) {
-	runProductWriteErrWith(c,
-		func(c *gin.Context, req *productdto.DeleteVariantReq) { req.OperatorID = builtin.OperatorName(c) },
+	productWrite.RunFormErr[productdto.DeleteVariantReq](c,
 		func(ctx context.Context, req *productdto.DeleteVariantReq) error {
+			req.OperatorID = builtin.OperatorName(c)
 			return h.svc.DeleteVariant(ctx, req)
-		},
-		productWriteOK)
+		}, pageview.Success)
 }
 
 // GenerateVariants 按属性组合生成变体并交 JSON 结果。
 func (h *ProductHandle) GenerateVariants(c *gin.Context) {
-	req, err := binding.ParseJSON[productdto.GenerateVariantsReq](c)
-	if err != nil {
-		pageview.FailParam(c, "product")
-		return
-	}
-
-	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.GenerateVariants(c.Request.Context(), req)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	response.SuccessWithMessage(c, productenums.MsgVariantGenerateSuccess, res)
+	productWrite.RunJSON[productdto.GenerateVariantsReq, *productdto.GenerateVariantsResp](c,
+		func(ctx context.Context, req *productdto.GenerateVariantsReq) (*productdto.GenerateVariantsResp, error) {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.GenerateVariants(ctx, req)
+		},
+		func(c *gin.Context, res *productdto.GenerateVariantsResp) {
+			response.SuccessWithMessage(c, productenums.MsgVariantGenerateSuccess, res)
+		})
 }
 
 // SaveVariantList 保存编辑器提交的变体列表。
 func (h *ProductHandle) SaveVariantList(c *gin.Context) {
-	req, err := binding.ParseJSON[productdto.SaveVariantListReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
-		return
-	}
-
-	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.SaveVariantList(c.Request.Context(), req)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	response.SuccessMsg(c, productActionDoneMsg, res)
+	productWrite.RunJSON[productdto.SaveVariantListReq, *productdto.SaveVariantListResp](c,
+		func(ctx context.Context, req *productdto.SaveVariantListReq) (*productdto.SaveVariantListResp, error) {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.SaveVariantList(ctx, req)
+		},
+		func(c *gin.Context, res *productdto.SaveVariantListResp) {
+			response.SuccessMsg(c, productActionDoneMsg, res)
+		})
 }
 
 // AddRating 接收标准表单并返回完整评分区域，不替换商品编辑器。
 func (h *ProductHandle) AddRating(c *gin.Context) {
-	runProductWriteResult(c,
-		func(c *gin.Context, req *productdto.AddRatingReq) { req.OperatorID = builtin.OperatorName(c) },
-		func(ctx context.Context, req *productdto.AddRatingReq) (any, error) { return h.svc.AddRating(ctx, req) },
-		func(c *gin.Context, res any) {
+	productWrite.RunForm[productdto.AddRatingReq, *productdto.RatingResp](c,
+		func(ctx context.Context, req *productdto.AddRatingReq) (*productdto.RatingResp, error) {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.AddRating(ctx, req)
+		},
+		func(c *gin.Context, res *productdto.RatingResp) {
 			pageview.RenderFragment(c, productRatingPanelTemplate, pageview.Objects(pageview.Object("Rating", res)))
 		})
 }
 
 // DeleteRating 将删除后的评分事实交同一 Jet 区域，失败保留当前输入。
 func (h *ProductHandle) DeleteRating(c *gin.Context) {
-	runProductWriteResult(c, nil,
-		func(ctx context.Context, req *productdto.DeleteRatingReq) (any, error) {
+	productWrite.RunForm[productdto.DeleteRatingReq, *productdto.RatingResp](c,
+		func(ctx context.Context, req *productdto.DeleteRatingReq) (*productdto.RatingResp, error) {
 			return h.svc.DeleteRating(ctx, req)
 		},
-		func(c *gin.Context, res any) {
+		func(c *gin.Context, res *productdto.RatingResp) {
 			pageview.RenderFragment(c, productRatingPanelTemplate, pageview.Objects(pageview.Object("Rating", res)))
 		})
 }

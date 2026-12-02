@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 
@@ -14,15 +13,19 @@ import (
 )
 
 func (h *ProductHandle) CreateTag(c *gin.Context) {
-	runProductWriteJSON(c, func(ctx context.Context, req *productdto.CreateTagReq) (any, error) {
-		return h.svc.CreateTag(ctx, req)
-	}, productWriteOK)
+	productWrite.RunJSON[productdto.CreateTagReq, *productdto.TagResp](c,
+		func(ctx context.Context, req *productdto.CreateTagReq) (*productdto.TagResp, error) {
+			return h.svc.CreateTag(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.TagResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) UpdateTag(c *gin.Context) {
-	runProductWriteJSON(c, func(ctx context.Context, req *productdto.UpdateTagReq) (any, error) {
-		return h.svc.UpdateTag(ctx, req)
-	}, productWriteOK)
+	productWrite.RunJSON[productdto.UpdateTagReq, *productdto.TagResp](c,
+		func(ctx context.Context, req *productdto.UpdateTagReq) (*productdto.TagResp, error) {
+			return h.svc.UpdateTag(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.TagResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) GetTag(c *gin.Context) {
@@ -72,22 +75,23 @@ func (h *ProductHandle) ListTagRuleTypes(c *gin.Context) {
 }
 
 func (h *ProductHandle) DeleteTag(c *gin.Context) {
-	runProductWriteErr(c, func(ctx context.Context, req *productdto.DeleteTagReq) error {
-		return h.svc.DeleteTag(ctx, req)
-	}, productWriteOK)
+	productWrite.RunFormErr[productdto.DeleteTagReq](c,
+		func(ctx context.Context, req *productdto.DeleteTagReq) error {
+			return h.svc.DeleteTag(ctx, req)
+		}, pageview.Success)
 }
 
 func (h *ProductHandle) RecalcTags(c *gin.Context) {
-	runProductWrite(c, func(ctx context.Context, req *productdto.RecalcTagsReq) (any, error) {
-		return h.svc.RecalcTags(ctx, req)
-	}, productWriteOK)
+	productWrite.RunForm[productdto.RecalcTagsReq, *productdto.RecalcTagsResp](c,
+		func(ctx context.Context, req *productdto.RecalcTagsReq) (*productdto.RecalcTagsResp, error) {
+			return h.svc.RecalcTags(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.RecalcTagsResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) BulkDeleteTags(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[productdto.BulkDeleteReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
+	form, ok := productWrite.BindForm[productdto.BulkDeleteReq](c)
+	if !ok {
 		return
 	}
 	h.bulkDeleteResult(c, h.svc.BulkDeleteProductTags, form)

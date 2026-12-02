@@ -201,7 +201,7 @@ func menuFormData(c *gin.Context, h *Handle, row *admindto.MenuDetailResp) (*adm
 }
 
 func (h *Handle) MenusCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.MenuFormReq](c)
+	req, ok := adminWrite.BindForm[admindto.MenuFormReq](c)
 	if !ok {
 		return
 	}
@@ -219,7 +219,7 @@ func (h *Handle) MenusCreate(c *gin.Context) {
 // MenusUpdate 只绑定页面可编辑字段，未编辑字段保持原值。
 func (h *Handle) MenusUpdate(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	req, ok := bindAdminForm[admindto.MenuFormReq](c)
+	req, ok := adminWrite.BindForm[admindto.MenuFormReq](c)
 	if !ok {
 		return
 	}
@@ -251,7 +251,7 @@ func (h *Handle) MenusUpdate(c *gin.Context) {
 }
 
 func (h *Handle) MenusDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.MenuDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.MenuDeleteReq](c)
 	if !ok {
 		return
 	}
@@ -281,7 +281,7 @@ func (h *Handle) MenusDelete(c *gin.Context) {
 }
 
 func (h *Handle) MenusBulkDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.MenuDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.MenuDeleteReq](c)
 	if !ok {
 		return
 	}

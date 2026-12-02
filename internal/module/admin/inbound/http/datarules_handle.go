@@ -200,7 +200,7 @@ func (h *Handle) DatarulesNewPage(c *gin.Context) {
 }
 
 func (h *Handle) DatarulesCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RuleFormReq](c)
+	req, ok := adminWrite.BindForm[admindto.RuleFormReq](c)
 	if !ok {
 		return
 	}
@@ -258,7 +258,7 @@ func (h *Handle) DatarulesEditPage(c *gin.Context) {
 }
 
 func (h *Handle) DatarulesUpdate(c *gin.Context) {
-	form, ok := bindAdminForm[admindto.RuleFormReq](c)
+	form, ok := adminWrite.BindForm[admindto.RuleFormReq](c)
 	if !ok {
 		return
 	}
@@ -307,7 +307,7 @@ func (h *Handle) dataruleConfigFor(c *gin.Context, req *admindto.RuleUpdateReq) 
 }
 
 func (h *Handle) DatarulesDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RuleDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.RuleDeleteReq](c)
 	if !ok {
 		return
 	}
@@ -322,7 +322,7 @@ func (h *Handle) DatarulesDelete(c *gin.Context) {
 }
 
 func (h *Handle) DatarulesBulkDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RuleDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.RuleDeleteReq](c)
 	if !ok {
 		return
 	}

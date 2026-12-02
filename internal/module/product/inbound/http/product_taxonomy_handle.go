@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 
@@ -184,15 +183,19 @@ func (h *ProductPageHandle) ProductBrandEditPage(c *gin.Context) {
 }
 
 func (h *ProductHandle) CreateCategory(c *gin.Context) {
-	runProductWriteJSON(c, func(ctx context.Context, req *productdto.CreateCategoryReq) (any, error) {
-		return h.svc.CreateCategory(ctx, req)
-	}, productWriteOK)
+	productWrite.RunJSON[productdto.CreateCategoryReq, *productdto.CategoryResp](c,
+		func(ctx context.Context, req *productdto.CreateCategoryReq) (*productdto.CategoryResp, error) {
+			return h.svc.CreateCategory(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.CategoryResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) UpdateCategory(c *gin.Context) {
-	runProductWriteJSON(c, func(ctx context.Context, req *productdto.UpdateCategoryReq) (any, error) {
-		return h.svc.UpdateCategory(ctx, req)
-	}, productWriteOK)
+	productWrite.RunJSON[productdto.UpdateCategoryReq, *productdto.CategoryResp](c,
+		func(ctx context.Context, req *productdto.UpdateCategoryReq) (*productdto.CategoryResp, error) {
+			return h.svc.UpdateCategory(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.CategoryResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) GetCategory(c *gin.Context) {
@@ -224,26 +227,23 @@ func (h *ProductHandle) ListCategories(c *gin.Context) {
 }
 
 func (h *ProductHandle) DeleteCategory(c *gin.Context) {
-	runProductWriteErr(c, func(ctx context.Context, req *productdto.DeleteCategoryReq) error {
-		return h.svc.DeleteCategory(ctx, req)
-	}, productWriteOK)
+	productWrite.RunFormErr[productdto.DeleteCategoryReq](c,
+		func(ctx context.Context, req *productdto.DeleteCategoryReq) error {
+			return h.svc.DeleteCategory(ctx, req)
+		}, pageview.Success)
 }
 
 func (h *ProductHandle) BulkDeleteCategories(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[productdto.BulkDeleteReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
+	form, ok := productWrite.BindForm[productdto.BulkDeleteReq](c)
+	if !ok {
 		return
 	}
 	h.bulkDeleteResult(c, h.svc.BulkDeleteProductCategories, form)
 }
 
 func (h *ProductHandle) BulkDeleteBrands(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[productdto.BulkDeleteReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
+	form, ok := productWrite.BindForm[productdto.BulkDeleteReq](c)
+	if !ok {
 		return
 	}
 	h.bulkDeleteResult(c, h.svc.BulkDeleteProductBrands, form)
@@ -259,15 +259,19 @@ func (h *ProductHandle) bulkDeleteResult(c *gin.Context, del func(context.Contex
 }
 
 func (h *ProductHandle) CreateBrand(c *gin.Context) {
-	runProductWrite(c, func(ctx context.Context, req *productdto.CreateBrandReq) (any, error) {
-		return h.svc.CreateBrand(ctx, req)
-	}, productWriteOK)
+	productWrite.RunForm[productdto.CreateBrandReq, *productdto.BrandResp](c,
+		func(ctx context.Context, req *productdto.CreateBrandReq) (*productdto.BrandResp, error) {
+			return h.svc.CreateBrand(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.BrandResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) UpdateBrand(c *gin.Context) {
-	runProductWrite(c, func(ctx context.Context, req *productdto.UpdateBrandReq) (any, error) {
-		return h.svc.UpdateBrand(ctx, req)
-	}, productWriteOK)
+	productWrite.RunForm[productdto.UpdateBrandReq, *productdto.BrandResp](c,
+		func(ctx context.Context, req *productdto.UpdateBrandReq) (*productdto.BrandResp, error) {
+			return h.svc.UpdateBrand(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.BrandResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) GetBrand(c *gin.Context) {
@@ -299,7 +303,8 @@ func (h *ProductHandle) ListBrands(c *gin.Context) {
 }
 
 func (h *ProductHandle) DeleteBrand(c *gin.Context) {
-	runProductWriteErr(c, func(ctx context.Context, req *productdto.DeleteBrandReq) error {
-		return h.svc.DeleteBrand(ctx, req)
-	}, productWriteOK)
+	productWrite.RunFormErr[productdto.DeleteBrandReq](c,
+		func(ctx context.Context, req *productdto.DeleteBrandReq) error {
+			return h.svc.DeleteBrand(ctx, req)
+		}, pageview.Success)
 }

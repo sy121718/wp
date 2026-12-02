@@ -246,11 +246,15 @@ func (h *inventoryTransferPageHandle) CreateTransfer(c *gin.Context) {
 }
 
 func (h *inventoryTransferPageHandle) ShipTransfer(c *gin.Context) {
-	runTransferWrite[inventorydto.TransferShipReq](c, nil, h.transfers.ShipTransfer, inventoryWriteOK)
+	inventoryTransferWrite.RunForm[inventorydto.TransferShipReq, *inventorydto.TransferResp](c,
+		h.transfers.ShipTransfer,
+		func(c *gin.Context, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
 }
 
 func (h *inventoryTransferPageHandle) ReceiveTransfer(c *gin.Context) {
-	runTransferWrite[inventorydto.TransferReceiveReq](c, nil, h.transfers.ReceiveTransfer, inventoryWriteOK)
+	inventoryTransferWrite.RunForm[inventorydto.TransferReceiveReq, *inventorydto.TransferResp](c,
+		h.transfers.ReceiveTransfer,
+		func(c *gin.Context, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
 }
 
 func (h *inventoryTransferPageHandle) InventoryTransferStockOptions(c *gin.Context) {
@@ -268,15 +272,27 @@ func (h *inventoryTransferPageHandle) InventoryTransferStockOptions(c *gin.Conte
 }
 
 func (h *inventoryTransferPageHandle) ApproveTransfer(c *gin.Context) {
-	runTransferWrite[inventorydto.TransferApproveReq](c, transferApproveOperator, h.transfers.ApproveTransfer, inventoryWriteOK)
+	inventoryTransferWrite.RunForm[inventorydto.TransferApproveReq, *inventorydto.TransferResp](c,
+		func(ctx context.Context, req *inventorydto.TransferApproveReq) (*inventorydto.TransferResp, error) {
+			transferApproveOperator(c, req)
+			return h.transfers.ApproveTransfer(ctx, req)
+		},
+		func(c *gin.Context, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
 }
 
 func (h *inventoryTransferPageHandle) RejectTransfer(c *gin.Context) {
-	runTransferWrite[inventorydto.TransferRejectReq](c, transferRejectOperator, h.transfers.RejectTransfer, inventoryWriteOK)
+	inventoryTransferWrite.RunForm[inventorydto.TransferRejectReq, *inventorydto.TransferResp](c,
+		func(ctx context.Context, req *inventorydto.TransferRejectReq) (*inventorydto.TransferResp, error) {
+			transferRejectOperator(c, req)
+			return h.transfers.RejectTransfer(ctx, req)
+		},
+		func(c *gin.Context, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
 }
 
 func (h *inventoryTransferPageHandle) CancelTransfer(c *gin.Context) {
-	runTransferWrite[inventorydto.TransferCancelReq](c, nil, h.transfers.CancelTransfer, inventoryWriteOK)
+	inventoryTransferWrite.RunForm[inventorydto.TransferCancelReq, *inventorydto.TransferResp](c,
+		h.transfers.CancelTransfer,
+		func(c *gin.Context, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
 }
 
 // transferOperatorOf 取审批人：身份只从会话取，不能由表单提交。
@@ -346,24 +362,5 @@ func (h *inventoryTransferPageHandle) InventoryTransferListJSON(c *gin.Context) 
 	response.Success(c, list)
 }
 
-// runTransferWrite 是调拨单写端点的统一骨架：绑定表单 → 可选注入可信字段 →
-// 调用 service → 统一成功出口。失败已由这里写出，控制器不再重复判断。
-func runTransferWrite[F, R any](c *gin.Context,
-	prepare func(*gin.Context, *F),
-	call func(context.Context, *F) (R, error),
-	success func(*gin.Context)) {
-	c.Header("Cache-Control", "no-store")
-	req, err := binding.ParseForm[F](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
-		return
-	}
-	if prepare != nil {
-		prepare(c, req)
-	}
-	if _, err := call(c.Request.Context(), req); err != nil {
-		pageview.FailScene(c, inventoryErrScene, err)
-		return
-	}
-	success(c)
-}
+// inventoryTransferWrite 是调拨单写端点的标准入口（绑定/校验/失败出口由 pkg/view 收敛）。
+var inventoryTransferWrite = pageview.OnScene(inventoryErrScene)

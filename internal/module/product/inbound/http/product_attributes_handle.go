@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 
@@ -86,37 +85,27 @@ func (h *ProductPageHandle) ProductAttributeEditPage(c *gin.Context) {
 }
 
 func (h *ProductHandle) CreateAttribute(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	req, err := bindJSONFact[productdto.CreateAttributeReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
-		return
-	}
-	if _, err := h.svc.CreateAttribute(c.Request.Context(), req); err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	pageview.Success(c)
+	productWrite.RunJSON[productdto.CreateAttributeReq, *productdto.AttributeResp](c,
+		func(ctx context.Context, req *productdto.CreateAttributeReq) (*productdto.AttributeResp, error) {
+			return h.svc.CreateAttribute(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.AttributeResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) UpdateAttribute(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	req, err := bindJSONFact[productdto.UpdateAttributeReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
-		return
-	}
-	if _, err := h.svc.UpdateAttribute(c.Request.Context(), req); err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	pageview.Success(c)
+	productWrite.RunJSON[productdto.UpdateAttributeReq, *productdto.AttributeResp](c,
+		func(ctx context.Context, req *productdto.UpdateAttributeReq) (*productdto.AttributeResp, error) {
+			return h.svc.UpdateAttribute(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.AttributeResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) SetAttributeValues(c *gin.Context) {
-	runProductWriteJSON(c, func(ctx context.Context, req *productdto.SetAttributeValuesReq) (any, error) {
-		return h.svc.SetAttributeValues(ctx, req)
-	}, productWriteOK)
+	productWrite.RunJSON[productdto.SetAttributeValuesReq, *productdto.AttributeResp](c,
+		func(ctx context.Context, req *productdto.SetAttributeValuesReq) (*productdto.AttributeResp, error) {
+			return h.svc.SetAttributeValues(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.AttributeResp) { pageview.Success(c) })
 }
 
 func (h *ProductHandle) GetAttribute(c *gin.Context) {
@@ -148,16 +137,15 @@ func (h *ProductHandle) ListAttributes(c *gin.Context) {
 }
 
 func (h *ProductHandle) DeleteAttribute(c *gin.Context) {
-	runProductWriteErr(c, func(ctx context.Context, req *productdto.DeleteAttributeReq) error {
-		return h.svc.DeleteAttribute(ctx, req)
-	}, productWriteOK)
+	productWrite.RunFormErr[productdto.DeleteAttributeReq](c,
+		func(ctx context.Context, req *productdto.DeleteAttributeReq) error {
+			return h.svc.DeleteAttribute(ctx, req)
+		}, pageview.Success)
 }
 
 func (h *ProductHandle) BulkDeleteAttributes(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[productdto.BulkDeleteReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
+	form, ok := productWrite.BindForm[productdto.BulkDeleteReq](c)
+	if !ok {
 		return
 	}
 	h.bulkDeleteResult(c, h.svc.BulkDeleteProductAttributes, form)

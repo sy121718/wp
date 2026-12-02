@@ -55,8 +55,8 @@ func (h *ProductTranslationHandle) ProductTranslations(c *gin.Context) {
 }
 
 func (h *ProductTranslationHandle) SaveProductTranslations(c *gin.Context) {
-	req := bindProductForm[productdto.SaveProductTranslationsReq](c)
-	if req == nil {
+	req, ok := productWrite.BindForm[productdto.SaveProductTranslationsReq](c)
+	if !ok {
 		return
 	}
 	view, err := h.save(c, req)

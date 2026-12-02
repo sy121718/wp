@@ -234,7 +234,7 @@ func (h *Handle) AdministratorsEditPage(c *gin.Context) {
 }
 
 func (h *Handle) AdministratorsCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.AdminCreateReq](c)
+	req, ok := adminWrite.BindForm[admindto.AdminCreateReq](c)
 	if !ok {
 		return
 	}
@@ -246,7 +246,7 @@ func (h *Handle) AdministratorsCreate(c *gin.Context) {
 }
 
 func (h *Handle) AdministratorsUpdate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.AdminEditReq](c)
+	req, ok := adminWrite.BindForm[admindto.AdminEditReq](c)
 	if !ok {
 		return
 	}
@@ -258,7 +258,7 @@ func (h *Handle) AdministratorsUpdate(c *gin.Context) {
 }
 
 func (h *Handle) AdministratorsDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.AdminDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.AdminDeleteReq](c)
 	if !ok {
 		return
 	}
@@ -274,7 +274,7 @@ func (h *Handle) AdministratorsDelete(c *gin.Context) {
 }
 
 func (h *Handle) AdministratorsBulkDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.AdminDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.AdminDeleteReq](c)
 	if !ok {
 		return
 	}

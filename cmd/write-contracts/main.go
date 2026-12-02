@@ -678,7 +678,7 @@ func collectViewSceneVars(parsed parsedSourceFile, out map[string]bool) {
 				if i >= len(value.Values) {
 					continue
 				}
-				if isViewOnSceneCall(value.Values[i], parsed.imports) {
+				if isViewSceneChain(value.Values[i], parsed.imports) {
 					out[parsed.pkg+"."+name.Name] = true
 				}
 			}
@@ -2041,25 +2041,32 @@ func viewWriteBinding(call *ast.CallExpr, pkg string, imports map[string]string,
 func isViewSceneReceiver(expr ast.Expr, pkg string, imports map[string]string, sceneVars map[string]bool) bool {
 	switch node := expr.(type) {
 	case *ast.CallExpr:
-		return isViewOnSceneCall(node, imports)
+		return isViewSceneChain(node, imports)
 	case *ast.Ident:
 		return sceneVars[pkg+"."+node.Name]
 	}
 	return false
 }
 
-// isViewOnSceneCall 判断表达式是否就是 `<pkg/view 别名>.OnScene(...)` 构造调用。
-func isViewOnSceneCall(expr ast.Expr, imports map[string]string) bool {
+// isViewSceneChain 判断表达式是否是以 `<pkg/view 别名>.OnScene(...)` 为根的调用链：
+// 允许 WithBindError 等场景配置方法夹在中间。
+func isViewSceneChain(expr ast.Expr, imports map[string]string) bool {
 	call, ok := expr.(*ast.CallExpr)
 	if !ok {
 		return false
 	}
 	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || sel.Sel.Name != "OnScene" {
+	if !ok {
 		return false
 	}
-	ident, ok := sel.X.(*ast.Ident)
-	return ok && imports[ident.Name] == "go_wp/pkg/view"
+	if sel.Sel.Name == "OnScene" {
+		ident, ok := sel.X.(*ast.Ident)
+		return ok && imports[ident.Name] == "go_wp/pkg/view"
+	}
+	if sel.Sel.Name == "WithBindError" {
+		return isViewSceneChain(sel.X, imports)
+	}
+	return false
 }
 
 // conversionTypeDTO 取转换函数实参 `(*Form).Method` 的接收者类型：

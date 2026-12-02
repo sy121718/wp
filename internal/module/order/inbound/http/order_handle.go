@@ -727,26 +727,21 @@ func orderWriteFail(c *gin.Context, err error) {
 	pageview.FailStatus(c, response.ErrorStatus(err), orderErrScene, err)
 }
 
-// orderBulkFail 是批量写被整批拒绝时的失败片段。
-func orderBulkFail(c *gin.Context, items []facing.BlockedItem) {
-	pageview.FailStatus(c, http.StatusConflict, orderErrScene,
-		&orderBulkRejectedError{items: items})
-}
-
 // orderWriteFailure 记录内部原因后走公共失败出口。
 func orderWriteFailure(c *gin.Context, err error, message string) {
 	orderLogWriteError(c, err, message)
 	orderWriteFail(c, err)
 }
 
-// orderBulkFailure 是批量写失败的完整出口：记录内部原因并整批拒绝。
-func orderBulkFailure(c *gin.Context, err error, message, firstID string) {
+// orderBulkRejected 记录内部原因，并把批量失败收敛成 409 整批拒绝事实。
+// 统一失败出口按错误状态码渲染，明细仍由 orderBulkRejectedError 携带。
+func orderBulkRejected(c *gin.Context, err error, message, firstID string) error {
 	orderLogWriteError(c, err, message)
-	orderBulkFail(c, []facing.BlockedItem{{
+	return facing.WithStatus(&orderBulkRejectedError{items: []facing.BlockedItem{{
 		ID:        firstID,
 		ReasonKey: orderenums.ErrBulkRejected,
 		Fallback:  orderFacingFallback(c, err),
-	}})
+	}}}, http.StatusConflict)
 }
 
 type orderBulkRejectedError struct {
@@ -804,43 +799,35 @@ func orderFacingFallback(c *gin.Context, err error) string {
 	return response.TranslateMessage(c, orderenums.ErrInternal)
 }
 
-// ------------------------------------------------------------ 批量写骨架
+// ------------------------------------------------------------ 批量写
 
-// runOrderBulkWrite 是批量写端点的统一骨架：绑定 → 归一 → 投影 → 调用 → 出口。
-func runOrderBulkWrite[F, T any](c *gin.Context,
-	idsOf func(*F) []string,
-	build func(*gin.Context, *F, []string) ([]*T, bool),
-	call func(context.Context, []*T) error,
-	message string) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[F](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	ids, ok := orderNormalizeBulkIDs(c, idsOf(form))
-	if !ok {
-		return
-	}
-	reqs, ok := build(c, form, ids)
-	if !ok {
-		return
-	}
-	if err := call(c.Request.Context(), reqs); err != nil {
-		orderBulkFailure(c, err, message, ids[0])
-		return
-	}
-	pageview.Success(c)
-}
+// orderBulkWrite 是订单批量写端点的标准入口（绑定/校验/失败出口由 pkg/view 收敛）。
+var orderBulkWrite = pageview.OnScene(orderErrScene).
+	WithBindError(facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest))
 
 // orderStatusBulk 是勾选多张订单的批量流转。
 func (h *Handle) orderStatusBulk(c *gin.Context) {
-	runOrderBulkWrite(c,
-		func(f *orderdto.OrderStatusForm) []string { return f.OrderIDs },
-		orderStatusBulkReqs,
-		func(ctx context.Context, reqs []*orderdto.ChangeStatusReq) error {
-			return h.svc.ChangeStatusBatch(ctx, reqs)
-		}, "批量流转订单失败")
+	orderBulkWrite.RunFormErr[orderdto.OrderStatusForm](c,
+		func(ctx context.Context, form *orderdto.OrderStatusForm) error {
+			return h.changeStatusBatch(c, ctx, form)
+		},
+		func(c *gin.Context) { pageview.Success(c) })
+}
+
+// changeStatusBatch 是批量流转的投影与调用；失败已写出响应，返回 ErrHandled 阻止二次出口。
+func (h *Handle) changeStatusBatch(c *gin.Context, ctx context.Context, form *orderdto.OrderStatusForm) error {
+	ids, ok := orderNormalizeBulkIDs(c, form.OrderIDs)
+	if !ok {
+		return response.ErrHandled
+	}
+	reqs, ok := orderStatusBulkReqs(c, form, ids)
+	if !ok {
+		return response.ErrHandled
+	}
+	if err := h.svc.ChangeStatusBatch(ctx, reqs); err != nil {
+		return orderBulkRejected(c, err, "批量流转订单失败", ids[0])
+	}
+	return nil
 }
 
 func orderStatusBulkReqs(c *gin.Context, form *orderdto.OrderStatusForm,
@@ -874,12 +861,26 @@ func orderChangeStatusReqs(ids []string, to, remark string, operatorID uint64,
 
 // orderCancelBulk 是勾选多张订单的批量取消：备注即取消原因。
 func (h *Handle) orderCancelBulk(c *gin.Context) {
-	runOrderBulkWrite(c,
-		func(f *orderdto.OrderCancelForm) []string { return f.OrderIDs },
-		orderCancelBulkReqs,
-		func(ctx context.Context, reqs []*orderdto.CancelOrderReq) error {
-			return h.svc.CancelOrderBatch(ctx, reqs)
-		}, "批量取消订单失败")
+	orderBulkWrite.RunFormErr[orderdto.OrderCancelForm](c,
+		func(ctx context.Context, form *orderdto.OrderCancelForm) error {
+			return h.cancelOrderBatch(c, ctx, form)
+		},
+		func(c *gin.Context) { pageview.Success(c) })
+}
+
+func (h *Handle) cancelOrderBatch(c *gin.Context, ctx context.Context, form *orderdto.OrderCancelForm) error {
+	ids, ok := orderNormalizeBulkIDs(c, form.OrderIDs)
+	if !ok {
+		return response.ErrHandled
+	}
+	reqs, ok := orderCancelBulkReqs(c, form, ids)
+	if !ok {
+		return response.ErrHandled
+	}
+	if err := h.svc.CancelOrderBatch(ctx, reqs); err != nil {
+		return orderBulkRejected(c, err, "批量取消订单失败", ids[0])
+	}
+	return nil
 }
 
 func orderCancelBulkReqs(c *gin.Context, form *orderdto.OrderCancelForm,

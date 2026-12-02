@@ -449,12 +449,26 @@ func localizeReturnLabels(c *gin.Context, resps ...*orderdto.ReturnResp) {
 
 // returnBulkApprove 是勾选多条退货的批量通过。
 func (h *Handle) returnBulkApprove(c *gin.Context) {
-	runOrderBulkWrite(c,
-		func(f *orderdto.ReturnReviewForm) []string { return f.ReturnIDs },
-		returnApproveReqs,
-		func(ctx context.Context, reqs []*orderdto.ReturnReviewReq) error {
-			return h.svc.ApproveReturnBatch(ctx, reqs)
-		}, "批量同意退货申请失败")
+	orderBulkWrite.RunFormErr[orderdto.ReturnReviewForm](c,
+		func(ctx context.Context, form *orderdto.ReturnReviewForm) error {
+			return h.approveReturnBatch(c, ctx, form)
+		},
+		func(c *gin.Context) { pageview.Success(c) })
+}
+
+func (h *Handle) approveReturnBatch(c *gin.Context, ctx context.Context, form *orderdto.ReturnReviewForm) error {
+	ids, ok := orderNormalizeBulkIDs(c, form.ReturnIDs)
+	if !ok {
+		return response.ErrHandled
+	}
+	reqs, ok := returnApproveReqs(c, form, ids)
+	if !ok {
+		return response.ErrHandled
+	}
+	if err := h.svc.ApproveReturnBatch(ctx, reqs); err != nil {
+		return orderBulkRejected(c, err, "批量同意退货申请失败", ids[0])
+	}
+	return nil
 }
 
 func returnApproveReqs(c *gin.Context, form *orderdto.ReturnReviewForm,
@@ -465,12 +479,26 @@ func returnApproveReqs(c *gin.Context, form *orderdto.ReturnReviewForm,
 
 // returnBulkReject 是勾选多条退货的批量驳回：备注即驳回原因，必填。
 func (h *Handle) returnBulkReject(c *gin.Context) {
-	runOrderBulkWrite(c,
-		func(f *orderdto.ReturnReviewForm) []string { return f.ReturnIDs },
-		returnRejectReqs,
-		func(ctx context.Context, reqs []*orderdto.ReturnReviewReq) error {
-			return h.svc.RejectReturnBatch(ctx, reqs)
-		}, "批量拒绝退货申请失败")
+	orderBulkWrite.RunFormErr[orderdto.ReturnReviewForm](c,
+		func(ctx context.Context, form *orderdto.ReturnReviewForm) error {
+			return h.rejectReturnBatch(c, ctx, form)
+		},
+		func(c *gin.Context) { pageview.Success(c) })
+}
+
+func (h *Handle) rejectReturnBatch(c *gin.Context, ctx context.Context, form *orderdto.ReturnReviewForm) error {
+	ids, ok := orderNormalizeBulkIDs(c, form.ReturnIDs)
+	if !ok {
+		return response.ErrHandled
+	}
+	reqs, ok := returnRejectReqs(c, form, ids)
+	if !ok {
+		return response.ErrHandled
+	}
+	if err := h.svc.RejectReturnBatch(ctx, reqs); err != nil {
+		return orderBulkRejected(c, err, "批量拒绝退货申请失败", ids[0])
+	}
+	return nil
 }
 
 func returnRejectReqs(c *gin.Context, form *orderdto.ReturnReviewForm,

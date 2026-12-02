@@ -447,42 +447,22 @@ func membershipTierEditOf(list []*membershipdto.TierResp, tierID int64) *members
 	return nil
 }
 
-// membershipFormFail 是表单绑定与字段解析失败的统一出口：只给受控文案，不上屏内部原文。
-func membershipFormFail(c *gin.Context, err error) {
-	pageview.FailStatus(c, http.StatusBadRequest, membershipErrScene, err)
-}
+// membershipWrite 是会员写端点的标准入口（绑定/校验/失败出口由 pkg/view 收敛）。
+// 绑定失败沿用会员参数错误事实；service 失败先补真实状态码再交统一出口。
+var membershipWrite = pageview.OnScene(membershipErrScene).
+	WithBindError(membershipenums.Err(membershipenums.ErrInvalidParam))
 
-// runMembershipWrite 是会员写端点的统一骨架：绑定 → 投影 → 调用服务 → 成功出口。
-//
-// 三个回调各自只做一件事；任一环节失败都已写出响应，控制器不再重复判断。
-func runMembershipWrite[F any, R any](c *gin.Context,
-	build func(*F) (R, error),
-	call func(context.Context, R) (any, error),
-	success func(*gin.Context)) {
-	form := bindMembershipForm[F](c)
-	if form == nil {
-		return
-	}
-	req, err := build(form)
-	if err != nil {
-		membershipFormFail(c, err)
-		return
-	}
-	if _, err := call(c.Request.Context(), req); err != nil {
-		membershipFail(c, err)
-		return
-	}
-	success(c)
-}
-
-// bindMembershipForm 绑定会员写表单；失败已由这里写出 400。
-func bindMembershipForm[T any](c *gin.Context) *T {
-	form, err := binding.ParseForm[T](c)
-	if err != nil {
-		membershipFormFail(c, membershipenums.Err(membershipenums.ErrInvalidParam))
+// membershipStatusErr 给业务错误补上真实状态码（404/409/503），
+// 让统一失败出口按声明语义而不是一律 400 渲染。
+func membershipStatusErr(err error) error {
+	if err == nil {
 		return nil
 	}
-	return form
+	fact, business := facing.FactOf(err)
+	if !business {
+		return err
+	}
+	return facing.WithStatus(err, membershipErrStatus(fact))
 }
 
 // membershipUint 把表单里的无符号整数字串转成数值；空串或非法值返回错误。
@@ -626,39 +606,44 @@ func (h *Handle) GetTier(c *gin.Context) {
 }
 
 func (h *Handle) CreateTier(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	runMembershipWrite(c, (*membershipdto.TierFormReq).CreateReq,
-		func(ctx context.Context, req *membershipdto.CreateTierReq) (any, error) {
-			return h.svc.CreateTier(ctx, req)
+	membershipWrite.ConvertAndRunForm[membershipdto.TierFormReq, *membershipdto.CreateTierReq, *membershipdto.TierResp](c,
+		(*membershipdto.TierFormReq).CreateReq,
+		func(ctx context.Context, req *membershipdto.CreateTierReq) (*membershipdto.TierResp, error) {
+			res, err := h.svc.CreateTier(ctx, req)
+			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgTierCreated) })
+		func(c *gin.Context, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierCreated) })
 }
 
 func (h *Handle) UpdateTier(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	runMembershipWrite(c, (*membershipdto.TierFormReq).UpdateReq,
-		func(ctx context.Context, req *membershipdto.UpdateTierReq) (any, error) {
-			return h.svc.UpdateTier(ctx, req)
+	membershipWrite.ConvertAndRunForm[membershipdto.TierFormReq, *membershipdto.UpdateTierReq, *membershipdto.TierResp](c,
+		(*membershipdto.TierFormReq).UpdateReq,
+		func(ctx context.Context, req *membershipdto.UpdateTierReq) (*membershipdto.TierResp, error) {
+			res, err := h.svc.UpdateTier(ctx, req)
+			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgTierUpdated) })
+		func(c *gin.Context, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierUpdated) })
 }
 
 func (h *Handle) DeleteTier(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	runMembershipWrite(c, (*membershipdto.DeleteTierFormReq).DeleteReq,
-		func(ctx context.Context, req *membershipdto.DeleteTierReq) (any, error) {
-			return nil, h.svc.DeleteTier(ctx, req)
+	membershipWrite.ConvertAndRunFormErr[membershipdto.DeleteTierFormReq, *membershipdto.DeleteTierReq](c,
+		(*membershipdto.DeleteTierFormReq).DeleteReq,
+		func(ctx context.Context, req *membershipdto.DeleteTierReq) error {
+			return membershipStatusErr(h.svc.DeleteTier(ctx, req))
 		},
 		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgTierDeleted) })
 }
 
 func (h *Handle) SaveEntitlements(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	runMembershipWrite(c, (*membershipdto.EntitlementFormReq).SaveReq,
-		func(ctx context.Context, req *membershipdto.SaveEntitlementsReq) (any, error) {
-			return h.svc.SaveEntitlements(ctx, req)
+	membershipWrite.ConvertAndRunForm[membershipdto.EntitlementFormReq, *membershipdto.SaveEntitlementsReq, *membershipdto.SaveEntitlementsResp](c,
+		(*membershipdto.EntitlementFormReq).SaveReq,
+		func(ctx context.Context, req *membershipdto.SaveEntitlementsReq) (*membershipdto.SaveEntitlementsResp, error) {
+			res, err := h.svc.SaveEntitlements(ctx, req)
+			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgEntitlementSaved) })
+		func(c *gin.Context, _ *membershipdto.SaveEntitlementsResp) {
+			membershipWriteOK(c, membershipenums.MsgEntitlementSaved)
+		})
 }
 
 func (h *Handle) ListAssignments(c *gin.Context) {
@@ -683,19 +668,22 @@ func (h *Handle) ListAssignments(c *gin.Context) {
 }
 
 func (h *Handle) AssignSet(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	runMembershipWrite(c, (*membershipdto.AssignFormReq).AssignReq,
-		func(ctx context.Context, req *membershipdto.AssignManualReq) (any, error) {
-			return h.svc.AssignManual(ctx, req)
+	membershipWrite.ConvertAndRunForm[membershipdto.AssignFormReq, *membershipdto.AssignManualReq, *membershipdto.AssignmentResp](c,
+		(*membershipdto.AssignFormReq).AssignReq,
+		func(ctx context.Context, req *membershipdto.AssignManualReq) (*membershipdto.AssignmentResp, error) {
+			res, err := h.svc.AssignManual(ctx, req)
+			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgAssignSet) })
+		func(c *gin.Context, _ *membershipdto.AssignmentResp) {
+			membershipWriteOK(c, membershipenums.MsgAssignSet)
+		})
 }
 
 func (h *Handle) AssignUnlock(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	runMembershipWrite(c, (*membershipdto.UnlockFormReq).UnlockReq,
-		func(ctx context.Context, req *membershipdto.UnlockManualReq) (any, error) {
-			return nil, h.svc.UnlockManual(ctx, req)
+	membershipWrite.ConvertAndRunFormErr[membershipdto.UnlockFormReq, *membershipdto.UnlockManualReq](c,
+		(*membershipdto.UnlockFormReq).UnlockReq,
+		func(ctx context.Context, req *membershipdto.UnlockManualReq) error {
+			return membershipStatusErr(h.svc.UnlockManual(ctx, req))
 		},
 		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgAssignUnlocked) })
 }
@@ -715,19 +703,16 @@ func (h *Handle) Resolve(c *gin.Context) {
 }
 
 func (h *Handle) Recalc(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form := bindMembershipForm[membershipdto.RecalcProjectReq](c)
-	if form == nil {
-		return
-	}
-	res, err := h.svc.RecalcProject(c.Request.Context(), form)
-	if err != nil {
-		membershipFail(c, err)
-		return
-	}
-	pageview.RenderFragment(c, MembershipRecalcResultTemplate, pageview.Objects(
-		pageview.Object("Scanned", res.Scanned),
-		pageview.Object("Changed", res.Changed),
-		pageview.Object("Skipped", res.Skipped),
-	))
+	membershipWrite.RunForm[membershipdto.RecalcProjectReq, *membershipdto.RecalcResult](c,
+		func(ctx context.Context, req *membershipdto.RecalcProjectReq) (*membershipdto.RecalcResult, error) {
+			res, err := h.svc.RecalcProject(ctx, req)
+			return res, membershipStatusErr(err)
+		},
+		func(c *gin.Context, res *membershipdto.RecalcResult) {
+			pageview.RenderFragment(c, MembershipRecalcResultTemplate, pageview.Objects(
+				pageview.Object("Scanned", res.Scanned),
+				pageview.Object("Changed", res.Changed),
+				pageview.Object("Skipped", res.Skipped),
+			))
+		})
 }

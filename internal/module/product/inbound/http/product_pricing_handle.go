@@ -1,7 +1,7 @@
 package producthttp
 
 import (
-	"net/http"
+	"context"
 
 	"github.com/gin-gonic/gin"
 
@@ -31,59 +31,33 @@ func (h *ProductHandle) ListPricingRoundingOptions(c *gin.Context) {
 
 // PreviewPricing 预览定价结果并交 Jet 片段。
 func (h *ProductHandle) PreviewPricing(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	req, err := binding.ParseForm[productdto.PricingPreviewReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
-		return
-	}
-	res, err := h.svc.PreviewPricing(c.Request.Context(), req)
-	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	pageview.RenderFragment(c, pricingPreviewResultTemplate, pageview.Objects(pageview.Object("Preview", res)))
+	productWrite.RunForm[productdto.PricingPreviewReq, *productdto.PricingPreviewResp](c,
+		func(ctx context.Context, req *productdto.PricingPreviewReq) (*productdto.PricingPreviewResp, error) {
+			return h.svc.PreviewPricing(ctx, req)
+		},
+		func(c *gin.Context, res *productdto.PricingPreviewResp) {
+			pageview.RenderFragment(c, pricingPreviewResultTemplate, pageview.Objects(pageview.Object("Preview", res)))
+		})
 }
 
 // ApplyPricing 应用定价规则。
 func (h *ProductHandle) ApplyPricing(c *gin.Context) {
 	// 与预览共用同一份表单契约：规则参数由 PricingRuleReq.BindForm 从字段派生。
-	req, ok := applyPricingForm(c)
-	if !ok {
-		return
-	}
-	if _, err := h.svc.ApplyPricing(c.Request.Context(), req); err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	pageview.Success(c)
-}
-
-// applyPricingForm 绑定定价应用表单并注入可信操作人；失败已由这里写出 400。
-func applyPricingForm(c *gin.Context) (*productdto.PricingApplyReq, bool) {
-	c.Header("Cache-Control", "no-store")
-	req, err := binding.ParseForm[productdto.PricingApplyReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
-		return nil, false
-	}
-	req.OperatorID = builtin.OperatorName(c)
-	return req, true
+	productWrite.RunForm[productdto.PricingApplyReq, *productdto.PricingApplyResp](c,
+		func(ctx context.Context, req *productdto.PricingApplyReq) (*productdto.PricingApplyResp, error) {
+			req.OperatorID = builtin.OperatorName(c)
+			return h.svc.ApplyPricing(ctx, req)
+		},
+		func(c *gin.Context, _ *productdto.PricingApplyResp) { pageview.Success(c) })
 }
 
 // BulkPricing 批量应用定价。
 func (h *ProductHandle) BulkPricing(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	req, err := bindJSONFact[productdto.BulkPricingJSONReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, productErrScene, err)
-		return
-	}
-	if _, err := h.svc.BulkApplyPricing(c.Request.Context(), req.ServiceReq(builtin.OperatorName(c))); err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
-	}
-	pageview.Success(c)
+	productWrite.RunJSON[productdto.BulkPricingJSONReq, *productdto.BulkPricingResultResp](c,
+		func(ctx context.Context, req *productdto.BulkPricingJSONReq) (*productdto.BulkPricingResultResp, error) {
+			return h.svc.BulkApplyPricing(ctx, req.ServiceReq(builtin.OperatorName(c)))
+		},
+		func(c *gin.Context, _ *productdto.BulkPricingResultResp) { pageview.Success(c) })
 }
 
 // ListPriceAdjustments 读取价格调整记录。

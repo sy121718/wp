@@ -13,7 +13,6 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	admintasks "go_wp/internal/module/admin/inbound/tasks"
 	adminservice "go_wp/internal/module/admin/service"
-	"go_wp/pkg/binding"
 	"go_wp/pkg/bulkids"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -347,17 +346,10 @@ func (m *AdminModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
 }
 
-// bindAdminForm 是后台页面写端点的统一表单绑定：原生 FormPost + DTO 的 tag 校验。
+// adminWrite 是后台写端点的标准入口（绑定/校验/失败出口由共享基础设施收敛）。
 //
-// 失败已由这里写出 400：参数错误的文案由词库给，控制器不自己拼。
-func bindAdminForm[T any](c *gin.Context) (*T, bool) {
-	req, err := binding.ParseForm[T](c)
-	if err != nil {
-		view.FailScene(c, adminErrScene, adminenums.BadRequest())
-		return nil, false
-	}
-	return req, true
-}
+// 参数错误的文案由词库给，控制器不自己拼；绑定失败统一按参数错误事实交出口。
+var adminWrite = view.OnScene(adminErrScene).WithBindError(adminenums.BadRequest())
 
 // rejectBulkDeleteOverLimit 在绑定之后、调用业务之前拦下超限的批量删除。
 //

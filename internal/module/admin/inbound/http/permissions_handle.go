@@ -191,7 +191,7 @@ func permUpdateReqOf(req *admindto.PermFormReq) *admindto.PermUpdateReq {
 }
 
 func (h *Handle) PermissionsCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.PermFormReq](c)
+	req, ok := adminWrite.BindForm[admindto.PermFormReq](c)
 	if !ok {
 		return
 	}
@@ -205,7 +205,7 @@ func (h *Handle) PermissionsCreate(c *gin.Context) {
 // PermissionsUpdate 原生绑定完整编辑表单，结果由 Jet 输出。
 func (h *Handle) PermissionsUpdate(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	req, ok := bindAdminForm[admindto.PermFormReq](c)
+	req, ok := adminWrite.BindForm[admindto.PermFormReq](c)
 	if !ok {
 		return
 	}
@@ -221,7 +221,7 @@ func (h *Handle) PermissionsUpdate(c *gin.Context) {
 }
 
 func (h *Handle) PermissionsDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.PermDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.PermDeleteReq](c)
 	if !ok {
 		return
 	}
@@ -236,7 +236,7 @@ func (h *Handle) PermissionsDelete(c *gin.Context) {
 }
 
 func (h *Handle) PermissionsBulkDelete(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.PermDeleteReq](c)
+	req, ok := adminWrite.BindForm[admindto.PermDeleteReq](c)
 	if !ok {
 		return
 	}
