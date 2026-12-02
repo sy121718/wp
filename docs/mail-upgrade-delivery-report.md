@@ -23,6 +23,10 @@
 | 门禁收口 | `d179449df` | 控制器瘦身、DTO 拆分、访客端点豁免、Redis 管道误判登记 | 架构门禁 |
 
 | 第一批返工 | `4e626bf0c` | M1~M3 阻塞项 + 6 项 mail 门禁清零 + 跨模块最小修复 | 对应单测/feature 全绿 |
+| 第三轮返工 | `239545606` | 7 项假修/漏修（限速接通、SNS 三缺、账号回显、多层前缀、纯失败日、商品卡 RLS、删双轨） | mail 全包、templates、architecture mail 零违规 |
+| 第二批（1/3） | `5a40caa01` | 受众快照表 + double opt-in 模板与 24h 独立 token | mail 全包/feature |
+| 第二批（2/3） | `c03c28235` | 偏好中心取消勾选、访客限流/体上限、GDPR 哈希抑制、A/B 接通 | `abtest_flow_test.go` |
+| 第二批（3/3） | `d9d218ddf` | 追踪密钥、两个触发器、机器人统计覆盖、M6 缺变量/乐观锁/回滚变量目录 | mail 全包/feature |
 | 第二轮返工 | `a9ffc7216` | 5 项门禁清零 + SNS 严校验 + 商品卡片合规 + 统计/限速/计数修复 | mail 全包/feature(-race)、templates、architecture 中 mail 项 |
 | 补齐批次 | `be74fe568` | 条件树统一到自动化 filter、8 套模板预设、商品卡片块（contract 读口） | `mail_segment_eval_test.go`、`mail_template_presets_test.go`、`mail_template_product_card_test.go` |
 
@@ -176,5 +180,8 @@ $ go test ./public/test/architecture/... -count=1
 ## 6. 待实施（超出本次交付范围，如实列出）
 - M7 后台可视化（图表/漏斗/进度条/轮询）与活动详情增强：当前交付后端聚合事实与 API，前端图表归模板层。
 - 条件树真实 10 万行 `EXPLAIN` 压测需在生产同规格库执行（设计文档已给索引与预期）。
+- A/B 变体的 open/click 计数按联系人在**事件处理时**回填尚未接线（当前仅按入队累计 sent_count；选胜者按 sent/open/click 绝对数，open/click 需后续在追踪事件落库时按分桶回填变体）。
 
-已完成（原待实施）：M6-T3 预设库（8 套，`/api/mail/template/presets`）、M6-T4 商品卡片块（`product_card` 块 + `mailcontract.ProductCardPort` 只读端口，product 侧 `outbound/mailcard` 实现、组合根接线）、M4-T1 条件树统一（自动化 `filter` 节点支持 `params.tree`，与分群共用同一套模型）。
+已完成（累计）：M6-T3 预设库、M6-T4 商品卡片块、M4-T1 条件树统一、受众快照、double opt-in 模板与 24h 独立 token、
+偏好中心取消勾选/全部退订、访客端点限流与体上限、GDPR 哈希抑制、A/B 分发与选胜者、两个新触发器、
+机器人统计全覆盖、M6 缺变量/乐观锁/回滚与变量目录、M7 时区统一。
