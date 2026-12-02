@@ -22,6 +22,17 @@
 | M7 | `37ce67230` | `service/mail_dashboard.go`、`mail_domain_auth.go`、`mail_campaign_blockers.go`、`inbound/http/mail_dashboard_api_handle.go` | `mail_domain_auth_test.go` |
 | 门禁收口 | `d179449df` | 控制器瘦身、DTO 拆分、访客端点豁免、Redis 管道误判登记 | 架构门禁 |
 
+| 第一批返工 | `4e626bf0c` | M1~M3 阻塞项 + 6 项 mail 门禁清零 + 跨模块最小修复 | 对应单测/feature 全绿 |
+
+---
+
+## 1.1 第一批返工记录（按验收反馈）
+
+- **门禁清零**：删 `mail_list.go` 死代码拼 HTML；`ContactExport`/`DashboardAPI` 改 `binding.ParseQuery`；补 4 处事务边界（发送结果写日志、熔断暂停与日志、偏好更新与全退订抑制、账号事务内版本）；修正 `d179449df` 白名单注释与报告里「小时窗口」的失实描述（实为 10 秒平滑桶）。
+- **M1~M3 修复**：`SentSameKeySince` 只计已发并排除自身 + `NormalizeSubject`；`RiskReason*` 缩到 ≤15 字符并同步词库；重试耗尽与 `KindConfiguration` 落 `failed`；`applySendSuccess` 落 `provider_msg_id`；SES 真 SNS 证书验签 + `SubscriptionConfirmation` + 去 `_ = Enqueue` 吞错 + 退信软分类补 12 例；账号表单 provider 切换/保留加密配置/定时输入可见；补 SMTP Headers、自动化真发信、队列 worker 端到端测试。
+- **行为修复**：`StartCampaign` 前置 `WP_SITE_BASE_URL` 校验；`DispatchCampaign` 抑制过滤；限速统计计入 `delivered`；新增熔断人工恢复入口；限速改 10 秒平滑桶（DB 降级按每分钟额度），消除整点惊群。
+- **跨模块最小修复（已在提交信息注明，非邮件改动）**：补 `inventory_stock_movements_default.sql` 的 `total_cost`（父表已加、分区子表漏同步，否则 `schema.Apply` 全量失败）；对齐 `inventory` feature 测试一处已删字段的构造。
+
 ---
 
 ## 2. 架构与关键决策记录
