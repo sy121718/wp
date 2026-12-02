@@ -39,10 +39,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	inventories := w.inventories.Service
 
 	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
-	w.overviews = overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{
-		Core: w.core, Stock: inventories,
-	})
-
 	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{Core: w.core})
 	members := w.membership.Service
 
@@ -106,6 +102,11 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	// 采购在途流入库存预警：采购实现 inventory 的只读端口，禁止反向 import。
 	w.purchases.Service.SetFX(w.fx.Service)
 	inventories.SetInTransitReader(w.purchases.Service)
+
+	// overview 只读模块：消费库存与采购两域 contract（在两者就位后构造）。
+	w.overviews = overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{
+		Core: w.core, Stock: inventories, Purchase: w.purchases.Service,
+	})
 
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
 		Core:           w.core,

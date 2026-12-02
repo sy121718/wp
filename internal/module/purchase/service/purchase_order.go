@@ -751,6 +751,15 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 		if len(lines) == 0 {
 			return purchaseenums.Err(purchaseenums.ErrPurchaseLinesRequired)
 		}
+		// 收货时刻冻结汇率：单据币种 → 站点主币种；缺失直接报错，绝不按 1。
+		orderCurrency := strings.ToUpper(strings.TrimSpace(locked.Currency))
+		if orderCurrency == "" {
+			orderCurrency = "CNY"
+		}
+		fxRate, fxID, _, fxErr := s.freezeFX(ctx, projectID, orderCurrency, 1)
+		if fxErr != nil {
+			return fxErr
+		}
 		byID := make(map[string]*purchasemodel.PurchaseLineEntity, len(lines))
 		outstanding := false
 		for _, line := range lines {
@@ -813,7 +822,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			items = append(items, &purchasemodel.ReceiptItemEntity{
 				ID: uuid.NewString(), ReceiptID: receiptID, ProjectID: projectID,
 				LineID: &receiptLineID, SKUCode: skuCode, Quantity: row.Quantity, UnitPrice: unitPrice,
-				CostUpdated: false, CostError: "", CreatedAt: now,
+				CostUpdated: false, CostError: "", FXRate: fxRate, FXRateID: fxID, CreatedAt: now,
 			})
 
 			lineCost := unitPrice
@@ -841,6 +850,16 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			v := *stockLines[i].CostPrice + landedPerUnit
 			stockLines[i].CostPrice = &v
 		}
+		// 把分摊费用与主币种单位成本冻结进收货行（收货确认时刻的事实，后续改汇率不回溯）。
+		rate := 1.0
+		if fxRate != nil {
+			rate = *fxRate
+		}
+		for i := range items {
+			items[i].AllocatedFee = landedPerUnit * float64(items[i].Quantity)
+			base := (items[i].UnitPrice + landedPerUnit) * rate
+			items[i].BaseUnitCost = &base
+		}
 
 		fresh, lerr := s.m.ListPurchaseLinesTx(ctx, tx, locked.ID, projectID)
 		if lerr != nil {
@@ -862,6 +881,12 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 		}
 		if uerr := s.m.UpdatePurchaseOrderStatusTx(ctx, tx, locked.ID, status, projectID, now); uerr != nil {
 			return uerr
+		}
+		// 所有订购行收齐 → 自动完结并冻结（冻结后只能走更正，不提供解冻）。
+		if status == purchaseenums.PurchaseStatusReceived {
+			if ferr := s.m.FreezePurchaseOrderTx(ctx, tx, locked.ID, projectID, now); ferr != nil {
+				return ferr
+			}
 		}
 
 		batchID, cerr := s.stock.ChangeStockTx(ctx, tx, &purchasecontract.StockChange{

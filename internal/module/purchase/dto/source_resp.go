@@ -3,18 +3,22 @@ package purchasedto
 import json "go_wp/pkg/jsonx"
 
 type SourceResp struct {
-	ID           string          `json:"id"`
-	ProjectID    string          `json:"projectId"`
-	Code         string          `json:"code"`
-	Name         string          `json:"name"`
-	Type         string          `json:"type"`
-	RelatedParty bool            `json:"relatedParty"`
-	SettlePrice  *float64        `json:"settlePrice"`
-	Status       string          `json:"status"`
-	Config       json.RawMessage `json:"config"`
-	Sort         int             `json:"sort"`
-	CreatedAt    string          `json:"createdAt"`
-	UpdatedAt    string          `json:"updatedAt"`
+	ID              string          `json:"id"`
+	ProjectID       string          `json:"projectId"`
+	Code            string          `json:"code"`
+	Name            string          `json:"name"`
+	Type            string          `json:"type"`
+	RelatedParty    bool            `json:"relatedParty"`
+	SettlePrice     *float64        `json:"settlePrice"`
+	Status          string          `json:"status"`
+	Config          json.RawMessage `json:"config"`
+	Sort            int             `json:"sort"`
+	PaymentTermDays int             `json:"paymentTermDays"`
+	DefaultCurrency string          `json:"defaultCurrency"`
+	ContactName     string          `json:"contactName"`
+	ContactPhone    string          `json:"contactPhone"`
+	CreatedAt       string          `json:"createdAt"`
+	UpdatedAt       string          `json:"updatedAt"`
 }
 
 type SourceSummaryGroupResp struct {

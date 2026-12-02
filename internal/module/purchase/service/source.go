@@ -76,6 +76,8 @@ func (s *Service) CreateSource(ctx context.Context, req *purchasedto.CreateSourc
 		Code: code, Name: name, Type: sourceType,
 		RelatedParty: related, SettlePrice: settle, Status: status,
 		Config: config, Sort: req.Sort,
+		PaymentTermDays: req.PaymentTermDays, DefaultCurrency: strings.ToUpper(strings.TrimSpace(req.DefaultCurrency)),
+		ContactName: strings.TrimSpace(req.ContactName), ContactPhone: strings.TrimSpace(req.ContactPhone),
 		Metadata:  json.Or(req.Metadata, "{}"),
 		CreatedAt: now, UpdatedAt: now,
 	}
@@ -154,6 +156,21 @@ func (s *Service) UpdateSource(ctx context.Context, req *purchasedto.UpdateSourc
 			return rerr
 		}
 
+		if req.PaymentTermDays != nil {
+			if *req.PaymentTermDays < 0 {
+				return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+			}
+			e.PaymentTermDays = *req.PaymentTermDays
+		}
+		if req.DefaultCurrency != nil {
+			e.DefaultCurrency = strings.ToUpper(strings.TrimSpace(*req.DefaultCurrency))
+		}
+		if req.ContactName != nil {
+			e.ContactName = strings.TrimSpace(*req.ContactName)
+		}
+		if req.ContactPhone != nil {
+			e.ContactPhone = strings.TrimSpace(*req.ContactPhone)
+		}
 		if req.ClearSettlePrice {
 			e.SettlePrice = nil
 		}
@@ -526,6 +543,8 @@ func toSourceResp(e *purchasemodel.SourceEntity) *purchasedto.SourceResp {
 		ID: e.ID, ProjectID: e.ProjectID, Code: e.Code, Name: e.Name,
 		Type: e.Type, RelatedParty: e.RelatedParty, SettlePrice: e.SettlePrice,
 		Status: e.Status, Config: json.Or(e.Config, "{}"), Sort: e.Sort,
+		PaymentTermDays: e.PaymentTermDays, DefaultCurrency: e.DefaultCurrency,
+		ContactName: e.ContactName, ContactPhone: e.ContactPhone,
 		CreatedAt: e.CreatedAt.Format(time.RFC3339), UpdatedAt: e.UpdatedAt.Format(time.RFC3339),
 	}
 }

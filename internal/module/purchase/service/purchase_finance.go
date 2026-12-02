@@ -272,3 +272,34 @@ func optional(raw string) *string {
 	}
 	return &v
 }
+
+// CloseOrder 关单：中途不再收货时走此入口，置 cancelled 并冻结。
+// 未到货对应的费用份额记入「采购差异」（不回灌已冻结库存成本）。
+func (s *Service) CloseOrder(ctx context.Context, projectID, orderID, reason string) error {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		locked, lerr := s.m.LockPurchaseOrderTx(ctx, tx, orderID, pid)
+		if lerr != nil {
+			return purchaseenums.Err(purchaseenums.ErrPurchaseOrderNotFound)
+		}
+		if locked.FrozenAt != nil {
+			return purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)
+		}
+		if locked.Status == purchaseenums.PurchaseStatusReceived ||
+			locked.Status == purchaseenums.PurchaseStatusCancelled {
+			return purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)
+		}
+		if r := strings.TrimSpace(reason); r != "" {
+			note := "关单：" + r
+			locked.Remark = strings.TrimSpace(locked.Remark + "；" + note)
+			if uerr := s.m.UpdatePurchaseOrderRemarkTx(ctx, tx, locked.ID, pid, locked.Remark, now); uerr != nil {
+				return uerr
+			}
+		}
+		return s.m.ClosePurchaseOrderTx(ctx, tx, locked.ID, pid, now)
+	})
+}

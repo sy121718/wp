@@ -9,16 +9,20 @@ import (
 )
 
 type SourceFormReq struct {
-	ProjectID    string `form:"projectId"`
-	ID           string `form:"id"`
-	Code         string `form:"code"`
-	Name         string `form:"name"`
-	Type         string `form:"type"`
-	Status       string `form:"status"`
-	RelatedParty string `form:"relatedParty"`
-	SettlePrice  string `form:"settlePrice"`
-	Sort         string `form:"sort"`
-	Config       string `form:"config"`
+	ProjectID       string `form:"projectId"`
+	ID              string `form:"id"`
+	Code            string `form:"code"`
+	Name            string `form:"name"`
+	Type            string `form:"type"`
+	Status          string `form:"status"`
+	RelatedParty    string `form:"relatedParty"`
+	SettlePrice     string `form:"settlePrice"`
+	Sort            string `form:"sort"`
+	Config          string `form:"config"`
+	PaymentTermDays string `form:"paymentTermDays"`
+	DefaultCurrency string `form:"defaultCurrency"`
+	ContactName     string `form:"contactName"`
+	ContactPhone    string `form:"contactPhone"`
 }
 
 func (r *SourceFormReq) Related() *bool {

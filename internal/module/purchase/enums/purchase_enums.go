@@ -36,7 +36,9 @@ const (
 	ErrSourceConfigInvalid     = "ErrSourceConfigInvalid"
 	ErrSourceFilterInvalid     = "ErrSourceFilterInvalid"
 
-	ErrPurchaseOrderNotFound   = "ErrPurchaseOrderNotFound"
+	ErrPurchaseOrderNotFound = "ErrPurchaseOrderNotFound"
+	// ErrPurchaseOrderFrozen 表示采购单已完结冻结，任何写入都必须走更正。
+	ErrPurchaseOrderFrozen     = "ErrPurchaseOrderFrozen"
 	ErrPurchaseCodeRequired    = "ErrPurchaseCodeRequired"
 	ErrPurchaseCodeInvalid     = "ErrPurchaseCodeInvalid"
 	ErrPurchaseCodeTaken       = "ErrPurchaseCodeTaken"
@@ -180,6 +182,7 @@ var errStatuses = map[string]int{
 
 	ErrSourceNotFound:        http.StatusNotFound,
 	ErrPurchaseOrderNotFound: http.StatusNotFound,
+	ErrPurchaseOrderFrozen:   http.StatusConflict,
 	ErrPurchaseLineNotFound:  http.StatusNotFound,
 
 	ErrSourceCodeTaken:                http.StatusConflict,

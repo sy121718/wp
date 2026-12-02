@@ -283,3 +283,27 @@ func (m *Model) VariantBySKU(ctx context.Context, projectID, skuCode string) (st
 		Limit(1).Scan(&id).Error
 	return id, err
 }
+
+// FreezePurchaseOrderTx 完结冻结采购单：写入 frozen_at。触发器只在 OLD.frozen_at 已非空时拒绝，
+// 因此首次冻结（未冻结 → 已冻结）是允许的一次性动作，之后再改一律被拒。
+func (m *Model) FreezePurchaseOrderTx(ctx context.Context, tx *gorm.DB, id, projectID string, at time.Time) error {
+	return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
+		Where("id = ? AND project_id = ? AND frozen_at IS NULL", id, projectID).
+		Updates(map[string]any{"frozen_at": at, "update_time": at}).Error
+}
+
+// ClosePurchaseOrderTx 关单：置 cancelled 并冻结（未到货份额记入采购差异，不回改库存成本）。
+func (m *Model) ClosePurchaseOrderTx(ctx context.Context, tx *gorm.DB, id, projectID string, at time.Time) error {
+	return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
+		Where("id = ? AND project_id = ? AND frozen_at IS NULL", id, projectID).
+		Updates(map[string]any{
+			"status": "cancelled", "frozen_at": at, "update_time": at,
+		}).Error
+}
+
+// UpdatePurchaseOrderRemarkTx 只改备注（关单理由等），不动冻结列。
+func (m *Model) UpdatePurchaseOrderRemarkTx(ctx context.Context, tx *gorm.DB, id, projectID, remark string, at time.Time) error {
+	return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
+		Where("id = ? AND project_id = ?", id, projectID).
+		Updates(map[string]any{"remark": remark, "update_time": at}).Error
+}

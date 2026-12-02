@@ -1,0 +1,84 @@
+{* admin/overview/purchase_overview.html — 采购概览：本期采购额、应付与账龄、供应商占比、汇兑差异、SKU 价格波动。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("poOvTitle", "采购概览") }}{{end}}
+{{block topbarTitle()}}{{ t("poOvTitle", "采购概览") }}{{end}}
+{{block body()}}
+{{st := .Stats}}
+{{selectedProject := .SelectedProject}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("poOvTitle", "采购概览"))}}
+            <p class="page-sub">{{ t("poOvSub", "本期采购额、应付余额与账龄、供应商占比、汇兑差异与同 SKU 价格波动。") }}</p>
+        </div>
+    </header>
+    {{if st}}
+    <section class="grid-cards">
+        <div class="card card-body">
+            <p class="page-sub">{{ t("poOvSpend", "本期采购额（主币种）") }}</p>
+            <p class="stat-value">{{ money(st.PeriodPurchaseBase) }}</p>
+        </div>
+        <div class="card card-body">
+            <p class="page-sub">{{ t("payableTotal", "应付余额") }}</p>
+            <p class="stat-value">{{ money(st.PayableTotal) }}</p>
+        </div>
+        <div class="card card-body">
+            <p class="page-sub">{{ t("payableDueSoon", "即将到期") }}</p>
+            <p class="stat-value">{{ money(st.DueSoon) }}</p>
+        </div>
+        <div class="card card-body">
+            <p class="page-sub">{{ t("payableOverdue", "已逾期") }}</p>
+            <p class="stat-value">{{ money(st.Overdue) }}</p>
+        </div>
+    </section>
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("payableBuckets", "逾期分档") }}</h2>
+        <p>{{ t("payableB30", "逾期 1–30 天") }}：{{ money(st.PayableOver30) }} · {{ t("payableB60", "逾期 31–60 天") }}：{{ money(st.PayableOver60) }} · {{ t("payableB90", "逾期 60 天以上") }}：{{ money(st.PayableOver90) }}</p>
+        <p class="page-sub">{{ t("poOvFx", "汇兑差异合计") }}：{{ money(st.FXDiffTotal) }}</p>
+    </section>
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("poOvSuppliers", "供应商采购占比") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr><th>{{ t("supplier", "供应商") }}</th><th>{{ t("billAmount", "金额") }}</th><th>{{ t("ovColShare", "占比") }}</th></tr></thead>
+                <tbody>
+                {{if len(st.SupplierShares) == 0}}
+                <tr><td colspan="3" class="cell-wrap">{{ t("ovNoOut", "本周期还没有出库记录") }}</td></tr>
+                {{else}}
+                {{range _, s := st.SupplierShares}}
+                <tr>
+                    <td data-label="{{ t("supplier", "供应商") }}">{{ s.SupplierName }}</td>
+                    <td data-label="{{ t("billAmount", "金额") }}">{{ money(s.Amount) }}</td>
+                    <td data-label="{{ t("ovColShare", "占比") }}">{{ fixed(s.SharePct, 1) }}%</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("poOvSpread", "同 SKU 近期采购价波动") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr><th>{{ t("skuColCode", "SKU 编码") }}</th><th>{{ t("poOvMin", "最低价") }}</th><th>{{ t("poOvMax", "最高价") }}</th><th>{{ t("poOvLast", "最近价") }}</th></tr></thead>
+                <tbody>
+                {{if len(st.SKUPriceSpread) == 0}}
+                <tr><td colspan="4" class="cell-wrap">{{ t("ovNoOut", "本周期还没有出库记录") }}</td></tr>
+                {{else}}
+                {{range _, r := st.SKUPriceSpread}}
+                <tr>
+                    <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ r.SKUCode }}</code></td>
+                    <td data-label="{{ t("poOvMin", "最低价") }}">{{ money(r.MinPrice) }}</td>
+                    <td data-label="{{ t("poOvMax", "最高价") }}">{{ money(r.MaxPrice) }}</td>
+                    <td data-label="{{ t("poOvLast", "最近价") }}">{{ money(r.LastPrice) }}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{end}}
+</div>
+{{end}}

@@ -16,6 +16,11 @@ type CreateSourceReq struct {
 	Sort         int             `json:"sort" form:"sort"`
 	Metadata     json.RawMessage `json:"metadata" form:"metadata"`
 
+	PaymentTermDays int    `json:"paymentTermDays" form:"paymentTermDays"`
+	DefaultCurrency string `json:"defaultCurrency" form:"defaultCurrency"`
+	ContactName     string `json:"contactName" form:"contactName"`
+	ContactPhone    string `json:"contactPhone" form:"contactPhone"`
+
 	OperatorID string `json:"-"`
 }
 
@@ -42,6 +47,10 @@ type UpdateSourceReq struct {
 	Config           json.RawMessage `json:"config" form:"config"`
 	Sort             *int            `json:"sort" form:"sort"`
 	Metadata         json.RawMessage `json:"metadata" form:"metadata"`
+	PaymentTermDays  *int            `json:"paymentTermDays" form:"paymentTermDays"`
+	DefaultCurrency  *string         `json:"defaultCurrency" form:"defaultCurrency"`
+	ContactName      *string         `json:"contactName" form:"contactName"`
+	ContactPhone     *string         `json:"contactPhone" form:"contactPhone"`
 
 	OperatorID string `json:"-"`
 }

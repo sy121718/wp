@@ -12,19 +12,23 @@ import (
 )
 
 type SourceEntity struct {
-	ID           string          `gorm:"column:id;primaryKey"`
-	ProjectID    string          `gorm:"column:project_id;not null"`
-	Code         string          `gorm:"column:code;not null"`
-	Name         string          `gorm:"column:name;not null"`
-	Type         string          `gorm:"column:type;not null"`
-	RelatedParty bool            `gorm:"column:related_party;not null"`
-	SettlePrice  *float64        `gorm:"column:settle_price"`
-	Status       string          `gorm:"column:status;not null"`
-	Config       json.RawMessage `gorm:"column:config;type:jsonb;not null"`
-	Sort         int             `gorm:"column:sort;not null"`
-	Metadata     json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
-	CreatedAt    time.Time       `gorm:"column:create_time;not null"`
-	UpdatedAt    time.Time       `gorm:"column:update_time;not null"`
+	ID              string          `gorm:"column:id;primaryKey"`
+	ProjectID       string          `gorm:"column:project_id;not null"`
+	Code            string          `gorm:"column:code;not null"`
+	Name            string          `gorm:"column:name;not null"`
+	Type            string          `gorm:"column:type;not null"`
+	RelatedParty    bool            `gorm:"column:related_party;not null"`
+	SettlePrice     *float64        `gorm:"column:settle_price"`
+	Status          string          `gorm:"column:status;not null"`
+	Config          json.RawMessage `gorm:"column:config;type:jsonb;not null"`
+	Sort            int             `gorm:"column:sort;not null"`
+	PaymentTermDays int             `gorm:"column:payment_term_days;not null"`
+	DefaultCurrency string          `gorm:"column:default_currency;not null"`
+	ContactName     string          `gorm:"column:contact_name;not null"`
+	ContactPhone    string          `gorm:"column:contact_phone;not null"`
+	Metadata        json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
+	CreatedAt       time.Time       `gorm:"column:create_time;not null"`
+	UpdatedAt       time.Time       `gorm:"column:update_time;not null"`
 }
 
 func (SourceEntity) TableName() string { return "inventory_sources" }

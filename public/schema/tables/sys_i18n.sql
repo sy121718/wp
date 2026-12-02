@@ -342,4 +342,34 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, 
 	(16486, 'supplier', 'en-US', 'Supplier', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c ui')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 16486, true);
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, create_time, update_time, category, remark) VALUES
+	(16487, 'poOvTitle', 'zh-CN', '采购概览', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16488, 'poOvTitle', 'en-US', 'Purchase overview', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16489, 'poOvSub', 'zh-CN', '本期采购额、应付余额与账龄、供应商占比、汇兑差异与同 SKU 价格波动。', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16490, 'poOvSub', 'en-US', 'Period spend, payables aging, supplier share, FX difference and same-SKU price spread.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16491, 'poOvSpend', 'zh-CN', '本期采购额（主币种）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16492, 'poOvSpend', 'en-US', 'Period spend (base currency)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16493, 'poOvFx', 'zh-CN', '汇兑差异合计', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16494, 'poOvFx', 'en-US', 'Total FX difference', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16495, 'poOvSuppliers', 'zh-CN', '供应商采购占比', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16496, 'poOvSuppliers', 'en-US', 'Supplier purchase share', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16497, 'poOvSpread', 'zh-CN', '同 SKU 近期采购价波动', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16498, 'poOvSpread', 'en-US', 'Recent price spread for the same SKU', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16499, 'poOvMin', 'zh-CN', '最低价', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16500, 'poOvMin', 'en-US', 'Lowest price', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16501, 'poOvMax', 'zh-CN', '最高价', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16502, 'poOvMax', 'en-US', 'Highest price', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16503, 'poOvLast', 'zh-CN', '最近价', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16504, 'poOvLast', 'en-US', 'Latest price', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16505, 'srcTerm', 'zh-CN', '默认账期（天）', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16506, 'srcTerm', 'en-US', 'Default payment terms (days)', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16507, 'srcCurrency', 'zh-CN', '默认币种', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16508, 'srcCurrency', 'en-US', 'Default currency', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16509, 'srcContact', 'zh-CN', '联系人', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16510, 'srcContact', 'en-US', 'Contact', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16511, 'srcPhone', 'zh-CN', '联系电话', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2'),
+	(16512, 'srcPhone', 'en-US', 'Contact phone', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'purchase', 'stage-c2')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 16512, true);

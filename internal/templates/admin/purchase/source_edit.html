@@ -65,6 +65,22 @@
                     <input class="form-input" id="src-edit-price" type="number" name="settlePrice" value="{{if s.HasSettlePrice}}{{s.SettlePrice}}{{end}}" inputmode="decimal" step="0.01" min="0">
                 </div>
                 <div class="form-field">
+                    <label class="form-label" for="src-new-term">{{ t("srcTerm", "默认账期（天）") }}</label>
+                    <input class="form-input" id="src-new-term" type="number" name="paymentTermDays" value="{{s.PaymentTermDays}}" min="0">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="src-new-cur">{{ t("srcCurrency", "默认币种") }}</label>
+                    <input class="form-input" id="src-new-cur" type="text" name="defaultCurrency" value="{{s.DefaultCurrency}}" maxlength="8" autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="src-new-contact">{{ t("srcContact", "联系人") }}</label>
+                    <input class="form-input" id="src-new-contact" type="text" name="contactName" value="{{s.ContactName}}" maxlength="64" autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="src-new-phone">{{ t("srcPhone", "联系电话") }}</label>
+                    <input class="form-input" id="src-new-phone" type="text" name="contactPhone" value="{{s.ContactPhone}}" maxlength="32" autocomplete="off">
+                </div>
+                <div class="form-field">
                     <label class="form-label" for="src-edit-sort">{{ t("admin.inventory.ph.sort", "排序") }}</label>
                     <input class="form-input" id="src-edit-sort" type="number" name="sort" value="{{s.Sort}}" inputmode="numeric" step="1">
                 </div>

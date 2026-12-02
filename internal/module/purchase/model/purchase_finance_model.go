@@ -166,3 +166,101 @@ func (m *Model) ListInTransitBySKU(ctx context.Context, projectID string, skuCod
 	})
 	return out, err
 }
+
+// PurchaseReturnEntity 是 inventory_purchase_returns 的一行（完成后冻结）。
+type PurchaseReturnEntity struct {
+	ID            string     `gorm:"column:id;primaryKey"`
+	ProjectID     string     `gorm:"column:project_id;not null"`
+	ReturnNo      string     `gorm:"column:return_no;not null"`
+	SourceID      string     `gorm:"column:source_id;not null"`
+	OrderID       *string    `gorm:"column:order_id"`
+	WarehouseID   string     `gorm:"column:warehouse_id;not null"`
+	Currency      string     `gorm:"column:currency;not null"`
+	FXRate        *float64   `gorm:"column:fx_rate"`
+	FXRateID      *int64     `gorm:"column:fx_rate_id"`
+	BaseTotal     float64    `gorm:"column:base_total;not null"`
+	Reason        string     `gorm:"column:reason;not null"`
+	AttachmentIDs string     `gorm:"column:attachment_ids;not null"`
+	OperatorID    string     `gorm:"column:operator_id;not null"`
+	OperatorName  string     `gorm:"column:operator_name;not null"`
+	FrozenAt      *time.Time `gorm:"column:frozen_at"`
+	CreateTime    time.Time  `gorm:"column:create_time;not null"`
+}
+
+func (PurchaseReturnEntity) TableName() string { return "inventory_purchase_returns" }
+
+type PurchaseReturnItemEntity struct {
+	ID            string    `gorm:"column:id;primaryKey"`
+	ReturnID      string    `gorm:"column:return_id;not null"`
+	ProjectID     string    `gorm:"column:project_id;not null"`
+	ReceiptItemID *string   `gorm:"column:receipt_item_id"`
+	SKUCode       string    `gorm:"column:sku_code;not null"`
+	Quantity      int       `gorm:"column:quantity;not null"`
+	UnitCost      *float64  `gorm:"column:unit_cost"`
+	BaseAmount    float64   `gorm:"column:base_amount;not null"`
+	CreateTime    time.Time `gorm:"column:create_time;not null"`
+}
+
+func (PurchaseReturnItemEntity) TableName() string { return "inventory_purchase_return_items" }
+
+func (m *Model) InsertPurchaseReturnTx(ctx context.Context, tx *gorm.DB, e *PurchaseReturnEntity) error {
+	return tx.WithContext(ctx).Create(e).Error
+}
+
+func (m *Model) InsertPurchaseReturnItemsTx(ctx context.Context, tx *gorm.DB, rows []*PurchaseReturnItemEntity) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Create(&rows).Error
+}
+
+// ListOrdersInRange 列出区间内创建的采购单（采购概览用）。
+func (m *Model) ListOrdersInRange(ctx context.Context, projectID string, from, to time.Time) (
+	[]*PurchaseOrderEntity, error) {
+	out := make([]*PurchaseOrderEntity, 0, 64)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
+			Where("project_id = ? AND create_time >= ? AND create_time < ?", projectID, from, to).
+			Find(&out).Error
+	})
+	return out, err
+}
+
+// SourceNames 返回供应商 id → 名称。
+func (m *Model) SourceNames(ctx context.Context, projectID string) (map[string]string, error) {
+	var rows []struct {
+		ID   string `gorm:"column:id"`
+		Name string `gorm:"column:name"`
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_sources").
+			Select("id, name").Where("project_id = ?", projectID).Scan(&rows).Error
+	})
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out, err
+}
+
+// SKUPriceRow 是某 SKU 的近期采购价波动。
+type SKUPriceRow struct {
+	SKUCode   string  `gorm:"column:sku_code"`
+	MinPrice  float64 `gorm:"column:min_price"`
+	MaxPrice  float64 `gorm:"column:max_price"`
+	LastPrice float64 `gorm:"column:last_price"`
+}
+
+func (m *Model) SKUPriceSpread(ctx context.Context, projectID string, from, to time.Time) ([]SKUPriceRow, error) {
+	var out []SKUPriceRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_purchase_order_lines AS l").
+			Select(`upper(l.sku_code) AS sku_code, MIN(l.unit_price) AS min_price,
+				MAX(l.unit_price) AS max_price,
+				(ARRAY_AGG(l.unit_price ORDER BY l.create_time DESC))[1] AS last_price`).
+			Joins("JOIN inventory_purchase_orders AS o ON o.id = l.order_id").
+			Where("l.project_id = ? AND o.create_time >= ? AND o.create_time < ?", projectID, from, to).
+			Group("upper(l.sku_code)").Order("sku_code ASC").Limit(20).Scan(&out).Error
+	})
+	return out, err
+}
