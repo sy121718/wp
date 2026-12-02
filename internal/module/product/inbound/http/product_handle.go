@@ -385,9 +385,22 @@ func (h *ProductPageHandle) ProductEditPage(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
+	var bundleItems []*productdto.BundleItemResp
+	var bundleCandidates []*productdto.BundleCandidateResp
+	if product.ProductType == productenums.ProductTypeBundle {
+		if bundleItems, err = h.products.BundleItems(c.Request.Context(), scope.ProjectID, product.ID); err != nil {
+			pageview.FailScene(c, productErrScene, err)
+			return
+		}
+		if bundleCandidates, err = h.products.BundleCandidates(c.Request.Context(), scope.ProjectID, product.ID); err != nil {
+			pageview.FailScene(c, productErrScene, err)
+			return
+		}
+	}
 	pageview.RenderPage(c, ProductEditPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", product), pageview.Object("Categories", categories),
 		pageview.Object("Brands", brands), pageview.Object("Tags", tags), pageview.Object("Attributes", attributes),
-		pageview.Object("WarehouseOptions", warehouses), pageview.Object("WarehouseSKUOptions", skus), pageview.Object("TplPanel", panel)))
+		pageview.Object("WarehouseOptions", warehouses), pageview.Object("WarehouseSKUOptions", skus), pageview.Object("TplPanel", panel),
+		pageview.Object("BundleItems", bundleItems), pageview.Object("BundleCandidates", bundleCandidates)))
 }
 
 // ProductDetailPage 渲染商品详情页。
@@ -500,4 +513,33 @@ func (h *ProductPageHandle) ProductPreviewFrame(c *gin.Context) {
 		return
 	}
 	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(res.HTML))
+}
+
+// SynthesizeVariants 从 SKU 目录多选合成变量（每 SKU 一条变量）。
+func (h *ProductPageHandle) SynthesizeVariants(c *gin.Context) {
+	form, err := binding.ParseForm[productdto.SynthesizeVariantsFormReq](c)
+	if err != nil {
+		pageview.FailParam(c, productErrScene)
+		return
+	}
+	req := form.ToReq()
+	if _, serr := h.products.SynthesizeVariantsFromSKUs(c.Request.Context(), req); serr != nil {
+		pageview.FailScene(c, productErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
+// SaveBundle 保存套装明细（文本行 productId|min|default|max）。
+func (h *ProductPageHandle) SaveBundle(c *gin.Context) {
+	form, err := binding.ParseForm[productdto.SaveBundleFormReq](c)
+	if err != nil {
+		pageview.FailParam(c, productErrScene)
+		return
+	}
+	if serr := h.products.SaveBundleItems(c.Request.Context(), form.ToReq()); serr != nil {
+		pageview.FailScene(c, productErrScene, serr)
+		return
+	}
+	pageview.Success(c)
 }

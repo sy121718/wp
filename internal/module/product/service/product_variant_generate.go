@@ -524,3 +524,96 @@ func (s *Service) PreviewVariantCombinations(ctx context.Context, req *productdt
 	}
 	return res, nil
 }
+
+// SynthesizeVariantsFromSKUs 从 SKU 目录多选合成变量：
+// 每个 SKU 生成一条变量，option_values={属性名: SKU}，sku_lines=[{该 SKU,1}]。
+func (s *Service) SynthesizeVariantsFromSKUs(ctx context.Context, req *productdto.SynthesizeVariantsReq) (*productdto.SaveVariantListResp, error) {
+	if req == nil || strings.TrimSpace(req.ProductID) == "" || len(req.SKUCodes) == 0 {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
+	pid, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	p, gerr := s.m.Get(ctx, req.ProductID, pid)
+	if gerr != nil {
+		return nil, mapNotFound(gerr)
+	}
+	attrName := strings.TrimSpace(req.AttributeName)
+	if attrName == "" {
+		attrName = "SKU"
+	}
+	existing, lerr := s.m.ListVariants(ctx, p.ID)
+	if lerr != nil {
+		return nil, lerr
+	}
+	seen := map[string]bool{}
+	skus := map[string]bool{}
+	for _, v := range existing {
+		seen[optionKey(decodeOptionPairs(v.OptionValues))] = true
+		if v.SKUCode != "" {
+			skus[v.SKUCode] = true
+		}
+	}
+	created := make([]*productmodel.VariantEntity, 0, len(req.SKUCodes))
+	for _, raw := range req.SKUCodes {
+		code := strings.ToUpper(strings.TrimSpace(raw))
+		if code == "" || skus[code] {
+			continue
+		}
+		opts, jerr := json.Marshal(map[string]string{attrName: code})
+		if jerr != nil {
+			return nil, jerr
+		}
+		if seen[optionKey(decodeOptionPairs(opts))] {
+			continue
+		}
+		v, verr := s.newVariantFromDefaults(ctx, p, &productdto.CreateVariantReq{
+			ProductID: p.ID, SKUCode: code,
+			SKULines: []productdto.SKULineReq{{SKUCode: code, Qty: 1}},
+		})
+		if verr != nil {
+			return nil, verr
+		}
+		if code2, ok := s.uniqueSKUCodeIfTaken(ctx, p.ID, code, skus); ok {
+			v.SKUCode = code2
+		}
+		v.OptionValues = opts
+		skus[v.SKUCode] = true
+		seen[optionKey(decodeOptionPairs(opts))] = true
+		created = append(created, v)
+	}
+	res := &productdto.SaveVariantListResp{ProductID: p.ID, Created: len(created)}
+	if len(created) > 0 {
+		if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			if serr := s.productWriteScopeTx(ctx, tx, pid); serr != nil {
+				return serr
+			}
+			if xerr := s.m.SaveVariantsTx(tx, nil, created); xerr != nil {
+				return xerr
+			}
+			return s.enqueueProductInvalidationTx(ctx, tx, pid, p.ID)
+		}); err != nil {
+			return nil, err
+		}
+	}
+	after, aerr := s.m.ListVariants(ctx, p.ID)
+	if aerr != nil {
+		return nil, aerr
+	}
+	for _, v := range after {
+		res.Variants = append(res.Variants, toVariantResp(v))
+	}
+	return res, nil
+}
+
+func (s *Service) uniqueSKUCodeIfTaken(ctx context.Context, productID, code string, taken map[string]bool) (string, bool) {
+	if !taken[code] {
+		return code, false
+	}
+	next, err := s.uniqueSKUCode(ctx, productID, code, taken)
+	if err != nil {
+		return code, false
+	}
+	return next, true
+}

@@ -47,7 +47,7 @@ func (s *Service) BundleItems(ctx context.Context, projectID, bundleProductID st
 		}
 		out = append(out, &productdto.BundleItemResp{
 			ID: r.ID, ItemProductID: r.ItemProductID, ItemProductName: name, ItemProductType: typ,
-			Sort: r.Sort, MinQty: r.MinQty, MaxQty: r.MaxQty, DefaultQty: r.DefaultQty,
+			Sort: r.Sort, MinQty: r.MinQty, MaxQty: maxQtyOf(r.MaxQty), HasMaxQty: r.MaxQty != nil, DefaultQty: r.DefaultQty,
 			Optional: r.Optional, AllowedVariantIDs: decodeStringArray(r.AllowedVariantIDs),
 			DefaultVariantID: ptrStr(r.DefaultVariantID),
 		})
@@ -105,27 +105,14 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 		items[len(items)-1].AllowedVariantIDs = encodeStringArray(allowed)
 		_ = i
 	}
-	if len(items) > 0 {
-		types := make([]string, 0, len(items))
-		for _, it := range items {
-			types = append(types, it.ItemProductID)
+	// 引用商品校验：存在、非套装（禁嵌套）。
+	for _, it := range items {
+		item, gerr := s.m.Get(ctx, it.ItemProductID, pid)
+		if gerr != nil {
+			return productenums.Err(productenums.ErrBundleItemBad)
 		}
-		var check map[string]string
-		cerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-			var xerr error
-			check, xerr = s.m.ProductTypesByNameTx(ctx, tx, pid, types)
-			return xerr
-		})
-		if cerr != nil {
-			return cerr
-		}
-		for _, id := range types {
-			switch check[id] {
-			case "":
-				return productenums.Err(productenums.ErrBundleItemBad)
-			case productenums.ProductTypeBundle:
-				return productenums.Err(productenums.ErrBundleNested)
-			}
+		if item.ProductType == productenums.ProductTypeBundle {
+			return productenums.Err(productenums.ErrBundleNested)
 		}
 	}
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -158,6 +145,33 @@ func decodeStringArray(raw json.RawMessage) []string {
 func ptrStr(p *string) string {
 	if p == nil {
 		return ""
+	}
+	return *p
+}
+
+// BundleCandidates 列出可作为套装明细的商品（排除套装自身与任何套装）。
+func (s *Service) BundleCandidates(ctx context.Context, projectID, excludeProductID string) ([]*productdto.BundleCandidateResp, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	rows, lerr := s.m.List(ctx, pid, "", "", nil, 0, 0)
+	if lerr != nil {
+		return nil, lerr
+	}
+	out := make([]*productdto.BundleCandidateResp, 0, len(rows))
+	for _, p := range rows {
+		if p == nil || p.ProductType == productenums.ProductTypeBundle || p.ID == excludeProductID {
+			continue
+		}
+		out = append(out, &productdto.BundleCandidateResp{ID: p.ID, Name: p.Name, Type: p.ProductType})
+	}
+	return out, nil
+}
+
+func maxQtyOf(p *int) int {
+	if p == nil {
+		return 0
 	}
 	return *p
 }

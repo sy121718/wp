@@ -827,3 +827,18 @@ func (m *Model) CountPublishedByCategory(ctx context.Context, projectID string) 
 	}
 	return counts, nil
 }
+
+// ListVariantsByProductIDs 取一批商品的变体（列表页可售/未配置判定用）。
+func (m *Model) ListVariantsByProductIDs(ctx context.Context, projectID string, productIDs []string) (list []*VariantEntity, err error) {
+	if len(productIDs) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("product_variants AS v").
+			Select("v.*").
+			Joins("JOIN products AS p ON p.id = v.product_id").
+			Where("p.project_id = ? AND v.product_id IN ?", projectID, productIDs).
+			Order("v.sort ASC, v.id ASC").Find(&list).Error
+	})
+	return list, err
+}

@@ -192,7 +192,11 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 		pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), settings.ProductSettingsPage)
 		pages.POST("/products/settings/save",
 			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsSave)
-		pages.POST("/products/settings/template-bind",
+		pages.POST("/products/bundle/save",
+		builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundle)
+	pages.POST("/products/variants/synthesize",
+		builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SynthesizeVariants)
+	pages.POST("/products/settings/template-bind",
 			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsTemplateBind)
 	}
 	return productPages

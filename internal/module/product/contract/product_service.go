@@ -115,4 +115,6 @@ type ProductService interface {
 	SaveProductSettings(ctx context.Context, projectID string, in *productdto.ProductSettingsResp, operatorID, operatorName string) error
 	BelowCostWarning(ctx context.Context, projectID string, variants []*productdto.VariantResp) []string
 	RecordSettingAudit(ctx context.Context, projectID, settingKey, operatorID, operatorName string) error
+	SynthesizeVariantsFromSKUs(ctx context.Context, req *productdto.SynthesizeVariantsReq) (*productdto.SaveVariantListResp, error)
+	BundleCandidates(ctx context.Context, projectID, excludeProductID string) ([]*productdto.BundleCandidateResp, error)
 }

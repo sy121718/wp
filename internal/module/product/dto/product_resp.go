@@ -36,6 +36,8 @@ type ProductResp struct {
 	BrandID           string          `json:"brandId"`
 	ExtraBlockID      string          `json:"extraBlockId"`
 	ProductType      string          `json:"productType"`
+	SKUUnconfigured  bool            `json:"skuUnconfigured"`
+	AvailableTotal   int             `json:"availableTotal"`
 	CustomAttributes json.RawMessage `json:"customAttributes"`
 	BundleConfig     json.RawMessage `json:"bundleConfig"`
 

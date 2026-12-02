@@ -77,6 +77,7 @@
                     <th>{{ t("pNameCol", "商品") }}</th>
                     <th>{{ t("pStatus", "状态") }}</th>
                     <th>{{ t("pVars", "变体数") }}</th>
+                    <th>{{ t("pAvailCol", "合计可售") }}</th>
                     <th>{{ t("pPriceRange", "价格区间") }}</th>
                     <th>{{ t("pStock", "库存") }}</th>
                     <th>{{ t("pCats", "分类") }}</th>
@@ -120,7 +121,12 @@
                         {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
                         {{badge(statusTone, statusLabel)}}
                     </td>
-                    <td>{{p.VariantCount}}</td>
+                    <td>
+                        {{if p.ProductType == "simple"}}{{badge("mute", t("pTypeSimple", "简单商品"))}}{{else if p.ProductType == "bundle"}}{{badge("info", t("pTypeBundle", "套装"))}}{{else}}{{badge("mute", t("pTypeVariable", "可变商品"))}}{{end}}
+                        {{p.VariantCount}}
+                        {{if p.SKUUnconfigured}} {{badge("warning", t("pNoSkuWarn", "未配置 SKU"))}}{{end}}
+                    </td>
+                    <td>{{p.AvailableTotal}}</td>
                     <td>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
                     <td>
                         <details class="stock-cell">

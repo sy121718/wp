@@ -58,9 +58,62 @@ func (s *Service) fillProductListFacts(ctx context.Context, projectID string, it
 		}
 		item.Rating = ratingRespOfAgg(ratings[item.ID])
 	}
+	if err := s.fillProductSkuFacts(ctx, projectID, ids, items); err != nil {
+		return err
+	}
 	return nil
 }
 
 func ratingRespOfAgg(agg productmodel.RatingAgg) *productdto.RatingResp {
 	return &productdto.RatingResp{Rating: agg.Avg, RatingCount: agg.Count, HasRating: agg.Count > 0}
+}
+
+// fillProductSkuFacts 批量补列表页的「未配置 SKU」警示与合计可售。
+func (s *Service) fillProductSkuFacts(ctx context.Context, projectID string, ids []string, items []*productdto.ProductResp) error {
+	variants, err := s.m.ListVariantsByProductIDs(ctx, projectID, ids)
+	if err != nil {
+		return err
+	}
+	byProduct := map[string][]*productmodel.VariantEntity{}
+	codes := make([]string, 0)
+	seen := map[string]bool{}
+	for _, v := range variants {
+		if v == nil {
+			continue
+		}
+		byProduct[v.ProductID] = append(byProduct[v.ProductID], v)
+		for _, l := range productmodel.DecodeSKULines(v.SKULines) {
+			if !seen[strings.ToUpper(l.SKUCode)] {
+				seen[strings.ToUpper(l.SKUCode)] = true
+				codes = append(codes, l.SKUCode)
+			}
+		}
+	}
+	avail := map[string]int{}
+	if s.invSvc != nil && len(codes) > 0 {
+		if facts, ferr := s.invSvc.AvailableBySKU(ctx, projectID, codes); ferr == nil {
+			for _, f := range facts {
+				if f != nil {
+					avail[strings.ToUpper(f.SKUCode)] = f.Available
+				}
+			}
+		}
+	}
+	for _, item := range items {
+		if item == nil {
+			continue
+		}
+		total := 0
+		for _, v := range byProduct[item.ID] {
+			lines := productmodel.DecodeSKULines(v.SKULines)
+			if v.Enabled && len(lines) == 0 {
+				item.SKUUnconfigured = true
+			}
+			if v.Enabled {
+				total += variantAvailable(lines, avail)
+			}
+		}
+		item.AvailableTotal = total
+	}
+	return nil
 }

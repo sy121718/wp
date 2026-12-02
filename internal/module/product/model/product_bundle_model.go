@@ -60,6 +60,9 @@ func (m *Model) ProductTypesByNameTx(ctx context.Context, tx *gorm.DB, projectID
 	if len(ids) == 0 {
 		return out, nil
 	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
 	var rows []struct {
 		ID   string `gorm:"column:id"`
 		Type string `gorm:"column:product_type"`

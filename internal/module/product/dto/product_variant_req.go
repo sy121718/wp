@@ -47,3 +47,35 @@ func (r *SaveVariantListReq) BindForm(vals url.Values) error {
 	}
 	return nil
 }
+
+// SynthesizeVariantsReq 从 SKU 目录多选合成变量。
+type SynthesizeVariantsReq struct {
+	ProjectID     string   `json:"projectId" form:"projectId"`
+	ProductID     string   `json:"productId" form:"productId" binding:"required"`
+	AttributeName string   `json:"attributeName" form:"attributeName"`
+	SKUCodes      []string `json:"skuCodes" form:"skuCodes"`
+}
+
+// SynthesizeVariantsFormReq 是「从 SKU 多选合成变量」抽屉表单。
+type SynthesizeVariantsFormReq struct {
+	ProjectID     string `form:"projectId"`
+	ProductID     string `form:"productId" binding:"required"`
+	AttributeName string `form:"attributeName"`
+	SKUText       string `form:"skuText"`
+}
+
+// ToReq 把换行/逗号分隔的 SKU 文本拆成编码列表。
+func (f *SynthesizeVariantsFormReq) ToReq() *SynthesizeVariantsReq {
+	codes := make([]string, 0)
+	for _, part := range strings.FieldsFunc(f.SKUText, func(r rune) bool {
+		return r == '\n' || r == '\r' || r == ',' || r == ' ' || r == '\t'
+	}) {
+		if code := strings.TrimSpace(part); code != "" {
+			codes = append(codes, code)
+		}
+	}
+	return &SynthesizeVariantsReq{
+		ProjectID: f.ProjectID, ProductID: f.ProductID,
+		AttributeName: strings.TrimSpace(f.AttributeName), SKUCodes: codes,
+	}
+}

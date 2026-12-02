@@ -18,6 +18,16 @@
 {{canRating := isset(.Buttons["product.rating_add"]) || isset(.Buttons["product.rating_delete"])}}
 <link rel="stylesheet" href="/static/vendor/trix/trix.css">
 <link rel="stylesheet" href="/static/css/rich-editor.css">
+{{typeKey := p.ProductType}}
+<div class="action-row">
+    <span class="badge badge--mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</span>
+    <a class="btn btn-sm btn-ghost" href="#pd-basic">{{ t("pdBasicTitle", "基本信息") }}</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-media">{{ t("pMediaTitle", "媒体") }}</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-attrs">{{ t("pTabAttrs", "属性") }}</a>
+    <a class="btn btn-sm btn-ghost" href="#pd-variants">{{ t("pTabVars", "变量 / SKU 构成") }}</a>
+    {{if typeKey == "bundle"}}<a class="btn btn-sm btn-ghost" href="#pd-bundle">{{ t("pTabBundle", "套装") }}</a>{{end}}
+    <a class="btn btn-sm btn-ghost" href="#pd-tax">{{ t("pTabAdvanced", "高级（分类/标签）") }}</a>
+</div>
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
@@ -54,7 +64,7 @@
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div id="product-edit-result" data-write-result aria-live="polite"></div>
 
-        <h2 class="card-title">{{ t("pdBasicTitle", "基本信息") }}</h2>
+        <h2 class="card-title" id="pd-basic">{{ t("pdBasicTitle", "基本信息") }}</h2>
 
         <div class="form-grid">
             <div class="form-field">
@@ -104,7 +114,7 @@
             </div>
         </div>
 
-        <h2 class="card-title">{{ t("pMediaTitle", "媒体") }}</h2>
+        <h2 class="card-title" id="pd-media">{{ t("pMediaTitle", "媒体") }}</h2>
         <div class="form-field">
             <label class="form-label">{{ t("pDefImage", "主图") }}</label>
             {{yield mediaField(field="defaultImage", key="product", value=p.DefaultImage,
@@ -117,7 +127,7 @@
             altPlaceholder=t("pMediaAltPh", "这张图的 alt 文本"),
             emptyLabel=t("pMediaEmpty", "还没有图片 —— 点网格里的「＋」从媒体库里挑，上传也在媒体库里做。"))}}
 
-        <h2 class="card-title">{{ t("pAttrsTitle", "属性引用") }}</h2>
+        <h2 class="card-title" id="pd-attrs">{{ t("pAttrsTitle", "属性引用") }}</h2>
         {{if isset(.Attributes)}}
         {{if len(.Attributes) > 0}}
         <fieldset class="var-group">
@@ -133,7 +143,7 @@
         {{end}}
         {{end}}
 
-        <h2 class="card-title">{{ t("pTaxTitle", "分类与品牌") }}</h2>
+        <h2 class="card-title" id="pd-tax">{{ t("pTaxTitle", "分类与品牌") }}</h2>
         {{if len(.Categories) > 0}}
         <fieldset class="var-group">
             <legend>{{ t("pTaxCats", "挂载分类（可多选，一个都不勾即解绑全部）") }}</legend>
@@ -194,13 +204,14 @@
         {{include "../partials/form_actions.html" map("form", "product-edit-main", "cancelHref", queryURL("/admin/products", "project", selectedProject), "cancelLabel", t("uiActCancel", "取消"), "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
     </form>
 
-    <section class="card list-card">
+    <section class="card list-card" id="pd-variants">
         <div class="list-toolbar">
             <span class="card-title">{{ t("pVarsTitle", "变体") }}</span>
             <span class="toolbar-spacer"></span>
             {{if canVariantGenerate}}{{if len(p.Attributes) > 0}}
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-generate-{{p.ID}}" data-drawer-title="{{ t("pComboGen", "生成组合") }}">{{ t("pComboGen", "生成组合") }}</button>
             {{end}}{{end}}
+            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-synth-{{p.ID}}" data-drawer-title="{{ t("pSynthTitle", "从 SKU 合成变量") }}">{{ t("pSynthTitle", "从 SKU 合成变量") }}</button>
             {{if canVariantCreate}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" data-drawer-title="{{ t("pVarNew", "新建变体") }}">＋ {{ t("pVarNew", "新建变体") }}</button>
             {{end}}
@@ -265,6 +276,58 @@
         </template>
     </section>
 
+    {{if p.ProductType == "bundle"}}
+    <section class="card card-body" id="pd-bundle">
+        <h2 class="card-title">{{ t("pBundleTitle", "套装明细") }}</h2>
+        {{if len(.BundleItems) == 0}}
+        <p class="text-mute text-sm">{{ t("pBundleEmpty", "还没有明细。下方填入明细行后保存。") }}</p>
+        {{else}}
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{ t("pBundleItem", "商品") }}</th>
+                    <th>{{ t("pBundleMin", "最少") }}</th>
+                    <th>{{ t("pBundleDefault", "默认") }}</th>
+                    <th>{{ t("pBundleMax", "最多") }}</th>
+                    <th>{{ t("pBundleOptional", "可选") }}</th>
+                </tr></thead>
+                <tbody>
+                {{range _, it := .BundleItems}}
+                <tr>
+                    <td data-label="{{ t("pBundleItem", "商品") }}">{{ it.ItemProductName }}<br><code class="text-mute">{{ it.ItemProductID }}</code></td>
+                    <td data-label="{{ t("pBundleMin", "最少") }}">{{ it.MinQty }}</td>
+                    <td data-label="{{ t("pBundleDefault", "默认") }}">{{ it.DefaultQty }}</td>
+                    <td data-label="{{ t("pBundleMax", "最多") }}">{{ if it.HasMaxQty }}{{ it.MaxQty }}{{else}}—{{end}}</td>
+                    <td data-label="{{ t("pBundleOptional", "可选") }}">{{ if it.Optional }}{{ t("commonYes", "是") }}{{else}}{{ t("commonNo", "否") }}{{end}}</td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{end}}
+        <form data-write method="post" action="/admin/products/bundle/save"
+              hx-post="/admin/products/bundle/save" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="productId" value="{{p.ID}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-field">
+                <label class="form-label" for="bundle-lines">{{ t("pBundleLines", "明细行（每行：商品ID|最少|默认|最多）") }}</label>
+                <textarea class="form-textarea" id="bundle-lines" name="bundleText" rows="6">{{range _, it := .BundleItems}}{{it.ItemProductID}}|{{it.MinQty}}|{{it.DefaultQty}}|{{if it.HasMaxQty}}{{ it.MaxQty }}{{end}}
+{{end}}</textarea>
+            </div>
+            {{if len(.BundleCandidates) > 0}}
+            <p class="hint">{{ t("pBdlCandidates", "可引用商品：") }}{{range i, c := .BundleCandidates}}{{if i > 0}}；{{end}}{{c.Name}}（{{c.ID}}）{{end}}</p>
+            {{end}}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
+        </form>
+    </section>
+    {{end}}
+
     <template id="tpl-variant-create-{{p.ID}}">
         <form data-write hx-post="/api/product/variant/create" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" class="form-stack">
             <div data-write-result></div>
@@ -276,6 +339,27 @@
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pVarAdd", "新增变体") }}</button>
+            </div>
+        </form>
+    </template>
+
+    <template id="tpl-variant-synth-{{p.ID}}">
+        <form data-write hx-post="/admin/products/variants/synthesize" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload class="form-stack">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="productId" value="{{p.ID}}">
+            <div class="form-field">
+                <label class="form-label" for="synth-attr">{{ t("pSynthAttr", "属性名") }}</label>
+                <input class="form-input" id="synth-attr" type="text" name="attributeName" value="{{ t("pSynthAttrDef", "SKU") }}" autocomplete="off" maxlength="40">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="synth-skus">{{ t("pSynthSkus", "从 SKU 目录多选（每行或逗号分隔）") }}</label>
+                <textarea class="form-textarea" id="synth-skus" name="skuText" rows="8" required></textarea>
+            </div>
+            <div class="action-row">
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pSynthSubmit", "合成变量") }}</button>
             </div>
         </form>
     </template>
