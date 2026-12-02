@@ -1,0 +1,69 @@
+{* admin/order/order_settings.html — 订单设置：未支付取消时长 / 待完结提醒天数 / 退货窗口天数 / 订单号前缀。
+   承运商与优惠码只留入口，不在本页重复维护。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("oeSetTitle", "订单设置") }}{{end}}
+{{block topbarTitle()}}{{ t("oeSetTitle", "订单设置") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{st := .Settings}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("oeSetTitle", "订单设置"))}}
+            <p class="page-sub">{{ t("oeSetSub", "支付与售后时长、订单号规则；保存即生效并写设置审计。") }}</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CarrierHref}}">{{ t("oeSetCarriers", "承运商管理") }}</a>
+            <a class="btn btn-ghost" href="{{.CouponHref}}">{{ t("oeSetCoupons", "优惠码") }}</a>
+        </div>
+    </header>
+
+    {{if len(.Projects) > 1}}
+    <form class="page-context" method="get" action="/admin/orders/settings">
+        <label class="sr-only" for="oe-set-project">{{ t("admin.orders.field.project", "站点工程") }}</label>
+        <select class="form-select" id="oe-set-project" name="project" onchange="this.form.submit()">
+            {{range _, p := .Projects}}
+            <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+            {{end}}
+        </select>
+    </form>
+    {{end}}
+
+    <form data-write method="post" action="/admin/orders/settings/save"
+          hx-post="/admin/orders/settings/save" hx-target="find [data-write-result]"
+          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("oeSetTiming", "支付与售后") }}</h2>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="oe-unpaid">{{ t("oeSetUnpaid", "未支付自动取消（分钟）") }}</label>
+                    <input class="form-input" id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required value="{{st.UnpaidCancelMinutes}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="oe-remind">{{ t("oeSetRemind", "待完结提醒（天）") }}</label>
+                    <input class="form-input" id="oe-remind" type="number" name="pendingRemindDays" min="0" required value="{{st.PendingRemindDays}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="oe-window">{{ t("oeSetReturn", "退货窗口（天）") }}</label>
+                    <input class="form-input" id="oe-window" type="number" name="returnWindowDays" min="0" required value="{{st.ReturnWindowDays}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="oe-prefix">{{ t("oeSetPrefix", "订单号前缀") }}</label>
+                    <input class="form-input" id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" value="{{st.OrderNoPrefix}}">
+                </div>
+            </div>
+            <p class="hint">{{ t("oeSetHint", "修改只影响之后的订单；已下单订单按各自冻结快照。") }}</p>
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+        </div>
+    </form>
+</div>
+{{end}}

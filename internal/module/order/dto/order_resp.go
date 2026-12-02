@@ -58,6 +58,22 @@ type OrderResp struct {
 	CancelReason       string          `json:"cancelReason"`
 	CreateTime         utils.JSONTime  `json:"createTime"`
 	UpdateTime         utils.JSONTime  `json:"updateTime"`
+
+	// 阶段 E 快照：汇率、成本利润、费用退款、冻结与订单设置快照（金额均分）。
+	FXRate                    string         `json:"fxRate"`
+	FXBaseCode                string         `json:"fxBaseCode"`
+	BaseTotal                 int64          `json:"baseTotal"`
+	CustomerShippingFee       int64          `json:"customerShippingFee"`
+	BaseCustomerShippingFee   int64          `json:"baseCustomerShippingFee"`
+	DiscountAmount            int64          `json:"discountAmount"`
+	CostTotal                 int64          `json:"costTotal"`
+	ShipCostTotal             int64          `json:"shipCostTotal"`
+	FeeTotal                  int64          `json:"feeTotal"`
+	RefundTotal               int64          `json:"refundTotal"`
+	ProfitAmount              int64          `json:"profitAmount"`
+	ProfitIsEstimated         bool           `json:"profitIsEstimated"`
+	FrozenAt                  *utils.JSONTime `json:"frozenAt"`
+	ReturnWindowDaysSnapshot  int            `json:"returnWindowDaysSnapshot"`
 }
 
 type OrderItemResp struct {

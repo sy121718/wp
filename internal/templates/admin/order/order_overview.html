@@ -1,0 +1,195 @@
+{* admin/order/order_overview.html — 订单概览（阶段 E 报表）。
+
+   口径纪律（本页最要紧的三条）：
+     · 已结算（完结且冻结利润）与预估（已付款 / 已发货）**两组分开显示、绝不相加**；
+     · 利润瀑布只用已结算口径的冻结字段；预估订单只进「预估利润」清单；
+     · 更正差额与完结后调整单单列，不回写原订单利润（见订单详情）。
+   整页只读：筛选是普通 GET 表单，趋势是服务端 SVG。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("oeOvTitle", "订单概览") }}{{end}}
+{{block topbarTitle()}}{{ t("oeOvTitle", "订单概览") }}{{end}}
+{{block body()}}
+
+{{selectedProject := .SelectedProject}}
+{{cur := currencyPrefix(.Currency)}}
+{{base := "/admin/orders/insights"}}
+<div class="stack sales-page">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1 class="page-title">{{ t("oeOvTitle", "订单概览") }}</h1>
+            </div>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{queryURL("/admin/orders", "project", selectedProject, "from", .From, "to", .To)}}">{{ t("admin.order.sales.toOrders", "订单列表") }}</a>
+            <a class="btn btn-ghost" href="/admin/products/overview?project={{selectedProject}}">{{ t("poOvTitle", "商品概览") }}</a>
+        </div>
+    </header>
+
+    {{if .LoadErr != ""}}
+    <p class="hint" role="alert">{{.LoadErr}}</p>
+    {{end}}
+
+    <section class="card">
+        <form method="get" action="{{base}}" class="filter-fields">
+            {{if len(.Projects) > 1}}
+            <div class="filter-field">
+                <label for="oe-ov-project">{{ t("admin.orders.field.project", "站点工程") }}</label>
+                <select class="form-select" id="oe-ov-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </div>
+            {{else}}
+            <input type="hidden" name="project" value="{{selectedProject}}">
+            {{end}}
+            {{include "../partials/date_filter.html" map(
+                "idPrefix", "oeOv",
+                "formAction", "",
+                "fromName", "from", "toName", "to",
+                "from", .From, "to", .To,
+                "presetName", "preset",
+                "resetHref", base + "?project=" + selectedProject,
+                "hint", "")}}
+        </form>
+    </section>
+
+    {* ===== 两组口径：左右并排，中间有分隔，绝不相加 ===== *}
+    <section class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("oeOvSettled", "已结算（完结 · 冻结利润）") }}</div>
+            <div class="stat-value">{{ money(.SettledRevenue, cur) }}</div>
+            <div class="stat-inline-row">
+                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div><div class="stat-value-sm">{{ .SettledOrderCount }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvProfit", "利润") }}</div><div class="stat-value-sm">{{ money(.SettledProfit, cur) }}</div></div>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("oeOvEstimated", "预估（未完结 · 不相加）") }}</div>
+            <div class="stat-value">{{ money(.EstimatedRevenue, cur) }}</div>
+            <div class="stat-inline-row">
+                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div><div class="stat-value-sm">{{ .EstimatedOrderCount }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvEstProfit", "预估利润") }}</div><div class="stat-value-sm">{{ money(.EstimatedProfit, cur) }}</div></div>
+            </div>
+        </div>
+    </section>
+
+    {* ===== 利润瀑布（已结算口径） ===== *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oeOvWf", "利润瀑布（已结算）") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr><th>{{ t("oeOvItem", "项目") }}</th><th>{{ t("oeOvValue", "金额") }}</th></tr></thead>
+                <tbody>
+                {{range _, it := .ProfitWaterfall}}
+                <tr>
+                    <td data-label="{{ t("oeOvItem", "项目") }}">{{ t(it.Label, it.Sub) }}</td>
+                    <td data-label="{{ t("oeOvValue", "金额") }}">{{ money(it.Value, cur) }}</td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {* ===== 支付方式 / 来源拆解 ===== *}
+    <div class="stack">
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("oeOvByPay", "支付方式拆解") }}</h2>
+            {{if len(.ByPayment) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
+            <table class="data-table">
+                <thead><tr><th>{{ t("oeOvPay", "支付方式") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
+                <tbody>
+                {{range _, r := .ByPayment}}
+                <tr><td data-label="{{ t("oeOvPay", "支付方式") }}">{{r.Label}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(r.Sales, cur) }}</td></tr>
+                {{end}}
+                </tbody>
+            </table>
+            {{end}}
+        </section>
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("oeOvBySource", "来源拆解") }}</h2>
+            {{if len(.BySource) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
+            <table class="data-table">
+                <thead><tr><th>{{ t("oeOvSource", "来源") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
+                <tbody>
+                {{range _, r := .BySource}}
+                <tr><td data-label="{{ t("oeOvSource", "来源") }}">{{if r.Key == "checkout"}}{{ t("admin.orders.created_via.checkout", "访客结算") }}{{else if r.Key == "admin"}}{{ t("admin.orders.created_via.admin", "后台自建") }}{{else if r.Key == "api"}}{{ t("admin.orders.created_via.api", "接口") }}{{else}}{{r.Label}}{{end}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(r.Sales, cur) }}</td></tr>
+                {{end}}
+                </tbody>
+            </table>
+            {{end}}
+        </section>
+    </div>
+
+    {* ===== 共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oeOvTrend", "已结算收入趋势") }}</h2>
+        {{if len(.TrendPoints) == 0}}
+        <p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>
+        {{else}}
+        <table class="data-table" aria-label="{{ t("oeOvTrend", "已结算收入趋势") }}">
+            <thead><tr><th>{{ t("oeOvDay", "日期") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
+            <tbody>
+            {{range _, p := .TrendPoints}}
+            <tr><td data-label="{{ t("oeOvDay", "日期") }}">{{p.Key}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(p.Value, cur) }}</td></tr>
+            {{end}}
+            </tbody>
+        </table>
+        {{end}}
+    </section>
+
+    {* ===== 清单：预估利润低者 / 亏损 / 滞销 ===== *}
+    <div class="stack">
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("oeOvEstList", "预估利润（未完结）") }}</h2>
+            {{if len(.EstimatedOrders) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
+            <table class="data-table">
+                <thead><tr><th>{{ t("oeOvOrderNo", "订单号") }}</th><th>{{ t("oeOvProfit", "利润") }}</th><th></th></tr></thead>
+                <tbody>
+                {{range _, r := .EstimatedOrders}}
+                <tr>
+                    <td data-label="{{ t("oeOvOrderNo", "订单号") }}"><code>{{r.Label}}</code> <span class="move-meta">{{r.Sub}}</span></td>
+                    <td data-label="{{ t("oeOvProfit", "利润") }}">{{ money(r.Value, cur) }}</td>
+                    <td class="col-actions"><a class="btn btn-sm btn-ghost" href="/admin/orders/detail?project={{selectedProject}}&amp;orderId={{r.OrderID}}">{{ t("oeOvOpen", "查看") }}</a></td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+            {{end}}
+        </section>
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("oeOvLoss", "亏损订单（已结算）") }}</h2>
+            {{if len(.LossOrders) == 0}}<p class="hint">{{ t("oeOvNoLoss", "没有亏损订单。") }}</p>{{else}}
+            <table class="data-table">
+                <thead><tr><th>{{ t("oeOvOrderNo", "订单号") }}</th><th>{{ t("oeOvProfit", "利润") }}</th><th></th></tr></thead>
+                <tbody>
+                {{range _, r := .LossOrders}}
+                <tr>
+                    <td data-label="{{ t("oeOvOrderNo", "订单号") }}"><code>{{r.Label}}</code> <span class="move-meta">{{r.Sub}}</span></td>
+                    <td data-label="{{ t("oeOvProfit", "利润") }}">{{ money(r.Value, cur) }}</td>
+                    <td class="col-actions"><a class="btn btn-sm btn-ghost" href="/admin/orders/detail?project={{selectedProject}}&amp;orderId={{r.OrderID}}">{{ t("oeOvOpen", "查看") }}</a></td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+            {{end}}
+        </section>
+    </div>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oeOvSlow", "滞销榜（销量最低）") }}</h2>
+        {{if len(.SlowProducts) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
+        <table class="data-table">
+            <thead><tr><th>{{ t("oeOvProduct", "商品") }}</th><th>{{ t("oeOvUnits", "销量") }}</th></tr></thead>
+            <tbody>
+            {{range _, r := .SlowProducts}}
+            <tr><td data-label="{{ t("oeOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvUnits", "销量") }}">{{r.Value}}</td></tr>
+            {{end}}
+            </tbody>
+        </table>
+        {{end}}
+    </section>
+</div>
+{{end}}

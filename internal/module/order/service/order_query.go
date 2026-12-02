@@ -88,13 +88,31 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	// 已成交口径只在没有显式状态时生效：概览默认看已付款 / 已发货 / 已完成，
 	// 列表要能跳到同一批订单；用户点具体状态时以具体状态为准。
 	var statuses []string
-	if req.SalesOnly && strings.TrimSpace(req.Status) == "" {
+	statusRaw := strings.TrimSpace(req.Status)
+	if req.SalesOnly && statusRaw == "" {
 		statuses = ordermodel.DefaultSalesStatuses
+	}
+	// 状态多选：显式状态用逗号/空格分隔时按多值筛选（列表页多选徽章）。
+	singleStatus := statusRaw
+	if strings.ContainsAny(statusRaw, ",， ") {
+		singleStatus = ""
+		fields := strings.FieldsFunc(statusRaw, func(r rune) bool { return r == ',' || r == '，' || r == ' ' })
+		seen := make(map[string]bool, len(fields))
+		for _, f := range fields {
+			if !isOrderStatus(f) || seen[f] {
+				continue
+			}
+			seen[f] = true
+			statuses = append(statuses, f)
+		}
+		if len(statuses) == 0 {
+			singleStatus = statusRaw
+		}
 	}
 	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
 	filter := ordermodel.OrderFilter{
 		ProjectID:         req.ProjectID,
-		Status:            req.Status,
+		Status:            singleStatus,
 		Statuses:          statuses,
 		UserID:            req.UserID,
 		Keyword:           req.Keyword,
@@ -277,6 +295,12 @@ func toOrderResp(e *ordermodel.OrderEntity) *orderdto.OrderResp {
 		CreatedVia: e.CreatedVia, IPAddress: e.IPAddress, UserAgent: e.UserAgent,
 		AdminNote: e.AdminNote, Remark: e.Remark, CancelReason: e.CancelReason,
 		CreateTime: utils.NewJSONTime(e.CreateTime), UpdateTime: utils.NewJSONTime(e.UpdateTime),
+		FXRate: derefString(e.FXRate), FXBaseCode: e.FXBaseCode,
+		BaseTotal: e.BaseTotal, CustomerShippingFee: e.CustomerShippingFee,
+		BaseCustomerShippingFee: e.BaseCustomerShippingFee, DiscountAmount: e.DiscountAmount,
+		CostTotal: e.CostTotal, ShipCostTotal: e.ShipCostTotal, FeeTotal: e.FeeTotal,
+		RefundTotal: e.RefundTotal, ProfitAmount: e.ProfitAmount, ProfitIsEstimated: e.ProfitIsEstimated,
+		FrozenAt: utils.NewJSONTimePtr(e.FrozenAt), ReturnWindowDaysSnapshot: e.ReturnWindowDaysSnapshot,
 	}
 	if len(e.Attribution) > 0 {
 		var a orderdto.Attribution
@@ -350,4 +374,23 @@ func toVisitorOrderResp(e *ordermodel.OrderEntity) *orderdto.VisitorOrderResp {
 		Subtotal: e.Subtotal, DiscountTotal: e.DiscountTotal, ShippingTotal: e.ShippingTotal, TaxTotal: e.TaxTotal, Total: e.Total,
 		ShipName: e.ShipName, ShipPhone: e.ShipPhone, ShipProvince: e.ShipProvince, ShipCity: e.ShipCity, ShipDistrict: e.ShipDistrict, ShipAddress: e.ShipAddress, ShipZip: e.ShipZip, ShipCountry: e.ShipCountry,
 		PaymentMethod: e.PaymentMethod, PaymentMethodTitle: e.PaymentMethodTitle, PaidAt: utils.NewJSONTimePtr(e.PaidAt), CompletedAt: utils.NewJSONTimePtr(e.CompletedAt), Remark: e.Remark, CancelReason: e.CancelReason, CreateTime: utils.NewJSONTime(e.CreateTime)}
+}
+
+// derefString 解引用可空字符串（展示用）。
+func derefString(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+// isOrderStatus 判定是否为订单状态值（多状态筛选的输入白名单）。
+func isOrderStatus(v string) bool {
+	switch v {
+	case ordermodel.OrderStatusPending, ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped,
+		ordermodel.OrderStatusCompleted, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded:
+		return true
+	default:
+		return false
+	}
 }

@@ -387,6 +387,11 @@ const (
 	OrderSalesTitle = "admin.order.sales.title"
 
 	PendingShipTitle   = "admin.order.pendingShip.title"
+
+	// 阶段 E：订单设置 / 订单概览 / 商品概览。
+	OrderSettingsTitle   = "oeSetTitle"
+	OrderOverviewTitle   = "oeOvTitle"
+	ProductOverviewTitle = "poOvTitle"
 	OrderCarriersTitle = "admin.order.carriers.title"
 
 	OrderActionTransitionTitle = "admin.orders.action.transition"

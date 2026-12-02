@@ -82,7 +82,7 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/mail/inbound/http/mail_campaign_assign_handle.go":              {offenders: 3, max: 19},
 	"internal/module/order/inbound/http/coupon_assign_handle.go":                    {offenders: 3, max: 21},
 	"internal/module/order/inbound/http/order_assign_handle.go":                     {offenders: 2, max: 20},
-	"internal/module/order/inbound/http/order_detail_handle.go":                     {offenders: 2, max: 19},
+	"internal/module/order/inbound/http/order_detail_handle.go":                     {offenders: 2, max: 13},
 	"internal/module/order/inbound/http/return_detail_handle.go":                    {offenders: 2, max: 19},
 	"internal/module/product/inbound/http/product_assign_handle.go":                 {offenders: 2, max: 20},
 	"internal/module/purchase/inbound/http/purchase_assign_handle.go":               {offenders: 2, max: 19},

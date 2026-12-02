@@ -298,6 +298,7 @@ func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderFinishForm)
 	pages.GET("/orders/refund-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderRefundNoReturnForm)
 	pages.GET("/orders/dispatch-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderDispatchForm)
+	pages.GET("/orders/post-adjustment-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderPostAdjustmentForm)
 
 	shipmentCounter, _ := svc.(orderShipmentCounter)
 	salesPages := NewOrderSalesPageHandle(svc, projects, shipmentCounter, stockAlerts)
@@ -305,6 +306,13 @@ func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 	pages.GET("/orders/overview",
 		mw.PageAuthz("/admin/orders/overview"),
 		salesPages.SalesOverviewPage)
+
+	// 阶段 E：订单概览 / 订单设置 / 商品概览（只读报表 + 设置表单）。
+	ePages := &orderEPageHandle{svc: svc, projects: projects}
+	pages.GET("/orders/insights", mw.PageAuthz("/admin/orders/insights"), ePages.OrderOverviewPage)
+	pages.GET("/orders/settings", mw.PageAuthz("/admin/orders/settings"), ePages.OrderSettingsPage)
+	pages.POST("/orders/settings/save", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, ePages.OrderSettingsSave)
+	pages.GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewPage)
 
 	orderCreate := NewOrderCreatePageHandle(svc, projects, product, dict)
 	pages.GET("/orders/new",

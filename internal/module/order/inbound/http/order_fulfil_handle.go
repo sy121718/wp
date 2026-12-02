@@ -2,15 +2,11 @@ package orderhttp
 
 import (
 	"context"
-	"net/http"
-	"strconv"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
-	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
 )
@@ -49,8 +45,8 @@ func (h *orderFulfilHandle) DispatchPackages(c *gin.Context) {
 // RefundNoReturn 退款不退货（表单）。
 func (h *orderFulfilHandle) RefundNoReturn(c *gin.Context) {
 	req, err := binding.ParseForm[orderdto.RefundNoReturnReq](c)
-	if err != nil || strings.TrimSpace(req.Reason) == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, orderenums.Err(orderenums.ErrCancelReasonRequired))
+	if err != nil {
+		pageview.FailParam(c, orderErrScene)
 		return
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
@@ -109,6 +105,3 @@ func (h *orderFulfilHandle) CreatePostAdjustment(c *gin.Context) {
 	}
 	pageview.Success(c)
 }
-
-// _ 保留 strconv 引用（构建时如不需要可删）。
-var _ = strconv.Itoa

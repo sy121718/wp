@@ -327,7 +327,8 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	}
 	if kw := strings.TrimSpace(f.Keyword); kw != "" {
 		like := "%" + kw + "%"
-		q = q.Where("order_no ILIKE ? OR customer_email ILIKE ? OR customer_name ILIKE ?", like, like, like)
+		q = q.Where("order_no ILIKE ? OR customer_email ILIKE ? OR customer_name ILIKE ? "+
+			"OR tracking_no ILIKE ? OR carrier_name ILIKE ?", like, like, like, like, like)
 	}
 	if err := q.Count(total).Error; err != nil {
 		return err

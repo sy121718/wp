@@ -23,6 +23,32 @@
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{t("admin.orders.assign.title", "分配订单")}}">{{t("admin.orders.assign.action", "分配")}}</button>
             {{end}}{{end}}
+            {{if .Order}}{{if not .Order.Head.FrozenAt}}
+            {{if .Blocks}}{{if isset(.Buttons["order.dispatch"])}}
+            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/orders/dispatch-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("odDispatchOK", "分包推单") }}">{{ t("odDispatchOK", "分包推单") }}</button>
+            {{end}}{{end}}
+            {{if .Blocks}}{{if isset(.Buttons["order.refund_no_return"])}}
+            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/orders/refund-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("odRefundSubmit", "退款不退货") }}">{{ t("odRefundSubmit", "退款不退货") }}</button>
+            {{end}}{{end}}
+            {{if .Blocks}}{{if isset(.Buttons["order.finish"])}}
+            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/orders/finish-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("odFinishSubmit", "完结订单") }}">{{ t("odFinishSubmit", "完结订单") }}</button>
+            {{end}}{{end}}
+            {{end}}{{end}}
+            {{if .Blocks}}{{if .Blocks.Frozen}}{{if isset(.Buttons["order.post_adjust"])}}
+            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/orders/post-adjustment-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("odAdjNew", "记调整单") }}">{{ t("odAdjNew", "记调整单") }}</button>
+            {{end}}{{end}}{{end}}
             {{if .CanTransition}}{{if isset(.Buttons["order.status"])}}
             <a class="btn" href="{{.TransitionURL}}">{{t("admin.orders.action.transition", "流转状态")}}</a>
             {{end}}{{end}}
@@ -124,6 +150,118 @@
         </div>
         {{end}}
     </section>
+
+    {{b := .Blocks}}
+    {{if b}}
+    {* ===== 阶段 E：金额拆解 + 利润（完结为冻结值，未完结为预估） ===== *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oeAmountTitle", "金额拆解与利润") }}</h2>
+        {{if b.Amount}}
+        <dl class="kv">
+            <div class="kv-item"><dt>{{ t("oeAmtSub", "商品小计") }}</dt><dd>{{ money(b.Amount.Subtotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeAmtDisc", "优惠") }}</dt><dd>{{ money(b.Amount.DiscountAmount, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeAmtShip", "客户运费") }}</dt><dd>{{ money(b.Amount.CustomerShippingFee, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeAmountTax", "税") }}</dt><dd>{{ money(b.Amount.TaxTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeAmountTotal", "订单合计") }}</dt><dd><strong>{{ money(b.Amount.Total, cur) }}</strong></dd></div>
+            <div class="kv-item"><dt>{{ t("oeAmountBase", "主币种合计") }}</dt><dd>{{ money(b.Amount.BaseTotal, cur) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeAmountFX", "冻结汇率") }}</dt><dd>{{ if b.Amount.FXRateText }}{{ b.Amount.FXRateText }}{{ else }}—{{ end }}</dd></div>
+        </dl>
+        {{end}}
+        {{if b.Profit}}
+        <dl class="kv">
+            <div class="kv-item"><dt>{{ t("oeProfitMode", "口径") }}</dt><dd>{{ if b.Profit.Estimate }}{{ t("oeProfitEst", "预估（未完结）") }}{{ else }}{{ t("oeProfitFrozen", "冻结（已完结）") }}{{ end }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitCost", "净出库成本") }}</dt><dd>{{ money(b.Profit.CostTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitShip", "实际运费") }}</dt><dd>{{ money(b.Profit.ShipCostTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitFee", "手续费及其他") }}</dt><dd>{{ money(b.Profit.FeeTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitRefund", "退款合计") }}</dt><dd>{{ money(b.Profit.RefundTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitAmount", "利润") }}</dt><dd><strong>{{ money(b.Profit.ProfitAmount, cur) }}</strong></dd></div>
+        </dl>
+        {{end}}
+    </section>
+
+    {* ===== 包裹（分包推单 × 仓库出库单 source_ref） ===== *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oePkgTitle", "包裹与出库") }}</h2>
+        {{if len(b.Packages) == 0}}
+        <p class="hint">{{ t("oePkgEmpty", "这一单还没有分包。") }}</p>
+        {{else}}
+        <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table data-table-wide">
+            <thead><tr><th>{{ t("odDispatchPkg", "包裹序号") }}</th><th>{{ t("odColSku", "实际出库 SKU") }}</th><th>{{ t("odShipping", "数量") }}</th><th>{{ t("odCarrier", "承运商") }}</th><th>{{ t("odTracking", "运单号") }}</th><th>{{ t("odColRef", "订单引用") }}</th></tr></thead>
+            <tbody>
+            {{range _, p := b.Packages}}
+            {{range _, l := p.Lines}}
+            <tr>
+                <td data-label="{{ t("odDispatchPkg", "包裹序号") }}">{{p.PackageNo}}</td>
+                <td data-label="{{ t("odColSku", "实际出库 SKU") }}">{{l.ProductName}} · {{l.VariantLabel}} <code>{{l.SKU}}</code></td>
+                <td data-label="{{ t("odShipping", "数量") }}">{{l.Quantity}}</td>
+                <td data-label="{{ t("odCarrier", "承运商") }}">{{p.CarrierName}}</td>
+                <td data-label="{{ t("odTracking", "运单号") }}">{{p.TrackingNo}}</td>
+                <td data-label="{{ t("odColRef", "订单引用") }}"><code>{{p.SourceRef}}</code></td>
+            </tr>
+            {{end}}
+            {{end}}
+            </tbody>
+        </table>
+        </div>
+        {{end}}
+    </section>
+
+    {* ===== 费用与售后 ===== *}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oeFeeTitle", "费用与退款") }}</h2>
+        {{if len(b.Fees) == 0}}<p class="hint">{{ t("oeFeeEmpty", "这一单还没有费用记录。") }}</p>{{else}}
+        <table class="data-table">
+            <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("odRemark", "备注") }}</th><th>{{ t("admin.orders.logs.col.operator", "操作人") }}</th><th>{{ t("admin.orders.col.time", "时间") }}</th></tr></thead>
+            <tbody>
+            {{range _, f := b.Fees}}
+            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(f.Kind, f.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(f.Amount, cur) }}</td><td data-label="{{ t("odRemark", "备注") }}">{{f.Reason}}</td><td data-label="{{ t("admin.orders.logs.col.operator", "操作人") }}">{{f.OperatorName}}</td><td data-label="{{ t("admin.orders.col.time", "时间") }}">{{f.CreateTime}}</td></tr>
+            {{end}}
+            </tbody>
+        </table>
+        {{end}}
+        <h2 class="card-title">{{ t("oeRetTitle", "售后（退货）") }}</h2>
+        {{if len(b.Returns) == 0}}<p class="hint">{{ t("oeRetEmpty", "这一单没有售后记录。") }}</p>{{else}}
+        <table class="data-table">
+            <thead><tr><th>{{ t("oeRetNo", "退货单号") }}</th><th>{{ t("odColStatus", "状态") }}</th><th>{{ t("odRefundAmount", "退款金额") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("admin.orders.col.time", "时间") }}</th></tr></thead>
+            <tbody>
+            {{range _, r := b.Returns}}
+            <tr><td data-label="{{ t("oeRetNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td><td data-label="{{ t("odColStatus", "状态") }}">{{r.StatusKey}}</td><td data-label="{{ t("odRefundAmount", "退款金额") }}">{{ money(r.RefundAmount, cur) }}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{r.Reason}}</td><td data-label="{{ t("admin.orders.col.time", "时间") }}">{{r.CreateTime}}</td></tr>
+            {{end}}
+            </tbody>
+        </table>
+        {{end}}
+    </section>
+
+    {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
+    {{if b.Frozen}}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("corrTitle", "更正") }}</h2>
+        <p class="page-sub">{{ t("corrFrozenHint", "单据已完结冻结，录错请走更正；更正会留版本快照，不改变库存成本。") }} {{ t("oeFrozenAt", "冻结时间") }}：{{b.FrozenAtText}}</p>
+        <div class="form-actions">
+            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-corr-{{head.ID}}" data-drawer-size="wide"
+                    data-drawer-title="{{ t("corrTitle", "更正") }}">{{ t("corrTitle", "更正") }}</button>
+        </div>
+        {{include "../partials/correction_drawer.html" map("DocType", "order", "DocID", head.ID, "ProjectID", .SelectedProject, "Fields", b.CorrectionFields, "csrf_token", .["csrf_token"])}}
+    </section>
+    {{include "../partials/correction_history.html" map("Versions", b.CorrectionVers, "DocType", "order", "DocID", head.ID)}}
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oeAdjTitle", "完结后调整单") }}</h2>
+        <p class="page-sub">{{ t("oeAdjHint", "晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。") }}</p>
+        {{if len(b.PostAdjustments) == 0}}<p class="hint">{{ t("oeAdjEmpty", "还没有调整单。") }}</p>{{else}}
+        <table class="data-table">
+            <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("oeAdjDay", "记账日") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("admin.orders.logs.col.operator", "操作人") }}</th></tr></thead>
+            <tbody>
+            {{range _, a := b.PostAdjustments}}
+            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(a.Kind, a.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(a.Amount, cur) }}</td><td data-label="{{ t("oeAdjDay", "记账日") }}">{{a.AdjustDay}}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{a.Reason}}</td><td data-label="{{ t("admin.orders.logs.col.operator", "操作人") }}">{{a.OperatorName}}</td></tr>
+            {{end}}
+            </tbody>
+        </table>
+        {{end}}
+    </section>
+    {{end}}
     {{end}}
 </div>
+{{end}}
 {{end}}

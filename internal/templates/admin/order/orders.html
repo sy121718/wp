@@ -86,7 +86,7 @@
                     "showActions", "0")}}
                 <div class="filter-field">
                     <label for="orders-filter-keyword">{{t("admin.common.field.keyword", "关键词")}}</label>
-                    <input type="text" class="form-input filter-search" id="orders-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{t("admin.orders.ph.keyword_short", "订单号 / 客户邮箱 / 客户姓名")}}" autocomplete="off">
+                    <input type="text" class="form-input filter-search" id="orders-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商")}}" autocomplete="off">
                 </div>
                 {* 来源维度（B7）：有对应事实的维度才落到筛选条上 —— orders.created_via 是真的列，
                    团队 / 站点 / 销售 / 同步站点在 go_wp 没有实体，故不在此处。 *}

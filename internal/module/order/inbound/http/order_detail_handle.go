@@ -42,28 +42,8 @@ func (h *orderPageHandle) OrderDetailPage(c *gin.Context) {
 		return
 	}
 
-	filter := orderdto.OrderPageFilter{
-		Status:        strings.TrimSpace(query.Status),
-		Keyword:       strings.TrimSpace(query.Keyword),
-		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
-		CreatedVia:    strings.TrimSpace(query.CreatedVia),
-		Fulfillment:   strings.TrimSpace(query.Fulfillment),
-		From:          strings.TrimSpace(query.From),
-		To:            strings.TrimSpace(query.To),
-		Sales:         strings.TrimSpace(query.Sales) == "1",
-	}
-	listQuery := orderFilterQuery(projectID, filter)
-
-	view := &orderdto.OrderDetailPageResp{
-		Title:            orderenums.OrdersHeading,
-		SelectedProject:  projectID,
-		OrderStatusLabel: orderStatusLabelFunc(c),
-		CreatedViaFacts:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
-		FulfillmentFacts: statusLabelFacts(orderenums.FulfillmentStatuses, orderenums.FulfillmentLabel),
-		CountryLabel:     countryLabelFunc(c, h.dict),
-		ListQuery:        listQuery,
-		ListHref:         orderListHref(listQuery),
-	}
+	filter := orderDetailFilterOf(query)
+	view := h.newDetailPageResp(c, projectID, filter)
 
 	det, loadErr := h.orders.GetOrder(c.Request.Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID,
@@ -75,18 +55,11 @@ func (h *orderPageHandle) OrderDetailPage(c *gin.Context) {
 		return
 	}
 	view.Order = det
-
-	if det != nil && det.Head != nil {
-		status := det.Head.Status
-		view.CanTransition = status == "pending" || status == "paid" || status == "shipped"
-		view.CanCancel = status == "pending" || status == "paid"
-		view.CanRefund = status == "paid" || status == "shipped" || status == "completed"
-		view.TransitionURL = orderActionHref("status", projectID, filter, orderID)
-		view.CancelURL = orderActionHref("cancel", projectID, filter, orderID)
-		view.RefundURL = orderActionHref("refund", projectID, filter, orderID)
-		view.NoteURL = orderActionHref("note", projectID, filter, orderID)
+	if blocks, _ := h.orders.OrderDetailBlocks(c.Request.Context(), projectID, orderID); blocks != nil {
+		view.Blocks = blocks
 	}
 
+	fillOrderDetailActions(view, det, projectID, filter, orderID)
 	pageview.RenderPage(c, OrderDetailPageTemplate, view)
 }
 
@@ -179,4 +152,44 @@ func orderDetailHref(projectID string, filter orderdto.OrderPageFilter, orderID 
 func orderActionHref(action, projectID string, filter orderdto.OrderPageFilter, orderID uint64) string {
 	href := "/admin/orders/action?action=" + url.QueryEscape(action) + "&" + orderFilterQuery(projectID, filter)
 	return href + "&orderId=" + strconv.FormatUint(orderID, 10)
+}
+
+// orderDetailFilterOf 把详情查询还原成列表筛选（返回列表时回到同一批行）。
+func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFilter {
+	return orderdto.OrderPageFilter{
+		Status: strings.TrimSpace(q.Status), Keyword: strings.TrimSpace(q.Keyword),
+		PaymentMethod: strings.TrimSpace(q.PaymentMethod), CreatedVia: strings.TrimSpace(q.CreatedVia),
+		Fulfillment: strings.TrimSpace(q.Fulfillment), From: strings.TrimSpace(q.From),
+		To: strings.TrimSpace(q.To), Sales: strings.TrimSpace(q.Sales) == "1",
+	}
+}
+
+// newDetailPageResp 装配详情页的固定事实（取词函数 / 返回列表链接）。
+func (h *orderPageHandle) newDetailPageResp(c *gin.Context, projectID string,
+	filter orderdto.OrderPageFilter) *orderdto.OrderDetailPageResp {
+	listQuery := orderFilterQuery(projectID, filter)
+	return &orderdto.OrderDetailPageResp{
+		Title: orderenums.OrdersHeading, SelectedProject: projectID,
+		OrderStatusLabel: orderStatusLabelFunc(c),
+		CreatedViaFacts:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
+		FulfillmentFacts: statusLabelFacts(orderenums.FulfillmentStatuses, orderenums.FulfillmentLabel),
+		CountryLabel: countryLabelFunc(c, h.dict),
+		ListQuery: listQuery, ListHref: orderListHref(listQuery),
+	}
+}
+
+// fillOrderDetailActions 填写「该状态可执行哪些动作」的显示事实与动作链接。
+func fillOrderDetailActions(view *orderdto.OrderDetailPageResp, det *orderdto.OrderDetailResp,
+	projectID string, filter orderdto.OrderPageFilter, orderID uint64) {
+	if det == nil || det.Head == nil {
+		return
+	}
+	status := det.Head.Status
+	view.CanTransition = status == "pending" || status == "paid" || status == "shipped"
+	view.CanCancel = status == "pending" || status == "paid"
+	view.CanRefund = status == "paid" || status == "shipped" || status == "completed"
+	view.TransitionURL = orderActionHref("status", projectID, filter, orderID)
+	view.CancelURL = orderActionHref("cancel", projectID, filter, orderID)
+	view.RefundURL = orderActionHref("refund", projectID, filter, orderID)
+	view.NoteURL = orderActionHref("note", projectID, filter, orderID)
 }

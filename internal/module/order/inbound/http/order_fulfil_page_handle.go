@@ -42,15 +42,26 @@ func (h *orderPageHandle) OrderFinishForm(c *gin.Context) {
 	pageview.RenderFragment(c, orderFinishFormTemplate, h.fulfilDrawerData(c, q))
 }
 
+// OrderPostAdjustmentForm 完结后调整单抽屉（晚到退款 / 费用）。
+func (h *orderPageHandle) OrderPostAdjustmentForm(c *gin.Context) {
+	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
+	if err != nil || strings.TrimSpace(q.OrderID) == "" {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	pageview.RenderFragment(c, orderPostAdjustmentFormTemplate, h.fulfilDrawerData(c, q))
+}
+
 // 抽屉模板常量。
 const (
 	orderDispatchFormTemplate     = "admin/order/order_dispatch_form.html"
 	orderRefundNoReturnFormTemplate = "admin/order/order_refund_form.html"
 	orderFinishFormTemplate       = "admin/order/order_finish_form.html"
+	orderPostAdjustmentFormTemplate = "admin/order/order_adjust_form.html"
 )
 
 // fulfilDrawerData 取订单详情作为抽屉数据（含预估利润）。
-func (h *orderPageHandle) fulfilDrawerData(c *gin.Context, q *orderdto.OrderActionPageQuery) gin.H {
+func (h *orderPageHandle) fulfilDrawerData(c *gin.Context, q *orderdto.OrderActionPageQuery) *orderdto.OrderFulfilDrawerResp {
 	projectID := strings.TrimSpace(q.Project)
 	if projectID == "" {
 		pageview.FailParam(c, orderErrScene)
@@ -63,9 +74,8 @@ func (h *orderPageHandle) fulfilDrawerData(c *gin.Context, q *orderdto.OrderActi
 		return nil
 	}
 	estimate, _ := h.orders.EstimateProfit(c.Request.Context(), projectID, orderID)
-	return gin.H{
-		"SelectedProject": projectID, "Order": detail,
-		"EstimateProfitText": formatCents(estimate),
+	return &orderdto.OrderFulfilDrawerResp{
+		SelectedProject: projectID, Order: detail, EstimateProfitText: formatCents(estimate),
 	}
 }
 
