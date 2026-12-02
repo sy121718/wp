@@ -113,6 +113,11 @@
   right: 12px;
 }
 
+& .sky-slider-arrow.is-disabled {
+  opacity: .38;
+  cursor: default;
+}
+
 /* 箭头形态：基础规则就是 solid（实心圆 + 阴影），其余三档在这里覆盖。
    规则块排在基础规则之后，同属性后者胜出。 */
 @if arrowSquare
@@ -170,14 +175,11 @@
 @endif
 
 & .sky-slider-dots {
-  position: absolute;
-  bottom: 10px;
-  left: 0;
-  right: 0;
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: var(--sky-slider-dot-gap, var(--sky-space-3, 6px));
-  z-index: 2;
+  margin-top: var(--sky-space-5, 10px);
 }
 
 /* 圆点：模板输出的是 <a class="sky-slider-dot" href="#sky-slide-…"> 锚点（零 JS 也能跳转），
@@ -227,6 +229,64 @@
 & .sky-slider-dot {
   width: calc(var(--sky-slider-dot-size, 8px) * 2.5);
   height: calc(var(--sky-slider-dot-size, 8px) / 2);
+}
+@endif
+
+@if dotProgress
+& .sky-slider-progress {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: var(--sky-slider-dot-size, 4px);
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-slider-dot-bg, rgba(0,0,0,.12));
+  overflow: hidden;
+  cursor: pointer;
+  margin-top: var(--sky-space-7, 16px);
+}
+
+& .sky-slider-progress-fill {
+  display: block;
+  height: 100%;
+  width: var(--sky-slider-progress, 25%);
+  border-radius: inherit;
+  background: var(--sky-slider-dot-active, var(--sky-c-primary, #2563eb));
+  transition: width .25s ease;
+}
+@endif
+
+@if arrowBottom
+& .sky-slider-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sky-space-7, 16px);
+  margin-top: var(--sky-space-7, 16px);
+}
+
+& .sky-slider-controls .sky-slider-dots {
+  margin-top: 0;
+  justify-content: flex-start;
+}
+
+& .sky-slider-controls .sky-slider-progress {
+  margin-top: 0;
+}
+
+& .sky-slider-controls .sky-slider-arrows {
+  display: flex;
+  align-items: center;
+  gap: var(--sky-space-3, 6px);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+& .sky-slider-controls .sky-slider-arrow {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  transform: none;
 }
 @endif
 

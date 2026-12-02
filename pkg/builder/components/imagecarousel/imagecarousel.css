@@ -24,6 +24,7 @@
   --sky-slider-dot-gap: {{dotGap}};
   --sky-slider-dot-bg: {{dotColor}};
   --sky-slider-dot-active: {{dotActiveColor}};
+  --sky-ifc-autoplay: {{autoplayDur}};
 
   position: relative;
   margin: 0;
@@ -549,6 +550,36 @@
 & .sky-ifc-dot {
   width: calc(var(--sky-slider-dot-size, 8px) * 2.5);
   height: calc(var(--sky-slider-dot-size, 8px) / 2);
+}
+@endif
+
+@if dotBarProgress
+@keyframes sky-ifc-bar-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+& .sky-ifc-dot {
+  position: relative;
+  overflow: hidden;
+}
+
+& .sky-ifc-dot.is-active {
+  background: var(--sky-slider-dot-bg, rgba(255,255,255,.35));
+}
+
+& .sky-ifc-dot.is-active::after {
+  @need-keyframes sky-ifc-bar-fill;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sky-slider-dot-active, var(--sky-c-surface, #fff));
+  transform-origin: left center;
+  animation: sky-ifc-bar-fill var(--sky-ifc-autoplay, 5s) linear forwards;
+}
+
+&.is-paused .sky-ifc-dot.is-active::after {
+  animation-play-state: paused;
 }
 @endif
 

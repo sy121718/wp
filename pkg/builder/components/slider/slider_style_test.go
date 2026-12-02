@@ -296,11 +296,11 @@ func TestSliderStyleControlsExposed(t *testing.T) {
 	if c := byKey["arrowStyle"]; c.Kind != core.ControlSelect || len(c.Options) != 4 || c.Default != ArrowSolid {
 		t.Errorf("箭头样式应是四选一、默认 solid：%+v", c)
 	}
-	if c := byKey["arrowPosition"]; c.Kind != core.ControlSelect || len(c.Options) != 2 {
-		t.Errorf("箭头位置应是两选一：%+v", c)
+	if c := byKey["arrowPosition"]; c.Kind != core.ControlSelect || len(c.Options) != 3 {
+		t.Errorf("箭头位置应是三选一：%+v", c)
 	}
-	if c := byKey["dotStyle"]; c.Kind != core.ControlSelect || len(c.Options) != 2 {
-		t.Errorf("圆点样式应是两选一：%+v", c)
+	if c := byKey["dotStyle"]; c.Kind != core.ControlSelect || len(c.Options) != 3 {
+		t.Errorf("圆点样式应是三选一：%+v", c)
 	}
 	for _, key := range []string{"arrowBg", "arrowColor", "dotColor", "dotActiveColor"} {
 		if c := byKey[key]; c.Kind != core.ControlColor {
@@ -353,5 +353,37 @@ func TestSliderTransparentArrowBackgroundDropsFrame(t *testing.T) {
 				t.Errorf("底色 %q 不是完全透明，不该收掉边框或阴影：\n%s", c.bg, body)
 			}
 		})
+	}
+}
+
+func TestSliderBottomControlsAndProgress(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{
+		PerView:       PerView{Desktop: 3, Tablet: 2, Mobile: 1},
+		Peek:          "80px",
+		ArrowPosition: ArrowBottom,
+		DotStyle:      DotShapeProgress,
+	}, &b)
+	out := b.String()
+	for _, want := range []string{
+		"flex: 0 0 calc((100% - 80px) / 3);",
+		"flex: 0 0 calc((100% - 80px) / 2);",
+		"flex: 0 0 100.0000%;",
+		".sky-c-t .sky-slider-progress {",
+		".sky-c-t .sky-slider-progress-fill {",
+		".sky-c-t .sky-slider-controls {",
+		".sky-c-t .sky-slider-controls .sky-slider-arrows {",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("底部控制栏/进度条/露边产物缺少 %q：\n%s", want, out)
+		}
+	}
+	v := BuildView("n1", 4, &Props{ShowArrows: true, ShowDots: true, ArrowPosition: ArrowBottom, DotStyle: DotShapeProgress})
+	if !v.ArrowBottom || !v.IsProgress {
+		t.Fatalf("BuildView 未开启 ArrowBottom / IsProgress: %+v", v)
+	}
+	attrs, _ := v.DeclareFeatures()
+	if !strings.Contains(strings.Join(attrs, ","), "data-progress") {
+		t.Fatalf("进度条特性未声明 data-progress: %v", attrs)
 	}
 }

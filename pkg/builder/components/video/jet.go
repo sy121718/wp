@@ -1,6 +1,8 @@
 package video
 
 import (
+	"strings"
+
 	"go_wp/pkg/builder/core"
 )
 
@@ -9,9 +11,11 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 type View struct {
-	IsEmbed bool
+	IsEmbed  bool
+	IsFacade bool
 
-	EmbedSrc string
+	EmbedSrc     string
+	EmbedPlaySrc string
 
 	Poster string
 
@@ -29,9 +33,17 @@ type View struct {
 	Src string
 }
 
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.IsFacade {
+		attrs = append(attrs, "data-video-embed")
+	}
+	return attrs, nil
+}
+
 func BuildView(p *Props) View {
+	poster := strings.TrimSpace(p.Poster)
 	v := View{
-		Poster:        p.Poster,
+		Poster:        poster,
 		Autoplay:      p.Autoplay,
 		Loop:          p.Loop,
 		Muted:         p.Muted || p.Autoplay,
@@ -45,6 +57,13 @@ func BuildView(p *Props) View {
 	if embedSrc, ok := embedURL(videoURL); ok {
 		v.IsEmbed = true
 		v.EmbedSrc = embedSrc
+		if v.Poster == "" && p.LazyFacade {
+			v.Poster = youtubePosterURL(videoURL)
+		}
+		if v.Poster != "" {
+			v.IsFacade = true
+			v.EmbedPlaySrc = embedPlayURL(embedSrc)
+		}
 		return v
 	}
 

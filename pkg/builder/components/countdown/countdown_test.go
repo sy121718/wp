@@ -98,3 +98,17 @@ func TestCompileCSS(t *testing.T) {
 		}
 	}
 }
+
+func TestUnitStyleOverridesI18n(t *testing.T) {
+	if err := validateExtra(&Props{TargetDate: "2030-01-01", UnitStyle: "jp"}, "n1"); err == nil {
+		t.Fatalf("非法 unitStyle 应报错")
+	}
+	v := BuildView(&Props{TargetDate: "2030-01-01", ShowDays: true, UnitStyle: "short-en"})
+	v.ApplyI18n(func(key, fallback string) string { return "中文被忽略" })
+	want := []string{"D", "H", "M", "S"}
+	for i, w := range want {
+		if v.Units[i].Label != w {
+			t.Fatalf("单位 %d = %q, want %q", i, v.Units[i].Label, w)
+		}
+	}
+}

@@ -56,16 +56,18 @@ const (
 	ArrowOutline = "outline"
 )
 
-// 箭头位置：压在图上，或者贴到容器边界之外。
+// 箭头位置：压在图上、贴到容器边界之外、或收到底部控制栏右侧。
 const (
 	ArrowInside  = "inside"
 	ArrowOutside = "outside"
+	ArrowBottom  = "bottom"
 )
 
-// 圆点形态：圆点或短横线。
+// 圆点形态：圆点、短横线或连续进度条。
 const (
-	DotShapeRound = "dot"
-	DotShapeBar   = "bar"
+	DotShapeRound    = "dot"
+	DotShapeBar      = "bar"
+	DotShapeProgress = "progress"
 )
 
 type PerView struct {
@@ -87,6 +89,8 @@ type Props struct {
 
 	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距"`
 
+	Peek string `json:"peek,omitempty" ct:"dimension,maxlen=20,sec=content,label=右侧露边宽度"`
+
 	// 箭头样式：零值一律视为「未设置」，由 slider.css 里 var() 的第二个参数兜底，
 	// 所以 Palette 的 DefaultProps 不写这些键 —— 少一处默认值就有两个来源。
 	ArrowSize int `json:"arrowSize,omitempty" ct:"slider,min=8,max=80,default=40,sec=arrow,label=箭头尺寸(px)"`
@@ -99,7 +103,7 @@ type Props struct {
 
 	ArrowRadius int `json:"arrowRadius,omitempty" ct:"slider,min=0,max=50,default=50,sec=arrow,label=箭头圆角(%)"`
 
-	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,default=inside,sec=arrow,label=箭头位置"`
+	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,bottom=底部右侧,default=inside,sec=arrow,label=箭头位置"`
 
 	// 箭头图标：空值沿用基座图标的 chevron-left / chevron-right（存量文档产物不变）；
 	// 非空必须命中内置图标库，认不出的名字在 ValidateSelf 里报错。
@@ -107,7 +111,7 @@ type Props struct {
 
 	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标"`
 
-	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,default=dot,sec=dot,label=圆点样式"`
+	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,progress=连续进度条,default=dot,sec=dot,label=圆点样式"`
 
 	DotSize int `json:"dotSize,omitempty" ct:"slider,min=4,max=16,default=8,sec=dot,label=圆点尺寸(px)"`
 
@@ -156,17 +160,17 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		return fmt.Errorf("节点 %s: 箭头样式只支持 solid / square / ghost / outline", node.ID)
 	}
 	switch p.ArrowPosition {
-	case "", ArrowInside, ArrowOutside:
+	case "", ArrowInside, ArrowOutside, ArrowBottom:
 	default:
-		return fmt.Errorf("节点 %s: 箭头位置只支持 inside / outside", node.ID)
+		return fmt.Errorf("节点 %s: 箭头位置只支持 inside / outside / bottom", node.ID)
 	}
 	if p.ArrowRadius < 0 || p.ArrowRadius > 50 {
 		return fmt.Errorf("节点 %s: 箭头圆角需在 0~50 之间", node.ID)
 	}
 	switch p.DotStyle {
-	case "", DotShapeRound, DotShapeBar:
+	case "", DotShapeRound, DotShapeBar, DotShapeProgress:
 	default:
-		return fmt.Errorf("节点 %s: 圆点样式只支持 dot / bar", node.ID)
+		return fmt.Errorf("节点 %s: 圆点样式只支持 dot / bar / progress", node.ID)
 	}
 	if p.DotSize != 0 && (p.DotSize < 4 || p.DotSize > 16) {
 		return fmt.Errorf("节点 %s: 圆点尺寸需在 4~16 之间", node.ID)
@@ -175,6 +179,7 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		return fmt.Errorf("节点 %s: 圆点间距需在 2~24 之间", node.ID)
 	}
 	for _, c := range []struct{ name, val string }{
+		{"右侧露边宽度", p.Peek},
 		{"箭头底色", p.ArrowBg},
 		{"箭头颜色", p.ArrowColor},
 		{"圆点颜色", p.DotColor},
@@ -255,9 +260,13 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if perView > 6 {
 		perView = 6
 	}
-	slideW := func(n int) string {
+	peek := p.Peek
+	slideW := func(n int, allowPeek bool) string {
 		if n <= 0 || n > 6 {
 			return ""
+		}
+		if allowPeek && peek != "" {
+			return fmt.Sprintf("calc((100%% - %s) / %d)", peek, n)
 		}
 		return strconv.FormatFloat(100.0/float64(n), 'f', 4, 64) + "%"
 	}
@@ -266,9 +275,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	// 于是消费端 var(--sky-slider-*, 默认值) 的第二个参数生效 —— 默认值只有一处来源。
 	vars := map[string]string{
 		"gap":          gap,
-		"slideDesktop": slideW(perView),
-		"slideTablet":  slideW(p.PerView.Tablet),
-		"slideMobile":  slideW(p.PerView.Mobile),
+		"slideDesktop": slideW(perView, true),
+		"slideTablet":  slideW(p.PerView.Tablet, true),
+		"slideMobile":  slideW(p.PerView.Mobile, false),
 
 		"arrowSize":   pxOrEmpty(p.ArrowSize),
 		"arrowRadius": percentOrEmpty(p.ArrowRadius),
@@ -281,12 +290,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"arrowGhost":   core.BoolVar(arrowStyleOf(p.ArrowStyle) == ArrowGhost),
 		"arrowOutline": core.BoolVar(arrowStyleOf(p.ArrowStyle) == ArrowOutline),
 		"arrowOutside": core.BoolVar(arrowPositionOf(p.ArrowPosition) == ArrowOutside),
+		"arrowBottom":  core.BoolVar(arrowPositionOf(p.ArrowPosition) == ArrowBottom),
 
 		"dotSize":        pxOrEmpty(p.DotSize),
 		"dotGap":         pxOrEmpty(p.DotGap),
 		"dotColor":       p.DotColor,
 		"dotActiveColor": p.DotActiveColor,
 		"dotBar":         core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeBar),
+		"dotProgress":    core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeProgress),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, sliderCSS, vars); err != nil {
 		panic(fmt.Sprintf("slider 组件样式解析失败: %v", err))

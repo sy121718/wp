@@ -356,6 +356,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if textColor != "" {
 		solidColor = textColor
 	}
+	ghostColor := textColor
+	if ghostColor == "" {
+		ghostColor = "inherit"
+	}
+	outlineColor := textColor
+	if outlineColor == "" {
+		outlineColor = "inherit"
+	}
 	solidBorder := borderValue(p, borderColor,
 		"var(--sky-btn-border-width, 0) var(--sky-btn-border-style, solid) var(--sky-btn-border-color, transparent)")
 
@@ -415,11 +423,12 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"iconOnlyPad":    sizePadV,
 		"variantGhost":   core.BoolVar(variant == VariantGhost),
 		"ghostBg":        transparentBg,
+		"ghostColor":     ghostColor,
 		"ghostCompact":   core.BoolVar(p.Text == "" && !hasIcon),
 		"variantOutline": core.BoolVar(variant == VariantOutline),
 		"outlineBg":      transparentBg,
 		"outlineBorder":  borderValue(p, borderColor, "1px solid currentColor"),
-		"outlineColor":   textColor,
+		"outlineColor":   outlineColor,
 		"variantSolid":   core.BoolVar(variant == VariantSolid),
 		"solidBg":        solidBg,
 		"solidColor":     solidColor,

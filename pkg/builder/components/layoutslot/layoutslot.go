@@ -43,13 +43,14 @@ func init() {
 
 type View struct {
 	globalref.View
-	HasHeaderShell  bool
-	HeaderOverlap   bool
-	HeaderSticky    string
-	HeaderThreshold int
-	HeaderBlur      bool
-	HeaderShadow    bool
-	HeaderStyle     string
+	HasHeaderShell       bool
+	HeaderOverlap        bool
+	HeaderSticky         string
+	HeaderThreshold      int
+	HeaderBlur           bool
+	HeaderShadow         bool
+	HeaderHasStickyColor bool
+	HeaderStyle          string
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
@@ -99,6 +100,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		view.HeaderThreshold = p.Header.NormalizedThreshold()
 		view.HeaderBlur = p.Header.StickyBlur
 		view.HeaderShadow = p.Header.StickyShadow
+		if fg := strings.TrimSpace(p.Header.StickyTextColor); fg != "" && core.IsSafeCSSValue(fg) {
+			view.HeaderHasStickyColor = true
+		}
 		view.HeaderStyle = buildHeaderStyle(p.Header)
 		if ctx != nil && ctx.CSS != nil {
 			if cerr := core.ApplyComponentCSSTmpl(ctx.CSS, ".sky-header-shell", layoutslotCSS, nil); cerr != nil {

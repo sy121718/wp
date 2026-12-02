@@ -26,8 +26,15 @@ type View struct {
 
 	ExpiredText string
 	HasExpired  bool
+	CustomUnits bool
 
 	Units []UnitView
+}
+
+var customUnitLabels = map[string][4]string{
+	"short-en": {"D", "H", "M", "S"},
+	"en":       {"Days", "Hrs", "Min", "Sec"},
+	"zh":       {"天", "时", "分", "秒"},
 }
 
 func BuildView(p *Props) View {
@@ -40,13 +47,19 @@ func BuildView(p *Props) View {
 		v.TargetData = t.UTC().Format(time.RFC3339Nano)
 	}
 
+	labels := [4]string{"天", "时", "分", "秒"}
+	if custom, ok := customUnitLabels[p.UnitStyle]; ok {
+		labels = custom
+		v.CustomUnits = true
+	}
+
 	units := []UnitView{
-		{Unit: "hours", Label: "时"},
-		{Unit: "minutes", Label: "分"},
-		{Unit: "seconds", Label: "秒"},
+		{Unit: "hours", Label: labels[1]},
+		{Unit: "minutes", Label: labels[2]},
+		{Unit: "seconds", Label: labels[3]},
 	}
 	if p.ShowDays {
-		units = append([]UnitView{{Unit: "days", Label: "天"}}, units...)
+		units = append([]UnitView{{Unit: "days", Label: labels[0]}}, units...)
 	}
 	for i := range units {
 		units[i].Sep = i < len(units)-1
@@ -73,7 +86,7 @@ var unitText = map[string]struct{ Key, Fallback string }{
 }
 
 func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
+	if v == nil || v.CustomUnits {
 		return
 	}
 	for i := range v.Units {

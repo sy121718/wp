@@ -79,4 +79,17 @@ func TestMarqueeCSSOptionalRules(t *testing.T) {
 			t.Errorf("产物缺少 %q\n%s", want, fullOut)
 		}
 	}
+
+	if !strings.Contains(out, "width: 100%;") || !strings.Contains(out, "max-width: 100%;") || !strings.Contains(out, "min-width: 0;") {
+		t.Errorf("跑马灯根节点缺少防溢出宽度边界:\n%s", out)
+	}
+
+	var sized core.CSSBuckets
+	compileCSS("s", &Props{ItemWidth: "200px", ItemHeight: "88px"}, &sized)
+	sizedOut := sized.String()
+	for _, want := range []string{"width: min(100%, 200px);", "height: 88px;"} {
+		if !strings.Contains(sizedOut, want) {
+			t.Errorf("单项固定尺寸规则缺少 %q:\n%s", want, sizedOut)
+		}
+	}
 }

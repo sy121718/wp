@@ -9,6 +9,7 @@
  * 对齐三条 margin 是无条件的（居中也是显式声明），只是取值随 Align 变。 */
 & {
   display: grid;
+  width: 100%;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   max-width: 100%;
@@ -33,6 +34,66 @@
   border-radius: inherit;
   display: block;
 }
+
+@if isFacade
+& .sky-video-facade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  cursor: pointer;
+  background: #000;
+}
+
+& .sky-video-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+
+& .sky-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: 2px solid rgba(255,255,255,.85);
+  background: rgba(17,24,39,.72);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  transition: transform .2s ease, background-color .2s ease;
+}
+
+& .sky-video-play svg {
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+}
+
+@hover & .sky-video-facade:hover .sky-video-poster {
+  transform: scale(1.04);
+}
+
+@hover & .sky-video-facade:hover .sky-video-play {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: rgba(17,24,39,.9);
+}
+
+@active & .sky-video-facade:active .sky-video-play {
+  transform: translate(-50%, -50%) scale(.96);
+}
+@endif
 
 @if custom_ratio
 & { aspect-ratio: {{custom_ratio}}; }

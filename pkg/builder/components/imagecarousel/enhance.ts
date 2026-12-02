@@ -69,7 +69,7 @@
         }
 
         function bindDot(d: HTMLElement, i: number) {
-            d.addEventListener('click', function (e: Event) { e.preventDefault(); go(i, true); });
+            d.addEventListener('click', function (e: Event) { e.preventDefault(); go(i, true); resetAutoplay(); });
         }
 
         function setSlideTabOrder(slide: HTMLElement, hidden: boolean) {
@@ -147,8 +147,8 @@
             go(p, true);
         }
 
-        if (prevBtn) prevBtn.addEventListener('click', function (e: Event) { e.preventDefault(); prev(); });
-        if (nextBtn) nextBtn.addEventListener('click', function (e: Event) { e.preventDefault(); next(); });
+        if (prevBtn) prevBtn.addEventListener('click', function (e: Event) { e.preventDefault(); prev(); resetAutoplay(); });
+        if (nextBtn) nextBtn.addEventListener('click', function (e: Event) { e.preventDefault(); next(); resetAutoplay(); });
         dots.forEach(function (d: HTMLElement, i: number) { bindDot(d, i); });
 
         // 键盘等价入口：容器 tabindex=0，焦点不在内部交互元素时左右键翻页。
@@ -193,8 +193,21 @@
         var timer: ReturnType<typeof setInterval> | null = null;
         var hovered = false;
         var focused = root.contains(document.activeElement);
-        function play() { if (!(autoplay > 0) || timer || hovered || focused || reduce) return; timer = setInterval(next, autoplay * 1000); }
-        function stop() { if (timer) { clearInterval(timer); timer = null; } }
+        function syncPaused() { root.classList.toggle('is-paused', hovered || focused); }
+        function play() { syncPaused(); if (!(autoplay > 0) || timer || hovered || focused || reduce) return; timer = setInterval(next, autoplay * 1000); }
+        function stop() { syncPaused(); if (timer) { clearInterval(timer); timer = null; } }
+        function resetAutoplay() {
+            if (!(autoplay > 0)) return;
+            stop();
+            dots.forEach(function (d: HTMLElement) {
+                if (d.classList.contains('is-active')) {
+                    d.classList.remove('is-active');
+                    void d.offsetWidth;
+                    d.classList.add('is-active');
+                }
+            });
+            play();
+        }
         if (autoplay > 0) {
             play();
             root.addEventListener('mouseenter', function () { hovered = true; stop(); });

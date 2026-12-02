@@ -131,6 +131,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/editor-app/bundle.min.js.gz
 /internal/templates/static/js/editor-app/business-presets.js
 /internal/templates/static/js/editor-app/business-presets.js.gz
+/internal/templates/static/js/editor-app/entity-switcher.js
 /internal/templates/static/js/editor-app/generated-contracts.js.gz
 /internal/templates/static/js/editor-app/host.js
 /internal/templates/static/js/editor-app/host.js.gz
@@ -211,8 +212,10 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/gallery/assets/enhance-lightbox.js
 /pkg/builder/components/image/assets/enhance.js
 /pkg/builder/components/imagecarousel/assets/enhance.js
+/pkg/builder/components/layoutslot/assets/enhance.js
 /pkg/builder/components/pricingtoggle/assets/enhance.js
 /pkg/builder/components/slider/assets/enhance.js
+/pkg/builder/components/video/assets/enhance.js
 /pkg/builder/editor/assets/css/editor-a11y.css.gz
 /pkg/builder/editor/assets/css/editor.css.gz
 /pkg/builder/editor/assets/js/editor/actions.js
@@ -253,6 +256,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/controls/corners.js
 /pkg/builder/editor/assets/js/editor/methods/controls/corners.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/datetime.js
+/pkg/builder/editor/assets/js/editor/methods/controls/dynamic-binding.js
+/pkg/builder/editor/assets/js/editor/methods/controls/dynamic-binding.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/gradient.js
 /pkg/builder/editor/assets/js/editor/methods/controls/gradient.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/imagecarousel.js

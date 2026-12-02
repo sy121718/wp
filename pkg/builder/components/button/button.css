@@ -41,9 +41,10 @@
   padding: {{iconOnlyPad}};
   @endif
 
-  /* 幽灵按钮：透明底（显式设了背景就尊重用户设置）；无文案时收紧左右内边距。 */
+  /* 幽灵按钮：透明底（显式设了背景就尊重用户设置），文字继承父级避免 <a> 退化成默认蓝字。 */
   @if variantGhost
   background: {{ghostBg}};
+  color: {{ghostColor}};
   @if ghostCompact
   padding: var(--sky-space-3, 6px) 0;
   @endif

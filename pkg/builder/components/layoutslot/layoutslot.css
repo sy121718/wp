@@ -1,9 +1,8 @@
 &[data-header-overlap="1"] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   z-index: 40;
+  margin-bottom: calc(-1 * var(--sky-hdr-height, 72px));
+  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
 
 &[data-header-sticky="stick"], &[data-header-sticky="smart"] {
@@ -14,23 +13,31 @@
 }
 
 &[data-header-overlap="1"][data-header-sticky="stick"], &[data-header-overlap="1"][data-header-sticky="smart"] {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
+  z-index: 40;
+  margin-bottom: calc(-1 * var(--sky-hdr-height, 72px));
 }
 
-&.is-scrolled {
+&.is-scrolled, &.is-menu-open {
   background-color: var(--sky-hdr-sticky-bg, transparent);
   color: var(--sky-hdr-sticky-color, inherit);
 }
 
-&.is-scrolled[data-header-blur="1"] {
+&.is-scrolled[data-header-sticky-color="1"], &.is-menu-open[data-header-sticky-color="1"] {
+  color: var(--sky-hdr-sticky-color);
+}
+
+&.is-scrolled[data-header-sticky-color="1"] .sky-nav-list > .sky-nav-item > a, &.is-scrolled[data-header-sticky-color="1"] .sky-nav-panel-chevron, &.is-scrolled[data-header-sticky-color="1"] .sky-btn, &.is-menu-open[data-header-sticky-color="1"] .sky-nav-list > .sky-nav-item > a, &.is-menu-open[data-header-sticky-color="1"] .sky-nav-panel-chevron, &.is-menu-open[data-header-sticky-color="1"] .sky-btn {
+  color: var(--sky-hdr-sticky-color);
+}
+
+&.is-scrolled[data-header-blur="1"], &.is-menu-open[data-header-blur="1"] {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 
-&.is-scrolled[data-header-shadow="1"] {
+&.is-scrolled[data-header-shadow="1"], &.is-menu-open[data-header-shadow="1"] {
   box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
 }
 

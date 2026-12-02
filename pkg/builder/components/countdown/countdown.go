@@ -32,6 +32,8 @@ type Props struct {
 
 	ExpiredText string `json:"expiredText,omitempty" ct:"text,maxlen=80,sec=content,label=到期后提示文案"`
 
+	UnitStyle string `json:"unitStyle,omitempty" ct:"select,=跟随站点语言,short-en=英文简写(D/H/M/S),en=英文全称(Days/Hrs/Min/Sec),zh=中文(天/时/分/秒),sec=content,label=单位显示风格"`
+
 	NumberSize string `json:"numberSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=数字字号"`
 
 	NumberColor string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色"`
@@ -66,6 +68,11 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	}
 	if _, ok := parseTargetDate(p.TargetDate); !ok {
 		return fmt.Errorf("无效的目标时间: %q（支持 RFC3339 或 2006-01-02 15:04:05）", p.TargetDate)
+	}
+	switch p.UnitStyle {
+	case "", "short-en", "en", "zh":
+	default:
+		return fmt.Errorf("无效的单位显示风格: %q", p.UnitStyle)
 	}
 	if p.NumberSize != "" && !core.IsSafeCSSValue(p.NumberSize) {
 		return fmt.Errorf("无效的数字字号: %q", p.NumberSize)

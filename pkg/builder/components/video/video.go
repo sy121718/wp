@@ -11,11 +11,19 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
+//go:embed assets/enhance.js
+var enhanceJS string
+
 const Type = "core.video"
 
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("video", videoTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initVideoFacades"},
+		Feats:  []string{"data-video-embed"},
+		Source: enhanceJS,
+	})
 }
 
 type Component struct{}
@@ -46,6 +54,8 @@ type Props struct {
 	URL string `json:"url,omitempty" ct:"media,sec=content,label=视频地址"`
 
 	Poster string `json:"poster,omitempty" ct:"media,sec=content,label=封面图"`
+
+	LazyFacade bool `json:"lazyFacade,omitempty" ct:"bool,sec=content,label=封面点击加载"`
 
 	Autoplay bool `json:"autoplay,omitempty" ct:"bool,sec=content,label=自动播放"`
 
@@ -175,6 +185,28 @@ func embedURL(raw string) (string, bool) {
 		return raw, true
 	}
 	return "", false
+}
+
+// embedPlayURL 为嵌入播放器地址追加 autoplay=1，供封面点击激活时直接起播。
+func embedPlayURL(embedSrc string) string {
+	if embedSrc == "" {
+		return ""
+	}
+	if strings.Contains(embedSrc, "autoplay=") {
+		return embedSrc
+	}
+	if strings.Contains(embedSrc, "?") {
+		return embedSrc + "&autoplay=1"
+	}
+	return embedSrc + "?autoplay=1"
+}
+
+// youtubePosterURL 提取 YouTube 默认高清封面地址，未命中时返回空串。
+func youtubePosterURL(raw string) string {
+	if id, ok := youtubeEmbedID(raw); ok {
+		return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"
+	}
+	return ""
 }
 
 // youtubeEmbedID 归一单个视频页：watch?v=、embed/、shorts/、live/ 与 youtu.be/<id>。
@@ -345,10 +377,17 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		customRatio = "21 / 9"
 	}
 
+	poster := strings.TrimSpace(p.Poster)
+	_, isEmbed := embedURL(p.URL)
+	if isEmbed && poster == "" && p.LazyFacade {
+		poster = youtubePosterURL(p.URL)
+	}
+
 	vars := map[string]string{
 		"align_decls":  alignDecls,
 		"custom_ratio": customRatio,
 		"radius":       strings.TrimSpace(p.Radius),
+		"isFacade":     core.BoolVar(isEmbed && poster != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, videoCSS, vars); err != nil {
 

@@ -320,14 +320,18 @@ func compileSettingsCSS(s *PageSettings, b *core.CSSBuckets) {
 	// 因此不存在「全局规则改掉组件既定行为」的情况。
 	b.Add(core.BreakpointDesktop, "*, *::before, *::after", []string{"box-sizing: border-box"})
 
+	const defaultSansFontFamily = `var(--sky-font-body, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif)`
+	var themeBodyFont string
 	if s.Theme != nil {
-
-		if v := s.Theme.Typography.Body.FontFamily; v != "" {
-			b.Add(core.BreakpointDesktop, "body", []string{"font-family: " + v})
-		}
+		themeBodyFont = strings.TrimSpace(s.Theme.Typography.Body.FontFamily)
 	}
 	var body []string
 	body = append(body, "margin: 0")
+	if themeBodyFont != "" {
+		body = append(body, "font-family: "+themeBodyFont)
+	} else {
+		body = append(body, "font-family: "+defaultSansFontFamily)
+	}
 	if v := s.Base.BackgroundColor; v != "" {
 		body = append(body, "background-color: "+v)
 	}

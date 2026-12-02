@@ -1,5 +1,7 @@
-// 页眉结构壳滚动增强：根据滚动距离与方向切换吸顶态（.is-scrolled）及智能显隐（.is-hidden）。
-// 工作台编辑态不自动隐藏页眉，以免作者编辑时页眉突然消失。
+// 页眉结构壳滚动与菜单展开增强：
+// 1) overlap 态动态测量自身高度写入 --sky-hdr-height，在不遮挡顶部公告栏的前提下叠压 Hero；
+// 2) sticky 态按滚动距离与方向切换 .is-scrolled / .is-hidden（编辑态不自动隐藏）；
+// 3) 展开 Mega Menu 或下拉子菜单时同步切换 .is-menu-open，让透明页眉转实底。
 function initHeaderShells() {
     var shells = document.querySelectorAll<HTMLElement>('[data-sky-header]');
     if (!shells.length) return;
@@ -15,7 +17,49 @@ function initHeaderShells() {
         el.dataset.skyHeaderBound = '1';
 
         var stickyMode = el.dataset.headerSticky || 'off';
-        if (stickyMode !== 'stick' && stickyMode !== 'smart') return;
+        var overlap = el.dataset.headerOverlap === '1';
+        var hasSticky = stickyMode === 'stick' || stickyMode === 'smart';
+        if (!overlap && !hasSticky) return;
+
+        if (overlap) {
+            var syncHeight = function () {
+                var h = el.offsetHeight;
+                if (h > 0) el.style.setProperty('--sky-hdr-height', h + 'px');
+            };
+            syncHeight();
+            if (typeof ResizeObserver !== 'undefined') {
+                var ro = new ResizeObserver(syncHeight);
+                ro.observe(el);
+            }
+        }
+
+        function syncMenuOpen() {
+            var open = false;
+            var items = el.querySelectorAll<HTMLElement>('.sky-nav-item.has-panel, .sky-nav-item.has-children');
+            for (var i = 0; i < items.length; i++) {
+                var item = items[i];
+                if (item.matches(':hover') || item.contains(document.activeElement)) {
+                    open = true;
+                    break;
+                }
+                var toggle = item.querySelector<HTMLInputElement>('.sky-nav-panel-toggle, .sky-nav-sub-toggle');
+                if (toggle && toggle.checked) {
+                    open = true;
+                    break;
+                }
+            }
+            el.classList.toggle('is-menu-open', open);
+        }
+
+        el.querySelectorAll<HTMLElement>('.sky-nav-item.has-panel, .sky-nav-item.has-children').forEach(function (item) {
+            item.addEventListener('mouseenter', syncMenuOpen);
+            item.addEventListener('mouseleave', function () { window.setTimeout(syncMenuOpen, 30); });
+        });
+        el.addEventListener('focusin', syncMenuOpen);
+        el.addEventListener('focusout', function () { window.setTimeout(syncMenuOpen, 0); });
+        el.addEventListener('change', syncMenuOpen);
+
+        if (!hasSticky) return;
 
         var threshold = parseInt(el.dataset.headerThreshold || '80', 10);
         if (!Number.isFinite(threshold) || threshold < 0) threshold = 80;

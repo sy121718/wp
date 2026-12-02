@@ -5,6 +5,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"strconv"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -58,6 +59,10 @@ type Props struct {
 
 	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距"`
 
+	ItemWidth string `json:"itemWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=单项固定宽度"`
+
+	ItemHeight string `json:"itemHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=单项固定高度"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -95,6 +100,12 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if p.Gap != "" && !core.IsSafeCSSValue(p.Gap) {
 		return fmt.Errorf("节点 %s: 无效的内容间距: %q", node.ID, p.Gap)
 	}
+	if p.ItemWidth != "" && !core.IsSafeCSSValue(p.ItemWidth) {
+		return fmt.Errorf("节点 %s: 无效的单项固定宽度: %q", node.ID, p.ItemWidth)
+	}
+	if p.ItemHeight != "" && !core.IsSafeCSSValue(p.ItemHeight) {
+		return fmt.Errorf("节点 %s: 无效的单项固定高度: %q", node.ID, p.ItemHeight)
+	}
 	if len(node.Children) == 0 {
 		return fmt.Errorf("%w: 节点 %s: 跑马灯至少需要一个内容（把组件拖入内部）", core.ErrIncompleteNode, node.ID)
 	}
@@ -126,16 +137,23 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		gap = "24px"
 	}
 
+	itemW := strings.TrimSpace(p.ItemWidth)
+	itemH := strings.TrimSpace(p.ItemHeight)
+
 	vars := map[string]string{
-		"id":           id,
-		"speed":        strconv.FormatFloat(speed, 'f', -1, 64),
-		"from":         from,
-		"to":           to,
-		"gap":          gap,
-		"pauseOnHover": core.BoolVar(p.PauseOnHover),
-		"edgeFade":     core.BoolVar(p.EdgeFade),
-		"background":   p.Background,
-		"padding":      p.Padding,
+		"id":            id,
+		"speed":         strconv.FormatFloat(speed, 'f', -1, 64),
+		"from":          from,
+		"to":            to,
+		"gap":           gap,
+		"pauseOnHover":  core.BoolVar(p.PauseOnHover),
+		"edgeFade":      core.BoolVar(p.EdgeFade),
+		"background":    p.Background,
+		"padding":       p.Padding,
+		"hasItemWidth":  core.BoolVar(itemW != ""),
+		"itemWidth":     itemW,
+		"hasItemHeight": core.BoolVar(itemH != ""),
+		"itemHeight":    itemH,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, marqueeCSS, vars); err != nil {
 		panic(fmt.Sprintf("marquee 组件样式解析失败: %v", err))

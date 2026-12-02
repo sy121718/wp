@@ -54,7 +54,7 @@ func TestVideoCSSAlignAndOptional(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("t", &Props{}, &b)
 	out := b.String()
-	for _, want := range []string{"margin-left: auto", "margin-right: auto", "max-width: 100%", "border-radius: inherit"} {
+	for _, want := range []string{"width: 100%", "margin-left: auto", "margin-right: auto", "max-width: 100%", "border-radius: inherit"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)
 		}

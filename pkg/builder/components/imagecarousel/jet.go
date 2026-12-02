@@ -45,6 +45,13 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		overlay = "rgba(0,0,0,0.55)"
 	}
 
+	dotBar := dotStyleOf(p.DotStyle) == DotShapeBar
+	dotBarProgress := core.BoolVar(p.Autoplay > 0 && dotBar && strings.TrimSpace(p.DotIcon) == "")
+	autoplayDur := ""
+	if dotBarProgress != "" {
+		autoplayDur = strconv.FormatFloat(p.Autoplay, 'f', -1, 64) + "s"
+	}
+
 	vars := map[string]string{
 		"gap":    gap,
 		"ratio":  presetRatios[p.AspectRatio],
@@ -81,7 +88,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dotGap":         pxOrEmpty(p.DotGap),
 		"dotColor":       p.DotColor,
 		"dotActiveColor": p.DotActiveColor,
-		"dotBar":         core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeBar),
+		"dotBar":         core.BoolVar(dotBar),
+		"dotBarProgress": dotBarProgress,
+		"autoplayDur":    autoplayDur,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, imagecarouselCSS, vars); err != nil {
 		panic(fmt.Sprintf("imagecarousel 组件样式解析失败: %v", err))

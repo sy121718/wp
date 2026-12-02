@@ -99,11 +99,16 @@ func TestValidateHeaderBehaviorAndNodeViewShell(t *testing.T) {
 		t.Fatalf("nodeViewOf: %v", err)
 	}
 	v := frame.V.(View)
-	if !v.HasHeaderShell || !v.HeaderOverlap || v.HeaderSticky != core.HeaderStickySmart || v.HeaderThreshold != 120 || !v.HeaderBlur || !v.HeaderShadow {
+	if !v.HasHeaderShell || !v.HeaderOverlap || v.HeaderSticky != core.HeaderStickySmart || v.HeaderThreshold != 120 || !v.HeaderBlur || !v.HeaderShadow || !v.HeaderHasStickyColor {
 		t.Fatalf("页眉壳视图字段异常: %+v", v)
 	}
 	if !strings.Contains(v.HeaderStyle, "--sky-hdr-sticky-bg:#06050c") || !strings.Contains(css.String(), ".sky-header-shell") {
 		t.Fatalf("页眉壳样式或 CSS 变量缺失: style=%q css=%q", v.HeaderStyle, css.String())
+	}
+	for _, want := range []string{"--sky-hdr-height", ".is-menu-open", `data-header-sticky-color="1"`} {
+		if !strings.Contains(css.String(), want) {
+			t.Fatalf("页眉壳规则缺少 %q:\n%s", want, css.String())
+		}
 	}
 }
 

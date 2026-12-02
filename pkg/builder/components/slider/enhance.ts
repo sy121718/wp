@@ -30,18 +30,40 @@
             function next() { go(loop && idx >= lastIndex() ? 0 : idx + 1); }
             function prev() { go(loop && idx <= 0 ? lastIndex() : idx - 1); }
             var dots = own('.sky-slider-dot');
+            var progressBar = own('[data-progress]')[0];
+            var progressFill = own('[data-progress-fill]')[0];
+            var prevBtn = own('[data-prev]')[0];
+            var nextBtn = own('[data-next]')[0];
             dots.forEach(function (dot, i) {
                 dot.addEventListener('click', function (e) { e.preventDefault(); go(i); });
             });
+            if (progressBar) {
+                progressBar.addEventListener('click', function (e: MouseEvent) {
+                    var rect = progressBar.getBoundingClientRect();
+                    if (rect.width <= 0) return;
+                    var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    go(Math.round(ratio * lastIndex()));
+                });
+            }
             function updateDots() {
+                var last = lastIndex();
                 dots.forEach(function (d: HTMLElement, i: number) {
-                    d.hidden = i > lastIndex();
+                    d.hidden = i > last;
                     d.style.display = d.hidden ? 'none' : '';
                     d.classList.toggle('is-active', i === idx);
                 });
+                if (prevBtn) prevBtn.classList.toggle('is-disabled', !loop && idx <= 0);
+                if (nextBtn) nextBtn.classList.toggle('is-disabled', !loop && idx >= last);
+                if (progressFill) {
+                    if (last <= 0) {
+                        progressFill.style.width = '100%';
+                    } else {
+                        var minPct = Math.max(15, 100 / (last + 1));
+                        var ratio = Math.max(0, Math.min(1, idx / last));
+                        progressFill.style.width = (minPct + (100 - minPct) * ratio).toFixed(2) + '%';
+                    }
+                }
             }
-            var prevBtn = own('[data-prev]')[0];
-            var nextBtn = own('[data-next]')[0];
             if (prevBtn) prevBtn.addEventListener('click', prev);
             if (nextBtn) nextBtn.addEventListener('click', next);
             // 内部链接、按钮与表单保留自身键盘语义。

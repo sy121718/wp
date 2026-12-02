@@ -48,6 +48,12 @@ func TestButtonCSSVariantBranches(t *testing.T) {
 	if !strings.Contains(ghost, "background: transparent;") {
 		t.Errorf("幽灵变体缺少透明底:\n%s", ghost)
 	}
+	if !strings.Contains(ghost, "color: inherit;") {
+		t.Errorf("幽灵变体未设文字色时应输出 color: inherit 避免链接发蓝:\n%s", ghost)
+	}
+	if ghostCustom := buttonCSSFor(&Props{Variant: "ghost", Text: "点我", TextColor: "#111"}); !strings.Contains(ghostCustom, "color: #111;") {
+		t.Errorf("幽灵变体显式文字色缺失:\n%s", ghostCustom)
+	}
 	if strings.Contains(ghost, "1px solid") || strings.Contains(ghost, "var(--sky-btn-border-width") {
 		t.Errorf("幽灵变体混进了边框:\n%s", ghost)
 	}

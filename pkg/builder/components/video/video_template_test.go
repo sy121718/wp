@@ -99,3 +99,25 @@ func TestVideoTemplateVideoElement(t *testing.T) {
 		}
 	}
 }
+
+func TestVideoFacadeWithLazyOrPoster(t *testing.T) {
+	vLazy := BuildView(&Props{URL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", LazyFacade: true})
+	if !vLazy.IsFacade {
+		t.Fatalf("YouTube 开启 LazyFacade 后应走封面点击加载模式")
+	}
+	if vLazy.Poster != "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg" {
+		t.Fatalf("自动推导 YouTube 封面地址错误: %q", vLazy.Poster)
+	}
+	if vLazy.EmbedPlaySrc != "https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1" {
+		t.Fatalf("点击播放地址未附带 autoplay=1: %q", vLazy.EmbedPlaySrc)
+	}
+	html := renderVideoTemplate(t, vLazy)
+	for _, want := range []string{`class="sky-video-facade"`, `data-video-embed="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"`, `class="sky-video-poster"`, `class="sky-video-play"`} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("封面模式模板缺少 %q: %s", want, html)
+		}
+	}
+	if strings.Contains(html, "<iframe") {
+		t.Fatalf("封面模式下首屏不应直接渲染 iframe: %s", html)
+	}
+}

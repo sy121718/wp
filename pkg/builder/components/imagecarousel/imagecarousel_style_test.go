@@ -120,6 +120,13 @@ func TestImageCarouselStyleVarsEmitted(t *testing.T) {
 			t.Errorf("根规则缺少 %q：\n%s", want, css)
 		}
 	}
+
+	barProgressCSS := compileDoc(t, styledProps(`"autoplay":5,"dotStyle":"bar"`)).CSS
+	for _, want := range []string{"--sky-ifc-autoplay: 5s;", "@keyframes sky-ifc-bar-fill", ".sky-ifc-dot.is-active::after"} {
+		if !strings.Contains(barProgressCSS, want) {
+			t.Errorf("bar 自动播放动态进度条缺少 %q：\n%s", want, barProgressCSS)
+		}
+	}
 }
 
 // TestImageCarouselStyleShapeVariants 守四档箭头与两档圆点的覆盖规则。

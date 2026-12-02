@@ -24,6 +24,10 @@ type View struct {
 
 	ShowDots bool
 
+	ArrowBottom bool
+
+	IsProgress bool
+
 	PrevLabel string
 	NextLabel string
 
@@ -83,10 +87,12 @@ func (v *View) fillDotLabels() {
 // BuildView 使用当前轮播实例的 ID 关联圆点与幻灯片。
 func BuildView(instanceID string, slides int, p *Props) View {
 	v := View{
-		DataSlider: instanceID,
-		Loop:       p.Loop,
-		ShowArrows: p.ShowArrows,
-		ShowDots:   p.ShowDots,
+		DataSlider:  instanceID,
+		Loop:        p.Loop,
+		ShowArrows:  p.ShowArrows,
+		ShowDots:    p.ShowDots,
+		ArrowBottom: arrowPositionOf(p.ArrowPosition) == ArrowBottom,
+		IsProgress:  dotStyleOf(p.DotStyle) == DotShapeProgress,
 	}
 	if p.Autoplay > 0 {
 		v.HasAutoplay = true
@@ -140,6 +146,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = append(attrs, "data-viewport", "data-track")
 	if v.ShowArrows {
 		attrs = append(attrs, "data-prev", "data-next")
+	}
+	if v.ShowDots && v.IsProgress {
+		attrs = append(attrs, "data-progress", "data-progress-fill")
 	}
 	return attrs, nil
 }
