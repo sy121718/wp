@@ -305,6 +305,7 @@ func TestWarehouseStocksByProductsAcrossWarehouses(t *testing.T) {
 	changeIn(t, f, p1, v1, sh.ID, 5, "purchase_in")
 
 	p2 := mustProductPriced(t, f, "分仓聚合二", 19.9)
+	_ = f.firstVariant(t, p2.ID)
 
 	rows, err := f.inventory.WarehouseStocksByProducts(ctx, f.projectID, []string{p1.ID, p2.ID})
 	if err != nil {

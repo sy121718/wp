@@ -3,7 +3,6 @@ package feature
 import (
 	"bytes"
 	"context"
-	productinventory "go_wp/internal/module/product/outbound/inventory"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
@@ -25,7 +24,6 @@ import (
 	purchasestock "go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
-	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -118,6 +116,18 @@ func (f *invFixture) firstVariant(t *testing.T, productID string) *productdto.Va
 	if len(detail.Variants) == 0 {
 		t.Fatalf("商品 %s 没有任何变体", productID)
 	}
+	// 阶段 D：商品保存不再建库存行；旧用例默认「变体在默认仓有一行」，
+	// 这里在测试夹具里显式补建，保持用例其余断言仍测库存行为本身。
+	var defaultWh string
+	if err := f.db.Raw("SELECT id FROM inventory_warehouses WHERE project_id = ? AND is_default LIMIT 1",
+		f.projectID).Scan(&defaultWh).Error; err == nil && defaultWh != "" {
+		v := detail.Variants[0]
+		if _, eerr := f.inventory.EnsureStock(context.Background(), &inventorydto.EnsureStockReq{
+			ProjectID: f.projectID, ProductID: productID, VariantID: v.ID, SKUCode: v.SKUCode, WarehouseID: defaultWh,
+		}); eerr != nil {
+			t.Fatalf("补建默认仓库存行失败: %v", eerr)
+		}
+	}
 	return detail.Variants[0]
 }
 
@@ -193,11 +203,17 @@ func TestWarehouseCreateAndDefaultFallback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("新增变体失败: %v", err)
 	}
+	// 阶段 D：新增变体不再自动建库存行；用例改为显式在新默认仓建行，验证按仓独立。
+	if _, err = f.inventory.EnsureStock(ctx, &inventorydto.EnsureStockReq{
+		ProjectID: f.projectID, ProductID: p.ID, VariantID: v2.ID, SKUCode: v2.SKUCode, WarehouseID: sh.ID,
+	}); err != nil {
+		t.Fatalf("在新默认仓建库存行失败: %v", err)
+	}
 	if _, err = f.inventory.GetStock(ctx, &inventorydto.GetStockReq{VariantID: v2.ID, WarehouseID: sh.ID}); err != nil {
-		t.Fatalf("切换默认仓后应兜底到 SH: %v", err)
+		t.Fatalf("SH 应有新增变体的库存行: %v", err)
 	}
 	if _, err = f.inventory.GetStock(ctx, &inventorydto.GetStockReq{VariantID: v2.ID, WarehouseID: sz.ID}); err == nil {
-		t.Fatalf("变体只应落在归属仓，SZ 不应有它的库存记录")
+		t.Fatalf("SZ 不应有新增变体的库存记录")
 	}
 
 	if err = f.inventory.DeleteWarehouse(ctx, &inventorydto.DeleteWarehouseReq{ID: sh.ID}); err == nil ||
@@ -429,137 +445,6 @@ func TestInventoryAdminPage(t *testing.T) {
 		"projectId": {f.projectID}, "id": {shID},
 	})
 	assertInventoryJump(t, rec, "err")
-}
-
-func TestProductPageWarehouseSelect(t *testing.T) {
-	f := newInvFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	sz := f.createWarehouse(t, "SZ", "苏州仓", true)
-	sh := f.createWarehouse(t, "SH", "上海仓", false)
-	p, err := f.products.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: "Tee", Slug: "tee"})
-	if err != nil {
-		t.Fatalf("建商品失败: %v", err)
-	}
-
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
-	// 生产装配在基础层挂失败出口与请求取词；缺了它们页面渲染为空。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-
-	engine.Use(func(c *gin.Context) {
-		c.Set(adminctx.PermSetKey, map[string]bool{"product:create": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{"product.create": true})
-	})
-	f.products.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(f.inventory)})
-	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
-	engine.GET("/admin/products", pageview.Slot(producthttp.ProductListPageTemplate, pageview.RenderPage), handle.ProductsPage)
-	engine.GET("/admin/products/new", pageview.Slot(producthttp.ProductNewPageTemplate, pageview.RenderPage), handle.ProductNewPage)
-
-	engine.POST("/api/product/variant/create", pageview.HTMLFragment, producthttp.NewProductHandle(f.products, productservice.DetailTemplateDeps{}, nil).CreateVariant)
-
-	rec := httptestGet(engine, "/admin/products?project="+f.projectID)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("商品列表页应 200，实际 %d：%s", rec.Code, rec.Body.String())
-	}
-	listBody := rec.Body.String()
-	if !strings.Contains(listBody, `href="/admin/products/new?project=`+f.projectID+`"`) {
-		t.Fatalf("商品列表缺少保留当前工程的独立新建页入口")
-	}
-	if strings.Contains(listBody, `name="warehouseIds"`) {
-		t.Fatalf("商品列表不应再承载新建商品的多仓表单")
-	}
-
-	rec = httptestGet(engine, "/admin/products/new?project="+f.projectID)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("商品新建页应 200，实际 %d：%s", rec.Code, rec.Body.String())
-	}
-	body := rec.Body.String()
-
-	idAt := strings.Index(body, `id="product-create-form"`)
-	if idAt < 0 {
-		t.Fatalf("商品新建页缺少创建表单")
-	}
-	formStart := strings.LastIndex(body[:idAt], "<form")
-	if formStart < 0 {
-		t.Fatalf("商品新建页缺少创建表单")
-	}
-	formEnd := strings.Index(body[formStart:], `</form>`)
-	if formEnd < 0 {
-		t.Fatalf("商品新建表单缺少结束标签")
-	}
-	form := body[formStart : formStart+formEnd]
-
-	for _, want := range []string{
-		"建在哪些仓（可多选，不勾即默认仓）",
-		`name="warehouseIds" value="` + sz.ID + `"`,
-		`name="warehouseIds" value="` + sh.ID + `"`,
-		"苏州仓（SZ） · 默认仓",
-		"上海仓（SH）",
-	} {
-		if !strings.Contains(form, want) {
-			t.Fatalf("商品新建表单缺少归属仓（多仓勾选）内容 %q", want)
-		}
-	}
-	if strings.Index(form, `name="warehouseIds" value="`+sz.ID+`"`) >=
-		strings.Index(form, `name="warehouseIds" value="`+sh.ID+`"`) {
-		t.Fatalf("默认仓选项应在非默认仓之前")
-	}
-
-	before := countVariants(t, f, p.ID)
-	rec = postForm(engine, "/api/product/variant/create", url.Values{
-		"projectId": {f.projectID}, "productId": {p.ID}, "warehouseId": {sh.ID},
-	})
-	if rec.Code != http.StatusOK {
-		t.Fatalf("新建变体应 200，实际 %d：%s", rec.Code, rec.Body.String())
-	}
-	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-		t.Fatalf("新建变体应回 HTML 片段，Content-Type = %q", ct)
-	}
-	if !strings.Contains(rec.Body.String(), `role="status"`) {
-		t.Fatalf("新建变体应回成功片段：%s", rec.Body.String())
-	}
-	if after := countVariants(t, f, p.ID); after != before+1 {
-		t.Fatalf("变体应真实入库：POST 前 %d 个，POST 后 %d 个", before, after)
-	}
-	detail, err := f.products.Get(ctx, &productdto.GetReq{ID: p.ID})
-	if err != nil {
-		t.Fatalf("读商品失败: %v", err)
-	}
-
-	var picked *productdto.VariantResp
-	for _, v := range detail.Variants {
-		if got := f.stockQty(t, v.ID, sh.ID); got == 0 {
-			if _, gerr := f.inventory.GetStock(ctx, &inventorydto.GetStockReq{VariantID: v.ID, WarehouseID: sh.ID}); gerr == nil {
-				picked = v
-			}
-		}
-	}
-	if picked == nil {
-		t.Fatalf("表单指定仓库后应在该仓生成库存记录，实际 %+v", detail.Variants)
-	}
-
-	inChosen := 0
-	for _, v := range detail.Variants {
-		if _, gerr := f.inventory.GetStock(ctx, &inventorydto.GetStockReq{VariantID: v.ID, WarehouseID: sh.ID}); gerr == nil {
-			inChosen++
-		}
-	}
-	if inChosen != 1 {
-		t.Fatalf("所选仓应恰好多出一条库存记录，实际 %d 条（变体共 %d 个）", inChosen, len(detail.Variants))
-	}
-	if !strings.HasPrefix(picked.SKUCode, "SZ_TEE") {
-		t.Fatalf("表单路径的变体 SKU 也应沿用容器主体前缀（SZ_TEE…），实际 %q", picked.SKUCode)
-	}
-	if got := f.stockQty(t, picked.ID, sh.ID); got != 0 {
-		t.Fatalf("表单路径也应在归属仓生成 0 库存记录，实际 %d", got)
-	}
 }
 
 func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {

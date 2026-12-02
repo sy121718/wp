@@ -257,6 +257,7 @@ func TestTagAutoRecalcMembership(t *testing.T) {
 	}
 
 	published := productenums.StatusPublished
+	seedSkuCostRow(t, f.db, f.projectID, p.Variants[0].SKUCode, 0)
 	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, Status: &published}); err != nil {
 		t.Fatalf("上架失败: %v", err)
 	}
@@ -508,6 +509,7 @@ func TestTagAdminPages(t *testing.T) {
 		t.Fatalf("建商品失败: %v", err)
 	}
 	published := productenums.StatusPublished
+	seedSkuCostRow(t, f.db, f.projectID, p.Variants[0].SKUCode, 0)
 	if _, err = f.svc.Update(context.Background(), &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, Status: &published}); err != nil {
 		t.Fatalf("上架失败: %v", err)
 	}

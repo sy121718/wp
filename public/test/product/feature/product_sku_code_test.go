@@ -134,9 +134,9 @@ func TestProductContainerSKUCustomWithPrefix(t *testing.T) {
 	ctx := context.Background()
 	price := 99.0
 	cases := map[string]string{
-		"my-tee":     "SZ_my-tee",
+		"my-tee":     "my-tee",
 		"sz_already": "sz_already",
-		"CUSTOM-001": "SZ_CUSTOM-001",
+		"CUSTOM-001": "CUSTOM-001",
 	}
 	for custom, want := range cases {
 		t.Run(custom, func(t *testing.T) {
@@ -183,8 +183,8 @@ func TestVariantSKUFixedOrderAndSuffix(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建商品失败: %v", err)
 	}
-	if got := f.containerSKUOf(t, p.ID); got != "SZ_TEE" {
-		t.Fatalf("主体 SKU 应为 SZ_TEE，实际 %q", got)
+	if got := f.containerSKUOf(t, p.ID); got != "TEE" {
+		t.Fatalf("主体 SKU 应为 TEE，实际 %q", got)
 	}
 	color := mkSKUAttr(t, f, "颜色", "color", []string{"red", "blue"})
 	size := mkSKUAttr(t, f, "尺寸", "size", []string{"s", "m"})
@@ -218,13 +218,13 @@ func TestVariantSKUFixedOrderAndSuffix(t *testing.T) {
 		skus[opts["color"]+"/"+opts["size"]] = v.SKUCode
 	}
 
-	if got := skus["red/s"]; got != "SZ_TEE" {
+	if got := skus["red/s"]; got != "TEE" {
 		t.Fatalf("被承接的组合应保留容器主体的编码，实际 %q", got)
 	}
 	want := map[string]string{
-		"red/m":  "SZ_TEE_red_m_V",
-		"blue/s": "SZ_TEE_blue_s_V",
-		"blue/m": "SZ_TEE_blue_m_V",
+		"red/m":  "TEE_red_m_V",
+		"blue/s": "TEE_blue_s_V",
+		"blue/m": "TEE_blue_m_V",
 	}
 	for combo, code := range want {
 		if skus[combo] != code {
@@ -359,8 +359,8 @@ func TestContainerSKUExplicitError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("留空主体编码应按规则派生，而不是报错: %v", err)
 	}
-	if got := f.containerSKUOf(t, blank.ID); got != "SZ_EMPTYSKU" {
-		t.Fatalf("留空主体应派生 SZ_EMPTYSKU（默认仓兜底加的仓码前缀），实际 %q", got)
+	if got := f.containerSKUOf(t, blank.ID); got != "EMPTYSKU" {
+		t.Fatalf("留空主体应派生 EMPTYSKU（阶段 D 起不带仓码前缀），实际 %q", got)
 	}
 
 	empty := "  "

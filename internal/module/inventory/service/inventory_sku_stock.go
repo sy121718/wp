@@ -190,8 +190,9 @@ func (s *Service) CostBySKU(ctx context.Context, projectID string, skuCodes []st
 		if r.CostPrice == nil {
 			continue
 		}
-		sumCost[r.SKUCode] += *r.CostPrice * float64(r.Quantity)
-		sumQty[r.SKUCode] += r.Quantity
+		key := strings.ToUpper(r.SKUCode)
+		sumCost[key] += *r.CostPrice * float64(r.Quantity)
+		sumQty[key] += r.Quantity
 	}
 	out := make(map[string]float64, len(sumCost))
 	for code, c := range sumCost {

@@ -233,21 +233,19 @@ func TestMasterDataChangeCreateCoversWarehouseAndSKU(t *testing.T) {
 
 	variantRows := f.entityChanges(t, masterdataenums.EntityProductVariant, v.ID)
 	skuRow := mustChange(t, variantRows, masterdataenums.ActionCreate, "sku_code", "", v.SKUCode)
-	if !strings.HasPrefix(v.SKUCode, "SZ_") {
-		t.Fatalf("SKU 编码应以归属仓短码开头，实际 %q", v.SKUCode)
+	if strings.HasPrefix(v.SKUCode, "SZ_") {
+		t.Fatalf("阶段 D 起 SKU 不再带归属仓短码，实际 %q", v.SKUCode)
 	}
 
 	if skuRow.FieldLabel != "SKU 编码" {
 		t.Fatalf("sku_code 的展示名应是「SKU 编码」，实际 %q", skuRow.FieldLabel)
 	}
-	mustChange(t, variantRows, masterdataenums.ActionCreate, "home_warehouse_id", "", sz.ID)
-	mustChange(t, variantRows, masterdataenums.ActionCreate, "home_warehouse_code", "", sz.Code)
 	mustChange(t, variantRows, masterdataenums.ActionCreate, "price", "", "0.00")
 
 	p2 := f.product(t, "第二件 T 恤", "tee-2", "")
 	v2 := f.variant(t, p2.ID)
 	rows2 := f.entityChanges(t, masterdataenums.EntityProductVariant, v2.ID)
-	mustChange(t, rows2, masterdataenums.ActionCreate, "home_warehouse_code", "", "SZ")
+	mustChange(t, rows2, masterdataenums.ActionCreate, "sku_code", "", v2.SKUCode)
 }
 
 func TestMasterDataChangeUpdateOnlyChangedFields(t *testing.T) {
@@ -260,6 +258,10 @@ func TestMasterDataChangeUpdateOnlyChangedFields(t *testing.T) {
 	p := f.product(t, "T 恤", "tee", sz.ID)
 	v := f.variant(t, p.ID)
 
+	if err := f.db.Exec(`INSERT INTO inventory_skus (project_id, sku_code, name, status) VALUES (?, ?, ?, 'active')
+		ON CONFLICT (project_id, sku_code) DO NOTHING`, f.projectID, v.SKUCode, v.SKUCode).Error; err != nil {
+		t.Fatalf("补 SKU 主档失败: %v", err)
+	}
 	if _, err := f.products.Update(ctx, &productdto.UpdateReq{
 		ID: p.ID, Status: strPtr(productenums.StatusPublished), OperatorID: operatorForTest,
 	}); err != nil {
@@ -277,6 +279,10 @@ func TestMasterDataChangeUpdateOnlyChangedFields(t *testing.T) {
 		t.Fatalf("只改了状态就该只有 1 条修改记录，实际 %d 条：%s", updateRows, describeChanges(rows))
 	}
 
+	if err := f.db.Exec(`INSERT INTO inventory_skus (project_id, sku_code, name, status) VALUES (?, ?, ?, 'active')
+		ON CONFLICT (project_id, sku_code) DO NOTHING`, f.projectID, v.SKUCode, v.SKUCode).Error; err != nil {
+		t.Fatalf("补 SKU 主档失败: %v", err)
+	}
 	if _, err := f.products.Update(ctx, &productdto.UpdateReq{
 		ID: p.ID, Status: strPtr(productenums.StatusPublished), OperatorID: operatorForTest,
 	}); err != nil {

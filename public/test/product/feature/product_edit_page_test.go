@@ -59,6 +59,7 @@ func TestProductEditPageRoundTrip(t *testing.T) {
 	}
 
 	newName, newSlug, subtitle := "编辑后", "after-edit", "副标题"
+	seedSkuCostRow(t, f.db, f.projectID, created.Variants[0].SKUCode, 0)
 	status, unit := productenums.StatusPublished, "件"
 	weight, newPrice := 0.5, 88.5
 	if _, uerr := f.svc.Update(ctx, &productdto.UpdateReq{

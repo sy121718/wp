@@ -26,6 +26,16 @@ func mustSecondVariant(t *testing.T, f *invFixture, productID string) *productdt
 	if err != nil {
 		t.Fatalf("给商品 %s 加第二个变体失败: %v", productID, err)
 	}
+	// 阶段 D：新变体不再自动建库存行；测试里显式在默认仓补建，保持外码绑定用例成立。
+	var defaultWh string
+	if derr := f.db.Raw("SELECT id FROM inventory_warehouses WHERE project_id = ? AND is_default LIMIT 1",
+		f.projectID).Scan(&defaultWh).Error; derr == nil && defaultWh != "" {
+		if _, eerr := f.inventory.EnsureStock(context.Background(), &inventorydto.EnsureStockReq{
+			ProjectID: f.projectID, ProductID: productID, VariantID: v.ID, SKUCode: v.SKUCode, WarehouseID: defaultWh,
+		}); eerr != nil {
+			t.Fatalf("补建第二变体库存行失败: %v", eerr)
+		}
+	}
 	return v
 }
 

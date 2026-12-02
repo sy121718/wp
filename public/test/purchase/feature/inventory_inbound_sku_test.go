@@ -24,8 +24,9 @@ func TestInboundCreatesStockRowWithBareWarehouseSKU(t *testing.T) {
 	p := mustProduct(t, f, "Tee")
 	v := f.firstVariant(t, p.ID)
 	bare := bareSKU(v.SKUCode, wh.Code)
-	if bare == v.SKUCode {
-		t.Fatalf("前置不成立：变体编码 %q 应带仓码前缀", v.SKUCode)
+	// 阶段 D：商品 SKU 不再带仓码前缀，裸码即自身。
+	if bare != v.SKUCode {
+		t.Fatalf("前置不成立：变体编码 %q 不应再带仓码前缀", v.SKUCode)
 	}
 	f.dropStockRows(t, v.ID)
 	if _, err := f.purchase.RegisterProductionInbound(ctx, &purchasedto.ProductionInboundReq{

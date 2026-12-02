@@ -15,6 +15,8 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/pkg/i18n"
 	"go_wp/public/schema"
@@ -71,8 +73,16 @@ func newAttrFixture(t *testing.T) *attrFixture {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	svc.SetInventoryService(inv)
+	if _, werr := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
+		ProjectID: project.ID, Code: "WH", Name: "测试仓", Sellable: true,
+	}); werr != nil {
+		t.Fatalf("建测试仓失败: %v", werr)
+	}
 	return &attrFixture{
-		svc:       productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil),
+		svc:       svc,
 		db:        db,
 		projects:  projects,
 		projectID: project.ID,

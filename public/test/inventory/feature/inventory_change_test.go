@@ -283,8 +283,8 @@ func TestInventoryMovementRecordsDirectionReasonSource(t *testing.T) {
 		m.WarehouseID != wh.ID {
 		t.Fatalf("流水应带上批次号与库存维度（SKU 为仓库侧裸码 %q）：%+v", bareSKU(v.SKUCode, wh.Code), m)
 	}
-	if !strings.HasPrefix(v.SKUCode, wh.Code+"_") {
-		t.Fatalf("商品 / 变体侧的 SKU 应仍带仓码前缀 %s_…，实际 %q", wh.Code, v.SKUCode)
+	if strings.HasPrefix(v.SKUCode, wh.Code+"_") {
+		t.Fatalf("阶段 D 起商品 / 变体侧 SKU 不带仓码前缀，实际 %q", v.SKUCode)
 	}
 
 	if _, err := f.inventory.DeductStock(ctx, &inventorydto.DeductStockReq{

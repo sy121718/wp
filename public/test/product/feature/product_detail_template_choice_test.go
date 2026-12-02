@@ -19,6 +19,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/adminctx"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
@@ -144,8 +145,8 @@ func TestProductDetailMultiNamedTemplatesVersioned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("按类型列模板失败: %v", err)
 	}
-	if len(list) != 3 {
-		t.Fatalf("同一商品类型下应有 3 套命名模板，实际 %d", len(list))
+	if n := countDetailRole(list); n != 3 {
+		t.Fatalf("同一商品类型下应有 3 套命名详情模板，实际 %d（列表 %d）", n, len(list))
 	}
 	names := map[string]bool{}
 	for _, tpl := range list {
@@ -305,7 +306,8 @@ func TestProductPreviewRejectsForeignTemplateType(t *testing.T) {
 	tplID, verID := uuid.NewString(), uuid.NewString()
 	if err := m.CreateWithVersion(ctx, &contenttemplatemodel.TemplateEntity{
 		ID: tplID, ProjectID: f.projectID, Name: "文章模板", EntityType: "article",
-		DraftDocument: doc, DraftVersion: 1, CurrentVersionID: &verID, CreatedAt: now, UpdatedAt: now,
+		DraftDocument: doc, DraftVersion: 1, CurrentVersionID: &verID,
+		Conditions: json.RawMessage("{}"), CreatedAt: now, UpdatedAt: now,
 	}, &contenttemplatemodel.VersionEntity{
 		ID: verID, TemplateID: tplID, Version: 1, Document: doc, SourceHash: "article-doc",
 		CreatedBy: uuid.Nil.String(), CreatedAt: now,
@@ -493,8 +495,8 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("列模板失败: %v", err)
 	}
-	if len(list) != 4 {
-		t.Fatalf("新建后应有 4 套命名模板，实际 %d", len(list))
+	if n := countDetailRole(list); n != 4 {
+		t.Fatalf("新建后应有 4 套命名详情模板，实际 %d（列表 %d）", n, len(list))
 	}
 
 	rec = postForm(engine, "/api/product/detail-template/publish", url.Values{"projectId": {f.projectID}, "productId": {productID}, "templateId": {first.ID}})
@@ -633,4 +635,14 @@ func headOfBody(s string) string {
 		return s[:600]
 	}
 	return s
+}
+
+func countDetailRole(list []*contenttemplatedto.TemplateResp) int {
+	n := 0
+	for _, tpl := range list {
+		if tpl != nil && tpl.TemplateRole == contenttemplatecontract.TemplateRoleDetail {
+			n++
+		}
+	}
+	return n
 }

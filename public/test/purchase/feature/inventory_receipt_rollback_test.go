@@ -60,8 +60,8 @@ func TestReceiptRollsBackAccountingWhenStockChangeFails(t *testing.T) {
 		v.ID, wh.ID).Scan(&stockRows).Error; err != nil {
 		t.Fatalf("统计库存行失败: %v", err)
 	}
-	if stockRows != 1 {
-		t.Fatalf("库存行应仍在（回滚 ≠ 没建行），实际 %d 行", stockRows)
+	if stockRows != 0 {
+		t.Fatalf("库存行随事务一起回滚（阶段 D 不再预建行），实际 %d 行", stockRows)
 	}
 	var movements int
 	if err := f.db.Raw("SELECT COUNT(*) FROM inventory_stock_movements WHERE variant_id = ?", v.ID).

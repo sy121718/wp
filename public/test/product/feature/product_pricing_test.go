@@ -15,6 +15,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -32,10 +34,12 @@ import (
 
 type pricingFixture struct {
 	svc       *productservice.Service
+	inventory *inventoryservice.Service
 	db        *gorm.DB
 	projects  *projectservice.Service
 	registry  core.EntitySourceRegistry
 	projectID string
+	warehouse string
 }
 
 func newPricingFixture(t *testing.T) *pricingFixture {
@@ -55,7 +59,28 @@ func newPricingFixture(t *testing.T) *pricingFixture {
 	if err := svc.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品域实体类型失败: %v", err)
 	}
-	return &pricingFixture{svc: svc, db: db, projects: projects, registry: registry, projectID: project.ID}
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	svc.SetInventoryService(inv)
+	wh, err := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
+		ProjectID: project.ID, Code: "SZ", Name: "苏州仓", Sellable: true,
+	})
+	if err != nil {
+		t.Fatalf("建仓失败: %v", err)
+	}
+	return &pricingFixture{svc: svc, inventory: inv, db: db, projects: projects, registry: registry, projectID: project.ID, warehouse: wh.ID}
+}
+
+// pfSeedCost 按 SKU 写一条带成本的库存行，供定价工具经库存只读口取成本。
+func pfSeedCost(t *testing.T, f *pricingFixture, sku string, cost float64) {
+	t.Helper()
+	if cost < 0 {
+		return
+	}
+	// 直接落一条跟踪数量的库存行（带成本），让定价工具经库存只读口读到。
+	if err := f.db.Exec(`INSERT INTO inventory_stocks (project_id, warehouse_id, sku_code, quantity, reserved_quantity, track_quantity, cost_price)
+		VALUES (?, ?, ?, 1, 0, true, ?)`, f.projectID, f.warehouse, sku, cost).Error; err != nil {
+		t.Fatalf("写入 SKU %s 成本失败: %v", sku, err)
+	}
 }
 
 func pfCreateProduct(t *testing.T, f *pricingFixture, name string, price, cost float64) *productdto.ProductResp {
@@ -72,12 +97,12 @@ func pfCreateProduct(t *testing.T, f *pricingFixture, name string, price, cost f
 		t.Fatalf("商品 %s 应自带首个变体", name)
 	}
 	pv := price
-	_ = cost
 	if _, err = f.svc.UpdateVariant(ctx, &productdto.UpdateVariantReq{
 		ID: created.Variants[0].ID, Price: &pv,
 	}); err != nil {
 		t.Fatalf("设置首个变体价格失败: %v", err)
 	}
+	pfSeedCost(t, f, created.Variants[0].SKUCode, cost)
 	return pfGetProduct(t, f, created.ID)
 }
 
@@ -92,6 +117,7 @@ func pfAddVariant(t *testing.T, f *pricingFixture, productID, sku string, price,
 	if err != nil {
 		t.Fatalf("新增变体 %s 失败: %v", sku, err)
 	}
+	pfSeedCost(t, f, v.SKUCode, cost)
 	return v
 }
 
@@ -411,6 +437,7 @@ func TestPricingFilterScope(t *testing.T) {
 	if err != nil {
 		t.Fatalf("建命中商品失败: %v", err)
 	}
+	seedSkuCostRow(t, f.db, f.projectID, hit.Variants[0].SKUCode, 10)
 	published := productenums.StatusPublished
 	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ID: hit.ID, Status: &published}); err != nil {
 		t.Fatalf("上架失败: %v", err)

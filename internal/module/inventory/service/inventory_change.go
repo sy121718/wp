@@ -492,8 +492,20 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			item := firstItemOf(items, k)
 
 			productID, skuCode := item.productID, orString(item.skuCode, k.skuCode)
-			if src, ok := meta[item.variantID]; ok && productID == "" {
+			variantID := item.variantID
+			if src, ok := meta[variantID]; ok && productID == "" {
 				productID = inventorymodel.PtrString(src.ProductID)
+			}
+			// 阶段 D：调用方只给 SKU 时，按 SKU 构成反查首个引用它的变体作为线索。
+			if strings.TrimSpace(variantID) == "" && s.refs != nil && strings.TrimSpace(skuCode) != "" {
+				if ids, rerr := s.refs.VariantIDsBySKUCode(ctx, projectID, skuCode); rerr == nil && len(ids) > 0 {
+					variantID = ids[0]
+					if productID == "" {
+						if byVariant, perr := s.refs.VariantProductIDs(ctx, projectID, []string{variantID}); perr == nil {
+							productID = byVariant[variantID]
+						}
+					}
+				}
 			}
 			// 仓库域只认 SKU：product_id / variant_id 仅作可选线索，缺省时库存行照常建。
 			pending = append(pending, &inventorymodel.StockEntity{
@@ -501,7 +513,7 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 
 				WarehouseID: k.warehouseID,
 				ProductID:   inventorymodel.StringPtr(productID),
-				VariantID:   inventorymodel.StringPtr(item.variantID),
+				VariantID:   inventorymodel.StringPtr(variantID),
 				SKUCode:     skuCode,
 
 				TrackQuantity: false, Quantity: 0,

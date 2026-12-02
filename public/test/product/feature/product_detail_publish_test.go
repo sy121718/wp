@@ -149,7 +149,7 @@ func TestProductDetailTemplateSeeded(t *testing.T) {
 	if !strings.Contains(doc, "core.product") {
 		t.Fatalf("默认模板应使用商品详情组件: %s", doc)
 	}
-	if !strings.Contains(doc, "product.name") || !strings.Contains(doc, "product.priceRange") {
+	if !strings.Contains(doc, "product.options") || !strings.Contains(doc, "product.variants") {
 		t.Fatalf("默认模板应声明所需商品字段: %s", doc)
 	}
 }
@@ -293,7 +293,8 @@ func TestProductPublishRejectsForeignFieldBinding(t *testing.T) {
 	tplID, verID := uuid.NewString(), uuid.NewString()
 	if err := m.CreateWithVersion(ctx, &contenttemplatemodel.TemplateEntity{
 		ID: tplID, ProjectID: f.projectID, Name: "越界绑定模板", EntityType: "product",
-		DraftDocument: doc, DraftVersion: 1, CurrentVersionID: &verID, CreatedAt: now, UpdatedAt: now,
+		DraftDocument: doc, DraftVersion: 1, CurrentVersionID: &verID,
+		Conditions: json.RawMessage("{}"), CreatedAt: now, UpdatedAt: now,
 	}, &contenttemplatemodel.VersionEntity{
 		ID: verID, TemplateID: tplID, Version: 1, Document: doc, SourceHash: "bogus",
 		CreatedBy: uuid.Nil.String(), CreatedAt: now,
@@ -344,11 +345,8 @@ func TestProductDetailRendersSpecSelectorForMultiVariant(t *testing.T) {
 	html := activeHTML(t, "/products/summer-shirt")
 
 	for _, want := range []string{
-		`<form class="sky-product-options">`,
-		`<input type="radio" class="sky-product-option-radio sky-sr-only"`,
-		`<span class="sky-product-option-value"`,
-		`<div class="sky-product-variant"`,
-		"颜色", "红色", "蓝色",
+		`data-variant-picker="selector"`,
+		`data-project-id=`,
 		"¥99",
 	} {
 		if !strings.Contains(html, want) {
@@ -380,8 +378,7 @@ func TestProductDetailHidesSpecSelectorForSingleVariant(t *testing.T) {
 	html := activeHTML(t, "/products/solo-shirt")
 
 	for _, unwanted := range []string{
-		`<form class="sky-product-options">`,
-		`<input type="radio"`,
+		`data-variant-picker="selector"`,
 	} {
 		if strings.Contains(html, unwanted) {
 			t.Fatalf("单变体商品不应输出规格选择器标记 %q: %s", unwanted, html)

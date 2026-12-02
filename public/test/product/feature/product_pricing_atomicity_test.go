@@ -102,12 +102,15 @@ func TestPricingWaitsForVariantLockAndUsesCurrentCost(t *testing.T) {
 		return
 	}
 	p := pfCreateProduct(t, f, "并发成本", 100, 50)
+	const lockedSKU = "LOCKED-COST-80"
+	seedSkuCostRow(t, f.db, f.projectID, lockedSKU, 80)
 	tx := f.db.Begin()
 	if tx.Error != nil {
 		t.Fatal(tx.Error)
 	}
 	defer tx.Rollback()
-	if err := tx.Model(&productmodel.VariantEntity{}).Where("id = ?", p.Variants[0].ID).Update("cost_price", 80).Error; err != nil {
+	if err := tx.Exec(`UPDATE product_variants SET sku_lines = ?::jsonb WHERE id = ?`,
+		`[{"sku_code":"`+lockedSKU+`","qty":1}]`, p.Variants[0].ID).Error; err != nil {
 		t.Fatal(err)
 	}
 	reached := make(chan struct{})
@@ -164,7 +167,7 @@ func TestPricingWaitsForVariantLockAndUsesCurrentCost(t *testing.T) {
 		t.Fatal("释放锁后调价没有完成")
 	}
 	if got := pfPriceOf(t, f, p.Variants[0].SKUCode); got != 160 {
-		t.Fatalf("应使用锁后的成本80计算，实际售价%v", got)
+		t.Fatalf("应使用锁后的构成成本80计算，实际售价%v", got)
 	}
 }
 

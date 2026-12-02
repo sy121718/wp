@@ -32,7 +32,7 @@ func TestDeleteAuditUsesLockedSnapshot(t *testing.T) {
 		bName  = "锁后名字"
 		bSub   = "锁后副标题"
 		bPrice = 321.0
-		bCost  = 47.5
+		bBarcode = "B-SNAP"
 	)
 	fired := afterProductSnapshot(t, f.db, "products", func() error {
 		if err := rls.InProjectScope(ctx, f.db, f.projectID, func(tx *gorm.DB) error {
@@ -43,7 +43,7 @@ func TestDeleteAuditUsesLockedSnapshot(t *testing.T) {
 		}
 		return rls.InProjectScope(ctx, f.db, f.projectID, func(tx *gorm.DB) error {
 			return tx.Model(&productmodel.VariantEntity{}).Where("id = ?", variantID).
-				Updates(map[string]any{"cost_price": bCost}).Error
+				Updates(map[string]any{"barcode": bBarcode}).Error
 		})
 	})
 
@@ -62,8 +62,8 @@ func TestDeleteAuditUsesLockedSnapshot(t *testing.T) {
 		t.Fatalf("删除留痕用了锁前旧价格: before=%v", productChange.Before["default_price"])
 	}
 	variantChange := findChange(t, changes.inputs, masterdataenums.OriginVariant, variantID)
-	if variantChange.Before["cost_price"] != "47.50" {
-		t.Fatalf("删除留痕用了锁前旧成本价: before=%v", variantChange.Before["cost_price"])
+	if variantChange.Before["barcode"] != bBarcode {
+		t.Fatalf("删除留痕用了锁前旧条码: before=%v", variantChange.Before["barcode"])
 	}
 
 	var left int64

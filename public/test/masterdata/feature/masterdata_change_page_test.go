@@ -55,7 +55,7 @@ func TestMasterDataChangePageByEntity(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		"变更记录", "字段级变更", "按实体汇总",
-		"SKU 编码", "默认发货仓短码", "上下架状态",
+		"SKU 编码", "上下架状态",
 		"变更记录 T 恤",
 		operatorForTest,
 	} {

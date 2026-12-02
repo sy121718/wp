@@ -230,3 +230,29 @@ func (p *capturedProductChanges) RecordChangesTx(_ context.Context, _ *gorm.DB, 
 	p.inputs = append(p.inputs, inputs...)
 	return nil
 }
+
+// seedSkuCostRow 在测试工程里确保一个可售仓与一条带成本的跟踪库存行，
+// 并补一条启用的 SKU 主档，供上架校验与定价工具读取。
+func seedSkuCostRow(t *testing.T, db *gorm.DB, projectID, sku string, cost float64) {
+	t.Helper()
+	if err := db.Exec(`INSERT INTO inventory_skus (project_id, sku_code, name, status) VALUES (?, ?, ?, 'active')
+		ON CONFLICT (project_id, sku_code) DO UPDATE SET status = 'active'`, projectID, sku, sku).Error; err != nil {
+		t.Fatalf("补 SKU 主档失败: %v", err)
+	}
+	var warehouseID string
+	if err := db.Raw(`SELECT id FROM inventory_warehouses WHERE project_id = ? ORDER BY is_default DESC, sort ASC LIMIT 1`, projectID).Scan(&warehouseID).Error; err != nil {
+		t.Fatalf("读仓库失败: %v", err)
+	}
+	if warehouseID == "" {
+		if err := db.Raw(`INSERT INTO inventory_warehouses (project_id, code, name, status, is_default, sellable)
+			VALUES (?, 'WH', '测试仓', 'active', true, true) RETURNING id`, projectID).Scan(&warehouseID).Error; err != nil {
+			t.Fatalf("建测试仓失败: %v", err)
+		}
+	}
+	if err := db.Exec(`INSERT INTO inventory_stocks (project_id, warehouse_id, sku_code, quantity, reserved_quantity, track_quantity, cost_price)
+		VALUES (?, ?, ?, 1, 0, true, ?)
+		ON CONFLICT (warehouse_id, sku_code) DO UPDATE SET cost_price = EXCLUDED.cost_price, track_quantity = true`,
+		projectID, warehouseID, sku, cost).Error; err != nil {
+		t.Fatalf("写库存成本行失败: %v", err)
+	}
+}

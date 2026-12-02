@@ -87,6 +87,8 @@ func TestProductCollectionSourceMetadata(t *testing.T) {
 
 	wantFilters := []string{
 		productcontract.CollectionFilterStatus,
+		productcontract.CollectionFilterIDs,
+		productcontract.CollectionFilterRelatedTo,
 		productcontract.CollectionFilterCategoryID,
 		productcontract.CollectionFilterCategoryIDs,
 		productcontract.CollectionFilterCategoryMode,

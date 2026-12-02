@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
+	inventoryservice "go_wp/internal/module/inventory/service"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -84,6 +85,7 @@ func newBulkFixture(t *testing.T) *bulkFixture {
 	counted := db.Session(&gorm.Session{Logger: counter})
 	projects := projectservice.NewService(counted)
 	svc := productservice.NewService(counted, projects, masterdataservice.NewService(counted, projects), nil)
+	svc.SetInventoryService(inventoryservice.NewService(counted, projects, "", nil))
 	return &bulkFixture{db: db, svc: svc, projects: projects, counter: counter}
 }
 
@@ -122,13 +124,24 @@ func seedProductRows(t *testing.T, db *gorm.DB, projectID string, tagIDs []strin
 func seedVariantRows(t *testing.T, db *gorm.DB, productIDs []string, price, cost float64) {
 	t.Helper()
 	values := make([]string, 0, len(productIDs))
-	args := make([]any, 0, len(productIDs)*4)
+	args := make([]any, 0, len(productIDs)*5)
+	skus := make([]string, 0, len(productIDs))
 	for i, pid := range productIDs {
-		values = append(values, "(?, ?, ?, ?, ?)")
-		args = append(args, uuid.NewString(), pid, fmt.Sprintf("v-%04d", i), price, cost)
+		sku := fmt.Sprintf("v-%04d", i)
+		skus = append(skus, sku)
+		lines := fmt.Sprintf(`[{"sku_code":"%s","qty":1}]`, sku)
+		values = append(values, "(?, ?, ?, ?, ?::jsonb)")
+		args = append(args, uuid.NewString(), pid, sku, price, lines)
 	}
-	if err := db.Exec("INSERT INTO product_variants (id, product_id, sku_code, price, cost_price) VALUES "+strings.Join(values, ", "), args...).Error; err != nil {
+	if err := db.Exec("INSERT INTO product_variants (id, product_id, sku_code, price, sku_lines) VALUES "+strings.Join(values, ", "), args...).Error; err != nil {
 		t.Fatalf("批量造变体失败：%v", err)
+	}
+	var projectID string
+	if err := db.Raw("SELECT project_id FROM products WHERE id = ?", productIDs[0]).Scan(&projectID).Error; err != nil || projectID == "" {
+		t.Fatalf("读变体工程失败：%v", err)
+	}
+	for _, sku := range skus {
+		seedSkuCostRow(t, db, projectID, sku, cost)
 	}
 }
 

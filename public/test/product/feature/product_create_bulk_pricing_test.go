@@ -64,12 +64,16 @@ func locationQuery(t *testing.T, loc, key string) string {
 func cfSetVariantCost(t *testing.T, f *attrFixture, variantID string, price, cost float64) {
 	t.Helper()
 	pv := price
-	_ = cost
 	if _, err := f.svc.UpdateVariant(context.Background(), &productdto.UpdateVariantReq{
 		ID: variantID, Price: &pv,
 	}); err != nil {
 		t.Fatalf("设置变体价格失败: %v", err)
 	}
+	var sku string
+	if err := f.db.Raw("SELECT sku_code FROM product_variants WHERE id = ?", variantID).Scan(&sku).Error; err != nil {
+		t.Fatalf("读变体 SKU 失败: %v", err)
+	}
+	seedSkuCostRow(t, f.db, f.projectID, sku, cost)
 }
 
 func TestProductCreateAttributeSelection(t *testing.T) {

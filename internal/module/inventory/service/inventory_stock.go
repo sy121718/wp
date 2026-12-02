@@ -42,6 +42,12 @@ func (s *Service) ensureStockRowTx(ctx context.Context, tx *gorm.DB, projectID, 
 }
 
 func (s *Service) ensureStockRowWithExternalTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID, productID, variantID, skuCode, externalSKU string, quantity *int) (e *inventorymodel.StockEntity, err error) {
+	// 阶段 D：调用方只给 SKU 时，按 SKU 构成反查首个引用它的变体作为线索（可空）。
+	if strings.TrimSpace(variantID) == "" && s.refs != nil && strings.TrimSpace(skuCode) != "" {
+		if ids, rerr := s.refs.VariantIDsBySKUCode(ctx, projectID, skuCode); rerr == nil && len(ids) > 0 {
+			variantID = ids[0]
+		}
+	}
 	wh, err := s.resolveWarehouse(ctx, projectID, warehouseID)
 	if err != nil {
 		return nil, err
