@@ -10,11 +10,14 @@
             <th>{{ t("alertInTransit", "在途") }}</th>
             <th>{{ t("ovColDaily", "日均") }}</th>
             <th>{{ t("ovColDos", "预计可售天数") }}</th>
+            <th>{{ t("alertColReorder", "补货点") }}</th>
+            <th>{{ t("alertColBasis", "触发依据") }}</th>
             <th>{{ t("alertColSuggest", "建议补货") }}</th>
+            <th class="col-actions">{{ t("commonActions", "操作") }}</th>
         </tr></thead>
         <tbody>
         {{if len(rows) == 0}}
-        <tr><td colspan="8" class="cell-wrap">{{ .EmptyText }}</td></tr>
+        <tr><td colspan="10" class="cell-wrap">{{ .EmptyText }}</td></tr>
         {{else}}
         {{range _, a := rows}}
         <tr>
@@ -25,7 +28,12 @@
             <td data-label="{{ t("alertInTransit", "在途") }}">{{ a.InTransit }}</td>
             <td data-label="{{ t("ovColDaily", "日均") }}">{{ fixed(a.DailyAvg, 1) }}</td>
             <td data-label="{{ t("ovColDos", "预计可售天数") }}">{{ fixed(a.DOS, 1) }}</td>
+            <td data-label="{{ t("alertColReorder", "补货点") }}">{{ fixed(a.ReorderPoint, 0) }}</td>
+            <td data-label="{{ t("alertColBasis", "触发依据") }}">{{if a.TriggerBasis == "fixed"}}{{ t("basisFixed", "固定阈值") }}{{else if a.TriggerBasis == "dynamic"}}{{ t("basisDyn", "动态补货点") }}{{else}}{{ t("basisOut", "缺货") }}{{end}}</td>
             <td data-label="{{ t("alertColSuggest", "建议补货") }}">{{ fixed(a.SuggestQty, 0) }}</td>
+            <td class="col-actions" data-label="{{ t("commonActions", "操作") }}">
+                <a class="btn btn-sm btn-ghost" href="/admin/inventory/purchases/new?project={{ $.SelectedProject }}&amp;skuCode={{ a.SKUCode }}&amp;qty={{ fixed(a.SuggestQty, 0) }}">{{ t("alertGoPO", "去采购") }}</a>
+            </td>
         </tr>
         {{end}}
         {{end}}

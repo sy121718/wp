@@ -26,6 +26,11 @@ const (
 	TriggerEmailClicked = "email_clicked"
 
 	TriggerTagAdded = "tag_added"
+
+	// TriggerContactUnsubscribed 在联系人全部退订时触发。
+	TriggerContactUnsubscribed = "contact_unsubscribed"
+	// TriggerSegmentJoined 在联系人加入被自动化引用的分群时触发（定时扫描检测）。
+	TriggerSegmentJoined = "segment_joined"
 )
 
 const (

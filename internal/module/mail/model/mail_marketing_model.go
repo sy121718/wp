@@ -633,7 +633,7 @@ func (m *MailModel) CountEventsByType(ctx context.Context, campaignID uint64) (c
 	var rows []row
 	err = m.tx(ctx).Model(&MailCampaignEventEntity{}).
 		Select("event_type, COUNT(*) AS total").
-		Where("campaign_id = ?", campaignID).
+		Where("campaign_id = ? AND is_bot = false", campaignID).
 		Group("event_type").Scan(&rows).Error
 	if err != nil {
 		return nil, err
@@ -674,7 +674,7 @@ func (m *MailModel) ClickRanking(ctx context.Context, campaignID uint64, limit i
 	}
 	err = m.tx(ctx).Model(&MailCampaignEventEntity{}).
 		Select("url, COUNT(*) AS total, COUNT(DISTINCT contact_id) AS contacts").
-		Where("campaign_id = ? AND event_type = ? AND url IS NOT NULL AND url <> ''", campaignID, EventTypeClick).
+		Where("campaign_id = ? AND event_type = ? AND url IS NOT NULL AND url <> '' AND is_bot = false", campaignID, EventTypeClick).
 		Group("url").Order("contacts DESC, total DESC").Limit(limit).Scan(&list).Error
 	return list, err
 }
@@ -703,8 +703,8 @@ func (m *MailModel) ListRecipients(ctx context.Context, campaignID uint64, offse
 			"l.sent_at AS sent_at, l.error_kind AS error_kind, "+
 			"COALESCE(o.total, 0) AS opened, COALESCE(k.total, 0) AS clicked").
 		Joins("LEFT JOIN mail_contacts c ON c.id = l.contact_id").
-		Joins("LEFT JOIN (SELECT contact_id, COUNT(*) AS total FROM mail_campaign_events WHERE campaign_id = ? AND event_type = 'open' GROUP BY contact_id) o ON o.contact_id = l.contact_id", campaignID).
-		Joins("LEFT JOIN (SELECT contact_id, COUNT(*) AS total FROM mail_campaign_events WHERE campaign_id = ? AND event_type = 'click' GROUP BY contact_id) k ON k.contact_id = l.contact_id", campaignID).
+		Joins("LEFT JOIN (SELECT contact_id, COUNT(*) AS total FROM mail_campaign_events WHERE campaign_id = ? AND event_type = 'open' AND is_bot = false GROUP BY contact_id) o ON o.contact_id = l.contact_id", campaignID).
+		Joins("LEFT JOIN (SELECT contact_id, COUNT(*) AS total FROM mail_campaign_events WHERE campaign_id = ? AND event_type = 'click' AND is_bot = false GROUP BY contact_id) k ON k.contact_id = l.contact_id", campaignID).
 		Where("l.campaign_id = ?", campaignID).
 		Order("l.id DESC").Offset(offset).Limit(limit).Scan(&list).Error
 	return list, total, err

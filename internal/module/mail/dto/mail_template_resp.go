@@ -93,3 +93,10 @@ type TemplateProductCardView struct {
 	ImageURL   string
 	URL        string
 }
+
+// TemplateVariableCatalog 是编辑器「插入变量」的变量目录。
+type TemplateVariableCatalog struct {
+	Contact []string `json:"contact"`
+	Attrs   []string `json:"attrs"`
+	System  []string `json:"system"`
+}

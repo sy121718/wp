@@ -283,11 +283,12 @@ type TrackEventPayload struct {
 
 var trackTask = queue.NewTask(TaskMailTrackEvent, queue.WithQueue("default"), queue.WithMaxRetry(2))
 
-func RegisterMailTrackTaskHandler(db *gorm.DB) {
-	queue.Register(TaskMailTrackEvent, handleTrackEvent(db))
+// RegisterMailTrackTaskHandler 登记追踪事件处理器；cipherSecret 用于构造完整 Service（不再传空密钥）。
+func RegisterMailTrackTaskHandler(db *gorm.DB, cipherSecret string) {
+	queue.Register(TaskMailTrackEvent, handleTrackEvent(db, cipherSecret))
 }
 
-func handleTrackEvent(db *gorm.DB) queue.Handler {
+func handleTrackEvent(db *gorm.DB, cipherSecret string) queue.Handler {
 	return func(ctx context.Context, raw []byte) error {
 		var p TrackEventPayload
 		if err := json.Unmarshal(raw, &p); err != nil {
@@ -321,7 +322,7 @@ func handleTrackEvent(db *gorm.DB) queue.Handler {
 		case mailmodel.EventTypeOpen:
 			e.IsBot = IsBotOpen(p.UserAgent)
 		case mailmodel.EventTypeClick:
-			e.IsBot = IsBotClick(p.UserAgent, secondsSinceSent(m, ctx, p.LogID))
+			e.IsBot = IsBotClick(p.UserAgent, secondsSinceSent(ctx, m, p.LogID))
 		}
 
 		if err := m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -334,7 +335,7 @@ func handleTrackEvent(db *gorm.DB) queue.Handler {
 			return err
 		}
 
-		svc := NewService(db, "")
+		svc := NewService(db, cipherSecret)
 		switch p.EventType {
 		case mailmodel.EventTypeOpen:
 			svc.OnEmailOpened(ctx, p.ContactID)
@@ -346,11 +347,14 @@ func handleTrackEvent(db *gorm.DB) queue.Handler {
 }
 
 // secondsSinceSent 返回日志发送时刻距今秒数；未知时返回 -1（点击机器人判定只看 UA）。
-func secondsSinceSent(m *mailmodel.MailModel, _ context.Context, logID uint64) int64 {
+func secondsSinceSent(ctx context.Context, m *mailmodel.MailModel, logID uint64) int64 {
 	if logID == 0 {
 		return -1
 	}
-	row, err := m.GetLog(context.Background(), logID)
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	row, err := m.GetLog(ctx, logID)
 	if err != nil || row.SentAt == nil {
 		return -1
 	}

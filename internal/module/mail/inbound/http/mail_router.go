@@ -49,6 +49,9 @@ func setupMailRoutes(g *mw.RouteGroup, svc *mailservice.Service) {
 	mail.POST("/account/test", handle.AccountTestSend)
 	mail.GET("/template/list", handle.TemplateList)
 	mail.GET("/template/presets", handle.TemplatePresetsAPI)
+	mail.GET("/template/versions", handle.TemplateVersionsAPI)
+	mail.POST("/template/rollback", handle.TemplateRollbackAPI)
+	mail.GET("/template/variables", handle.VariableCatalogAPI)
 	mail.POST("/template/save", handle.TemplateSave)
 	mail.POST("/template/delete", handle.TemplateDelete)
 	mail.GET("/contact/list", handle.ContactList)
@@ -346,7 +349,7 @@ func (m *MailModule) RegisterTools(reg *mcp.Registry) error {
 // RegisterTaskHandlers 登记邮件相关队列处理器。
 func (m *MailModule) RegisterTaskHandlers(db *gorm.DB) {
 	mailservice.RegisterMailTaskHandler(db, m.secret)
-	mailservice.RegisterMailTrackTaskHandler(db)
+	mailservice.RegisterMailTrackTaskHandler(db, m.secret)
 	mailservice.RegisterMailAutomationTaskHandler(db, m.secret)
 	mailservice.RegisterMailProviderEventHandler(db)
 }

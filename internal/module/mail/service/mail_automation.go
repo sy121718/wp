@@ -245,7 +245,8 @@ func (s *Service) DeleteAutomations(ctx context.Context, req *maildto.DeleteIDsR
 func validTrigger(t string) bool {
 	switch t {
 	case mailmodel.TriggerManual, mailmodel.TriggerContactCreated, mailmodel.TriggerContactSubscribed,
-		mailmodel.TriggerEmailOpened, mailmodel.TriggerEmailClicked, mailmodel.TriggerTagAdded:
+		mailmodel.TriggerEmailOpened, mailmodel.TriggerEmailClicked, mailmodel.TriggerTagAdded,
+		mailmodel.TriggerContactUnsubscribed, mailmodel.TriggerSegmentJoined:
 		return true
 	}
 	return false

@@ -265,6 +265,20 @@ func (s *Service) OnContactsCreated(ctx context.Context, contactIDs []uint64) {
 	_, _ = s.StartRunsByTriggerBatch(ctx, mailmodel.TriggerContactCreated, contactIDs, nil)
 }
 
+// OnContactUnsubscribed 在联系人全部退订时触发自动化（contact_unsubscribed）。
+func (s *Service) OnContactUnsubscribed(ctx context.Context, contactID uint64) {
+	if contactID > 0 {
+		s.fireTrigger(ctx, mailmodel.TriggerContactUnsubscribed, contactID, nil)
+	}
+}
+
+// OnSegmentJoined 在联系人加入某分群时触发自动化（segment_joined）。
+func (s *Service) OnSegmentJoined(ctx context.Context, segmentID, contactID uint64) {
+	if contactID > 0 {
+		s.fireTrigger(ctx, mailmodel.TriggerSegmentJoined, contactID, map[string]any{"segment_id": segmentID})
+	}
+}
+
 func (s *Service) OnContactSubscribed(ctx context.Context, contactID uint64) {
 	s.fireTrigger(ctx, mailmodel.TriggerContactSubscribed, contactID, nil)
 }

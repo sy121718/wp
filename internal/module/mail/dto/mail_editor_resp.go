@@ -5,6 +5,8 @@ type TemplateEditorMeta struct {
 	Tree         map[string]any `json:"tree"`
 	CompiledHTML string         `json:"compiledHtml"`
 	CompiledText string         `json:"compiledText"`
+	// Version 是编辑基线版本：保存时回传 baseVersion 做乐观锁（冲突 409）。
+	Version int64 `json:"version"`
 }
 
 // AutomationCanvasMeta 是流程画布真实读取的页面数据岛。

@@ -67,3 +67,10 @@ type DomainAuthQuery struct {
 type ContactIDQuery struct {
 	ID uint64 `form:"id" listquery:"id"`
 }
+
+// TemplateRollbackForm 是模板回滚表单。
+type TemplateRollbackForm struct {
+	TemplateKey string `form:"template_key"`
+	Locale      string `form:"locale"`
+	Version     string `form:"version"`
+}

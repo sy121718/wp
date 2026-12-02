@@ -1602,5 +1602,9 @@ INSERT INTO public.sys_i18n VALUES
 	(16139, 'mailAccResume', 'zh-CN', '恢复发送', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复'),
 	(16140, 'mailAccResume', 'en-US', 'Resume sending', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复'),
 	(16141, 'mailAccResumeOk', 'zh-CN', '恢复该账号的发送？请确认退信率已回落。', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复确认'),
-	(16142, 'mailAccResumeOk', 'en-US', 'Resume sending for this account? Confirm the bounce rate has recovered.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复确认')
+	(16142, 'mailAccResumeOk', 'en-US', 'Resume sending for this account? Confirm the bounce rate has recovered.', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'admin/mail/mail.html: 熔断恢复确认'),
+	(16143, 'mailTrgUnsub', 'zh-CN', '全部退订', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器'),
+	(16144, 'mailTrgUnsub', 'en-US', 'Unsubscribed entirely', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器'),
+	(16145, 'mailTrgSegJoin', 'zh-CN', '加入分群', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器'),
+	(16146, 'mailTrgSegJoin', 'en-US', 'Joined a segment', 200, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/enums: 自动化触发器')
 ON CONFLICT DO NOTHING;

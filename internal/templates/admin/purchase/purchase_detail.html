@@ -76,6 +76,42 @@
         </div>
     </section>
 
+    {{if .Match}}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("threeWay", "三单对照") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{ t("threeOrdered", "订购数") }}</th>
+                    <th>{{ t("threeReceived", "到货数") }}</th>
+                    <th>{{ t("threeBilled", "账单数") }}</th>
+                </tr></thead>
+                <tbody><tr>
+                    <td>{{ .Match.OrderedQty }}</td>
+                    <td>{{ .Match.ReceivedQty }}</td>
+                    <td>{{ .Match.BilledQty }}{{if .Match.OverTolerance}} {{badge("danger", t("threeOverTol", "超容差"))}}{{end}}</td>
+                </tr></tbody>
+            </table>
+        </div>
+    </section>
+    {{end}}
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("poFinance", "账单与付款") }}</h2>
+        <div class="form-actions">
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/inventory/purchases/bill-form?project={{selectedProject}}&amp;sourceId={{o.SourceName}}&amp;orderId={{o.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("poRecordBill", "记采购账单") }}">{{ t("poRecordBill", "记采购账单") }}</button>
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{o.SourceName}}&amp;orderId={{o.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("poRecordPay", "登记付款") }}">{{ t("poRecordPay", "登记付款") }}</button>
+        </div>
+    </section>
+
     <section class="card card-body">
         <h2 class="card-title">{{ t("admin.common.col.actions", "操作") }}</h2>
         {{hasAction := .CanPlace || .CanReceipt || .CanFinish || .CanCancel || .CanException || .CanResume}}

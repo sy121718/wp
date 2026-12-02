@@ -3,6 +3,7 @@ package mailhttp
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -149,4 +150,54 @@ func (h *Handle) TemplatePresetsAPI(c *gin.Context) {
 		return
 	}
 	response.Success(c, items)
+}
+
+// TemplateVersionsAPI 列出模板最近 20 个历史版本。
+func (h *Handle) TemplateVersionsAPI(c *gin.Context) {
+	q, perr := binding.ParseQuery[maildto.PageQuery](c)
+	if perr != nil {
+		pageview.FailParam(c, "mail")
+		return
+	}
+	_ = q
+	id, _ := strconv.ParseUint(strings.TrimSpace(c.Query("templateId")), 10, 64)
+	if id == 0 {
+		pageview.FailParam(c, "mail")
+		return
+	}
+	items, serr := h.svc.ListTemplateVersions(c.Request.Context(), id)
+	if serr != nil {
+		pageview.FailScene(c, "mail", serr)
+		return
+	}
+	response.Success(c, items)
+}
+
+// TemplateRollbackAPI 把模板回滚到指定历史版本。
+func (h *Handle) TemplateRollbackAPI(c *gin.Context) {
+	req, err := binding.ParseForm[maildto.TemplateRollbackForm](c)
+	if err != nil {
+		pageview.FailParam(c, "mail")
+		return
+	}
+	ver, _ := strconv.ParseInt(strings.TrimSpace(req.Version), 10, 64)
+	if ver <= 0 {
+		pageview.FailParam(c, "mail")
+		return
+	}
+	if serr := h.svc.RollbackTemplate(c.Request.Context(), req.TemplateKey, req.Locale, ver); serr != nil {
+		pageview.FailScene(c, "mail", serr)
+		return
+	}
+	response.Success(c, map[string]any{"rolledBack": true})
+}
+
+// VariableCatalogAPI 返回编辑器「插入变量」目录。
+func (h *Handle) VariableCatalogAPI(c *gin.Context) {
+	catalog, err := h.svc.VariableCatalog(c.Request.Context())
+	if err != nil {
+		pageview.FailScene(c, "mail", err)
+		return
+	}
+	response.Success(c, catalog)
 }

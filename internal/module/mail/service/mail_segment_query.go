@@ -322,7 +322,7 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 		eventType := strings.TrimPrefix(field, "event.")
 		return &SegmentCondition{
 			SQL: "id IN (SELECT contact_id FROM mail_campaign_events WHERE event_type = ? " +
-				"AND create_time >= now() - (? || ' days')::interval GROUP BY contact_id HAVING COUNT(*) >= ?)",
+				"AND is_bot = false AND create_time >= now() - (? || ' days')::interval GROUP BY contact_id HAVING COUNT(*) >= ?)",
 			Args: []any{eventType, days, min},
 		}, nil
 	}

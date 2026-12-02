@@ -124,6 +124,7 @@ func (h *mailPageHandle) MailTemplateEditor(c *gin.Context) {
 		strings.TrimSpace(tq.TemplateKey), strings.TrimSpace(tq.Locale))
 	metaJSON, _ := json.Marshal(maildto.TemplateEditorMeta{
 		Tree: templateTreeOf(item), CompiledHTML: item.BodyCompiledHTML, CompiledText: item.BodyCompiledText,
+		Version: item.Version,
 	})
 	pageview.RenderPage(c, TemplateEditorPageTemplate, &maildto.TemplateEditorPageResp{
 		T:        item,

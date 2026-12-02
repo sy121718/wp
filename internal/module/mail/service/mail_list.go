@@ -204,6 +204,8 @@ func (s *Service) ConfirmDoubleOptIn(ctx context.Context, token string) (string,
 	}); uerr != nil {
 		return "", uerr
 	}
+	// 确认加入列表后触发 segment_joined（列表即分群的一种；失败不影响确认本身）。
+	s.OnSegmentJoined(ctx, listID, contactID)
 	return contact.Email, nil
 }
 
@@ -306,7 +308,7 @@ func (s *Service) UnsubscribeAll(ctx context.Context, email, source string) erro
 	if err != nil {
 		return mailenums.Err(mailenums.ErrContactNotFound)
 	}
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if uerr := s.m.UpdateContactStatusByEmailTx(ctx, tx, email, mailmodel.ContactStatusUnsubscribed, now); uerr != nil {
 			return uerr
 		}
@@ -316,7 +318,12 @@ func (s *Service) UnsubscribeAll(ctx context.Context, email, source string) erro
 			return aerr
 		}
 		return s.m.UpdateListMembersStatusByContactTx(ctx, tx, contact.ID, mailmodel.ListMemberStatusUnsubscribed, now)
-	})
+	}); err != nil {
+		return err
+	}
+	// 提交后触发 contact_unsubscribed 自动化（失败不影响退订本身）。
+	s.OnContactUnsubscribed(ctx, contact.ID)
+	return nil
 }
 
 // ExportContactData 导出联系人的个人数据（GDPR 访问权）。

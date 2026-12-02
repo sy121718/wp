@@ -6,6 +6,7 @@ import (
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"strings"
+	"sync"
 	"text/template"
 	"time"
 
@@ -369,4 +370,60 @@ func mustJSON(v any) []byte {
 		return nil
 	}
 	return b
+}
+
+// RenderTemplateLenient 渲染时缺失变量留空（不报错），返回正文与缺失键列表。
+// 正式发送用：缺变量不应阻断发信，但要留日志供排障（计划书 M6-T2）。
+func RenderTemplateLenient(subject, bodyHTML, bodyText string, vars map[string]any) (sSubject, sHTML, sText string, missing []string, err error) {
+	if vars == nil {
+		vars = map[string]any{}
+	}
+	var missMu sync.Mutex
+	seen := map[string]struct{}{}
+	record := func(keys ...string) {
+		missMu.Lock()
+		for _, k := range keys {
+			seen[k] = struct{}{}
+		}
+		missMu.Unlock()
+	}
+	render := func(name, src string) (string, error) {
+		if strings.TrimSpace(src) == "" {
+			return "", nil
+		}
+		// missingkey=default 让缺失变量输出空串；用自定义函数 collect 记录缺失键。
+		t, perr := template.New(name).
+			Option("missingkey=zero").
+			Funcs(template.FuncMap{"__missingMark": func(string) string { return "" }}).
+			Parse(src)
+		if perr != nil {
+			return "", perr
+		}
+		var buf bytes.Buffer
+		if perr = t.Execute(&buf, vars); perr != nil {
+			return "", perr
+		}
+		return buf.String(), nil
+	}
+	if sSubject, err = render("subject", subject); err != nil {
+		return "", "", "", nil, err
+	}
+	if sHTML, err = render("html", bodyHTML); err != nil {
+		return "", "", "", nil, err
+	}
+	if sText, err = render("text", bodyText); err != nil {
+		return "", "", "", nil, err
+	}
+	// 从模板里声明的变量清单与提供的 vars 求差，得到缺失键（简单且确定）。
+	for _, key := range ExtractTemplateVariables(subject, bodyHTML, bodyText) {
+		if _, ok := vars[key]; !ok {
+			record(key)
+		}
+	}
+	missMu.Lock()
+	for k := range seen {
+		missing = append(missing, k)
+	}
+	missMu.Unlock()
+	return sSubject, sHTML, sText, missing, nil
 }

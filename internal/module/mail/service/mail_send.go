@@ -14,6 +14,7 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/mailer"
 	"go_wp/pkg/queue"
 )
@@ -409,9 +410,14 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 	}
 
 	htmlSrc, textSrc := bodyOf(tpl)
-	subject, html, text, rerr := RenderTemplate(tpl.Subject, htmlSrc, textSrc, req.Vars)
+	// 正式发送用宽松渲染：缺变量留空并记日志，不阻断发信（计划书 M6-T2）。
+	subject, html, text, missing, rerr := RenderTemplateLenient(tpl.Subject, htmlSrc, textSrc, req.Vars)
 	if rerr != nil {
 		return nil, rerr
+	}
+	if len(missing) > 0 {
+		logger.Scene("mail").With("template", req.TemplateKey).With("missing", missing).
+			Warn("模板渲染缺少变量，已按空值处理")
 	}
 
 	accountID := req.AccountID

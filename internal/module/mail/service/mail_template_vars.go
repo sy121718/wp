@@ -2,6 +2,8 @@ package mailservice
 
 import (
 	"context"
+
+	maildto "go_wp/internal/module/mail/dto"
 	"regexp"
 	"sort"
 
@@ -27,20 +29,13 @@ func ExtractTemplateVariables(subject, bodyHTML, bodyText string) []string {
 	return out
 }
 
-// TemplateVariableCatalog 是编辑器「插入变量」的变量目录。
-type TemplateVariableCatalog struct {
-	Contact []string `json:"contact"`
-	Attrs   []string `json:"attrs"`
-	System  []string `json:"system"`
-}
-
 // VariableCatalog 返回可用变量：联系人内置字段、已出现的 attr.* 键、系统变量。
-func (s *Service) VariableCatalog(ctx context.Context) (*TemplateVariableCatalog, error) {
+func (s *Service) VariableCatalog(ctx context.Context) (*maildto.TemplateVariableCatalog, error) {
 	attrs, err := s.m.ListContactAttributeKeys(ctx, 200)
 	if err != nil {
 		return nil, err
 	}
-	return &TemplateVariableCatalog{
+	return &maildto.TemplateVariableCatalog{
 		Contact: []string{"email", "name", "username"},
 		Attrs:   attrs,
 		System:  []string{"unsubscribe_url", "preview_url", "site_name"},

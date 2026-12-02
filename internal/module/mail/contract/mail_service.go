@@ -23,6 +23,7 @@ type MailService interface {
 	ListTemplatePresets(ctx context.Context) ([]maildto.TemplatePresetItem, error)
 
 	ListTemplateVersions(ctx context.Context, templateID uint64) ([]*maildto.TemplateVersionItem, error)
+	VariableCatalog(ctx context.Context) (*maildto.TemplateVariableCatalog, error)
 	RollbackTemplate(ctx context.Context, templateKey, locale string, version int64) error
 
 	GetTemplate(ctx context.Context, key, locale string) (*maildto.TemplateItem, error)

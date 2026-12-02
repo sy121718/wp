@@ -324,7 +324,6 @@ export interface AutomationItem {
     entry: string;
     nodes: Array<AutomationNodeItem> | null;
     triggerFrequency: string;
-    exitOnReply: boolean;
     status: string;
     version: number;
     createTime: string;
@@ -343,6 +342,7 @@ export interface TemplateItem {
     bodyCompiledText?: string;
     variables: Array<string> | null;
     status: number;
+    version: number;
     updateTime: string;
 }
 

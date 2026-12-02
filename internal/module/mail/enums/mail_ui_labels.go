@@ -96,6 +96,8 @@ var AutomationTriggers = []AutomationTriggerOption{
 	{"email_opened", LabelPair{"admin.mail.automation.trigger.email_opened", "打开过营销邮件"}},
 	{"email_clicked", LabelPair{"admin.mail.automation.trigger.email_clicked", "点击过营销链接"}},
 	{"tag_added", LabelPair{"admin.mail.automation.trigger.tag_added", "被打上某个标签"}},
+	{"contact_unsubscribed", LabelPair{"mailTrgUnsub", "全部退订"}},
+	{"segment_joined", LabelPair{"mailTrgSegJoin", "加入分群"}},
 }
 
 var AutomationRowNone = LabelPair{"admin.mail.automation_edit.row.none", "（不用这行）"}

@@ -7,7 +7,6 @@ export interface AutomationCanvasMeta {
     triggerType: string;
     triggerParams: Record<string, unknown> | null;
     triggerFrequency: string;
-    exitOnReply: boolean;
     entry: string;
     status: string;
     version: number;
@@ -47,7 +46,6 @@ export interface SaveAutomationReq {
     triggerType: string;
     triggerParams: Record<string, unknown> | null;
     triggerFrequency: string;
-    exitOnReply: boolean | null;
     definition: unknown;
     operatorId: number;
 }
@@ -67,6 +65,7 @@ export interface SaveTemplateReq {
     bodyJson: unknown;
     variables: Array<string> | null;
     operatorId: number;
+    baseVersion: number;
 }
 
 export interface CloneReq {
@@ -87,9 +86,9 @@ export interface PublishReq {
 
 export interface SettingsPanelReq {
     document: unknown;
+    accessPassword: string;
     projectId?: string;
     entityType?: string;
-    accessPassword: string;
 }
 
 export interface SeoScorePanelReq {
