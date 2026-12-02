@@ -62,7 +62,7 @@
 
 @if hasItemWidth
 & .sky-marquee-item {
-  width: min(100%, {{itemWidth}});
+  width: min(100vw, {{itemWidth}});
   justify-content: center;
 }
 

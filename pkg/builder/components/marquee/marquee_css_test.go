@@ -87,7 +87,7 @@ func TestMarqueeCSSOptionalRules(t *testing.T) {
 	var sized core.CSSBuckets
 	compileCSS("s", &Props{ItemWidth: "200px", ItemHeight: "88px"}, &sized)
 	sizedOut := sized.String()
-	for _, want := range []string{"width: min(100%, 200px);", "height: 88px;"} {
+	for _, want := range []string{"width: min(100vw, 200px);", "height: 88px;"} {
 		if !strings.Contains(sizedOut, want) {
 			t.Errorf("单项固定尺寸规则缺少 %q:\n%s", want, sizedOut)
 		}
