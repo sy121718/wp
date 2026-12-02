@@ -24,7 +24,7 @@ func TestClassifySendErrorTable(t *testing.T) {
 		{"5xx内容拒绝软退信", &textproto.Error{Code: 554, Msg: "content rejected by policy"}, mailer.KindPermanent, true, BounceClassSoftIgnore},
 		{"5xx策略拒绝软退信", &textproto.Error{Code: 550, Msg: "5.7.1 policy rejected"}, mailer.KindPermanent, true, BounceClassSoftIgnore},
 		{"未知5xx不写抑制", &textproto.Error{Code: 550, Msg: "something odd"}, mailer.KindPermanent, true, BounceClassNone},
-		{"非SMTP配置错误", errors.New("dial tcp failed"), mailer.KindConfiguration, false, BounceClassNone},
+		{"非SMTP配置错误", errors.New("dial tcp failed"), mailer.KindConfiguration, true, BounceClassNone},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

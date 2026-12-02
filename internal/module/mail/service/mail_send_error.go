@@ -42,8 +42,9 @@ func classifyDeliveredOutcome(err error) DeliveredOutcome {
 	if out.Message == "" && e.Err != nil {
 		out.Message = e.Err.Error()
 	}
-	out.Permanent = e.Kind == mailer.KindPermanent
-	if out.Permanent {
+	// 永久错误与配置错误都是终态：落 failed，不交给队列重试（配置错误重试也不会好）。
+	out.Permanent = e.Kind == mailer.KindPermanent || e.Kind == mailer.KindConfiguration
+	if e.Kind == mailer.KindPermanent {
 		out.Bounce = classifyBounceClass(out.Message, e.Err)
 	}
 	return out

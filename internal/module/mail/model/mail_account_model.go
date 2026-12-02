@@ -487,7 +487,7 @@ func (m *MailModel) DeleteTemplate(ctx context.Context, key, locale string) (err
 // CountSentSince 统计账号在 since 之后的成功发送量（走 (account_id, sent_at) 索引）。
 func (m *MailModel) CountSentSince(ctx context.Context, accountID uint64, since time.Time) (count int64, err error) {
 	err = m.tx(ctx).Model(&MailLogEntity{}).
-		Where("account_id = ? AND sent_at >= ? AND status = ?", accountID, since, LogStatusSent).
+		Where("account_id = ? AND sent_at >= ? AND status IN ?", accountID, since, []string{LogStatusSent, LogStatusDelivered}).
 		Count(&count).Error
 	return count, err
 }
@@ -525,7 +525,7 @@ func (m *MailModel) LastSentAtToDomain(ctx context.Context, accountID uint64, do
 	}
 	var rows []time.Time
 	err = m.tx(ctx).Model(&MailLogEntity{}).
-		Where("account_id = ? AND status = ?", accountID, LogStatusSent).
+		Where("account_id = ? AND status IN ?", accountID, []string{LogStatusSent, LogStatusDelivered}).
 		Where("lower(split_part(to_email, '@', 2)) = lower(?)", domain).
 		Order("sent_at DESC").Limit(1).Pluck("sent_at", &rows).Error
 	if err != nil || len(rows) == 0 {
@@ -534,13 +534,41 @@ func (m *MailModel) LastSentAtToDomain(ctx context.Context, accountID uint64, do
 	return rows[0], nil
 }
 
-// SentSameKeySince 统计窗口内是否已发过「账号+收件人+主题」的邮件（去重）。
-func (m *MailModel) SentSameKeySince(ctx context.Context, accountID uint64, to, subject string, since time.Time) (exists bool, err error) {
+// NormalizeSubject 是去重键的规范化主题：去 Re:/Fwd:/FW: 前缀、小写、压缩空白。
+func NormalizeSubject(subject string) string {
+	s := strings.ToLower(strings.TrimSpace(subject))
+	for {
+		trimmed := s
+		for _, prefix := range []string{"re:", "fw:", "fwd:"} {
+			if strings.HasPrefix(trimmed, prefix) {
+				trimmed = strings.TrimSpace(trimmed[len(prefix):])
+			}
+		}
+		if trimmed == s {
+			break
+		}
+		s = trimmed
+	}
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// SentSameKeySince 判断窗口内是否已**成功发出**过「账号+收件人+规范化主题」的邮件（去重）。
+// 只计 sent/delivered（pending 的当前这条不算自己），并排除 excludeLogID 指向的当前日志。
+func (m *MailModel) SentSameKeySince(ctx context.Context, accountID uint64, to, subject string, since time.Time, excludeLogID uint64) (exists bool, err error) {
+	norm := NormalizeSubject(subject)
+	if norm == "" {
+		return false, nil
+	}
 	var count int64
-	err = m.tx(ctx).Model(&MailLogEntity{}).
-		Where("account_id = ? AND lower(to_email) = lower(?) AND lower(subject) = lower(?) AND create_time >= ?",
-			accountID, strings.TrimSpace(to), strings.TrimSpace(subject), since).
-		Count(&count).Error
+	q := m.tx(ctx).Model(&MailLogEntity{}).
+		Where("account_id = ? AND lower(to_email) = lower(?) AND create_time >= ?",
+			accountID, strings.TrimSpace(to), since).
+		Where("status IN ?", []string{LogStatusSent, LogStatusDelivered}).
+		Where("lower(btrim(subject)) = ?", norm)
+	if excludeLogID > 0 {
+		q = q.Where("id <> ?", excludeLogID)
+	}
+	err = q.Count(&count).Error
 	return count > 0, err
 }
 
@@ -701,4 +729,20 @@ func (m *MailModel) UpdateTemplateWithVersionTx(ctx context.Context, tx *gorm.DB
 		return false, res.Error
 	}
 	return res.RowsAffected > 0, nil
+}
+
+// RetryExhausted 判断日志的重试次数是否已达上限（用于重试耗尽后落 failed）。
+func (m *MailModel) RetryExhausted(ctx context.Context, id uint64, max int) (bool, error) {
+	row, err := m.GetLog(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	return row.RetryCount >= max, nil
+}
+
+// PauseAccountTx 是熔断暂停账号的事务内版本。
+func (m *MailModel) PauseAccountTx(ctx context.Context, tx *gorm.DB, id uint64, reason string, at time.Time) error {
+	return m.txOr(ctx, tx).Model(&MailAccountEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"status": AccountStatusPaused, "pause_reason": strings.TrimSpace(reason), "update_time": at,
+	}).Error
 }

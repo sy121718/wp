@@ -26,7 +26,7 @@
 
 ## 2. 架构与关键决策记录
 
-- **M2 限速共享存储**：Redis 小时窗口计数（`redis.TxPipeline` 的 `Incr`+`Expire`，键 `mail:rate:<account>:<hour>`）；Redis 不可用时降级为 `mail_logs` 近 1 小时 `sent` 计数（走 `(account_id, sent_at)` 索引）。理由：小时窗口与 `rate_per_hour` 语义直接对应、跨实例原子、实现简单；令牌桶纯函数保留用于单测与同步路径判定。
+- **M2 限速共享存储**：Redis **10 秒平滑桶**（`redis.TxPipeline` 的 `Incr`+`Expire`，键 `mail:rate:<account>:<epoch10s>`，每桶容量 = `rate_per_hour*10/3600` 且至少 1），把每小时额度摊到 10 秒粒度，避免整点一次性放行的并发惊群；Redis 不可用时降级为 `mail_logs` 近 60 秒 `sent` 计数（按每分钟额度平滑，走 `(account_id, sent_at)` 索引）。令牌桶纯函数保留用于单测与同步路径判定。
 - **M3 投递商选型**：**AWS SES**（v2 `SendEmail` HTTP API，纯 `net/http` + 自实现 SigV4，不引 AWS SDK）。回调验签为账号级 HMAC（`X-Wp-Mail-Signature`，密钥加密存 `config_cipher`），支持 SNS 包装与直投事件；错误分类 429/5xx→临时、403→配置、400 MessageRejected→永久。
 - **M4 条件树**：见 `docs/mail-segment-condition-tree-design.md`。字段白名单 + 参数化 SQL（值全部占位），深度 5 / 节点 50 / 值长 200 / attr 键正则；`EXPLAIN` 说明与索引方案见该文档 §5–§7（本地合成数据的计划形态断言在 `mail_segment_query_test.go`，真实 10 万行压测需在生产同规格库执行，已如实标注）。
 - **M5 `exit_on_reply`**：M3 的 SES 回调只解析投递/退信/投诉，不含入站回复；按拍板**从定义、DO、模型、表、界面与 JS 彻底移除**，不留死路径。`OnEmailReplied` 保留为「停止该联系人运行实例」入口（接入回复解析后可直接复用）。

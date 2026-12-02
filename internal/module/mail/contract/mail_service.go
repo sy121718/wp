@@ -16,6 +16,7 @@ type MailService interface {
 	DeleteAccount(ctx context.Context, id uint64) error
 	DeleteAccounts(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error)
 	SetDefaultAccount(ctx context.Context, id uint64) error
+	ResumeAccount(ctx context.Context, id uint64) error
 	TestSend(ctx context.Context, req *maildto.TestSendReq) (*maildto.TestSendResp, error)
 
 	UpsertTemplate(ctx context.Context, req *maildto.SaveTemplateReq) (*maildto.TemplateItem, error)

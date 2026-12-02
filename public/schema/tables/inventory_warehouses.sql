@@ -6,6 +6,7 @@ CREATE TABLE public.inventory_warehouses (
     project_id uuid NOT NULL,
     code text NOT NULL,
     name text NOT NULL,
+    sellable boolean DEFAULT true NOT NULL,
     status text DEFAULT 'active'::text NOT NULL,
     is_default boolean DEFAULT false NOT NULL,
     sort integer DEFAULT 0 NOT NULL,
@@ -41,6 +42,8 @@ ALTER TABLE ONLY public.inventory_warehouses
     ADD CONSTRAINT inventory_warehouses_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id);
 
 -- @phase comment
+COMMENT ON COLUMN public.inventory_warehouses.sellable IS '参与销售：false 时该仓库存不计入可售与预占'; 
+
 COMMENT ON TABLE public.inventory_warehouses IS '仓库实体（issue #15；短码 / 名称 / 状态 / 默认仓）';
 
 COMMENT ON COLUMN public.inventory_warehouses.code IS '仓库短码（工程内唯一大写），SKU 编码前缀';

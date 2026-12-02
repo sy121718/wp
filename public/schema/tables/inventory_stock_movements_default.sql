@@ -23,6 +23,7 @@ CREATE TABLE public.inventory_stock_movements_default (
     batch_id uuid CONSTRAINT inventory_stock_movements_batch_id_not_null1 NOT NULL,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_stock_movements_created_at_not_null1 NOT NULL,
     unit_cost numeric(12,2),
+    total_cost numeric(14,2),
     stock_id uuid,
     stock_name text DEFAULT ''::text CONSTRAINT inventory_stock_movements_stock_name_not_null NOT NULL,
     stock_image_url text DEFAULT ''::text CONSTRAINT inventory_stock_movements_stock_image_url_not_null NOT NULL,

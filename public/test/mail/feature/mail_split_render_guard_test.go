@@ -87,7 +87,7 @@ func mailSplitPages() []struct {
 		{"发信账号", "/admin/mail", "MailPage", "发信账号", 8},
 		{"邮件模板", "/admin/mail/templates", "MailTemplatesPage", "邮件模板", 7},
 		{"联系人", "/admin/mail/contacts", "MailContactsPage", "联系人", 8},
-		{"群发活动", "/admin/mail/campaigns", "MailCampaignsPage", "群发活动", 6},
+		{"群发活动", "/admin/mail/campaigns", "MailCampaignsPage", "群发活动", 7},
 		{"自动化流程", "/admin/mail/automation", "MailAutomationPage", "自动化流程", 6},
 		{"运行记录", "/admin/mail/automation/runs", "MailAutomationRunsPage", "运行实例", 7},
 	}

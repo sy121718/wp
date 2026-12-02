@@ -1,6 +1,7 @@
 package mailservice
 
 import (
+	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"strings"
@@ -77,19 +78,34 @@ func (s *Service) providerConfigOf(req *maildto.SaveAccountReq) (*ProviderConfig
 	return nil, nil
 }
 
-// providerConfigFromUpdate 是更新账号时的部分配置：只更新已提交的字段，未提交返回 nil。
-func (s *Service) providerConfigFromUpdate(req *maildto.SaveAccountReq) *ProviderConfig {
+// mergeProviderConfig 更新账号时把提交的非空字段合并进已存的加密配置，
+// 避免「只改其它字段、密钥留空」把已有凭据覆盖成空。全部未提交返回 nil（不动配置）。
+func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAccountReq) *ProviderConfig {
 	hasSES := strings.TrimSpace(req.SESRegion) != "" || strings.TrimSpace(req.SESAccessKey) != "" ||
 		strings.TrimSpace(req.SESSecretKey) != "" || strings.TrimSpace(req.SESEndpointURL) != ""
 	hasKey := strings.TrimSpace(req.WebhookKey) != ""
 	if !hasSES && !hasKey {
 		return nil
 	}
+	acc, err := s.m.GetAccount(ctx, req.ID)
+	if err != nil {
+		acc = nil
+	}
+	_, existing := s.decryptConfigSecret(acc)
+	if existing == nil {
+		existing = &ProviderConfig{}
+	}
+	merge := func(old, incoming string) string {
+		if v := strings.TrimSpace(incoming); v != "" {
+			return v
+		}
+		return old
+	}
 	return &ProviderConfig{
-		Region:      strings.TrimSpace(req.SESRegion),
-		AccessKey:   strings.TrimSpace(req.SESAccessKey),
-		SecretKey:   strings.TrimSpace(req.SESSecretKey),
-		EndpointURL: strings.TrimSpace(req.SESEndpointURL),
-		WebhookKey:  strings.TrimSpace(req.WebhookKey),
+		Region:      merge(existing.Region, req.SESRegion),
+		AccessKey:   merge(existing.AccessKey, req.SESAccessKey),
+		SecretKey:   merge(existing.SecretKey, req.SESSecretKey),
+		EndpointURL: merge(existing.EndpointURL, req.SESEndpointURL),
+		WebhookKey:  merge(existing.WebhookKey, req.WebhookKey),
 	}
 }

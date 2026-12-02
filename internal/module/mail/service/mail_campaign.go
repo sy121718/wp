@@ -179,6 +179,10 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 		return nil, mailenums.Err(mailenums.ErrCampaignNotDraft)
 	}
 
+	// 营销发送需要进程级站点基址：缺失即拒绝启动，避免展开到一半才逐封失败。
+	if trackingBaseURLMissing() {
+		return nil, mailenums.Err(mailenums.ErrNoSiteBaseURL)
+	}
 	tpl, terr := s.m.GetTemplateByID(ctx, c.TemplateID)
 	if terr != nil {
 		return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
@@ -307,7 +311,18 @@ func (s *Service) DispatchCampaign(ctx context.Context, campaignID, afterID uint
 	}
 
 	lastID := afterID
+	emails := make([]string, 0, len(batch))
 	for _, contact := range batch {
+		emails = append(emails, contact.Email)
+	}
+	suppressed, _ := s.m.SuppressedEmailsByPurpose(ctx, emails, nil)
+	for _, contact := range batch {
+		lastID = contact.ID
+		// 营销口径按全部原因抑制：命中即跳过，不落 pending（省一次无谓投递尝试）。
+		if suppressed[strings.ToLower(strings.TrimSpace(contact.Email))] {
+			_, _ = s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusSuppressed, "")
+			continue
+		}
 		vars := map[string]any{"email": contact.Email}
 		for k, v := range baseVars {
 			vars[k] = v

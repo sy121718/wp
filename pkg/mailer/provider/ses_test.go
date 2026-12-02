@@ -2,12 +2,20 @@ package provider
 
 import (
 	"context"
+	"crypto"
 	"crypto/hmac"
+	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/pem"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"io"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -95,7 +103,9 @@ func TestSESParsesDeliveryBounceComplaint(t *testing.T) {
 		{"bounce-permanent", `{"eventType":"Bounce","mail":{"messageId":"m2","timestamp":"2026-12-02T00:00:00Z","destination":["bad@b.com"]},"bounce":{"bounceType":"Permanent","bounceSubType":"General","bouncedRecipients":[{"emailAddress":"bad@b.com"}]}}`,
 			EventBounce, BounceHard, "bad@b.com"},
 		{"bounce-transient", `{"eventType":"Bounce","mail":{"messageId":"m3","timestamp":"2026-12-02T00:00:00Z","destination":["t@b.com"]},"bounce":{"bounceType":"Transient","bounceSubType":"MailboxFull","bouncedRecipients":[{"emailAddress":"t@b.com"}]}}`,
-			EventBounce, BounceSoftCount, "t@b.com"},
+			EventBounce, BounceSoftIgnore, "t@b.com"},
+		{"bounce-transient-general", `{"eventType":"Bounce","mail":{"messageId":"m3b","timestamp":"2026-12-02T00:00:00Z","destination":["g@b.com"]},"bounce":{"bounceType":"Transient","bounceSubType":"General","bouncedRecipients":[{"emailAddress":"g@b.com"}]}}`,
+			EventBounce, BounceSoftCount, "g@b.com"},
 		{"bounce-content", `{"eventType":"Bounce","mail":{"messageId":"m4","timestamp":"2026-12-02T00:00:00Z","destination":["c@b.com"]},"bounce":{"bounceType":"Permanent","bounceSubType":"ContentRejected","bouncedRecipients":[{"emailAddress":"c@b.com"}]}}`,
 			EventBounce, BounceSoftIgnore, "c@b.com"},
 		{"complaint", `{"eventType":"Complaint","mail":{"messageId":"m5","timestamp":"2026-12-02T00:00:00Z","destination":["p@b.com"]},"complaint":{"complainedRecipients":[{"emailAddress":"p@b.com"}]}}`,
@@ -161,4 +171,82 @@ func TestSESNotConfigured(t *testing.T) {
 
 func ioReadAll(r *http.Request) ([]byte, error) {
 	return io.ReadAll(r.Body)
+}
+
+// TestSESBounceClassSamples 覆盖 ≥10 例真实退信子类型样本。
+func TestSESBounceClassSamples(t *testing.T) {
+	cases := []struct {
+		bounceType, subType string
+		want                BounceClass
+	}{
+		{"Permanent", "General", BounceHard},
+		{"Permanent", "NoEmail", BounceHard},
+		{"Permanent", "Suppressed", BounceHard},
+		{"Transient", "General", BounceSoftCount},
+		{"Transient", "MailboxFull", BounceSoftIgnore},
+		{"Transient", "MessageTooLarge", BounceSoftIgnore},
+		{"Permanent", "MailboxFull", BounceSoftIgnore},
+		{"Permanent", "ContentRejected", BounceSoftIgnore},
+		{"Permanent", "AttachmentRejected", BounceSoftIgnore},
+		{"Permanent", "FailedInitialValidation", BounceSoftIgnore},
+		{"Transient", "SpamDetected", BounceSoftIgnore},
+		{"Permanent", "MessageTooLarge", BounceSoftIgnore},
+	}
+	for _, c := range cases {
+		if got := sesBounceClass(c.bounceType, c.subType); got != c.want {
+			t.Fatalf("%s/%s: want %s got %s", c.bounceType, c.subType, c.want, got)
+		}
+	}
+}
+
+// TestSNSVerifyWithCert 用本地生成的 RSA 证书验签 SNS 通知，覆盖通过/篡改/证书主机越权。
+func TestSNSVerifyWithCert(t *testing.T) {
+	key, certPEM := makeTestCert(t)
+	env := &SNSEnvelope{
+		Type: "Notification", MessageID: "m1", TopicArn: "arn:aws:sns:us-east-1:1:topic",
+		Message: `{"eventType":"Delivery"}`, Timestamp: "2026-12-02T00:00:00.000Z",
+		SignatureVersion: "2", SigningCertURL: "https://sns.us-east-1.amazonaws.com/cert.pem",
+	}
+	canonical := buildSNSCanonicalString(env)
+	digest := sha256.Sum256([]byte(canonical))
+	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.Signature = base64.StdEncoding.EncodeToString(sig)
+
+	v := NewSNSVerifier()
+	v.Fetch = func(_ context.Context, _ string) ([]byte, error) { return certPEM, nil }
+	if err := v.VerifySNS(env); err != nil {
+		t.Fatalf("合法 SNS 签名应通过: %v", err)
+	}
+
+	tampered := *env
+	tampered.Message = `{"eventType":"Bounce"}`
+	if err := v.VerifySNS(&tampered); err == nil {
+		t.Fatal("篡改 Message 后验签应失败")
+	}
+
+	evil := *env
+	evil.SigningCertURL = "https://evil.example.com/cert.pem"
+	if err := v.VerifySNS(&evil); err == nil {
+		t.Fatal("非 amazonaws.com 证书主机应被拒绝")
+	}
+}
+
+func makeTestCert(t *testing.T) (*rsa.PrivateKey, []byte) {
+	t.Helper()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "sns-test"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 }

@@ -3,6 +3,8 @@ package mailservice
 import (
 	"strings"
 	"time"
+
+	mailmodel "go_wp/internal/module/mail/model"
 )
 
 // RiskPolicy 是发送风控的账号级阈值；零值表示该项不启用。
@@ -44,10 +46,10 @@ type RiskDecision struct {
 
 // 风控原因 key：只存 key，不存成品句。
 const (
-	RiskReasonDailyLimit  = "mailRiskDailyLimit"
-	RiskReasonBounceBreak = "mailRiskBounceBreak"
-	RiskReasonDomainGap   = "mailRiskDomainGap"
-	RiskReasonDuplicate   = "mailRiskDuplicate"
+	RiskReasonDailyLimit  = "mailRiskDaily"
+	RiskReasonBounceBreak = "mailRiskBounce"
+	RiskReasonDomainGap   = "mailRiskDomain"
+	RiskReasonDuplicate   = "mailRiskDup"
 )
 
 // CheckRisk 是纯函数：按账号阈值与统计事实判定本次发送放行或拒绝。
@@ -79,23 +81,8 @@ func CheckRisk(in RiskInput) RiskDecision {
 	return RiskDecision{Allow: true}
 }
 
-// NormalizeSubject 是去重键的规范化主题：去 Re:/Fwd:/FW: 前缀并小写、压缩空白。
-func NormalizeSubject(subject string) string {
-	s := strings.TrimSpace(strings.ToLower(subject))
-	for {
-		trimmed := s
-		for _, prefix := range []string{"re:", "fw:", "fwd:"} {
-			if strings.HasPrefix(trimmed, prefix) {
-				trimmed = strings.TrimSpace(trimmed[len(prefix):])
-			}
-		}
-		if trimmed == s {
-			break
-		}
-		s = trimmed
-	}
-	return strings.Join(strings.Fields(s), " ")
-}
+// NormalizeSubject 见 mailmodel.NormalizeSubject（model 与 service 共用同一份实现）。
+func NormalizeSubject(subject string) string { return mailmodel.NormalizeSubject(subject) }
 
 // EmailDomain 取收件地址的域名（小写）；无 @ 时返回空串。
 func EmailDomain(email string) string {

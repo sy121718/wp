@@ -3,7 +3,6 @@ package mailhttp
 import (
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -114,17 +113,17 @@ func (h *Handle) ListDeleteAPI(c *gin.Context) {
 
 // ContactExport 导出联系人个人数据（GDPR，JSON 下载）。
 func (h *Handle) ContactExport(c *gin.Context) {
-	id, perr := strconv.ParseUint(strings.TrimSpace(c.Query("id")), 10, 64)
-	if perr != nil || id == 0 {
+	q, perr := binding.ParseQuery[maildto.ContactIDQuery](c)
+	if perr != nil || q.ID == 0 {
 		response.ErrorStatusAuto(c, "mail", mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	payload, serr := h.svc.ExportContactData(c.Request.Context(), id)
+	payload, serr := h.svc.ExportContactData(c.Request.Context(), q.ID)
 	if serr != nil {
 		response.ErrorStatusAuto(c, "mail", serr)
 		return
 	}
-	c.Header("Content-Disposition", `attachment; filename="contact-`+strconv.FormatUint(id, 10)+`.json"`)
+	c.Header("Content-Disposition", `attachment; filename="contact-`+strconv.FormatUint(q.ID, 10)+`.json"`)
 	c.Data(http.StatusOK, "application/json; charset=utf-8", payload)
 }
 

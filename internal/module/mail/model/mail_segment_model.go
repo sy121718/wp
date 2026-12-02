@@ -262,3 +262,15 @@ func (m *MailModel) UpdateListMembersStatusByContactTx(ctx context.Context, tx *
 func (m *MailModel) DeleteListMembersByContactTx(ctx context.Context, tx *gorm.DB, contactID uint64) error {
 	return m.txOr(ctx, tx).Where("contact_id = ?", contactID).Delete(&MailListMemberEntity{}).Error
 }
+
+// AllListsInactiveTx 判断联系人在其所属公共列表里是否已没有 active 订阅（事务内）。
+func (m *MailModel) AllListsInactiveTx(ctx context.Context, tx *gorm.DB, contactID uint64) (bool, error) {
+	var active int64
+	err := m.txOr(ctx, tx).Model(&MailListMemberEntity{}).
+		Where("contact_id = ? AND status = ?", contactID, ListMemberStatusActive).
+		Count(&active).Error
+	if err != nil {
+		return false, err
+	}
+	return active == 0, nil
+}

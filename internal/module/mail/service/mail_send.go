@@ -108,25 +108,30 @@ func (s *Service) acquireMarketingSlot(ctx context.Context, in OutboundInput, lo
 	if err != nil || wait > 0 {
 		return wait, err
 	}
-	decision, derr := s.checkRiskForAccount(ctx, acc, in, now)
+	decision, derr := s.checkRiskForAccount(ctx, acc, in, now, logID)
 	if derr != nil {
 		return 0, derr
 	}
 	if !decision.Allow {
-		// 被风控拦截的日志落 failed，error_kind 只存原因 key，文案由模板取词。
-		_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
-			"status": mailmodel.LogStatusFailed, "error_kind": decision.Reason,
+		// 日志置 failed 与熔断暂停账号是一组一致性写：同一事务内完成。
+		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
+				"status": mailmodel.LogStatusFailed, "error_kind": decision.Reason,
+			}); uerr != nil {
+				return uerr
+			}
+			if decision.Reason == RiskReasonBounceBreak {
+				return s.m.PauseAccountTx(ctx, tx, acc.ID, decision.Reason, now)
+			}
+			return nil
 		})
-		if decision.Reason == RiskReasonBounceBreak {
-			_ = s.m.PauseAccount(ctx, acc.ID, decision.Reason, now)
-		}
 		return 0, errRiskBlocked
 	}
 	return 0, nil
 }
 
 // checkRiskForAccount 拉取账号统计事实并调用纯函数 CheckRisk。
-func (s *Service) checkRiskForAccount(ctx context.Context, acc *mailmodel.MailAccountEntity, in OutboundInput, now time.Time) (RiskDecision, error) {
+func (s *Service) checkRiskForAccount(ctx context.Context, acc *mailmodel.MailAccountEntity, in OutboundInput, now time.Time, logID uint64) (RiskDecision, error) {
 	sentToday, err := s.m.CountSentSince(ctx, acc.ID, startOfDay(now))
 	if err != nil {
 		return RiskDecision{}, err
@@ -139,7 +144,7 @@ func (s *Service) checkRiskForAccount(ctx context.Context, acc *mailmodel.MailAc
 	if err != nil {
 		return RiskDecision{}, err
 	}
-	sameKey, err := s.m.SentSameKeySince(ctx, acc.ID, in.To, in.Subject, now.Add(-riskDuplicateWindow))
+	sameKey, err := s.m.SentSameKeySince(ctx, acc.ID, in.To, in.Subject, now.Add(-riskDuplicateWindow), logID)
 	if err != nil {
 		return RiskDecision{}, err
 	}
@@ -255,7 +260,7 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 		})
 		return outcome, nil
 	}
-	_, sendErr := sender.Send(ctx, &mailer.Message{
+	res, sendErr := sender.Send(ctx, &mailer.Message{
 		To:      []mailer.Address{{Email: in.To}},
 		Subject: in.Subject,
 		HTML:    in.HTML,
@@ -264,25 +269,43 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 	})
 	now := time.Now()
 	if sendErr == nil {
-		_ = s.applySendSuccess(ctx, nil, logID, in.CampaignID, sender.Name(), now)
+		msgID := ""
+		if res != nil {
+			msgID = res.MessageID
+		}
+		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			return s.applySendSuccess(ctx, tx, logID, in.CampaignID, sender.Name(), msgID, now)
+		})
 		return DeliveredOutcome{Delivered: true}, nil
 	}
 	outcome := classifyDeliveredOutcome(sendErr)
-	if uerr := s.applySendFailure(ctx, nil, logID, in.CampaignID, in.To, outcome.Kind, outcome.Message, outcome, now); uerr != nil {
+	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		return s.applySendFailure(ctx, tx, logID, in.CampaignID, in.To, outcome.Kind, outcome.Message, outcome, now)
+	}); uerr != nil {
 		return outcome, uerr
 	}
 	if outcome.Kind == string(mailer.KindTemporary) {
+		// 重试耗尽（已达队列 MaxRetry）后必须落 failed，不能停在 pending。
+		if exhausted, _ := s.m.RetryExhausted(ctx, logID, 3); exhausted {
+			_ = s.m.UpdateLogResult(ctx, logID, map[string]any{
+				"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
+			})
+			return outcome, nil
+		}
 		return outcome, &temporarySendError{msg: outcome.Message}
 	}
 	return outcome, nil
 }
 
 // applySendSuccess 写发送成功：日志置 sent、记 provider 与消息 ID，并累计活动发送计数。
-func (s *Service) applySendSuccess(ctx context.Context, tx *gorm.DB, logID, campaignID uint64, provider string, at time.Time) error {
+func (s *Service) applySendSuccess(ctx context.Context, tx *gorm.DB, logID, campaignID uint64, provider, msgID string, at time.Time) error {
 	logFields := map[string]any{
 		"status":   mailmodel.LogStatusSent,
 		"sent_at":  at,
 		"provider": provider,
+	}
+	if strings.TrimSpace(msgID) != "" {
+		logFields["provider_msg_id"] = msgID
 	}
 	if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, logFields); uerr != nil {
 		return uerr

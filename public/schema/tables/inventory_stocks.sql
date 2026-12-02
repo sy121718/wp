@@ -16,19 +16,9 @@ CREATE TABLE public.inventory_stocks (
     external_sku text DEFAULT ''::text NOT NULL,
     track_quantity boolean DEFAULT false NOT NULL,
     reserved_quantity integer DEFAULT 0 NOT NULL,
-    name text DEFAULT ''::text NOT NULL,
-    image_url text DEFAULT ''::text NOT NULL,
-    barcode text DEFAULT ''::text NOT NULL,
     freight_price numeric(12,2) DEFAULT 70 NOT NULL,
-    cost_currency text DEFAULT 'CNY'::text NOT NULL,
-    cost_base_currency text DEFAULT 'CNY'::text NOT NULL,
-    cost_fx_rate numeric(18,8),
     status text DEFAULT 'active'::text NOT NULL,
     remark text DEFAULT ''::text NOT NULL,
-    alert_threshold integer DEFAULT 0 NOT NULL,
-    CONSTRAINT ck_inventory_stocks_alert_threshold CHECK ((alert_threshold >= 0)),
-    CONSTRAINT ck_inventory_stocks_cost_currency CHECK (((btrim(cost_currency) <> ''::text) AND (btrim(cost_base_currency) <> ''::text))),
-    CONSTRAINT ck_inventory_stocks_cost_fx_rate CHECK (((cost_fx_rate IS NULL) OR (cost_fx_rate > (0)::numeric))),
     CONSTRAINT ck_inventory_stocks_freight_nonneg CHECK ((freight_price >= (0)::numeric)),
     CONSTRAINT ck_inventory_stocks_reserved_le_quantity CHECK ((reserved_quantity <= quantity)),
     CONSTRAINT ck_inventory_stocks_reserved_nonneg CHECK ((reserved_quantity >= 0)),
@@ -50,8 +40,6 @@ ALTER TABLE ONLY public.inventory_stocks
     ADD CONSTRAINT uq_inventory_stocks_warehouse_sku UNIQUE (warehouse_id, sku_code);
 
 -- @phase idx
-CREATE INDEX idx_inventory_stocks_name ON public.inventory_stocks USING btree (project_id, warehouse_id, name);
-
 CREATE INDEX idx_inventory_stocks_product ON public.inventory_stocks USING btree (product_id);
 
 CREATE INDEX idx_inventory_stocks_project_sku ON public.inventory_stocks USING btree (project_id, sku_code);
@@ -92,24 +80,17 @@ COMMENT ON COLUMN public.inventory_stocks.track_quantity IS '是否跟踪数量�
 
 COMMENT ON COLUMN public.inventory_stocks.reserved_quantity IS '本仓预占数量（被未发货订单占住）；可售 = quantity - reserved_quantity；预占/释放只改本列，不改 quantity、不写流水';
 
-COMMENT ON COLUMN public.inventory_stocks.name IS '仓库侧的商品名（642，对齐 dy_erp prd_warehouse_sku.name）：这条货在这个仓叫什么；可以先于商品存在';
 
-COMMENT ON COLUMN public.inventory_stocks.image_url IS '仓库侧的货品图（642）：同一款货在不同仓可以有不同的图（对方仓要求的图）';
 
-COMMENT ON COLUMN public.inventory_stocks.barcode IS '条码（642）：扫码枪读到的原始串，不参与任何唯一约束（同一条码可以贴多行）';
 
 COMMENT ON COLUMN public.inventory_stocks.freight_price IS '运费（642）：这条货从仓到买家的固定开销，默认 70（照 dy_erp）；不计入 cost_price';
 
-COMMENT ON COLUMN public.inventory_stocks.cost_currency IS '成本的计价币种（642）：记录 cost_price 用什么币记的';
 
-COMMENT ON COLUMN public.inventory_stocks.cost_base_currency IS '换算的基准币种（642）：与 cost_fx_rate 一起表达「1 计价币 = fx 基准币」';
 
-COMMENT ON COLUMN public.inventory_stocks.cost_fx_rate IS '成本换算汇率（642）：NULL = 汇率未固化，不推算（与 orders.fx_rate 同口径）';
 
 COMMENT ON COLUMN public.inventory_stocks.status IS '货行状态（642）：disabled 不再出现在「从仓库选」候选里，但历史流水与已建立的变体引用照旧可读';
 
 COMMENT ON COLUMN public.inventory_stocks.remark IS '备注（642）';
 
-COMMENT ON COLUMN public.inventory_stocks.alert_threshold IS '低库存预警阈值：可售 <= 本值（且本值 > 0）时计入低库存预警；0 = 不按阈值预警，只按缺货判定';
 
 COMMENT ON INDEX public.idx_inventory_stocks_warehouse_nonzero IS '删仓守卫：非零库存计数（审计 IDX-008）';

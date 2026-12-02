@@ -23,6 +23,7 @@ CREATE TABLE public.inventory_stock_movements (
     batch_id uuid CONSTRAINT inventory_stock_movements_batch_id_not_null1 NOT NULL,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_stock_movements_created_at_not_null1 NOT NULL,
     unit_cost numeric(12,2),
+    total_cost numeric(14,2),
     stock_id uuid,
     stock_name text DEFAULT ''::text NOT NULL,
     stock_image_url text DEFAULT ''::text NOT NULL,
@@ -39,6 +40,8 @@ ALTER TABLE ONLY public.inventory_stock_movements FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.inventory_stock_movements ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY project_isolation ON public.inventory_stock_movements USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
+
+CREATE TRIGGER trg_inventory_stock_movements_append_only BEFORE DELETE OR UPDATE ON public.inventory_stock_movements FOR EACH ROW EXECUTE FUNCTION public.master_data_changes_append_only();
 
 -- @phase constr
 ALTER TABLE ONLY public.inventory_stock_movements
@@ -70,6 +73,8 @@ COMMENT ON TABLE public.inventory_stock_movements IS '库存流水（issue #16�
 COMMENT ON COLUMN public.inventory_stock_movements.product_id IS '商品 id；可空（迁移 649）—— 无归属货行（台账页直接建的行）的流水没有商品指向，归属看 stock_id';
 
 COMMENT ON COLUMN public.inventory_stock_movements.variant_id IS '变体 id；可空（迁移 649）—— 同上，仅作线索列，真正的归属在 product_variants.warehouse_skus';
+
+COMMENT ON COLUMN public.inventory_stock_movements.total_cost IS '本次变动金额（主币种）：出库 = -1 × 数量 × 单位成本；入库 = 数量 × 单位成本；NULL = 尚未核算';
 
 COMMENT ON COLUMN public.inventory_stock_movements.unit_cost IS '这次变动时刻的单位成本留痕（元）：出库 = 扣减时该库存行的当前成本；入库 = 本次显式成本（采购 / 生产单价），无显式成本时记库存行当前成本；NULL = 当时尚未核算';
 

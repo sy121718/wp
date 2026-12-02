@@ -231,8 +231,8 @@ func parseSESNotification(body []byte) ([]Event, error) {
 	var payload struct {
 		EventType string `json:"eventType"`
 		Mail      struct {
-			MessageID string `json:"messageId"`
-			Timestamp string `json:"timestamp"`
+			MessageID     string `json:"messageId"`
+			Timestamp     string `json:"timestamp"`
 			CommonHeaders struct {
 				To []string `json:"To"`
 			} `json:"commonHeaders"`
@@ -296,15 +296,20 @@ func parseSESNotification(body []byte) ([]Event, error) {
 func sesBounceClass(bounceType, subType string) BounceClass {
 	t := strings.ToLower(strings.TrimSpace(bounceType))
 	st := strings.ToLower(strings.TrimSpace(subType))
+	// 不归咎收件人的软退信（邮箱满、内容/附件过大、策略拒绝）统一 SoftIgnore，
+	// 无论 SES 归为 Permanent 还是 Transient。
+	switch st {
+	case "mailboxfull", "messagetoolarge", "contentrejected", "attachmentrejected",
+		"failedinitialvalidation", "spamdetected", "viraldetected", "policyrejected":
+		return BounceSoftIgnore
+	}
 	if t == "permanent" {
 		switch st {
 		case "general", "":
 			// 常见于邮箱不存在但未细分，按 hard 处理。
 			return BounceHard
-		case "suppressed", "noemail", "invalid recipient", "nosuchuser":
+		case "suppressed", "noemail", "invalid recipient", "nosuchuser", "invalidrecipient":
 			return BounceHard
-		case "contentrejected", "attachmentrejected", "failedinitialvalidation":
-			return BounceSoftIgnore
 		}
 		return BounceHard
 	}

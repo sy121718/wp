@@ -213,3 +213,18 @@ func (h *mailPageHandle) MailAccountsBulkDelete(c *gin.Context) {
 	}
 	pageview.Success(c)
 }
+
+// MailAccountResume 人工恢复被风控暂停的账号（HTML 片段出口）。
+func (h *mailPageHandle) MailAccountResume(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	form, err := binding.ParseForm[maildto.MailIDForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
+		return
+	}
+	if rerr := h.mail.ResumeAccount(c.Request.Context(), mailIDOfText(form.ID)); rerr != nil {
+		pageview.FailScene(c, mailErrScene, rerr)
+		return
+	}
+	pageview.Success(c)
+}

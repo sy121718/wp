@@ -57,3 +57,8 @@ type DomainAuthQuery struct {
 	Domain   string `form:"domain"`
 	Selector string `form:"selector"`
 }
+
+// ContactIDQuery 是联系人相关只读端点的查询参数。
+type ContactIDQuery struct {
+	ID uint64 `form:"id" listquery:"id"`
+}

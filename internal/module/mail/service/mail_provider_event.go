@@ -7,6 +7,7 @@ import (
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -59,6 +60,12 @@ func (s *Service) IngestProviderEvent(ctx context.Context, account *maildto.Mail
 	if verr := parser.Verify(headers, body, account.WebhookKey); verr != nil {
 		return verr
 	}
+	// SNS 订阅确认：验签通过后直接 GET SubscribeURL 完成确认，不落业务事件。
+	if env, perr := provider.ParseSNSEnvelope(body); perr == nil {
+		if subURL, isSub := provider.IsSubscriptionConfirmation(env); isSub {
+			return s.confirmSNSSubscription(ctx, subURL)
+		}
+	}
 	events, perr := parser.Parse(body)
 	if perr != nil {
 		return perr
@@ -80,7 +87,9 @@ func (s *Service) IngestProviderEvent(ctx context.Context, account *maildto.Mail
 			RawPayload: raw,
 		}
 		if queue.IsInited() {
-			_ = providerEventTask.Enqueue(p)
+			if qerr := providerEventTask.Enqueue(p); qerr != nil {
+				return qerr
+			}
 			continue
 		}
 		// 无队列时同步处理：保证单机部署也能落库。
@@ -212,9 +221,13 @@ func (s *Service) eventParserFor(account *maildto.MailAccountWebhook) (provider.
 }
 
 // sesEventParser 适配投递商包里的 SES 验签与解析（不需要发送配置）。
+// 优先按真实 SNS 证书验签；非 SNS 直投（或测试）回退到账号级 HMAC。
 type sesEventParser struct{}
 
 func (sesEventParser) Verify(r *http.Request, body []byte, secret string) error {
+	if env, perr := provider.ParseSNSEnvelope(body); perr == nil && strings.TrimSpace(env.Signature) != "" {
+		return provider.NewSNSVerifier().VerifySNS(env)
+	}
 	return provider.VerifyHMAC(r, body, secret)
 }
 func (sesEventParser) Parse(body []byte) ([]provider.Event, error) {
@@ -247,4 +260,30 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n]
+}
+
+// confirmSNSSubscription 完成 SNS 订阅确认：GET SubscribeURL。
+// 只允许 https 且主机为 amazonaws.com（防 SSRF），限 3 秒。
+func (s *Service) confirmSNSSubscription(ctx context.Context, subscribeURL string) error {
+	u, err := url.Parse(strings.TrimSpace(subscribeURL))
+	if err != nil || u.Scheme != "https" || !strings.HasSuffix(strings.ToLower(u.Hostname()), ".amazonaws.com") {
+		return errors.New("SNS 订阅确认地址不被信任")
+	}
+	client := s.webhookClient
+	if client == nil {
+		client = &http.Client{Timeout: 3 * time.Second}
+	}
+	req, rerr := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if rerr != nil {
+		return rerr
+	}
+	resp, derr := client.Do(req)
+	if derr != nil {
+		return derr
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return errors.New("SNS 订阅确认失败")
+	}
+	return nil
 }

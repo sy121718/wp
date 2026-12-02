@@ -151,7 +151,7 @@ func TestWebhookSoftBounceCounts(t *testing.T) {
 	seedSentLog(t, f, "soft@example.com", "msg-3")
 	body := sessionBody("Bounce", "msg-3", "soft@example.com", map[string]any{
 		"bounce": map[string]any{
-			"bounceType": "Transient", "bounceSubType": "MailboxFull",
+			"bounceType": "Transient", "bounceSubType": "General",
 			"bouncedRecipients": []map[string]string{{"emailAddress": "soft@example.com"}},
 		},
 	})

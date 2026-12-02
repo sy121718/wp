@@ -156,3 +156,27 @@ func TestSendRejectsEmptyMessage(t *testing.T) {
 	}
 	_ = fmt.Sprint("")
 }
+
+// TestBuildMIMEWritesCustomHeaders 校验队列/同步两条路径透传到 Message.Headers 的头真实写进 MIME。
+func TestBuildMIMEWritesCustomHeaders(t *testing.T) {
+	msg := &Message{
+		To:      []Address{{Email: "a@b.com"}},
+		Subject: "hi",
+		HTML:    "<p>x</p>",
+		Headers: map[string]string{
+			"List-Unsubscribe":      "<https://site/_t/u/tok>",
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			"X-Custom":              "v1",
+		},
+	}
+	body, err := buildMIME(msg, Address{Email: "news@site.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := string(body)
+	for _, want := range []string{"List-Unsubscribe: <https://site/_t/u/tok>", "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "X-Custom: v1"} {
+		if !strings.Contains(raw, want) {
+			t.Fatalf("MIME 缺少头 %q：\n%s", want, raw)
+		}
+	}
+}

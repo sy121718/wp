@@ -118,7 +118,7 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 		}
 		fields["password_cipher"] = cipher
 	}
-	if cfg := s.providerConfigFromUpdate(req); cfg != nil {
+	if cfg := s.mergeProviderConfig(ctx, req); cfg != nil {
 		cipher, cerr := s.encryptConfig(cfg)
 		if cerr != nil {
 			return nil, cerr
@@ -419,4 +419,15 @@ func nullable(v string) any {
 		return s
 	}
 	return nil
+}
+
+// ResumeAccount 人工恢复被风控暂停的账号（清空暂停原因、状态置启用）。
+func (s *Service) ResumeAccount(ctx context.Context, id uint64) error {
+	if id == 0 {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	if _, err := s.m.GetAccount(ctx, id); err != nil {
+		return mailenums.Err(mailenums.ErrAccountNotFound)
+	}
+	return s.m.ResumeAccount(ctx, id, time.Now())
 }

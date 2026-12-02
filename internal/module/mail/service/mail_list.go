@@ -15,6 +15,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"
 )
 
@@ -126,8 +127,11 @@ func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*ma
 		return nil, uerr
 	}
 	if list.DoubleOptIn {
-		// 发送确认邮件（事务类，带签名确认链接）；失败不阻断订阅记录。
-		_ = s.sendOptInConfirmation(ctx, contact, list)
+		// 发送确认邮件（事务类，带签名确认链接）；失败不阻断订阅记录，但要留痕。
+		if serr := s.sendOptInConfirmation(ctx, contact, list); serr != nil {
+			logger.Scene("mail").With("contact_id", contact.ID).With("list_id", list.ID).
+				Error(serr, "double opt-in 确认邮件发送失败（订阅记录已保留）")
+		}
 		return &maildto.SubscribeResp{Status: status}, nil
 	}
 	return &maildto.SubscribeResp{Status: status}, nil
@@ -226,31 +230,30 @@ func (s *Service) UpdatePreferences(ctx context.Context, token string, listIDs [
 	if action == "unsubscribe" {
 		target = mailmodel.ListMemberStatusUnsubscribed
 	}
-	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	// 列表状态更新与「全部退订 → 写抑制」在同一事务内完成，避免半截状态。
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		for _, listID := range listIDs {
 			if err := s.m.UpdateListMemberStatusTx(ctx, tx, listID, contact.ID, target, now); err != nil {
 				return err
 			}
 		}
-		return nil
-	}); uerr != nil {
-		return uerr
-	}
-	// 全部退订 = 写抑制并置联系人 unsubscribed。
-	if action == "unsubscribe" {
-		allUnsub := true
-		members, _ := s.ContactListMemberships(ctx, contact.ID)
-		for _, m := range members {
-			if m.Status == mailmodel.ListMemberStatusActive {
-				allUnsub = false
-				break
-			}
+		if action != "unsubscribe" {
+			return nil
 		}
-		if allUnsub {
-			return s.UnsubscribeAll(ctx, contact.Email, "preference")
+		allUnsub, err := s.m.AllListsInactiveTx(ctx, tx, contact.ID)
+		if err != nil {
+			return err
 		}
-	}
-	return nil
+		if !allUnsub {
+			return nil
+		}
+		if uerr := s.m.UpdateContactStatusByEmailTx(ctx, tx, contact.Email, mailmodel.ContactStatusUnsubscribed, now); uerr != nil {
+			return uerr
+		}
+		return s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
+			Email: contact.Email, Reason: mailmodel.SuppressionReasonUnsubscribe, Source: strPtr("preference"),
+		})
+	})
 }
 
 // UnsubscribeAll 把联系人全部退订：状态置 unsubscribed 并写抑制。
@@ -333,14 +336,12 @@ func (s *Service) sendOptInConfirmation(ctx context.Context, contact *mailmodel.
 		return err
 	}
 	link := base + "/_t/v/" + token
-	html := "<p>" + link + "</p>"
 	_, serr := s.SendTemplate(ctx, &maildto.SendTemplateReq{
 		TemplateKey: "optin_confirm",
 		To:          contact.Email,
 		ContactID:   contact.ID,
 		Vars:        map[string]any{"confirmUrl": link, "listName": list.Name},
 	})
-	_ = html
 	return serr
 }
 

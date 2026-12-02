@@ -22,7 +22,7 @@ var rawSQLAllowedList = []rawSQLEntry{
 	{
 		File: "internal/module/mail/service/mail_ratelimit_store.go",
 		Max:  1,
-		Reason: "限速小时窗口用 Redis 事务管道（redis.TxPipeline）的 Incr/Expire 与 Exec(ctx)，" +
+		Reason: "平滑限速用 Redis 事务管道（redis.TxPipeline）的 Incr/Expire 与 Exec(ctx)，" +
 			"Exec 是 Redis 客户端的管道提交、不是 SQL；go-redis 的接口名恰好命中本门禁的 Raw/Exec 规则",
 	},
 	{
