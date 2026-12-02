@@ -144,6 +144,28 @@ func (m *InventoryModule) ModuleManifest() modulekit.Manifest { return Manifest(
 
 组合根仍显式 `New`/`Link`/`Setup`；`SetupModule` / `TaskModule` 只是可选生命周期接口，不改变装配顺序。
 
+## 套件化装配（Plan）
+
+T38 阶段 3 用显式清单做「核心底座 + 可选业务套件」的装配/裁剪，不引入运行时开关或反射容器：
+
+- **核心模块** = 不在任何 `modulekit.Suite` 里的模块，恒选中；
+- 套件定义在组合根 `internal/routers`（业务语义不进 `pkg`）：
+  `commerce`（product/inventory/order/cart/membership/purchase）、
+  `mail`、`insight`（analytics/seo/knowledge/skill/ai）；
+- `modulekit.BuildPlan(manifests, suites, enabled)` 输出选中模块、被跳过模块与聚合后的
+  表/词条分片清单；模块不可同时属于两个套件，`Requires` 未选中即报错（不静默降级）；
+- 裁剪查看：
+
+```bash
+go run ./cmd/module-info -list-suites
+go run ./cmd/module-info -suite commerce            # 核心 + commerce 汇总
+go run ./cmd/module-info -suite commerce -files     # 逐行文件清单（裁剪脚本）
+go run ./cmd/module-info -check                     # 校验全部模块与套件
+```
+
+单仓现状：`Setup` 的显式调用顺序不变，Plan 用于裁剪清单与独立二进制装配；
+按套件拆独立二进制时，以 `-files` 清单为准删减表/词条与组合根调用。
+
 ## 新建独立重域（payment / shipping 等）
 
 - 单向依赖：新域只依赖 `contract`/`pkg` 与下层基础能力；不反向 import 业务模块的 `model`/`service`。

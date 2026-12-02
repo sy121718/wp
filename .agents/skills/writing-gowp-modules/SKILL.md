@@ -47,6 +47,11 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
 8. 权限：`sys_permission.sql` 与 `sys_casbin_rule.sql` 各补入口行；需要菜单补 `sys_menus.sql`。
 9. 页面按 [docs/ui-components.md](../../../docs/ui-components.md) 标准部件写；写端点用 `pkg/view.OnScene`。
 
+## 套件与裁剪
+
+- 可选模块放进组合根 `internal/routers` 的 `ModuleSuites()`；`ModulePlan(...)` 计算核心+已启用套件。
+- `go run ./cmd/module-info -suite <name> -files` 输出表/词条分片裁剪清单。
+
 ## 边界红线
 
 - service 不持有 `*gorm.DB`；事务句柄从 model 的 `…Tx` 下传。
