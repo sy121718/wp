@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+
+	purchasedto "go_wp/internal/module/purchase/dto"
 )
 
 type WarehouseRef struct {
@@ -36,12 +38,8 @@ type StockChange struct {
 	Lines        []StockLine
 }
 
-type WarehouseOption struct {
-	ID        string
-	Code      string
-	Name      string
-	IsDefault bool
-}
+// WarehouseOption 是仓选项的契约类型，字段真源在 dto。
+type WarehouseOption = purchasedto.ReceiptWarehouseOption
 
 type VariantOption struct {
 	VariantID   string

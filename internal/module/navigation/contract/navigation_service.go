@@ -26,15 +26,11 @@ type SourceGroup struct {
 	Items []SourceCandidate
 }
 
-type SourceCandidate struct {
-	ID string
-
-	Label string
-
-	Title string
-
-	URL string
-}
+// SourceCandidate 是来源候选的契约类型。
+//
+// 字段真源在 dto（同一模块的视图事实），契约只做类型别名：改 dto 自动透传，
+// 不复制结构体、不做逐字段转换。
+type SourceCandidate = navigationdto.NavigationSourceItem
 
 type NavigationService interface {
 	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)

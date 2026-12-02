@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+
+	navigationdto "go_wp/internal/module/navigation/dto"
 )
 
 type PageStalePort interface {
@@ -37,18 +39,7 @@ type TranslationWriteService interface {
 	WriteTranslations(ctx context.Context, req *TranslationWriteReq) (*TranslationWriteResult, error)
 }
 
-type TranslationWriteReq struct {
-	ProjectID string
+// 翻译写入的契约类型直接别名到 dto：字段真源只有一份，改 dto 自动透传。
+type TranslationWriteReq = navigationdto.TranslationUpdateReq
 
-	Lang string
-
-	Rows []TranslationWriteRow
-}
-
-type TranslationWriteRow struct {
-	Context string
-
-	Hash string
-
-	Target string
-}
+type TranslationWriteRow = navigationdto.TranslationWriteRow

@@ -201,7 +201,7 @@ func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navig
 				break
 			}
 		}
-		sourceGroups = append(sourceGroups, navigationdto.NavigationSourceGroup{Type: g.Type, Title: g.Title, Items: navSourceItemsOf(g.Items), Usable: usable})
+		sourceGroups = append(sourceGroups, navigationdto.NavigationSourceGroup{Type: g.Type, Title: g.Title, Items: g.Items, Usable: usable})
 	}
 
 	parents := make([]navigationdto.NavigationMenuRow, 0, len(rows))
@@ -244,17 +244,6 @@ func flattenNavRows(nodes []*navigationdto.NavigationNode, depth int, out *[]nav
 		})
 		flattenNavRows(n.Children, depth+1, out)
 	}
-}
-
-// navSourceItemsOf 把来源候选（contract）映射成页面视图事实。
-func navSourceItemsOf(items []navigationcontract.SourceCandidate) []navigationdto.NavigationSourceItem {
-	out := make([]navigationdto.NavigationSourceItem, 0, len(items))
-	for _, it := range items {
-		out = append(out, navigationdto.NavigationSourceItem{
-			ID: it.ID, Label: it.Label, Title: it.Title, URL: it.URL,
-		})
-	}
-	return out
 }
 
 func panelBlockIDOf(n *navigationdto.NavigationNode) string {

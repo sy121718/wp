@@ -174,21 +174,8 @@ type StockAlertReader interface {
 }
 
 // InventorySettings 是仓库设置的事实（契约层，避免 dto→service 依赖）。
-type InventorySettings struct {
-	AlertEnabled           bool
-	DefaultLeadDays        int
-	DefaultSafetyDays      int
-	ReplenishCycleDays     int
-	OverstockDays          int
-	StatWindowDays         int
-	MinHistoryDays         int
-	InTransitIncluded      bool
-	FallbackThreshold      int
-	RequireShipVoucher     bool
-	RequireTransferVoucher bool
-	RequireReturnVoucher   bool
-	RequireRevalVoucher    bool
-}
+// InventorySettings 是库存设置事实的契约类型，字段真源在 dto。
+type InventorySettings = inventorydto.InventorySettingsReq
 
 // CostRevaluationReq 是成本重估单的输入（契约层）。
 type CostRevaluationReq struct {
