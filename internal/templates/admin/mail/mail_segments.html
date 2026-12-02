@@ -31,7 +31,7 @@
       </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">{{ t("mailSegSave", "保存分群") }}</button>
-        {{* 预览复用本表单的 condition_json：HTMX 用 formaction 覆盖提交地址，字段随表单一起发。 *}}
+        {* 预览复用本表单的 condition_json：HTMX 用 formaction 覆盖提交地址，字段随表单一起发。 *}
         <button type="submit" class="btn"
                 formaction="/admin/mail/segment/preview"
                 hx-post="/admin/mail/segment/preview"
