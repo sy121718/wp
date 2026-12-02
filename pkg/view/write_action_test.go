@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 )
 
@@ -115,12 +116,18 @@ func TestBindFormRunsPresenceAndValidateWithNoStore(t *testing.T) {
 
 func TestBindFormRejectsNonFormContentType(t *testing.T) {
 	engine, cap := actionEngine(t, func(c *gin.Context) {
-		OnScene("product").BindForm[presenceReq](c)
+		// 用没有 presence/validate 钩子的 DTO，确保落到原始绑定错误。
+		OnScene("product").BindForm[runReq](c)
 		c.Status(http.StatusOK)
 	})
 	rec := doJSON(t, engine, `{"score":3}`)
 	if rec.Code != http.StatusBadRequest || cap.hits != 1 {
 		t.Fatalf("JSON 体不得被表单入口接受：code=%d cap=%+v", rec.Code, cap)
+	}
+	// 原始绑定错误必须收敛成业务参数事实：数据 JSON 出口对非业务错误会强制 500。
+	fact, ok := facing.FactOf(cap.err)
+	if !ok || !fact.Business || fact.Key != enums.ErrInvalidParams {
+		t.Fatalf("绑定失败应换成共享参数错误事实，实际 %v", cap.err)
 	}
 }
 

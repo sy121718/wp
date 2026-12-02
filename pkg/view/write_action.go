@@ -8,6 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 )
 
 // SceneAction 是绑定错误场景的写动作入口。
@@ -189,9 +191,14 @@ func (a SceneAction) ConvertAndRunFormErr[Form, Req any](c *gin.Context,
 }
 
 // failBinding 是绑定/校验失败的统一出口：400 + 场景。
+//
+// 原始绑定错误不是业务事实：数据 JSON 出口对非业务错误会强制 500，
+// 因此这里统一换成共享参数错误事实（DTO 自己的 Validate 业务错误原样保留）。
 func (a SceneAction) failBinding(c *gin.Context, err error) {
 	if a.bindError != nil {
 		err = a.bindError
+	} else if _, ok := facing.FactOf(err); !ok {
+		err = facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	FailStatus(c, http.StatusBadRequest, a.scene, err)
 }
