@@ -1,0 +1,266 @@
+# 后台 UI 部件手册
+
+本手册是后台页面（`internal/templates/admin/**`）的**唯一标准写法字典**。新模块一律按本手册写；存量页面按业务迭代分批迁移。
+规则来源是 [AGENTS.md](../AGENTS.md) 与 [internal/templates/CLAUDE.md](../internal/templates/CLAUDE.md)，本手册只给可复制的最小用法。
+
+黄金样板：`internal/templates/admin/inventory/inventory_reason_{new,edit,reasons}.html`（列表 + 表单）与 `inventory_warehouse_edit.html`（抽屉）。
+
+> 所有片段实体属主在 `pkg/view/ui/templates/admin/partials/`，业务目录不保留副本。
+> 取词只有两个出口：模板里的请求级 `t(key, 兜底)`，与 JSON 出口的 `pkg/response`。
+> **Go 不写界面**：标签、属性、URL、HTMX 目标归 Jet；Controller 只选模板、交业务事实。
+
+---
+
+## 一、整页与列表壳
+
+### 1.1 整页布局 `admin/layout.html`
+
+| 项 | 说明 |
+|---|---|
+| 用法 | 页面 `{{extends "../layout.html"}}` |
+| 可覆盖块 | `pageTitle()` / `topbarTitle()` / `head()` / `body()` |
+| 职责 | 侧栏、顶栏、CSRF meta、全局抽屉壳、全局脚本。页面只写内容区 |
+
+```jet
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("admin.orders.title", "订单管理") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.orders.title", "订单管理") }}{{end}}
+{{block body()}}
+<div class="stack">…内容…</div>
+{{end}}
+```
+
+### 1.2 列表骨架 `list_shell.html`
+
+成对块（import 后 yield），一个列表页 = 筛选卡 + 列表卡。
+
+| 块 | 参数 | 职责 |
+|---|---|---|
+| `listFilterOpen()` / `listFilterClose()` | — | 筛选卡外壳；无筛选整块省略 |
+| `listCardOpen(title)` | `title` 已取词 | 列表卡 + 标题行左半边 |
+| `listCardTools()` | — | 视图切换 / 字段显示 / 刷新（脚本接管） |
+| `listCardHeadClose()` | — | 关闭标题行 |
+| `listCardClose()` | — | 关闭列表卡 |
+
+```jet
+{{import "../partials/list_shell.html"}}
+{{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/masterdata/changes">
+        <input class="form-input" name="keyword" value="{{.FilterKeyword}}">
+        <button class="btn" type="submit">{{ t("admin.admins.action.filter", "筛选") }}</button>
+    </form>
+{{yield listFilterClose()}}
+{{yield listCardOpen(title=t("admin.masterdata.title", "变更记录"))}}
+    <a class="btn btn-sm btn-primary" href="/admin/x/new">＋ {{ t("admin.common.action.create", "新建") }}</a>
+    {{yield listCardTools()}}
+{{yield listCardHeadClose()}}
+    <div class="table-wrap"><table class="data-table">…</table></div>
+    {{pagerBar(.Pagination, .["req_path"])}}
+{{yield listCardClose()}}
+```
+
+### 1.3 批量条 `bulk_bar.html`
+
+`bulkBarOpen(count)` 打开外壳与计数行，中间写页面自己的按钮/字段，`bulkBarClose()` 关闭。
+`bulkBtn(label, cls, confirm, danger)` 是标准提交按钮（可省参数）。
+
+```jet
+{{import "../partials/bulk_bar.html"}}
+{{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+    <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="active">{{ t("admin.inventory.reasons.enable", "启用") }}</button>
+    {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.menus.confirm_delete", "确认删除？"), danger=true)}}
+{{yield bulkBarClose()}}
+```
+
+### 1.4 空态 / 分页 / 页标题（全局短标签）
+
+| 标签 | 参数 | 说明 |
+|---|---|---|
+| `emptyState(title)` | 已取词标题 | 空态容器（`role=status`），不写说明文案 |
+| `emptyState(title, actionHref, actionLabel)` | 已取词 | 带一个自解释动作 |
+| `pagerBar(page, reqPath)` | `pagination.Page` / 路径 | 无事实或单页时不输出任何字节 |
+| `page_title.html` | `include` 的 `title` | 页头标题行 |
+
+```jet
+{{emptyState(t("admin.inventory.reasons.emptyHeading", "还没有变动原因"), emptyHref, emptyLabel)}}
+{{pagerBar(.Pagination, .["req_path"])}}
+{{include "../partials/page_title.html" map("title", t("myPassword", "修改密码"))}}
+```
+
+---
+
+## 二、表单与字段
+
+### 2.1 表单壳 `form_shell.html`
+
+| 块 | 参数（默认值） | 职责 |
+|---|---|---|
+| `formOpen(id, action, next="", reload=false, close="", target="find [data-write-result]", swap="innerHTML")` | `id` 表单 DOM id；`action` 本站端点；`next` 成功后导航；`reload` 成功后刷新；`close` 成功后关闭的抽屉选择器 | 卡片 + 标准 HTMX 写表单头 + CSRF + 顶部错误槽 |
+| `formClose(cancelHref="", cancelLabel="", saveLabel="", allowed=true)` | 标签均已取词；`allowed` 为权限事实 | 底部 `form_actions` + 关闭表单与卡片 |
+
+标准声明（写属性门禁的判据）：`data-write`、唯一 `hx-post`、`hx-target`、`hx-swap`、
+`hx-sync="this:drop"`、`hx-disable="findAll button:not(:disabled)"`。
+失败片段只进入 `[data-write-status]`（保留输入与焦点）；成功去向由 `next` / `reload` / `close` 声明。
+
+```jet
+{{import "../partials/form_shell.html"}}
+{{import "../partials/form_field.html"}}
+{{yield formOpen(id="reason-new-form", action=sprintf("/admin/inventory/reason/create?%s", .ListQuery), next=cancelHref)}}
+    <input type="hidden" name="projectId" value="{{selectedProject}}">
+    <div class="form-grid">
+        {{yield fieldOpen(id="rs-new-code", label=t("admin.inventory.reasons.labelCode", "原因 code"), required=true)}}
+        <input class="form-input" id="rs-new-code" type="text" name="code" required>
+        {{yield fieldClose()}}
+    </div>
+{{yield formClose(cancelHref=cancelHref, cancelLabel=t("admin.common.action.cancel", "取消"), saveLabel=t("admin.inventory.reasons.create", "新建自定义原因"), allowed=isset(.Buttons["inventory.reason_create"]))}}
+```
+
+### 2.2 字段 `form_field.html`
+
+| 块 | 参数（默认值） | 职责 |
+|---|---|---|
+| `fieldOpen(id, label, required=false, wide=false)` | `label` 已取词；`wide` 在 form-grid 里占满一行 | 字段容器 + label + 必填号 `*` |
+| `fieldClose(help="")` | `help` 已取词、可空 | 控件下方 help 提示 + 关闭容器 |
+
+控件仍用原生元素 + 基座类（`form-input` / `form-select` / `form-textarea`），`required` 属性由调用点写在控件上。
+`pkg/view/ui/templates/ui/*.jet` 是**组件模板集**的控件（builder 组件引用），不带 label/必填/提示，后台表单不复用它们。
+
+```jet
+{{import "../partials/form_field.html"}}
+{{yield fieldOpen(id="wh-edit-name", label=t("admin.inventory.label.name", "仓库名称"), required=true)}}
+<input class="form-input" id="wh-edit-name" type="text" name="name" value="{{w.Name}}" required>
+{{yield fieldClose(help=t("whNameHint", "允许任意语言；短码另填。"))}}
+```
+
+### 2.3 底栏 `form_actions.html`
+
+`include` 参数：`form`（按钮关联的表单 id，可空）、`cancelHref`、`cancelLabel`、`saveLabel`、`allowed`。
+`form_shell.formClose` 已内联这一份；只有自定义底栏时才单独 include。
+
+### 2.4 CSRF
+
+- `form_shell` / `drawer_shell` 已统一渲染 `<input type="hidden" name="csrf_token">`，页面不再手写、也不重复 `import csrf_field.html`。
+- 非表单壳的零散写请求用全局短标签 `{{csrfField()}}`（从执行期页面上下文取 token，转义仍由 Jet 完成）。
+
+---
+
+## 三、抽屉与局部反馈
+
+### 3.1 全局抽屉壳（`admin/layout.html`，唯一一份）
+
+标题栏、关闭按钮、宿主级错误区都在全局 `<aside data-drawer data-write-host>` 里。
+发起按钮声明标题/宽度，片段不重复渲染：
+
+```html
+<button type="button" class="btn" data-drawer-open data-drawer-size="wide"
+        hx-get="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}"
+        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+        data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
+```
+
+本地模板抽屉同理：`<template id="tpl-x">` 里放片段内容，按钮 `data-drawer-open="#tpl-x"`。
+
+### 3.2 抽屉片段 `drawer_shell.html`
+
+| 块 | 参数（默认值） | 职责 |
+|---|---|---|
+| `drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target=…, swap="innerHTML")` | 同 formOpen | `data-drawer-fragment` 根表单 + CSRF + 独立错误槽 |
+| `drawerClose(saveLabel="", cancelLabel="", allowed=true)` | 已取词 | 底栏：取消（`data-drawer-close`）+ 保存 |
+
+```jet
+{{import "../partials/drawer_shell.html"}}
+{{import "../partials/form_field.html"}}
+{{yield drawerOpen(id="warehouse-edit-form", action=sprintf("/admin/inventory/warehouse/update?%s", .ListQuery))}}
+    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <div class="form-grid">
+        {{yield fieldOpen(id="wh-edit-code", label=t("admin.inventory.label.code", "仓库短码"), required=true)}}
+        <input class="form-input" id="wh-edit-code" type="text" name="code" value="{{w.Code}}" required>
+        {{yield fieldClose()}}
+    </div>
+{{yield drawerClose(saveLabel=t("admin.inventory.list.save", "保存仓库"), cancelLabel=t("admin.common.action.cancel", "取消"), allowed=isset(.Buttons["inventory.warehouse_update"]))}}
+```
+
+### 3.3 写成功 / 写失败反馈
+
+- 成功：`pageview.Success(c)` / `pageview.SuccessMessage(c, key, fallback)`，响应体是 `write_success.html` 片段，交换目标由表单声明。
+- 失败：`pageview.FailParam(c, scene)` / `pageview.FailStatus(c, status, scene, err)` / `pageview.FailScene(c, scene, err)`；HTML 失败只进入声明的错误区，不替换已编辑表单。
+
+---
+
+## 四、徽标与短标签
+
+| 标签 | 参数 | 说明 |
+|---|---|---|
+| `badge(tone, label)` | `success/warning/danger/mute/info` + 已取词文案 | 通用状态徽标 |
+| `taskBadge(status)` | 抓取任务状态枚举 | 状态 → 配色固定映射 |
+| `aiJobBadge(state)` | AI 任务状态枚举 | 同上 |
+| `severityBadge(severity)` | 严重度枚举 | 同上 |
+| `csrfField()` | — | 原生表单 CSRF 隐藏域 |
+| `emptyState(...)` | 见 1.4 | 空态 |
+| `pagerBar(...)` | 见 1.4 | 分页条 |
+
+```jet
+{{badge("success", t("admin.menus.status.enabled", "启用"))}}
+{{taskBadge(.Status)}}
+{{csrfField()}}
+```
+
+短标签的实现是「Go 只委托固定 Jet 片段并透传请求级 `t`/`lang`」——新增短标签照
+`pkg/view/jet/partial_funcs.go` 的 `badgeGlobal` 模式写，**不得在 Go 里拼 HTML 或属性串**。
+
+---
+
+## 五、HTMX 写操作标准配对
+
+| 项 | 标准写法 |
+|---|---|
+| 写方法 | 后台表单只用 `hx-post`（PUT/PATCH/DELETE 页面自己写 form 标签，不复用 form_shell） |
+| 成功目标 | `hx-target="find [data-write-result]" hx-swap="innerHTML"` |
+| 防重复 | `hx-sync="this:drop"` |
+| 提交期禁用 | `hx-disable="findAll button:not(:disabled)"` |
+| 确认 | `hx-confirm="…"` |
+| 独立端点按钮 | `type="button"` + `hx-sync="closest form:drop"` |
+| 文件上传 | `hx-encoding="multipart/form-data"` + `ginbinding.FormMultipart` |
+| 成功导航/刷新/关闭 | 只由发起模板声明：`data-write-next` / `data-write-reload` / `data-write-close` |
+| 读请求 | 不写 `data-write`；GET 表单用原生 `method="get" action="…"` |
+
+禁写：v2 已删属性（`hx-disabled-elt` 等）、驼峰事件名（`htmx:afterSwap`）、旧 `data-write-*` 执行器属性。
+门禁：`scripts/check-write-attributes.sh`、`scripts/check-htmx-api.sh`。
+
+---
+
+## 六、Controller 侧配套（`pkg/view`）
+
+```go
+// 整页：控制器选真实模板 + 交业务事实；CSRF/权限/菜单由 prepareView 注入。
+pageview.RenderPage(c, InventoryReasonNewPageTemplate, &inventorydto.ReasonFormPageResp{ /* 业务事实 */ })
+
+// 局部片段（抽屉 / 行结果）：与整页共用同一份请求事实注入。
+pageview.RenderFragment(c, InventoryWarehouseEditTemplate, view)
+
+// 失败：HTML 出口给真实状态码 + Jet 错误模板；错误事实由模板取词。
+pageview.FailParam(c, "inventory")
+pageview.FailStatus(c, http.StatusConflict, "inventory", err)
+pageview.FailScene(c, "inventory", err)
+```
+
+- 不把已取词句子、`gin.H`、DOM 选择器塞进业务 data；模板只拿业务事实。
+- 页面标题与文案在 Jet 里 `t(key, 兜底)`；Controller 不传翻译函数。
+- 业务错误在模块 `enums` 声明 key + 状态码，HTML 出口传错误事实。
+
+---
+
+## 七、判据速查
+
+| 判据 | 位置 |
+|---|---|
+| 空态必须落在 tbody 整行（表头常驻） | `scripts/check-empty-state-table-head.sh` |
+| 空态/徽标手写处只减不增 | `public/test/architecture/template_partial_test.go` |
+| 写表单唯一方法 + 目标/交换 + 属性登记 | `scripts/check-write-attributes.sh` |
+| HTMX 4 属性与事件名 | `scripts/check-htmx-api.sh` |
+| 控件必须有基座类 | `internal/templates/admin_form_base_test.go` |
+| 模板结构配平 | `internal/templates/admin_template_integrity_test.go` |
+| 片段唯一属主 | `internal/templates/props_contract_test.go` / `ui_mount_test.go` |
+
+**待实施**：存量 200+ 页面尚未一次性迁移；`date_filter.html` 仍是 include 形态（参数多，未做短标签）。
+新页面按本手册写，存量页面在业务迭代时按批次迁移，不为此保留旧写法或兼容层。

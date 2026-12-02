@@ -93,14 +93,22 @@
 - 改文件名/搬文件：同步 `*_router.go` 的模板常量与 scripts 里的清单。
 - i18n key 只扫一种取词形态：`t(...)`；带位置/具名参数时统一写 `t(key, fallback, args)`。`tf`/`tn` 已退役；`.["tr"]` 是数据字段，不是取词入口。
 
-## 待实施（前端模板统一封装）
+## 已落地契约（T37，部件手册见 [docs/ui-components.md](../../docs/ui-components.md)）
 
-目标：模板写法对齐 Laravel Blade 的易用性 —— **体验目标，不引入 Laravel 依赖、不照搬其全部功能、不再加一层包装链**。以下能力**尚未实现为统一封装**，现状如实记录，按优先级推进：
+目标：模板写法对齐 Laravel Blade 的易用性 —— **体验目标，不引入 Laravel 依赖、不照搬其全部功能、不再加一层包装链**。以下能力已作为共享渲染基础设施统一封装：
 
-1. **布局与继承**：统一的页面骨架（layout + section）写法，替代每个页面重复拼壳。
-2. **组件复用**：参数化组件的统一调用方式仍待整理；struct 与嵌套 include 的请求级取词作用域已接通，不再属于待实施限制。
-3. **全局取词接线已完成**：请求级 `VarMap` 同时覆盖直接 HTML 与共享页面渲染，语言隔离及 struct include 已有定向回归；旧模板中的 data 取词写法随各域迁移清理。
-4. **表单与交互**：写基座 `write-base.js` 已统一；表单字段与交互能力的声明式封装仍缺。
-5. **分页 / 空态 / 徽标**：已有 partial，需统一调用面，避免每个模块各写一次。
+1. **布局与继承**：`admin/layout.html` 提供唯一整页骨架（`pageTitle` / `topbarTitle` / `head` / `body` 块）。
+2. **列表壳**：`admin/partials/list_shell.html`（筛选卡 / 列表卡 / 工具栏成对块）。
+3. **表单与字段**：`form_shell.html`（卡片 + 标准 HTMX 4 写表单头 + 顶部错误槽 + 底部 `form_actions`，CSRF 统一渲染）与 `form_field.html`（label + 必填号 + 控件槽 + help）。
+4. **抽屉片段**：`drawer_shell.html`（`data-drawer-fragment` 根表单 + 独立错误槽 + 底栏）；标题栏与关闭按钮仍由 layout 的全局抽屉壳唯一提供。
+5. **全局短标签**：`badge` / `taskBadge` / `aiJobBadge` / `severityBadge` / `emptyState` / `pagerBar` / `csrfField`，Go 只委托固定 Jet 片段并透传请求级 `t`/`lang`，不拼 HTML。
+6. **批量条**：`bulk_bar.html`（`bulkBarOpen` / `bulkBtn` / `bulkBarClose`）。
 
 这些都属**共享渲染基础设施**，一次封装、页面直接用；**不要**退化成逐模块传翻译函数或逐模块定义 UI 枚举。
+组件模板集（`pkg/view/ui/templates/ui/*.jet`）是 builder 组件的控件，不带后台表单的 label/必填/说明，两条线不复用同一文件。
+
+## 待实施
+
+- 存量 200+ 后台页面尚未一次性迁移到上述部件；新页面按手册写，存量页面在业务迭代时按批次迁移，不保留旧写法或兼容层。
+- `date_filter.html` 仍是 include 形态（参数多，未做全局短标签）。
+- 文件上传表单暂不复用 `form_shell` 的写方法声明（需要 `hx-encoding`），按页面显式声明。

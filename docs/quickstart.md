@@ -35,3 +35,7 @@
    ```bash
    go test ./internal/module/<mod>/... ./public/test/<mod>/...
    ```
+
+> 页面里的列表壳、表单壳、字段、抽屉、空态、分页与徽标一律按部件手册写：
+> [后台 UI 部件手册](ui-components.md)。黄金样板是 `masterdata`（列表）与
+> `inventory` 变动原因 / 仓库抽屉（表单与抽屉）。
