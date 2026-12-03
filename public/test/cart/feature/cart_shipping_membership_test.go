@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	mockpaypal "go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
@@ -56,7 +55,7 @@ func TestCartCheckoutFreeShippingChangesOrderShipping(t *testing.T) {
 	f.setShippingPolicy(t, 800, 0)
 
 	member := membershipservice.NewService(f.db, f.projects)
-	f.cart = cartservice.NewService(f.orders, f.products, f.products, mockpaypal.New(cartTestSecret), cartTestSecret, member, f.projects)
+	f.cart = cartservice.NewService(f.orders, f.products, f.products, offlineGateway{}, cartTestSecret, member, f.projects)
 
 	guestSnap := f.addToCart(t, variantID, 1, "")
 	guestReq := f.checkoutReq(guestSnap.Cookie)

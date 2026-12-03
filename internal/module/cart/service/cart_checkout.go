@@ -5,10 +5,13 @@ import (
 	"strings"
 	"time"
 
-	"go_wp/internal/module/cart/contract"
 	"go_wp/internal/module/cart/dto"
 	"go_wp/internal/module/cart/enums"
 	"go_wp/internal/module/order/contract"
+	paymentcontract "go_wp/internal/module/payment/contract"
+	"go_wp/pkg/safepath"
+	"go_wp/pkg/seo"
+	"net/url"
 )
 
 func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (res *cartdto.CheckoutResp, err error) {
@@ -75,11 +78,10 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		Billing:       billingOrShipping(req.Billing, shipping),
 		ShippingTotal: shippingTotal,
 
-		PaymentMethod:      s.pay.Method(),
-		PaymentMethodTitle: s.pay.Title(),
-		Remark:             strings.TrimSpace(req.Remark),
-		RequestID:          strings.TrimSpace(req.RequestID),
-		Locale:             req.Locale,
+		PaymentMethod: strings.TrimSpace(req.PaymentMethod),
+		Remark:        strings.TrimSpace(req.Remark),
+		RequestID:     strings.TrimSpace(req.RequestID),
+		Locale:        req.Locale,
 
 		CouponCode: strings.TrimSpace(req.CouponCode),
 
@@ -100,8 +102,6 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		Currency:      created.Currency,
 		Email:         email,
 		AccountMailed: created.AccountMailed,
-
-		Cookie: s.emptyCookie(),
 	}
 
 	if created.Total == 0 {
@@ -118,36 +118,44 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 			return res, nil
 		}
 		res.Paid = true
+		res.Cookie = s.emptyCookie()
 		res.Status = paid.Status
 		return res, nil
 	}
 
-	charge, cerr := s.pay.Charge(ctx, &cartcontract.PaymentChargeReq{
-		OrderNo:  created.OrderNo,
-		Amount:   created.Total,
-		Currency: created.Currency,
-		Email:    email,
-	})
-	if cerr != nil {
+	if s.pay == nil {
 		res.PaymentError = cartenums.ErrPaymentFailed
 		return res, nil
 	}
-
-	paid, perr := s.orders.PayOrder(ctx, &ordercontract.PayOrderReq{
-		OrderID:            created.ID,
-		PaymentMethod:      s.pay.Method(),
-		PaymentMethodTitle: s.pay.Title(),
-		TransactionID:      charge.TransactionID,
-		Remark:             "访客结算支付成功",
-	})
-	if perr != nil {
-
+	detail, err := s.orders.GetOrderDetailByNo(ctx, &ordercontract.GetOrderByNoReq{ProjectID: projectID, OrderNo: created.OrderNo})
+	if err != nil || detail == nil || detail.Head == nil {
 		res.PaymentError = cartenums.ErrPaymentFailed
 		return res, nil
 	}
-	res.Paid = true
-	res.Status = paid.Status
+	lineFacts := make([]paymentcontract.Item, 0, len(detail.Items))
+	for _, line := range detail.Items {
+		lineFacts = append(lineFacts, paymentcontract.Item{Name: line.ProductName, SKU: line.SKU, Quantity: line.Quantity, UnitAmountMinor: line.UnitPrice})
+	}
+	billing := billingOrShipping(req.Billing, shipping)
+	callback := "/api/site/payments/"
+	scope := url.PathEscape(projectID) + "/" + url.PathEscape(strings.TrimSpace(req.PaymentMethod))
+	origin := strings.TrimRight(seo.SiteBaseURL(), "/")
+	action, err := s.pay.Initiate(ctx, &paymentcontract.InitiateReq{
+		ProjectID: projectID, ChannelCode: strings.TrimSpace(req.PaymentMethod), OrderID: created.ID, OrderNo: created.OrderNo, Currency: created.Currency, AmountMinor: created.Total,
+		Customer: paymentcontract.Customer{Name: name, Email: email, Phone: phone}, Billing: paymentAddress(billing), Shipping: paymentAddress(shipping),
+		Items: lineFacts, PaymentToken: req.PaymentToken, SessionID: req.PaymentSession, IPAddress: req.IPAddress, UserAgent: req.UserAgent,
+		NotifyURL: origin + callback + "webhook/" + scope, ReturnURL: origin + callback + "return/" + scope, CancelURL: origin + safepath.LocalReturnPath(req.CancelURL),
+	})
+	if err != nil {
+		res.PaymentError = cartenums.ErrPaymentFailed
+		return res, nil
+	}
+	res.Action, res.Cookie = action, s.emptyCookie()
 	return res, nil
+}
+
+func paymentAddress(in ordercontract.OrderAddress) paymentcontract.Address {
+	return paymentcontract.Address{Name: in.Name, Phone: in.Phone, Address: in.Address, Address2: in.District, City: in.City, State: in.Province, PostalCode: in.Zip, Country: in.Country}
 }
 
 func billingOrShipping(billing, shipping ordercontract.OrderAddress) ordercontract.OrderAddress {
@@ -173,65 +181,3 @@ const (
 
 	freeTransactionIDPrefix = "FREE-"
 )
-
-func (s *Service) HandlePaymentCallback(ctx context.Context, req *cartdto.PaymentCallbackReq) (res *cartdto.PaymentCallbackResp, err error) {
-	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
-		return nil, cartenums.Err(cartenums.ErrProjectRequired)
-	}
-
-	cb, cerr := s.pay.VerifyCallback(req.Headers, req.RawBody)
-	if cerr != nil {
-		return nil, cartenums.Err(cartenums.ErrCallbackSignature)
-	}
-
-	order, oerr := s.orders.GetOrderByNo(ctx, &ordercontract.GetOrderByNoReq{
-		ProjectID: req.ProjectID,
-		OrderNo:   cb.OrderNo,
-	})
-	if oerr != nil {
-		if strings.Contains(oerr.Error(), ordercontract.ErrOrderNotFound) {
-			return nil, cartenums.Err(cartenums.ErrCallbackOrderMissing)
-		}
-		return nil, oerr
-	}
-
-	if cb.Amount > 0 && cb.Amount != order.Total {
-		return nil, cartenums.Err(cartenums.ErrCallbackAmountMismatch)
-	}
-
-	if !cb.Paid {
-		return &cartdto.PaymentCallbackResp{
-			OrderID: order.ID,
-			OrderNo: order.OrderNo,
-			Status:  order.Status,
-			Paid:    false,
-			Message: cartenums.MsgCallbackUnpaid,
-		}, nil
-	}
-
-	paid, perr := s.orders.PayOrder(ctx, &ordercontract.PayOrderReq{
-		OrderID:            order.ID,
-		PaymentMethod:      cb.Method,
-		PaymentMethodTitle: cb.MethodTitle,
-		TransactionID:      cb.TransactionID,
-		Remark:             "支付通道异步回调",
-	})
-	if perr != nil {
-		return nil, perr
-	}
-	message := cartenums.MsgCallbackApplied
-	if paid.NeedsManualReview {
-		message = cartenums.MsgCallbackNeedsReview
-	} else if paid.AlreadyPaid {
-		message = cartenums.MsgCallbackAlreadyPaid
-	}
-	return &cartdto.PaymentCallbackResp{
-		OrderID: order.ID,
-		OrderNo: order.OrderNo,
-		Status:  paid.Status,
-		Paid:    true,
-		Already: paid.AlreadyPaid,
-		Applied: !paid.AlreadyPaid,
-		Message: message,
-	}, nil
-}

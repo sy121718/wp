@@ -532,4 +532,13 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8416, 'p', '1', '/admin/orders/post-adjustment', 'POST', 'order:post_adjust', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8416, true);
+
+INSERT INTO public.sys_casbin_rule VALUES
+(8417, 'p', '1', '/admin/payments/settings', 'GET', 'payment:settings_view', NULL, NULL),
+(8418, 'p', '1', '/admin/payments/transactions', 'GET', 'payment:tx_list', NULL, NULL),
+(8419, 'p', '1', '/admin/payments/webhooks', 'GET', 'payment:webhook_list', NULL, NULL),
+(8420, 'p', '1', '/admin/payments/settings/save', 'POST', 'payment:settings_save', NULL, NULL),
+(8421, 'p', '1', '/admin/payments/settings/test', 'POST', 'payment:settings_test', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

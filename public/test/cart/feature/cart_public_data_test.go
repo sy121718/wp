@@ -216,7 +216,7 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	if err := json.Unmarshal(final.Body.Bytes(), &snapshot); err != nil {
 		t.Fatal(err)
 	}
-	if !snapshot.Data.Empty {
-		t.Fatal("订单建成后应清空购物车")
+	if snapshot.Data.Empty {
+		t.Fatal("付款发起失败应保留购物车")
 	}
 }

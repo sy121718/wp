@@ -63,7 +63,141 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             if (form && !form.hasAttribute('aria-busy')) button.disabled = false;
         });
     }
-    registerView('cartState', function (root: Element) {
+    interface CheckoutChannel {
+        code: string;
+        title: string;
+        iframe_js_url?: string;
+        client_token?: string;
+        sdk_params?: {shield_script_url?: string};
+    }
+    interface CardSDK {
+        elements(): { create(kind: string, options: { token: string }): { mount(host: HTMLElement): void } };
+        confirmPay(): Promise<{ token?: string }>;
+    }
+    const cardScripts = new Map<string, Promise<void>>();
+    const checkoutChannels = new WeakMap<Element, CheckoutChannel[]>();
+    const paymentFields = new WeakMap<Element, (snapshot: CartSnapshot) => void>();
+    const approvedCard = new WeakSet<HTMLFormElement>();
+    function cardSDK(): CardSDK | undefined {
+        return (global as unknown as { Cartadicreditopay?: CardSDK }).Cartadicreditopay;
+    }
+    function loadCardScript(url: string): Promise<void> {
+        if (!['https://widget.cartadicreditopay.com/iframe.js', 'https://stg-gateway.wintopay.com/icashier/iframe.js', 'https://js.cartadicreditopay.com/js/shield/v3', 'https://stg-gateway.wintopay.com/js/shield/v3'].includes(url)) return Promise.reject(new Error('Invalid card SDK'));
+        const existing = cardScripts.get(url);
+        if (existing) return existing;
+        const load = new Promise<void>((resolve, reject) => {
+            const el = global.document.createElement('script');
+            el.src = url;
+            el.onload = () => resolve();
+            el.onerror = () => reject(new Error('Card SDK unavailable'));
+            global.document.head.append(el);
+        });
+        cardScripts.set(url, load);
+        return load;
+    }
+    function setCheckoutField(form: HTMLFormElement, name: string, value: string): void {
+        let input = form.querySelector<HTMLInputElement>('input[name="' + name + '"]');
+        if (!input) {
+            input = global.document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            form.append(input);
+        }
+        input.value = value;
+    }
+    function initCheckout(root: Element, data: CartSnapshot): void {
+        const form = root.querySelector<HTMLFormElement>('form[data-cart-operation="checkout"]');
+        const fieldset = form?.querySelector('[data-component-part="checkout"]');
+        if (!form || !fieldset) return;
+        const update = paymentFields.get(form);
+        if (update) { update(data); return; }
+        if (data.empty || data.total === 0) return;
+        const select = global.document.createElement('select');
+        select.name = 'paymentMethod';
+        select.required = true;
+        form.querySelector('input[type="hidden"][name="paymentMethod"]')?.remove();
+        const wrapper = global.document.createElement('label');
+        wrapper.textContent = global.document.documentElement.lang.startsWith('zh') ? '支付方式' : 'Payment method';
+        wrapper.append(select);
+        fieldset.prepend(wrapper);
+        const card = global.document.createElement('div');
+        fieldset.prepend(card);
+        const country = form.querySelector<HTMLSelectElement>('[name="country"]');
+        let version = 0;
+        async function renderCard(): Promise<void> {
+            card.replaceChildren();
+            const channel = checkoutChannels.get(form!)?.find((item) => item.code === select.value);
+            if (!channel?.iframe_js_url || !channel.client_token) return;
+            const chosen = select.value;
+            await loadCardScript(channel.iframe_js_url);
+            if (channel.sdk_params?.shield_script_url) await loadCardScript(channel.sdk_params.shield_script_url);
+            if (select.value !== chosen || !cardSDK()) return;
+            cardSDK()!.elements().create('card', { token: channel.client_token }).mount(card);
+        }
+        async function refresh(): Promise<void> {
+            const current = ++version;
+            const query = new URLSearchParams({project: root.getAttribute('data-project-id') || '', currency: data.currency, amount: String(data.total), country: country?.value || ''});
+            const response = await global.fetch('/api/site/checkout/payment-methods?' + query, {cache: 'no-store'});
+            if (!response.ok || current !== version) return;
+            const {data: channels} = await response.json() as {data: CheckoutChannel[]};
+            if (current !== version || !Array.isArray(channels)) return;
+            checkoutChannels.set(form!, channels);
+            select.replaceChildren(...channels.map((channel) => new Option(channel.title, channel.code)));
+            await renderCard();
+        }
+        const refreshSelection = () => { void refresh().catch(() => undefined); };
+        paymentFields.set(form, (snapshot) => {
+            const changed = snapshot.currency !== data.currency || snapshot.total !== data.total || snapshot.empty !== data.empty;
+            data = snapshot;
+            wrapper.hidden = select.disabled = snapshot.empty || snapshot.total === 0;
+            if (select.disabled) { ++version; card.replaceChildren(); }
+            else if (changed) refreshSelection();
+        });
+        country?.addEventListener('change', refreshSelection);
+        select.addEventListener('change', () => { void renderCard().catch(() => undefined); });
+        form.addEventListener('submit', (event) => {
+            if (approvedCard.delete(form)) return;
+            const channel = checkoutChannels.get(form)?.find((item) => item.code === select.value);
+            if (!channel?.iframe_js_url) { setCheckoutField(form, 'paymentToken', ''); return; }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const sdk = cardSDK();
+            if (!sdk) return;
+            void sdk.confirmPay().then((result) => {
+                if (!result.token || channel.code !== select.value) return;
+                setCheckoutField(form, 'paymentToken', result.token);
+                const shield = (global as unknown as {cartaDiCreditoPayShield?: {getSessionId(): string}}).cartaDiCreditoPayShield;
+                setCheckoutField(form, 'paymentSession', shield?.getSessionId() || '');
+                approvedCard.add(form);
+                form.requestSubmit();
+            }).catch(() => undefined);
+        }, true);
+        refreshSelection();
+    }
+    function runPaymentAction(receipt: Element): boolean {
+        const type = receipt.getAttribute('data-payment-action');
+        const target = receipt.getAttribute('data-payment-url');
+        if (!target || (type !== 'redirect' && type !== 'form_post')) return false;
+        const dest = new URL(target);
+        if (dest.protocol !== 'https:' || dest.username || dest.password) return false;
+        if (type === 'redirect') { global.location.assign(dest.href); return true; }
+        const form = global.document.createElement('form');
+        form.method = 'post';
+        form.action = dest.href;
+        form.hidden = true;
+        receipt.querySelectorAll<HTMLElement>('[data-payment-field]').forEach((el) => {
+            const input = global.document.createElement('input');
+            input.type = 'hidden';
+            input.name = el.getAttribute('data-payment-field') || '';
+            input.value = el.getAttribute('data-payment-value') || '';
+            form.append(input);
+        });
+        global.document.body.append(form);
+        HTMLFormElement.prototype.submit.call(form);
+        return true;
+    }
+    registerView('cartState', function (root: Element, data: CartSnapshot) {
+        if (!simulated()) initCheckout(root, data);
         var key = root.querySelector<HTMLInputElement>('[name="requestId"]');
         if (key && !key.value) key.value = global.crypto.randomUUID();
         enableWrites(root);
@@ -116,7 +250,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         var work = (refreshing.get(project) || Promise.resolve()).then(function () {
             var reads: unknown[] = [];
             global.document.querySelectorAll('[data-site-cart][data-site-read]').forEach(function (node) {
-                if (node.getAttribute('data-project-id') === project && node.getAttribute('data-site-view') !== 'cartState') reads.push(global.WPSiteData!.refresh(node));
+                if (node.getAttribute('data-project-id') === project) reads.push(global.WPSiteData!.refresh(node));
             });
             return Promise.all(reads);
         });
@@ -146,6 +280,8 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         var quantity = form.querySelector<HTMLInputElement>('.sky-cart-qty-input');
         if (quantity && quantity.value === (form as CartWriteForm)._cartSentQuantity) quantity.removeAttribute('data-cart-dirty');
         if (op === 'checkout') {
+            result.hidden = false;
+            if (receipt.hasAttribute('data-payment-error')) return;
             // 写基座会恢复本次临时禁用的按钮；整组永久关闭，保留这笔订单的 requestId。
             var fields = form.querySelector<HTMLFieldSetElement>('[data-component-part="checkout"]');
             if (fields) {
@@ -153,7 +289,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 fields.hidden = true;
             }
             result.hidden = false;
-            global.WPSiteActions?.run(form, 'success');
+            if (!runPaymentAction(receipt)) global.WPSiteActions?.run(form, 'success');
         }
         var cart = form.closest('[data-site-cart]');
         if (cart) refreshCarts(cart.getAttribute('data-project-id') || '');

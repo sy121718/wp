@@ -8,11 +8,15 @@ import (
 
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
+	cartservice "go_wp/internal/module/cart/service"
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
+	paymentdto "go_wp/internal/module/payment/dto"
+	"go_wp/internal/module/payment/outbound/drivers"
+	paymentservice "go_wp/internal/module/payment/service"
 )
 
-func TestCartCheckoutCreatesPaidOrderAndDeductsStock(t *testing.T) {
+func TestCartCheckoutCreatesPendingOrderAndReservesStock(t *testing.T) {
 	f := newCartFixture(t)
 	if f == nil {
 		return
@@ -36,8 +40,8 @@ func TestCartCheckoutCreatesPaidOrderAndDeductsStock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("结算失败: %v", err)
 	}
-	if !res.Paid {
-		t.Fatalf("模拟通道应当直接支付成功，实际 Paid=false（%s）", res.PaymentError)
+	if res.Paid || res.Action == nil || res.Action.Type != "none" {
+		t.Fatalf("线下转账应返回待付动作: %+v", res)
 	}
 	if res.OrderNo == "" || res.OrderID == 0 {
 		t.Fatalf("结算结果必须带单号与订单 id: %+v", res)
@@ -47,20 +51,14 @@ func TestCartCheckoutCreatesPaidOrderAndDeductsStock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读订单失败: %v", err)
 	}
-	if detail.Head.Status != ordermodel.OrderStatusPaid {
-		t.Fatalf("订单状态应为 paid，实际 %s", detail.Head.Status)
+	if detail.Head.Status != ordermodel.OrderStatusPending {
+		t.Fatalf("订单状态应为 pending，实际 %s", detail.Head.Status)
 	}
 	if detail.Head.CreatedVia != ordermodel.CreatedViaCheckout {
 		t.Fatalf("购物车结算来源应为 checkout，实际 %q", detail.Head.CreatedVia)
 	}
-	if detail.Head.PaidAt == nil {
-		t.Fatal("已付款订单必须有 paid_at（对账与时效统计都靠它）")
-	}
-	if detail.Head.PaymentMethod != "paypal" {
-		t.Fatalf("支付方式应落 paypal，实际 %q", detail.Head.PaymentMethod)
-	}
-	if detail.Head.TransactionID == "" {
-		t.Fatal("支付流水号必须落库，否则退款时无法在通道侧定位这笔钱")
+	if detail.Head.PaidAt != nil || detail.Head.PaymentMethod != "bacs" || detail.Head.TransactionID != "" {
+		t.Fatalf("线下转账不可在结账时落账: %+v", detail.Head)
 	}
 	if detail.Head.UserID == nil {
 		t.Fatal("访客结算应当自动开号并关联订单，否则客户无处查自己的订单")
@@ -219,7 +217,7 @@ func TestCartCheckoutIsIdempotentByRequestID(t *testing.T) {
 	if got := f.reservedOf(t, variantID); got != 2 {
 		t.Fatalf("预占只该加一次（应为 2），实际 %d —— 幂等失效就是重复占货", got)
 	}
-	if !second.Paid {
+	if second.Paid || second.Action == nil {
 		t.Fatal("重复结算时订单已经是已付款，结果应仍然报告已支付")
 	}
 }
@@ -269,8 +267,8 @@ func TestCartCheckoutKeepsOrderWhenPaymentFails(t *testing.T) {
 	if res.OrderNo == "" {
 		t.Fatal("支付失败也必须把单号给到访客 —— 否则他手里什么都不剩，而订单已经扣过库存")
 	}
-	if res.Cookie == "" {
-		t.Fatal("支付失败也要清空购物车：东西已经变成订单了")
+	if res.Cookie != "" {
+		t.Fatal("发起失败应保留购物车以便重试")
 	}
 
 	detail, err := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: res.OrderID})
@@ -341,5 +339,31 @@ func TestCartSetQuantityZeroRemovesLine(t *testing.T) {
 	}
 	if after.Total != 2000 {
 		t.Fatalf("剩余小计应为 2000 分，实际 %d", after.Total)
+	}
+}
+
+func TestOfflinePaymentChannelsKeepCheckoutPending(t *testing.T) {
+	f := newCartFixture(t)
+	gateway := paymentservice.NewService(f.db, f.orders, drivers.All(), cartTestSecret)
+	f.cart = cartservice.NewService(f.orders, f.products, f.products, gateway, cartTestSecret, nil, f.projects)
+	_, variant := f.addProduct(t, "线下付款商品", 20, 10)
+	for _, code := range []string{"bacs", "cod"} {
+		ch := &paymentdto.ChannelWriteReq{ProjectID: f.projectID, Code: code, Driver: code, Title: code, Enabled: true, Values: map[string]string{"bank_name": "测试银行", "account_name": "测试账户", "account_number": "1000", "instructions": "付款说明"}}
+		if err := gateway.SaveChannel(t.Context(), ch); err != nil {
+			t.Fatal(err)
+		}
+		req := f.checkoutReq(f.addToCart(t, variant, 1, "").Cookie)
+		req.PaymentMethod, req.RequestID = code, "offline-"+code
+		result, err := f.cart.Checkout(t.Context(), req)
+		if err != nil || result.Action == nil || result.Action.Type != "none" || result.Action.Instructions != "付款说明" || result.Paid {
+			t.Fatalf("%s 结账结果 %v %v", code, result, err)
+		}
+		if code == "bacs" && result.Action.BankDetails["account_number"] != "1000" {
+			t.Fatal("转账回执缺收款账户")
+		}
+		order, err := f.orders.GetOrder(t.Context(), &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: result.OrderID})
+		if err != nil || order.Head.Status != ordermodel.OrderStatusPending || order.Head.PaymentMethod != code {
+			t.Fatalf("%s 订单支付事实 %v %v", code, order, err)
+		}
 	}
 }

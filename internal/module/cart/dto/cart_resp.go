@@ -1,5 +1,7 @@
 package cartdto
 
+import paymentcontract "go_wp/internal/module/payment/contract"
+
 // CartChangedResp 是购物车变化的访客片段数据：Receipt 决定回执文案。
 type CartChangedResp struct {
 	Receipt string
@@ -31,26 +33,16 @@ type CartSnapshot struct {
 }
 
 type CheckoutResp struct {
-	OrderID  uint64 `json:"orderId"`
-	OrderNo  string `json:"orderNo"`
-	Status   string `json:"status"`
-	Total    int64  `json:"total"`
-	Currency string `json:"currency"`
-	Paid     bool   `json:"paid"`
+	Action   *paymentcontract.PaymentAction `json:"action,omitempty"`
+	OrderID  uint64                         `json:"orderId"`
+	OrderNo  string                         `json:"orderNo"`
+	Status   string                         `json:"status"`
+	Total    int64                          `json:"total"`
+	Currency string                         `json:"currency"`
+	Paid     bool                           `json:"paid"`
 
 	PaymentError  string `json:"paymentError,omitempty"`
 	Email         string `json:"email"`
 	AccountMailed bool   `json:"accountMailed"`
 	Cookie        string `json:"-"`
-}
-
-type PaymentCallbackResp struct {
-	OrderID uint64
-	OrderNo string
-	Status  string
-	Paid    bool
-	Already bool
-	Applied bool
-
-	Message string
 }

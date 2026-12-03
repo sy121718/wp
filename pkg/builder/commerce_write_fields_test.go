@@ -41,7 +41,7 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 				owner, dto, nodes = "checkoutform", reflect.TypeFor[cartdto.CartCheckoutReq](), nil
 				for _, id := range []string{"all", "required", "default"} {
 					props := checkoutform.Props{CollectBilling: id == "all"}
-					want := []string{"projectId", "locale", "requestId", "couponCode"}
+					want := []string{"projectId", "locale", "requestId", "couponCode", "cancelUrl", "paymentMethod", "paymentSession", "paymentToken", "returnUrl"}
 					for _, field := range ordercontract.CheckoutFormFields() {
 						if id == "required" && !field.Required || id == "default" && (!field.DefaultOn || field.Group == ordercontract.CheckoutGroupBilling) {
 							continue

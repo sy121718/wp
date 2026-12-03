@@ -19,6 +19,7 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/module/order/outbound/currencydict"
 	overviewhttp "go_wp/internal/module/overview/inbound/http"
+	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	purchasemediaatt "go_wp/internal/module/purchase/outbound/mediaatt"
@@ -115,9 +116,15 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Core: w.core, Stock: inventories, Purchase: w.purchases.Service,
 	})
 
+	w.payments = paymenthttp.NewPaymentModule(paymenthttp.PaymentDeps{
+		Core: w.core, CipherSecret: w.secret, Orders: w.orders.Service,
+	})
+	w.orders.LinkRefund(w.payments.Service)
+
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
 		Core:           w.core,
 		Orders:         w.orders.Service,
+		Payments:       w.payments.Service,
 		Product:        products,
 		Availability:   products,
 		Membership:     members,

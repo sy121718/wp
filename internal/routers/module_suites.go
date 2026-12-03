@@ -25,6 +25,7 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	overviewhttp "go_wp/internal/module/overview/inbound/http"
 	pagehttp "go_wp/internal/module/page/inbound/http"
+	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
@@ -69,6 +70,7 @@ func ModuleManifests() []modulekit.Manifest {
 		orderhttp.Manifest(),
 		overviewhttp.Manifest(),
 		pagehttp.Manifest(),
+		paymenthttp.Manifest(),
 		presentationhttp.Manifest(),
 		producthttp.Manifest(),
 		projecthttp.Manifest(),
@@ -89,7 +91,7 @@ func ModuleManifests() []modulekit.Manifest {
 // 需要独立二进制时按 ModulePlan 的结果裁剪组合根。
 func ModuleSuites() []modulekit.Suite {
 	return []modulekit.Suite{
-		{Name: "commerce", Modules: []string{"product", "inventory", "order", "cart", "membership", "purchase"}},
+		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase"}},
 		{Name: "mail", Modules: []string{"mail"}},
 		{Name: "insight", Modules: []string{"analytics", "seo", "knowledge", "skill", "ai"}},
 	}

@@ -106,15 +106,15 @@ func TestCartPaidOrderRequiresPositiveAmountGateway(t *testing.T) {
 	if err != nil {
 		t.Fatalf("结算失败: %v", err)
 	}
-	if !res.Paid {
+	if res.Paid || res.Action == nil {
 		t.Fatalf("收费订单应经通道支付成功，实际 Paid=false（%s）", res.PaymentError)
 	}
 	detail, err := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: res.OrderID})
 	if err != nil {
 		t.Fatalf("读订单失败: %v", err)
 	}
-	if detail.Head.PaymentMethod != "paypal" {
-		t.Fatalf("收费订单必须走真实通道（paypal），实际 %q —— 0 元分支不能误伤付费单",
+	if detail.Head.PaymentMethod != "bacs" {
+		t.Fatalf("收费订单必须走真实通道（bacs），实际 %q —— 0 元分支不能误伤付费单",
 			detail.Head.PaymentMethod)
 	}
 	if detail.Head.Total != 2500 {

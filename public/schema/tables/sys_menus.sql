@@ -418,4 +418,11 @@ INSERT INTO public.sys_menus VALUES
 	(306, 'order:profit_view', '查看订单利润', 89, 3, '', '', 'order.profit_view', '', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owProfitView')
 ON CONFLICT DO NOTHING;
 
+
+INSERT INTO public.sys_menus VALUES
+(307, 'payment:settings_view', '支付设置', 96, 2, '/admin/payments/settings', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'paySet'),
+(308, 'payment:tx_list', '支付流水', 96, 2, '/admin/payments/transactions', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'payTx'),
+(309, 'payment:webhook_list', '回调日志', 96, 2, '/admin/payments/webhooks', '', '', '', 1, 0, 0, 1, 15, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'payLogs')
+ON CONFLICT DO NOTHING;
+
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

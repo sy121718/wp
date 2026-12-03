@@ -34,20 +34,14 @@ type CartViewReq struct {
 	Cookie    string `json:"-" form:"-"`
 }
 
-type PaymentCallbackReq struct {
-	ProjectID string
-	Headers   map[string]string
-	RawBody   []byte
-}
-
-// PaymentCallbackQueryReq 是支付回调的查询串形状。
-type PaymentCallbackQueryReq struct {
-	ProjectID string `form:"projectId"`
-}
-
 type CartCheckoutReq struct {
-	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
-	Cookie    string `json:"-" form:"-"`
+	PaymentMethod  string `form:"paymentMethod" json:"paymentMethod" binding:"max=40"`
+	PaymentToken   string `form:"paymentToken" json:"paymentToken" binding:"max=4096"`
+	PaymentSession string `form:"paymentSession" json:"paymentSession" binding:"max=512"`
+	ReturnURL      string `form:"returnUrl" json:"returnUrl" binding:"max=1000"`
+	CancelURL      string `form:"cancelUrl" json:"cancelUrl" binding:"max=1000"`
+	ProjectID      string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	Cookie         string `json:"-" form:"-"`
 
 	Email string `json:"email" form:"email"`
 	Name  string `json:"name" form:"name"`

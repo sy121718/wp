@@ -42,8 +42,8 @@ func TestCartCheckoutAppliesCoupon(t *testing.T) {
 	if err != nil {
 		t.Fatalf("带券结算失败: %v", err)
 	}
-	if !res.Paid {
-		t.Fatalf("应支付成功，实际 Paid=false（%s）", res.PaymentError)
+	if res.Paid || res.Action == nil {
+		t.Fatalf("应返回待付动作（%s）", res.PaymentError)
 	}
 
 	detail, err := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: res.OrderID})

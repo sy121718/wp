@@ -337,4 +337,13 @@ INSERT INTO public.sys_menu_permission VALUES
 	(280, 306, 'order:profit_view', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
+
+INSERT INTO public.sys_menu_permission VALUES
+(281, 307, 'payment:settings_view', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+(282, 308, 'payment:tx_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+(283, 309, 'payment:webhook_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+(284, 307, 'payment:settings_save', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+(285, 307, 'payment:settings_test', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
 SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menu_permission), true);

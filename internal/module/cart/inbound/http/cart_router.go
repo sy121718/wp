@@ -6,10 +6,10 @@ import (
 
 	"go_wp/config"
 	"go_wp/internal/appcore"
-	"go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
+	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/auth"
@@ -20,21 +20,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ResolveSecrets 解析购物车自己的两个密钥；没配置就回退到会话密钥并告警
-// （轮换 auth.session_secret 会同时让购物车 cookie 与支付回调验签失效）。
-func ResolveSecrets() (cookieSecret, paymentCallbackSecret string) {
+// ResolveCookieSecret 解析购物车 Cookie 专用密钥。
+func ResolveCookieSecret() string {
 	sessionSecret := auth.SessionSecret()
 	if strings.TrimSpace(sessionSecret) == "" {
 		panic("会话密钥未初始化（auth 组件未 Init），购物车 cookie 无法签名")
 	}
-	return resolvePurposeSecret("cart.cookie_secret", "购物车 cookie 签名", sessionSecret),
-		resolvePurposeSecret("cart.payment_callback_secret", "支付回调验签", sessionSecret)
+	return resolvePurposeSecret("cart.cookie_secret", "购物车 cookie 签名", sessionSecret)
 }
 
-// resolvePurposeSecret 取专用密钥；没配置就回退到会话密钥并留下装配告警。
-//
-// 回退不是等价物：轮换 auth.session_secret 会同时让购物车 cookie 与支付回调验签
-// 失效，所以这里显式记一条建议单独配置密钥的日志。
 func resolvePurposeSecret(configKey, purpose, sessionSecret string) string {
 	configured := ""
 	if v, err := config.GetViper(); err == nil && v != nil {
@@ -52,6 +46,7 @@ type CartDeps struct {
 	Core *appcore.Core
 
 	Orders           ordercontract.OrderService
+	Payments         paymentcontract.CheckoutPort
 	Product          productcontract.VariantSnapshotPort
 	Availability     productcontract.VariantAvailabilityLookupPort
 	Membership       membershipcontract.Reader
@@ -65,20 +60,20 @@ type CartModule struct {
 	Deps    CartDeps
 }
 
-// NewCartModule 构造 cart 服务；两个密钥由模块入口自行解析。
+// NewCartModule 构造购物车模块并注入支付端口。
 func NewCartModule(d CartDeps) *CartModule {
-	cookieSecret, callbackSecret := ResolveSecrets()
+	cookieSecret := ResolveCookieSecret()
 	return &CartModule{
 		Service: cartservice.NewService(
 			d.Orders, d.Product, d.Availability,
-			mockpaypal.New(callbackSecret), cookieSecret,
+			d.Payments, cookieSecret,
 			d.Membership, d.ShippingPolicy,
 		),
 		Deps: d,
 	}
 }
 
-// Setup 是 cart 模块唯一入口：访客公开面与支付回调都在这里挂。
+// Setup 挂载访客购物车入口。
 func (m *CartModule) Setup() {
 	if m == nil || m.Service == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil || m.Deps.Core.Router == nil {
 		return
@@ -100,5 +95,4 @@ func (m *CartModule) Setup() {
 	post("/clear", h.Clear)
 	post("/checkout", h.Checkout)
 
-	p.Router.POST("/payment/callback", NewCallbackHandle(m.Service).PaymentCallback)
 }

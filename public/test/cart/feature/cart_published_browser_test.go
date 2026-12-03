@@ -17,10 +17,11 @@ import (
 	"github.com/spf13/viper"
 
 	"go_wp/internal/appcore"
-	cartcontract "go_wp/internal/module/cart/contract"
+
 	carthttp "go_wp/internal/module/cart/inbound/http"
-	"go_wp/internal/module/cart/outbound/mockpaypal"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
+	paymentcontract "go_wp/internal/module/payment/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
@@ -34,6 +35,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 )
 
@@ -50,10 +52,10 @@ func TestPublishedCartBrowser(t *testing.T) {
 	t.Cleanup(func() { _ = auth.Close() })
 	for _, tc := range []struct {
 		name string
-		pay  cartcontract.PaymentGateway
+		pay  paymentcontract.CheckoutPort
 		paid bool
 	}{
-		{"paid", mockpaypal.New(cartTestSecret), true}, {"pending", failingGateway{}, false},
+		{"bank-transfer", offlineGateway{}, false}, {"pending", failingGateway{}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newCartFixtureWithGateway(t, tc.pay)
@@ -79,6 +81,9 @@ func TestPublishedCartBrowser(t *testing.T) {
 				},
 			}
 			mod.Setup()
+			engine.GET("/api/site/checkout/payment-methods", func(c *gin.Context) {
+				response.Success(c, []paymentcontract.AvailableChannel{{Code: "bacs", Title: "银行转账"}})
+			})
 			engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
 			publishCartBrowserPage(t, f, current.id, other.id, engine)
 			server := httptest.NewServer(engine)
@@ -135,6 +140,9 @@ func cartBrowserProducts(t *testing.T, f *cartFixture) (browserProduct, browserP
 		attrs = append(attrs, group.ID)
 	}
 	makeProduct := func(name string) browserProduct {
+		if _, err := f.inventory.CreateSKU(ctx, &inventorydto.CreateSKUReq{ProjectID: f.projectID, SKUCode: "SKU-" + name, Name: name}); err != nil {
+			t.Fatal(err)
+		}
 		id, blue := f.addProduct(t, name, 12.34, 10)
 		published := productenums.StatusPublished
 		if _, err := f.products.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: id, AttributeIDs: attrs, Status: &published}); err != nil {
@@ -143,10 +151,13 @@ func cartBrowserProducts(t *testing.T, f *cartFixture) (browserProduct, browserP
 		if _, err := f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{ProjectID: f.projectID, ID: blue, OptionValues: json.RawMessage(`{"color":"blue","size":"l"}`)}); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := f.inventory.CreateSKU(ctx, &inventorydto.CreateSKUReq{ProjectID: f.projectID, SKUCode: "RED-" + id, Name: name}); err != nil {
+			t.Fatal(err)
+		}
 		price := 5.67
 		red, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
 			ProjectID: f.projectID, ProductID: id, SKUCode: "RED-" + id, Price: &price,
-			SKULines: []productdto.SKULineReq{{SKUCode: "RED-" + id, Qty: 1}},
+			SKULines:     []productdto.SKULineReq{{SKUCode: "RED-" + id, Qty: 1}},
 			OptionValues: json.RawMessage(`{"color":"red","size":"m"}`),
 		})
 		if err != nil {

@@ -558,4 +558,13 @@ INSERT INTO public.sys_permission VALUES
 	(741, 'order:shipping_address', '修改收货地址', 'order', '/admin/orders/shipping-address', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 741, true);
+
+INSERT INTO public.sys_permission VALUES
+(742, 'payment:settings_view', '支付设置', 'payment', '/admin/payments/settings', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+(743, 'payment:tx_list', '支付流水', 'payment', '/admin/payments/transactions', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+(744, 'payment:webhook_list', '回调日志', 'payment', '/admin/payments/webhooks', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+(745, 'payment:settings_save', '保存支付设置', 'payment', '/admin/payments/settings/save', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+(746, 'payment:settings_test', '测试支付通道', 'payment', '/admin/payments/settings/test', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', (SELECT MAX(id) FROM public.sys_permission), true);

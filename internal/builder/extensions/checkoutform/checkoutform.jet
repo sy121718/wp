@@ -4,6 +4,11 @@
 <form class="sky-checkout-form" method="post" action="/api/site/cart/ui/checkout" data-cart-operation="checkout" data-write data-write-session="visitor" hx-post="/api/site/cart/ui/checkout" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
 <fieldset class="sky-checkout-group sky-checkout-fields" data-component-part="checkout" tabindex="-1">
 <input type="hidden" name="requestId" value=""><input type="hidden" name="projectId" value="{{ .V.ProjectID }}">{{ if .V.Locale }}<input type="hidden" name="locale" value="{{ .V.Locale }}">{{ end }}
+<input type="hidden" name="cancelUrl" value="">
+<input type="hidden" name="paymentMethod" value="">
+<input type="hidden" name="paymentSession" value="">
+<input type="hidden" name="paymentToken" value="">
+<input type="hidden" name="returnUrl" value="">
 {{ range _, g := .V.Groups }}<fieldset class="sky-checkout-group" data-group="{{ g.Key }}"><legend class="sky-checkout-legend">{{ t(g.TitleKey, g.Title) }}</legend><div class="sky-checkout-grid">
 {{ range _, f := g.Fields }}<div class="sky-checkout-field{{ if f.Wide }} is-wide{{ end }}"><label for="sky-checkout-{{ .NodeID }}-{{ f.Key }}">{{ f.Label }}</label>
 {{ if f.Type == "country" }}<select id="sky-checkout-{{ .NodeID }}-{{ f.Key }}" name="{{ f.Key }}"{{ if f.Required }} required{{ end }}>{{ range _, o := f.Options }}<option value="{{ o.Code }}"{{ if o.Selected }} selected{{ end }}>{{ o.Label }}</option>{{ end }}</select>

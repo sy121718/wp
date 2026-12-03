@@ -8,9 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
-	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
-	mockpaypal "go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
@@ -18,6 +16,7 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderservice "go_wp/internal/module/order/service"
+	paymentcontract "go_wp/internal/module/payment/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -53,15 +52,14 @@ func (f *fakeMail) findTemplate(key string) *mailcontract.SendInput {
 
 type failingGateway struct{}
 
-func (failingGateway) Method() string { return "paypal" }
-func (failingGateway) Title() string  { return "PayPal（模拟失败）" }
-
-func (failingGateway) Charge(_ context.Context, _ *cartcontract.PaymentChargeReq) (*cartcontract.PaymentChargeResult, error) {
-	return nil, errors.New("模拟通道不可用")
+func (failingGateway) Initiate(context.Context, *paymentcontract.InitiateReq) (*paymentcontract.PaymentAction, error) {
+	return nil, errors.New("测试通道不可用")
 }
 
-func (failingGateway) VerifyCallback(map[string]string, []byte) (*cartcontract.PaymentCallback, error) {
-	return nil, errors.New("模拟通道不可用")
+type offlineGateway struct{}
+
+func (offlineGateway) Initiate(context.Context, *paymentcontract.InitiateReq) (*paymentcontract.PaymentAction, error) {
+	return &paymentcontract.PaymentAction{Type: "none", Instructions: "Test transfer"}, nil
 }
 
 type cartFixture struct {
@@ -79,10 +77,10 @@ type cartFixture struct {
 
 func newCartFixture(t *testing.T) *cartFixture {
 	t.Helper()
-	return newCartFixtureWithGateway(t, mockpaypal.New(cartTestSecret))
+	return newCartFixtureWithGateway(t, offlineGateway{})
 }
 
-func newCartFixtureWithGateway(t *testing.T, gateway cartcontract.PaymentGateway) *cartFixture {
+func newCartFixtureWithGateway(t *testing.T, gateway paymentcontract.CheckoutPort) *cartFixture {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if err := schema.Apply(db); err != nil {
@@ -219,11 +217,12 @@ func (f *cartFixture) addToCart(t *testing.T, variantID string, qty int, cookie 
 
 func (f *cartFixture) checkoutReq(cookie string) *cartdto.CartCheckoutReq {
 	return &cartdto.CartCheckoutReq{
-		ProjectID: f.projectID,
-		Cookie:    cookie,
-		Email:     "buyer@example.com",
-		Name:      "张三",
-		Phone:     "13800000000",
+		PaymentMethod: "bacs",
+		ProjectID:     f.projectID,
+		Cookie:        cookie,
+		Email:         "buyer@example.com",
+		Name:          "张三",
+		Phone:         "13800000000",
 		Shipping: orderdto.OrderAddress{
 			Name: "张三", Phone: "13800000000",
 			Province: "广东省", City: "深圳市", District: "南山区",

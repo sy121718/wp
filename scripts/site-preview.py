@@ -44,7 +44,7 @@ STORAGE = os.path.join(REPO, "public", "storage")
 BACKEND = os.environ.get("SITE_PREVIEW_BACKEND", "http://127.0.0.1:8080")
 
 # 需要回源的控制面路径前缀（与 routes.go 挂载的公开面一致）：
-#   片段端点 /_fragments/{type}、访问统计 /analytics/collect、支付回调 /payment/callback。
+#   片段端点 /_fragments/{type}、访问统计 /analytics/collect。
 PROXY_PREFIXES = ("/_fragments/", "/analytics/", "/payment/")
 
 

@@ -104,7 +104,7 @@ func (a *assembly) installModules() {
 		PermDirectory: aipermdirectory.New(w.admin.Service),
 	})
 	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
-		Core: w.core,
+		Core:  w.core,
 		Pages: w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,
 		Products: products, ProductSearch: products, Collections: w.content.Collections, Instances: w.presentations.Service,
 		Blueprints: w.blueprints.Service, Articles: w.content.Service,
@@ -134,6 +134,7 @@ const accessUnlockPath = builtin.AccessUnlockPath
 
 func siteFaceChain(prefix string) []gin.HandlerFunc {
 	return []gin.HandlerFunc{
+		allowVisitorPaymentSDK,
 		builtin.SiteRedirectMiddleware(prefix),
 		builtin.AccessGuardMiddleware(prefix),
 		builtin.SiteCacheMiddleware(),
@@ -141,6 +142,18 @@ func siteFaceChain(prefix string) []gin.HandlerFunc {
 		builtin.StaticGzipMiddleware(),
 		siteDirIndexServeMiddleware(prefix),
 	}
+}
+
+// allowVisitorPaymentSDK 把托管支付组件的来源限制在发布访问面。
+func allowVisitorPaymentSDK(c *gin.Context) {
+	const widget = " https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com"
+	const shield = " https://js.cartadicreditopay.com"
+	headers := c.Writer.Header()
+	if policy := headers.Get("Content-Security-Policy"); policy != "" {
+		policy = strings.Replace(policy, "https://cdn.jsdelivr.net;", "https://cdn.jsdelivr.net"+widget+shield+";", 1)
+		headers.Set("Content-Security-Policy", policy+"; frame-src 'self'"+widget+"; connect-src 'self'"+widget+shield+" https://api.cartadicreditopay.com")
+	}
+	c.Next()
 }
 
 func activeEntryFile(root, rel string) (string, bool) {

@@ -59,7 +59,6 @@ var envBindableKeys = []string{
 	"analytics.pepper",
 
 	"cart.cookie_secret",
-	"cart.payment_callback_secret",
 }
 
 func applyEnvOverrides(cfg *viper.Viper) error {

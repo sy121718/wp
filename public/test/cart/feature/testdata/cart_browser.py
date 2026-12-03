@@ -83,7 +83,7 @@ with sync_playwright() as pw:
             pay.locator('[name='+name+']').fill(value)
 
     retry_id = None
-    if outcome == 'paid':
+    if outcome == 'bank-transfer':
         # 真实维度键决定 SKU；重复实例与同维度的另一件商品不串，非法组合不能保留上个 SKU。
         pick(copy, 'red', 'm')
         expect(copy_buy).to_have_value(red_sku)
@@ -168,16 +168,22 @@ with sync_playwright() as pw:
     assert not retry_id or retry_id == request_id
     fill_checkout()
     button = pay.locator('button[type=submit]')
+    expect(pay.locator('[name=paymentMethod]')).to_have_value('bacs')
     r = submit(button, 'checkout')
     receipt = pay.locator('[data-cart-result] > [data-cart-receipt=checkout]')
     expect(receipt).to_be_visible()
-    expect(pay.locator('[data-cart-result]')).to_be_focused()
+    if outcome == 'bank-transfer':
+        expect(pay.locator('[data-cart-result]')).to_be_focused()
     expect(other.locator('[data-cart-result]')).to_be_empty()
     expect(other.locator('button[type=submit]')).to_be_enabled()
-    expect(button).to_be_disabled()
-    expect(button).to_be_hidden()
+    if outcome == 'bank-transfer':
+        expect(button).to_be_disabled()
+        expect(button).to_be_hidden()
+    else:
+        expect(button).to_be_enabled()
+        expect(button).to_be_visible()
     expect(pay.locator('[name=requestId]')).to_have_value(request_id)
-    expect(badge).to_have_text('0')
+    expect(badge).to_have_text('0' if outcome == 'bank-transfer' else '2')
     paid = receipt.locator('[data-checkout-title]').inner_text() == '已付款'
     assert paid == (outcome == 'paid')
     if not paid:
@@ -198,7 +204,7 @@ with sync_playwright() as pw:
             return response.json()['data']
 
         line = {'projectId':project, 'variantId':variant}
-        assert data_post('add', dict(line, quantity='1'))['itemCount'] == 1
+        assert data_post('add', dict(line, quantity='1'))['itemCount'] == 3
         assert data_post('quantity', dict(line, quantity='2'))['itemCount'] == 2
         assert data_post('clear', {'projectId':project})['empty']
         assert data_post('add', dict(line, quantity='2'))['itemCount'] == 2
