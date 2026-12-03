@@ -305,15 +305,16 @@ func (s *Service) AfterCorrect(ctx context.Context, tx gorm.DB, req *correctionc
 }
 
 // computeOrderProfitTx 事务内的利润核算（更正重算用；与完结同口径）。
+// 退款/费用直接用本单已冻结的主币列：更正可能改的就是这两列，重读 order_fees 会把
+// 更正结果覆盖回旧值。成本与运费仍回读仓库快照（更正白名单不含成本）。
 func (s *Service) computeOrderProfitTx(ctx context.Context, tx *gorm.DB, projectID string,
 	e *ordermodel.OrderEntity) (profit, costTotal, shipCost, feeTotal, refundTotal int64) {
 	rate := s.orderBaseRate(e)
 	costTotal = s.netOutboundCostTx(ctx, projectID, e)
-	refundTotal = s.orderRefundTotal(ctx, projectID, e.ID)
-	feeTotal = s.orderFeeTotal(ctx, projectID, e.ID)
 	shipCost = s.shipCostTotalTx(ctx, projectID, e)
-	profit = convertCents(e.Total+e.CustomerShippingFee-refundTotal, rate) - costTotal - shipCost - feeTotal
-	refundTotal = convertCents(refundTotal, rate)
+	feeTotal = e.FeeTotal
+	refundTotal = e.RefundTotal
+	profit = convertCents(e.Total+e.CustomerShippingFee, rate) - refundTotal - costTotal - shipCost - feeTotal
 	return
 }
 

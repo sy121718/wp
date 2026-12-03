@@ -99,9 +99,9 @@ type ProductSalesRow struct {
 	Profit      int64  `gorm:"column:profit"`
 }
 
-// ProductSalesByRange 按商品（product_id）聚合销量、销售额、毛利与退货件数。
-// 毛利按订单行成本快照折算：用订单出库成本按订单行销售额占比分摊到商品（近似且同源），
-// 退货件数取已收货退货。
+// ProductSalesByRange 按商品（product_id）聚合销量、销售额与毛利。
+// 毛利只取**已完结且已冻结**订单的 profit_amount，按本商品行销售额占订单销售额的比例分摊
+// （与利润瀑布同源，未完结订单的预估利润不计入毛利排行）。
 func (m *OrderModel) ProductSalesByRange(ctx context.Context, projectID string, from, to time.Time,
 	limit int) ([]*ProductSalesRow, error) {
 	if strings.TrimSpace(projectID) == "" {
@@ -115,13 +115,14 @@ func (m *OrderModel) ProductSalesByRange(ctx context.Context, projectID string, 
 	}
 	out := make([]*ProductSalesRow, 0, 32)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		// 毛利近似：订单冻结利润按本商品销售额占订单销售额的比例分摊（与利润瀑布同源）。
+		// 毛利分摊：仅已完结且冻结的订单参与；按行销售额占订单销售额比例分摊冻结利润。
 		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
 			Select(`i.product_id, MAX(i.product_name) AS product_name,
 				COALESCE(SUM(i.quantity),0) AS units, COALESCE(SUM(i.line_total),0) AS sales,
 				COALESCE(SUM(
-					CASE WHEN o.subtotal > 0 THEN o.profit_amount * i.line_total / o.subtotal ELSE 0 END
-				),0) AS profit`).
+					CASE WHEN o.status = ? AND o.frozen_at IS NOT NULL AND o.subtotal > 0
+						THEN o.profit_amount * i.line_total / o.subtotal ELSE 0 END
+				),0) AS profit`, OrderStatusCompleted).
 			Group("i.product_id").
 			Order("sales DESC").Limit(limit).Scan(&out).Error
 	})

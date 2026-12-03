@@ -110,7 +110,7 @@ func (s *Service) ProductOverview(ctx context.Context, projectID, fromRaw, toRaw
 		}
 		stats = append(stats, &orderdto.OverviewProductStats{
 			ProductID: r.ProductID, ProductName: r.ProductName, Units: r.Units, Sales: r.Sales,
-			ReturnedUnits: ret, ReturnRatePct: pct,
+			Profit: r.Profit, ReturnedUnits: ret, ReturnRatePct: pct,
 		})
 	}
 	// 当前可售 + 未配置 SKU 体检：同一批商品事实回填。

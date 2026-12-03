@@ -241,22 +241,43 @@ func TestProductOverviewRanksAndDirection(t *testing.T) {
 	if view.SlowSellers[0].Label != "冷门商品" {
 		t.Fatalf("滞销榜首位应是低销量商品，实际 %q", view.SlowSellers[0].Label)
 	}
-	// 毛利 / 可售 / 未配置三列有真实回填（不要求特定值，但不得全是默认 0 / 空）。
-	hasProfit, hasAvailable := false, false
-	for _, st := range view.Stats {
-		if st.Profit != 0 {
-			hasProfit = true
-		}
-		if st.Available > 0 {
-			hasAvailable = true
-		}
-	}
-	if !hasAvailable {
-		t.Fatalf("当前可售应由商品契约回填（>0）: %+v", view.Stats)
-	}
-	_ = hasProfit // 毛利来自订单冻结利润分摊；预估订单尚未冻结时可为 0，此处只验可售与方向。
 	if view.Unconfigured == nil {
 		t.Fatalf("未配置 SKU 体检应为空列表而非 nil")
+	}
+}
+
+// 阶段 E 收尾：商品概览毛利只取已完结冻结订单分摊，完结单商品毛利非零。
+func TestProductOverviewProfitFromCompletedOrders(t *testing.T) {
+	f := newOrderFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	_, vid := f.addProduct(t, "毛利商品", 100, 10)
+	created, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 1))
+	if err != nil {
+		t.Fatalf("建单失败: %v", err)
+	}
+	f.payOrder(t, created.ID)
+	if _, derr := f.orders.DispatchPackages(ctx, &orderdto.DispatchPackagesReq{
+		ProjectID: f.projectID, OrderID: created.ID,
+		Packages: []orderdto.PackagePlanReq{{PackageNo: 1, Lines: []orderdto.PackagePlanLine{{OrderItemID: f.orderItemIDs(t, created.ID)[0], Quantity: 1}}}},
+	}); derr != nil {
+		t.Fatalf("分包失败: %v", derr)
+	}
+	shipPackage(t, f, created)
+	if ferr := f.orders.FinishOrder(ctx, &orderdto.FinishOrderReq{ProjectID: f.projectID, OrderID: created.ID}); ferr != nil {
+		t.Fatalf("完结失败: %v", ferr)
+	}
+	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "")
+	if verr != nil {
+		t.Fatalf("读商品概览失败: %v", verr)
+	}
+	if len(view.Stats) != 1 || view.Stats[0].Profit <= 0 {
+		t.Fatalf("完结单商品毛利应非零（销售额 %d 高于成本，利润为正）: %+v", created.Total, view.Stats)
+	}
+	if len(view.ByProfit) == 0 || view.ByProfit[0].Value != view.Stats[0].Profit {
+		t.Fatalf("毛利排行应取自已完结分摊毛利: %+v", view.ByProfit)
 	}
 }
 
