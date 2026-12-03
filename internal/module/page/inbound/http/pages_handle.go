@@ -491,7 +491,7 @@ func (h *pagesAdminHandle) CreateProject(c *gin.Context) {
 		pageview.FailScene(c, "project", err)
 		return
 	}
-	pageview.RenderFragment(c, "admin/page/project_created.html", &pagedto.ProjectCreatedResp{Project: *project})
+	pageview.RenderFragment(c, "admin/page/components/project_created.html", &pagedto.ProjectCreatedResp{Project: *project})
 }
 
 func (h *pagesAdminHandle) CreatePage(c *gin.Context) {
@@ -527,7 +527,7 @@ func (h *pagesAdminHandle) CreatePage(c *gin.Context) {
 		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
-	pageview.RenderFragment(c, "admin/page/page_created.html", &pagedto.PageCreatedResp{Page: page})
+	pageview.RenderFragment(c, "admin/page/components/page_created.html", &pagedto.PageCreatedResp{Page: page})
 }
 
 func (h *pagesAdminHandle) DeletePage(c *gin.Context) {

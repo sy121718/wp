@@ -313,7 +313,7 @@ func pageTranslationsSaved(c *gin.Context, written int) {
 // 它是**失败**响应：状态码必须是 4xx，不能以 200 交回 —— 否则写基座会当成成功。
 // 逐行原因（哪一行、什么原因）是用户要的明细，所以保留专用片段而不是压成一句归口文案。
 func (h *pagesAdminHandle) renderTranslationError(c *gin.Context, pageID, lang string, errs []pagedto.TranslationRowErrorResp) {
-	pageview.RenderFragmentStatus(c, http.StatusBadRequest, "admin/page/page_translations_save_errors.html",
+	pageview.RenderFragmentStatus(c, http.StatusBadRequest, "admin/page/components/page_translations_save_errors.html",
 		&pagedto.TranslationErrorsResp{Title: pageMsg{Key: pageenums.MsgTranslationInvalid, Fallback: translationMsgFallback[pageenums.MsgTranslationInvalid]}, Errors: errs})
 }
 
