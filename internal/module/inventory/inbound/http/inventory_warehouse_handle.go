@@ -19,10 +19,10 @@ import (
 const InventoryWarehousesPageTemplate = "admin/inventory/inventory_warehouses.html"
 
 // InventoryWarehouseNewPageTemplate 是仓库新建页模板。
-const InventoryWarehouseNewPageTemplate = "admin/inventory/inventory_warehouse_new.html"
+const InventoryWarehouseNewPageTemplate = "admin/inventory/drawers/inventory_warehouse_new.html"
 
 // InventoryWarehouseEditPageTemplate 是仓库编辑页模板。
-const InventoryWarehouseEditPageTemplate = "admin/inventory/inventory_warehouse_edit.html"
+const InventoryWarehouseEditPageTemplate = "admin/inventory/drawers/inventory_warehouse_edit.html"
 
 // InventoryWarehousesPage 渲染仓库管理页。
 func (h *inventoryPageHandle) InventoryWarehousesPage(c *gin.Context) {

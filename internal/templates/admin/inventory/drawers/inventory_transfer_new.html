@@ -1,4 +1,4 @@
-{* admin/inventory/inventory_transfer_new.html — 发起调拨申请的抽屉片段（单根 data-drawer-fragment；明细行由全局 UI 脚本铺成 JSON 请求）。 *}
+{* admin/inventory/drawers/inventory_transfer_new.html — 发起调拨申请的抽屉片段（单根 data-drawer-fragment；明细行由全局 UI 脚本铺成 JSON 请求）。 *}
 <form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/create"
       hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
       data-write-builder="inventory-transfer" data-write-close="[data-drawer]" data-write-reload

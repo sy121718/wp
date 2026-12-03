@@ -26,10 +26,10 @@ const (
 const InventoryStockSKUsPageTemplate = "admin/inventory/inventory_stock_skus.html"
 
 // InventoryStockSKUNewPageTemplate 是仓库 SKU 新建页模板。
-const InventoryStockSKUNewPageTemplate = "admin/inventory/inventory_stock_sku_new.html"
+const InventoryStockSKUNewPageTemplate = "admin/inventory/drawers/inventory_stock_sku_new.html"
 
 // InventoryStockSKUEditPageTemplate 是仓库 SKU 编辑页模板。
-const InventoryStockSKUEditPageTemplate = "admin/inventory/inventory_stock_sku_edit.html"
+const InventoryStockSKUEditPageTemplate = "admin/inventory/drawers/inventory_stock_sku_edit.html"
 
 // InventoryStockSKUsPage 渲染仓库商品 SKU 页。
 func (h *inventoryPageHandle) InventoryStockSKUsPage(c *gin.Context) {

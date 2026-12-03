@@ -28,7 +28,7 @@ import (
 const InventoryListPageTemplate = "admin/inventory/inventory.html"
 
 // InventoryAdjustPageTemplate 是库存调整（盘点 / 报损）独立页模板。
-const InventoryAdjustPageTemplate = "admin/inventory/inventory_adjust.html"
+const InventoryAdjustPageTemplate = "admin/inventory/drawers/inventory_adjust.html"
 
 // InventoryStockDetailPageTemplate 是某 SKU 各仓库存编辑页模板。
 const InventoryStockDetailPageTemplate = "admin/inventory/inventory_stock_detail.html"

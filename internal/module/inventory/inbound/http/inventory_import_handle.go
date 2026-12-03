@@ -12,10 +12,10 @@ import (
 )
 
 // InventoryStockImportPreviewTemplate 是 Excel 批量更新库存的核对表片段。
-const InventoryStockImportPreviewTemplate = "admin/inventory/inventory_stock_import_preview.html"
+const InventoryStockImportPreviewTemplate = "admin/inventory/drawers/inventory_stock_import_preview.html"
 
 // InventoryStockImportFormTemplate 是 Excel 批量更新库存第一步（选仓 + 选表格）抽屉。
-const InventoryStockImportFormTemplate = "admin/inventory/inventory_stock_import_form.html"
+const InventoryStockImportFormTemplate = "admin/inventory/drawers/inventory_stock_import_form.html"
 
 // InventoryStockImportForm 渲染「选目标仓 + 从媒体库选表格」的第一步抽屉。
 func (h *inventoryPageHandle) InventoryStockImportForm(c *gin.Context) {

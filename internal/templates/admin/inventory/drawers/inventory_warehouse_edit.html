@@ -1,8 +1,8 @@
-{* admin/inventory/inventory_warehouse_edit.html — 仓库编辑抽屉片段（黄金样板：drawer_shell + form_field）。
+{* admin/inventory/drawers/inventory_warehouse_edit.html — 仓库编辑抽屉片段（黄金样板：drawer_shell + form_field）。
    抽屉标题栏 / 关闭按钮由 layout 的全局抽屉壳提供，标题由发起按钮的 data-drawer-title 声明；
    片段只负责根表单、独立错误槽、内容与底栏动作。 *}
-{{import "../partials/drawer_shell.html"}}
-{{import "../partials/form_field.html"}}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
 {{w := .Row}}
 {{updateAction := sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)}}
 {{yield drawerOpen(id="warehouse-edit-form", action=updateAction)}}

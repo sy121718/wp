@@ -1,4 +1,4 @@
-{* admin/inventory/inventory_stock_import_preview.html — Excel 批量更新库存第二步：核对表片段。
+{* admin/inventory/drawers/inventory_stock_import_preview.html — Excel 批量更新库存第二步：核对表片段。
    单根元素 + data-drawer-fragment；表格是「原表行 → 匹配到谁 → 目标在库 → 差额」，
    用户逐行确认后整批提交（一个事务，任一失败全部回滚）。 *}
 <form data-drawer-fragment data-write data-write-builder="inventory-stock-import"

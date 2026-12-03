@@ -1,4 +1,4 @@
-{* admin/inventory/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收抽屉片段（单根 data-drawer-fragment）。 *}
+{* admin/inventory/drawers/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收抽屉片段（单根 data-drawer-fragment）。 *}
 {{tr := .Transfer}}
 {{if .Action == "approve"}}
 <form data-drawer-fragment class="perm-drawer" data-write hx-post="/api/inventory/transfer/approve" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload hx-disable="findAll button:not(:disabled)">

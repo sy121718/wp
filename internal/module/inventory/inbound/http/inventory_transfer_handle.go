@@ -27,10 +27,10 @@ const InventoryTransfersPageTemplate = "admin/inventory/inventory_transfers.html
 const InventoryTransferDetailPageTemplate = "admin/inventory/inventory_transfer_detail.html"
 
 // InventoryTransferNewPageTemplate 是调拨单创建页模板。
-const InventoryTransferNewPageTemplate = "admin/inventory/inventory_transfer_new.html"
+const InventoryTransferNewPageTemplate = "admin/inventory/drawers/inventory_transfer_new.html"
 
 // InventoryTransferActionPageTemplate 是调拨单审批 / 驳回 / 出货 / 签收动作页模板。
-const InventoryTransferActionPageTemplate = "admin/inventory/inventory_transfer_action.html"
+const InventoryTransferActionPageTemplate = "admin/inventory/drawers/inventory_transfer_action.html"
 
 const (
 	transferActionApprove = "approve"

@@ -1,4 +1,4 @@
-{* admin/inventory/inventory_stock_sku_new.html — 仓库 SKU 新建抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
+{* admin/inventory/drawers/inventory_stock_sku_new.html — 仓库 SKU 新建抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
 <form data-drawer-fragment class="perm-drawer" id="stock-sku-new-form" data-write method="post"
       action="/admin/inventory/stock/create?{{ .ListQuery }}"
       hx-post="/admin/inventory/stock/create?{{ .ListQuery }}" hx-target="find [data-write-result]"

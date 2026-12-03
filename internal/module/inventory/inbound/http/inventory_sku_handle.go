@@ -64,7 +64,7 @@ func (h *skuCatalogHandle) InventorySKUCatalogPage(c *gin.Context) {
 }
 
 // InventoryCostRevalFormTemplate 是成本重估抽屉。
-const InventoryCostRevalFormTemplate = "admin/inventory/inventory_cost_reval_form.html"
+const InventoryCostRevalFormTemplate = "admin/inventory/drawers/inventory_cost_reval_form.html"
 
 // CostRevalForm 渲染成本重估抽屉。
 func (h *skuCatalogHandle) CostRevalForm(c *gin.Context) {
@@ -97,10 +97,10 @@ func (h *skuCatalogHandle) CostRevalSubmit(c *gin.Context) {
 }
 
 // InventorySKUCatalogNewTemplate 是新建 SKU 抽屉。
-const InventorySKUCatalogNewTemplate = "admin/inventory/inventory_sku_catalog_new.html"
+const InventorySKUCatalogNewTemplate = "admin/inventory/drawers/inventory_sku_catalog_new.html"
 
 // InventorySKUCatalogEditTemplate 是 SKU 编辑抽屉（主档 + 预警覆盖）。
-const InventorySKUCatalogEditTemplate = "admin/inventory/inventory_sku_catalog_edit.html"
+const InventorySKUCatalogEditTemplate = "admin/inventory/drawers/inventory_sku_catalog_edit.html"
 
 // SKUCatalogNew 渲染新建 SKU 抽屉。
 func (h *skuCatalogHandle) SKUCatalogNew(c *gin.Context) {

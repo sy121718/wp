@@ -20,9 +20,9 @@ const outboundPageTemplate = "admin/inventory/inventory_outbound.html"
 
 const returnInboundPageTemplate = "admin/inventory/inventory_return_inbound.html"
 
-const outboundShipFormTemplate = "admin/inventory/inventory_outbound_ship.html"
+const outboundShipFormTemplate = "admin/inventory/drawers/inventory_outbound_ship.html"
 
-const returnInboundReceiveFormTemplate = "admin/inventory/inventory_return_inbound_receive.html"
+const returnInboundReceiveFormTemplate = "admin/inventory/drawers/inventory_return_inbound_receive.html"
 
 type inventoryOutboundHandle struct {
 	svc      inventorycontract.InventoryService
