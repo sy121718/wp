@@ -20,7 +20,7 @@ import (
 const FxSettingsPageTemplate = "admin/system/fx_settings.html"
 
 // FxRateFormTemplate 是「手工新增汇率」抽屉片段。
-const FxRateFormTemplate = "admin/system/fx_rate_form.html"
+const FxRateFormTemplate = "admin/system/drawers/fx_rate_form.html"
 
 // PageService 是设置页需要的服务能力：服务聚合整页数据，控制器只渲染。
 type PageService interface {

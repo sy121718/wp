@@ -55,7 +55,7 @@
             {{if .Detail.ID != 0}}
             {* 配置编辑器标记：出现即表示本次提交带完整配置（新建不带，配置由编辑页补齐） *}
             <input type="hidden" name="config_editor" value="1">
-            {{include "datarule_config_editor.html"}}
+            {{include "components/datarule_config_editor.html"}}
             {{end}}
             <div class="action-row">
                 <button type="submit" class="btn btn-primary">{{if .Detail.ID == 0}}{{ t("admin.datarules.action.create_submit", "创建规则") }}{{else}}{{ t("admin.datarules.action.save_plain", "保存") }}{{end}}</button>

@@ -23,8 +23,8 @@ const (
 	AdministratorsPageTemplate       = "admin/system/administrators"
 	AdministratorNewPageTemplate     = "admin/system/administrator_new.html"
 	AdministratorEditPageTemplate    = "admin/system/administrator_edit.html"
-	AdministratorRolesDrawerTemplate = "admin/system/administrator_roles_drawer.html"
-	AdministratorMenusDrawerTemplate = "admin/system/administrator_menus_drawer.html"
+	AdministratorRolesDrawerTemplate = "admin/system/drawers/administrator_roles_drawer.html"
+	AdministratorMenusDrawerTemplate = "admin/system/drawers/administrator_menus_drawer.html"
 )
 
 func (h *Handle) AdminList(c *gin.Context) {

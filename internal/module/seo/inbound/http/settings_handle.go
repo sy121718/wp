@@ -168,7 +168,7 @@ func (h *SettingsHandle) TrafficBindings(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/system/traffic_bindings.html", data)
+	view.RenderFragment(c, "admin/system/components/traffic_bindings.html", data)
 }
 
 // TrafficBindingsSave 保存工程 GSC/GA4 属性。

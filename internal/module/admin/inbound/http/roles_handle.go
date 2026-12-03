@@ -21,7 +21,7 @@ import (
 const (
 	RolesPageTemplate             = "admin/system/roles"
 	RoleFormPageTemplate          = "admin/system/role_form.html"
-	RolePermissionsDrawerTemplate = "admin/system/role_permissions_drawer.html"
+	RolePermissionsDrawerTemplate = "admin/system/drawers/role_permissions_drawer.html"
 )
 
 func (h *Handle) RoleList(c *gin.Context) {
