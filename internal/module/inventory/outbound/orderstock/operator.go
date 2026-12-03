@@ -158,3 +158,8 @@ func (o *Operator) OutboundFactsBySourceRef(ctx context.Context, projectID, sour
 func (o *Operator) CreateReturnInbound(ctx context.Context, in *inventorycontract.ReturnInboundDraft) (string, error) {
 	return o.svc.CreateReturnInboundDraft(ctx, in)
 }
+
+// ReturnInboundFactsBySourceRef 按引用号回读退货入库事实（良品回库原成本）。
+func (o *Operator) ReturnInboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
+	return o.svc.ReturnInboundFacts(ctx, projectID, sourceRef)
+}

@@ -58,8 +58,8 @@ func (h *skuCatalogHandle) InventorySKUCatalogPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, serr)
 		return
 	}
-	pageview.RenderPage(c, InventorySKUCatalogPageTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected, "Result": res, "Keyword": q.Keyword,
+	pageview.RenderPage(c, InventorySKUCatalogPageTemplate, &inventorydto.SKUCatalogPageResp{
+		Projects: list, SelectedProject: selected, Result: res, Keyword: q.Keyword,
 	})
 }
 
@@ -73,10 +73,8 @@ func (h *skuCatalogHandle) CostRevalForm(c *gin.Context) {
 		pageview.FailParam(c, inventoryErrScene)
 		return
 	}
-	pageview.RenderFragment(c, InventoryCostRevalFormTemplate, gin.H{
-		"SelectedProject": q.ProjectID,
-		"WarehouseID":     q.WarehouseID,
-		"SKUCode":         q.SKUCode,
+	pageview.RenderFragment(c, InventoryCostRevalFormTemplate, &inventorydto.CostRevalFormResp{
+		SelectedProject: q.ProjectID, WarehouseID: q.WarehouseID, SKUCode: q.SKUCode,
 	})
 }
 
@@ -116,7 +114,9 @@ func (h *skuCatalogHandle) SKUCatalogNew(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
 		return
 	}
-	pageview.RenderFragment(c, InventorySKUCatalogNewTemplate, gin.H{"Projects": list, "SelectedProject": selected})
+	pageview.RenderFragment(c, InventorySKUCatalogNewTemplate, &inventorydto.ProjectScopedPageResp{
+		Projects: list, SelectedProject: selected,
+	})
 }
 
 // SKUCatalogCreate 建 SKU 主档（抽屉）。
@@ -150,8 +150,8 @@ func (h *skuCatalogHandle) SKUCatalogEdit(c *gin.Context) {
 		pageview.FailScene(c, inventoryErrScene, serr)
 		return
 	}
-	pageview.RenderFragment(c, InventorySKUCatalogEditTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected, "Row": row,
+	pageview.RenderFragment(c, InventorySKUCatalogEditTemplate, &inventorydto.SKUCatalogEditPageResp{
+		Projects: list, SelectedProject: selected, Row: row,
 	})
 }
 
@@ -185,12 +185,14 @@ func (h *skuCatalogHandle) InventoryAlertsPage(c *gin.Context) {
 }
 
 // alertsData 取三类预警分组（数据聚合在 service，控制器只组装视图事实）。
-func (h *skuCatalogHandle) alertsData(c *gin.Context, list []projectcontract.ProjectResp, selected string) gin.H {
+func (h *skuCatalogHandle) alertsData(c *gin.Context, list []projectcontract.ProjectResp, selected string) *inventorydto.InventoryAlertsPageResp {
 	out, low, over, err := h.svc.AlertsByLevel(c.Request.Context(), selected)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, err)
 	}
-	return gin.H{"Projects": list, "SelectedProject": selected, "OutOfStock": out, "Low": low, "Over": over}
+	return &inventorydto.InventoryAlertsPageResp{
+		Projects: list, SelectedProject: selected, OutOfStock: out, Low: low, Over: over,
+	}
 }
 
 // InventorySettingsPage 渲染仓库设置页。
@@ -210,9 +212,9 @@ func (h *skuCatalogHandle) InventorySettingsPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, serr)
 		return
 	}
-	pageview.RenderPage(c, InventorySettingsPageTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected, "Settings": settings,
-		"Preview": inventorydto.BuildSettingsPreview(settings.DefaultLeadDays, settings.DefaultSafetyDays, settings.ReplenishCycleDays),
+	pageview.RenderPage(c, InventorySettingsPageTemplate, &inventorydto.InventorySettingsPageResp{
+		Projects: list, SelectedProject: selected, Settings: settings,
+		Preview: inventorydto.BuildSettingsPreview(settings.DefaultLeadDays, settings.DefaultSafetyDays, settings.ReplenishCycleDays),
 	})
 }
 

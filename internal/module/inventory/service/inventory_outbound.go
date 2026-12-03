@@ -12,7 +12,9 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 )
 
 // CreateOutboundOrder 由订单侧（经不透明 source_ref）创建出库单：只记待发包与收件资料，不扣库存。
@@ -144,6 +146,16 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 				e.ShippingCost = v
 			}
 		}
+		// 主币种运费快照：运费币种即主币时直接取同值；外币缺汇率则留空（订单侧不猜 1）。
+		if e.ShippingCost != nil {
+			if strings.EqualFold(e.ShippingCurrency, i18n.GetDefaultCurrency()) {
+				base := *e.ShippingCost
+				e.ShippingBaseCost = &base
+			} else if e.ShippingFXRate != nil {
+				base := *e.ShippingCost * *e.ShippingFXRate
+				e.ShippingBaseCost = &base
+			}
+		}
 		if req.Weight != "" {
 			if v := parseMoney(req.Weight); v != nil {
 				e.Weight = v
@@ -162,6 +174,14 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 		return s.m.UpdateOutboundTx(ctx, tx, e)
 	}); err != nil {
 		return nil, err
+	}
+	// 发包即冻结：回调订单域推进履约（未接监听器时静默跳过）。
+	if s.shippedListener != nil {
+		if e, lerr := s.m.FindOutboundByID(ctx, pid, req.ID); lerr == nil && e != nil && e.SourceRef != "" {
+			if nerr := s.shippedListener.OutboundShipped(ctx, pid, e.SourceRef); nerr != nil {
+				logger.Scene("inventory").With("source_ref", e.SourceRef).Error(nerr, "出库发包后通知订单域失败")
+			}
+		}
 	}
 	return s.outboundResp(ctx, pid, req.ID)
 }
@@ -418,7 +438,7 @@ func (s *Service) OutboundFacts(ctx context.Context, projectID, sourceRef string
 		return nil, err
 	}
 	e, ferr := s.m.FindOutboundBySourceRef(ctx, pid, sourceRef)
-	if ferr != nil || e == nil || e.Status != outboundStatusShipped {
+	if ferr != nil || e == nil || e.ID == "" || e.Status != outboundStatusShipped {
 		return nil, nil
 	}
 	var items []*inventorymodel.OutboundItemEntity
@@ -433,6 +453,13 @@ func (s *Service) OutboundFacts(ctx context.Context, projectID, sourceRef string
 		Status: e.Status, CarrierName: e.CarrierName, TrackingNo: e.TrackingNo,
 		UnitCostBySKU:  map[string]float64{},
 		ShippedQtyBySKU: map[string]int{},
+		ShippingCurrency: e.ShippingCurrency,
+		ShippingFXRate:   e.ShippingFXRate,
+	}
+	// 实际运费取主币种快照：发包时已按冻结汇率折算并落在 shipping_base_cost。
+	if e.ShippingBaseCost != nil {
+		v := *e.ShippingBaseCost
+		facts.ShippingBaseCost = &v
 	}
 	for _, it := range items {
 		key := strings.ToUpper(it.SKUCode)
@@ -440,6 +467,35 @@ func (s *Service) OutboundFacts(ctx context.Context, projectID, sourceRef string
 		if it.UnitCostSnapshot != nil {
 			facts.UnitCostBySKU[key] = *it.UnitCostSnapshot
 		}
+	}
+	return facts, nil
+}
+
+// ReturnInboundFacts 按引用号回读退货入库单事实；未验货完成返回 nil。
+func (s *Service) ReturnInboundFacts(ctx context.Context, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	e, ferr := s.m.FindReturnInboundBySourceRef(ctx, pid, sourceRef)
+	if ferr != nil || e == nil || e.Status != returnInboundStatusReceived {
+		return nil, nil
+	}
+	var items []*inventorymodel.ReturnInboundItemEntity
+	if lerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var xerr error
+		items, xerr = s.m.ListReturnInboundItemsTx(ctx, tx, pid, e.ID)
+		return xerr
+	}); lerr != nil {
+		return nil, lerr
+	}
+	facts := &inventorycontract.ReturnInboundFacts{Status: e.Status}
+	for _, it := range items {
+		// 只有良品回库计入净成本扣减；报废成本留在原订单。
+		if it.Disposition != "good" || it.UnitCostSnapshot == nil {
+			continue
+		}
+		facts.RestockedCost += *it.UnitCostSnapshot * float64(it.Quantity)
 	}
 	return facts, nil
 }

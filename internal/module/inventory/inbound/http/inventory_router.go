@@ -281,6 +281,11 @@ func Manifest() modulekit.Manifest {
 			"inventory_transfer_items",
 			"inventory_transfers",
 			"inventory_warehouses",
+			// 阶段 E：仓库出库单 / 退货入库单（source_ref 与订单交互）。
+			"inventory_outbound_orders",
+			"inventory_outbound_order_items",
+			"inventory_return_inbounds",
+			"inventory_return_inbound_items",
 		},
 		I18nShards: []string{"inventory"},
 	}

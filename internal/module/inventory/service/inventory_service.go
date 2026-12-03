@@ -36,6 +36,9 @@ type Service struct {
 
 	// inTransit 是采购在途只读端口（阶段 B 默认空；阶段 C 由组合根登记真实实现）。
 	inTransit inventorycontract.InTransitReader
+
+	// shippedListener 是订单域的发包回执端口（阶段 E 由组合根注入）；未注入时静默跳过。
+	shippedListener inventorycontract.OutboundShippedListener
 }
 
 // NewService 交出库存服务：数据库与跨模块契约在构造时给齐，model 由本构造函数组合。
@@ -55,6 +58,13 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecr
 func (s *Service) SetInTransitReader(r inventorycontract.InTransitReader) {
 	if r != nil {
 		s.inTransit = r
+	}
+}
+
+// SetShippedListener 注入订单域的发包回执端口（阶段 E 由组合根接线）。
+func (s *Service) SetShippedListener(l inventorycontract.OutboundShippedListener) {
+	if l != nil {
+		s.shippedListener = l
 	}
 }
 

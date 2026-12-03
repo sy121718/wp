@@ -358,6 +358,13 @@ func (s *Service) buildChangeItems(ctx context.Context, projectID, direction, de
 		if sku, kerr := s.m.GetSKU(ctx, projectID, key.skuCode); kerr == nil && sku != nil {
 			skuName, skuImage = sku.Name, sku.ImageURL
 		}
+		// 商品线索：显式 ProductID 优先，否则按变体反查；缺它库存行按商品聚合时不可见。
+		productID := strings.TrimSpace(line.ProductID)
+		if productID == "" && variantID != "" && s.refs != nil {
+			if byVariant, perr := s.refs.VariantProductIDs(ctx, projectID, []string{variantID}); perr == nil {
+				productID = byVariant[variantID]
+			}
+		}
 		items = append(items, changeItem{
 			key:           key,
 			variantID:     variantID,
@@ -367,7 +374,7 @@ func (s *Service) buildChangeItems(ctx context.Context, projectID, direction, de
 			skuName:       skuName,
 			skuImage:      skuImage,
 			projectID:     wh.ProjectID,
-			productID:     strings.TrimSpace(line.ProductID),
+			productID:     productID,
 			skuCode:       key.skuCode,
 			reason:        meta.reason,
 			warehouse:     wh,
@@ -495,6 +502,13 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			variantID := item.variantID
 			if src, ok := meta[variantID]; ok && productID == "" {
 				productID = inventorymodel.PtrString(src.ProductID)
+			}
+			// 新行不带商品线索时按变体反查商品：库存行只有 SKU，但 product_id 是商品
+			// 概览「当前可售」按商品聚合的唯一线索，必须在建行时写上。
+			if productID == "" && variantID != "" && s.refs != nil {
+				if byVariant, perr := s.refs.VariantProductIDs(ctx, projectID, []string{variantID}); perr == nil {
+					productID = byVariant[variantID]
+				}
 			}
 			// 阶段 D：调用方只给 SKU 时，按 SKU 构成反查首个引用它的变体作为线索。
 			if strings.TrimSpace(variantID) == "" && s.refs != nil && strings.TrimSpace(skuCode) != "" {

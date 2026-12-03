@@ -4,6 +4,7 @@
       hx-post="/admin/inventory/return-inbound/receive" hx-target="find [data-write-result]"
       hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
       enctype="multipart/form-data" class="form-stack">
+    {{ csrfField() }}
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{o.ID}}">
     <div data-write-result></div>
@@ -27,7 +28,14 @@
                         <option value="scrap">{{ t("odRetScrap", "报废") }}</option>
                     </select>
                 </td>
-                <td data-label="{{ t("odRetWh", "落仓") }}"><input class="form-input" type="text" name="lineWarehouse" placeholder="{{ t("odShipWhPh", "仓库 ID") }}"></td>
+                <td data-label="{{ t("odRetWh", "落仓") }}">
+                    <select class="form-select" name="lineWarehouse">
+                        <option value="">{{ t("odRetWhPh", "选择落仓（良品必选）") }}</option>
+                        {{range _, w := .Warehouses}}
+                        <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）</option>
+                        {{end}}
+                    </select>
+                </td>
                 <input type="hidden" name="lineItemId" value="{{it.ID}}">
                 <input type="hidden" name="lineQuantity" value="{{it.Quantity}}">
             </tr>

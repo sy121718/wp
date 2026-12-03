@@ -2,6 +2,7 @@ package inventorymodel
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	json "go_wp/pkg/jsonx"
@@ -263,6 +264,30 @@ func (m *Model) ListReturnInboundRows(ctx context.Context, projectID, status, ke
 		return q.Order("create_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
 	})
 	return list, total, err
+}
+
+// FindOutboundByID 按 ID 读出库单（发包后回调通知订单用）。
+func (m *Model) FindOutboundByID(ctx context.Context, projectID, id string) (*OutboundOrderEntity, error) {
+	e := &OutboundOrderEntity{}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&OutboundOrderEntity{}).
+			Where("project_id = ? AND id = ?", projectID, id).First(e).Error
+	})
+	return e, err
+}
+
+// FindReturnInboundBySourceRef 按引用号读退货入库单（订单回读良品回库成本用）。
+func (m *Model) FindReturnInboundBySourceRef(ctx context.Context, projectID, sourceRef string) (*ReturnInboundEntity, error) {
+	e := &ReturnInboundEntity{}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&ReturnInboundEntity{}).
+			Where("project_id = ? AND source_ref = ?", projectID, sourceRef).
+			Order("create_time ASC, id ASC").First(e).Error
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return e, err
 }
 
 // FindOutboundBySourceRef 按引用号读已建出库单（订单回读成本 / 运单用）。

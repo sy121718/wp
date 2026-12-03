@@ -46,12 +46,25 @@ type ReturnInboundLine = inventorydto.ReturnInboundCreateLine
 
 // OutboundOrderFacts 是订单侧按 source_ref 回读的出库单事实（成本与运单）。
 type OutboundOrderFacts struct {
-	Status     string
+	Status      string
 	CarrierName string
 	TrackingNo  string
-	// UnitCostBySKU 是实发单位成本快照（主币种，按 SKU 求和后由订单折算净出库成本）。
+	// UnitCostBySKU 是实发单位成本快照（主币种）。
 	UnitCostBySKU map[string]float64
 	ShippedQtyBySKU map[string]int
+	// ShippingBaseCost 是实际运费的主币种快照（发货运费币种 × 冻结汇率；缺汇率时为 nil）。
+	ShippingBaseCost *float64
+	// ShippingCurrency / ShippingFXRate 供订单侧核对与展示。
+	ShippingCurrency string
+	ShippingFXRate   *float64
+}
+
+// ReturnInboundFacts 是订单侧按 source_ref 回读的退货入库事实。
+type ReturnInboundFacts struct {
+	Status string
+	// RestockedCost 是良品回库的原出库成本合计（主币种）：仅 disposition=good 的明细计入；
+	// 报废不回库、成本留在原订单。
+	RestockedCost float64
 }
 
 // OutboundOperator 是订单域对仓库出库单 / 退货入库单的写读契约。
@@ -64,4 +77,13 @@ type OutboundOperator interface {
 	OutboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*OutboundOrderFacts, error)
 	// CreateReturnInbound 建退货入库单（待仓库验货）。
 	CreateReturnInbound(ctx context.Context, in *ReturnInboundDraft) (id string, err error)
+	// ReturnInboundFactsBySourceRef 按引用号回读退货入库单事实；未验货完成返回 nil。
+	ReturnInboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*ReturnInboundFacts, error)
+}
+
+// OutboundShippedListener 由订单域实现：仓库发包完成（出库单冻结）后回调，订单侧据此推进履约。
+// 反向端口属正常接线（调用方持接口、被调方实现）。
+type OutboundShippedListener interface {
+	// OutboundShipped 出库单发包后通知订单域：source_ref 为订单维度引用号。
+	OutboundShipped(ctx context.Context, projectID, sourceRef string) error
 }

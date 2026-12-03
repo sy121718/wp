@@ -52,6 +52,8 @@ func (h *inventoryOutboundHandle) renderList(c *gin.Context, tpl string, outboun
 		return
 	}
 	selected := projectcontract.PickSelected(q.ProjectID, list)
+	// 服务层按工程读数据：必须把规范化后的工程回填进查询，否则列表按空工程拿到空结果。
+	q.ProjectID = selected
 	if outbound {
 		if q.Status == "" {
 			q.Status = "pending"
@@ -83,7 +85,9 @@ func (h *inventoryOutboundHandle) OutboundShipForm(c *gin.Context) {
 		pageview.FailScene(c, "inventory", derr)
 		return
 	}
-	pageview.RenderFragment(c, outboundShipFormTemplate, &inventorydto.OutboundFormResp{SelectedProject: q.ProjectID, Outbound: detail})
+	pageview.RenderFragment(c, outboundShipFormTemplate, &inventorydto.OutboundFormResp{
+		SelectedProject: q.ProjectID, Outbound: detail, Warehouses: h.warehouses(c, q.ProjectID),
+	})
 }
 
 // ShipOutbound 提交发包（必带凭证）。
@@ -113,7 +117,9 @@ func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *gin.Context) {
 		pageview.FailScene(c, "inventory", derr)
 		return
 	}
-	pageview.RenderFragment(c, returnInboundReceiveFormTemplate, &inventorydto.ReturnInboundFormResp{SelectedProject: q.ProjectID, Inbound: detail})
+	pageview.RenderFragment(c, returnInboundReceiveFormTemplate, &inventorydto.ReturnInboundFormResp{
+		SelectedProject: q.ProjectID, Inbound: detail, Warehouses: h.warehouses(c, q.ProjectID),
+	})
 }
 
 // ReceiveReturnInbound 提交退货验货。
@@ -153,4 +159,13 @@ func parseIDList(raw string) []int64 {
 		}
 	}
 	return out
+}
+
+// warehouses 读可落仓列表（发包选实发仓、退货选落仓），供抽屉渲染下拉。
+func (h *inventoryOutboundHandle) warehouses(c *gin.Context, projectID string) []*inventorydto.WarehouseResp {
+	list, err := h.svc.ListWarehouses(c.Request.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
+	if err != nil {
+		return nil
+	}
+	return list
 }

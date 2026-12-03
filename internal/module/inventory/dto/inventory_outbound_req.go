@@ -160,10 +160,12 @@ type ReturnInboundCreateLine struct {
 type OutboundFormResp struct {
 	SelectedProject string
 	Outbound        *OutboundOrderResp
+	Warehouses      []*WarehouseResp
 }
 
 // ReturnInboundFormResp 是退货验货抽屉的渲染数据。
 type ReturnInboundFormResp struct {
 	SelectedProject string
 	Inbound         *OutboundOrderResp
+	Warehouses      []*WarehouseResp
 }
