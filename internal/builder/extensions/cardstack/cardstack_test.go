@@ -168,6 +168,8 @@ func TestScrollCSS(t *testing.T) {
 	s := compiled(t, nodeOf(p, 0), p)
 
 	for _, want := range []string{
+		"overflow-x: clip",
+		"padding: calc(240px / 2 + 24px) 0 6vh",
 		"position: sticky",
 		"top: 50%",
 		"translate: 0 -50%",
@@ -192,6 +194,9 @@ func TestScrollCSS(t *testing.T) {
 		}
 		if strings.Contains(block, "position: absolute") {
 			t.Errorf("滚动模式的卡片不应绝对堆叠：%s", strings.TrimSpace(block))
+		}
+		if strings.Contains(block, "position: relative") {
+			t.Errorf("滚动模式的卡片不得重复写 position: relative 覆盖 sticky：%s", strings.TrimSpace(block))
 		}
 	}
 }
@@ -484,6 +489,11 @@ func TestDeckCSS(t *testing.T) {
 		"transition: transform 450ms cubic-bezier(.22,.61,.36,1)",
 
 		"opacity: max(0, calc(1 - var(--sky-deck-abs, 0) * 0.28))",
+		"overflow-x: clip",
+		`data-deck-stacked="1"`,
+		"translate: 0 -20px",
+		"scale: 1.09",
+		"z-index: 80",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("堆叠轮播缺少 %q", want)
@@ -561,7 +571,10 @@ func TestDragCSS(t *testing.T) {
 		"grid-area: 1 / 1",
 		"transform: rotate(calc(0deg + var(--sky-cardstack-rot, 0deg))) translateY(calc(-1 * min(350px, var(--sky-cardstack-side, 40vw))))",
 		"rotate(calc(-320deg - var(--sky-cardstack-rot, 0deg)))",
-		"transition: transform .35s ease",
+		"transition: transform .55s cubic-bezier(.22,1,.36,1)",
+		`data-drag-stacked="1"`,
+		"scale: 1.08",
+		"z-index: 80",
 		".sky-c-n1.is-dragging .sky-cardstack-card",
 	} {
 		if !strings.Contains(s, want) {

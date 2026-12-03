@@ -120,10 +120,11 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         count.textContent = items.length ? items.length + ' ' + unit : '还没有内容';
         box.appendChild(count);
         if (!items.length) { return box; }
+        var trashIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
         var clear = document.createElement('button');
         clear.type = 'button'; clear.className = 'wb-gallery-clear';
         clear.title = '清空全部'; clear.setAttribute('aria-label', '清空全部条目');
-        clear.textContent = '🗑';
+        clear.innerHTML = trashIcon;
         var armed = false;
         var timer = 0;
         clear.addEventListener('click', function () {
@@ -134,7 +135,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
                 timer = window.setTimeout(function () {
                     armed = false;
                     clear.classList.remove('is-armed');
-                    clear.textContent = '🗑';
+                    clear.innerHTML = trashIcon;
                 }, 3000);
                 return;
             }

@@ -27,9 +27,13 @@
 
 /* --- 滚动堆叠(sticky + CSS scroll-driven)--- */
 @if triggerScroll
+& {
+  overflow-x: clip;
+}
+
 & .sky-cardstack-track {
   display: block;
-  padding: 6vh 0;
+  padding: calc({{height}} / 2 + 24px) 0 6vh;
 }
 
 @each card in scrollCards
@@ -42,7 +46,7 @@
   /* 序号越大越靠上:后出现的卡盖住先出现的. */
   z-index: {{card.nth}};
   scale: {{card.scale}};
-  width: min(100%, {{width}});
+  width: min(86%, {{width}});
   /* 跟手收敛:支持 scroll-driven 的浏览器用 view() 时间线驱动,不支持时按 0s 播完停在终态. */
   animation: {{card.kf}} linear both;
   animation-timeline: view();
@@ -55,7 +59,6 @@
   @endif
   @if content
   box-sizing: border-box;
-  position: relative;
   display: flex;
   flex-direction: {{cardLayoutContent}};
   justify-content: {{cardJustifyContent}};
@@ -68,14 +71,13 @@
   border-radius: {{cardRadiusContent}};
   box-shadow: 0 15px 50px rgba(0,0,0,.12);
   overflow: hidden;
-  transition: .5s;
+  transition: transform .34s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
   @endif
   @if solid
   box-sizing: border-box;
-  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -86,7 +88,7 @@
   color: rgba(0,0,0,0);
   font-size: 8em;
   font-weight: 700;
-  transition: .5s;
+  transition: transform .34s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -99,6 +101,11 @@
   to { scale: {{card.scale}}; opacity: 1 }
 }
 @endfor
+
+@hover & .sky-cardstack-track .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)):hover {
+  transform: translateY(-10px) scale(1.04);
+  box-shadow: var(--sky-shadow-xl, 0 20px 48px rgba(0,0,0,0.2));
+}
 @endif
 
 /* --- 拖拽旋转(环形 / 圆柱,增强脚本接管旋转角)--- */
@@ -107,6 +114,7 @@
 & {
   position: relative;
   width: 100%;
+  overflow-x: clip;
   cursor: grab;
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
@@ -141,7 +149,7 @@
   align-self: center;
   width: min(100%, {{width}});
   {{card.transform}};
-  transition: transform .35s ease;
+  transition: transform .55s cubic-bezier(.22,1,.36,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease;
   @if dragCylinder
   /* 背对观察者的那半圈藏起来,否则背面的卡片会以镜像姿态透出来. */
   backface-visibility: hidden;
@@ -169,7 +177,6 @@
   border-radius: {{cardRadiusContent}};
   box-shadow: 0 15px 50px rgba(0,0,0,.12);
   overflow: hidden;
-  transition: .5s;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -187,13 +194,22 @@
   color: rgba(0,0,0,0);
   font-size: 8em;
   font-weight: 700;
-  transition: .5s;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
   @endif
 }
 @endfor
+
+&[data-drag-stacked="1"] .sky-cardstack-track .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)) {
+  transform: none;
+}
+
+@hover &:not(.is-dragging):not([data-drag-stacked="1"]) .sky-cardstack-track .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)):hover {
+  scale: 1.08;
+  z-index: 80;
+  box-shadow: var(--sky-shadow-xl, 0 20px 48px rgba(0,0,0,0.2));
+}
 
 /* 翻页按钮:卡片区两侧的半透明圆钮(钩子名沿用 deck,脚本共用一份). */
 @if deckArrows
@@ -264,6 +280,7 @@
 & {
   position: relative;
   width: 100%;
+  overflow-x: clip;
   cursor: grab;
   touch-action: {{deckTouchAction}};
   -webkit-tap-highlight-color: transparent;
@@ -279,6 +296,7 @@
   display: grid;
   justify-items: center;
   align-items: center;
+  padding: 40px 0;
   {{deckTrackMinHeight}};
 }
 
@@ -295,7 +313,7 @@
   z-index: calc(50 - var(--sky-deck-abs, 0));
   /* 越远越淡:卡片多时不至于在两侧无限堆远. */
   opacity: max(0, calc(1 - var(--sky-deck-abs, 0) * 0.28));
-  transition: transform {{deckDurationMs}}ms {{deckEasing}}, box-shadow .3s, opacity .3s;
+  transition: transform {{deckDurationMs}}ms {{deckEasing}}, translate .32s cubic-bezier(.34,1.56,.64,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease, opacity .3s ease;
   cursor: pointer;
   @if content
   min-height: {{height}};
@@ -320,7 +338,6 @@
   border-radius: {{cardRadiusContent}};
   box-shadow: 0 15px 50px rgba(0,0,0,.12);
   overflow: hidden;
-  transition: .5s;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -338,13 +355,24 @@
   color: rgba(0,0,0,0);
   font-size: 8em;
   font-weight: 700;
-  transition: .5s;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
   @endif
 }
 @endfor
+
+&[data-deck-stacked="1"] .sky-cardstack-track .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)) {
+  transform: translateY(calc(var(--sky-deck-abs, 0) * 3px)) rotate(calc(var(--sky-deck-off, 0) * 1.8deg)) scale(calc(1 - var(--sky-deck-abs, 0) * 0.03));
+}
+
+@hover &:not(.is-dragging):not([data-deck-stacked="1"]) .sky-cardstack-track .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)):hover {
+  translate: 0 -20px;
+  scale: 1.09;
+  z-index: 80;
+  opacity: 1;
+  box-shadow: var(--sky-shadow-xl, 0 20px 48px rgba(0,0,0,0.2));
+}
 
 /* 主卡:抬升层级 + 加重投影(由脚本切 is-active 类). */
 & .sky-cardstack-card.is-active {
@@ -520,8 +548,13 @@
 @endif
 @endif
 
-/* --- 悬停展开(堆叠于轨道中心,悬停时按位置派生散开)--- */
+/* --- 悬停展开(堆叠于轨道中心,滑入视口或悬停时按位置派生散开)--- */
 @if triggerHover
+& {
+  overflow-x: clip;
+  {{hoverWrapPadding}};
+}
+
 /* 用 grid 同格叠放而不是"flex 居中 + 卡片 absolute":absolute 的卡片不参与父元素
    高度计算,内容卡长高时会溢出压住相邻内容,grid 的格子高度取最高的那张卡. */
 & .sky-cardstack-track {
@@ -574,7 +607,7 @@
   border-radius: {{cardRadiusContent}};
   box-shadow: 0 15px 50px rgba(0,0,0,.12);
   overflow: hidden;
-  transition: .5s;
+  transition: transform .65s cubic-bezier(.22,1,.36,1), translate .32s cubic-bezier(.34,1.56,.64,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease, color .3s ease;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -592,11 +625,19 @@
   color: rgba(0,0,0,0);
   font-size: 8em;
   font-weight: 700;
-  transition: .5s;
+  transition: transform .65s cubic-bezier(.22,1,.36,1), translate .32s cubic-bezier(.34,1.56,.64,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease, color .3s ease;
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
   @endif
+}
+
+/* 滚入视口后自动展开(同构复用悬停扇形/直排/翻书几何). */
+&.is-unfolded .sky-cardstack-track .sky-cardstack-card:nth-child({{card.nth}}):not(:has(> .sky-cardstack-toggle:checked)) {
+  transform: {{card.fixed}};
+  transform: {{card.adaptive}};
+  color: var(--sky-cardstack-label, rgba(0,0,0,.25));
+  box-shadow: 0 15px 50px rgba(0,0,0,.25);
 }
 
 /* 悬停展开:旋转 + 平移 + 文字/阴影加深.
@@ -619,6 +660,14 @@
   transform: {{card.adaptive}};
 }
 @endfor
+
+/* 悬浮单张卡片时跳出放大并置于最前(独立属性 translate/scale 与 transform 正交叠加). */
+@hover & .sky-cardstack-track .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)):hover {
+  translate: 0 -20px;
+  scale: 1.1;
+  z-index: 80;
+  box-shadow: var(--sky-shadow-xl, 0 20px 48px rgba(0,0,0,0.2));
+}
 
 /* 按压:容器按下时全部卡变暗,被点的卡恢复原色(并显形数字)后置顶.
    走 active 桶(不包 hover:hover),触屏按下同样触发. */
@@ -739,6 +788,11 @@
   object-fit: cover;
   border-radius: 10px;
   flex: 0 0 auto;
+  transition: transform .42s cubic-bezier(.22,1,.36,1);
+}
+
+@hover & .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)):hover .sky-cardstack-img {
+  transform: scale(1.06);
 }
 
 & .sky-cardstack-title {

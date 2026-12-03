@@ -9,6 +9,9 @@ const (
 	ErrMissingTitle = "admin.article.err.missingTitle"
 	ErrMissingSlug  = "admin.article.err.missingSlug"
 
+	// ListHeading 是文章列表标题（admin/articles.html），也作为评论实体类型的展示标签。
+	ListHeading = "admin.article.list.heading"
+
 	PreviewNeedSave    = "admin.article.preview.needSave"
 	PreviewUnavailable = "admin.article.preview.unavailable"
 	PreviewFailed      = "admin.article.preview.failed"

@@ -121,3 +121,38 @@ func TestVideoFacadeWithLazyOrPoster(t *testing.T) {
 		t.Fatalf("封面模式下首屏不应直接渲染 iframe: %s", html)
 	}
 }
+
+func TestVideoLightbox(t *testing.T) {
+	v := BuildView(&Props{URL: "/storage/film.mp4", Poster: "/storage/film.webp", Lightbox: true})
+	if !v.IsLightbox {
+		t.Fatal("Lightbox=true 应置位 IsLightbox")
+	}
+	attrs, _ := v.DeclareFeatures()
+	if len(attrs) != 1 || attrs[0] != "data-video-lightbox" {
+		t.Fatalf("DeclareFeatures 应声明 data-video-lightbox，实际 %v", attrs)
+	}
+	html := renderVideoTemplate(t, v)
+	for _, want := range []string{`data-video-lightbox="/storage/film.mp4"`, `data-video-lightbox-kind="video"`, `class="sky-video-play"`} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("灯箱模板缺少 %q: %s", want, html)
+		}
+	}
+}
+
+func TestVideoAmbientToggle(t *testing.T) {
+	noControls := false
+	v := BuildView(&Props{URL: "/storage/loop.mp4", Autoplay: true, Loop: true, Controls: &noControls})
+	if !v.IsAmbient {
+		t.Fatal("自动循环且无原生控件的视频应置位 IsAmbient")
+	}
+	attrs, _ := v.DeclareFeatures()
+	if len(attrs) != 1 || attrs[0] != "data-video-ambient-toggle" {
+		t.Fatalf("DeclareFeatures 应声明 data-video-ambient-toggle，实际 %v", attrs)
+	}
+	html := renderVideoTemplate(t, v)
+	for _, want := range []string{`data-video-ambient-toggle`, `aria-pressed="false"`, `class="sky-video-ico-pause"`} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("环境视频暂停微钮缺少 %q: %s", want, html)
+		}
+	}
+}

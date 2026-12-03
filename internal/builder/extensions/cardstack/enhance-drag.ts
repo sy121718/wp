@@ -4,6 +4,8 @@
     function initCardStacks() {
         var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-drag]');
         if (!roots.length) return;
+        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var ioSupported = typeof IntersectionObserver !== 'undefined';
         roots.forEach(function (root) {
             // const 保留判空窄化：下方 apply 等嵌套函数仍读同一个 track。
             const track = root.querySelector<HTMLElement>('[data-cardstack-track]');
@@ -13,9 +15,21 @@
             var moved = false;
             var KEY_STEP = 15;   // 方向键每步 15°
             var PER_PX = 0.5;    // 指针每像素 0.5°：转满一圈约 720px 行程
+            var stacked = !reduce && ioSupported;
+            var io: IntersectionObserver | null = null;
+            if (stacked) root.dataset.dragStacked = '1';
+            function unfold() {
+                if (!stacked) return;
+                stacked = false;
+                delete root.dataset.dragStacked;
+                if (io) {
+                    io.disconnect();
+                    io = null;
+                }
+            }
             // 用箭头函数：函数声明会丢失外层对 track 的判空窄化。
             const apply = () => { track.style.setProperty('--sky-cardstack-rot', rot.toFixed(2) + 'deg'); };
-            function down(x: number) { drag = { x: x, rot: rot }; moved = false; root.classList.add('is-dragging'); }
+            function down(x: number) { unfold(); drag = { x: x, rot: rot }; moved = false; root.classList.add('is-dragging'); }
             function move(x: number) {
                 if (!drag) return;
                 var dx = x - drag.x;
@@ -46,9 +60,19 @@
 
             // 键盘等价入口：左右方向键步进旋转（容器 tabindex=0）。
             root.addEventListener('keydown', function(e: KeyboardEvent){
-                if (e.key === 'ArrowLeft') { rot -= KEY_STEP; apply(); e.preventDefault(); }
-                else if (e.key === 'ArrowRight') { rot += KEY_STEP; apply(); e.preventDefault(); }
+                if (e.key === 'ArrowLeft') { unfold(); rot -= KEY_STEP; apply(); e.preventDefault(); }
+                else if (e.key === 'ArrowRight') { unfold(); rot += KEY_STEP; apply(); e.preventDefault(); }
             });
+            if (stacked) {
+                requestAnimationFrame(function () {
+                    io = new IntersectionObserver(function (entries) {
+                        if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                            requestAnimationFrame(unfold);
+                        }
+                    }, { threshold: 0.22 });
+                    io.observe(root);
+                });
+            }
         });
     }
 

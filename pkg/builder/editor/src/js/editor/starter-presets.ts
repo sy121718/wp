@@ -9,17 +9,39 @@ var serial = 0;
 function node(type: string, name: string, props: Record<string, unknown>, children?: PresetNode[]): PresetNode {
     return { id: 'studio-' + (++serial), type: 'core.' + type, name: name, props: props, ...(children ? { children: children } : {}) };
 }
-function text(name: string, value: string, size?: string, color?: string): PresetNode {
-    return node('text', name, { advanced: { margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } }, mode: 'plaintext', plainTag: 'p', text: value, color: color || '#666666', typography: { desktop: { fontSize: size || '15px', lineHeight: '1.8' } } });
+function text(name: string, value: string, size?: string, color?: string, center?: boolean): PresetNode {
+    return node('text', name, {
+        advanced: { margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } },
+        mode: 'plaintext',
+        plainTag: 'p',
+        text: value,
+        color: color || '#666666',
+        ...(center ? { align: { desktop: 'center' } } : {}),
+        typography: { desktop: { fontSize: size || '15px', lineHeight: '1.8' } }
+    });
 }
-function heading(name: string, value: string, size: string, color?: string, tag?: string): PresetNode {
-    return node('heading', name, { advanced: { margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } }, tag: tag || 'h2', text: value, color: color || '#202124', weight: '600', letterSpacing: '-1px', typography: { desktop: { fontSize: size, lineHeight: '1.12' }, mobile: { fontSize: size === '68px' ? '42px' : size, lineHeight: '1.2' } } });
+function heading(name: string, value: string, size: string, color?: string, tag?: string, center?: boolean): PresetNode {
+    var mobileSize = size;
+    if (size === '68px') mobileSize = '42px';
+    else if (size === '56px') mobileSize = '36px';
+    else if (size === '48px') mobileSize = '32px';
+    else if (size === '40px') mobileSize = '28px';
+    return node('heading', name, {
+        advanced: { margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } },
+        tag: tag || 'h2',
+        text: value,
+        color: color || '#202124',
+        weight: '600',
+        letterSpacing: '-1px',
+        ...(center ? { align: { desktop: 'center' } } : {}),
+        typography: { desktop: { fontSize: size, lineHeight: '1.12' }, mobile: { fontSize: mobileSize, lineHeight: '1.2' } }
+    });
 }
 function container(name: string, props: Record<string, unknown>, children?: PresetNode[]): PresetNode {
     return node('container', name, { tag: 'section', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '20px' } } }, ...props }, children);
 }
-function button(label: string, dark?: boolean): PresetNode {
-    return node('button', label, { text: label, action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: dark ? '#202124' : '#ffffff', textColor: dark ? '#ffffff' : '#202124', hoverBg: dark ? '#42454a' : '#ededed', fontSize: '14px', fontWeight: '500', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '20px' }, advanced: { alignSelf: 'start', interaction: { hoverEffect: 'lift' } } });
+function button(label: string, dark?: boolean, anchor = 'studio-create'): PresetNode {
+    return node('button', label, { text: label, action: 'anchor', value: anchor, target: 'self', size: 'lg', bg: dark ? '#202124' : '#ffffff', textColor: dark ? '#ffffff' : '#202124', hoverBg: dark ? '#42454a' : '#ededed', fontSize: '14px', fontWeight: '500', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '20px' }, advanced: { alignSelf: 'start', interaction: { hoverEffect: 'lift' } } });
 }
 var nav = container('导航', { tag: 'header', layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'space-between' }, align: { desktop: 'center' } } }, box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '28px 48px', mobile: '20px' } } }, [heading('品牌', 'form & field', '23px'), text('导航说明', '独立设计 · 自由表达', '12px')]);
 var hero = container('创作首屏', { layout: { engine: 'grid', grid: { columns: { desktop: 2, tablet: 1, mobile: 1 }, columnGap: { desktop: '56px' }, rowGap: { desktop: '32px' } } }, box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 48px 72px', tablet: '40px 32px', mobile: '32px 20px' } } }, [
@@ -47,8 +69,376 @@ var features = container('内容网格', { layout: { engine: 'grid', grid: { col
     return container(item[1], { tag: 'article', box: { padding: { desktop: '30px', mobile: '26px' }, minHeight: { desktop: '240px' } }, visual: { bgColor: item[3], radius: '20px' }, interaction: { hoverEffect: 'lift', entrance: 'fade-in-up', scrollReveal: 'reveal' } }, [text('卡片序号', item[0], '12px'), heading('卡片标题', item[1], '22px', '', 'h3'), text('卡片描述', item[2], '14px')]);
 }));
 var footer = container('页尾', { tag: 'footer', box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '28px 48px 40px', mobile: '24px 20px' } }, layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'space-between' }, wrap: { desktop: 'wrap' }, gap: { desktop: '16px' } } } }, [text('页尾品牌', 'form & field', '14px', '#343434'), text('页尾说明', 'Built with curiosity. Open by design.', '12px')]);
+var stickyStory = container('左定右滚叙事', {
+    tag: 'section',
+    box: { overflow: 'clip' },
+    layout: { engine: 'grid', grid: { columns: { desktop: 2, tablet: 1, mobile: 1 }, align: { desktop: 'start' }, columnGap: { desktop: '48px' }, rowGap: { desktop: '32px' } } },
+    visual: { bgColor: '#f3f4f6', radius: '32px' },
+    advanced: {
+        maxWidth: { desktop: '1200px' },
+        width: { desktop: '100%' },
+        margin: { desktop: { top: '32px', right: 'auto', bottom: '32px', left: 'auto' } },
+        padding: {
+            desktop: { top: '72px', right: '48px', bottom: '72px', left: '48px' },
+            mobile: { top: '40px', right: '20px', bottom: '40px', left: '20px' }
+        }
+    }
+}, [
+    container('吸顶解说栏', {
+        tag: 'div',
+        layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '20px' } } },
+        interaction: { sticky: true, stickyTop: '96px' },
+        advanced: { alignSelf: 'start', padding: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } }
+    }, [
+        text('章节标记', '02 / STICKY STORY', '12px', '#e11d48'),
+        heading('吸顶标题', '左侧固定，右侧逐屏展开。', '48px', '#18181b', 'h2'),
+        text('吸顶说明', '滚动页面时，左侧核心叙事自动吸附在视口顶部，右侧多张要点卡片依次滑过；外层采用 overflow: clip，既防止入场动效撑出横向滚动条，又不会破坏吸顶。', '15px', '#52525b'),
+        button('探索案例', true, 'sticky-story-cards')
+    ]),
+    container('右侧滚动列', {
+        anchorId: 'sticky-story-cards',
+        tag: 'div',
+        layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } },
+        advanced: { padding: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } }
+    }, [
+        ['01', '策略洞察', '先确立核心价值与叙事节奏，再用视觉对比强化第一印象，避免页面沦为无重点的素材堆砌。'],
+        ['02', '视觉体系', '大圆角容器与高对比色块拉开章节边界，动效只负责引导视线，不干扰阅读重心。'],
+        ['03', '交互与转化', '每一张卡片都可单独绑定入场与悬停反馈；搭配左栏吸顶，长段落阅读也能始终紧扣主题。']
+    ].map(function (item) {
+        return container(item[1], {
+            tag: 'article',
+            visual: { bgColor: '#ffffff', radius: '24px' },
+            interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' },
+            advanced: {
+                minHeight: { desktop: '300px' },
+                padding: { desktop: { top: '36px', right: '32px', bottom: '36px', left: '32px' } }
+            }
+        }, [
+            text('卡片序号', item[0], '12px', '#e11d48'),
+            heading('卡片标题', item[1], '26px', '#18181b', 'h3'),
+            text('卡片描述', item[2], '15px', '#52525b')
+        ]);
+    }))
+]);
+var heroCenter = container('居中主视觉首屏', {
+    box: { maxWidth: { desktop: '960px' }, center: true, padding: { desktop: '88px 32px 72px', mobile: '48px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } }
+}, [
+    node('badge', '版本徽标', { text: '全新发布 · 2.0', variant: 'soft', color: '#2563eb' }),
+    heading('居中主标题', '把复杂留给底层，把效率还给创作。', '56px', '#111827', 'h1', true),
+    text('居中副标题', '可视化拼装、多端自适应与静态极速发布合一。选好区块、替换图文，几分钟就能推出专业站点。', '17px', '#4b5563', true),
+    container('操作按钮组', {
+        tag: 'div',
+        layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'center' }, wrap: { desktop: 'wrap' }, gap: { desktop: '12px' } } }
+    }, [
+        node('button', '立即开始', { text: '立即开始', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#111827', textColor: '#ffffff', hoverBg: '#1f2937', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { interaction: { hoverEffect: 'wipe-up' } } }),
+        node('button', '查看演示', { text: '查看演示', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', variant: 'outline', bg: '#ffffff', textColor: '#111827', borderColor: '#d1d5db', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', advanced: { interaction: { hoverEffect: 'lift' } } })
+    ]),
+    text('轻量卖点', '无需前端编码 · 全端响应式 · 一键静态导出', '13px', '#6b7280', true)
+]);
+
+var heroDark = container('暗夜磨砂首屏', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '72px 48px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } },
+    visual: { bgGradient: 'linear-gradient(135deg, #0d0f14, #181b24)', radius: '32px' },
+    advanced: { surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
+}, [
+    node('badge', '暗夜徽标', { text: 'NEXT-GEN PLATFORM', variant: 'soft', color: '#60a5fa', advanced: { alignSelf: 'start' } }),
+    heading('暗夜主标题', '极简骨架，暗夜质感与流动光影。', '56px', '#f9fafb', 'h1'),
+    text('暗夜副标题', '以深色微粒纹理打底，搭配通透毛玻璃指标卡与低负担微动效，稳重而不失科技锐度。', '16px', '#9ca3af'),
+    container('暗夜按钮行', {
+        tag: 'div',
+        layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, wrap: { desktop: 'wrap' }, gap: { desktop: '12px' } } }
+    }, [
+        node('button', '立即体验', { text: '立即体验', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#ffffff', textColor: '#111827', hoverBg: '#e5e7eb', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { interaction: { hoverEffect: 'lift' } } }),
+        node('button', '了解架构', { text: '了解架构', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#1f2937', textColor: '#f9fafb', hoverBg: '#374151', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', advanced: { interaction: { hoverEffect: 'wipe-up' } } })
+    ]),
+    container('毛玻璃指标网格', {
+        tag: 'div',
+        layout: { engine: 'grid', grid: { columns: { desktop: 3, tablet: 3, mobile: 1 }, columnGap: { desktop: '16px' }, rowGap: { desktop: '16px' } } }
+    }, [
+        ['0.2s', '首屏静态渲染', '无运行时水合阻塞'],
+        ['100%', '全端自适应', '桌面 / 平板 / 手机同步收敛'],
+        ['Zero', '零学习成本', '所有高级效果一键下拉切换']
+    ].map(function (item) {
+        return container(item[1], {
+            tag: 'div',
+            box: { padding: { desktop: '24px', mobile: '20px' } },
+            layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } },
+            visual: { bgColor: '#111214CC', radius: '16px', border: '1px solid rgba(255,255,255,0.12)' },
+            advanced: { surface: 'glass' }
+        }, [
+            heading('指标值', item[0], '32px', '#ffffff', 'div'),
+            heading('指标名', item[1], '16px', '#e5e7eb', 'h3'),
+            text('指标说明', item[2], '13px', '#9ca3af')
+        ]);
+    }))
+]);
+
+var logoMarquee = container('合作伙伴跑马灯', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '48px 32px', mobile: '32px 16px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '20px' } } }
+}, [
+    text('背书眉标', '受到超过 200+ 成长型产品与设计团队的信赖', '13px', '#6b7280', true),
+    node('marquee', '品牌滚动条', { speed: 20, direction: 'left', pauseOnHover: true, edgeFade: true, gap: '20px' },
+        ['Auregon Labs', 'Kinetix Studio', 'Northstar AI', 'Verve Commerce', 'Lumen Bio', 'Atelier Grid'].map(function (brand) {
+            return container(brand, {
+                tag: 'div',
+                box: { padding: { desktop: '14px 28px' } },
+                visual: { bgColor: '#f3f4f6', radius: '999px' }
+            }, [text('品牌名', brand, '14px', '#374151')]);
+        })
+    )
+]);
+
+var statsBand = container('核心数据指标带', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '48px 32px', mobile: '32px 20px' } },
+    layout: { engine: 'grid', grid: { columns: { desktop: 4, tablet: 2, mobile: 2 }, columnGap: { desktop: '16px' }, rowGap: { desktop: '16px' } } }
+}, [
+    { start: 90, end: 99.8, decimals: 1, suffix: '%', label: '线上可用率', sub: '静态分发高可用保障' },
+    { start: 0, end: 120, decimals: 0, suffix: '+', label: '企业团队采用', sub: '覆盖官网与活动页' },
+    { start: 1, end: 3.6, decimals: 1, suffix: 'x', label: '建站提效倍率', sub: '相比传统定制研发' },
+    { start: 0, end: 24, decimals: 0, suffix: 'h', label: '全天候发布', sub: '改动秒级同步生效' }
+].map(function (m) {
+    return container(m.label, {
+        tag: 'div',
+        box: { padding: { desktop: '24px 16px', mobile: '20px 12px' } },
+        visual: { bgColor: '#f9fafb', radius: '20px', border: '1px solid #e5e7eb' },
+        interaction: { hoverEffect: 'lift' }
+    }, [
+        node('counter', m.label + '数字', { start: m.start, end: m.end, decimals: m.decimals, duration: 1.4, suffix: m.suffix, label: m.label, sublabel: m.sub, color: '#111827', labelColor: '#4b5563', align: 'center' })
+    ]);
+}));
+
+var stageShowcase = container('舞台切换特性区', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } }
+}, [
+    container('特性区标题头', { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '10px' } } } }, [
+        text('特性眉标', 'CAPABILITIES', '12px', '#2563eb'),
+        heading('特性主标题', '点选左侧能力，右侧舞台即时切换展示。', '40px', '#111827', 'h2')
+    ]),
+    node('tabs', '舞台切换器', {
+        navStyle: 'stage',
+        activeColor: '#2563eb',
+        tabs: [
+            { label: '01 可视化编排' },
+            { label: '02 多端自适应' },
+            { label: '03 静态极速发布' }
+        ]
+    }, [
+        container('可视化编排舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, visual: { bgColor: '#f8fafc', radius: '20px', border: '1px solid #e2e8f0' } }, [
+            text('舞台标记', '01 / VISUAL COMPOSER', '12px', '#2563eb'),
+            heading('舞台标题', '所见即所得的浅层积木编排', '28px', '#0f172a', 'h3'),
+            text('舞台描述', '拖入区块预设、改文字换配图，所有常用样式与交互都收口成直观下拉，避免深层嵌套带来维护负担。', '15px', '#475569')
+        ]),
+        container('多端自适应舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, visual: { bgColor: '#f8fafc', radius: '20px', border: '1px solid #e2e8f0' } }, [
+            text('舞台标记', '02 / RESPONSIVE BY DEFAULT', '12px', '#2563eb'),
+            heading('舞台标题', '一套结构同时适配桌面与移动视口', '28px', '#0f172a', 'h3'),
+            text('舞台描述', '容器查询与断点规则自动把多栏网格、环状舞台折叠为舒适单列，避免手机端横向撑破或字体过大。', '15px', '#475569')
+        ]),
+        container('静态发布舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, visual: { bgColor: '#f8fafc', radius: '20px', border: '1px solid #e2e8f0' } }, [
+            text('舞台标记', '03 / STATIC ENGINE', '12px', '#2563eb'),
+            heading('舞台标题', '确定性编译产出纯静态 HTML/CSS', '28px', '#0f172a', 'h3'),
+            text('舞台描述', '发布产物零控制面数据库依赖，按需只打包页面真实用到的极简增强脚本，兼具 SEO 友好与秒开体验。', '15px', '#475569')
+        ])
+    ])
+]);
+
+var bentoGrid = container('便当盒特性网格', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } }
+}, [
+    heading('便当盒标题', '模块清晰，细节经得起推敲。', '40px', '#111827', 'h2'),
+    container('Bento 四卡网格', {
+        tag: 'div',
+        layout: { engine: 'grid', grid: { columns: { desktop: 2, tablet: 2, mobile: 1 }, columnGap: { desktop: '18px' }, rowGap: { desktop: '18px' } } }
+    }, [
+        { tag: 'DESIGN SYSTEM', title: '统一色彩与圆角令牌', desc: '全站明暗主题与圆角阴影集中定义，改一处即可整体换肤。', bg: '#18181b', fg: '#ffffff', sub: '#a1a1aa' },
+        { tag: 'MOTION PRESETS', title: '纯 CSS 轻量化动效', desc: '悬停上浮、底部擦除、滚动扫开即选即用，不拖慢首屏加载。', bg: '#f4f4f5', fg: '#18181b', sub: '#52525b' },
+        { tag: 'CONTENT BINDING', title: '动态数据无缝绑定', desc: '支持文章、商品列表与详情页字段映射，一套模板批量渲染。', bg: '#fafaf9', fg: '#1c1917', sub: '#57534e' },
+        { tag: 'SEO READY', title: '语义标签与结构化友好', desc: '自动规范标题层级与基础 Meta 输出，兼顾搜索抓取与社交分享。', bg: '#eff6ff', fg: '#1e3a8a', sub: '#3b82f6' }
+    ].map(function (c) {
+        return container(c.title, {
+            tag: 'article',
+            box: { padding: { desktop: '32px', mobile: '24px' }, minHeight: { desktop: '220px' } },
+            layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, justify: { desktop: 'space-between' }, gap: { desktop: '12px' } } },
+            visual: { bgColor: c.bg, radius: '24px' },
+            interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' }
+        }, [
+            text('卡片眉标', c.tag, '11px', c.sub),
+            heading('卡片标题', c.title, '24px', c.fg, 'h3'),
+            text('卡片正文', c.desc, '14px', c.sub)
+        ]);
+    }))
+]);
+
+var pricingThreeCol = container('三档价格方案', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '32px' } } }
+}, [
+    container('价格标题头', { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '10px' } } } }, [
+        text('价格眉标', 'PRICING', '12px', '#2563eb', true),
+        heading('价格标题', '按团队阶段选择合适方案', '40px', '#111827', 'h2', true),
+        text('价格说明', '透明清晰的订阅阶梯，随时按需升级扩展。', '15px', '#6b7280', true)
+    ]),
+    container('价格三列网格', {
+        tag: 'div',
+        layout: { engine: 'grid', grid: { columns: { desktop: 3, tablet: 1, mobile: 1 }, columnGap: { desktop: '20px' }, rowGap: { desktop: '20px' }, align: { desktop: 'stretch' } } }
+    }, [
+        { name: '基础版', price: '¥0', unit: '/ 永久免费', badge: '', dark: false, points: ['完整基础组件与组合区块', '响应式多端预览', '最多 3 个公开页面'], cta: '免费开始' },
+        { name: '专业版', price: '¥199', unit: '/ 月', badge: '最受欢迎', dark: true, points: ['无限页面与全站全局块', '动态内容绑定与 SEO 增强', '自定义域名与静态极速导出'], cta: '立即开通专业版' },
+        { name: '企业定制', price: '定制报价', unit: '按年授权', badge: '', dark: false, points: ['专属设计系统与扩展组件', '多站点权限隔离与审计日志', '一对一交付与技术支持'], cta: '联系顾问咨询' }
+    ].map(function (plan) {
+        var fg = plan.dark ? '#ffffff' : '#111827';
+        var sub = plan.dark ? '#d1d5db' : '#4b5563';
+        var bg = plan.dark ? '#18181b' : '#f9fafb';
+        var children: PresetNode[] = [];
+        if (plan.badge) {
+            children.push(node('badge', '推荐角标', { text: plan.badge, variant: 'solid', color: '#2563eb', advanced: { alignSelf: 'start' } }));
+        }
+        children.push(heading('方案名称', plan.name, '20px', fg, 'h3'));
+        children.push(heading('方案价格', plan.price + ' ' + plan.unit, '32px', fg, 'div'));
+        plan.points.forEach(function (pt) {
+            children.push(text('权益条款', '· ' + pt, '14px', sub));
+        });
+        children.push(node('button', plan.cta, {
+            text: plan.cta,
+            action: 'anchor',
+            value: 'studio-create',
+            target: 'self',
+            size: 'md',
+            bg: plan.dark ? '#ffffff' : '#111827',
+            textColor: plan.dark ? '#111827' : '#ffffff',
+            radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px',
+            advanced: { alignSelf: 'start', interaction: { hoverEffect: 'lift' } }
+        }));
+        return container(plan.name + '卡片', {
+            tag: 'article',
+            box: { padding: { desktop: '32px', mobile: '24px' } },
+            layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '14px' } } },
+            visual: { bgColor: bg, radius: '24px', border: plan.dark ? '1px solid #27272a' : '1px solid #e5e7eb' },
+            interaction: { hoverEffect: 'lift' }
+        }, children);
+    }))
+]);
+
+var testimonialsThreeCol = container('客户评价墙', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } }
+}, [
+    heading('评价墙标题', '听听已经上线团队的真实反馈', '40px', '#111827', 'h2', true),
+    container('评价三列网格', {
+        tag: 'div',
+        layout: { engine: 'grid', grid: { columns: { desktop: 3, tablet: 1, mobile: 1 }, columnGap: { desktop: '20px' }, rowGap: { desktop: '20px' } } }
+    }, [
+        { text: '把组合区块拖进来替换文案和截图，两天就完成了原本需要两周外包的品牌官网改版。', author: '林知夏', role: '设计总监 · Kinetix' },
+        { text: '静态发布后的加载速度和 SEO 结构非常扎实，运营同学自己也能随时微调专题页。', author: '陈明远', role: '增长负责人 · Verve' },
+        { text: '舞台切换和叙事时间线都是点选预设就能跑，不用维护脆弱的第三方动效脚本。', author: '周子昂', role: '产品经理 · Northstar' }
+    ].map(function (q) {
+        return node('quote', q.author + '评价', {
+            text: q.text,
+            author: q.author,
+            role: q.role,
+            rating: 5,
+            showQuoteIcon: true,
+            cardBg: '#f9fafb',
+            borderColor: '#e5e7eb',
+            radius: '20px'
+        });
+    }))
+]);
+
+var timelineRingPreset = container('环状闭环流程', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } }
+}, [
+    heading('环状流程标题', '四步闭环，持续验证与交付', '40px', '#111827', 'h2', true),
+    node('timeline', '闭环时间线', {
+        mode: 'ring',
+        activeIndex: 1,
+        accentColor: '#2563eb',
+        items: [
+            { tag: '01', title: '洞察需求', desc: '梳理核心受众与页面转化目标，明确信息优先级。' },
+            { tag: '02', title: '视觉搭建', desc: '组合高频区块样板，快速落地品牌字体与色彩。' },
+            { tag: '03', title: '验证迭代', desc: '通过数据指标与多端真机检验，持续优化交互细节。' },
+            { tag: '04', title: '静态发布', desc: '一键编译生成轻量静态站点，全球节点高速访问。' }
+        ]
+    })
+]);
+
+var timelineTreePreset = container('品牌发展时间线', {
+    box: { maxWidth: { desktop: '1080px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } }
+}, [
+    heading('发展历程标题', '一步一步，构建长期价值', '40px', '#111827', 'h2', true),
+    node('timeline', '历程树状时间线', {
+        mode: 'tree',
+        accentColor: '#18181b',
+        items: [
+            { tag: '2023', title: '项目立项与内核验证', desc: '确立静态发布优先与组件确定性编译架构。' },
+            { tag: '2024', title: '可视化工作台上线', desc: '覆盖多端断点调试、实时局部刷新与数据绑定。' },
+            { tag: '2025', title: '电商与内容双引擎', desc: '打通商品目录、内容模板与全站权限体系。' },
+            { tag: '2026', title: '开放体验持续演进', desc: '丰富高频区块样板与轻量 CSS/TS 动效预设。' }
+        ]
+    })
+]);
+
+var faqSplitPreset = container('双栏常见问题 FAQ', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
+    layout: { engine: 'grid', grid: { columns: { desktop: 2, tablet: 1, mobile: 1 }, columnGap: { desktop: '48px' }, rowGap: { desktop: '28px' }, align: { desktop: 'start' } } }
+}, [
+    container('FAQ 左侧引导', { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '16px' } } } }, [
+        text('FAQ 眉标', 'FAQ', '12px', '#2563eb'),
+        heading('FAQ 标题', '常见问题解答', '40px', '#111827', 'h2'),
+        text('FAQ 描述', '插进页面即可替换成你自己的业务问答；开启互斥展开后同时只保留一条打开，阅读更聚焦。', '15px', '#6b7280'),
+        button('联系我们', true)
+    ]),
+    node('faq', '问答折叠列表', {
+        oneOpen: true,
+        variant: 'divider',
+        items: [
+            { question: '组合区块插入后修改，会影响其他页面吗？', answer: '不会。组合区块是一次性复制展开的页面样板，修改只影响当前页；需要全站同步修改的内容请使用「全局块」。', open: true },
+            { question: '手机端和平板端需要单独重写一套布局吗？', answer: '不需要。所有常用组合区块都已内置网格/容器查询断点，窄屏会自动单列堆叠或缩放标题。' },
+            { question: '发布出来的页面性能与 SEO 表现如何？', answer: '访客访问的普通页面直接走静态HTML/CSS产物分发，不查询控制面数据库，首屏速度快且保留完整语义标签。' },
+            { question: '可以绑定文章或商品列表的数据吗？', answer: '可以。点击内容字段即可通过关键词搜索并绑定当前卡片项或页面数据源字段。' }
+        ]
+    })
+]);
+
+var ctaBannerPreset = container('页尾转化横幅', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 40px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '20px' } } },
+    visual: { bgColor: '#141519', radius: '28px' },
+    advanced: { surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
+}, [
+    text('CTA 眉标', 'READY TO LAUNCH', '12px', '#9ca3af', true),
+    heading('CTA 主标题', '准备好上线你的下一个站点了吗？', '40px', '#ffffff', 'h2', true),
+    text('CTA 副标题', '现在就开始组合区块、调整品牌色系并发布你的静态页面。', '16px', '#9ca3af', true),
+    container('CTA 双按钮', {
+        tag: 'div',
+        layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'center' }, wrap: { desktop: 'wrap' }, gap: { desktop: '12px' } } }
+    }, [
+        node('button', '立即搭建', { text: '立即搭建', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#ffffff', textColor: '#111827', hoverBg: '#e5e7eb', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { interaction: { hoverEffect: 'lift' } } }),
+        node('button', '预约演示', { text: '预约演示', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', variant: 'outline', bg: 'transparent', textColor: '#ffffff', borderColor: '#4b5563', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', advanced: { interaction: { hoverEffect: 'wipe-up' } } })
+    ])
+]);
+
 export const starterPresets: LocalPreset[] = [
     { id: 'studio-page', label: '自由画布 · 完整示例', category: '浅层结构 · 黑白留白与轻动效', document: [nav, hero, intro, features, footer] },
     { id: 'studio-hero', label: '双列品牌首屏', category: '标题 + 段落 + 按钮 + 容器', document: [hero, intro] },
-    { id: 'studio-grid', label: '三列内容卡片', category: 'Grid 响应式 · 手机自动单列', document: [intro, features] }
+    { id: 'studio-grid', label: '三列内容卡片', category: 'Grid 响应式 · 手机自动单列', document: [intro, features] },
+    { id: 'studio-sticky-story', label: '左定右滚 · 滚动叙事', category: '左栏吸顶 · 右栏多卡滚动 · 零溢出', document: [stickyStory] },
+    { id: 'preset-hero-center', label: '居中主视觉首屏', category: '徽标 + 大标题 + 双按钮 · 居中简洁', document: [heroCenter] },
+    { id: 'preset-hero-dark', label: '暗夜磨砂首屏', category: '深色微粒背景 + 毛玻璃指标卡', document: [heroDark] },
+    { id: 'preset-logo-marquee', label: '合作伙伴跑马灯', category: '无缝滚动 · 边缘渐隐 · 悬停暂停', document: [logoMarquee] },
+    { id: 'preset-stats-band', label: '核心数据指标带', category: '4 列滚动数字 · 信任背书', document: [statsBand] },
+    { id: 'preset-stage-showcase', label: '舞台切换特性区', category: '左列表右舞台 · 交互式产品展示', document: [stageShowcase] },
+    { id: 'preset-bento-grid', label: '便当盒特性网格', category: '4 卡视觉对比 · 轻动效', document: [bentoGrid] },
+    { id: 'preset-pricing-3col', label: '三档价格方案', category: '基础 / 推荐高亮 / 企业版', document: [pricingThreeCol] },
+    { id: 'preset-testimonials-3col', label: '客户评价墙', category: '3 列星级引语 · 真实口碑', document: [testimonialsThreeCol] },
+    { id: 'preset-timeline-ring', label: '环状闭环流程', category: '旋转圆环 + 中心舞台 · 4 步闭环', document: [timelineRingPreset] },
+    { id: 'preset-timeline-tree', label: '品牌发展时间线', category: '交替树状线 · 滚动生长', document: [timelineTreePreset] },
+    { id: 'preset-faq-split', label: '双栏常见问题 FAQ', category: '左引导右折叠 · 互斥展开', document: [faqSplitPreset] },
+    { id: 'preset-cta-banner', label: '页尾转化横幅', category: '深色收口卡片 + 双行动按钮', document: [ctaBannerPreset] }
 ];

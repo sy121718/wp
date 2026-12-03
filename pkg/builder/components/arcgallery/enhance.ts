@@ -21,6 +21,7 @@
         const track: HTMLElement = trackEl;
 
         var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var ioSupported = typeof IntersectionObserver !== 'undefined';
         // current 初始落在中间张，让弧面左右对称张开，不再出现左半边整片空白。
         var current = Math.floor((total - 1) / 2);
         var offset = 0;
@@ -28,6 +29,10 @@
         var startX = 0;
         var startOffset = 0;
         var dragged = false;
+        var stacked = !reduce && ioSupported;
+        if (stacked) {
+            root.dataset.agStacked = '1';
+        }
 
         // pitch 是相邻卡中心在这种弧度下的水平距（px）：构建期按半径与每步张角算好，
         // 脚本只读不算，断点切换时随样式变量一起更新。
@@ -60,10 +65,13 @@
             var ready = root.dataset.agReady === '1';
             items.forEach(function (el: HTMLElement, i: number) {
                 var rel = i - current - offset;
+                var abs = Math.abs(rel);
                 el.style.setProperty('--ag-off', String(Math.round(rel * 1000) / 1000));
-                el.classList.toggle('is-center', Math.abs(rel) < 0.5);
+                el.style.setProperty('--ag-abs', String(Math.round(abs * 1000) / 1000));
+                el.style.setProperty('--ag-z', String(Math.max(1, 20 - Math.round(abs))));
+                el.classList.toggle('is-center', abs < 0.5);
                 if (!ready) return;
-                var far = Math.abs(rel) > 1.5;
+                var far = !stacked && abs > 1.5;
                 el.setAttribute('aria-hidden', far ? 'true' : 'false');
                 setItemTabOrder(el, far);
             });
@@ -72,6 +80,7 @@
 
         // goTo 是唯一的落位入口：方向键、点按、自动播放、拖动松手都经过它。
         function goTo(index: number) {
+            unfold();
             current = Math.max(0, Math.min(Math.round(index), total - 1));
             offset = 0;
             render();
@@ -79,6 +88,7 @@
 
         function onPointerDown(e: PointerEvent) {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
+            unfold();
             pointerId = e.pointerId;
             startX = e.clientX;
             startOffset = offset;
@@ -162,16 +172,28 @@
             resizeTimer = setTimeout(function () { render(); }, 150);
         });
 
-        // 自动播放（悬停或聚焦时暂停；减少动效时整体关闭）。
+        // 自动播放（悬停或聚焦时暂停；堆叠未展开或减少动效时整体关闭）。
         var autoplay = parseFloat(root.dataset.agAutoplay || '0');
         var timer: ReturnType<typeof setInterval> | null = null;
         var hovered = false;
         var focused = false;
+        var io: IntersectionObserver | null = null;
         function play() {
-            if (!(autoplay > 0) || timer || hovered || focused || reduce) return;
+            if (!(autoplay > 0) || timer || hovered || focused || reduce || stacked) return;
             timer = setInterval(function () { goTo(current >= total - 1 ? 0 : current + 1); }, autoplay * 1000);
         }
         function stop() { if (timer) { clearInterval(timer); timer = null; } }
+        function unfold() {
+            if (!stacked) return;
+            stacked = false;
+            delete root.dataset.agStacked;
+            if (io) {
+                io.disconnect();
+                io = null;
+            }
+            render();
+            play();
+        }
         if (autoplay > 0) {
             play();
             root.addEventListener('mouseenter', function () { hovered = true; stop(); });
@@ -187,9 +209,17 @@
 
         render();
         // data-ag-ready 之前 CSS 没有过渡：初始落位不该被当成一次切换播出。
-        // 就绪帧里重渲染一次，让舞台外卡片的 Tab 顺序与读屏隐藏同步生效。
+        // 就绪帧里先以堆叠态提交一帧，再由 IntersectionObserver 在滑入视口时展开成弧面。
         requestAnimationFrame(function () {
             root.dataset.agReady = '1';
             render();
+            if (stacked) {
+                io = new IntersectionObserver(function (entries) {
+                    if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                        requestAnimationFrame(unfold);
+                    }
+                }, { threshold: 0.22 });
+                io.observe(root);
+            }
         });
     }

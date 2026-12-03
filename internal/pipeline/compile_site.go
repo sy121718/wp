@@ -7,8 +7,10 @@ import (
 
 	mediacontract "go_wp/internal/module/media/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/seo"
 )
 
@@ -57,6 +59,22 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 	opts = append(opts, builder.WithProjectID(p.ProjectID))
 	if cp := p.CurrentPath; cp != "" {
 		opts = append(opts, builder.WithCurrentPath(cp))
+	}
+	if ports.Project != nil && strings.TrimSpace(p.ProjectID) != "" {
+		if proj, derr := ports.Project.Detail(p.Ctx, &projectdto.DetailReq{ID: p.ProjectID}); derr == nil && proj != nil {
+			siteName := strings.TrimSpace(proj.Name)
+			if len(proj.Settings) > 0 {
+				var cfg struct {
+					SiteName string `json:"siteName"`
+				}
+				if json.Unmarshal(proj.Settings, &cfg) == nil && strings.TrimSpace(cfg.SiteName) != "" {
+					siteName = strings.TrimSpace(cfg.SiteName)
+				}
+			}
+			if siteName != "" {
+				opts = append(opts, builder.WithSiteName(siteName))
+			}
+		}
 	}
 
 	inputs, policy, publishFact, lerr := siteLangInputsFor(ports, p)

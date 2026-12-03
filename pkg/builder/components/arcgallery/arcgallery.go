@@ -252,9 +252,10 @@ func layoutOf(p *Props, n int) layout {
 		upMax = math.Max(upMax, -up)
 		downMax = math.Max(downMax, down)
 	}
-	// 头部留白多给 4px、底部多给 12px 投影余量，避免 1px 级裁切。
-	l.top = math.Ceil(upMax) + 4
-	l.stage = l.top + math.Ceil(cardH+downMax) + 12
+	// 头部留白兼顾弧面上角外翻与悬浮跳出放大空间，底部多给投影余量，避免裁切。
+	popHeadroom := math.Max(44, math.Ceil(cardH*0.12)+24)
+	l.top = math.Ceil(upMax) + popHeadroom
+	l.stage = l.top + math.Ceil(cardH+downMax) + 24
 
 	// 相邻卡中心在中线上的水平距 ≈ 弦长 2·(R + h/2)·sin(θ/2)；单卡时退到卡宽 + 间距。
 	if l.step > 0 {

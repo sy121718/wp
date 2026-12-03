@@ -11,6 +11,9 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
+//go:embed assets/enhance-hover.js
+var enhanceHoverJS string
+
 //go:embed assets/enhance-drag.js
 var enhanceDragJS string
 
@@ -230,6 +233,12 @@ func (c *Component) CollectionProp() string { return "collectionSource" }
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("cardstack", cardstackTemplate)
+
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initCardStackHover"},
+		Feats:  []string{"data-cardstack-hover"},
+		Source: enhanceHoverJS,
+	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initCardStacks"},
@@ -537,7 +546,7 @@ func CompileCSS(node *core.Node, p *Props, cardN int, b *core.CSSBuckets) {
 
 	vars := cardstackVars(p, trigger, content, width, height)
 	cardStyleVars(p, vars)
-	hoverCSSVars(p, n, height, vars)
+	hoverCSSVars(p, n, width, height, vars)
 	scrollCSSVars(p, vars)
 	dragCSSVars(p, n, width, height, vars)
 	deckCSSVars(p, n, width, height, vars)
@@ -639,19 +648,33 @@ func cardStyleVars(p *Props, vars map[string]string) {
 	vars["cardBackgroundSolid"] = solidBackground
 }
 
-func hoverCSSVars(p *Props, n int, height string, vars map[string]string) {
+func hoverCSSVars(p *Props, n int, width, height string, vars map[string]string) {
 	dist := float64(effectiveSpreadDistance(p))
 	mid := float64(n-1) / 2.0
 	fan := effectiveShape(p) == ShapeFan
 	vertical := !fan && effectiveDirection(p) == directionVertical
 	trackHeight := fmt.Sprintf("min-height: calc(%s + %dpx)", height, 2*cardLiftY)
+	wrapPadding := "padding: 40px 0"
 	switch {
 	case vertical:
 		trackHeight = fmt.Sprintf("min-height: calc(%s + %dpx)", height, int(2*mid*dist))
-	case !fan:
+	case fan:
+		maxRad := mid * float64(effectiveSpreadAngle(p)) * math.Pi / 180
+		cardW := cssPx(width, fallbackCardW)
+		cardH := cssPx(height, fallbackCardH)
+		halfH := cardH / 2
+		rotHalfH := halfH*math.Cos(maxRad) + (cardW/2)*math.Sin(maxRad)
+		upNeed := math.Max(float64(cardLiftY)+halfH, float64(cardLiftY)*math.Cos(maxRad)+rotHalfH)
+		downNeed := mid*dist*math.Sin(maxRad) - float64(cardLiftY)*math.Cos(maxRad) + rotHalfH
+		baseHalf := halfH + float64(cardLiftY)
+		padTop := int(math.Max(40, math.Ceil(upNeed-baseHalf)+24))
+		padBottom := int(math.Max(32, math.Ceil(downNeed-baseHalf)+24))
+		wrapPadding = fmt.Sprintf("padding: %dpx 0 %dpx", padTop, padBottom)
+	default:
 		trackHeight = "min-height: " + height
 	}
 	vars["hoverTrackHeight"] = trackHeight
+	vars["hoverWrapPadding"] = wrapPadding
 	vars["book"] = core.BoolVar(effectiveShape(p) == ShapeBook)
 	kf := loopEffectKey(p.HoverEffect)
 	vars["hoverEffect"] = core.BoolVar(kf != "")
@@ -916,11 +939,12 @@ func cssPx(v string, fallback float64) float64 {
 }
 
 func deckCSSVars(p *Props, n int, width, height string, vars map[string]string) {
+	offset := effectiveDeckOffset(p)
 	rot := effectiveDeckRotate(p)
 	vertical := effectiveDeckDirection(p) == "vertical"
 
 	if vertical && p.DeckOffset <= 0 {
-
+		offset = defaultDeckOffsetVertical
 		if p.DeckRotate <= 0 {
 			rot = defaultDeckRotate / 2
 		}
@@ -931,7 +955,11 @@ func deckCSSVars(p *Props, n int, width, height string, vars map[string]string) 
 	cardW := cssPx(width, fallbackCardW)
 	cardH := cssPx(height, fallbackCardH)
 	tiltOut := cardW * math.Sin(float64(rot)*math.Pi/180) * maxOff * 0.35
-	trackH := cardH + 2*math.Max(24, tiltOut)
+	padY := math.Max(44, tiltOut)
+	if vertical {
+		padY = math.Max(padY, cardH*float64(offset)/100.0*maxOff+36)
+	}
+	trackH := cardH + 2*padY
 
 	touchAction := "pan-y"
 	if vertical {

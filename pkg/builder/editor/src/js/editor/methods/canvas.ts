@@ -8,6 +8,9 @@ import { paletteUnavailableReason } from '../catalog.js';
 
 import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf } from '../experience.js';
 import { applyCanvasField as applyFieldWrite } from '../canvas-field.js';
+import { applyNestedContainerDefaults } from './controls/sticky-guard.js';
+
+export { applyNestedContainerDefaults };
 
 import type { PaletteItem } from '../catalog.js';
 import type { LibraryCategory } from '../experience.js';
@@ -265,6 +268,10 @@ export const canvasMethods = {
                     case 'geometry-mode':
                     case 'geometry-unit':
                     case 'geometry-ratio':
+                    case 'fit-full-width':
+                    case 'align-left':
+                    case 'align-center':
+                    case 'align-right':
                         window.dispatchEvent(new CustomEvent('wb-geometry-command', {
                             detail: { op: op, id: id, value: value },
                         }));
@@ -659,6 +666,8 @@ export const canvasMethods = {
                 var target = targetLocation && targetLocation.node;
                 // 落点是否为「插入到内部」：容器与结构型组件（tabs/accordion）都算。
                 var insideTarget = placement === 'inside' && this.isInsideTarget(target);
+                var isNested = insideTarget || !!(targetLocation && targetLocation.parent);
+                applyNestedContainerDefaults(node, isNested);
                 var prevSibling: ComponentNode | null = null;
                 // 嵌套深度守卫：按「目标深度 + 新节点子树深度」判断（与 moveNode 一致）。
                 // 新节点可能自带默认子节点（如页签面板），不能再按叶子估算。

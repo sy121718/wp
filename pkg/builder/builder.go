@@ -134,6 +134,8 @@ type compileConfig struct {
 
 	searchConsoleVerification string
 
+	siteName string
+
 	headScripts    string
 	bodyScripts    string
 	structureSlots []StructureSlot
@@ -225,6 +227,10 @@ func WithFormRecorder(forms *publish.FormRecorder) CompileOption {
 
 func WithCurrentPath(path string) CompileOption {
 	return func(c *compileConfig) { c.currentPath = path }
+}
+
+func WithSiteName(name string) CompileOption {
+	return func(c *compileConfig) { c.siteName = name }
 }
 
 func WithThemeSettings(t *ThemeSettings) CompileOption {
@@ -595,12 +601,15 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	if core.HasWorkflow(rootNodes) {
 		// 增强脚本由 data-* 特征触发；工作流没有组件身份，这条特征只能编译端补。
 		features.UseAttr("data-wb-wf")
+		// 作者常把容器/卡片设为 display:flex/grid，原生 [hidden] 的 UA 声明会被类选择器盖掉；
+		// 用 !important 确保 hide/toggle/load 对任意布局组件都真能隐藏。
+		b.Add(core.BreakpointDesktop, "[data-wb-wf-target][hidden]", []string{"display: none !important"})
 	}
 
 	if lazyTargets := core.WorkflowLazyTargets(rootNodes); len(lazyTargets) > 0 && cfg.mode == CompileModePublish {
 		// load 目标在脚本接管前必须不可见：放在样式表里才不会先闪一下内容。
 		// 关闭 JS 时由页尾 noscript 用 display:revert!important 撤回这条规则。
-		b.Add(core.BreakpointDesktop, "[data-wb-wf-lazy]", []string{"display: none"})
+		b.Add(core.BreakpointDesktop, "[data-wb-wf-lazy]", []string{"display: none !important"})
 	}
 
 	classes := []string{bodyClassPage}
@@ -622,7 +631,11 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 	seoTitle := seoTrans(work.Settings.SEO.Title, SEOTitleContext)
 	seoDescription := seoTrans(work.Settings.SEO.Description, SEODescriptionContext)
-	seoHead := BuildSEOHead(work.Settings.SEO, work.Settings.SEO.Canonical, seoTitle, seoDescription, breadcrumbHome, cfg.alternates)
+	seoPageURL := cfg.currentPath
+	if seoPageURL == "" {
+		seoPageURL = work.Settings.SEO.Canonical
+	}
+	seoHead := BuildSEOHeadWithSite(work.Settings.SEO, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, cfg.siteName, lang)
 
 	var cssParts []string
 	cssParts = append(cssParts, "@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;")

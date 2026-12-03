@@ -15,8 +15,9 @@ type ItemView struct {
 }
 
 type View struct {
-	Items []ItemView
-	Label string
+	Items        []ItemView
+	Label        string
+	IsFullscreen bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
@@ -34,7 +35,7 @@ func BuildView(p *Props) View {
 	if label == "" {
 		label = "菜单"
 	}
-	return View{Items: items, Label: label}
+	return View{Items: items, Label: label, IsFullscreen: p.PanelMode == "fullscreen"}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

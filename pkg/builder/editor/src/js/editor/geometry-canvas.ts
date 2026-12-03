@@ -379,6 +379,100 @@ export function installGeometry(
         ])
           changes["props.advanced." + k] = override(advanced[k], self.device, "");
         void commitGeometryEdit(self, node, changes);
+      } else if (detail.op === "fit-full-width") {
+        const node = self.findNode(detail.id || self.selectedId);
+        if (!node || !editable(self, node)) return;
+        cancel();
+        const advanced = (node.props?.advanced || {}) as Record<string, unknown>;
+        const changes: Record<string, unknown> = {
+          "props.advanced.width": override(advanced.width, self.device, "100%"),
+          "props.advanced.height": override(
+            advanced.height,
+            self.device,
+            self.device !== "desktop" && effective(advanced.height, "desktop")
+              ? "auto"
+              : "",
+          ),
+        };
+        if (effective(advanced.offsetX, self.device)) {
+          changes["props.advanced.offsetX"] = override(
+            advanced.offsetX,
+            self.device,
+            self.device !== "desktop" && effective(advanced.offsetX, "desktop")
+              ? "0px"
+              : "",
+          );
+          changes["props.advanced.offsetXDir"] = override(
+            advanced.offsetXDir,
+            self.device,
+            "",
+          );
+        }
+        const curMargin = (
+          advanced.margin as Record<string, Record<string, string>> | undefined
+        )?.[self.device];
+        if (curMargin?.left === "auto") {
+          changes["props.advanced.margin." + self.device + ".left"] = "";
+        }
+        if (curMargin?.right === "auto") {
+          changes["props.advanced.margin." + self.device + ".right"] = "";
+        }
+        self.notice = "已切换为适应全宽（100%），可撤销。";
+        self.renderUI();
+        void commitGeometryEdit(self, node, changes);
+      } else if (
+        detail.op === "align-left" ||
+        detail.op === "align-center" ||
+        detail.op === "align-right"
+      ) {
+        const node = self.findNode(detail.id || self.selectedId);
+        if (!node || !editable(self, node)) return;
+        cancel();
+        const advanced = (node.props?.advanced || {}) as Record<string, unknown>;
+        const pos = effective(advanced.position, self.device);
+        const leftVal = detail.op === "align-left" ? "0px" : "auto";
+        const rightVal = detail.op === "align-right" ? "0px" : "auto";
+        const changes: Record<string, unknown> = {};
+        changes["props.advanced.margin." + self.device + ".left"] = leftVal;
+        changes["props.advanced.margin." + self.device + ".right"] = rightVal;
+        if (pos === "absolute" || pos === "fixed") {
+          changes["props.advanced.offsetXDir"] = override(
+            advanced.offsetXDir,
+            self.device,
+            detail.op === "align-left"
+              ? "left"
+              : detail.op === "align-center"
+                ? "both"
+                : "right",
+          );
+          changes["props.advanced.offsetX"] = override(
+            advanced.offsetX,
+            self.device,
+            "0px",
+          );
+        } else if (effective(advanced.offsetX, self.device)) {
+          changes["props.advanced.offsetX"] = override(
+            advanced.offsetX,
+            self.device,
+            self.device !== "desktop" && effective(advanced.offsetX, "desktop")
+              ? "0px"
+              : "",
+          );
+          changes["props.advanced.offsetXDir"] = override(
+            advanced.offsetXDir,
+            self.device,
+            "",
+          );
+        }
+        const label =
+          detail.op === "align-left"
+            ? "靠左"
+            : detail.op === "align-center"
+              ? "水平居中"
+              : "靠右";
+        self.notice = "已" + label + "对齐，可撤销。";
+        self.renderUI();
+        void commitGeometryEdit(self, node, changes);
       }
     },
     { signal },

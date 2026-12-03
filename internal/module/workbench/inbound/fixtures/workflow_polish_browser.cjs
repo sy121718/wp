@@ -144,6 +144,20 @@ async function sourceAudit(dir, root) {
             await p.click('#a button'); await waitReceived('condition'); await p.$eval('[name=kind]', e => { e.value = 'basic'; }); held.get('condition')(); await settle(p); assert.equal(await output(p, 'a'), 'unchanged');
             await p.$eval('#a', e => { e.setAttribute('hx-post', '/save'); e.querySelector('[name=kind]').value = 'vip'; htmx.process(e); }); await p.click('#a button'); await settle(p, 2); assert.equal(await output(p, 'a'), 'success'); await p.close();
         });
+        await test('flex 容器使用 hidden 规则后点击 toggle 真正隐藏与恢复', async () => {
+            const rules = [{ trigger: { type: 'click', target: 'flexBtn' }, actions: [{ type: 'toggle', target: 'flexBox' }] }];
+            const markup = '<style>.sky-c-flexBox{display:flex}[data-wb-wf-target][hidden]{display:none !important}</style>' +
+                '<button type="button" data-wb-wf-target="flexBtn">切换</button>' +
+                '<div class="sky-c-flexBox" data-wb-wf-target="flexBox">内容</div>' +
+                '<script type="application/json" data-wb-wf="flexBtn">' + JSON.stringify({ rules }) + '</script>';
+            const p = await setup(markup);
+            assert.equal(await p.$eval('.sky-c-flexBox', e => getComputedStyle(e).display), 'flex');
+            await p.click('[data-wb-wf-target="flexBtn"]');
+            assert.equal(await p.$eval('.sky-c-flexBox', e => ({ hidden: e.hidden, display: getComputedStyle(e).display })).then(v => v.hidden && v.display === 'none'), true);
+            await p.click('[data-wb-wf-target="flexBtn"]');
+            assert.equal(await p.$eval('.sky-c-flexBox', e => ({ hidden: e.hidden, display: getComputedStyle(e).display })).then(v => !v.hidden && v.display === 'flex'), true);
+            await p.close();
+        });
         assert.deepEqual(errors, []); console.log('WORKFLOW-SOURCE-OK ' + completed.length);
     } finally { for (const release of held.values()) release(); await browser.close(); await new Promise(resolve => server.close(resolve)); }
 }

@@ -101,4 +101,5 @@ type ThemeSettingsFormReq struct {
 	MotionTransitionDuration string `form:"motion.duration"`
 	MotionEasing             string `form:"motion.easing"`
 	MotionDefaultEntrance    string `form:"motion.entrance"`
+	MotionViewTransitionStyle string `form:"motion.viewTransitionStyle"`
 }

@@ -37,3 +37,26 @@ func TestBuildSEOHeadProductJSONLD(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildSEOHeadWithSiteAutoCanonicalAndLocale(t *testing.T) {
+	head := BuildSEOHeadWithSite(SEO{
+		Title:       "ATK Mice",
+		Description: "Ultralight wireless mice",
+		SchemaType:  "itemlist",
+		OGImage:     "https://cdn.example.com/og.jpg",
+	}, "/collections/mice", "", "", "Home", nil, "ATK Gaming Gear", "en-US")
+
+	for _, want := range []string{
+		`<link rel="canonical" href="/collections/mice">`,
+		`<meta property="og:url" content="/collections/mice">`,
+		`<meta property="og:site_name" content="ATK Gaming Gear">`,
+		`<meta property="og:locale" content="en_US">`,
+		`<meta property="og:image" content="https://cdn.example.com/og.jpg">`,
+		`<meta name="twitter:card" content="summary_large_image">`,
+		`"@type":"ItemList"`,
+	} {
+		if !strings.Contains(head, want) {
+			t.Fatalf("SEO 头缺少 %q\n实际: %s", want, head)
+		}
+	}
+}

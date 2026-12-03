@@ -66,7 +66,7 @@ var allowedFlexDirection = map[string]bool{
 }
 
 var allowedOverflow = map[string]bool{
-	"visible": true, "hidden": true, "scroll": true, "auto": true,
+	"visible": true, "hidden": true, "clip": true, "scroll": true, "auto": true,
 }
 
 var allowedBorderStyle = map[string]bool{
@@ -441,7 +441,7 @@ type GridProps struct {
 }
 
 type BoxProps struct {
-	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,scroll=滚动,auto=自动,sec=layout,label=溢出处理"`
+	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,clip=裁剪(保留吸顶),scroll=滚动,auto=自动,sec=layout,label=溢出处理"`
 }
 
 type VisualProps struct {
@@ -1254,6 +1254,11 @@ func init() {
 		Feats:  []string{"data-bg-layers"},
 		Source: enhanceBgJS,
 	})
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initCursorHints"},
+		Feats:  []string{"data-cursor-text"},
+		Source: enhanceCursorJS,
+	})
 }
 
 //go:embed container.jet
@@ -1261,3 +1266,6 @@ var containerTemplate string
 
 //go:embed assets/enhance-bg.js
 var enhanceBgJS string
+
+//go:embed assets/enhance-cursor.js
+var enhanceCursorJS string

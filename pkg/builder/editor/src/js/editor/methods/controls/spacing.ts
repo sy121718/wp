@@ -488,11 +488,123 @@ export function rtextControl(ctx: ControlContext, label: string, path: string, c
         ctx.panel.appendChild(wrap);
         return;
     }
+    if (/aspectRatio$/i.test(path)) {
+        wrap.className = 'wb-field wb-field-ratio';
+        var ownRatio = readResponsive(ctx, path, device);
+        var shownRatio = ownRatio || (path.startsWith('props.advanced.') ? effective(get(ctx, path), device) : '');
+        var parseRatioPair = function (raw: string): [string, string] {
+            var m = /^\s*(\d+)\s*(?:[^\d\s]+|\s+)\s*(\d+)\s*$/.exec(raw || '');
+            return m ? [m[1], m[2]] : ['', ''];
+        };
+        var locked = !!ctx.node.locked;
+        var ratioPresets = [
+            { label: '自动', val: device === 'desktop' ? '' : 'auto', w: '', h: '' },
+            { label: '16:9', val: '16 / 9', w: '16', h: '9' },
+            { label: '4:3', val: '4 / 3', w: '4', h: '3' },
+            { label: '1:1', val: '1 / 1', w: '1', h: '1' },
+            { label: '3:4', val: '3 / 4', w: '3', h: '4' },
+        ];
+        var seg = document.createElement('div');
+        seg.className = 'wb-seg';
+        seg.setAttribute('role', 'radiogroup');
+        seg.setAttribute('aria-label', '常用宽高比');
+        var presetButtons: Array<{ btn: HTMLButtonElement; val: string }> = [];
+
+        var row = document.createElement('div');
+        row.className = 'wb-ratio-row';
+        var makePart = function (part: 'w' | 'h', ph: string, aria: string): HTMLInputElement {
+            var inp = document.createElement('input');
+            inp.type = 'number';
+            inp.className = 'wb-ratio-input';
+            inp.setAttribute('data-wb-ratio-part', part);
+            inp.min = '1';
+            inp.max = '10000';
+            inp.step = '1';
+            inp.placeholder = ph;
+            inp.setAttribute('aria-label', aria);
+            if (locked) inp.disabled = true;
+            return inp;
+        };
+        var wInput = makePart('w', '宽，如 16', '宽');
+        var sep = document.createElement('span');
+        sep.className = 'wb-ratio-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.textContent = '×';
+        var hInput = makePart('h', '高，如 9', '高');
+
+        var syncActive = function (val: string) {
+            var norm = (val || '').trim();
+            var target = '';
+            if (norm === '' || norm === 'auto') {
+                target = device === 'desktop' ? '' : 'auto';
+            } else {
+                var pair = parseRatioPair(norm);
+                if (pair[0] && pair[1]) target = pair[0] + ' / ' + pair[1];
+            }
+            presetButtons.forEach(function (entry) {
+                var on = (norm === '' || norm === 'auto')
+                    ? (entry.val === '' || entry.val === 'auto')
+                    : entry.val === target;
+                entry.btn.classList.toggle('is-active', on);
+                entry.btn.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+        };
+
+        ratioPresets.forEach(function (preset) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'wb-seg-btn';
+            b.textContent = preset.label;
+            b.setAttribute('role', 'radio');
+            if (locked) b.disabled = true;
+            b.addEventListener('click', function () {
+                if (locked) return;
+                wInput.value = preset.w;
+                hInput.value = preset.h;
+                writeResponsive(ctx, path, device, preset.val);
+                syncActive(preset.val);
+            });
+            presetButtons.push({ btn: b, val: preset.val });
+            seg.appendChild(b);
+        });
+
+        var commitPair = function () {
+            if (locked) return;
+            var wv = wInput.value.trim();
+            var hv = hInput.value.trim();
+            if (wv === '' && hv === '') {
+                writeResponsive(ctx, path, device, '');
+                syncActive('');
+                return;
+            }
+            var wn = Number(wv);
+            var hn = Number(hv);
+            if (!Number.isInteger(wn) || !Number.isInteger(hn) || wn < 1 || wn > 10000 || hn < 1 || hn > 10000) {
+                return;
+            }
+            var next = wn + ' / ' + hn;
+            writeResponsive(ctx, path, device, next);
+            syncActive(next);
+        };
+        wInput.addEventListener('change', commitPair);
+        hInput.addEventListener('change', commitPair);
+
+        var initPair = parseRatioPair(shownRatio);
+        wInput.value = initPair[0];
+        hInput.value = initPair[1];
+        syncActive(shownRatio);
+
+        row.appendChild(wInput);
+        row.appendChild(sep);
+        row.appendChild(hInput);
+        wrap.appendChild(seg);
+        wrap.appendChild(row);
+        ctx.panel.appendChild(wrap);
+        return;
+    }
     var input = document.createElement('input'); input.type = 'text';
     if (placeholder || ctl.placeholder) {
         input.placeholder = (placeholder || ctl.placeholder) as string;
-    } else if (/aspectRatio$/i.test(path)) {
-        input.placeholder = '如 16 / 9、4 / 3、auto';
     } else {
         input.placeholder = 'CSS 值，如 10px 20px / auto';
     }

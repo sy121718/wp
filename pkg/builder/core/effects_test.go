@@ -25,11 +25,19 @@ func TestCompileSurface(t *testing.T) {
 		}
 	}
 
-	if !allowedSurface[""] || !allowedSurface[SurfaceGlass] || !allowedSurface[SurfaceLiquid] {
+	if !allowedSurface[""] || !allowedSurface[SurfaceGlass] || !allowedSurface[SurfaceLiquid] || !allowedSurface[SurfaceGrain] {
 		t.Errorf("表面质感白名单不符")
+	}
+	b3 := &CSSBuckets{}
+	CompileSurface(".t", SurfaceGrain, b3)
+	if css3 := b3.String(); !strings.Contains(css3, "background-size: 4px 4px") {
+		t.Errorf("grain 缺少微粒背景声明:\n%s", css3)
 	}
 	if allowedSurface["frosted"] {
 		t.Errorf("frosted 不应在白名单内")
+	}
+	if !strings.Contains(css, ":where(.t)") {
+		t.Errorf("glass 默认底色应落在 :where(.t) 以免覆盖作者背景:\n%s", css)
 	}
 }
 
@@ -194,7 +202,7 @@ func TestSpringEasing(t *testing.T) {
 }
 
 func TestScrollStory(t *testing.T) {
-	for _, word := range []string{"zoom", "rise", "fade"} {
+	for _, word := range []string{"zoom", "rise", "fade", "curtain"} {
 		t.Run(word, func(t *testing.T) {
 			if err := ValidateInteraction(InteractionProps{ScrollStory: word}); err != nil {
 				t.Fatalf("%s 应在滚动叙事白名单内: %v", word, err)
@@ -225,6 +233,24 @@ func TestScrollStory(t *testing.T) {
 
 	if err := ValidateInteraction(InteractionProps{ScrollStory: "bogus"}); err == nil {
 		t.Errorf("非法滚动叙事应被拒绝")
+	}
+}
+
+func TestHoverWipeUp(t *testing.T) {
+	if err := ValidateInteraction(InteractionProps{HoverEffect: "wipe-up"}); err != nil {
+		t.Fatalf("wipe-up 应在悬浮效果白名单内: %v", err)
+	}
+	b := &CSSBuckets{}
+	CompileInteraction(".t", InteractionProps{HoverEffect: "wipe-up"}, b)
+	css := b.String()
+	for _, want := range []string{
+		"background-size: 100% 200%",
+		"background-position: 0 0%",
+		"background-position: 0 100%",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("wipe-up CSS 缺少 %q\n%s", want, css)
+		}
 	}
 }
 

@@ -104,7 +104,7 @@ func (h *productSettingsHandle) ProductSettingsTemplateBind(c *gin.Context) {
 }
 
 // pageData 组装商品设置页数据：工程选择、设置与前端模板绑定。
-func (h *productSettingsHandle) pageData(ctx context.Context, rawProject string) (gin.H, error) {
+func (h *productSettingsHandle) pageData(ctx context.Context, rawProject string) (*productdto.ProductSettingsPageResp, error) {
 	list, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -124,7 +124,9 @@ func (h *productSettingsHandle) pageData(ctx context.Context, rawProject string)
 		}
 		binding = buildFrontTemplateBindingResp(templates)
 	}
-	return gin.H{"Projects": list, "SelectedProject": selected, "Settings": settings, "Binding": binding}, nil
+	return &productdto.ProductSettingsPageResp{
+		Projects: list, SelectedProject: selected, Settings: settings, Binding: binding,
+	}, nil
 }
 
 // bindTemplate 设默认前端模板并写设置审计。

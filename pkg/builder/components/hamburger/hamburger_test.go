@@ -44,9 +44,18 @@ func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("h", parseProps(t, `{"size":48,"items":[{"label":"a"}]}`), &b)
 	css := b.String()
-	for _, want := range []string{"sky-hb-btn", "48px", "sky-hb-bars", "sky-hb-in", "[open]", "var(--sky-c-text, #111827)"} {
+	for _, want := range []string{"sky-hb-btn", "48px", "sky-hb-bars", "sky-hb-in", "[open]", "var(--sky-c-text, #111827)", "sky-hb-full", "sky-hb-item-in"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q", want)
 		}
+	}
+}
+
+func TestBuildViewFullscreen(t *testing.T) {
+	if v := BuildView(parseProps(t, `{"items":[{"label":"a"}]}`)); v.IsFullscreen {
+		t.Fatal("默认不应开启全屏模式")
+	}
+	if v := BuildView(parseProps(t, `{"panelMode":"fullscreen","items":[{"label":"a"}]}`)); !v.IsFullscreen {
+		t.Fatal("panelMode=fullscreen 应置位 IsFullscreen")
 	}
 }

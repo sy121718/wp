@@ -80,6 +80,23 @@
 }
 .wbs-option.is-selected { font-weight: 600; }
 .wbs-option[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.wbs-search-wrap {
+    position: sticky; top: -4px; z-index: 2;
+    margin: -4px -4px 4px; padding: 6px 4px 4px;
+    background: var(--sky-c-surface, #fff);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.wbs-search {
+    display: block; width: 100%; box-sizing: border-box;
+    padding: 6px 8px; font-size: 12px;
+    color: var(--sky-c-text, #111827);
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 6px; outline: none;
+}
+.wbs-search:focus { border-color: var(--sky-c-primary, #3d444f); }
+.wbs-empty { padding: 10px 8px; text-align: center; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+.wbs-empty[hidden] { display: none; }
 
 /* ===== 日期区间（js/ui/daterange.js）=====
    两个 <input type="date"> 合并成**一个区间控件**：触发器显示「起 至 止」，点了展开

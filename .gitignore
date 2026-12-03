@@ -100,6 +100,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/builder/extensions/articletoc/assets/enhance.js
 /internal/builder/extensions/cardstack/assets/enhance-deck.js
 /internal/builder/extensions/cardstack/assets/enhance-drag.js
+/internal/builder/extensions/cardstack/assets/enhance-hover.js
 /internal/builder/extensions/cardstack/assets/enhance-slide.js
 /internal/builder/extensions/carticon/assets/enhance.js
 /internal/builder/extensions/catalogexplorer/assets/enhance.js
@@ -201,6 +202,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/bottomsheet/assets/enhance.js
 /pkg/builder/components/compareimage/assets/enhance.js
 /pkg/builder/components/container/assets/enhance-bg.js
+/pkg/builder/components/container/assets/enhance-cursor.js
 /pkg/builder/components/cookiebanner/assets/enhance.js
 /pkg/builder/components/countdown/assets/enhance.js
 /pkg/builder/components/counter/assets/enhance.js
@@ -215,6 +217,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/layoutslot/assets/enhance.js
 /pkg/builder/components/pricingtoggle/assets/enhance.js
 /pkg/builder/components/slider/assets/enhance.js
+/pkg/builder/components/timeline/assets/enhance.js
 /pkg/builder/components/video/assets/enhance.js
 /pkg/builder/editor/assets/css/editor-a11y.css.gz
 /pkg/builder/editor/assets/css/editor.css.gz
@@ -276,6 +279,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/controls/selects.js
 /pkg/builder/editor/assets/js/editor/methods/controls/spacing.js
 /pkg/builder/editor/assets/js/editor/methods/controls/spacing.js.gz
+/pkg/builder/editor/assets/js/editor/methods/controls/sticky-guard.js
+/pkg/builder/editor/assets/js/editor/methods/controls/sticky-guard.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/structured.js
 /pkg/builder/editor/assets/js/editor/methods/controls/structured.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/table-modal.js

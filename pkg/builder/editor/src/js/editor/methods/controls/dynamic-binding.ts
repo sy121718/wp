@@ -320,7 +320,9 @@ function buildPopover(
     return pop;
 }
 
-/** attachDynamicBindings 为带 dynamicKind 的内容控件注入行内「⚡ 动态字段」切换交互。 */
+/** attachDynamicBindings 为带 dynamicKind 的内容控件注入行内动态字段切换交互。 */
+const DYN_LINK_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+
 export function attachDynamicBindings(ctx: ControlContext): void {
     var schemas = componentSchemas[ctx.node.type] || [];
     if (!schemas.length) return;
@@ -344,7 +346,8 @@ export function attachDynamicBindings(ctx: ControlContext): void {
         btn.setAttribute('data-wb-dyn-toggle', ctl.key);
         btn.setAttribute('data-wb-dyn-kind', ctl.dynamicKind);
         btn.title = '切换动态字段绑定';
-        btn.textContent = '⚡';
+        btn.setAttribute('aria-label', '切换动态字段绑定');
+        btn.innerHTML = DYN_LINK_SVG;
         head.appendChild(btn);
 
         var current = ctx.node.bindings ? ctx.node.bindings[ctl.key] : undefined;
@@ -354,7 +357,8 @@ export function attachDynamicBindings(ctx: ControlContext): void {
             var chip = document.createElement('div');
             chip.className = 'wb-dyn-chip';
             var tagText = document.createElement('span');
-            tagText.textContent = '⚡ ' + current.field + (current.entityId ? ' (指定)' : '');
+            tagText.innerHTML = DYN_LINK_SVG;
+            tagText.appendChild(document.createTextNode(current.field + (current.entityId ? ' (指定)' : '')));
             var rm = document.createElement('button');
             rm.type = 'button';
             rm.className = 'wb-dyn-clear';

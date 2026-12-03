@@ -38,5 +38,38 @@ func admin(router *gin.Engine) {
  g.POST("/delete", h.Delete)
 }'''), [True,False])
 
+
+class RouteGroupShapeTest(unittest.TestCase):
+    """*mw.RouteGroup 的识别：平台入口 API 与派生组免检，原生 gin 组仍须显式挂 Casbin。"""
+
+    def protected(self, source):
+        clean, mask = authz.strip_comments(source)
+        rg_vars = authz.route_group_vars(clean)
+        out = []
+        for at, args in authz.iter_calls(clean, mask, '.POST('):
+            owner = authz.receiver_of(clean, at) or authz.chained_group_receiver(clean, at)
+            out.append(owner in rg_vars or any('CasbinMiddleware' in a for a in authz.split_args(args)[1:]))
+        return out
+
+    def test_struct_field_api_group_is_protected(self):
+        # m.core.API 的真实类型是 *mw.RouteGroup（pkg/platform/platform.go），
+        # /api 组链已在装配层挂好 Casbin；派生子组继承父链。
+        self.assertEqual(self.protected('''func (m *WebhookModule) Setup() {
+ group := m.core.API.Group("/webhook")
+ group.POST("/endpoint/save", h.Save)
+ sub := group.Group("/sub")
+ sub.POST("/endpoint/delete", h.Delete)
+}'''), [True, True])
+
+    def test_native_admin_pages_group_still_requires_casbin(self):
+        # AdminPages 是 *gin.RouterGroup：没有显式挂 Casbin 就必须被判为未受保护。
+        self.assertEqual(self.protected('''func setup(m *Module) {
+ group := m.core.AdminPages.Group("/admin")
+ group.POST("/escape", h.Escape)
+ guarded := group.Group("/ok")
+ guarded.POST("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save)
+}'''), [False, True])
+
+
 if __name__ == '__main__':
     unittest.main()

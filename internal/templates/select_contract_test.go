@@ -281,6 +281,42 @@ native.disabled=true; keyboard.sync(); keyboard.trigger.click();
 assert.equal(keyboard.trigger.disabled,true);
 assert.equal(keyboard.trigger.getAttribute('aria-expanded'),'false');
 
+// ---- 场景 4：搜索过滤（显式开启 searchable:true 与 >=8 自动开启）----
+assert.equal(dd.root.querySelector('.wbs-search'), null, '短下拉不出现搜索框');
+const searchDD = m.create([
+  ['', '（不使用）'],
+  ['item.title', '当前卡片项 · title'],
+  ['article.seoTitle', '文章 · seoTitle']
+], '', { searchable: true, onChange() {} });
+scope.appendChild(searchDD.root);
+const sInput = searchDD.root.querySelector('.wbs-search');
+assert.ok(sInput, 'searchable:true 应渲染 .wbs-search');
+searchDD.trigger.click();
+sInput.value = 'seotitle';
+sInput.dispatchEvent({ type: 'input' });
+let opts = searchDD.root.querySelectorAll('.wbs-option');
+assert.equal(opts[0].hidden, true);
+assert.equal(opts[1].hidden, true);
+assert.equal(opts[2].hidden, false, '按英文 value 应命中 article.seoTitle');
+assert.equal(searchDD.root.querySelector('.wbs-empty').hidden, true);
+sInput.value = '卡片';
+sInput.dispatchEvent({ type: 'input' });
+assert.equal(opts[1].hidden, false, '按中文标签应命中当前卡片项 · title');
+assert.equal(opts[2].hidden, true);
+sInput.value = '不存在的词xyz';
+sInput.dispatchEvent({ type: 'input' });
+assert.equal(searchDD.root.querySelector('.wbs-empty').hidden, false, '无匹配时应显示空提示');
+sInput.value = 'seotitle';
+sInput.dispatchEvent({ type: 'input' });
+sInput.dispatchEvent({ type: 'keydown', key: 'Enter' });
+assert.equal(searchDD.value, 'article.seoTitle', '搜索后按 Enter 应选中首个匹配项');
+assert.equal(searchDD.root.classList.contains('is-open'), false, 'Enter 选中后应关闭下拉');
+assert.equal(sInput.value, '', '关闭后应清空搜索词');
+
+const autoLong = m.create([['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['8','8']], '1');
+scope.appendChild(autoLong.root);
+assert.ok(autoLong.root.querySelector('.wbs-search'), '>=8 项自动开启搜索');
+
 console.log(JSON.stringify({
   opened: opened,
   openAfterDoc: openAfterDoc,

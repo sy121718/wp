@@ -19,6 +19,7 @@
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
     var OPEN_CLASS = 'is-open';
+    var SEARCH_THRESHOLD = 8;
     var openRoot: HTMLElement | null = null;
     var instances = new WeakMap<HTMLSelectElement, WBSelectInstance>();
     var nextId = 0;
@@ -30,12 +31,18 @@
 
     function closeAll(except: Element | null) {
         if (openRoot && openRoot !== except) {
-            var t = openRoot.querySelector('.wbs-trigger');
-            var m = openRoot.querySelector<HTMLElement>('.wbs-menu');
-            if (m) { m.hidden = true; }
-            openRoot.classList.remove(OPEN_CLASS);
-            if (t) { t.setAttribute('aria-expanded', 'false'); }
-            if (t) { t.removeAttribute('aria-activedescendant'); }
+            var oldSel = openRoot.querySelector<HTMLSelectElement>('select');
+            var oldApi = oldSel ? instances.get(oldSel) : undefined;
+            if (oldApi) {
+                oldApi.close();
+            } else {
+                var t = openRoot.querySelector('.wbs-trigger');
+                var m = openRoot.querySelector<HTMLElement>('.wbs-menu');
+                if (m) { m.hidden = true; }
+                openRoot.classList.remove(OPEN_CLASS);
+                if (t) { t.setAttribute('aria-expanded', 'false'); }
+                if (t) { t.removeAttribute('aria-activedescendant'); }
+            }
         }
         openRoot = except instanceof HTMLElement ? except : null;
     }
@@ -114,16 +121,69 @@
         // 用户看到的是过期列表，选了还会被服务端打回。所以这里既支持重建，也挂 MutationObserver。
         var items: HTMLLIElement[] = [];
         var active = -1;
-        function available(i: number): boolean {
+        var query = '';
+        var searchWrap = document.createElement('li');
+        searchWrap.className = 'wbs-search-wrap';
+        searchWrap.setAttribute('role', 'presentation');
+        var searchInput = document.createElement('input');
+        searchInput.type = 'search';
+        searchInput.className = 'wbs-search';
+        searchInput.placeholder = '搜索选项…';
+        searchInput.setAttribute('aria-label', '搜索选项');
+        searchInput.autocomplete = 'off';
+        searchWrap.appendChild(searchInput);
+        var emptyLi = document.createElement('li');
+        emptyLi.className = 'wbs-empty';
+        emptyLi.setAttribute('role', 'presentation');
+        emptyLi.hidden = true;
+        emptyLi.textContent = '没有匹配项';
+
+        function isSearchable(): boolean {
+            return sel.dataset.wbSearch === '1' ||
+                (sel.dataset.wbSearch !== '0' && sel.options.length >= SEARCH_THRESHOLD);
+        }
+        function baseHidden(i: number): boolean {
+            var opt = sel.options[i];
+            var group = opt && opt.parentElement;
+            return !opt || opt.hidden || !!(group && group.tagName === 'OPTGROUP' &&
+                (group as HTMLOptGroupElement).hidden);
+        }
+        function baseAvailable(i: number): boolean {
             var opt = sel.options[i];
             var group = opt && opt.parentElement;
             return !!opt && !opt.disabled && !opt.hidden &&
                 !(group && group.tagName === 'OPTGROUP' &&
                     ((group as HTMLOptGroupElement).disabled || (group as HTMLOptGroupElement).hidden));
         }
+        function matchesQuery(i: number): boolean {
+            if (!query) { return true; }
+            var opt = sel.options[i];
+            if (!opt) { return false; }
+            var labelText = (opt.label || opt.textContent || '').toLowerCase();
+            var valText = (opt.value || '').toLowerCase();
+            return labelText.indexOf(query) >= 0 || valText.indexOf(query) >= 0;
+        }
+        function available(i: number): boolean {
+            return baseAvailable(i) && matchesQuery(i);
+        }
+        function applyFilter(raw: string) {
+            query = (raw || '').trim().toLowerCase();
+            var visibleCount = 0;
+            items.forEach(function (li, i) {
+                var hide = baseHidden(i) || !matchesQuery(i);
+                li.hidden = hide;
+                if (!hide) { visibleCount++; }
+            });
+            emptyLi.hidden = visibleCount > 0;
+            if (root.classList.contains(OPEN_CLASS)) {
+                if (active < 0 || !available(active)) { highlight(0, 1); }
+            }
+        }
         function rebuild() {
             menu.innerHTML = '';
             items = [];
+            var searchable = isSearchable();
+            if (searchable) { menu.appendChild(searchWrap); }
             WBUI.each(sel.options, function (opt, i) {
                 var li = document.createElement('li');
                 li.className = 'wbs-option';
@@ -131,13 +191,13 @@
                 li.dataset.index = String(i);
                 li.id = menu.id + '-' + i;
                 li.textContent = opt.label;
-                var group = opt.parentElement;
-                li.hidden = opt.hidden || !!(group && group.tagName === 'OPTGROUP' &&
-                    (group as HTMLOptGroupElement).hidden);
-                if (!available(i)) { li.setAttribute('aria-disabled', 'true'); }
+                li.hidden = baseHidden(i);
+                if (!baseAvailable(i)) { li.setAttribute('aria-disabled', 'true'); }
                 menu.appendChild(li);
                 items.push(li);
             });
+            if (searchable) { menu.appendChild(emptyLi); }
+            applyFilter(query);
             sync();
             if (root.classList.contains(OPEN_CLASS)) { highlight(sel.selectedIndex, 1); }
         }
@@ -173,15 +233,24 @@
 
         function open() {
             if (sel.disabled) { return; }
+            query = '';
+            searchInput.value = '';
+            applyFilter('');
             sync();
             closeAll(root);
             menu.hidden = false;
             root.classList.add(OPEN_CLASS);
             trigger.setAttribute('aria-expanded', 'true');
             highlight(sel.selectedIndex < 0 ? 0 : sel.selectedIndex);
+            if (isSearchable()) {
+                try { searchInput.focus({ preventScroll: true }); } catch (_) { searchInput.focus(); }
+            }
         }
 
         function close() {
+            query = '';
+            searchInput.value = '';
+            applyFilter('');
             menu.hidden = true;
             root.classList.remove(OPEN_CLASS);
             trigger.setAttribute('aria-expanded', 'false');
@@ -236,9 +305,23 @@
             e.preventDefault();
             choose(parseInt(li.dataset.index || '0', 10));
         }
+        function searchOnInput() { applyFilter(searchInput.value); }
+        function searchOnClick(e: Event) { e.stopPropagation(); }
+        function searchOnKeydown(e: KeyboardEvent) {
+            switch (e.key) {
+            case 'ArrowDown': e.preventDefault(); highlight(active + 1, 1); break;
+            case 'ArrowUp': e.preventDefault(); highlight(active - 1, -1); break;
+            case 'Enter': e.preventDefault(); e.stopPropagation(); if (active >= 0) { choose(active); } break;
+            case 'Escape': e.preventDefault(); e.stopPropagation(); close(); trigger.focus(); break;
+            case 'Tab': close(); break;
+            }
+        }
         trigger.addEventListener('click', triggerClick);
         trigger.addEventListener('keydown', triggerKeydown);
         menu.addEventListener('click', menuClick);
+        searchInput.addEventListener('input', searchOnInput);
+        searchInput.addEventListener('click', searchOnClick);
+        searchInput.addEventListener('keydown', searchOnKeydown);
         // label[for] 点击会把焦点交给被隐藏的原生 select，转给可见触发器。
         function focusTrigger() { trigger.focus(); }
         sel.addEventListener('focus', focusTrigger);
@@ -263,6 +346,9 @@
                 trigger.removeEventListener('click', triggerClick);
                 trigger.removeEventListener('keydown', triggerKeydown);
                 menu.removeEventListener('click', menuClick);
+                searchInput.removeEventListener('input', searchOnInput);
+                searchInput.removeEventListener('click', searchOnClick);
+                searchInput.removeEventListener('keydown', searchOnKeydown);
                 sel.removeEventListener('focus', focusTrigger);
                 sel.removeEventListener('change', sync);
                 instances.delete(sel);
@@ -279,6 +365,8 @@
             var sel = document.createElement('select');
             if (o.label) { sel.setAttribute('aria-label', o.label); }
             if (o.key) { sel.dataset.uiKey = String(o.key); }
+            if (o.searchable === true) { sel.dataset.wbSearch = '1'; }
+            else if (o.searchable === false) { sel.dataset.wbSearch = '0'; }
             choices.forEach(function (choice) {
                 var opt = document.createElement('option');
                 opt.value = String(choice[0]);

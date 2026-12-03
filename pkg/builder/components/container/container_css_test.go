@@ -487,3 +487,71 @@ func TestContainerHideOnScrollAttribute(t *testing.T) {
 		t.Fatalf("开启 HideOnScroll 应输出 data-header-hide-scroll=1: %s", topBar.Attrs)
 	}
 }
+
+func TestContainerOverflowClip(t *testing.T) {
+	p := &Props{
+		Tag: "section",
+		Layout: LayoutProps{
+			Engine: EngineFlex,
+			Flex:   &FlexProps{},
+		},
+		Box: BoxProps{Overflow: "clip"},
+	}
+	if err := validateProps(p); err != nil {
+		t.Fatalf("overflow=clip 校验应通过: %v", err)
+	}
+	out := containerCSSFor(p)
+	if !strings.Contains(out, "overflow: clip;") {
+		t.Fatalf("编译产物应包含 overflow: clip;:\n%s", out)
+	}
+
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var foundClip bool
+	for _, c := range controls {
+		if c.Key != "box.overflow" {
+			continue
+		}
+		for _, opt := range c.Options {
+			if opt.Value == "clip" && opt.Label == "裁剪(保留吸顶)" {
+				foundClip = true
+				break
+			}
+		}
+	}
+	if !foundClip {
+		t.Fatalf("box.overflow 控件应包含 clip=裁剪(保留吸顶) 选项")
+	}
+}
+
+func TestContainerCursorText(t *testing.T) {
+	v := BuildView(&Props{
+		Tag:         "div",
+		Interaction: core.InteractionProps{CursorText: "Play"},
+	})
+	if !strings.Contains(v.Attrs, `data-cursor-text="Play"`) {
+		t.Fatalf("Attrs 应包含 data-cursor-text，实际: %s", v.Attrs)
+	}
+	var hasFeat bool
+	for _, a := range v.FeatureAttrs {
+		if a == "data-cursor-text" {
+			hasFeat = true
+		}
+	}
+	if !hasFeat {
+		t.Fatalf("FeatureAttrs 应包含 data-cursor-text，实际: %v", v.FeatureAttrs)
+	}
+	if err := core.ValidateInteraction(core.InteractionProps{CursorText: "<script>"}); err == nil {
+		t.Fatal("含尖括号的 CursorText 应校验失败")
+	}
+
+	vAdv := BuildView(&Props{
+		Tag:      "div",
+		Advanced: core.AdvancedProps{Interaction: core.InteractionProps{CursorText: "Swipe"}},
+	})
+	if !strings.Contains(vAdv.Attrs, `data-cursor-text="Swipe"`) {
+		t.Fatalf("Advanced.Interaction.CursorText 也应产出 data-cursor-text，实际: %s", vAdv.Attrs)
+	}
+}

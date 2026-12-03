@@ -38,6 +38,8 @@ type View struct {
 
 	Deck bool
 
+	Hover bool
+
 	DeckIndex int
 
 	DeckLoop bool
@@ -101,6 +103,7 @@ func (v View) CloseIconSVG() string {
 
 func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
 	trigger := effectiveTrigger(p)
+	hover := trigger == TriggerHover
 	drag := trigger == TriggerDrag
 	deck := trigger == TriggerDeck
 	slide := trigger == TriggerSlide
@@ -116,7 +119,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		}
 		return View{
 			Cards: cards, Collection: true,
-			Drag: drag, Deck: deck, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
+			Drag: drag, Deck: deck, Hover: hover, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
 			Empty: len(cards) == 0, EmptyText: emptyText(p), HideEmpty: p.CollectionEmpty == "hide",
 			LinkText: linkText(p), Slide: slide, PageTotal: len(cards),
 			DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
@@ -133,7 +136,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	return View{
 		Cards: cards, HasContent: hasContent(node),
-		Drag: drag, Deck: deck, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
+		Drag: drag, Deck: deck, Hover: hover, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
 		Slide: slide, PageTotal: len(cards),
 		DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
 		ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), ListSemantics: !deck, Labels: defaultCardstackLabels(),
@@ -359,6 +362,9 @@ func fieldText(item map[string]any, field string) string {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.Hover {
+		attrs = append(attrs, "data-cardstack-hover")
+	}
 	if v.Slide {
 		attrs = append(attrs, "data-cardstack-slide", "data-total")
 	}

@@ -270,6 +270,7 @@
 .wb-inspector-group [hidden] { display: none !important; }
 
 /* ===== 自定义宽高比（宽 : 高） ===== */
+.wb-field-ratio .wb-seg { margin-bottom: 6px; }
 .wb-field-ratio .wb-ratio-row { display: flex; align-items: center; gap: 4px; width: 100%; }
 .wb-field-ratio .wb-ratio-input {
     width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 4px; font-size: 12px;
@@ -1492,11 +1493,12 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 }
 .wb-ap-btn:disabled { opacity: .35; cursor: default; }
 
-/* 检查器行内动态字段绑定（⚡） */
+/* 检查器行内动态字段绑定 */
 .wb-dyn-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
 .wb-field .wb-dyn-head > label { margin-bottom: 0 !important; flex: 1 1 auto; }
 .wb-dyn-btn {
     flex: 0 0 auto; width: 22px; height: 22px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 5px;
     background: var(--sky-c-surface, #fff); color: var(--sky-c-text-mute, #6b7280);
     font-size: 12px; line-height: 1; cursor: pointer;
@@ -1510,6 +1512,7 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
     background: var(--sky-c-bg-soft, #f3f4f6); color: var(--sky-c-primary, #2563eb);
     font-size: 11px; font-weight: 500;
 }
+.wb-dyn-chip > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .wb-dyn-clear { border: 0; background: transparent; color: inherit; font-size: 14px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .wb-field.is-dyn-bound > input, .wb-field.is-dyn-bound > textarea { opacity: .55; }
 .wb-dyn-pop {

@@ -16,9 +16,10 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 // ItemView 是一条菜单行的展示事实。Href 已经过站点链接解析；
 // Blank 表示需要 target=_blank（作者开了新窗口，或链接本身是外链）。
 type ItemView struct {
-	Label string
-	Href  string
-	Blank bool
+	Label      string
+	Href       string
+	PreviewImg string
+	Blank      bool
 
 	// Copies 是跑马灯轨道里的同名副本序号（0 起）。第 0 份参与可访问名称，
 	// 其余副本在模板里标 aria-hidden，读屏不会把同一行读多遍。
@@ -45,8 +46,9 @@ func BuildView(p *Props, siteLink func(string) string) View {
 	for _, it := range p.Items {
 		url := strings.TrimSpace(it.URL)
 		items = append(items, ItemView{
-			Label: strings.TrimSpace(it.Label),
-			Href:  core.SiteLinkOrSame(siteLink, url),
+			Label:      strings.TrimSpace(it.Label),
+			Href:       core.SiteLinkOrSame(siteLink, url),
+			PreviewImg: strings.TrimSpace(it.PreviewImage),
 			Blank: p.OpenInNewTab ||
 				strings.HasPrefix(url, "http://") ||
 				strings.HasPrefix(url, "https://"),

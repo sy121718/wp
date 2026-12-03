@@ -51,6 +51,18 @@ func ogType(schemaType string) string {
 }
 
 func BuildSEOHead(seo SEO, pageURL, title, description, breadcrumbHome string, alternates []Alternate) string {
+	return BuildSEOHeadWithSite(seo, pageURL, title, description, breadcrumbHome, alternates, "", "")
+}
+
+func ogLocale(lang string) string {
+	l := strings.TrimSpace(lang)
+	if l == "" {
+		return ""
+	}
+	return strings.ReplaceAll(l, "-", "_")
+}
+
+func BuildSEOHeadWithSite(seo SEO, pageURL, title, description, breadcrumbHome string, alternates []Alternate, siteName, lang string) string {
 	if title == "" {
 		title = seo.Title
 	}
@@ -85,6 +97,12 @@ func BuildSEOHead(seo SEO, pageURL, title, description, breadcrumbHome string, a
 	}
 	if pubURL != "" {
 		fmt.Fprintf(&sb, "<meta property=\"og:url\" content=\"%s\">\n", esc(pubURL))
+	}
+	if sn := strings.TrimSpace(siteName); sn != "" {
+		fmt.Fprintf(&sb, "<meta property=\"og:site_name\" content=\"%s\">\n", esc(sn))
+	}
+	if loc := ogLocale(lang); loc != "" {
+		fmt.Fprintf(&sb, "<meta property=\"og:locale\" content=\"%s\">\n", esc(loc))
 	}
 	fmt.Fprintf(&sb, "<meta property=\"og:type\" content=\"%s\">\n", ogType(seo.SchemaType))
 	if ogImage != "" {
@@ -290,7 +308,7 @@ func websiteNode(home, name string) map[string]any {
 }
 
 var schemaTypeMap = map[string]string{
-	"website": "WebSite", "article": "Article", "product": "Product",
+	"website": "WebSite", "article": "Article", "product": "Product", "itemlist": "ItemList",
 }
 
 func buildJSONLD(url, title, description, image, schemaType string, offer *ProductOfferLD, breadcrumbHome string) string {

@@ -1,0 +1,472 @@
+/* core.timeline 多形态叙事时间线（树状交替 / 环状闭环 / 横向轨道 / 左轴右画）。 */
+& {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+& .sky-tl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+& .sky-tl-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  margin-bottom: 8px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-c-primary-weak, rgba(37,99,235,0.08));
+  color: {{accent_color}};
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+& .sky-tl-title {
+  margin: 0 0 6px;
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: 600;
+  color: var(--sky-c-text, #111827);
+  line-height: 1.35;
+}
+
+& .sky-tl-desc {
+  margin: 0;
+  font-size: var(--sky-fs-md, 14px);
+  color: var(--sky-c-text-muted, #6b7280);
+  line-height: 1.6;
+}
+
+& .sky-tl-media {
+  margin-top: 12px;
+  border-radius: var(--sky-radius-lg, 8px);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+
+& .sky-tl-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+& .sky-tl-card {
+  padding: 18px 20px;
+  border-radius: var(--sky-radius-xl, 12px);
+  background: {{card_bg}};
+  border: var(--sky-border-width, 1px) solid {{line_color}};
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+  transition: transform .32s cubic-bezier(.22, 1, .36, 1), border-color .25s ease, box-shadow .25s ease;
+}
+
+& .sky-tl-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: {{card_bg}};
+  border: 2px solid {{accent_color}};
+  color: {{accent_color}};
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 2;
+  transition: background-color .25s ease, color .25s ease, transform .25s ease;
+}
+
+& .sky-tl-marker svg {
+  width: 16px;
+  height: 16px;
+}
+
+@keyframes sky-tl-stage-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98) }
+  to { opacity: 1; transform: none }
+}
+
+@if modeTree
+/* 形态 1：树状交替线（中轴随滚动向下生长，左右卡片交替排布）。 */
+& .sky-tl-layout {
+  position: relative;
+  padding: 12px 0;
+}
+
+& .sky-tl-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: {{line_color}};
+  overflow: hidden;
+}
+
+& .sky-tl-rail-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: {{accent_color}};
+  transform-origin: top center;
+  animation: sky-tl-grow linear both;
+  animation-timeline: view();
+  animation-range: entry 10% exit 85%;
+}
+
+@keyframes sky-tl-grow {
+  from { transform: scaleY(0) }
+  to { transform: scaleY(1) }
+}
+
+& .sky-tl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+& .sky-tl-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+  align-items: center;
+}
+
+& .sky-tl-item .sky-tl-marker {
+  grid-column: 2;
+  justify-self: center;
+}
+
+& .sky-tl-item .sky-tl-card {
+  grid-column: 1;
+}
+
+& .sky-tl-item.is-alt .sky-tl-card {
+  grid-column: 3;
+}
+
+@hover & .sky-tl-item:hover .sky-tl-card {
+  transform: translateY(-3px);
+  border-color: {{accent_color}};
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+}
+
+@container (width < 600px) & .sky-tl-rail {
+  left: 17px;
+  transform: none;
+}
+
+@container (width < 600px) & .sky-tl-item {
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+}
+
+@container (width < 600px) & .sky-tl-item .sky-tl-marker {
+  grid-column: 1;
+}
+
+@container (width < 600px) & .sky-tl-item .sky-tl-card {
+  grid-column: 2;
+}
+
+@container (width < 600px) & .sky-tl-item.is-alt .sky-tl-card {
+  grid-column: 2;
+}
+@endif
+
+@if modeRing
+/* 形态 2：环状闭环（旋转圆环 + 中央焦点舞台）。 */
+& .sky-tl-ring-wrap {
+  --sky-tl-radius: 210px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 500px;
+  padding: 24px 0;
+}
+
+& .sky-tl-orbit {
+  position: relative;
+  width: calc(var(--sky-tl-radius) * 2);
+  height: calc(var(--sky-tl-radius) * 2);
+  max-width: 100%;
+  transform: rotate(calc(-1 * var(--sky-tl-active, 0) * (360deg / var(--sky-tl-count, 4))));
+  transition: transform .65s cubic-bezier(.22, 1, .36, 1);
+}
+
+& .sky-tl-orbit-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: 1.5px dashed {{line_color}};
+}
+
+& .sky-tl-node {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--sky-tl-angle, 0deg)) translateY(calc(-1 * var(--sky-tl-radius))) rotate(calc(-1 * var(--sky-tl-angle, 0deg) + var(--sky-tl-active, 0) * (360deg / var(--sky-tl-count, 4))));
+  transition: transform .65s cubic-bezier(.22, 1, .36, 1);
+}
+
+& .sky-tl-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: {{card_bg}};
+  border: 2px solid {{line_color}};
+  color: var(--sky-c-text, #111827);
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 700;
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+  transition: border-color .25s ease, background-color .25s ease, color .25s ease, transform .25s ease;
+}
+
+& .sky-tl-dot svg {
+  width: 18px;
+  height: 18px;
+}
+
+& .sky-tl-node-label {
+  max-width: 110px;
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 600;
+  color: var(--sky-c-text-muted, #6b7280);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+& .sky-tl-node.is-active .sky-tl-dot {
+  background: {{accent_color}};
+  border-color: {{accent_color}};
+  color: var(--sky-c-on-primary, #fff);
+  transform: scale(1.12);
+}
+
+& .sky-tl-node.is-active .sky-tl-node-label {
+  color: {{accent_color}};
+}
+
+@hover & .sky-tl-node:hover .sky-tl-dot {
+  border-color: {{accent_color}};
+  transform: scale(1.08);
+}
+
+@active & .sky-tl-node:active .sky-tl-dot {
+  transform: scale(.96);
+}
+
+& .sky-tl-stage {
+  position: absolute;
+  width: min(72%, 280px);
+  padding: 20px;
+  border-radius: var(--sky-radius-xl, 12px);
+  background: {{card_bg}};
+  border: var(--sky-border-width, 1px) solid {{line_color}};
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+  text-align: center;
+  z-index: 3;
+}
+
+& .sky-tl-stage-card {
+  display: none;
+}
+
+& .sky-tl-stage-card.is-active {
+  display: block;
+  animation: sky-tl-stage-in .35s cubic-bezier(.22, 1, .36, 1);
+}
+
+& .sky-tl-controls {
+  display: inline-flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+& .sky-tl-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: var(--sky-border-width, 1px) solid {{line_color}};
+  background: {{card_bg}};
+  color: var(--sky-c-text, #111827);
+  cursor: pointer;
+  transition: border-color .2s ease, transform .2s ease;
+}
+
+@hover & .sky-tl-btn:hover {
+  border-color: {{accent_color}};
+  color: {{accent_color}};
+}
+
+@active & .sky-tl-btn:active {
+  transform: scale(.94);
+}
+
+@container (width < 560px) & .sky-tl-ring-wrap {
+  --sky-tl-radius: 0px;
+  min-height: 0;
+  gap: 16px;
+}
+
+@container (width < 560px) & .sky-tl-orbit {
+  width: 100%;
+  height: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  transform: none;
+}
+
+@container (width < 560px) & .sky-tl-orbit-ring {
+  display: none;
+}
+
+@container (width < 560px) & .sky-tl-node {
+  position: static;
+  transform: none;
+}
+
+@container (width < 560px) & .sky-tl-stage {
+  position: static;
+  width: 100%;
+}
+@endif
+
+@if modeTrack
+/* 形态 3：横向轨道（水平滚动吸附 + 进度线）。 */
+& .sky-tl-layout {
+  position: relative;
+  overflow-x: auto;
+  padding: 20px 4px 12px;
+  scroll-snap-type: x mandatory;
+}
+
+& .sky-tl-rail {
+  position: absolute;
+  top: 37px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: {{line_color}};
+}
+
+& .sky-tl-list {
+  display: flex;
+  gap: 20px;
+  min-width: max-content;
+}
+
+& .sky-tl-item {
+  width: min(82vw, 280px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+
+& .sky-tl-item.is-active .sky-tl-marker {
+  background: {{accent_color}};
+  color: var(--sky-c-on-primary, #fff);
+  transform: scale(1.08);
+}
+
+& .sky-tl-item.is-active .sky-tl-card {
+  border-color: {{accent_color}};
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+}
+@endif
+
+@if modeStory
+/* 形态 4：左轴右画（左侧可点击纵轴，右侧焦点大舞台）。 */
+& .sky-tl-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+& .sky-tl-rail {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 17px;
+  width: 2px;
+  background: {{line_color}};
+}
+
+& .sky-tl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+& .sky-tl-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  cursor: pointer;
+}
+
+& .sky-tl-item .sky-tl-card {
+  flex: 1;
+  padding: 12px 16px;
+}
+
+& .sky-tl-item .sky-tl-desc, & .sky-tl-item .sky-tl-media {
+  display: none;
+}
+
+& .sky-tl-item.is-active .sky-tl-marker {
+  background: {{accent_color}};
+  color: var(--sky-c-on-primary, #fff);
+  transform: scale(1.08);
+}
+
+& .sky-tl-item.is-active .sky-tl-card {
+  border-color: {{accent_color}};
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+}
+
+& .sky-tl-stage {
+  padding: 24px;
+  border-radius: var(--sky-radius-xl, 12px);
+  background: {{card_bg}};
+  border: var(--sky-border-width, 1px) solid {{line_color}};
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+}
+
+& .sky-tl-stage-card {
+  display: none;
+}
+
+& .sky-tl-stage-card.is-active {
+  display: block;
+  animation: sky-tl-stage-in .35s cubic-bezier(.22, 1, .36, 1);
+}
+
+@container (width < 600px) & .sky-tl-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+@endif

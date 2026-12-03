@@ -11,8 +11,10 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 type View struct {
-	IsEmbed  bool
-	IsFacade bool
+	IsEmbed    bool
+	IsFacade   bool
+	IsLightbox bool
+	IsAmbient  bool
 
 	EmbedSrc     string
 	EmbedPlaySrc string
@@ -34,8 +36,13 @@ type View struct {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	if v.IsFacade {
+	if v.IsLightbox {
+		attrs = append(attrs, "data-video-lightbox")
+	} else if v.IsFacade {
 		attrs = append(attrs, "data-video-embed")
+	}
+	if v.IsAmbient {
+		attrs = append(attrs, "data-video-ambient-toggle")
 	}
 	return attrs, nil
 }
@@ -57,10 +64,14 @@ func BuildView(p *Props) View {
 	if embedSrc, ok := embedURL(videoURL); ok {
 		v.IsEmbed = true
 		v.EmbedSrc = embedSrc
-		if v.Poster == "" && p.LazyFacade {
+		if v.Poster == "" && (p.LazyFacade || p.Lightbox) {
 			v.Poster = youtubePosterURL(videoURL)
 		}
-		if v.Poster != "" {
+		if p.Lightbox {
+			v.IsLightbox = true
+			v.IsFacade = true
+			v.EmbedPlaySrc = embedPlayURL(embedSrc)
+		} else if v.Poster != "" {
 			v.IsFacade = true
 			v.EmbedPlaySrc = embedPlayURL(embedSrc)
 		}
@@ -73,6 +84,8 @@ func BuildView(p *Props) View {
 	}
 	v.Preload = preload
 	v.Src = videoURL
+	v.IsLightbox = p.Lightbox
+	v.IsAmbient = !v.IsLightbox && v.Autoplay && v.Loop && !v.Controls
 	return v
 }
 

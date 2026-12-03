@@ -72,8 +72,8 @@ func TestLayoutOfDefaultGeometry(t *testing.T) {
 	if spanStep := 120.0 / 4; l.step > spanStep {
 		t.Errorf("每步张角 %v 不应超过最大弧度均分 %v", l.step, spanStep)
 	}
-	if l.top <= 0 {
-		t.Errorf("头部留白必须为正（给上角外翻），实际 %v", l.top)
+	if l.top < 44 {
+		t.Errorf("头部留白应留足悬浮跳出放大空间（>=44px），实际 %v", l.top)
 	}
 	if l.stage < l.top+cardH {
 		t.Errorf("舞台高度 %v 应容下头部留白 %v 与卡片高度 %v", l.stage, l.top, cardH)
@@ -194,6 +194,9 @@ func TestCompileCSSArcLayoutRules(t *testing.T) {
 		"--sky-ag-stage-h:",
 		"--sky-ag-pitch:",
 		"[data-ag-ready] .sky-ag-item",
+		`[data-ag-ready][data-ag-stacked="1"] .sky-ag-item`,
+		"transform: translateY(-20px) scale(1.1);",
+		"z-index: 40;",
 		"height: var(--sky-ag-stage-h, 420px);",
 	} {
 		if !strings.Contains(out, want) {

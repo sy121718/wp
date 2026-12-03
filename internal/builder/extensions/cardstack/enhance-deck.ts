@@ -4,6 +4,8 @@
     function initCardDecks() {
         var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-deck]');
         if (!roots.length) return;
+        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var ioSupported = typeof IntersectionObserver !== 'undefined';
         roots.forEach(function (root) {
             var cards: HTMLElement[] = [].slice.call(root.querySelectorAll<HTMLElement>('.sky-cardstack-card'));
             if (cards.length < 2) return;
@@ -16,6 +18,18 @@
             var drag: { x: number; dx: number } | null = null;
             var moved = false;
             var SWIPE_PX = 70;   // 拖动超过这个距离才算一次切换
+            var stacked = !reduce && ioSupported;
+            var io: IntersectionObserver | null = null;
+            if (stacked) root.dataset.deckStacked = '1';
+            function unfold() {
+                if (!stacked) return;
+                stacked = false;
+                delete root.dataset.deckStacked;
+                if (io) {
+                    io.disconnect();
+                    io = null;
+                }
+            }
             function axisOf(e: PointerEvent) { return axisY ? e.clientY : e.clientX; }
 
             function apply() {
@@ -33,6 +47,7 @@
                 });
             }
             function go(i: number) {
+                unfold();
                 var next;
                 if (loop) {
                     next = ((i % total) + total) % total;   // 越界即绕回另一端
@@ -46,6 +61,7 @@
 
             root.addEventListener('pointerdown', function(e: PointerEvent){
                 if (e.button && e.button !== 0) return;
+                unfold();
                 drag = { x: axisOf(e), dx: 0 };
                 moved = false;
                 if (root.setPointerCapture) root.setPointerCapture(e.pointerId);
@@ -149,6 +165,16 @@
             }, { passive: false });
 
             apply();
+            if (stacked) {
+                requestAnimationFrame(function () {
+                    io = new IntersectionObserver(function (entries) {
+                        if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                            requestAnimationFrame(unfold);
+                        }
+                    }, { threshold: 0.22 });
+                    io.observe(root);
+                });
+            }
         });
     }
 

@@ -20,8 +20,8 @@ func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("video", videoTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initVideoFacades"},
-		Feats:  []string{"data-video-embed"},
+		Fns:    []string{"initVideoFacades", "initVideoLightboxes", "initVideoAmbientToggles"},
+		Feats:  []string{"data-video-embed", "data-video-lightbox", "data-video-ambient-toggle"},
 		Source: enhanceJS,
 	})
 }
@@ -56,6 +56,8 @@ type Props struct {
 	Poster string `json:"poster,omitempty" ct:"media,sec=content,label=封面图"`
 
 	LazyFacade bool `json:"lazyFacade,omitempty" ct:"bool,sec=content,label=封面点击加载"`
+
+	Lightbox bool `json:"lightbox,omitempty" ct:"bool,sec=content,label=点击全屏灯箱播放"`
 
 	Autoplay bool `json:"autoplay,omitempty" ct:"bool,sec=content,label=自动播放"`
 
@@ -387,7 +389,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"align_decls":  alignDecls,
 		"custom_ratio": customRatio,
 		"radius":       strings.TrimSpace(p.Radius),
-		"isFacade":     core.BoolVar(isEmbed && poster != ""),
+		"isFacade":     core.BoolVar((isEmbed && poster != "") || p.Lightbox),
+		"isAmbient":    core.BoolVar(!isEmbed && !p.Lightbox && p.Autoplay && p.Loop && !p.ControlsOrDefault()),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, videoCSS, vars); err != nil {
 

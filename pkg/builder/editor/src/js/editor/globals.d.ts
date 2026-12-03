@@ -25,7 +25,7 @@ interface WBUIGlobal {
         create(
             choices: Array<[string | number, string]>,
             current: string,
-            opts?: { key?: string; label?: string; onChange?: (value: string) => void },
+            opts?: { key?: string; label?: string; searchable?: boolean; onChange?: (value: string) => void },
         ): { root: HTMLElement };
     };
     [key: string]: unknown;

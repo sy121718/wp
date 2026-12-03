@@ -19,9 +19,35 @@
 }
 
 & .sky-fm-item {
+  position: relative;
   margin: 0;
   padding: 0;
   border-bottom: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+
+/* 悬停浮动预览图（类似创意索引页：悬停或聚焦整行时在右侧浮现，不挡点击）。 */
+& .sky-fm-preview {
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.92);
+  width: clamp(140px, 16vw, 220px);
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: var(--sky-radius-md, 6px);
+  box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@hover & .sky-fm-item:hover .sky-fm-preview {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+& .sky-fm-item:focus-within .sky-fm-preview {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
 }
 
 & .sky-fm-item:last-child {

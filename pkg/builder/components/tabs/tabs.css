@@ -133,7 +133,7 @@
 @if activeColor
 & > .sky-tabs-nav > input:checked + label {
   background: {{activeColor}};
-  color: var(--sky-c-on-primary, #fff);
+  color: {{activeTextColor}};
 }
 @endif
 @endif
@@ -227,5 +227,62 @@
 @container (width < 336px) &.sky-tabs-vertical > .sky-tab-panel {
   grid-column: 1 / -1;
   padding: 18px var(--sky-space-2, 4px);
+}
+@endif
+
+@if styleStage
+/* 舞台展示预设：左侧特性列表，右侧主舞台联动切换（参考 superpower.com / oryzo.ai）。 */
+& {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  gap: 24px;
+  container-type: inline-size;
+  align-items: center;
+}
+& > .sky-tabs-nav {
+  flex-direction: column;
+  border-bottom: 0;
+  padding: 0;
+  gap: 8px;
+}
+& > .sky-tabs-nav > label {
+  padding: 14px 18px;
+  border-radius: var(--sky-radius-lg, 8px);
+  border: var(--sky-border-width, 1px) solid transparent;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+  transition: background .25s ease, border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+& > .sky-tabs-nav > input:checked + label {
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  border-color: var(--sky-c-primary, #2563eb);
+  font-weight: 600;
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+}
+@if activeColor
+& > .sky-tabs-nav > input:checked + label {
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  border-color: {{activeColor}};
+}
+@endif
+& > .sky-tab-panel {
+  min-width: 0;
+  padding: 0;
+  animation: sky-tabs-stage .35s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes sky-tabs-stage {
+  from { opacity: 0; transform: translateY(8px) scale(.99) }
+  to { opacity: 1; transform: none }
+}
+@container (width < 560px) & > .sky-tabs-nav {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+@container (width < 560px) & > .sky-tab-panel {
+  grid-column: 1 / -1;
 }
 @endif

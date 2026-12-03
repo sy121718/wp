@@ -45,6 +45,11 @@ func BuildView(p *Props) View {
 	if p.HideOnScroll {
 		attrs.WriteString(` data-header-hide-scroll="1"`)
 	}
+	if ct := firstNonEmpty(p.Interaction.CursorText, p.Advanced.Interaction.CursorText); ct != "" {
+		attrs.WriteString(` data-cursor-text="`)
+		attrs.WriteString(html.EscapeString(ct))
+		attrs.WriteString(`"`)
+	}
 
 	for _, kv := range p.StyleEx.Attributes {
 		attrs.WriteString(" ")
@@ -99,6 +104,9 @@ func BuildView(p *Props) View {
 	if p.StyleEx.GroupParent {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-sky-group")
 	}
+	if firstNonEmpty(p.Interaction.CursorText, p.Advanced.Interaction.CursorText) != "" {
+		v.FeatureAttrs = append(v.FeatureAttrs, "data-cursor-text")
+	}
 	if v.NeedsBgInit {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-bg-layers")
 	}
@@ -129,6 +137,15 @@ func featureAttrKeys(kvs []AttributeKV) []string {
 		}
 	}
 	return out
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if s := strings.TrimSpace(v); s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {

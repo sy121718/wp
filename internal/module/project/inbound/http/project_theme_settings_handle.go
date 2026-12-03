@@ -225,6 +225,8 @@ var themeFieldGroups = []themeFieldGroup{{Title: "颜色", Fields: []themeField{
 			Options: optionsOf("", "默认", "ease", "Ease", "ease-out", "Ease Out", "linear", "Linear")},
 		{Label: "默认入场", Path: "motion.defaultEntrance", Name: "motion.entrance", Kind: "select",
 			Options: optionsOf("", "无", "fade-in", "淡入", "fade-in-up", "淡入·上", "slide-in-up", "上滑", "zoom-in", "缩放")},
+		{Label: "跨页转场", Path: "motion.viewTransitionStyle", Name: "motion.viewTransitionStyle", Kind: "select",
+			Options: optionsOf("", "关闭", "fade", "默认淡入", "wipe-left", "幕布横扫", "clip-reveal", "裁切揭开", "scale-fade", "缩放淡入")},
 	}},
 }
 
@@ -543,9 +545,11 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeS
 			Shadow:      strings.TrimSpace(form.SurfaceShadow),
 		},
 		Motion: builder.ThemeMotion{
-			TransitionDuration: strings.TrimSpace(form.MotionTransitionDuration),
-			Easing:             strings.TrimSpace(form.MotionEasing),
-			DefaultEntrance:    strings.TrimSpace(form.MotionDefaultEntrance),
+			TransitionDuration:  strings.TrimSpace(form.MotionTransitionDuration),
+			Easing:              strings.TrimSpace(form.MotionEasing),
+			DefaultEntrance:     strings.TrimSpace(form.MotionDefaultEntrance),
+			ViewTransitionStyle: strings.TrimSpace(form.MotionViewTransitionStyle),
+			ViewTransitions:     strings.TrimSpace(form.MotionViewTransitionStyle) != "" && strings.TrimSpace(form.MotionViewTransitionStyle) != "off",
 		},
 	}
 }

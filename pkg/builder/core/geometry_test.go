@@ -115,3 +115,47 @@ func TestGeometryPositionOverridesStickyBase(t *testing.T) {
 		}
 	}
 }
+
+func TestGeometryAlignmentAndFullWidth(t *testing.T) {
+	cases := []struct {
+		name string
+		adv  *AdvancedProps
+		want []string
+	}{
+		{
+			name: "适应全宽",
+			adv:  &AdvancedProps{Width: ResponsiveString{Desktop: "100%"}},
+			want: []string{"width: 100%;"},
+		},
+		{
+			name: "水平居中",
+			adv:  &AdvancedProps{Margin: ResponsiveSpacing{Desktop: Spacing{Left: "auto", Right: "auto"}}},
+			want: []string{"margin-left: auto;", "margin-right: auto;"},
+		},
+		{
+			name: "靠左对齐",
+			adv:  &AdvancedProps{Margin: ResponsiveSpacing{Desktop: Spacing{Left: "0px", Right: "auto"}}},
+			want: []string{"margin-left: 0px;", "margin-right: auto;"},
+		},
+		{
+			name: "靠右对齐",
+			adv:  &AdvancedProps{Margin: ResponsiveSpacing{Desktop: Spacing{Left: "auto", Right: "0px"}}},
+			want: []string{"margin-left: auto;", "margin-right: 0px;"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := ValidateAdvanced(tc.adv, "g", nil); err != nil {
+				t.Fatalf("校验失败: %v", err)
+			}
+			b := &CSSBuckets{}
+			CompileAdvanced("g", tc.adv, b)
+			css := b.String()
+			for _, w := range tc.want {
+				if !strings.Contains(css, w) {
+					t.Errorf("缺少 %q\n%s", w, css)
+				}
+			}
+		})
+	}
+}

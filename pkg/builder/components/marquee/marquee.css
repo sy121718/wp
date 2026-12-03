@@ -60,6 +60,12 @@
 }
 @endif
 
+@if tilt
+& {
+  transform: skewY(-2deg);
+}
+@endif
+
 @if hasItemWidth
 & .sky-marquee-item {
   width: min(100vw, {{itemWidth}});

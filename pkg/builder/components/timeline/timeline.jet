@@ -1,0 +1,49 @@
+{* 多形态叙事时间线（树状交替 / 环状闭环 / 横向轨道 / 左轴右画） *}
+<div class="{{ .Classes }} sky-timeline sky-tl-{{ .V.Mode }}" data-timeline data-tl-mode="{{ .V.Mode }}" data-tl-count="{{ .V.Count }}" data-tl-active="{{ .V.ActiveIndex }}"{{ if .V.Autoplay }} data-tl-autoplay="{{ .V.IntervalMs }}"{{ end }} style="--sky-tl-active: {{ .V.ActiveIndex }}; --sky-tl-count: {{ .V.Count }};">
+{{ if .V.IsRing }}
+<div class="sky-tl-ring-wrap">
+<div class="sky-tl-orbit" role="tablist" aria-label="{{ t("timelinenav", "叙事节点") }}">
+<div class="sky-tl-orbit-ring" aria-hidden="true"></div>
+{{ range _, it := .V.Items }}<button type="button" class="sky-tl-node{{ if it.IsActive }} is-active{{ end }}" data-tl-idx="{{ it.Index }}" style="--sky-tl-angle: {{ it.AngleDeg }};" aria-pressed="{{ if it.IsActive }}true{{ else }}false{{ end }}">
+<span class="sky-tl-dot" aria-hidden="true">{{ if it.HasIcon }}{{ it.IconSVG|raw }}{{ else if it.HasTag }}{{ it.Tag }}{{ else }}{{ it.Nth }}{{ end }}</span>
+<span class="sky-tl-node-label">{{ it.Title }}</span>
+</button>{{ end }}
+</div>
+<div class="sky-tl-stage">
+{{ range _, it := .V.Items }}<article class="sky-tl-stage-card{{ if it.IsActive }} is-active{{ end }}" data-tl-panel="{{ it.Index }}">
+{{ if it.HasTag }}<span class="sky-tl-tag">{{ it.Tag }}</span>{{ end }}
+{{ if it.HasImage }}<div class="sky-tl-media"><img src="{{ it.Image }}" alt="{{ it.Title }}" loading="lazy" decoding="async"></div>{{ end }}
+<h3 class="sky-tl-title">{{ it.Title }}</h3>
+{{ if it.HasDesc }}<p class="sky-tl-desc">{{ it.Desc }}</p>{{ end }}
+</article>{{ end }}
+<div class="sky-tl-controls">
+<button type="button" class="sky-tl-btn" data-tl-prev aria-label="{{ t("prevslide", "上一项") }}">←</button>
+<button type="button" class="sky-tl-btn" data-tl-next aria-label="{{ t("nextslide", "下一项") }}">→</button>
+</div>
+</div>
+</div>
+{{ else }}
+<div class="sky-tl-layout">
+<div class="sky-tl-rail" aria-hidden="true"><span class="sky-tl-rail-fill"></span></div>
+<ol class="sky-tl-list">
+{{ range _, it := .V.Items }}<li class="sky-tl-item{{ if it.IsActive }} is-active{{ end }}{{ if it.IsAlt }} is-alt{{ end }}" data-tl-idx="{{ it.Index }}">
+<span class="sky-tl-marker" aria-hidden="true">{{ if it.HasIcon }}{{ it.IconSVG|raw }}{{ else }}{{ it.Nth }}{{ end }}</span>
+<div class="sky-tl-card">
+{{ if it.HasTag }}<span class="sky-tl-tag">{{ it.Tag }}</span>{{ end }}
+<h3 class="sky-tl-title">{{ it.Title }}</h3>
+{{ if it.HasDesc }}<p class="sky-tl-desc">{{ it.Desc }}</p>{{ end }}
+{{ if it.HasImage }}<div class="sky-tl-media"><img src="{{ it.Image }}" alt="{{ it.Title }}" loading="lazy" decoding="async"></div>{{ end }}
+</div>
+</li>{{ end }}
+</ol>
+{{ if .V.IsStory }}<div class="sky-tl-stage">
+{{ range _, it := .V.Items }}<article class="sky-tl-stage-card{{ if it.IsActive }} is-active{{ end }}" data-tl-panel="{{ it.Index }}">
+{{ if it.HasTag }}<span class="sky-tl-tag">{{ it.Tag }}</span>{{ end }}
+{{ if it.HasImage }}<div class="sky-tl-media"><img src="{{ it.Image }}" alt="{{ it.Title }}" loading="lazy" decoding="async"></div>{{ end }}
+<h3 class="sky-tl-title">{{ it.Title }}</h3>
+{{ if it.HasDesc }}<p class="sky-tl-desc">{{ it.Desc }}</p>{{ end }}
+</article>{{ end }}
+</div>{{ end }}
+</div>
+{{ end }}
+</div>

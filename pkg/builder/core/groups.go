@@ -456,6 +456,8 @@ type InteractionProps struct {
 	Sticky bool `json:"sticky,omitempty"`
 
 	StickyTop string `json:"stickyTop,omitempty"`
+
+	CursorText string `json:"cursorText,omitempty"`
 }
 
 var (
@@ -495,9 +497,12 @@ var (
 	allowedScrollReveal = map[string]bool{"": true, "reveal": true}
 	allowedScrollStory  = map[string]bool{"": true, "zoom": true, "rise": true, "fade": true,
 		// 视差：元素随滚动小幅度位移，来源 Motion Prompt #1-059。
-		"parallax": true}
+		"parallax": true,
+		// 随滚动横扫揭示（参考 monopo.vn / dala 逐行擦除揭示）。
+		"curtain": true}
 	allowedHoverEffect = map[string]bool{"": true, "lift": true, "scale": true, "glow": true, "shadow": true, "underline": true, "shine": true,
 		"sink": true, "grow": true, "border-glow": true, "text-glow": true, "skew": true,
+		"wipe-up": true,
 		"img-zoom": true, "img-zoom-out": true, "img-gray": true, "img-blur": true, "img-bright": true, "img-sepia": true, "img-rotate": true, "img-flip": true,
 		"img-hue": true,
 		// 3D 倾斜（来源 Motion Prompt #1-124 的“指针处有透视差”思路，去掉光标跟随，
@@ -673,6 +678,15 @@ var interactionFieldChecks = []func(p InteractionProps) string{
 		}
 		return ""
 	},
+	func(p InteractionProps) string {
+		if len([]rune(p.CursorText)) > 20 {
+			return "光标提示词过长（上限 20 字）"
+		}
+		if strings.ContainsAny(p.CursorText, "<>\"'\r\n") {
+			return "光标提示词包含非法字符"
+		}
+		return ""
+	},
 }
 
 func ValidateInteraction(p InteractionProps) (err error) {
@@ -776,7 +790,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		decls = append(decls, "position: sticky", "top: "+top)
 	}
 
-	needTransition := (hover != "" && hover != "underline" && hover != "shine" && !strings.HasPrefix(hover, "img-")) || p.ActiveEffect != ""
+	needTransition := (hover != "" && hover != "underline" && hover != "shine" && hover != "wipe-up" && !strings.HasPrefix(hover, "img-")) || p.ActiveEffect != ""
 	if needTransition {
 		decls = append(decls, "transition: transform 0.25s ease, box-shadow 0.25s ease")
 	}
@@ -856,6 +870,18 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 				"transform: skewX(-20deg)", "transition: left .6s ease",
 			})
 			b.AddHover(sel+":hover::after", []string{"left: 125%"})
+		case "wipe-up":
+			// 底部向上擦除填充（参考 dala.craftedbygc.com 按钮 hover）。
+			b.Add(BreakpointDesktop, sel, []string{
+				"background-image: linear-gradient(to top, color-mix(in srgb, var(--sky-c-primary, #3b82f6) 22%, transparent) 50%, transparent 50%)",
+				"background-size: 100% 200%",
+				"background-position: 0 0%",
+				"transition: background-position .35s cubic-bezier(.22, 1, .36, 1), transform .25s ease",
+			})
+			b.AddHover(sel+":hover", []string{
+				"background-position: 0 100%",
+				"transform: translateY(-2px)",
+			})
 		}
 		hoverDecls := hoverTriggerDecls(hover)
 		if len(hoverDecls) > 0 {

@@ -626,13 +626,13 @@ export function workflowPanel(ctx: ControlContext): void {
         bar.appendChild(selectRow('满足', (group.match || 'all') === 'any' ? 'any' : 'all',
             [['all', '全部条件'], ['any', '任一条件']], function (v) {
                 update(function (w) {
-                    var owner = groupAt(w.rules[ruleIdx].when as WfGroup, path.concat([-1]));
+                    var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                     if (owner) { owner.match = v; }
                 }, false);
             }));
         bar.appendChild(checkRow('取反（全部不满足时才算成立）', !!group.negate, function (v) {
             update(function (w) {
-                var owner = groupAt(w.rules[ruleIdx].when as WfGroup, path.concat([-1]));
+                var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                 if (owner) { if (v) { owner.negate = true; } else { delete owner.negate; } }
             }, false);
         }));
@@ -651,7 +651,7 @@ export function workflowPanel(ctx: ControlContext): void {
         var leafCap = (group.leaves || []).length >= MAX_LEAVES;
         var addLeaf = addBtn('＋ 添加条件', function () {
             update(function (w) {
-                var owner = groupAt(w.rules[ruleIdx].when as WfGroup, path.concat([-1]));
+                var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                 if (!owner) { return; }
                 if (!owner.leaves) { owner.leaves = []; }
                 owner.leaves.push({ source: 'url', key: 'utm_source', op: 'exists' });
@@ -663,7 +663,7 @@ export function workflowPanel(ctx: ControlContext): void {
         var canGroup = depth < MAX_DEPTH && (group.groups || []).length < MAX_GROUPS;
         var addGroup = addBtn('＋ 添加条件组', function () {
             update(function (w) {
-                var owner = groupAt(w.rules[ruleIdx].when as WfGroup, path.concat([-1]));
+                var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                 if (!owner) { return; }
                 if (!owner.groups) { owner.groups = []; }
                 owner.groups.push({ match: 'all', leaves: [{ source: 'url', key: 'utm_source', op: 'exists' }] });
@@ -688,19 +688,19 @@ export function workflowPanel(ctx: ControlContext): void {
         det.appendChild(summary);
         if (!rule.when) {
             det.appendChild(hintLine('不设条件时，触发一到就执行。'));
+            det.appendChild(addBtn('＋ 添加第一条条件（设置条件）', function () {
+                update(function (w) {
+                    var r = w.rules[idx];
+                    if (!r.when) { r.when = { match: 'all', leaves: [] }; }
+                    if (!r.when.leaves) { r.when.leaves = []; }
+                    r.when.leaves.push({ source: 'url', key: 'utm_source', op: 'exists' });
+                }, true);
+            }));
         } else {
             var wrap = document.createElement('div');
             wrap.appendChild(groupBlock(rule, idx, rule.when, [], 1));
             det.appendChild(wrap);
         }
-        det.appendChild(addBtn(rule.when ? '＋ 添加条件' : '＋ 添加第一条条件（设置条件）', function () {
-            update(function (w) {
-                var r = w.rules[idx];
-                if (!r.when) { r.when = { match: 'all', leaves: [] }; }
-                if (!r.when.leaves) { r.when.leaves = []; }
-                r.when.leaves.push({ source: 'url', key: 'utm_source', op: 'exists' });
-            }, true);
-        }));
         box.appendChild(det);
         return box;
     }

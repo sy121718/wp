@@ -81,7 +81,11 @@ function eventElement(target: EventTarget | null): Element | null {
     'arrow-down': '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
     sparkles: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
     pointer: '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
-    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
+    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    expand: '<path d="m15 15 6 6"/><path d="m15 9 6-6"/><path d="M21 16v5h-5"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/><path d="m3 21 6-6"/><path d="M3 8V3h5"/><path d="M9 9 3 3"/>',
+    'align-left': '<path d="M21 6H3"/><path d="M15 12H3"/><path d="M17 18H3"/>',
+    'align-center': '<path d="M21 6H3"/><path d="M17 12H7"/><path d="M19 18H5"/>',
+    'align-right': '<path d="M21 6H3"/><path d="M21 12H9"/><path d="M21 18H7"/>'
   };
   function iconSvg(name: string): string {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
@@ -698,6 +702,7 @@ function eventElement(target: EventTarget | null): Element | null {
       enterTextEdit(id || '');
     });
     item('maximize', '适应内容大小', function(){document.dispatchEvent(new CustomEvent('wb-fit-content',{detail:{id:id}}));});
+    item('expand', '适应全宽', function(){ send({type:'wb-ctx', id:id, op:'fit-full-width'}); });
     item('palette', '样式', function(){ send({type:'wb-ctx', id:id, op:'style'}); });
     item('move', '切换自由 / 排序模式', function(){ send({type:'wb-ctx', id:id, op:'geometry-mode'}); });
     item('arrow-up', '按视觉整理顺序', function(){ send({type:'wb-ctx', id:id, op:'sort-visual'}); });
@@ -713,6 +718,11 @@ function eventElement(target: EventTarget | null): Element | null {
     submenu('arrow-up', '排列', function(add){
       add('arrow-up', '{{bridge.moveUp}}', function(){ send({type:'wb-ctx', id:id, op:'move-up'}); });
       add('arrow-down', '{{bridge.moveDown}}', function(){ send({type:'wb-ctx', id:id, op:'move-down'}); });
+    });
+    submenu('align-center', '对齐', function(add){
+      add('align-left', '靠左', function(){ send({type:'wb-ctx', id:id, op:'align-left'}); });
+      add('align-center', '水平居中', function(){ send({type:'wb-ctx', id:id, op:'align-center'}); });
+      add('align-right', '靠右', function(){ send({type:'wb-ctx', id:id, op:'align-right'}); });
     });
     submenu('layers', '选择', function(add){
       add('', '选择父级', function(){ send({type:'wb-ctx', id:id, op:'select-parent'}); });

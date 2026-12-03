@@ -56,6 +56,7 @@ import (
 	_ "go_wp/pkg/builder/components/table"
 	_ "go_wp/pkg/builder/components/tabs"
 	_ "go_wp/pkg/builder/components/text"
+	_ "go_wp/pkg/builder/components/timeline"
 	_ "go_wp/pkg/builder/components/treemenu"
 	_ "go_wp/pkg/builder/components/video"
 )

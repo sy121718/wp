@@ -219,3 +219,29 @@ func TestTemplateFieldsMatchView(t *testing.T) {
 		t.Fatal("模板没有检查到任何字段（检查入口写错了？）")
 	}
 }
+
+func TestFlowMenuPreviewImage(t *testing.T) {
+	c := &Component{}
+	if err := c.Validate(&core.Node{
+		ID: "fm1", Type: Type,
+		Props: []byte(`{"items":[{"label":"作品","url":"/work","previewImage":"javascript:alert(1)"}]}`),
+	}, map[string]bool{}); err == nil {
+		t.Fatal("危险协议预览图应校验失败")
+	}
+	p := parseProps(t, `{"items":[{"label":"作品","url":"/work","previewImage":"https://cdn.example.com/a.webp"},{"label":"关于","url":"/about"}]}`)
+	if err := c.Validate(&core.Node{
+		ID: "fm2", Type: Type,
+		Props: []byte(`{"items":[{"label":"作品","url":"/work","previewImage":"https://cdn.example.com/a.webp"}]}`),
+	}, map[string]bool{}); err != nil {
+		t.Fatalf("合法预览图校验失败: %v", err)
+	}
+	v := BuildView(p, nil)
+	if v.Items[0].PreviewImg != "https://cdn.example.com/a.webp" || v.Items[1].PreviewImg != "" {
+		t.Fatalf("BuildView PreviewImg 不符预期: %+v", v.Items)
+	}
+	var b core.CSSBuckets
+	compileCSS("fm2", p, &b)
+	if css := b.String(); !strings.Contains(css, "sky-fm-preview") {
+		t.Fatalf("编译 CSS 应包含 sky-fm-preview:\n%s", css)
+	}
+}

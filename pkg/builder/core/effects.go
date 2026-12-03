@@ -9,31 +9,46 @@ const (
 	SurfaceGlass    = "glass"
 	SurfaceLiquid   = "liquid"
 	SurfaceNeumorph = "neumorph"
+	SurfaceGrain    = "grain"
 )
 
-var allowedSurface = map[string]bool{"": true, SurfaceGlass: true, SurfaceLiquid: true, SurfaceNeumorph: true}
+var allowedSurface = map[string]bool{"": true, SurfaceGlass: true, SurfaceLiquid: true, SurfaceNeumorph: true, SurfaceGrain: true}
 
 func CompileSurface(sel string, surface string, b *CSSBuckets) {
+	whereSel := ":where(" + sel + ")"
 	switch surface {
 	case SurfaceGlass:
 		b.Add(BreakpointDesktop, sel, []string{
 			"backdrop-filter: blur(12px)",
+		})
+		// 默认玻璃底色与边框放在 :where(sel)（特异度 0,0,0）：
+		// 作者没设背景时自动生效，一旦作者显式配了深色/渐变背景（0,1,0），则保留作者底色。
+		b.Add(BreakpointDesktop, whereSel, []string{
 			"background: var(--sky-glass-bg, rgba(255,255,255,.55))",
 			"border: 1px solid var(--sky-glass-border, rgba(255,255,255,.45))",
 		})
 	case SurfaceLiquid:
 		b.Add(BreakpointDesktop, sel, []string{
 			"backdrop-filter: blur(16px) saturate(1.6)",
-			"background: var(--sky-glass-bg, rgba(255,255,255,.45))",
-			"border: 1px solid var(--sky-glass-border, rgba(255,255,255,.55))",
 			"box-shadow: inset 0 1px 1px rgba(255,255,255,.65), inset 0 -1px 2px rgba(0,0,0,.06), 0 8px 32px rgba(0,0,0,.12)",
 		})
+		b.Add(BreakpointDesktop, whereSel, []string{
+			"background: var(--sky-glass-bg, rgba(255,255,255,.45))",
+			"border: 1px solid var(--sky-glass-border, rgba(255,255,255,.55))",
+		})
 	case SurfaceNeumorph:
-
 		b.Add(BreakpointDesktop, sel, []string{
-			"background: var(--sky-neu-bg, #e9edf2)",
 			"box-shadow: 8px 8px 16px var(--sky-neu-dark, rgba(163,177,198,.6)), -8px -8px 16px var(--sky-neu-light, rgba(255,255,255,.9))",
+		})
+		b.Add(BreakpointDesktop, whereSel, []string{
+			"background: var(--sky-neu-bg, #e9edf2)",
 			"border: 1px solid transparent",
+		})
+	case SurfaceGrain:
+		// 纯 CSS 微粒质感纹理（参考 dala / monopo 暗纹质感）：不占 ::before/::after，也不覆盖背景色。
+		b.Add(BreakpointDesktop, sel, []string{
+			"background-image: radial-gradient(color-mix(in srgb, currentColor 12%, transparent) 1px, transparent 0)",
+			"background-size: 4px 4px",
 		})
 	}
 

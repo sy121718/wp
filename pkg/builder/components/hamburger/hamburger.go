@@ -72,6 +72,8 @@ type Props struct {
 
 	PanelWidth string `json:"panelWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=面板最小宽度"`
 
+	PanelMode string `json:"panelMode,omitempty" ct:"select,dropdown=下拉面板,fullscreen=全屏大字,default=dropdown,sec=style,label=展开样式"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 

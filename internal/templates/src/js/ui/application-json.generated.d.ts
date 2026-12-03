@@ -30,6 +30,7 @@ export interface TemplateEditorMeta {
     tree: Record<string, unknown> | null;
     compiledHtml: string;
     compiledText: string;
+    version: number;
 }
 
 export interface FabStreamChunk {
@@ -161,6 +162,8 @@ export interface ProductUpdateReq {
     defaultPrice: number | null;
     defaultImage: string | null;
     metadata: unknown;
+    customAttributes: unknown;
+    bundleConfig: unknown;
     clearDefaultPrice: boolean;
     clearWeight: boolean;
 }
@@ -298,7 +301,10 @@ export interface VariantListResp {
     variantId: string;
     skuCode: string;
     optionValues: unknown;
-    stocks: Array<VariantStockRowResp> | null;
+    price: number;
+    comparePrice: number | null;
+    skuLines: Array<VariantSKULineResp> | null;
+    enabled: boolean;
 }
 
 export interface AttributeValueReq {
@@ -309,14 +315,7 @@ export interface AttributeValueReq {
     enabled: boolean | null;
 }
 
-export interface VariantStockRowResp {
-    warehouseId: string;
-    stockId: string;
+export interface VariantSKULineResp {
     skuCode: string;
-    quantity: number;
-    trackQuantity: boolean;
-    warehouseCode: string;
-    warehouseName: string;
-    name: string;
-    imageUrl: string;
+    qty: number;
 }

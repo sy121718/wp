@@ -781,8 +781,23 @@ function createEditHarness(id, type, props) {
     colorInput.value = '#336699';
     colorInput.dispatchEvent(new Event('change'));
     assert.strictEqual(styleWb.findNode('s1').props.backgroundColor.desktop, '#336699', '三端颜色输入应写回当前端');
-    const ratioInput = ratioField.querySelector('input[type="text"]');
-    assert.strictEqual(ratioInput.getAttribute('placeholder'), '如 16 / 9、4 / 3、auto');
+    const wInput = ratioField.querySelector('[data-wb-ratio-part="w"]');
+    const hInput = ratioField.querySelector('[data-wb-ratio-part="h"]');
+    assert.ok(wInput && hInput, '宽高比应渲染宽 × 高双数字输入框');
+    wInput.value = '16';
+    hInput.value = '9';
+    wInput.dispatchEvent(new Event('change'));
+    assert.strictEqual(styleWb.findNode('s1').props.aspectRatio.desktop, '16 / 9', '双框输入应合成标准宽高比格式');
+    const ratio43 = Array.from(ratioField.querySelectorAll('.wb-seg-btn')).find((b) => b.textContent === '4:3');
+    assert.ok(ratio43, '宽高比应提供常用比例快捷按钮');
+    ratio43.click();
+    assert.strictEqual(wInput.value, '4');
+    assert.strictEqual(hInput.value, '3');
+    assert.strictEqual(styleWb.findNode('s1').props.aspectRatio.desktop, '4 / 3', '快捷按钮应同步更新双框与比例值');
+    wInput.value = '';
+    hInput.value = '';
+    wInput.dispatchEvent(new Event('change'));
+    assert.strictEqual(styleWb.findNode('s1').props.aspectRatio?.desktop ?? '', '', '清空双框应清空宽高比');
     assert.strictEqual(await flushGeometryEdits(styleWb), true);
   }
 

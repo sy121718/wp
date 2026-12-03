@@ -5,6 +5,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"strconv"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -59,7 +60,7 @@ type Tab struct {
 type Props struct {
 	Tabs []Tab `json:"tabs,omitempty"`
 
-	NavStyle string `json:"navStyle,omitempty" ct:"select,=经典卡片,underline=极简下划线,segmented=胶囊分段器(Segmented),pills=圆角胶囊组,sec=style,label=导航栏预设"`
+	NavStyle string `json:"navStyle,omitempty" ct:"select,=经典卡片,underline=极简下划线,segmented=胶囊分段器(Segmented),pills=圆角胶囊组,stage=舞台展示(Stage),sec=style,label=导航栏预设"`
 
 	Vertical bool `json:"vertical,omitempty" ct:"bool,sec=style,label=竖向页签"`
 
@@ -156,11 +157,17 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		navJustify = "flex-end"
 	}
 
+	activeTextColor := "var(--sky-c-on-primary, #fff)"
+	if isLightHexColor(p.ActiveColor) {
+		activeTextColor = "#111827"
+	}
+
 	vars := map[string]string{
-		"navJustify":     navJustify,
-		"borderColor":    borderColor,
-		"activeColor":    p.ActiveColor,
-		"inactiveColor":  p.InactiveColor,
+		"navJustify":      navJustify,
+		"borderColor":     borderColor,
+		"activeColor":     p.ActiveColor,
+		"activeTextColor": activeTextColor,
+		"inactiveColor":   p.InactiveColor,
 		"panelBg":        p.PanelBg,
 		"panelPadding":   p.PanelPadding,
 		"panelRadius":    p.PanelRadius,
@@ -168,6 +175,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"styleUnderline": core.BoolVar(p.NavStyle == "underline"),
 		"styleSegmented": core.BoolVar(p.NavStyle == "segmented"),
 		"stylePills":     core.BoolVar(p.NavStyle == "pills"),
+		"styleStage":     core.BoolVar(p.NavStyle == "stage"),
 		"vertical":       core.BoolVar(p.Vertical),
 	}
 	lists := map[string][]map[string]string{"tabs": tabs}
@@ -178,3 +186,21 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 //go:embed tabs.jet
 var tabsTemplate string
+
+func isLightHexColor(raw string) bool {
+	s := strings.TrimPrefix(strings.TrimSpace(raw), "#")
+	if len(s) == 3 {
+		s = string([]byte{s[0], s[0], s[1], s[1], s[2], s[2]})
+	}
+	if len(s) != 6 {
+		return false
+	}
+	r, err1 := strconv.ParseUint(s[0:2], 16, 8)
+	g, err2 := strconv.ParseUint(s[2:4], 16, 8)
+	b, err3 := strconv.ParseUint(s[4:6], 16, 8)
+	if err1 != nil || err2 != nil || err3 != nil {
+		return false
+	}
+	// YIQ 感知亮度超过阈值则判定为浅底，需切深色文字保可读性。
+	return (r*299+g*587+b*114)/1000 >= 165
+}

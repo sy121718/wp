@@ -23,6 +23,7 @@ import { infoboxcarouselPanel } from './infoboxcarousel.js';
 import { workflowPanel } from './workflow.js';
 import { articlePickerControl } from './articlepicker.js';
 import { richTextField, typographyPanel, iconPopupPicker } from './text.js';
+import { isNodeSticky, renderStickyGuard } from './sticky-guard.js';
 import { listPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel, treemenuPanel } from './repeater.js';
 import { tablePanel, formPanel, checkoutFormPanel } from './structured.js';
 import { slideRowsOf, slideRowIndexOf, duplicateInsertIndex } from '../../slide-list.js';
@@ -218,7 +219,7 @@ function collectionFieldControl(ctx: ControlContext, label: string, path: string
         holder.textContent = '';
         holder.className = '';
         holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ''), {
-            key: path, label: label,
+            key: path, label: label, searchable: true,
             onChange: function (v) { commit(ctx, path, v); }
         }).root);
     });
@@ -241,21 +242,27 @@ function bindingFieldControl(ctx: ControlContext, label: string, path: string): 
 
     loadCollections(function (list) {
         var options: Array<[string, string]> = [['', '（不使用）']];
+        var seen: Record<string, boolean> = { '': true };
+        function pushUnique(val: string, text: string) {
+            if (seen[val]) return;
+            seen[val] = true;
+            options.push([val, text]);
+        }
         (list || []).forEach(function (c) {
             var type = String(c.Source || '').replace('content:', '');
             var fields = (c.Fields || []).slice();
             if (fields.indexOf('slug') < 0) fields.push('slug');
             fields.forEach(function (f) {
-                options.push(['item.' + f, '当前卡片项 · ' + f]);
+                pushUnique('item.' + f, '当前卡片项 · ' + f);
             });
             fields.forEach(function (f) {
-                options.push([type + '.' + f, (c.Label || type) + ' · ' + f]);
+                pushUnique(type + '.' + f, (c.Label || type) + ' · ' + f);
             });
         });
         holder.textContent = '';
         holder.className = '';
         holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ''), {
-            key: path, label: label,
+            key: path, label: label, searchable: true,
             onChange: function (v) { commit(ctx, path, v); }
         }).root);
         // 手动输入兜底：数据源未注册或接口不可用时下拉是空的，没有兜底就等于
@@ -672,11 +679,12 @@ export function interactionPanel(ctx: ControlContext): void {
     // 滚动叙事：随滚动进度连续的形态变化，与上面「进入视口才播放」的触发是两件事。
     field(ctx, '滚动叙事', IA + '.scrollStory', 'select', [
         ['', '无'], ['zoom', '随滚动缩放'], ['rise', '随滚动上浮'],
-        ['fade', '随滚动淡入'], ['parallax', '随滚动视差']
+        ['fade', '随滚动淡入'], ['parallax', '随滚动视差'], ['curtain', '随滚动扫开']
     ]);
     field(ctx, '悬浮效果', IA + '.hoverEffect', 'select', [
         ['', '无'], ['lift', '上浮'], ['scale', '放大'], ['glow', '发光'],
         ['shadow', '阴影加深'], ['underline', '下划线生长'], ['shine', '扫光'],
+        ['wipe-up', '向上擦除填充'],
         ['sink', '下沉'], ['grow', '放大加强'], ['border-glow', '边框发光'],
         ['text-glow', '文字发光'], ['skew', '倾斜'],
         ['img-zoom', '图片放大'], ['img-zoom-out', '图片缩小回位'],
@@ -697,6 +705,14 @@ export function interactionPanel(ctx: ControlContext): void {
         ['', '无'], ['press', '按下缩小'], ['sink', '按下下沉'],
         ['pop', '按下放大'], ['glow', '按下发光'], ['ring', '按下光环']
     ]);
+    checkbox(ctx, '滚动吸顶（Sticky）', IA + '.sticky', function () { ctx.self.syncInspector(); });
+    if (get(ctx, IA + '.sticky')) {
+        field(ctx, '吸顶偏移', IA + '.stickyTop', 'input', null, null, { placeholder: '如 96px（需大于吸顶页眉高度）' });
+    }
+    if (ctx.node.type === 'core.container') {
+        field(ctx, '光标提示词', IA + '.cursorText', 'input', null, null, { maxLen: 20, placeholder: '如 Play / View / Drag' });
+    }
+    renderStickyGuard(ctx);
 }
 
 // ---- 增强字段填充：服务端 slot → 既有控件函数（复用旧面板实现，零重写）----
@@ -893,6 +909,9 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             var fields = Array.from(group.children).filter(function (child) { return child.tagName !== 'SUMMARY'; });
             into(ctx, group, containerLayout);
             fields.forEach(function (child) { group.appendChild(child); });
+        }
+        if (isNodeSticky(ctx.node, ctx.self.device || 'desktop')) {
+            into(ctx, sectionFor(ctx, 'layout', '布局'), renderStickyGuard);
         }
     } else if (ctx.self.tab === 'content') {
         var contentGroup = sectionFor(ctx, 'content', '内容');

@@ -10,6 +10,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
+	contentenums "go_wp/internal/module/content/enums"
 	contentmcp "go_wp/internal/module/content/inbound/mcp"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -232,6 +233,6 @@ func (m *ContentModule) RegisterTools(reg *mcp.Registry, idem mcp.IdempotencySto
 func CommentEntityType() commentcontract.EntityType {
 	return commentcontract.EntityType{
 		Type:  contentcontract.EntityTypeArticle,
-		Label: commentcontract.LabelPair{Key: "admin.article.list.heading", Fallback: "文章"},
+		Label: commentcontract.LabelPair{Key: contentenums.ListHeading, Fallback: "文章"},
 	}
 }

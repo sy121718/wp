@@ -107,3 +107,37 @@ func TestTabsCSSUsesOwnWidthForNarrowVertical(t *testing.T) {
 		t.Error("横排实例不产出竖排回退规则")
 	}
 }
+
+func TestTabsSegmentedLightActiveContrast(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{
+		NavStyle:    "segmented",
+		ActiveColor: "#FFFFFF",
+		Tabs:        []Tab{{Label: "One"}},
+	}, &b)
+	if out := b.String(); !strings.Contains(out, "color: #111827;") {
+		t.Fatalf("浅色激活底色应自动切换深色文字以保证对比度:\n%s", out)
+	}
+}
+
+func TestTabsStagePreset(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{
+		Tabs:        []Tab{{Label: "100+ Biomarkers"}, {Label: "Biological Age"}},
+		NavStyle:    "stage",
+		ActiveColor: "#FC5F2B",
+	}, &b)
+	out := b.String()
+	for _, want := range []string{
+		"grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);",
+		"@keyframes sky-tabs-stage {",
+		"border-color: #FC5F2B;",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("stage 预设缺少 %q\n%s", want, out)
+		}
+	}
+	if !strings.Contains(b.ContainerQueryCSS(), "@container (width < 560px)") {
+		t.Errorf("stage 预设缺少窄容器回退查询:\n%s", b.ContainerQueryCSS())
+	}
+}

@@ -62,11 +62,81 @@ const viewTransitionsCSS = `@view-transition {
   navigation: auto;
 }`
 
+var allowedViewTransitionStyles = map[string]bool{
+	"":            true,
+	"off":         true,
+	"fade":        true,
+	"wipe-left":   true,
+	"clip-reveal": true,
+	"scale-fade":  true,
+}
+
 func (t *ThemeSettings) ViewTransitionsCSS() string {
-	if t == nil || !t.Motion.ViewTransitions {
+	if t == nil {
 		return ""
 	}
-	return viewTransitionsCSS
+	style := strings.TrimSpace(t.Motion.ViewTransitionStyle)
+	if style == "off" || (style == "" && !t.Motion.ViewTransitions) {
+		return ""
+	}
+	switch style {
+	case "wipe-left":
+		return viewTransitionsCSS + `
+::view-transition-old(root) {
+  animation: sky-vt-wipe-old 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-new(root) {
+  animation: sky-vt-wipe-new 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes sky-vt-wipe-old {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0.72; transform: translateX(-16%); }
+}
+@keyframes sky-vt-wipe-new {
+  from { clip-path: inset(0 0 0 100%); transform: translateX(6%); }
+  to { clip-path: inset(0 0 0 0); transform: translateX(0); }
+}`
+	case "clip-reveal":
+		return viewTransitionsCSS + `
+::view-transition-old(root) {
+  animation: sky-vt-clip-old 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-new(root) {
+  animation: sky-vt-clip-new 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes sky-vt-clip-old {
+  from { opacity: 1; }
+  to { opacity: 0.65; transform: scale(0.98); }
+}
+@keyframes sky-vt-clip-new {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}`
+	case "scale-fade":
+		return viewTransitionsCSS + `
+::view-transition-old(root) {
+  animation: sky-vt-scale-old 0.36s ease-out both;
+}
+::view-transition-new(root) {
+  animation: sky-vt-scale-new 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes sky-vt-scale-old {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.96); }
+}
+@keyframes sky-vt-scale-new {
+  from { opacity: 0; transform: scale(1.03); }
+  to { opacity: 1; transform: scale(1); }
+}`
+	case "fade":
+		return viewTransitionsCSS + `
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+}`
+	default:
+		return viewTransitionsCSS
+	}
 }
 
 func (t *ThemeSettings) RevealInheritOf() string {
@@ -160,6 +230,8 @@ type ThemeMotion struct {
 	ReducedMotion bool `json:"reducedMotion,omitempty"`
 
 	ViewTransitions bool `json:"viewTransitions,omitempty"`
+
+	ViewTransitionStyle string `json:"viewTransitionStyle,omitempty"`
 
 	ScrollRevealDefault bool `json:"scrollRevealDefault,omitempty"`
 }
@@ -499,6 +571,9 @@ func ValidateThemeSettings(t *ThemeSettings) (err error) {
 		}
 	}
 	m := t.Motion
+	if !allowedViewTransitionStyles[strings.TrimSpace(m.ViewTransitionStyle)] {
+		return fmt.Errorf("无效的跨页转场预设: %q", m.ViewTransitionStyle)
+	}
 	for k, v := range map[string]string{
 		"过渡时长": m.TransitionDuration, "缓动": m.Easing, "默认入场": m.DefaultEntrance,
 	} {

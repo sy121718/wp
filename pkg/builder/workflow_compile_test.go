@@ -121,8 +121,11 @@ func TestWorkflowMarksTargetsAndLazy(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(compiled.CSS, "[data-wb-wf-lazy] {") || !strings.Contains(compiled.CSS, "display: none") {
+	if !strings.Contains(compiled.CSS, "[data-wb-wf-lazy] {") || !strings.Contains(compiled.CSS, "display: none !important") {
 		t.Fatalf("样式表缺少 lazy 初始隐藏规则:\n%s", compiled.CSS)
+	}
+	if !strings.Contains(compiled.CSS, "[data-wb-wf-target][hidden] {") {
+		t.Fatalf("样式表缺少 [data-wb-wf-target][hidden] 隐藏规则:\n%s", compiled.CSS)
 	}
 	if !strings.Contains(compiled.HTML, `<noscript><style>[data-wb-wf-lazy]{display:revert!important;visibility:visible!important}</style></noscript>`) {
 		t.Fatalf("缺少关闭 JS 时的兜底:\n%s", compiled.HTML)

@@ -61,11 +61,29 @@ func TestCardstackCSSHoverNoneMirror(t *testing.T) {
 	if len(noneBlocks) == 0 {
 		t.Fatalf("触屏等价形态缺失:\n%s", out)
 	}
-	if len(noneBlocks) != len(hoverBlocks) {
-		t.Errorf("悬停规则 %d 条、触屏等价 %d 条，两者必须一一对应", len(hoverBlocks), len(noneBlocks))
+	var spreadHoverBlocks []string
+	var popoutHoverBlocks []string
+	for _, b := range hoverBlocks {
+		if strings.Contains(b, ".sky-c-n1:hover .sky-cardstack-track .sky-cardstack-card:nth-child(") {
+			spreadHoverBlocks = append(spreadHoverBlocks, b)
+		} else if strings.Contains(b, "translate: 0 -20px") {
+			popoutHoverBlocks = append(popoutHoverBlocks, b)
+		}
+	}
+	if len(noneBlocks) != len(spreadHoverBlocks) {
+		t.Errorf("悬停展开规则 %d 条、触屏等价 %d 条，两者必须一一对应", len(spreadHoverBlocks), len(noneBlocks))
 	}
 	if len(noneBlocks) != 9 {
 		t.Errorf("触屏等价规则 %d 条，want 9（与缺省卡片数一致）", len(noneBlocks))
+	}
+	if len(popoutHoverBlocks) != 1 {
+		t.Errorf("单卡悬浮跳出规则应为 1 条（只在 hover: hover 产出），实际 %d", len(popoutHoverBlocks))
+	} else {
+		for _, want := range []string{"scale: 1.1;", "z-index: 80;"} {
+			if !strings.Contains(popoutHoverBlocks[0], want) {
+				t.Errorf("单卡悬浮跳出规则缺少 %q:\n%s", want, popoutHoverBlocks[0])
+			}
+		}
 	}
 	for _, b := range noneBlocks {
 		if strings.Contains(b, ":hover") {

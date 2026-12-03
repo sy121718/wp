@@ -232,7 +232,7 @@ type AdvancedProps struct {
 
 	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,sec=border,label=阴影"`
 
-	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,sec=border,label=表面质感"`
+	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,grain=微粒纹理,sec=border,label=表面质感"`
 
 	TextGradient string `json:"textGradient,omitempty" ct:"safe,maxlen=300,sec=style,label=渐变文字"`
 

@@ -284,3 +284,11 @@ func TestEditorBridgeEmptyContainerPreservesGeometryPosition(t *testing.T) {
 		}
 	}
 }
+
+func TestEditorBridgeContextMenuFitAndAlign(t *testing.T) {
+	for _, want := range []string{"适应内容大小", "适应全宽", "对齐", "靠左", "水平居中", "靠右"} {
+		if !strings.Contains(editorBridgeJSSource, want) {
+			t.Fatalf("桥接构建产物缺少右键菜单项 %q", want)
+		}
+	}
+}

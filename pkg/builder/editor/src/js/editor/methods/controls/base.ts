@@ -387,10 +387,13 @@ export function field(
     ctx.panel.appendChild(wrap);
 }
 
-export function checkbox(ctx: ControlContext, label: string, path: string): void {
+export function checkbox(ctx: ControlContext, label: string, path: string, after?: AfterCommit | null): void {
     var wrap = document.createElement('label'); wrap.className = 'wb-check-field';
-    var input = document.createElement('input'); input.type = 'checkbox'; input.checked = !!get(ctx, path);
-    input.addEventListener('change', function () { commit(ctx, path, input.checked); });
+    var input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = !!get(ctx, path);
+    input.dataset.wbPath = path.replace(/^props\./, '');
+    input.addEventListener('change', function () { commit(ctx, path, input.checked, after); });
     wrap.appendChild(input); wrap.appendChild(document.createTextNode(label)); ctx.panel.appendChild(wrap);
 }
 

@@ -169,6 +169,11 @@ export interface ProductResp {
     relatedIds: Array<string> | null;
     brandId: string;
     extraBlockId: string;
+    productType: string;
+    skuUnconfigured: boolean;
+    availableTotal: number;
+    customAttributes: unknown;
+    bundleConfig: unknown;
     defaultPrice: number | null;
     defaultImage: string;
     metadata: unknown;
@@ -499,8 +504,6 @@ export interface RatingResp {
 }
 
 export interface VariantResp {
-    stocks: Array<VariantStockGroupResp> | null;
-    stocksKnown: boolean;
     id: string;
     productId: string;
     skuCode: string;
@@ -510,8 +513,10 @@ export interface VariantResp {
     costPrice: number | null;
     image: string;
     optionValues: unknown;
+    skuLines: Array<VariantSKULineResp> | null;
     enabled: boolean;
     sort: number;
+    available: number;
     stockTotal: number;
     createdAt: number | null;
     updatedAt: number | null;
@@ -659,11 +664,9 @@ export interface RatingItemResp {
     createdAt: number | null;
 }
 
-export interface VariantStockGroupResp {
-    WarehouseID: string;
-    WarehouseCode: string;
-    WarehouseName: string;
-    Rows: Array<VariantStockRowResp> | null;
+export interface VariantSKULineResp {
+    skuCode: string;
+    qty: number;
 }
 
 export interface AttributeValueResp {
@@ -689,16 +692,4 @@ export interface CollectionFilter {
     key: string;
     enum?: Array<string>;
     prefix?: boolean;
-}
-
-export interface VariantStockRowResp {
-    warehouseId: string;
-    stockId: string;
-    skuCode: string;
-    quantity: number;
-    trackQuantity: boolean;
-    warehouseCode: string;
-    warehouseName: string;
-    name: string;
-    imageUrl: string;
 }

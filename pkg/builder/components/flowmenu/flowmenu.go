@@ -84,16 +84,19 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 		AddText: "+ 添加菜单项",
 		Extra: []core.RepeaterExtra{
 			{Key: "url", Label: "链接，如 /about", Kind: "text"},
+			{Key: "previewImage", Label: "悬停预览图（可选）", Kind: "text"},
 		},
 		Plain: true,
 	}
 }
 
-// Item 是一条菜单行：文字 + 链接。链接在发布时经站点链接解析器换算。
+// Item 是一条菜单行：文字 + 链接 + 可选悬停预览图。链接在发布时经站点链接解析器换算。
 type Item struct {
 	Label string `json:"label,omitempty" ct:"text,maxlen=24,sec=content,label=文字"`
 
 	URL string `json:"url,omitempty" ct:"text,maxlen=300,sec=content,label=链接"`
+
+	PreviewImage string `json:"previewImage,omitempty" ct:"media,maxlen=500,sec=content,label=悬停预览图"`
 }
 
 // Props 是流动菜单的可配置项。
@@ -164,6 +167,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		}
 		if len(url) > 300 || !core.IsSafeURL(url) {
 			return fmt.Errorf("节点 %s: 第 %d 个菜单项链接非法: %q", node.ID, i+1, url)
+		}
+		if prev := strings.TrimSpace(it.PreviewImage); prev != "" && (len(prev) > 500 || !core.IsSafeURL(prev)) {
+			return fmt.Errorf("节点 %s: 第 %d 个菜单项预览图非法: %q", node.ID, i+1, prev)
 		}
 	}
 	return nil

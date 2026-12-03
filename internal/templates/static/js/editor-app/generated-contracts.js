@@ -213,6 +213,11 @@ export const alignedRepeaters = {
                 "key": "url",
                 "label": "链接，如 /about",
                 "kind": "text"
+            },
+            {
+                "key": "previewImage",
+                "label": "悬停预览图（可选）",
+                "kind": "text"
             }
         ],
         "plain": true
@@ -647,6 +652,37 @@ export const alignedRepeaters = {
             }
         ],
         "plain": false
+    },
+    "core.timeline": {
+        "type": "core.timeline",
+        "alignKey": "items",
+        "field": "title",
+        "noun": "节点",
+        "label": "标题",
+        "addText": "+ 添加时间节点",
+        "extra": [
+            {
+                "key": "tag",
+                "label": "时间/序号",
+                "kind": "text"
+            },
+            {
+                "key": "desc",
+                "label": "简述",
+                "kind": "text"
+            },
+            {
+                "key": "icon",
+                "label": "图标",
+                "kind": "icon"
+            },
+            {
+                "key": "image",
+                "label": "配图",
+                "kind": "media"
+            }
+        ],
+        "plain": true
     }
 };
 
@@ -2241,6 +2277,37 @@ export const paletteSpec = {
                 "mode": "richtext",
                 "plainTag": "p",
                 "text": "在这里输入正文内容。"
+            }
+        },
+        "core.timeline": {
+            "type": "core.timeline",
+            "displayName": "叙事时间线",
+            "hint": "树状/环状/横向多形态故事线",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "desc": "明确核心问题与产品愿景",
+                        "tag": "01",
+                        "title": "灵感萌芽"
+                    },
+                    {
+                        "desc": "快速搭建并邀请真实用户试跑",
+                        "tag": "02",
+                        "title": "原型验证"
+                    },
+                    {
+                        "desc": "完成性能压测与多端发布",
+                        "tag": "03",
+                        "title": "全面上线"
+                    },
+                    {
+                        "desc": "基于反馈持续迭代新体验",
+                        "tag": "04",
+                        "title": "持续演进"
+                    }
+                ],
+                "mode": "tree"
             }
         },
         "core.treemenu": {
