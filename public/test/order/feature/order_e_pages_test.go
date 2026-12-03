@@ -38,7 +38,7 @@ func TestOrderOverviewKeepsSettledAndEstimatedSeparate(t *testing.T) {
 	}
 	f.payOrder(t, open.ID)
 
-	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "")
+	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "", "day")
 	if verr != nil {
 		t.Fatalf("读订单概览失败: %v", verr)
 	}
@@ -94,7 +94,7 @@ func TestOrderSettingsPageDataRoundTrips(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	if err := f.orders.SaveOrderSettingsPage(ctx, &orderdto.OrderSettingsFormReq{
+	if err := f.orders.SaveOrderSettingsPage(ctx, &orderdto.OrderSettingsFormReq{AutoFinishDays: 14,
 		ProjectID: f.projectID, UnpaidCancelMinutes: 15, PendingRemindDays: 2, ReturnWindowDays: 9, OrderNoPrefix: "EE",
 	}, "1", "tester"); err != nil {
 		t.Fatalf("保存设置失败: %v", err)

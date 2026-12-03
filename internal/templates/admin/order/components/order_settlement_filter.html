@@ -1,0 +1,13 @@
+<form method="get" action="{{.path}}" class="filter-fields">
+    <label for="settlement-project">{{t("owProject", "站点工程")}}</label>
+    <select id="settlement-project" name="project" class="form-select">{{range _, p := .projects}}<option value="{{p.ID}}" {{if p.ID == .project}}selected{{end}}>{{p.Name}}</option>{{end}}</select>
+    <label for="settlement-from">{{t("owDateFrom", "开始日期")}}</label><input class="form-input" id="settlement-from" type="date" name="from" value="{{.s.From}}">
+    <label for="settlement-to">{{t("owDateTo", "结束日期")}}</label><input class="form-input" id="settlement-to" type="date" name="to" value="{{.s.To}}">
+    <label for="settlement-grain">{{t("owPeriod", "周期")}}</label>
+    <select id="settlement-grain" name="grain" class="form-select">
+        <option value="day" {{if .s.Grain == "day"}}selected{{end}}>{{t("owByDay", "按日")}}</option>
+        <option value="week" {{if .s.Grain == "week"}}selected{{end}}>{{t("owByWeek", "按周")}}</option>
+        <option value="month" {{if .s.Grain == "month"}}selected{{end}}>{{t("owByMonth", "按月")}}</option>
+    </select>
+    <button type="submit" class="btn">{{t("owFilter", "筛选")}}</button>
+</form>

@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 )
 
@@ -35,6 +36,15 @@ type ReturnEntity struct {
 	ReturnNo  string `gorm:"column:return_no"`
 	Status    string `gorm:"column:status"`
 	Reason    string `gorm:"column:reason"`
+
+	ServiceType        string          `gorm:"column:service_type;default:return_refund"`
+	OrderStage         string          `gorm:"column:order_stage;default:pre_complete"`
+	VoucherAttachments json.RawMessage `gorm:"column:voucher_attachments;default:'[]'"`
+	OutboundSourceRef  string          `gorm:"column:outbound_source_ref"`
+	ReturnInboundRef   string          `gorm:"column:return_inbound_ref"`
+	PostAdjustmentID   *string         `gorm:"column:post_adjustment_id"`
+	AdjustDay          string          `gorm:"column:adjust_day"`
+	ReshipItems        json.RawMessage `gorm:"column:reship_items;default:'[]'"`
 
 	RefundAmount  int64      `gorm:"column:refund_amount"`
 	UserID        *uint64    `gorm:"column:user_id"`
@@ -74,10 +84,12 @@ type ReturnItemEntity struct {
 func (ReturnItemEntity) TableName() string { return "order_return_items" }
 
 type ReturnFilter struct {
-	ProjectID string
-	Status    string
-	Keyword   string
-	OrderID   uint64
+	ProjectID   string
+	Status      string
+	Keyword     string
+	ServiceType string
+	OrderStage  string
+	OrderID     uint64
 
 	UserID *uint64
 	Offset int
@@ -176,6 +188,12 @@ func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, list *[]*ReturnEnt
 	q := tx.Model(&ReturnEntity{}).Where("project_id = ?", f.ProjectID)
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
+	}
+	if f.ServiceType != "" {
+		q = q.Where("service_type = ?", f.ServiceType)
+	}
+	if f.OrderStage != "" {
+		q = q.Where("order_stage = ?", f.OrderStage)
 	}
 	if f.OrderID != 0 {
 		q = q.Where("order_id = ?", f.OrderID)
@@ -356,15 +374,42 @@ func (m *ReturnModel) SumReceivedQuantityByOrderItemsTx(ctx context.Context, tx 
 	return sums, nil
 }
 
-// CountInProgressByOrderTx 统计订单进行中的售后单（申请/已批准待收货，未完结/未取消/未驳回）。
-func (m *ReturnModel) CountInProgressByOrderTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (int64, error) {
+// FindByWarehouseRefTx 读取引用仓库单据的售后单。
+func (m *ReturnModel) FindByWarehouseRefTx(ctx context.Context, tx *gorm.DB, projectID, ref string) (*ReturnEntity, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	var row ReturnEntity
+	err := tx.WithContext(ctx).Where("project_id = ? AND (outbound_source_ref = ? OR return_inbound_ref = ?)", projectID, ref, ref).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// ListByOrderStageTx 读取订单在指定阶段和状态的售后记录。
+func (m *ReturnModel) ListByOrderStageTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64, stage, status string) ([]ReturnEntity, error) {
+	var rows []ReturnEntity
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	err := tx.WithContext(ctx).Where("project_id = ? AND order_id = ? AND order_stage = ? AND status = ?", projectID, orderID, stage, status).Find(&rows).Error
+	return rows, err
+}
+
+func returnsForOrder(tx *gorm.DB, statuses []string) *gorm.DB {
+	return tx.Table(ReturnEntity{}.TableName()+" AS r").Select("1").
+		Where("r.project_id = o.project_id AND r.order_id = o.id AND r.status IN ?", statuses)
+}
+
+// CountByOrderAndStatusesTx 统计订单下处于指定状态的售后单。
+func (m *ReturnModel) CountByOrderAndStatusesTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64, statuses []string) (int64, error) {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return 0, err
 	}
 	var n int64
 	err := tx.WithContext(ctx).Model(&ReturnEntity{}).
-		Where("project_id = ? AND order_id = ? AND status IN ?", projectID, orderID,
-			[]string{ReturnStatusRequested, ReturnStatusApproved}).
+		Where("project_id = ? AND order_id = ? AND status IN ?", projectID, orderID, statuses).
 		Count(&n).Error
 	return n, err
 }

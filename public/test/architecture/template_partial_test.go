@@ -20,7 +20,7 @@ const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state.html
 // 特例，它们不是徽标形态，不能硬套片段。
 // 78：基线核对——HEAD 工作树实数为 78，原登记 77 与 HEAD 不符（旧账少记一处），
 // 本次按实数校正，未新增手写徽标。
-const badgeBudget = 78
+const badgeBudget = 77
 
 const badgePartial = "pkg/view/ui/templates/admin/partials/badge.html"
 

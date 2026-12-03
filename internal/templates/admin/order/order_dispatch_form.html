@@ -20,14 +20,13 @@
                 <th>{{ t("odDispatchQty", "本包件数") }}</th>
             </tr></thead>
             <tbody>
-            {{range _, it := o.Items}}
+            {{range _, it := .DispatchItems}}
             <tr>
-                <td>{{it.ProductName}} {{it.VariantLabel}}</td>
-                <td><code>{{it.SKU}}</code></td>
+                <td>{{it.ProductName}}</td>
+                <td><code>{{it.SKUCode}}</code></td>
                 <td>{{it.Quantity}}</td>
-                <td><input class="form-input" type="number" name="linePackage" value="1" min="1" step="1" aria-label="{{ t("odDispatchPkg", "包裹序号") }}"></td>
+                <td><input type="hidden" name="lineItemId" value="{{it.ID}}"><input class="form-input" type="number" name="linePackage" value="1" min="1" step="1" aria-label="{{ t("odDispatchPkg", "包裹序号") }}"></td>
                 <td><input class="form-input" type="number" name="lineQuantity" value="{{it.Quantity}}" min="0" max="{{it.Quantity}}" step="1" aria-label="{{ t("odDispatchQty", "本包件数") }}"></td>
-                <input type="hidden" name="lineItemId" value="{{it.ID}}">
             </tr>
             {{end}}
             </tbody>

@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"slices"
 	"strconv"
 
 	"gorm.io/gorm"
@@ -17,7 +18,7 @@ const orderFeeKindPaymentFee = "payment_fee"
 
 // OrderDetailBlocks 组装订单详情页的阶段 E 区块：金额拆解、利润、包裹、费用、售后、
 // 完结后调整单与更正白名单（冻结态才下发）。
-func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64) (*orderdto.OrderEBlockViews, error) {
+func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64, finance bool) (*orderdto.OrderEBlockViews, error) {
 	pid, err := s.settingsProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -28,27 +29,48 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 	}
 	out := &orderdto.OrderEBlockViews{
 		Amount: amountBreakdownOf(head),
-		Profit: &orderdto.OrderProfitView{
-			Estimate: head.FrozenAt == nil, CostTotal: head.CostTotal, ShipCostTotal: head.ShipCostTotal,
-			FeeTotal: head.FeeTotal, RefundTotal: head.RefundTotal, ProfitAmount: head.ProfitAmount,
-		},
+
 		Frozen: head.FrozenAt != nil,
 	}
 	if head.FrozenAt != nil {
 		out.FrozenAtText = head.FrozenAt.Format("2006-01-02 15:04")
 		head.ProfitIsEstimated = false
 	}
-	if head.FrozenAt == nil {
-		out.Profit.ProfitAmount, _ = s.EstimateProfit(ctx, pid, orderID)
+	if finance {
+		out.Profit = &orderdto.OrderProfitView{
+			Estimate: head.FrozenAt == nil, CostTotal: head.CostTotal, ShipCostTotal: head.ShipCostTotal,
+			FeeTotal: head.FeeTotal, RefundTotal: head.RefundTotal, ProfitAmount: head.ProfitAmount,
+		}
+		if head.FrozenAt == nil {
+			out.Profit.ProfitAmount, _ = s.EstimateProfit(ctx, pid, orderID)
+		}
+	} else {
+		out.Amount.FeeTotal = 0
 	}
+
 	items, ierr := s.items.ListByOrderID(ctx, orderID)
 	if ierr != nil {
 		return nil, ierr
 	}
 	out.Packages = s.packageViews(ctx, pid, orderID, items)
-	out.Fees = s.feeViews(ctx, pid, orderID)
+	if slices.Contains(shippingWorkbenchStatuses, head.Status) {
+		remaining, err := s.DispatchItems(ctx, pid, orderID)
+		if err != nil {
+			return nil, err
+		}
+		out.CanContinue = len(remaining) > 0
+	}
+	if finance {
+		out.Fees = s.feeViews(ctx, pid, orderID)
+	}
 	out.Returns = s.returnBriefs(ctx, pid, orderID)
-	if out.Frozen {
+	for _, rt := range out.Returns {
+		if slices.Contains(activeReturnStatuses, rt.Status) {
+			out.AftersaleActive = true
+			break
+		}
+	}
+	if out.Frozen && finance {
 		out.PostAdjustments = s.postAdjustmentViews(ctx, pid, orderID)
 		s.fillOrderCorrection(ctx, out, head)
 	}
@@ -116,10 +138,10 @@ func orderFeeLabel(kind string) [2]string {
 
 // orderFeeLabels 费用类型 → 词条 key + 中文兜底。
 var orderFeeLabels = map[string][2]string{
-	"payment_fee":    {"oeFeePay", "支付手续费"},
+	"payment_fee":     {"oeFeePay", "支付手续费"},
 	"return_shipping": {"oeFeeReturnShip", "退货运费"},
-	"refund":         {"oeFeeRefund", "退款"},
-	"other":          {"oeFeeOther", "其他费用"},
+	"refund":          {"oeFeeRefund", "退款"},
+	"other":           {"oeFeeOther", "其他费用"},
 }
 
 // feeViews 列订单费用（支付手续费 / 退货运费 / 退款 / 其他）。
@@ -239,6 +261,7 @@ func (s *Service) SaveOrderSettingsPage(ctx context.Context, form *orderdto.Orde
 	in := &orderdto.OrderSettingsReq{
 		UnpaidCancelMinutes: form.UnpaidCancelMinutes, PendingRemindDays: form.PendingRemindDays,
 		ReturnWindowDays: form.ReturnWindowDays, OrderNoPrefix: form.OrderNoPrefix,
+		AutoFinishEnabled: form.AutoFinishEnabled, AutoFinishDays: form.AutoFinishDays,
 	}
 	if err := s.SaveOrderSettings(ctx, form.ProjectID, in, operatorID, operatorName); err != nil {
 		return err

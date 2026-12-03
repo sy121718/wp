@@ -97,6 +97,11 @@ const (
 	ErrCarrierStatusInvalid   = "order.err.carrierStatusInvalid"
 )
 
+const (
+	ErrFinishUnshipped = "owFinishUnship"
+	ErrFinishAftersale = "owActiveCase"
+)
+
 const ErrInternal = "操作失败，请稍后重试"
 
 func Err(key string) error {
@@ -126,7 +131,7 @@ var UserFacingMessages = []string{
 	ErrPaymentMethodRequired, ErrPaymentChannelFailed,
 	ErrVariantNotFound, ErrStockInsufficient, ErrStockUnavailable,
 
-	ErrOrderNotShippable, ErrShipQuantityExceeded, ErrShipLinesRequired,
+	ErrOrderNotShippable, ErrShipQuantityExceeded, ErrShipLinesRequired, ErrFinishUnshipped, ErrFinishAftersale,
 	ErrShipWarehouseRequired, ErrShipRequestKeyConflict,
 	ErrCarrierNotFound, ErrCarrierCodeTaken, ErrCarrierTemplateInvalid, ErrCarrierStatusInvalid,
 
@@ -386,13 +391,13 @@ const (
 	ReturnsHeading  = "admin.returns.heading"
 	OrderSalesTitle = "admin.order.sales.title"
 
-	PendingShipTitle   = "admin.order.pendingShip.title"
+	PendingShipTitle = "admin.order.pendingShip.title"
 
 	// 阶段 E：订单设置 / 订单概览 / 商品概览。
 	OrderSettingsTitle   = "oeSetTitle"
 	OrderOverviewTitle   = "oeOvTitle"
 	ProductOverviewTitle = "poOvTitle"
-	OrderCarriersTitle = "admin.order.carriers.title"
+	OrderCarriersTitle   = "admin.order.carriers.title"
 
 	OrderActionTransitionTitle = "admin.orders.action.transition"
 	OrderActionCancelTitle     = "admin.orders.action.cancel"

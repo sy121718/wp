@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/rls"
 )
 
 type OrderItemEntity struct {
@@ -84,6 +85,30 @@ func (m *OrderItemModel) ListByOrderIDTx(ctx context.Context, tx *gorm.DB, order
 	return list, err
 }
 
+// WorkbenchItemRow 是工作台所需的商品快照投影。
+type WorkbenchItemRow struct {
+	ID          uint64
+	OrderID     uint64
+	ProductName string
+	SKU         string
+	Quantity    int
+}
+
+// WorkbenchItems 读取指定工程内订单的商品快照。
+func (m *OrderItemModel) WorkbenchItems(ctx context.Context, projectID string, ids []uint64) ([]WorkbenchItemRow, error) {
+	var rows []WorkbenchItemRow
+	if len(ids) == 0 {
+		return rows, nil
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Table(OrderItemEntity{}.TableName()+" AS i").
+			Joins("JOIN "+OrderEntity{}.TableName()+" AS o ON o.id = i.order_id").
+			Where("o.project_id = ? AND i.order_id IN ?", projectID, ids).
+			Select("i.id, i.order_id, i.product_name, i.sku, i.quantity").Order("i.id").Scan(&rows).Error
+	})
+	return rows, err
+}
+
 // SKULine 是订单行冻结的 SKU 构成一项。
 type SKULine struct {
 	SKUCode string `json:"sku_code"`
@@ -124,4 +149,16 @@ func EncodeSKULines(lines []SKULine) json.RawMessage {
 // UpdateFieldsTx 在事务内按需更新订单行字段（换品同步展示名用）。
 func (m *OrderItemModel) UpdateFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) error {
 	return tx.WithContext(ctx).Model(&OrderItemEntity{}).Where("id = ?", id).Updates(fields).Error
+}
+
+// SettledProductRank 按冻结订单的顶层商品快照汇总商品，不展开套装子件。
+func (m *OrderItemModel) SettledProductRank(ctx context.Context, projectID, status string, from, to time.Time, limit int) ([]ProductSalesRow, error) {
+	var rows []ProductSalesRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return settledOrders(tx, projectID, status, from, to).
+			Joins("JOIN " + OrderItemEntity{}.TableName() + " AS i ON i.order_id = o.id").Where("i.parent_item_id IS NULL").
+			Select("i.product_id, MAX(i.product_name) AS product_name, SUM(i.quantity) AS units, SUM(i.line_total) AS sales").
+			Group("i.product_id").Order("sales DESC, i.product_id").Limit(limit).Scan(&rows).Error
+	})
+	return rows, err
 }

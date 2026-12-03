@@ -367,6 +367,9 @@ func toReturnResp(e *ordermodel.ReturnEntity, items []*ordermodel.ReturnItemEnti
 		ID: e.ID, ProjectID: e.ProjectID,
 		OrderID: e.OrderID, OrderNo: e.OrderNo, ReturnNo: e.ReturnNo,
 		Status:        e.Status,
+		ServiceType:   e.ServiceType,
+		Stage:         e.OrderStage,
+		Unified:       e.ReturnInboundRef != "" || e.OutboundSourceRef != "" || e.ServiceType == afterRefundOnly,
 		StatusTone:    orderenums.ReturnStatusTone(e.Status),
 		Reason:        e.Reason,
 		RefundAmount:  e.RefundAmount,
@@ -562,6 +565,8 @@ func (s *Service) GetReturn(ctx context.Context, returnID uint64) (res *orderdto
 	var orderResp *orderdto.OrderResp
 	if order != nil {
 		orderResp = toOrderResp(order)
+		orderResp.CostTotal, orderResp.ShipCostTotal, orderResp.FeeTotal, orderResp.ProfitAmount = 0, 0, 0, 0
+		orderResp.ProfitIsEstimated = false
 		orderItems, lerr := s.items.ListByOrderID(ctx, order.ID)
 		if lerr != nil {
 			return nil, lerr
@@ -571,6 +576,10 @@ func (s *Service) GetReturn(ctx context.Context, returnID uint64) (res *orderdto
 		}
 	}
 	head := toReturnResp(e, items, returnable)
+	head.CanCancel, head.CanRefund, gerr = s.aftersaleActions(ctx, e)
+	if gerr != nil {
+		return nil, gerr
+	}
 
 	s.attachReturnWarehouses(ctx, e.ProjectID, []*orderdto.ReturnResp{head},
 		map[uint64][]*ordermodel.ReturnItemEntity{e.ID: items})
@@ -871,6 +880,9 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 		}
 		if e == nil {
 			return orderenums.Err(orderenums.ErrReturnNotFound)
+		}
+		if e.ReturnInboundRef != "" || e.OutboundSourceRef != "" || e.ServiceType == afterRefundOnly {
+			return orderenums.Err(orderenums.ErrReturnNotReceivable)
 		}
 		rt = e
 		switch e.Status {

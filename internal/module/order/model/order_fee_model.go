@@ -48,19 +48,20 @@ func (m *OrderModel) ListFees(ctx context.Context, projectID string, orderID uin
 	return out, err
 }
 
-// SumFeesByKind 汇总订单费用（按 kind）。
-func (m *OrderModel) SumFeesByKind(ctx context.Context, projectID string, orderID uint64) (map[string]int64, error) {
+// SumFeesByKindTx 在事务中按费用类型汇总主币种金额。
+func (m *OrderModel) SumFeesByKindTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (map[string]int64, error) {
 	out := map[string]int64{}
 	var rows []struct {
 		Kind       string `gorm:"column:kind"`
 		BaseAmount int64  `gorm:"column:base_amount"`
 	}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&FeeEntity{}).
-			Select("kind, SUM(base_amount) AS base_amount").
-			Where("project_id = ? AND order_id = ?", projectID, orderID).
-			Group("kind").Scan(&rows).Error
-	})
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	err := tx.WithContext(ctx).Model(&FeeEntity{}).
+		Select("kind, SUM(base_amount) AS base_amount").
+		Where("project_id = ? AND order_id = ?", projectID, orderID).
+		Group("kind").Scan(&rows).Error
 	for _, r := range rows {
 		out[r.Kind] = r.BaseAmount
 	}
@@ -69,21 +70,21 @@ func (m *OrderModel) SumFeesByKind(ctx context.Context, projectID string, orderI
 
 // PostAdjustmentEntity 是 order_post_adjustments 的一行（追加式）。
 type PostAdjustmentEntity struct {
-	ID           string    `gorm:"column:id;primaryKey"`
-	ProjectID    string    `gorm:"column:project_id;not null"`
-	OrderID      uint64    `gorm:"column:order_id;not null"`
-	Kind         string    `gorm:"column:kind;not null"`
-	Currency     string    `gorm:"column:currency;not null"`
-	FXRate       *float64  `gorm:"column:fx_rate"`
-	FXRateID     *int64    `gorm:"column:fx_rate_id"`
-	Amount       int64     `gorm:"column:amount;not null"`
-	BaseAmount   int64     `gorm:"column:base_amount;not null"`
-	Reason       string    `gorm:"column:reason;not null"`
+	ID                 string          `gorm:"column:id;primaryKey"`
+	ProjectID          string          `gorm:"column:project_id;not null"`
+	OrderID            uint64          `gorm:"column:order_id;not null"`
+	Kind               string          `gorm:"column:kind;not null"`
+	Currency           string          `gorm:"column:currency;not null"`
+	FXRate             *float64        `gorm:"column:fx_rate"`
+	FXRateID           *int64          `gorm:"column:fx_rate_id"`
+	Amount             int64           `gorm:"column:amount;not null"`
+	BaseAmount         int64           `gorm:"column:base_amount;not null"`
+	Reason             string          `gorm:"column:reason;not null"`
 	VoucherAttachments json.RawMessage `gorm:"column:voucher_attachment_ids;type:jsonb;not null"`
-	AdjustDay    string    `gorm:"column:adjust_day;not null"`
-	OperatorID   string    `gorm:"column:operator_id;not null"`
-	OperatorName string    `gorm:"column:operator_name;not null"`
-	CreateTime   time.Time `gorm:"column:create_time;not null"`
+	AdjustDay          string          `gorm:"column:adjust_day;not null"`
+	OperatorID         string          `gorm:"column:operator_id;not null"`
+	OperatorName       string          `gorm:"column:operator_name;not null"`
+	CreateTime         time.Time       `gorm:"column:create_time;not null"`
 }
 
 func (PostAdjustmentEntity) TableName() string { return "order_post_adjustments" }

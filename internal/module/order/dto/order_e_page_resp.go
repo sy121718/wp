@@ -9,6 +9,8 @@ type OverviewQuery struct {
 	Project string `form:"project"`
 	From    string `form:"from"`
 	To      string `form:"to"`
+	Grain   string `form:"grain" binding:"omitempty,oneof=day week month"`
+	Page    int    `form:"page" binding:"omitempty,min=1"`
 }
 
 // OrderAmountBreakdown 是订单金额拆解（均以订单币种展示，主币种另给）。
@@ -49,13 +51,13 @@ type OrderPackageLineView struct {
 
 // OrderPackageView 是一个包裹：分包序号、出库单引用、运单与明细。
 type OrderPackageView struct {
-	PackageNo    int
-	Status       string
-	SourceRef    string
-	CarrierName  string
-	TrackingNo   string
-	Lines        []*OrderPackageLineView
-	LineCount    int
+	PackageNo   int
+	Status      string
+	SourceRef   string
+	CarrierName string
+	TrackingNo  string
+	Lines       []*OrderPackageLineView
+	LineCount   int
 }
 
 // OrderFeeView 是订单费用一行（Kind 即词条 key，模板按请求语言取词）。
@@ -83,13 +85,13 @@ type OrderPostAdjustmentView struct {
 
 // OrderReturnBriefView 是订单售后（退货单）概要一行。
 type OrderReturnBriefView struct {
-	ID            uint64
-	ReturnNo      string
-	Status        string
-	StatusKey     string
-	Reason        string
-	RefundAmount  int64
-	CreateTime    string
+	ID           uint64
+	ReturnNo     string
+	Status       string
+	StatusKey    string
+	Reason       string
+	RefundAmount int64
+	CreateTime   string
 }
 
 // OrderCorrectionFieldView 是更正抽屉里的一个可改字段。
@@ -110,11 +112,13 @@ type OrderCorrectionVersionView struct {
 
 // OrderEBlockViews 是订单详情页阶段 E 追加的业务区块。
 type OrderEBlockViews struct {
-	Amount   *OrderAmountBreakdown
-	Profit   *OrderProfitView
-	Packages []*OrderPackageView
-	Fees     []*OrderFeeView
-	Returns  []*OrderReturnBriefView
+	AftersaleActive bool
+	CanContinue     bool
+	Amount          *OrderAmountBreakdown
+	Profit          *OrderProfitView
+	Packages        []*OrderPackageView
+	Fees            []*OrderFeeView
+	Returns         []*OrderReturnBriefView
 
 	// 完结后调整单与更正仅在冻结态下发。
 	Frozen           bool
@@ -126,6 +130,7 @@ type OrderEBlockViews struct {
 
 // OrderFulfilDrawerResp 是履约 / 售后 / 完结 / 调整单四个抽屉的渲染数据。
 type OrderFulfilDrawerResp struct {
+	DispatchItems      []WorkbenchItem
 	SelectedProject    string
 	Order              *OrderDetailResp
 	EstimateProfitText string
@@ -138,6 +143,8 @@ type OrderSettingsFormReq struct {
 	PendingRemindDays   int    `form:"pendingRemindDays"`
 	ReturnWindowDays    int    `form:"returnWindowDays"`
 	OrderNoPrefix       string `form:"orderNoPrefix"`
+	AutoFinishEnabled   bool   `form:"autoFinishEnabled"`
+	AutoFinishDays      int    `form:"autoFinishDays" binding:"required,min=1,max=365"`
 }
 
 // OrderSettingsPageResp 是订单设置页的渲染数据。
@@ -158,10 +165,10 @@ type OrderSettingsPageResp struct {
 
 // OverviewDimensionRow 是一个维度（支付方式 / 来源）的销售额拆解。
 type OverviewDimensionRow struct {
-	Key     string
-	Label   string
-	Orders  int64
-	Sales   int64
+	Key      string
+	Label    string
+	Orders   int64
+	Sales    int64
 	SharePct float64
 }
 
@@ -173,9 +180,9 @@ type OverviewTrendPoint struct {
 
 // OverviewRankRow 是排行的一行（商品 / 亏损 / 待完结共用）。
 type OverviewRankRow struct {
-	Label  string
-	Sub    string
-	Value  int64
+	Label string
+	Sub   string
+	Value int64
 	// ValueText 是已格式化的展示值（金额或数量）。
 	ValueText string
 	// OrderID 仅亏损 / 待完结清单使用，供点入详情。
@@ -186,9 +193,9 @@ type OverviewRankRow struct {
 type OverviewProductStats struct {
 	ProductID   string
 	ProductName string
-	Units  int64
-	Sales  int64
-	Profit int64
+	Units       int64
+	Sales       int64
+	Profit      int64
 	// ReturnedUnits 是已收货退货件数；ReturnRatePct 为退货率。
 	ReturnedUnits int64
 	ReturnRatePct float64
@@ -197,7 +204,8 @@ type OverviewProductStats struct {
 
 // OrderOverviewPageResp 是订单概览页的渲染数据。
 type OrderOverviewPageResp struct {
-	Title string `view:"title"`
+	Settlement *SettlementSummary
+	Title      string `view:"title"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -223,8 +231,8 @@ type OrderOverviewPageResp struct {
 	TrendPoints []*OverviewTrendPoint
 
 	// LossOrders 是亏损/低毛利清单；SlowProducts 是滞销榜。
-	LossOrders    []*OverviewRankRow
-	SlowProducts  []*OverviewRankRow
+	LossOrders   []*OverviewRankRow
+	SlowProducts []*OverviewRankRow
 
 	Currency string
 	LoadErr  string
@@ -241,8 +249,8 @@ type ProductOverviewPageResp struct {
 	To   string
 
 	// 三维度排行：销量 / 净销售额 / 毛利。
-	ByUnits []*OverviewRankRow
-	BySales []*OverviewRankRow
+	ByUnits  []*OverviewRankRow
+	BySales  []*OverviewRankRow
 	ByProfit []*OverviewRankRow
 
 	Stats []*OverviewProductStats
@@ -253,4 +261,10 @@ type ProductOverviewPageResp struct {
 
 	Currency string
 	LoadErr  string
+}
+
+// OrderProfitFragmentView 是独立受权的利润展示。
+type OrderProfitFragmentView struct {
+	Profit   *OrderProfitView
+	Currency string
 }

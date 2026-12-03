@@ -36,56 +36,61 @@ func (s *Service) FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq)
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}
 		if e.Status != ordermodel.OrderStatusShipped {
-			return orderenums.Err(orderenums.ErrStatusTransition)
+			return orderenums.Err(orderenums.ErrFinishUnshipped)
 		}
-		// 前置：无进行中补发 / 退货。
-		if s.returns != nil {
-			if n, cerr := s.returns.CountInProgressByOrderTx(ctx, tx, pid, e.ID); cerr == nil && n > 0 {
-				return orderenums.Err(orderenums.ErrStatusTransition)
-			}
+		activeReturns, err := s.returns.CountByOrderAndStatusesTx(ctx, tx, pid, e.ID, activeReturnStatuses)
+		if err != nil {
+			return err
 		}
-		profit, costTotal, shipCost, feeTotal, refundTotal := s.computeOrderProfit(ctx, pid, e, req)
-		fields := map[string]any{
-			"status": ordermodel.OrderStatusCompleted,
-			"completed_at": now, "update_time": now,
-			"fulfillment_status":    ordermodel.FulfillmentOfStatus(ordermodel.OrderStatusCompleted),
-			"cost_total":            costTotal,
-			"ship_cost_total":       shipCost,
-			"fee_total":             feeTotal,
-			"refund_total":          refundTotal,
-			"profit_amount":         profit,
-			"profit_is_estimated":   false,
-			"frozen_at":             now,
-			"return_window_days_snapshot": e.ReturnWindowDaysSnapshot,
+		if activeReturns > 0 {
+			return orderenums.Err(orderenums.ErrFinishAftersale)
 		}
-		if note := strings.TrimSpace(req.Remark); note != "" {
-			fields["remark"] = orAppendRemark(e.Remark, note)
+		operatorType, logRemark, err := s.finishOperatorTx(ctx, tx, e, req.AutoFinishAt)
+		if err != nil {
+			return err
 		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
-			return uerr
-		}
-		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
-			OrderID: e.ID, FromStatus: e.Status, ToStatus: ordermodel.OrderStatusCompleted,
-			OperatorType: ordermodel.OperatorTypeAdmin, OperatorID: req.OperatorID,
-			OperatorName: req.OperatorName, Remark: "人工完结并冻结", CreateTime: now,
-		})
+		return s.freezeOrderTx(ctx, tx, e, req, operatorType, logRemark, now)
 	})
 }
 
-// computeOrderProfit 按冻结输入算利润（全部主币种分）：
-// profit = (收入含客户运费 − 退款) − 净出库成本 − 实际运费 − 手续费及其他费。
-// 收入按订单冻结汇率折算主币种；成本 = Σ各包(单价 × 实发数) − 良品回库原成本。
-func (s *Service) computeOrderProfit(ctx context.Context, projectID string, e *ordermodel.OrderEntity,
-	req *orderdto.FinishOrderReq) (profit, costTotal, shipCost, feeTotal, refundTotal int64) {
-	rate := s.orderBaseRate(e)
-	costTotal = s.netOutboundCostTx(ctx, projectID, e)
-	refundTotal = s.orderRefundTotal(ctx, projectID, e.ID)
-	feeTotal = s.orderFeeTotal(ctx, projectID, e.ID)
-	shipCost = s.shipCostTotalTx(ctx, projectID, e)
-	// 收入与退款都用订单原币、按冻结汇率折算主币种（缺汇率时订单币即主币，比率 1）。
-	profit = convertCents(e.Total+e.CustomerShippingFee-refundTotal, rate) - costTotal - shipCost - feeTotal
-	refundTotal = convertCents(refundTotal, rate)
-	return
+func (s *Service) freezeOrderTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity,
+	req *orderdto.FinishOrderReq, operatorType, logRemark string, now time.Time) error {
+	pid := e.ProjectID
+	costTotal, shipCost, err := s.orderFulfilmentCostTx(ctx, tx, e)
+	if err != nil {
+		return err
+	}
+	fees, err := s.orders.SumFeesByKindTx(ctx, tx, pid, e.ID)
+	if err != nil {
+		return err
+	}
+	refundTotal := fees["refund"]
+	feeTotal := fees["payment_fee"] + fees["return_shipping"] + fees["other"]
+	profit := convertCents(e.Total+e.CustomerShippingFee, s.orderBaseRate(e)) - refundTotal - costTotal - shipCost - feeTotal
+	fields := map[string]any{
+		"status":       ordermodel.OrderStatusCompleted,
+		"completed_at": now, "update_time": now,
+		"fulfillment_status":          ordermodel.FulfillmentOfStatus(ordermodel.OrderStatusCompleted),
+		"cost_total":                  costTotal,
+		"ship_cost_total":             shipCost,
+		"fee_total":                   feeTotal,
+		"refund_total":                refundTotal,
+		"profit_amount":               profit,
+		"profit_is_estimated":         false,
+		"frozen_at":                   now,
+		"return_window_days_snapshot": e.ReturnWindowDaysSnapshot,
+	}
+	if note := strings.TrimSpace(req.Remark); note != "" {
+		fields["remark"] = orAppendRemark(e.Remark, note)
+	}
+	if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
+		return uerr
+	}
+	return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
+		OrderID: e.ID, FromStatus: e.Status, ToStatus: ordermodel.OrderStatusCompleted,
+		OperatorType: operatorType, OperatorID: req.OperatorID,
+		OperatorName: req.OperatorName, Remark: logRemark, CreateTime: now,
+	})
 }
 
 // orderBaseRate 订单币 → 主币冻结汇率；同币或未冻结时返回 1。
@@ -99,79 +104,68 @@ func (s *Service) orderBaseRate(e *ordermodel.OrderEntity) *big.Rat {
 	return big.NewRat(1, 1)
 }
 
-// netOutboundCostTx 净出库成本 = Σ各包实发成本 − 良品回库原成本（报废成本留本单）。
-// 各包成本按出库单快照：Σ(单位成本 × 实发数量)；遍历本单全部分包出库单。
-func (s *Service) netOutboundCostTx(ctx context.Context, projectID string, e *ordermodel.OrderEntity) int64 {
-	if s.outbound == nil {
-		return 0
-	}
-	plans, perr := s.orders.ListPackagePlans(ctx, projectID, e.ID)
-	if perr != nil {
-		return 0
-	}
-	var shipped float64
-	for _, p := range plans {
-		facts, err := s.outbound.OutboundFactsBySourceRef(ctx, projectID, p.OutboundSourceRef)
-		if err != nil || facts == nil {
-			continue
-		}
-		for sku, cost := range facts.UnitCostBySKU {
-			shipped += cost * float64(facts.ShippedQtyBySKU[sku])
-		}
-	}
-	// 良品回库按退货入库单原成本扣减（报废不回库、成本留在原订单）。
-	facts, rerr := s.outbound.ReturnInboundFactsBySourceRef(ctx, projectID, returnInboundSourceRef(e))
-	if rerr == nil && facts != nil {
-		shipped -= facts.RestockedCost
-	}
-	if shipped < 0 {
-		shipped = 0
-	}
-	return int64(math.Round(shipped * 100))
-}
-
-// shipCostTotalTx 实际运费合计（主币种快照）：Σ各包出库单 shipping_base_cost。
-func (s *Service) shipCostTotalTx(ctx context.Context, projectID string, e *ordermodel.OrderEntity) int64 {
-	if s.outbound == nil {
-		return 0
-	}
-	plans, perr := s.orders.ListPackagePlans(ctx, projectID, e.ID)
-	if perr != nil {
-		return 0
-	}
-	var total float64
-	for _, p := range plans {
-		facts, err := s.outbound.OutboundFactsBySourceRef(ctx, projectID, p.OutboundSourceRef)
-		if err != nil || facts == nil || facts.ShippingBaseCost == nil {
-			continue
-		}
-		total += *facts.ShippingBaseCost
-	}
-	return int64(math.Round(total * 100))
-}
-
-// returnInboundSourceRef 退货入库单的引用号（订单维度）。
-func returnInboundSourceRef(e *ordermodel.OrderEntity) string {
-	return e.OrderNo + "/R"
-}
-
-// orderRefundTotal 订单退款合计（含退款不退货与退货退款）。
-func (s *Service) orderRefundTotal(ctx context.Context, projectID string, orderID uint64) int64 {
-	fees, err := s.orders.SumFeesByKind(ctx, projectID, orderID)
+// orderFulfilmentCostTx 按已冻结仓库单据汇总净出库成本与实际运费，任一已关联单据缺快照均中止结算。
+func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity) (cost, shipping int64, err error) {
+	plans, err := s.orders.ListPackagePlansTx(ctx, tx, order.ProjectID, order.ID)
 	if err != nil {
-		return 0
+		return 0, 0, err
 	}
-	return fees["refund"]
+	if len(plans) > 0 {
+		complete, err := s.allItemsAllocatedTx(ctx, tx, order, plans)
+		if err != nil {
+			return 0, 0, err
+		}
+		if !complete {
+			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
+		}
+	}
+	for _, plan := range plans {
+		if plan.Status != "packed" || s.outbound == nil {
+			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
+		}
+		facts, err := s.outbound.OutboundFactsTx(ctx, tx, order.ProjectID, plan.OutboundSourceRef)
+		if err != nil {
+			return 0, 0, err
+		}
+		if facts == nil {
+			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
+		}
+		c, f := shipmentCostCents(facts)
+		cost, shipping = cost+c, shipping+f
+	}
+	if s.outbound == nil {
+		return cost, shipping, nil
+	}
+	rows, err := s.returns.ListByOrderStageTx(ctx, tx, order.ProjectID, order.ID, afterPreComplete, ordermodel.ReturnStatusCompleted)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, row := range rows {
+		in, out, err := s.aftersaleWarehouseFactsTx(ctx, tx, &row)
+		if err != nil {
+			return 0, 0, err
+		}
+		if (row.ReturnInboundRef != "" && in == nil) || (row.OutboundSourceRef != "" && out == nil) {
+			return 0, 0, orderenums.Err(orderenums.ErrStatusTransition)
+		}
+		c, f := shipmentCostCents(out)
+		cost, shipping = cost+c, shipping+f
+		if in != nil {
+			cost -= int64(math.Round(in.RestockedCost * 100))
+		}
+	}
+	legacy, err := s.outbound.ReturnInboundFactsTx(ctx, tx, order.ProjectID, returnInboundSourceRef(order))
+	if err != nil {
+		return 0, 0, err
+	}
+	if legacy != nil {
+		cost -= int64(math.Round(legacy.RestockedCost * 100))
+	}
+	return cost, shipping, nil
 }
 
-// orderFeeTotal 订单手续费与其他费合计。
-func (s *Service) orderFeeTotal(ctx context.Context, projectID string, orderID uint64) int64 {
-	fees, err := s.orders.SumFeesByKind(ctx, projectID, orderID)
-	if err != nil {
-		return 0
-	}
-	return fees["payment_fee"] + fees["return_shipping"] + fees["other"]
-}
+// returnInboundSourceRef 是访客申请沿用的订单退货入库引用号。
+func returnInboundSourceRef(e *ordermodel.OrderEntity) string { return e.OrderNo + "/R" }
 
 // EstimateProfit 未完结订单估算利润（显式标「预估」）。
 func (s *Service) EstimateProfit(ctx context.Context, projectID string, orderID uint64) (int64, error) {
@@ -249,7 +243,7 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 		return s.orders.InsertPostAdjustmentTx(ctx, tx, &ordermodel.PostAdjustmentEntity{
 			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: strings.TrimSpace(req.Kind),
 			Currency: orFallback(req.Currency, e.Currency),
-			Amount: amount, BaseAmount: convertCents(amount, s.orderBaseRate(e)),
+			Amount:   amount, BaseAmount: convertCents(amount, s.orderBaseRate(e)),
 			Reason: req.Reason, VoucherAttachments: attachmentJSON(req.AttachmentIDs),
 			AdjustDay: day, OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
 			CreateTime: now,
@@ -306,12 +300,12 @@ func (s *Service) AfterCorrect(ctx context.Context, tx gorm.DB, req *correctionc
 
 // computeOrderProfitTx 事务内的利润核算（更正重算用；与完结同口径）。
 // 退款/费用直接用本单已冻结的主币列：更正可能改的就是这两列，重读 order_fees 会把
-// 更正结果覆盖回旧值。成本与运费仍回读仓库快照（更正白名单不含成本）。
+// 更正结果覆盖回旧值。成本与运费使用完结时冻结的主币金额。
 func (s *Service) computeOrderProfitTx(ctx context.Context, tx *gorm.DB, projectID string,
 	e *ordermodel.OrderEntity) (profit, costTotal, shipCost, feeTotal, refundTotal int64) {
 	rate := s.orderBaseRate(e)
-	costTotal = s.netOutboundCostTx(ctx, projectID, e)
-	shipCost = s.shipCostTotalTx(ctx, projectID, e)
+	costTotal = e.CostTotal
+	shipCost = e.ShipCostTotal
 	feeTotal = e.FeeTotal
 	refundTotal = e.RefundTotal
 	profit = convertCents(e.Total+e.CustomerShippingFee, rate) - refundTotal - costTotal - shipCost - feeTotal

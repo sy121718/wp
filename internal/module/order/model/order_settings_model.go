@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -19,6 +20,8 @@ type SettingsEntity struct {
 	PendingRemindDays   int       `gorm:"column:pending_remind_days;not null"`
 	ReturnWindowDays    int       `gorm:"column:return_window_days;not null"`
 	OrderNoPrefix       string    `gorm:"column:order_no_prefix;not null"`
+	AutoFinishEnabled   bool      `gorm:"column:auto_finish_enabled"`
+	AutoFinishDays      int       `gorm:"column:auto_finish_days"`
 	CreateTime          time.Time `gorm:"column:create_time;not null"`
 	UpdateTime          time.Time `gorm:"column:update_time;not null"`
 }
@@ -34,24 +37,24 @@ func (m *OrderModel) GetSettings(ctx context.Context, projectID string) (*Settin
 	return e, err
 }
 
+// LockSettingsForReadTx 在完结事务里锁定工程设置，避免与调整开关并发。
+func (m *OrderModel) LockSettingsForReadTx(ctx context.Context, tx *gorm.DB, projectID string) (*SettingsEntity, error) {
+	var row SettingsEntity
+	err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}).
+		Where("project_id = ?", projectID).First(&row).Error
+	return &row, err
+}
+
 // UpsertSettingsTx 保存订单设置。
 func (m *OrderModel) UpsertSettingsTx(ctx context.Context, tx *gorm.DB, e *SettingsEntity) error {
 	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
 		return err
 	}
-	var existing SettingsEntity
-	gerr := tx.WithContext(ctx).Model(&SettingsEntity{}).Where("project_id = ?", e.ProjectID).First(&existing).Error
-	if gerr != nil {
-		return tx.WithContext(ctx).Create(e).Error
-	}
-	return tx.WithContext(ctx).Model(&SettingsEntity{}).Where("project_id = ?", e.ProjectID).
-		Updates(map[string]any{
-			"unpaid_cancel_minutes": e.UnpaidCancelMinutes,
-			"pending_remind_days":   e.PendingRemindDays,
-			"return_window_days":    e.ReturnWindowDays,
-			"order_no_prefix":       e.OrderNoPrefix,
-			"update_time":           time.Now().UTC(),
-		}).Error
+	return tx.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "project_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"unpaid_cancel_minutes", "pending_remind_days",
+			"return_window_days", "order_no_prefix", "auto_finish_enabled", "auto_finish_days", "update_time"}),
+	}).Create(e).Error
 }
 
 // SettingAuditEntity 是 setting_audit_logs 的一行（订单模块）。

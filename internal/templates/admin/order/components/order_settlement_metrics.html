@@ -1,0 +1,10 @@
+{{p := .Total}}
+{{cur := currencyPrefix(.Currency)}}
+<div class="stat-grid">
+    <div class="card stat-card"><div class="stat-label">{{t("owNetSales", "净销售额")}}</div><div class="stat-value">{{money(p.Revenue, cur)}}</div><div>{{t("owDoneCount", "完结单数")}} {{p.Orders}}</div></div>
+    <div class="card stat-card"><div class="stat-label">{{t("owAov", "平均客单价")}}</div><div class="stat-value">{{money(p.AOV, cur)}}</div></div>
+    <div class="card stat-card"><div class="stat-label">{{t("owTotalCost", "总成本")}}</div><div class="stat-value">{{money(p.TotalCost, cur)}}</div></div>
+    <div class="card stat-card"><div class="stat-label">{{t("owProfit", "订单利润")}}</div><div class="stat-value">{{money(p.Profit, cur)}}</div><div>{{t("owMargin", "毛利率")}} {{percent(p.Margin, 2)}} · {{t("owCostReturn", "成本回报率")}} {{percent(p.CostReturn, 2)}}</div></div>
+    <div class="card stat-card"><div class="stat-label">{{t("owAdjustments", "完结后售后调整")}}</div><div class="stat-value">{{money(p.Adjustments, cur)}}</div></div>
+    <div class="card stat-card"><div class="stat-label">{{t("owNetProfit", "真实净利")}}</div><div class="stat-value">{{money(p.NetProfit, cur)}}</div></div>
+</div>

@@ -123,7 +123,7 @@ func orderMustReadBody(t *testing.T, res *http.Response) string {
 }
 
 // orderChainEngine 装配真实页面与写端点：页面走生产渲染器，写端点声明 HTML 片段。
-func orderChainEngine(t *testing.T, listPage, detailPage, actionPage gin.HandlerFunc, routes func(e *gin.Engine, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
+func orderChainEngine(t *testing.T, listPage, detailPage gin.HandlerFunc, routes func(e *gin.Engine, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
 	t.Helper()
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
@@ -140,7 +140,6 @@ func orderChainEngine(t *testing.T, listPage, detailPage, actionPage gin.Handler
 			})
 			e.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), listPage)
 			e.GET("/admin/orders/detail", pageview.Slot(orderhttp.OrderDetailPageTemplate, pageview.RenderPage), detailPage)
-			e.GET("/admin/orders/action", pageview.Slot(orderhttp.OrderActionPageTemplate, pageview.RenderPage), actionPage)
 			routes(e, h)
 		},
 	})
@@ -175,7 +174,7 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 
 	h := orderhttp.NewHandle(f.orders)
 	listPage := orderhttp.NewOrderPageHandle(f.orders, projects, nil)
-	server, stop := orderChainEngine(t, listPage.OrdersPage, listPage.OrderDetailPage, listPage.OrderActionPage, func(e *gin.Engine, h *orderhttp.Handle) {
+	server, stop := orderChainEngine(t, listPage.OrdersPage, listPage.OrderDetailPage, func(e *gin.Engine, h *orderhttp.Handle) {
 		e.POST("/api/order/status", pageview.HTMLFragment, h.ChangeStatus)
 		e.POST("/api/order/cancel", pageview.HTMLFragment, h.CancelOrder)
 	}, h)
@@ -217,52 +216,12 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 		}
 	}
 
-	// ② 详情动作：详情页只读，流转表单在独立动作页。
-	actionRes, aerr := http.Get(fmt.Sprintf("%s/admin/orders/action?project=%s&orderId=%d&action=status", server.URL, f.projectID, detail))
-	if aerr != nil {
-		t.Fatalf("取动作页失败: %v", aerr)
+	res, err = http.Get(fmt.Sprintf("%s/admin/orders/action?project=%s&orderId=%d", server.URL, f.projectID, detail))
+	if err != nil {
+		t.Fatal(err)
 	}
-	htmlAction := orderMustReadBody(t, actionRes)
-	if actionRes.StatusCode != http.StatusOK {
-		t.Fatalf("动作页应 200，实际 %d", actionRes.StatusCode)
-	}
-	detailBlock := orderDetailStatusForm(t, htmlAction)
-	detailReq := orderFormHiddenFields(detailBlock)
-	detailValues := orderSelectOptionValues(t, detailBlock, "toStatus")
-	if detailValues[0] != targetStatus {
-		t.Fatalf("同一个 pending 单的目标状态两侧应一致：批量 %q / 详情 %q", targetStatus, detailValues[0])
-	}
-	detailReq.Set("toStatus", detailValues[0])
-	detailReq.Set("remark", "")
-	res = orderHTMLPost(t, server.URL, "/api/order/status", detailReq)
-	body = orderMustReadBody(t, res)
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("详情流转应 200（orderId 必须是数字），实际 %d：%s", res.StatusCode, body)
-	}
-	if got := f.orderStatusOf(t, detail); got != targetStatus {
-		t.Errorf("订单 %d 详情流转后应为 %s，实际 %s", detail, targetStatus, got)
-	}
-}
-
-// orderDetailStatusForm 取详情区块里那张提交状态流转、且带 orderId 的表单。
-// 页面里还有批量流转按钮也 POST 同一端点，靠 orderId 区分单条与批量。
-func orderDetailStatusForm(t *testing.T, html string) string {
-	t.Helper()
-	const marker = `hx-post="/api/order/status"`
-	for offset := 0; ; {
-		i := strings.Index(html[offset:], marker)
-		if i < 0 {
-			t.Fatalf("页面里找不到带 orderId 的 /api/order/status 表单")
-		}
-		i += offset
-		open := strings.LastIndex(html[:i], "<form")
-		end := strings.Index(html[i:], "</form>")
-		if open >= 0 && end >= 0 {
-			block := html[open : i+end]
-			if strings.Contains(block, `name="orderId"`) {
-				return block
-			}
-		}
-		offset = i + len(marker)
+	orderMustReadBody(t, res)
+	if res.StatusCode != http.StatusNotFound {
+		t.Fatalf("旧整页动作路由应返回 404，实际 %d", res.StatusCode)
 	}
 }

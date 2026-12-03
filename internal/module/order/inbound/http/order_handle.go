@@ -398,6 +398,9 @@ func (h *orderPageHandle) ordersPage(c *gin.Context, mineOnly bool) {
 			"sales": boolQuery(filter.Sales),
 		}),
 	}
+	if !mineOnly {
+		view.WorkbenchCards = h.workbenchCards(c, selected)
+	}
 	pageview.RenderPage(c, OrderListPageTemplate, view)
 }
 

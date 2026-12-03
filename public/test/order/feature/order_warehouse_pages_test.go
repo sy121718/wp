@@ -24,117 +24,11 @@ func newWarehousePagesEngine(t *testing.T, f *orderFixture) *gin.Engine {
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	ship := orderhttp.NewOrderShipmentPageHandle(f.orders, f.projects)
 	returns := orderhttp.NewReturnPageHandle(f.orders, f.projects,
 		orderstock.NewWarehouseSource(f.inventory), nil)
-	engine.GET("/admin/orders/pending-ship",
-		pageview.Slot(orderhttp.PendingShipPageTemplate, pageview.RenderPage), ship.PendingShipPage)
 	engine.GET("/admin/returns",
 		pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)
 	return engine
-}
-
-func pendingShipBody(t *testing.T, engine *gin.Engine, query string) string {
-	t.Helper()
-	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/orders/pending-ship?"+query, nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("待发货页应 200，实际 %d：%s", rec.Code, rec.Body.String())
-	}
-	return rec.Body.String()
-}
-
-func TestPendingShipPagePaginatesAndFilters(t *testing.T) {
-	f := newOrderFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	_, vid := f.addProduct(t, "分页商品", 20, 50)
-	engine := newWarehousePagesEngine(t, f)
-
-	names := []string{"张三", "李四", "王五"}
-	orderNos := make([]string, 0, len(names))
-	for _, name := range names {
-		req := f.createBaseReq(vid, 1)
-		req.CustomerName = name
-		created, err := f.orders.CreateOrder(ctx, req)
-		if err != nil {
-			t.Fatalf("建单失败: %v", err)
-		}
-		f.payOrder(t, created.ID)
-		orderNos = append(orderNos, created.OrderNo)
-	}
-
-	body := pendingShipBody(t, engine, "project="+f.projectID+"&limit=2")
-	if !strings.Contains(body, "共 3 条") {
-		t.Fatalf("分页条的总数应是库里真实的 3 条（不是本页条数），实际 HTML：%s", clipHTML(body))
-	}
-	if !strings.Contains(body, `class="pagination"`) {
-		t.Fatalf("一页装不下时应渲染分页条")
-	}
-
-	filtered := pendingShipBody(t, engine, "project="+f.projectID+"&keyword="+"李四")
-	if !strings.Contains(filtered, "李四") {
-		t.Fatalf("关键词筛选后应留下客户名匹配的单")
-	}
-	for i, name := range names {
-		if name == "李四" {
-			continue
-		}
-		if strings.Contains(filtered, orderNos[i]) {
-			t.Fatalf("关键词=%q 不该出现 %s 的单 %s", "李四", name, orderNos[i])
-		}
-	}
-
-	if !strings.Contains(filtered, "keyword=") {
-		t.Fatalf("分页基址应保留关键词筛选")
-	}
-}
-
-func TestPendingShipPageBlocksUnshippableOrder(t *testing.T) {
-	f := newOrderFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	_, shortVid := f.addProduct(t, "缺货商品", 30, 5)
-	_, goodVid := f.addProduct(t, "有货商品", 30, 5)
-
-	shortReq := f.createBaseReq(shortVid, 2)
-	shortReq.CustomerName = "缺货客户"
-	shortOrder, err := f.orders.CreateOrder(ctx, shortReq)
-	if err != nil {
-		t.Fatalf("建单失败: %v", err)
-	}
-	f.payOrder(t, shortOrder.ID)
-
-	goodReq := f.createBaseReq(goodVid, 2)
-	goodReq.CustomerName = "有货客户"
-	goodOrder, err := f.orders.CreateOrder(ctx, goodReq)
-	if err != nil {
-		t.Fatalf("建单失败: %v", err)
-	}
-	f.payOrder(t, goodOrder.ID)
-
-	if err := f.db.Exec("UPDATE inventory_stocks SET quantity = 0, reserved_quantity = 0 "+
-		"WHERE variant_id = ? AND warehouse_id = ?", shortVid, f.warehouse).Error; err != nil {
-		t.Fatalf("制造缺货失败: %v", err)
-	}
-
-	engine := newWarehousePagesEngine(t, f)
-	body := pendingShipBody(t, engine, "project="+f.projectID)
-	if !strings.Contains(body, "发货仓的库存不够本次要发的件数") {
-		t.Fatalf("缺货的单应给出「库存不够」的说明，实际 HTML：%s", clipHTML(body))
-	}
-
-	if !strings.Contains(body, "ship-form?orderId="+strconvU(goodOrder.ID)) {
-		t.Fatalf("有货的单应仍能打开发货表单")
-	}
-	if strings.Contains(body, "ship-form?orderId="+strconvU(shortOrder.ID)) {
-		t.Fatalf("缺货的单不该给出可点的发货按钮")
-	}
 }
 
 func TestReturnPageShowsWarehouseFacts(t *testing.T) {

@@ -45,7 +45,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}
 		if e.Status != ordermodel.OrderStatusPaid && e.Status != orderStatusReadyToShip &&
-			e.Status != orderStatusPartialShipped {
+			e.Status != orderStatusPartialShipped && e.Status != orderStatusReshipping {
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
 		items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
@@ -56,23 +56,36 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 		for _, it := range items {
 			byItem[it.ID] = it
 		}
+		previous, err := s.orders.ListPackagePlansTx(ctx, tx, pid, e.ID)
+		if err != nil {
+			return err
+		}
+		allocated, err := s.orders.PackageQuantitiesTx(ctx, tx, pid, previous)
+		if err != nil {
+			return err
+		}
+		lastNumber := 0
+		for _, plan := range previous {
+			lastNumber = max(lastNumber, plan.PackageNo)
+		}
 		planned := make([]*ordermodel.PackagePlanEntity, 0, len(req.Packages))
 		planItems := make([]*ordermodel.PackagePlanItemEntity, 0)
 		for i, p := range req.Packages {
 			planID := uuid.NewString()
 			plan := &ordermodel.PackagePlanEntity{
 				ID: planID, ProjectID: pid, OrderID: e.ID,
-				PackageNo: p.PackageNo, Sort: i, Status: "planned",
-				OutboundSourceRef: fmt.Sprintf("%s/P%d", e.OrderNo, p.PackageNo),
-				CreateTime: now, UpdateTime: now,
+				PackageNo: lastNumber + i + 1, Sort: len(previous) + i, Status: "planned",
+				OutboundSourceRef: fmt.Sprintf("%s/P%d", e.OrderNo, lastNumber+i+1),
+				CreateTime:        now, UpdateTime: now,
 			}
 			planned = append(planned, plan)
 			lines := make([]inventorycontract.OutboundLine, 0, len(p.Lines))
 			for _, l := range p.Lines {
 				it := byItem[l.OrderItemID]
-				if it == nil || l.Quantity <= 0 || l.Quantity > it.Quantity {
+				if it == nil || l.Quantity <= 0 || l.Quantity > it.Quantity-allocated[l.OrderItemID] {
 					return orderenums.Err(orderenums.ErrInvalidParam)
 				}
+				allocated[l.OrderItemID] += l.Quantity
 				planItems = append(planItems, &ordermodel.PackagePlanItemEntity{
 					ID: uuid.NewString(), ProjectID: pid, PackagePlanID: planID,
 					OrderItemID: l.OrderItemID, Quantity: l.Quantity, CreateTime: now,
@@ -81,14 +94,14 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 				lines = append(lines, skuLinesToOutbound(it, l.Quantity)...)
 			}
 			// 为每包经仓库契约建出库单（不扣库存，仓库发包时才扣）。
-			if _, berr := s.outbound.CreateOutbound(ctx, &inventorycontract.OutboundDraft{
+			if _, berr := s.outbound.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
 				ProjectID: pid, SourceRef: plan.OutboundSourceRef,
 				ReceiverName: e.ShipName, ReceiverPhone: e.ShipPhone, ReceiverCountry: e.ShipCountry,
 				ReceiverProvince: e.ShipProvince, ReceiverCity: e.ShipCity, ReceiverDistrict: e.ShipDistrict,
 				ReceiverAddress: e.ShipAddress, ReceiverZip: e.ShipZip,
 				Currency: e.Currency, Remark: req.Remark,
 				OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
-				Lines:     lines,
+				Lines: lines,
 			}); berr != nil {
 				return berr
 			}
@@ -96,15 +109,19 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 		if cerr := s.orders.CreatePackagePlansTx(ctx, tx, planned, planItems); cerr != nil {
 			return cerr
 		}
+		next := orderStatusReadyToShip
+		if e.Status == orderStatusPartialShipped || e.Status == orderStatusReshipping {
+			next = e.Status
+		}
 		fields := map[string]any{
-			"status": orderStatusReadyToShip, "update_time": now,
-			"fulfillment_status": ordermodel.FulfillmentOfStatus(orderStatusReadyToShip),
+			"status": next, "update_time": now,
+			"fulfillment_status": ordermodel.FulfillmentOfStatus(next),
 		}
 		if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
 			return uerr
 		}
 		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
-			OrderID: e.ID, FromStatus: e.Status, ToStatus: orderStatusReadyToShip,
+			OrderID: e.ID, FromStatus: e.Status, ToStatus: next,
 			OperatorType: ordermodel.OperatorTypeAdmin, OperatorID: req.OperatorID,
 			OperatorName: req.OperatorName, Remark: "分包推单 " + strings.TrimSpace(req.Remark), CreateTime: now,
 		})
@@ -137,8 +154,11 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		shipped, total := 0, 0
 		for _, p := range plans {
 			total++
-			facts, ferr := s.outbound.OutboundFactsBySourceRef(ctx, projectID, p.OutboundSourceRef)
-			if ferr == nil && facts != nil {
+			facts, err := s.outbound.OutboundFactsTx(ctx, tx, projectID, p.OutboundSourceRef)
+			if err != nil {
+				return err
+			}
+			if facts != nil {
 				shipped++
 				// 回填包裹运单号 / 承运商，并置已打包。
 				if uerr := s.orders.UpdatePackagePlanShipmentTx(ctx, tx, projectID, p.ID,
@@ -151,17 +171,29 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		switch {
 		case shipped == 0:
 			next = orderStatusReadyToShip
-		case shipped >= total:
-			next = ordermodel.OrderStatusShipped
+		case shipped == total:
+			complete, err := s.allItemsAllocatedTx(ctx, tx, e, plans)
+			if err != nil {
+				return err
+			}
+			next = orderStatusPartialShipped
+			if complete {
+				next = ordermodel.OrderStatusShipped
+			}
 		default:
 			next = orderStatusPartialShipped
 		}
 		if next == e.Status {
 			return nil
 		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, projectID, e.ID, map[string]any{
-			"status": next, "update_time": time.Now(), "fulfillment_status": ordermodel.FulfillmentOfStatus(next),
-		}); uerr != nil {
+		now := time.Now().UTC()
+		fields := map[string]any{
+			"status": next, "update_time": now, "fulfillment_status": ordermodel.FulfillmentOfStatus(next),
+		}
+		if next == ordermodel.OrderStatusShipped {
+			fields["shipped_at"] = now
+		}
+		if uerr := s.orders.UpdateFieldsTx(ctx, tx, projectID, e.ID, fields); uerr != nil {
 			return uerr
 		}
 		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
@@ -245,14 +277,14 @@ func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
 			})
 			lines = append(lines, skuLinesToOutbound(it, l.Quantity)...)
 		}
-		if _, berr := s.outbound.CreateOutbound(ctx, &inventorycontract.OutboundDraft{
+		if _, berr := s.outbound.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
 			ProjectID: pid, SourceRef: plan.OutboundSourceRef,
 			ReceiverName: e.ShipName, ReceiverPhone: e.ShipPhone, ReceiverCountry: e.ShipCountry,
 			ReceiverProvince: e.ShipProvince, ReceiverCity: e.ShipCity, ReceiverDistrict: e.ShipDistrict,
 			ReceiverAddress: e.ShipAddress, ReceiverZip: e.ShipZip,
 			Currency: e.Currency, Remark: req.Remark,
 			OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
-			Lines:     lines,
+			Lines: lines,
 		}); berr != nil {
 			return berr
 		}
@@ -378,7 +410,7 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 			NewProductID: req.NewProductID, NewVariantID: req.NewVariantID, NewSKUCode: newCode,
 			Quantity: req.Quantity, Reason: req.Reason,
 			VoucherAttachmentIDs: attachmentJSON(req.AttachmentIDs),
-			OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName, CreateTime: now,
+			OperatorID:           operatorIDText(req.OperatorID), OperatorName: req.OperatorName, CreateTime: now,
 		}); rerr != nil {
 			return rerr
 		}
@@ -459,3 +491,20 @@ func skuLinesToOutbound(it *ordermodel.OrderItemEntity, quantity int) []inventor
 func uint64Ptr(v uint64) *uint64 { return &v }
 
 func stringPtr(v string) *string { return &v }
+
+func (s *Service) allItemsAllocatedTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity, plans []*ordermodel.PackagePlanEntity) (bool, error) {
+	items, err := s.items.ListByOrderIDTx(ctx, tx, e.ID)
+	if err != nil {
+		return false, err
+	}
+	allocated, err := s.orders.PackageQuantitiesTx(ctx, tx, e.ProjectID, plans)
+	if err != nil {
+		return false, err
+	}
+	for _, item := range items {
+		if item.ParentItemID == nil && allocated[item.ID] < item.Quantity {
+			return false, nil
+		}
+	}
+	return true, nil
+}

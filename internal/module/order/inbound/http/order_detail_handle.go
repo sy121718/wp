@@ -11,22 +11,13 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
+	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 )
 
-// OrderDetailPageTemplate 是订单详情页模板：只读事实与状态，写动作走独立动作页。
+// OrderDetailPageTemplate 是订单详情页模板：只读事实与状态，写动作走抽屉。
 const OrderDetailPageTemplate = "admin/order/order_detail.html"
-
-// OrderActionPageTemplate 是订单动作表单页模板（流转 / 取消 / 退款 / 备注各一个表单）。
-const OrderActionPageTemplate = "admin/order/order_action.html"
-
-// orderActionTitles 是动作页标题的取词 key：页面 <title> 与页头共用。
-var orderActionTitles = map[string]string{
-	"status": orderenums.OrderActionTransitionTitle,
-	"cancel": orderenums.OrderActionCancelTitle,
-	"refund": orderenums.OrderActionRefundTitle,
-	"note":   orderenums.OrderActionNoteTitle,
-}
 
 // OrderDetailPage 渲染订单详情页。
 func (h *orderPageHandle) OrderDetailPage(c *gin.Context) {
@@ -35,11 +26,19 @@ func (h *orderPageHandle) OrderDetailPage(c *gin.Context) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
+	data, err := h.orderDetailData(c, query)
+	if err != nil {
+		pageview.FailScene(c, orderErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, OrderDetailPageTemplate, data)
+}
+
+func (h *orderPageHandle) orderDetailData(c *gin.Context, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
 	projectID := strings.TrimSpace(query.Project)
 	orderID := orderQueryID(query.OrderID)
 	if projectID == "" || orderID == 0 {
-		c.Redirect(http.StatusFound, "/admin/orders")
-		return
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	filter := orderDetailFilterOf(query)
@@ -50,69 +49,29 @@ func (h *orderPageHandle) OrderDetailPage(c *gin.Context) {
 		OrderID:   orderID,
 	})
 	if loadErr != nil {
-		view.LoadErr = orderFacingError(c, loadErr)
-		pageview.RenderPage(c, OrderDetailPageTemplate, view)
-		return
+		if fact, ok := facing.FactOf(loadErr); ok && fact.Key == orderenums.ErrOrderNotFound && routeAllowed(c, "/admin/orders", http.MethodGet) {
+			view.LoadErr = orderFacingError(c, loadErr)
+			return view, nil
+		}
+		return nil, loadErr
+	}
+	if !orderDetailAllowed(c, det.Head) {
+		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)
 	}
 	view.Order = det
-	if blocks, _ := h.orders.OrderDetailBlocks(c.Request.Context(), projectID, orderID); blocks != nil {
-		view.Blocks = blocks
+	profitAllowed := routeAllowed(c, "/admin/orders/profit", http.MethodGet)
+	if !profitAllowed {
+		clearDetailFinance(det)
 	}
-
-	fillOrderDetailActions(view, det, projectID, filter, orderID)
-	pageview.RenderPage(c, OrderDetailPageTemplate, view)
-}
-
-// OrderActionPage 渲染订单动作表单页：一个页面只承载一个写动作。
-func (h *orderPageHandle) OrderActionPage(c *gin.Context) {
-	query, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
-	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	action := strings.TrimSpace(query.Action)
-	titleKey, ok := orderActionTitles[action]
-	if !ok {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	projectID := strings.TrimSpace(query.Project)
-	orderID := orderQueryID(query.OrderID)
-	if projectID == "" || orderID == 0 {
-		c.Redirect(http.StatusFound, "/admin/orders")
-		return
-	}
-
-	filter := orderdto.OrderPageFilter{
-		Status:        strings.TrimSpace(query.Status),
-		Keyword:       strings.TrimSpace(query.Keyword),
-		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
-		CreatedVia:    strings.TrimSpace(query.CreatedVia),
-		Fulfillment:   strings.TrimSpace(query.Fulfillment),
-		From:          strings.TrimSpace(query.From),
-		To:            strings.TrimSpace(query.To),
-		Sales:         strings.TrimSpace(query.Sales) == "1",
-	}
-
-	view := &orderdto.OrderActionPageResp{
-		Title:            titleKey,
-		Action:           action,
-		SelectedProject:  projectID,
-		OrderStatusLabel: orderStatusLabelFunc(c),
-		ListHref:         orderDetailHref(projectID, filter, orderID),
-	}
-
-	det, loadErr := h.orders.GetOrder(c.Request.Context(), &orderdto.GetOrderReq{
-		ProjectID: projectID,
-		OrderID:   orderID,
-	})
+	view.Blocks, loadErr = h.orders.OrderDetailBlocks(c.Request.Context(), projectID, orderID, profitAllowed)
 	if loadErr != nil {
-		view.LoadErr = orderFacingError(c, loadErr)
-	} else if det != nil {
-		view.Order = det.Head
+		return nil, loadErr
 	}
-
-	pageview.RenderPage(c, OrderActionPageTemplate, view)
+	view.AddressAllowed = routeAllowed(c, "/admin/orders/shipping-address", http.MethodPost)
+	view.AftersaleAllowed = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
+	view.CorrectionAllowed = profitAllowed && routeAllowed(c, "/admin/corrections/apply", http.MethodPost)
+	view.Origin = query.Origin
+	return view, nil
 }
 
 // orderFilterQuery 把列表筛选编成查询串：详情、动作与列表返回共用同一组键。
@@ -149,11 +108,6 @@ func orderDetailHref(projectID string, filter orderdto.OrderPageFilter, orderID 
 	return href + "&orderId=" + strconv.FormatUint(orderID, 10)
 }
 
-func orderActionHref(action, projectID string, filter orderdto.OrderPageFilter, orderID uint64) string {
-	href := "/admin/orders/action?action=" + url.QueryEscape(action) + "&" + orderFilterQuery(projectID, filter)
-	return href + "&orderId=" + strconv.FormatUint(orderID, 10)
-}
-
 // orderDetailFilterOf 把详情查询还原成列表筛选（返回列表时回到同一批行）。
 func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFilter {
 	return orderdto.OrderPageFilter{
@@ -173,25 +127,57 @@ func (h *orderPageHandle) newDetailPageResp(c *gin.Context, projectID string,
 		OrderStatusLabel: orderStatusLabelFunc(c),
 		CreatedViaFacts:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
 		FulfillmentFacts: statusLabelFacts(orderenums.FulfillmentStatuses, orderenums.FulfillmentLabel),
-		CountryLabel: countryLabelFunc(c, h.dict),
-		ListQuery: listQuery, ListHref: orderListHref(listQuery),
+		CountryLabel:     countryLabelFunc(c, h.dict),
+		ListQuery:        listQuery, ListHref: orderListHref(listQuery),
 	}
 }
 
-// fillOrderDetailActions 填写「该状态可执行哪些动作」的显示事实与动作链接。
-func fillOrderDetailActions(view *orderdto.OrderDetailPageResp, det *orderdto.OrderDetailResp,
-	projectID string, filter orderdto.OrderPageFilter, orderID uint64) {
-	if det == nil || det.Head == nil {
+func orderDetailAllowed(c *gin.Context, head *orderdto.OrderResp) bool {
+	if routeAllowed(c, "/admin/orders", http.MethodGet) {
+		return true
+	}
+	if head.FrozenAt != nil {
+		return head.Status == "completed" && routeAllowed(c, "/admin/orders/completed", http.MethodGet)
+	}
+	switch head.Status {
+	case "pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping":
+		return routeAllowed(c, "/admin/orders/pending", http.MethodGet)
+	default:
+		return false
+	}
+}
+
+func clearDetailFinance(data *orderdto.OrderDetailResp) {
+	data.Head.CostTotal, data.Head.ShipCostTotal, data.Head.FeeTotal, data.Head.ProfitAmount = 0, 0, 0, 0
+	data.Head.ProfitIsEstimated = false
+	for _, item := range data.Items {
+		item.CostPrice = nil
+	}
+}
+
+func allowOrderDetailPage(c *gin.Context) {
+	if routeAllowed(c, "/admin/orders", http.MethodGet) || routeAllowed(c, "/admin/orders/pending", http.MethodGet) || routeAllowed(c, "/admin/orders/completed", http.MethodGet) {
+		c.Next()
 		return
 	}
-	status := det.Head.Status
-	view.CanTransition = status == "pending" || status == "paid" || status == "shipped"
-	view.CanCancel = status == "pending" || status == "paid"
-	// 已冻结订单只走白名单更正，旧退款入口须关闭（退款/费用走完结后调整单）。
-	view.CanRefund = det.Head.FrozenAt == nil &&
-		(status == "paid" || status == "shipped" || status == "completed")
-	view.TransitionURL = orderActionHref("status", projectID, filter, orderID)
-	view.CancelURL = orderActionHref("cancel", projectID, filter, orderID)
-	view.RefundURL = orderActionHref("refund", projectID, filter, orderID)
-	view.NoteURL = orderActionHref("note", projectID, filter, orderID)
+	mw.PageAuthz("/admin/orders")(c)
+}
+
+// OrderProfitFragment 返回受独立路径权限保护的订单利润片段。
+func (h *orderPageHandle) OrderProfitFragment(c *gin.Context) {
+	q, err := binding.ParseQuery[orderdto.OrderDetailPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	data, err := h.orderDetailData(c, q)
+	if err != nil {
+		pageview.FailScene(c, orderErrScene, err)
+		return
+	}
+	if data.Blocks == nil {
+		pageview.FailScene(c, orderErrScene, orderenums.Err(orderenums.ErrOrderNotFound))
+		return
+	}
+	pageview.RenderFragment(c, "admin/order/components/order_profit.html", &orderdto.OrderProfitFragmentView{Profit: data.Blocks.Profit, Currency: data.Blocks.Amount.FXBaseCode})
 }

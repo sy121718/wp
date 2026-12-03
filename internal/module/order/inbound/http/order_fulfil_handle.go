@@ -19,10 +19,8 @@ type orderFulfilHandle struct {
 // orderFulfilService 是本 handle 需要的能力子集。
 type orderFulfilService interface {
 	DispatchPackages(ctx context.Context, req *orderdto.DispatchPackagesReq) (*orderdto.DispatchPackagesResp, error)
-	RefundNoReturn(ctx context.Context, req *orderdto.RefundNoReturnReq) error
 	ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceItemReq) error
 	FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq) error
-	Reship(ctx context.Context, req *orderdto.ReshipReq) error
 	CreatePostAdjustment(ctx context.Context, req *orderdto.PostAdjustmentReq) error
 }
 
@@ -37,22 +35,6 @@ func (h *orderFulfilHandle) DispatchPackages(c *gin.Context) {
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
 	if _, serr := h.svc.DispatchPackages(c.Request.Context(), req); serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
-	}
-	pageview.Success(c)
-}
-
-// RefundNoReturn 退款不退货（表单）。
-func (h *orderFulfilHandle) RefundNoReturn(c *gin.Context) {
-	req, err := binding.ParseForm[orderdto.RefundNoReturnReq](c)
-	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	req.OperatorID = builtin.CurrentUserID(c)
-	req.OperatorName = builtin.OperatorName(c)
-	if serr := h.svc.RefundNoReturn(c.Request.Context(), req); serr != nil {
 		pageview.FailScene(c, orderErrScene, serr)
 		return
 	}
@@ -78,52 +60,19 @@ func (h *orderFulfilHandle) ReplaceOrderItem(c *gin.Context) {
 
 // FinishOrder 人工完结并冻结（表单）。
 func (h *orderFulfilHandle) FinishOrder(c *gin.Context) {
-	req, err := binding.ParseForm[orderdto.FinishOrderReq](c)
-	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	req.OperatorID = builtin.CurrentUserID(c)
-	req.OperatorName = builtin.OperatorName(c)
-	if serr := h.svc.FinishOrder(c.Request.Context(), req); serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
-	}
-	pageview.Success(c)
+	pageview.OnScene(orderErrScene).RunFormErr[orderdto.FinishOrderReq](c,
+		func(ctx context.Context, req *orderdto.FinishOrderReq) error {
+			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+			return h.svc.FinishOrder(ctx, req)
+		}, pageview.Success)
 }
 
 // CreatePostAdjustment 完结后调整单（表单）。
 func (h *orderFulfilHandle) CreatePostAdjustment(c *gin.Context) {
-	req, err := binding.ParseForm[orderdto.PostAdjustmentReq](c)
-	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	req.OperatorID = builtin.CurrentUserID(c)
-	req.OperatorName = builtin.OperatorName(c)
-	if serr := h.svc.CreatePostAdjustment(c.Request.Context(), req); serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
-	}
-	pageview.Success(c)
-}
-
-// Reship 补发（表单：每行订单项 + 本包件数）。
-func (h *orderFulfilHandle) Reship(c *gin.Context) {
-	form, err := binding.ParseForm[orderdto.ReshipForm](c)
-	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	req := form.ToReq()
-	if req == nil {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-	if serr := h.svc.Reship(c.Request.Context(), req); serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
-	}
-	pageview.Success(c)
+	pageview.OnScene(orderErrScene).RunFormErr[orderdto.PostAdjustmentReq](c,
+		func(ctx context.Context, req *orderdto.PostAdjustmentReq) error {
+			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+			req.Kind = "fee"
+			return h.svc.CreatePostAdjustment(ctx, req)
+		}, pageview.Success)
 }

@@ -24,64 +24,11 @@ func newShipPagesEngine(t *testing.T, f *orderFixture) *gin.Engine {
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	handle := orderhttp.NewOrderShipmentPageHandle(f.orders, f.projects)
-	engine.GET("/admin/orders/pending-ship",
-		pageview.Slot(orderhttp.PendingShipPageTemplate, pageview.RenderPage), handle.PendingShipPage)
 	engine.GET("/admin/orders/ship-form",
 		pageview.Slot(orderhttp.ShipFormPageTemplate, pageview.RenderBare), handle.ShipFormFragment)
 	engine.GET("/admin/order-carriers",
 		pageview.Slot(orderhttp.OrderCarriersPageTemplate, pageview.RenderPage), handle.OrderCarriersPage)
 	return engine
-}
-
-func TestPendingShipPageOnlyListsShippableOrders(t *testing.T) {
-	f := newOrderFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	_, vid := f.addProduct(t, "待发货列表商品", 50, 20)
-	engine := newShipPagesEngine(t, f)
-
-	paidOrder, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 2))
-	if err != nil {
-		t.Fatalf("建单失败: %v", err)
-	}
-	f.payOrder(t, paidOrder.ID)
-
-	pendingOrder, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 1))
-	if err != nil {
-		t.Fatalf("建 pending 单失败: %v", err)
-	}
-
-	shippedOrder, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 1))
-	if err != nil {
-		t.Fatalf("建单失败: %v", err)
-	}
-	f.payOrder(t, shippedOrder.ID)
-	itemIDs := f.orderItemIDs(t, shippedOrder.ID)
-	if _, serr := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{
-		OrderID: shippedOrder.ID, ProjectID: f.projectID, RequestID: "page-full-ship",
-		Lines: []orderdto.ShipLineReq{{OrderItemID: itemIDs[0], Quantity: 1}},
-	}); serr != nil {
-		t.Fatalf("全量发货失败: %v", serr)
-	}
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/admin/orders/pending-ship?project="+f.projectID, nil)
-	engine.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("待发货页应 200，实际 %d：%s", rec.Code, rec.Body.String())
-	}
-	body := rec.Body.String()
-	if !strings.Contains(body, paidOrder.OrderNo) {
-		t.Fatalf("待发货页应列出 paid 且有剩余的订单 %s", paidOrder.OrderNo)
-	}
-	if strings.Contains(body, pendingOrder.OrderNo) {
-		t.Fatalf("待发货页不该列出未付款的订单 %s", pendingOrder.OrderNo)
-	}
-	if strings.Contains(body, shippedOrder.OrderNo) {
-		t.Fatalf("待发货页不该列出已全部发完的订单 %s", shippedOrder.OrderNo)
-	}
 }
 
 func TestShipFormMaxIsRemaining(t *testing.T) {
@@ -225,7 +172,6 @@ func TestShipmentPagesCarryTheirOwnTitle(t *testing.T) {
 		want string
 	}{
 
-		{"待发货页", "/admin/orders/pending-ship?project=" + f.projectID, "<title>待发货"},
 		{"承运商页", "/admin/order-carriers?project=" + f.projectID, "<title>承运商"},
 	}
 	for _, tc := range cases {

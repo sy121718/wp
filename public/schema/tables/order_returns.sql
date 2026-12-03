@@ -31,6 +31,16 @@ CREATE TABLE public.order_returns (
     request_id character varying(64) DEFAULT ''::character varying NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
+    service_type varchar(24) DEFAULT 'return_refund' NOT NULL,
+    order_stage varchar(20) DEFAULT 'pre_complete' NOT NULL,
+    voucher_attachments jsonb DEFAULT '[]'::jsonb NOT NULL,
+    outbound_source_ref varchar(80) DEFAULT '' NOT NULL,
+    return_inbound_ref varchar(80) DEFAULT '' NOT NULL,
+    post_adjustment_id uuid,
+    adjust_day varchar(10) DEFAULT '' NOT NULL,
+    reship_items jsonb DEFAULT '[]'::jsonb NOT NULL,
+    CONSTRAINT ck_order_returns_type CHECK (service_type IN ('return_refund', 'refund_only', 'exchange', 'reship', 'gift')),
+    CONSTRAINT ck_order_returns_stage CHECK (order_stage IN ('pre_complete', 'post_complete')),
     CONSTRAINT ck_order_returns_amount CHECK ((refund_amount >= 0)),
     CONSTRAINT ck_order_returns_status CHECK (((status)::text = ANY ((ARRAY['requested'::character varying, 'approved'::character varying, 'received'::character varying, 'completed'::character varying, 'rejected'::character varying, 'cancelled'::character varying])::text[])))
 );
@@ -59,6 +69,8 @@ CREATE INDEX idx_order_returns_order ON public.order_returns USING btree (order_
 CREATE INDEX idx_order_returns_project_status ON public.order_returns USING btree (project_id, status);
 
 CREATE INDEX idx_order_returns_user ON public.order_returns USING btree (user_id);
+
+CREATE INDEX idx_order_returns_project_stage ON public.order_returns (project_id, order_stage, service_type);
 
 -- @phase comment
 COMMENT ON COLUMN public.order_returns.reviewed_at IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';

@@ -34,11 +34,17 @@ func (h *returnPageHandle) ReturnDetailPage(c *gin.Context) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
+	if view := h.returnDetailData(c, query); view != nil {
+		pageview.RenderPage(c, ReturnDetailPageTemplate, view)
+	}
+}
+
+func (h *returnPageHandle) returnDetailData(c *gin.Context, query *orderdto.ReturnDetailPageQuery) *orderdto.ReturnDetailPageResp {
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
 		c.Redirect(http.StatusFound, "/admin/returns")
-		return
+		return nil
 	}
 
 	filter := orderdto.ReturnPageFilter{
@@ -62,23 +68,26 @@ func (h *returnPageHandle) ReturnDetailPage(c *gin.Context) {
 	}
 	if loadErr != nil {
 		view.LoadErr = returnFacingError(c, loadErr)
-		pageview.RenderPage(c, ReturnDetailPageTemplate, view)
-		return
+		return view
 	}
-
-	if det != nil && det.Return != nil {
-		status := det.Return.Status
-		view.CanApprove = status == "requested"
-		view.CanReject = status == "requested"
-		view.CanReceive = status == "approved"
-		view.CanRetryRefund = status == "received"
-		view.ApproveURL = returnActionHref("approve", projectID, filter, returnID)
-		view.RejectURL = returnActionHref("reject", projectID, filter, returnID)
-		view.ReceiveURL = returnActionHref("receive", projectID, filter, returnID)
-		view.RetryRefundURL = returnActionHref("retry-refund", projectID, filter, returnID)
+	if det == nil || det.Return == nil {
+		return view
 	}
-
-	pageview.RenderPage(c, ReturnDetailPageTemplate, view)
+	if det.Return.Unified {
+		view.CanRefund = det.Return.CanRefund && routeAllowed(c, "/admin/returns/refund", http.MethodPost)
+		view.CanCancel = det.Return.CanCancel && routeAllowed(c, "/admin/returns/cancel", http.MethodPost)
+		return view
+	}
+	status := det.Return.Status
+	view.CanApprove = status == "requested"
+	view.CanReject = status == "requested"
+	view.CanReceive = status == "approved"
+	view.CanRetryRefund = status == "received"
+	view.ApproveURL = returnActionHref("approve", projectID, filter, returnID)
+	view.RejectURL = returnActionHref("reject", projectID, filter, returnID)
+	view.ReceiveURL = returnActionHref("receive", projectID, filter, returnID)
+	view.RetryRefundURL = returnActionHref("retry-refund", projectID, filter, returnID)
+	return view
 }
 
 // ReturnActionPage 渲染退货动作表单页：一个页面只承载一个处置动作。
@@ -88,17 +97,23 @@ func (h *returnPageHandle) ReturnActionPage(c *gin.Context) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
+	if view := h.returnActionData(c, query); view != nil {
+		pageview.RenderPage(c, ReturnActionPageTemplate, view)
+	}
+}
+
+func (h *returnPageHandle) returnActionData(c *gin.Context, query *orderdto.ReturnActionPageQuery) *orderdto.ReturnActionPageResp {
 	action := strings.TrimSpace(query.Action)
 	titleKey, ok := returnActionTitles[action]
 	if !ok {
 		pageview.FailParam(c, orderErrScene)
-		return
+		return nil
 	}
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
 		c.Redirect(http.StatusFound, "/admin/returns")
-		return
+		return nil
 	}
 
 	filter := orderdto.ReturnPageFilter{
@@ -108,6 +123,11 @@ func (h *returnPageHandle) ReturnActionPage(c *gin.Context) {
 	}
 
 	det, loadErr := h.orders.GetReturn(c.Request.Context(), returnID)
+
+	if det != nil && det.Return != nil && det.Return.Unified {
+		c.Redirect(http.StatusFound, returnDetailHref(projectID, filter, returnID))
+		return nil
+	}
 
 	view := &orderdto.ReturnActionPageResp{
 		Title:              titleKey,
@@ -122,7 +142,7 @@ func (h *returnPageHandle) ReturnActionPage(c *gin.Context) {
 		view.LoadErr = returnFacingError(c, loadErr)
 	}
 
-	pageview.RenderPage(c, ReturnActionPageTemplate, view)
+	return view
 }
 
 // returnFilterQuery 把退货列表筛选编成查询串：详情、动作与列表返回共用同一组键。

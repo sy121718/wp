@@ -2,11 +2,9 @@ package orderhttp
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -32,7 +30,7 @@ type orderEPageHandle struct {
 type orderEPageService interface {
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
 	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
-	OrderOverview(ctx context.Context, projectID, from, to string) (*orderdto.OrderOverviewPageResp, error)
+	OrderOverview(ctx context.Context, projectID, from, to, grain string) (*orderdto.OrderOverviewPageResp, error)
 	ProductOverview(ctx context.Context, projectID, from, to string) (*orderdto.ProductOverviewPageResp, error)
 }
 
@@ -49,22 +47,6 @@ func (h *orderEPageHandle) OrderSettingsPage(c *gin.Context) {
 		return
 	}
 	pageview.RenderPage(c, orderSettingsPageTemplate, view)
-}
-
-// OrderSettingsSave 保存订单设置（写审计）。
-func (h *orderEPageHandle) OrderSettingsSave(c *gin.Context) {
-	form, err := binding.ParseForm[orderdto.OrderSettingsFormReq](c)
-	if err != nil {
-		pageview.FailParam(c, orderErrScene)
-		return
-	}
-	serr := h.svc.SaveOrderSettingsPage(c.Request.Context(), form,
-		strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c))
-	if serr != nil {
-		pageview.FailScene(c, orderErrScene, serr)
-		return
-	}
-	pageview.Success(c)
 }
 
 // OrderOverviewPage 渲染订单概览页。
@@ -119,7 +101,7 @@ func (h *orderEPageHandle) overviewData(ctx context.Context, q *orderdto.Overvie
 		return nil, lerr
 	}
 	selected := projectcontract.PickSelected(q.Project, list)
-	view, verr := h.svc.OrderOverview(ctx, selected, q.From, q.To)
+	view, verr := h.svc.OrderOverview(ctx, selected, q.From, q.To, q.Grain)
 	if verr != nil {
 		return nil, verr
 	}

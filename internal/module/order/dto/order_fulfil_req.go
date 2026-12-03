@@ -1,6 +1,9 @@
 package orderdto
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 // PackagePlanLine 是分包方案里某包裹的订单行 × 件数。
 type PackagePlanLine struct {
@@ -10,16 +13,16 @@ type PackagePlanLine struct {
 
 // PackagePlanReq 是运营分包推单的一个包裹。
 type PackagePlanReq struct {
-	PackageNo int                `json:"packageNo" form:"packageNo"`
-	Lines     []PackagePlanLine  `json:"lines" form:"-"`
+	PackageNo int               `json:"packageNo" form:"packageNo"`
+	Lines     []PackagePlanLine `json:"lines" form:"-"`
 }
 
 // DispatchPackagesReq 是运营分包推单：按包裹拆分发件，订单转 ready_to_ship（不扣库存）。
 type DispatchPackagesReq struct {
-	ProjectID string             `form:"projectId"`
-	OrderID   uint64             `form:"orderId" binding:"required"`
-	Remark    string             `form:"remark"`
-	Packages  []PackagePlanReq   `json:"packages" form:"-"`
+	ProjectID string           `form:"projectId"`
+	OrderID   uint64           `form:"orderId" binding:"required"`
+	Remark    string           `form:"remark"`
+	Packages  []PackagePlanReq `json:"packages" form:"-"`
 
 	OperatorID   uint64 `form:"-" json:"-"`
 	OperatorName string `form:"-" json:"-"`
@@ -27,25 +30,25 @@ type DispatchPackagesReq struct {
 
 // DispatchPackagesForm 是分包推单抽屉表单（每行订单项：包裹序号 + 本包件数）。
 type DispatchPackagesForm struct {
-	ProjectID  string   `form:"projectId"`
-	OrderID    uint64   `form:"orderId" binding:"required"`
-	LineItemID []string `form:"lineItemId"`
-	LinePackage []string `form:"linePackage"`
+	ProjectID    string   `form:"projectId"`
+	OrderID      uint64   `form:"orderId" binding:"required"`
+	LineItemID   []string `form:"lineItemId"`
+	LinePackage  []string `form:"linePackage"`
 	LineQuantity []string `form:"lineQuantity"`
 }
 
 // DispatchPackagesResp 是分包推单回执。
 type DispatchPackagesResp struct {
-	OrderID     uint64
-	Status      string
+	OrderID      uint64
+	Status       string
 	PackageCount int
 }
 
 // ReshipReq 是补发：按订单行指定件数生成补发出库单，订单转 reshipping。
 type ReshipReq struct {
-	ProjectID string `form:"projectId"`
-	OrderID   uint64 `form:"orderId" binding:"required"`
-	Remark    string `form:"remark"`
+	ProjectID string            `form:"projectId"`
+	OrderID   uint64            `form:"orderId" binding:"required"`
+	Remark    string            `form:"remark"`
 	Lines     []PackagePlanLine `json:"lines" form:"-"`
 
 	OperatorID   uint64 `form:"-" json:"-"`
@@ -54,15 +57,15 @@ type ReshipReq struct {
 
 // ReplaceItemForm 是凭证换品抽屉表单（单行：旧订单行 + 新 SKU + 数量 + 凭证）。
 type ReplaceItemForm struct {
-	ProjectID        string   `form:"projectId"`
-	OrderID          uint64   `form:"orderId" binding:"required"`
-	OrderItemID      uint64   `form:"orderItemId" binding:"required"`
-	NewProductID     string   `form:"newProductId"`
-	NewVariantID     string   `form:"newVariantId"`
-	NewSKUCode       string   `form:"newSkuCode" binding:"required"`
-	Quantity         int      `form:"quantity"`
-	Reason           string   `form:"reason" binding:"required"`
-	VoucherIDs       []string `form:"attachmentIds"`
+	ProjectID    string   `form:"projectId"`
+	OrderID      uint64   `form:"orderId" binding:"required"`
+	OrderItemID  uint64   `form:"orderItemId" binding:"required"`
+	NewProductID string   `form:"newProductId"`
+	NewVariantID string   `form:"newVariantId"`
+	NewSKUCode   string   `form:"newSkuCode" binding:"required"`
+	Quantity     int      `form:"quantity"`
+	Reason       string   `form:"reason" binding:"required"`
+	VoucherIDs   []string `form:"attachmentIds"`
 }
 
 // ToReq 把表单转成换品请求。
@@ -125,15 +128,15 @@ type RefundNoReturnReq struct {
 
 // ReplaceItemReq 是凭证换品：释放旧预占、预占新品、保留原购记录。
 type ReplaceItemReq struct {
-	ProjectID     string   `form:"projectId"`
-	OrderID       uint64   `form:"orderId" binding:"required"`
-	OrderItemID   uint64   `form:"orderItemId" binding:"required"`
-	NewProductID  string   `form:"newProductId"`
-	NewVariantID  string   `form:"newVariantId"`
-	NewSKUCode    string   `form:"newSkuCode"`
-	Quantity      int      `form:"quantity"`
-	Reason        string   `form:"reason" binding:"required"`
-	AttachmentIDs []int64  `form:"attachmentIds"`
+	ProjectID     string  `form:"projectId"`
+	OrderID       uint64  `form:"orderId" binding:"required"`
+	OrderItemID   uint64  `form:"orderItemId" binding:"required"`
+	NewProductID  string  `form:"newProductId"`
+	NewVariantID  string  `form:"newVariantId"`
+	NewSKUCode    string  `form:"newSkuCode"`
+	Quantity      int     `form:"quantity"`
+	Reason        string  `form:"reason" binding:"required"`
+	AttachmentIDs []int64 `form:"attachmentIds"`
 
 	OperatorID   uint64 `form:"-" json:"-"`
 	OperatorName string `form:"-" json:"-"`
@@ -141,9 +144,10 @@ type ReplaceItemReq struct {
 
 // FinishOrderReq 是人工完结：前置全包裹已发、无进行中售后；计算利润并冻结。
 type FinishOrderReq struct {
-	ProjectID string `form:"projectId"`
-	OrderID   uint64 `form:"orderId" binding:"required"`
-	Remark    string `form:"remark"`
+	AutoFinishAt *time.Time `form:"-" json:"-"`
+	ProjectID    string     `form:"projectId"`
+	OrderID      uint64     `form:"orderId" binding:"required"`
+	Remark       string     `form:"remark"`
 
 	OperatorID   uint64 `form:"-" json:"-"`
 	OperatorName string `form:"-" json:"-"`
@@ -170,6 +174,8 @@ type OrderSettingsReq struct {
 	PendingRemindDays   int
 	ReturnWindowDays    int
 	OrderNoPrefix       string
+	AutoFinishEnabled   bool
+	AutoFinishDays      int
 }
 
 // ToReq 把平行数组按包裹序号归并成请求。

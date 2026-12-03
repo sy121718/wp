@@ -152,10 +152,11 @@ type OrderSalesOverviewReader interface {
 
 // OrderEPageReader 是阶段 E 的订单详情区块、订单设置页与订单/商品概览读口。
 type OrderEPageReader interface {
-	OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64) (*orderdto.OrderEBlockViews, error)
+	DispatchItems(ctx context.Context, projectID string, orderID uint64) ([]orderdto.WorkbenchItem, error)
+	OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64, finance bool) (*orderdto.OrderEBlockViews, error)
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
 	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
-	OrderOverview(ctx context.Context, projectID, from, to string) (*orderdto.OrderOverviewPageResp, error)
+	OrderOverview(ctx context.Context, projectID, from, to, grain string) (*orderdto.OrderOverviewPageResp, error)
 	ProductOverview(ctx context.Context, projectID, from, to string) (*orderdto.ProductOverviewPageResp, error)
 }
 

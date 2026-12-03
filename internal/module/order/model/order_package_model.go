@@ -12,18 +12,18 @@ import (
 
 // PackagePlanEntity 是 order_package_plans 的一行（运营分包方案）。
 type PackagePlanEntity struct {
-	ID               string    `gorm:"column:id;primaryKey"`
-	ProjectID        string    `gorm:"column:project_id;not null"`
-	OrderID          uint64    `gorm:"column:order_id;not null"`
-	PackageNo        int       `gorm:"column:package_no;not null"`
-	Sort             int       `gorm:"column:sort;not null"`
-	Status           string    `gorm:"column:status;not null"`
-	OutboundSourceRef string   `gorm:"column:outbound_source_ref;not null"`
-	CarrierName      string    `gorm:"column:carrier_name;not null"`
-	TrackingNo       string    `gorm:"column:tracking_no;not null"`
-	Remark           string    `gorm:"column:remark;not null"`
-	CreateTime       time.Time `gorm:"column:create_time;not null"`
-	UpdateTime       time.Time `gorm:"column:update_time;not null"`
+	ID                string    `gorm:"column:id;primaryKey"`
+	ProjectID         string    `gorm:"column:project_id;not null"`
+	OrderID           uint64    `gorm:"column:order_id;not null"`
+	PackageNo         int       `gorm:"column:package_no;not null"`
+	Sort              int       `gorm:"column:sort;not null"`
+	Status            string    `gorm:"column:status;not null"`
+	OutboundSourceRef string    `gorm:"column:outbound_source_ref;not null"`
+	CarrierName       string    `gorm:"column:carrier_name;not null"`
+	TrackingNo        string    `gorm:"column:tracking_no;not null"`
+	Remark            string    `gorm:"column:remark;not null"`
+	CreateTime        time.Time `gorm:"column:create_time;not null"`
+	UpdateTime        time.Time `gorm:"column:update_time;not null"`
 }
 
 func (PackagePlanEntity) TableName() string { return "order_package_plans" }
@@ -117,4 +117,19 @@ func (m *OrderModel) UpdatePackagePlanStatusTx(ctx context.Context, tx *gorm.DB,
 	}
 	return tx.WithContext(ctx).Model(&PackagePlanEntity{}).Where("id = ?", planID).
 		Updates(map[string]any{"status": status, "update_time": time.Now().UTC()}).Error
+}
+
+// PackageQuantitiesTx 汇总指定订单已经分包的件数和包裹数。
+func (m *OrderModel) PackageQuantitiesTx(ctx context.Context, tx *gorm.DB, projectID string, plans []*PackagePlanEntity) (map[uint64]int, error) {
+	out := make(map[uint64]int)
+	for _, plan := range plans {
+		lines, err := m.ListPackagePlanItemsTx(ctx, tx, projectID, plan.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, line := range lines {
+			out[line.OrderItemID] += line.Quantity
+		}
+	}
+	return out, nil
 }

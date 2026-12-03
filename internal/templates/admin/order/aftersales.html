@@ -1,0 +1,58 @@
+{{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{t("owAftersale", "售后单")}}{{end}}
+{{block topbarTitle()}}{{t("owAftersale", "售后单")}}{{end}}
+{{block body()}}
+{{p := .SelectedProject}}
+{{q := .Query}}
+<div class="stack">
+    {{yield listFilterOpen()}}
+    <form id="as-filters" method="get" action="/admin/returns" class="filter-fields">
+        <label for="as-project">{{t("owProject", "站点工程")}}</label>
+        <select id="as-project" name="project" class="form-select">{{range _, project := .Projects}}<option value="{{project.ID}}" {{if project.ID == p}}selected{{end}}>{{project.Name}}</option>{{end}}</select>
+        <label for="as-filter-type">{{t("owAsType", "售后类型")}}</label>
+        <select id="as-filter-type" name="serviceType" class="form-select">
+            <option value="">{{t("owAll", "全部")}}</option><option value="return_refund" {{if q.ServiceType == "return_refund"}}selected{{end}}>{{t("owReturnRefund", "退货退款")}}</option>
+            <option value="refund_only" {{if q.ServiceType == "refund_only"}}selected{{end}}>{{t("owRefundOnly", "仅退款 / 补差价")}}</option>
+            <option value="exchange" {{if q.ServiceType == "exchange"}}selected{{end}}>{{t("owExchange", "换货")}}</option>
+            <option value="reship" {{if q.ServiceType == "reship"}}selected{{end}}>{{t("owReship", "补发")}}</option>
+            <option value="gift" {{if q.ServiceType == "gift"}}selected{{end}}>{{t("owGift", "赠送")}}</option>
+        </select>
+        <label for="as-stage">{{t("owAsStage", "来源阶段")}}</label>
+        <select id="as-stage" name="stage" class="form-select"><option value="">{{t("owAll", "全部")}}</option><option value="pre_complete" {{if q.Stage == "pre_complete"}}selected{{end}}>{{t("owBeforeFinish", "完结前")}}</option><option value="post_complete" {{if q.Stage == "post_complete"}}selected{{end}}>{{t("owAfterFinish", "完结后")}}</option></select>
+        <label for="as-keyword">{{t("owKeyword", "关键词")}}</label><input id="as-keyword" name="keyword" value="{{q.Keyword}}" class="form-input">
+        {{if q.OrderID}}<input type="hidden" name="orderId" value="{{q.OrderID}}">{{end}}
+        <button type="submit" name="status" value="{{q.Status}}" class="btn">{{t("owFilter", "筛选")}}</button>
+    </form>
+    <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
+        <button form="as-filters" type="submit" name="status" value="" class="btn btn-sm{{if q.Status == ""}} btn-primary{{end}}" aria-pressed="{{q.Status == ""}}">{{t("owAll", "全部")}}</button>
+        <button form="as-filters" type="submit" name="status" value="approved" class="btn btn-sm{{if q.Status == "approved"}} btn-primary{{end}}" aria-pressed="{{q.Status == "approved"}}">{{t("owAwaitStock", "待仓库处理")}} ({{.Counts["approved"]}})</button>
+        <button form="as-filters" type="submit" name="status" value="received" class="btn btn-sm{{if q.Status == "received"}} btn-primary{{end}}" aria-pressed="{{q.Status == "received"}}">{{t("owAwaitRefund", "待退款")}} ({{.Counts["received"]}})</button>
+        <button form="as-filters" type="submit" name="status" value="completed" class="btn btn-sm{{if q.Status == "completed"}} btn-primary{{end}}" aria-pressed="{{q.Status == "completed"}}">{{t("owDone", "已完成")}}</button>
+        <button form="as-filters" type="submit" name="status" value="cancelled" class="btn btn-sm{{if q.Status == "cancelled"}} btn-primary{{end}}" aria-pressed="{{q.Status == "cancelled"}}">{{t("owVoided", "已作废")}}</button>
+        {{if .Counts["requested"] > 0}}
+        <button form="as-filters" type="submit" name="status" value="requested" class="btn btn-sm{{if q.Status == "requested"}} btn-primary{{end}}" aria-pressed="{{q.Status == "requested"}}">{{t("owAwaitReview", "待确认")}}</button>
+        {{end}}
+    </div>
+    {{yield listFilterClose()}}
+    {{yield listCardOpen(title=t("owAftersale", "售后单"))}}
+    {{if p}}<button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/returns/new?project={{p}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("owCreateAs", "新建售后单")}}">{{t("owCreateAs", "新建售后单")}}</button>{{end}}
+    {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table"><thead><tr><th>{{t("owAftersale", "售后单")}}</th><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owAsType", "售后类型")}}</th><th>{{t("owAsStage", "来源阶段")}}</th><th>{{t("owStatus", "状态")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>
+        <tbody>{{range _, row := .Rows}}
+            <tr><td><a href="/admin/returns/detail?project={{p}}&amp;returnId={{row.ID}}">{{row.ReturnNo}}</a></td><td>{{row.OrderNo}}</td><td>{{row.CustomerName}}</td>
+            <td>{{include "components/aftersale_type.html" row.ServiceType}}</td>
+            <td>{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
+            <td>{{if row.Status == "approved"}}{{t("owAwaitStock", "待仓库处理")}}{{else if row.Status == "received"}}{{t("owAwaitRefund", "待退款")}}{{else if row.Status == "completed"}}{{t("owDone", "已完成")}}{{else if row.Status == "cancelled"}}{{t("owVoided", "已作废")}}{{else if row.Status == "requested"}}{{t("owAwaitReview", "待确认")}}{{else}}{{t("owRejected", "已拒绝")}}{{end}}</td>
+            <td class="row-actions">
+                {{if row.CanRefund}}{{include "components/aftersale_action.html" map("project", p, "id", row.ID, "refund", true, "csrf_token", .["csrf_token"])}}{{end}}
+                {{if row.CanCancel}}{{include "components/aftersale_action.html" map("project", p, "id", row.ID, "refund", false, "csrf_token", .["csrf_token"])}}{{end}}
+            </td></tr>
+        {{else}}<tr><td colspan="7">{{emptyState(t("owNoAftersales", "没有符合条件的售后单"))}}</td></tr>{{end}}</tbody></table>
+    </div>
+    {{pagerBar(.Page, "/admin/returns")}}
+    {{yield listCardClose()}}
+</div>
+{{end}}

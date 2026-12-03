@@ -33,12 +33,6 @@ type OrderOverviewRow struct {
 }
 
 // orderOverviewSettled 是「已结算」口径：已完结且已冻结利润。
-func orderOverviewSettled(q *gorm.DB, projectID string, from, to time.Time) *gorm.DB {
-	return q.Where("o.project_id = ? AND o.status = ?", projectID, OrderStatusCompleted).
-		Where("o.frozen_at IS NOT NULL").
-		Where("o.create_time >= ? AND o.create_time < ?", from, to)
-}
-
 // orderOverviewOpen 是「预估」口径：已付款 / 已发货但未完结。
 func orderOverviewOpen(q *gorm.DB, projectID string, from, to time.Time) *gorm.DB {
 	return q.Where("o.project_id = ? AND o.status IN ?", projectID, []string{
@@ -68,7 +62,7 @@ func (m *OrderModel) OverviewOrders(ctx context.Context, projectID string, from,
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Table(OrderEntity{}.TableName() + " AS o").Select(orderOverviewOrderSelect)
 		if settled {
-			q = orderOverviewSettled(q, projectID, from, to)
+			q = settledOrders(tx, projectID, OrderStatusCompleted, from, to).Select(orderOverviewOrderSelect)
 		} else {
 			q = orderOverviewOpen(q, projectID, from, to)
 		}
@@ -84,7 +78,7 @@ func (m *OrderModel) OverviewOrdersByID(ctx context.Context, projectID string, i
 		return out, nil
 	}
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Table(OrderEntity{}.TableName() + " AS o").Select(orderOverviewOrderSelect).
+		return tx.Table(OrderEntity{}.TableName()+" AS o").Select(orderOverviewOrderSelect).
 			Where("o.project_id = ? AND o.id IN ?", projectID, ids).Scan(&out).Error
 	})
 	return out, err

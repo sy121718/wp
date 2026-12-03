@@ -1,0 +1,9 @@
+<section aria-live="polite">
+    <p>{{t("owBulkSuccess", "成功")}} {{.Succeeded}} · {{t("owBulkFailed", "失败")}} {{len(.Failed)}}</p>
+    {{if len(.Failed) > 0}}<ul>
+        {{range _, item := .Failed}}
+        <li>{{item.OrderID}} · {{if item.Reason.Key == "owFinishUnship"}}{{t("owFinishUnship", "未全包发货")}}{{else if item.Reason.Key == "owActiveCase"}}{{t("owActiveCase", "存在进行中的售后单")}}{{else}}{{t(item.Reason.Key, "处理失败")}}{{end}}</li>
+        {{end}}
+    </ul>{{end}}
+    <a class="btn btn-sm" href="/admin/orders/pending?project={{.ProjectID}}&amp;status=shipped">{{t("owRefresh", "刷新列表")}}</a>
+</section>

@@ -502,9 +502,34 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8397, 'p', '1', '/api/inventory/outbound/ship', 'POST', 'inventory:outbound_ship', NULL, NULL),
 	(8398, 'p', '1', '/api/inventory/return-inbound/receive', 'POST', 'inventory:return_receive', NULL, NULL),
 	(8399, 'p', '1', '/admin/orders/overview', 'GET', 'order:overview', NULL, NULL),
-	(8400, 'p', '1', '/admin/orders/settings', 'GET', 'order:settings', NULL, NULL),
+	(8400, 'p', '1', '/admin/orders/settings', 'GET', 'order:settings_view', NULL, NULL),
 	(8401, 'p', '1', '/admin/products/overview', 'GET', 'product:overview', NULL, NULL),
 	(8402, 'p', '1', '/admin/inventory/outbound', 'GET', 'inventory:outbound_list', NULL, NULL),
 	(8403, 'p', '1', '/admin/inventory/return-inbound', 'GET', 'inventory:return_inbound_list', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8403, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(8404, 'p', '1', '/admin/orders/pending', 'GET', 'order:pending_list', NULL, NULL),
+	(8405, 'p', '1', '/admin/orders/completed', 'GET', 'order:completed_list', NULL, NULL),
+	(8406, 'p', '1', '/admin/returns', 'GET', 'order:aftersale_list', NULL, NULL),
+	(8407, 'p', '1', '/admin/orders/profit', 'GET', 'order:profit_view', NULL, NULL),
+	(8408, 'p', '1', '/admin/orders/bulk-finish', 'POST', 'order:bulk_finish', NULL, NULL),
+	(8409, 'p', '1', '/admin/returns/order-lookup', 'GET', 'order:aftersale_list', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(8410, 'p', '1', '/admin/orders', 'GET', 'order:list', NULL, NULL),
+	(8411, 'p', '1', '/admin/returns/new', 'GET', 'order:aftersale_list', NULL, NULL),
+	(8412, 'p', '1', '/admin/returns/create', 'POST', 'order:aftersale_list', NULL, NULL),
+	(8413, 'p', '1', '/admin/returns/refund', 'POST', 'order:aftersale_list', NULL, NULL),
+	(8414, 'p', '1', '/admin/returns/cancel', 'POST', 'order:aftersale_list', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(8415, 'p', '1', '/admin/orders/shipping-address', 'POST', 'order:shipping_address', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(8416, 'p', '1', '/admin/orders/post-adjustment', 'POST', 'order:post_adjust', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 8416, true);

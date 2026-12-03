@@ -193,7 +193,7 @@ func TestOrderSettingsRoundTripAndAudit(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	if err := f.orders.SaveOrderSettings(ctx, f.projectID, &orderdto.OrderSettingsReq{
+	if err := f.orders.SaveOrderSettings(ctx, f.projectID, &orderdto.OrderSettingsReq{AutoFinishDays: 14,
 		UnpaidCancelMinutes: 45, PendingRemindDays: 5, ReturnWindowDays: 14, OrderNoPrefix: "SO",
 	}, "1", "tester"); err != nil {
 		t.Fatalf("保存订单设置失败: %v", err)
@@ -275,7 +275,7 @@ func shipPackage(t *testing.T, f *orderFixture, created *orderdto.CreateOrderRes
 func stableAttachmentID(t *testing.T, f *orderFixture) int64 {
 	t.Helper()
 	var id int64
-	if err := f.db.Raw("INSERT INTO sys_attachment (file_name, file_path, file_size, file_type, mime_type) "+
+	if err := f.db.Raw("INSERT INTO sys_attachment (file_name, file_path, file_size, file_type, mime_type) " +
 		"VALUES ('v.jpg', '/storage/v.jpg', 1, 'image', 'image/jpeg') RETURNING id").Scan(&id).Error; err != nil {
 		t.Fatalf("建凭证失败: %v", err)
 	}

@@ -1,0 +1,75 @@
+{{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{import "../partials/bulk_bar.html"}}
+{{block pageTitle()}}{{t("owPending", "待处理订单")}}{{end}}
+{{block topbarTitle()}}{{t("owPending", "待处理订单")}}{{end}}
+{{block body()}}
+{{project := .SelectedProject}}
+<div class="stack">
+    {{yield listFilterOpen()}}
+    <form id="pending-filters" action="/admin/orders/pending" method="get" class="filter-fields">
+        <label for="pending-project">{{t("owProject", "站点工程")}}</label>
+        <select id="pending-project" name="project" class="form-select">
+            {{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == project}}selected{{end}}>{{p.Name}}</option>{{end}}
+        </select>
+        <button class="btn" type="submit" name="status" value="{{.Status}}">{{t("owFilter", "筛选")}}</button>
+    </form>
+    <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
+        <button form="pending-filters" type="submit" name="status" value="" class="btn btn-sm{{if .Status == ""}} btn-primary{{end}}" aria-pressed="{{.Status == ""}}">{{t("owPendingAll", "全部待处理")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="pending" class="btn btn-sm{{if .Status == "pending"}} btn-primary{{end}}" aria-pressed="{{.Status == "pending"}}">{{t("owUnpaid", "待付款")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="paid" class="btn btn-sm{{if .Status == "paid"}} btn-primary{{end}}" aria-pressed="{{.Status == "paid"}}">{{t("owUnshipped", "未发货 / 待分包")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="shipping" class="btn btn-sm{{if .Status == "shipping"}} btn-primary{{end}}" aria-pressed="{{.Status == "shipping"}}">{{t("owShipping", "发货中")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="shipped" class="btn btn-sm{{if .Status == "shipped"}} btn-primary{{end}}" aria-pressed="{{.Status == "shipped"}}">{{t("owAwaitFinish", "已发待完结")}}</button>
+    </div>
+    {{yield listFilterClose()}}
+    {{yield listCardOpen(title=t("owPending", "待处理订单"))}}
+    {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+    <form data-write method="post" action="/admin/orders/bulk-finish" hx-post="/admin/orders/bulk-finish"
+          hx-target="#pending-finish-result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+        {{csrfField()}}
+        <input type="hidden" name="projectId" value="{{project}}">
+        {{if .CanBulkFinish}}
+        {{yield bulkBarOpen(count=t("owBulkCount", "已选 {n} 项"))}}
+        {{yield bulkBtn(label=t("owBulkFinish", "批量确认完结"), confirm=t("owBulkConfirm", "确认完结选中的订单？"))}}
+        {{yield bulkBarClose()}}
+        {{end}}
+        <div id="pending-finish-result" data-write-result role="status"></div>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table data-table-wide">
+                <thead><tr><th>{{if .CanBulkFinish}}<input type="checkbox" data-check-all aria-label="{{t("owSelectAll", "全选")}}">{{end}}</th><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owPlacedAt", "下单时间")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owProducts", "商品")}}</th><th>{{t("owPaid", "实付金额")}}</th><th>{{t("owStatus", "状态")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>
+                <tbody>
+                {{range _, row := .Orders}}
+                    {{label := .StatusLabels[row.Status]}}
+                    <tr>
+                        <td>{{if .CanBulkFinish && row.Status == "shipped" && !row.AftersaleActive}}<input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{row.OrderNo}}">{{end}}</td>
+                        <td><a href="/admin/orders/detail?from=pending&amp;project={{project}}&amp;orderId={{row.ID}}">{{row.OrderNo}}</a></td>
+                        <td>{{dateTime(row.CreateTime)}}</td><td>{{joinNonEmpty(" / ", row.CustomerName, row.ReceiverName)}}</td>
+                        <td>{{range _, item := row.Items}}<div>{{item.ProductName}} × {{item.Quantity}}</div>{{end}}</td>
+                        <td>{{money(row.Total, currencyPrefix(row.Currency))}}</td>
+                        <td>{{t(label.Key, label.Fallback)}}
+                            {{if row.Packages > 0}}<div>{{t("owPackageStatus", "包裹进度")}} {{row.ShippedPackages}} / {{row.Packages}}</div>{{end}}
+                            {{if row.Overdue && !row.AftersaleActive}}{{badge(t("owOverdue", "超期可完结"), "warning")}}{{end}}
+                            {{if row.AftersaleActive}}{{badge(t("owAsActive", "售后中"), "warning")}}{{end}}
+                        </td>
+                        <td class="row-actions">
+                            {{if row.Status == "pending" && .CanPay}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "pay", "project", project, "id", row.ID, "label", t("owConfirmPay", "确认付款"))}}{{end}}
+                            {{if (row.Status == "pending" || row.Status == "paid") && .CanCancel}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "cancel", "project", project, "id", row.ID, "label", t("owCancelOrder", "取消订单"))}}{{end}}
+                            {{if row.Status == "paid" && .CanDispatch}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/dispatch-form", "action", "", "project", project, "id", row.ID, "label", t("owDispatch", "分包推仓"))}}{{end}}
+                            {{if row.CanContinue && .CanDispatch}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/dispatch-form", "action", "", "project", project, "id", row.ID, "label", t("owMorePackages", "继续分包"))}}{{end}}
+                            {{if row.Status == "paid" && .CanAddress}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "address", "project", project, "id", row.ID, "label", t("owEditShip", "改收货地址"))}}{{end}}
+                {{if row.Status == "paid" && .CanReplace}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/replace-form", "action", "", "project", project, "id", row.ID, "label", t("owReplace", "凭证换品"))}}{{end}}
+                            {{if row.Status == "shipped" && !row.AftersaleActive && .CanFinish}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/finish-form", "action", "", "project", project, "id", row.ID, "label", t("owFinish", "确认完结"))}}{{end}}
+                            {{if .CanAftersale && row.Status != "pending"}}{{include "components/order_drawer_button.html" map("url", "/admin/returns/new", "action", "", "project", project, "id", row.ID, "label", t("owToAftersale", "转售后"))}}{{end}}
+                            {{if .CanAftersale && row.AftersaleActive}}<a href="/admin/returns?project={{project}}&amp;orderId={{row.ID}}">{{t("owAftersale", "售后单")}}</a>{{end}}
+                        </td>
+                    </tr>
+                {{else}}<tr><td colspan="8">{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}
+                </tbody>
+            </table>
+        </div>
+    </form>
+    {{pagerBar(.Pagination, "/admin/orders/pending")}}
+    {{yield listCardClose()}}
+</div>
+{{end}}

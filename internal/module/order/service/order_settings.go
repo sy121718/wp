@@ -16,7 +16,7 @@ import (
 
 // defaultOrderSettings 给出无设置行时的默认值（与旧硬编码常量一致）。
 func defaultOrderSettings() *orderdto.OrderSettingsReq {
-	return &orderdto.OrderSettingsReq{UnpaidCancelMinutes: 30, PendingRemindDays: 3, ReturnWindowDays: 7}
+	return &orderdto.OrderSettingsReq{UnpaidCancelMinutes: 30, PendingRemindDays: 3, ReturnWindowDays: 7, AutoFinishDays: 14}
 }
 
 // GetOrderSettings 读订单设置（缺失时给默认值）。
@@ -35,6 +35,7 @@ func (s *Service) GetOrderSettings(ctx context.Context, projectID string) (*orde
 	return &orderdto.OrderSettingsReq{
 		UnpaidCancelMinutes: row.UnpaidCancelMinutes, PendingRemindDays: row.PendingRemindDays,
 		ReturnWindowDays: row.ReturnWindowDays, OrderNoPrefix: row.OrderNoPrefix,
+		AutoFinishEnabled: row.AutoFinishEnabled, AutoFinishDays: row.AutoFinishDays,
 	}, nil
 }
 
@@ -51,11 +52,15 @@ func (s *Service) SaveOrderSettings(ctx context.Context, projectID string, in *o
 	if in.UnpaidCancelMinutes <= 0 || in.PendingRemindDays < 0 || in.ReturnWindowDays < 0 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
+	if in.AutoFinishDays < 1 || in.AutoFinishDays > 365 {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
 	now := time.Now().UTC()
 	row := &ordermodel.SettingsEntity{
 		ID: uuid.NewString(), ProjectID: pid,
 		UnpaidCancelMinutes: in.UnpaidCancelMinutes, PendingRemindDays: in.PendingRemindDays,
 		ReturnWindowDays: in.ReturnWindowDays, OrderNoPrefix: strings.TrimSpace(in.OrderNoPrefix),
+		AutoFinishEnabled: in.AutoFinishEnabled, AutoFinishDays: in.AutoFinishDays,
 		CreateTime: now, UpdateTime: now,
 	}
 	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {

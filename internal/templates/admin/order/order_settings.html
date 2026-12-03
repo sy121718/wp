@@ -4,7 +4,6 @@
 {{block pageTitle()}}{{ t("oeSetTitle", "订单设置") }}{{end}}
 {{block topbarTitle()}}{{ t("oeSetTitle", "订单设置") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 <div class="stack">
@@ -33,7 +32,7 @@
     <form data-write method="post" action="/admin/orders/settings/save"
           hx-post="/admin/orders/settings/save" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -57,7 +56,10 @@
                     <label class="form-label" for="oe-prefix">{{ t("oeSetPrefix", "订单号前缀") }}</label>
                     <input class="form-input" id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" value="{{st.OrderNoPrefix}}">
                 </div>
+                <div class="form-field"><label for="oe-auto-finish">{{t("owAutoFinish", "发货后无售后自动完结")}}</label><input id="oe-auto-finish" name="autoFinishEnabled" type="checkbox" value="true" {{if st.AutoFinishEnabled}}checked{{end}}></div>
+                <div class="form-field"><label for="oe-auto-days">{{t("owAutoDays", "自动完结天数（1–365 天）")}}</label><input id="oe-auto-days" name="autoFinishDays" class="form-input" type="number" min="1" max="365" value="{{st.AutoFinishDays}}" required></div>
             </div>
+            <p class="hint">{{t("owAutoHint", "仅全包已发、到期且无进行中售后的订单会自动完结并冻结。此后请发起完结后售后。")}}</p>
             <p class="hint">{{ t("oeSetHint", "修改只影响之后的订单；已下单订单按各自冻结快照。") }}</p>
         </section>
 

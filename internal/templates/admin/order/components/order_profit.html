@@ -1,0 +1,11 @@
+{{cur := currencyPrefix(.Currency)}}
+        {{if .Profit}}
+        <dl class="kv">
+            <div class="kv-item"><dt>{{ t("oeProfitMode", "口径") }}</dt><dd>{{ if .Profit.Estimate }}{{ t("oeProfitEst", "预估（未完结）") }}{{ else }}{{ t("oeProfitFrozen", "冻结（已完结）") }}{{ end }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitCost", "净出库成本") }}</dt><dd>{{ money(.Profit.CostTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitShip", "实际运费") }}</dt><dd>{{ money(.Profit.ShipCostTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitFee", "手续费及其他") }}</dt><dd>{{ money(.Profit.FeeTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitRefund", "退款合计") }}</dt><dd>{{ money(.Profit.RefundTotal, cur) }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeProfitAmount", "利润") }}</dt><dd><strong>{{ money(.Profit.ProfitAmount, cur) }}</strong></dd></div>
+        </dl>
+        {{end}}

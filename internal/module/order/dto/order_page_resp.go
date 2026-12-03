@@ -19,7 +19,8 @@ type StatusLabelFact struct {
 
 // OrderListPageResp 是订单列表页的渲染数据。
 type OrderListPageResp struct {
-	Title string `view:"title"`
+	WorkbenchCards *OrderWorkbenchCards
+	Title          string `view:"title"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -89,35 +90,13 @@ type OrderDetailPageResp struct {
 	// ListHref 是「返回列表」的完整链接。
 	ListHref string
 
-	// ActionStatus / ActionCancel / ActionRefund 是「该状态可执行哪些动作」的显示事实，
-	// 服务端仍是唯一裁决者；它们只决定入口按钮渲染与否。
-	CanTransition bool
-	CanCancel     bool
-	CanRefund     bool
-	TransitionURL string
-	CancelURL     string
-	RefundURL     string
-	NoteURL       string
+	Origin            string
+	AftersaleAllowed  bool
+	AddressAllowed    bool
+	CorrectionAllowed bool
 
 	// Blocks 是阶段 E 的业务区块（金额拆解 / 利润 / 包裹 / 费用 / 售后 / 更正）。
 	Blocks *OrderEBlockViews
-
-	LoadErr string
-}
-
-// OrderActionPageResp 是订单动作表单页的渲染数据（流转 / 取消 / 退款 / 备注各一页）。
-type OrderActionPageResp struct {
-	Title string `view:"title"`
-
-	// Action 是动作标识：status / cancel / refund / note。
-	Action string
-
-	SelectedProject string
-	Order           *OrderResp
-
-	OrderStatusLabel func(string) string
-
-	ListHref string
 
 	LoadErr string
 }
@@ -268,32 +247,6 @@ type CouponFormPageResp struct {
 	CancelHref      string
 }
 
-// PendingShipPageViewResp 是待发货页的渲染数据。
-type PendingShipPageViewResp struct {
-	Title string `view:"title"`
-
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Rows  []*PendingShipRow
-	Total int64
-
-	FilterKeyword string
-
-	LoadFailed bool
-	LoadError  string
-
-	Page  int
-	Limit int
-
-	Base string
-}
-
-// Paging 只交分页事实（总数 / 当前页 / 每页条数），窗口与链接由模板算。
-func (v PendingShipPageViewResp) Paging() pagination.Page {
-	return pagination.Page{Total: v.Total, Page: v.Page, Limit: v.Limit, Base: v.Base}
-}
-
 // CarrierListPageResp 是承运商页的渲染数据。
 type CarrierListPageResp struct {
 	Title string `view:"title"`
@@ -384,6 +337,8 @@ type ReturnDetailPageResp struct {
 	CanReject      bool
 	CanReceive     bool
 	CanRetryRefund bool
+	CanRefund      bool
+	CanCancel      bool
 	ApproveURL     string
 	RejectURL      string
 	ReceiveURL     string

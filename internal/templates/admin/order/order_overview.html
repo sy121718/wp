@@ -31,28 +31,7 @@
     {{end}}
 
     <section class="card">
-        <form method="get" action="{{base}}" class="filter-fields">
-            {{if len(.Projects) > 1}}
-            <div class="filter-field">
-                <label for="oe-ov-project">{{ t("admin.orders.field.project", "站点工程") }}</label>
-                <select class="form-select" id="oe-ov-project" name="project">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </div>
-            {{else}}
-            <input type="hidden" name="project" value="{{selectedProject}}">
-            {{end}}
-            {{include "../partials/date_filter.html" map(
-                "idPrefix", "oeOv",
-                "formAction", "",
-                "fromName", "from", "toName", "to",
-                "from", .From, "to", .To,
-                "presetName", "preset",
-                "resetHref", base + "?project=" + selectedProject,
-                "hint", "")}}
-        </form>
+        {{include "components/order_settlement_filter.html" map("path", "/admin/orders/overview", "project", .SelectedProject, "projects", .Projects, "s", .Settlement)}}
     </section>
 
     {* ===== 两组口径：左右并排，中间有分隔，绝不相加 ===== *}
@@ -124,21 +103,8 @@
     </div>
 
     {* ===== 共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("oeOvTrend", "已结算收入趋势") }}</h2>
-        {{if len(.TrendPoints) == 0}}
-        <p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>
-        {{else}}
-        <table class="data-table" aria-label="{{ t("oeOvTrend", "已结算收入趋势") }}">
-            <thead><tr><th>{{ t("oeOvDay", "日期") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
-            <tbody>
-            {{range _, p := .TrendPoints}}
-            <tr><td data-label="{{ t("oeOvDay", "日期") }}">{{p.Key}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(p.Value, cur) }}</td></tr>
-            {{end}}
-            </tbody>
-        </table>
-        {{end}}
-    </section>
+    {{include "components/order_settlement_metrics.html" .Settlement}}
+    {{include "components/order_settlement_periods.html" .Settlement}}
 
     {* ===== 清单：预估利润低者 / 亏损 / 滞销 ===== *}
     <div class="stack">

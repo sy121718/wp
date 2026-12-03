@@ -9,8 +9,8 @@ import (
 	correctionservice "go_wp/internal/module/correction/service"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
-	ordermodel "go_wp/internal/module/order/model"
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	ordermodel "go_wp/internal/module/order/model"
 )
 
 // 阶段 E 验收 1：多包 + 数量>1 + 实际运费 + 退货良品回库 + 外币冻结汇率。
@@ -140,7 +140,7 @@ func TestCorrectionRecomputesFrozenProfit(t *testing.T) {
 		t.Fatalf("更正后利润应同步重算：前 %d 后 %d（运费差 %d）", profitBefore, profitAfter, newFee-feeBefore)
 	}
 	// 概览：已结算利润 == 利润瀑布终点。
-	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "")
+	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "", "day")
 	if verr != nil {
 		t.Fatalf("读订单概览失败: %v", verr)
 	}

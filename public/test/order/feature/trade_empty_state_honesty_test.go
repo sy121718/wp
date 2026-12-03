@@ -345,16 +345,15 @@ func TestOrdersPageErrParamIsIgnored(t *testing.T) {
 }
 
 func TestOrdersMissingDetailSaysNotFound(t *testing.T) {
-	env := newTradePageEnv(t)
-	if env == nil {
-		return
-	}
+	f := newOrderFixture(t)
+	user := int64(1)
+	engine := workbenchEngine(t, f, &user)
 	i18n.InjectForTest(map[string]map[string]string{
 		orderenums.ErrOrderNotFound: {"zh-CN": "订单不存在", "en-US": "Order not found"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	alert := orderPageAlert(env.get(t, "/admin/orders/detail?project="+env.project+"&orderId=999999"))
+	alert := orderPageAlert(workbenchGet(t, engine, "/admin/orders/detail?project="+f.projectID+"&orderId=999999", http.StatusOK))
 	if !strings.Contains(alert, "订单不存在") {
 		t.Errorf("orderId 指向不存在的单时应说明原因，实际 %q", alert)
 	}

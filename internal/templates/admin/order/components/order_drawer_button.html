@@ -1,0 +1,3 @@
+<button type="button" class="btn btn-sm" data-drawer-open data-drawer-size="wide"
+        hx-get="{{.url}}?project={{.project}}&amp;orderId={{.id}}{{if .action}}&amp;action={{.action}}{{end}}"
+        hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{.label}}">{{.label}}</button>

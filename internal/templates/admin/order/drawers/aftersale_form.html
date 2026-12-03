@@ -1,0 +1,60 @@
+{{if .Order}}
+{{o := .Order}}
+<form data-drawer-fragment data-write method="post" action="/admin/returns/create" hx-post="/admin/returns/create"
+      hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload class="form-stack">
+    {{csrfField()}}
+    <input type="hidden" name="projectId" value="{{.Project}}">
+    <input type="hidden" name="orderId" value="{{o.ID}}">
+    <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+    <h2>{{o.OrderNo}} · {{o.CustomerName}}</h2>
+    <p>{{if o.Frozen}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</p>
+    <div class="form-grid">
+        <div class="form-field"><label for="as-type">{{t("owAsType", "售后类型")}}</label>
+            <select class="form-select" id="as-type" name="serviceType" required>
+                <option value="return_refund">{{t("owReturnRefund", "退货退款")}}</option><option value="refund_only">{{t("owRefundOnly", "仅退款 / 补差价")}}</option>
+                <option value="exchange">{{t("owExchange", "换货")}}</option><option value="reship">{{t("owReship", "补发")}}</option><option value="gift">{{t("owGift", "赠送")}}</option>
+            </select>
+        </div>
+        <div class="form-field"><label for="as-refund">{{t("owRefundCents", "退款金额（原币分）")}}</label><input class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0"></div>
+        {{if o.Frozen}}<div class="form-field"><label for="as-date">{{t("owBookDate", "记账日")}}</label><input class="form-input" id="as-date" name="adjustDay" type="date"></div>{{end}}
+        <div class="form-field"><label for="as-reason">{{t("owReason", "原因")}}</label><textarea class="form-textarea" id="as-reason" name="reason" maxlength="255" required></textarea></div>
+        <div class="form-field"><label>{{t("owVouchers", "凭证")}}</label>
+            <div class="attach-pick" data-attach-pick>
+                <div data-attach-grid></div>
+                <button type="button" class="btn btn-sm" data-attach-add>{{t("owPickVoucher", "选择凭证")}}</button>
+                <div data-attach-values data-attach-name="attachmentIds"></div>
+            </div>
+        </div>
+    </div>
+    {{if len(o.Items) > 0}}
+    <div class="table-wrap table-scroll"><table class="data-table">
+        <thead><tr><th>{{t("owProducts", "商品")}}</th><th>{{t("owReturnQty", "退货数量")}}</th><th>{{t("owReshipQty", "换发 / 补寄数量")}}</th></tr></thead>
+        <tbody>{{range _, item := o.Items}}
+            <tr><th scope="row">{{item.ProductName}} × {{item.Quantity}}</th>
+                <td><input type="hidden" name="returnItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReturnQty", "退货数量")}} {{item.ProductName}}"></td>
+                <td><input type="hidden" name="reshipItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReshipQty", "换发 / 补寄数量")}} {{item.ProductName}}"></td></tr>
+        {{end}}</tbody>
+    </table></div>
+    {{end}}
+    <div class="form-actions"><button class="btn btn-ghost" type="button" data-drawer-close>{{t("commonCancel", "取消")}}</button><button class="btn btn-primary" type="submit" data-requires-js hidden disabled>{{t("owCreateAs", "新建售后单")}}</button></div>
+</form>
+{{else}}
+<div class="form-stack" data-drawer-fragment>
+    <form method="get" action="/admin/returns/new" hx-get="/admin/returns/new"
+          hx-trigger="submit, input changed delay:300ms from:#as-lookup" hx-sync="this:replace"
+          hx-target="#as-lookup-results" hx-select="#as-lookup-results > *" hx-swap="innerHTML" class="form-stack">
+        <input type="hidden" name="project" value="{{.Project}}">
+        <div class="form-field">
+            <label for="as-lookup">{{t("owSearchOrder", "搜索订单")}}</label>
+            <input id="as-lookup" class="form-input" name="q" value="{{.Keyword}}" type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results">
+        </div>
+    </form>
+    {{project := .Project}}
+    <div id="as-lookup-results" class="stack" aria-live="polite">
+        {{range _, o := .Matches}}
+        <button type="button" class="btn" hx-get="/admin/returns/new?project={{project}}&amp;orderId={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML">{{o.OrderNo}} · {{o.CustomerName}} · {{money(o.Total, currencyPrefix(o.Currency))}}</button>
+        {{else}}{{if .Keyword}}{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}{{end}}{{end}}
+    </div>
+</div>
+{{end}}

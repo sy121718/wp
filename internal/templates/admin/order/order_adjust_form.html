@@ -14,15 +14,7 @@
         <div class="kv-item"><dt>{{ t("oeProfitMode", "口径") }}</dt><dd>{{ t("oeProfitFrozen", "冻结（已完结）") }}</dd></div>
     </dl>
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label req" for="adj-kind">{{ t("oeFeeKind", "类型") }}</label>
-            <select class="form-select" id="adj-kind" name="kind" required>
-                <option value="refund">{{ t("oeFeeRefund", "退款") }}</option>
-                <option value="payment_fee">{{ t("oeFeePay", "支付手续费") }}</option>
-                <option value="return_shipping">{{ t("oeFeeReturnShip", "退货运费") }}</option>
-                <option value="other">{{ t("oeFeeOther", "其他费用") }}</option>
-            </select>
-        </div>
+        <input type="hidden" name="kind" value="fee">
         <div class="form-field">
             <label class="form-label req" for="adj-amount">{{ t("oeOvValue", "金额") }}</label>
             <input class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0" required>

@@ -17,7 +17,7 @@ CREATE TABLE public.order_post_adjustments (
     operator_id text DEFAULT ''::text NOT NULL,
     operator_name text DEFAULT ''::text NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT order_post_adjustments_kind_check CHECK ((kind = ANY (ARRAY['refund'::text, 'fee'::text, 'other'::text])))
+    CONSTRAINT order_post_adjustments_kind_check CHECK ((kind = ANY (ARRAY['refund'::text, 'fee'::text, 'after_sale_cost'::text, 'other'::text])))
 );
 
 ALTER TABLE ONLY public.order_post_adjustments FORCE ROW LEVEL SECURITY;

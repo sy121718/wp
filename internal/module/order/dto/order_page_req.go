@@ -23,6 +23,7 @@ type OrderListPageQuery struct {
 
 // OrderDetailPageQuery 是订单详情页的查询：列表上下文原样带回，便于返回列表。
 type OrderDetailPageQuery struct {
+	Origin        string `form:"from"`
 	Project       string `form:"project"`
 	OrderID       string `form:"orderId"`
 	Status        string `form:"status"`
@@ -30,7 +31,7 @@ type OrderDetailPageQuery struct {
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
 	Fulfillment   string `form:"fulfillment"`
-	From          string `form:"from"`
+	From          string `form:"dateFrom"`
 	To            string `form:"to"`
 	Sales         string `form:"sales"`
 }

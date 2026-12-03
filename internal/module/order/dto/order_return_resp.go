@@ -30,8 +30,13 @@ type ReturnResp struct {
 	Status      string `json:"status"`
 	StatusLabel string `json:"statusLabel"`
 
-	StatusTone string `json:"-"`
-	Reason     string `json:"reason"`
+	ServiceType string `json:"serviceType"`
+	Stage       string `json:"stage"`
+	Unified     bool   `json:"-"`
+	CanRefund   bool   `json:"-"`
+	CanCancel   bool   `json:"-"`
+	StatusTone  string `json:"-"`
+	Reason      string `json:"reason"`
 
 	RefundAmount  int64           `json:"refundAmount"`
 	RefundLabel   string          `json:"refundLabel"`

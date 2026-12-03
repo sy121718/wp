@@ -34,7 +34,7 @@ func overviewRange(fromRaw, toRaw string) (string, string) {
 }
 
 // OrderOverview 组装订单概览页（已结算 / 预估两组 + 利润瀑布 + 拆解 + 趋势 + 清单）。
-func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw string) (*orderdto.OrderOverviewPageResp, error) {
+func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, grain string) (*orderdto.OrderOverviewPageResp, error) {
 	pid, err := s.settingsProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -55,7 +55,11 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw s
 	out := &orderdto.OrderOverviewPageResp{
 		SelectedProject: pid, From: fromRaw, To: toRaw, Currency: orderCurrency(),
 	}
-	out.SettledOrderCount, out.SettledRevenue, out.SettledProfit = sumProfit(settled)
+	out.Settlement, err = s.SettlementSummary(ctx, pid, fromRaw, toRaw, grain)
+	if err != nil {
+		return nil, err
+	}
+	out.SettledOrderCount, out.SettledRevenue, out.SettledProfit = out.Settlement.Total.Orders, out.Settlement.Total.Revenue, out.Settlement.Total.Profit
 	var estRevenue, estProfit int64
 	for _, r := range open {
 		estRevenue += r.Total + r.CustomerShipping
@@ -72,7 +76,7 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw s
 		estProfit += r.ProfitAmount
 	}
 	out.EstimatedOrderCount, out.EstimatedRevenue, out.EstimatedProfit = int64(len(open)), estRevenue, estProfit
-	out.ProfitWaterfall = profitWaterfall(settled)
+	out.ProfitWaterfall = settlementWaterfall(out.Settlement.Total)
 	out.ByPayment = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.PaymentMethod }, "oePayAll")
 	out.BySource = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.CreatedVia }, "oeSourceAll")
 	out.EstimatedOrders = rankByProfit(open, 10)
@@ -189,27 +193,17 @@ func sumProfit(rows []*ordermodel.OrderOverviewRow) (count, revenue, profit int6
 	return count, revenue, profit
 }
 
-// profitWaterfall 利润瀑布（已结算）：收入 → 退款 → 成本 → 运费 → 费用 → 利润。
-func profitWaterfall(rows []*ordermodel.OrderOverviewRow) []*orderdto.OverviewRankRow {
-	var revenue, refunds, cost, ship, fee int64
-	for _, r := range rows {
-		revenue += r.Total + r.CustomerShipping
-		refunds += r.RefundTotal
-		cost += r.CostTotal
-		ship += r.ShipCostTotal
-		fee += r.FeeTotal
-	}
-	profit := revenue - refunds - cost - ship - fee
+// settlementWaterfall 展示同一份冻结结算数据的利润分解。
+func settlementWaterfall(total orderdto.SettlementPeriod) []*orderdto.OverviewRankRow {
 	items := []struct {
 		label, sub string
 		value      int64
 	}{
-		{"oeWfRevenue", "收入（含客户运费）", revenue},
-		{"oeWfRefund", "退款", -refunds},
-		{"oeWfCost", "出库成本", -cost},
-		{"oeWfShip", "实际运费", -ship},
-		{"oeWfFee", "手续费及其他", -fee},
-		{"oeWfProfit", "利润", profit},
+		{"owNetSales", "净销售额", total.Revenue},
+		{"oeWfCost", "出库成本", -total.OutboundCost},
+		{"oeWfShip", "实际运费", -total.ShippingCost},
+		{"oeWfFee", "手续费及其他", -total.Fees},
+		{"oeWfProfit", "利润", total.Profit},
 	}
 	out := make([]*orderdto.OverviewRankRow, 0, len(items))
 	for _, it := range items {

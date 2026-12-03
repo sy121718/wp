@@ -1,5 +1,5 @@
 {* admin/order/order_detail.html — 订单详情页：只读事实 / 订单项 / 流转链。
-   写动作（流转、取消、退款、备注）各自在独立的动作页，本页只给入口。 *}
+   写动作由各阶段的抽屉承接。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("admin.orders.detail.heading", "订单详情")}}{{end}}
 {{block topbarTitle()}}{{t("admin.orders.heading", "订单管理")}}{{end}}
@@ -16,62 +16,26 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{listHref}}">{{t("admin.orders.action.back", "返回列表")}}</a>
-            {{if .Order}}{{if isset(.Buttons["order.assign"])}}
-            <button type="button" class="btn btn-ghost" data-drawer-open
-                    hx-get="/admin/orders/assign-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{t("admin.orders.assign.title", "分配订单")}}">{{t("admin.orders.assign.action", "分配")}}</button>
-            {{end}}{{end}}
-            {{if .Order}}{{if not .Order.Head.FrozenAt}}
-            {{if .Blocks}}{{if isset(.Buttons["oeBtnDispatch"])}}
-            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/orders/dispatch-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("odDispatchOK", "分包推单") }}">{{ t("odDispatchOK", "分包推单") }}</button>
-            {{end}}{{end}}
-            {{if .Blocks}}{{if isset(.Buttons["oeBtnRefundNR"])}}
-            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/orders/refund-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("odRefundSubmit", "退款不退货") }}">{{ t("odRefundSubmit", "退款不退货") }}</button>
-            {{end}}{{end}}
-            {{if .Blocks}}{{if isset(.Buttons["oeBtnFinish"])}}
-            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/orders/finish-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("odFinishSubmit", "完结订单") }}">{{ t("odFinishSubmit", "完结订单") }}</button>
-            {{end}}{{end}}
-            {{if .Blocks}}{{if isset(.Buttons["oeBtnReplace"])}}
-            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/orders/replace-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("oeBtnReplace", "凭证换品") }}">{{ t("oeBtnReplace", "凭证换品") }}</button>
-            {{end}}{{end}}
-            {{if .Blocks}}{{if isset(.Buttons["oeBtnReship"])}}
-            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/orders/reship-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("oeBtnReship", "补发") }}">{{ t("oeBtnReship", "补发") }}</button>
-            {{end}}{{end}}
-            {{end}}{{end}}
-            {{if .Blocks}}{{if .Blocks.Frozen}}{{if isset(.Buttons["oeBtnAdjust"])}}
-            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/orders/post-adjustment-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("odAdjNew", "记调整单") }}">{{ t("odAdjNew", "记调整单") }}</button>
-            {{end}}{{end}}{{end}}
-            {{if .CanTransition}}{{if isset(.Buttons["order.status"])}}
-            <a class="btn" href="{{.TransitionURL}}">{{t("admin.orders.action.transition", "流转状态")}}</a>
-            {{end}}{{end}}
-            {{if .CanCancel}}{{if isset(.Buttons["order.cancel"])}}
-            <a class="btn btn-danger" href="{{.CancelURL}}">{{t("admin.orders.action.cancel", "取消订单")}}</a>
-            {{end}}{{end}}
-            {{if .CanRefund}}{{if isset(.Buttons["order.refund"])}}
-            <a class="btn" href="{{.RefundURL}}">{{t("admin.orders.action.refund", "退款")}}</a>
-            {{end}}{{end}}
-            {{if isset(.Buttons["order.note"])}}
-            <a class="btn btn-ghost" href="{{.NoteURL}}">{{t("admin.orders.note.heading", "后台备注")}}</a>
+            {{if .Origin == "pending"}}<a class="btn btn-ghost" href="/admin/orders/pending?project={{.SelectedProject}}">{{t("owBack", "返回列表")}}</a>
+            {{else if .Origin == "completed"}}<a class="btn btn-ghost" href="/admin/orders/completed?project={{.SelectedProject}}">{{t("owBack", "返回列表")}}</a>
+            {{else}}<a class="btn btn-ghost" href="{{listHref}}">{{t("owBack", "返回列表")}}</a>{{end}}
+            {{if .Order}}
+            {{p := .SelectedProject}}{{id := .Order.Head.ID}}{{s := .Order.Head.Status}}
+            {{if !.Order.Head.FrozenAt}}
+                {{if s == "pending" && isset(.Buttons["order.status"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "pay", "project", p, "id", id, "label", t("owConfirmPay", "确认付款"))}}{{end}}
+                {{if (s == "pending" || s == "paid") && isset(.Buttons["order.cancel"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "cancel", "project", p, "id", id, "label", t("owCancelOrder", "取消订单"))}}{{end}}
+                {{if s == "paid" && isset(.Buttons["oeBtnDispatch"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/dispatch-form", "action", "", "project", p, "id", id, "label", t("owDispatch", "分包推仓"))}}{{end}}
+                {{if .Blocks && .Blocks.CanContinue && isset(.Buttons["oeBtnDispatch"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/dispatch-form", "action", "", "project", p, "id", id, "label", t("owMorePackages", "继续分包"))}}{{end}}
+                {{if s == "paid" && .AddressAllowed}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "address", "project", p, "id", id, "label", t("owEditShip", "改收货地址"))}}{{end}}
+                {{if s == "paid" && isset(.Buttons["oeBtnReplace"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/replace-form", "action", "", "project", p, "id", id, "label", t("owReplace", "凭证换品"))}}{{end}}
+                {{if s == "shipped" && .Blocks && !.Blocks.AftersaleActive && isset(.Buttons["oeBtnFinish"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/finish-form", "action", "", "project", p, "id", id, "label", t("owFinish", "确认完结"))}}{{end}}
+                {{if .AftersaleAllowed && (s == "paid" || s == "ready_to_ship" || s == "partial_shipped" || s == "reshipping" || s == "shipped")}}{{include "components/order_drawer_button.html" map("url", "/admin/returns/new", "action", "", "project", p, "id", id, "label", t("owToAftersale", "转售后"))}}{{end}}
+                {{if (s == "pending" || s == "ready_to_ship" || s == "partial_shipped" || s == "reshipping" || s == "shipped") && isset(.Buttons["order.note"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "note", "project", p, "id", id, "label", t("owAdminNote", "后台备注"))}}{{end}}
+            {{else if s == "completed"}}
+                {{if .AftersaleAllowed}}{{include "components/order_drawer_button.html" map("url", "/admin/returns/new", "action", "", "project", p, "id", id, "label", t("owPostAs", "发起完结后售后"))}}{{end}}
+                {{if .CorrectionAllowed}}<button id="order-correction" type="button" class="btn" data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide" data-drawer-title="{{t("corrTitle", "更正")}}">{{t("corrTitle", "更正")}}</button>{{end}}
+                {{if .Blocks && .Blocks.Profit && isset(.Buttons["oeBtnAdjust"])}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/post-adjustment-form", "action", "", "project", p, "id", id, "label", t("owAddFee", "补记通道费"))}}{{end}}
+            {{end}}
             {{end}}
         </div>
     </header>
@@ -167,7 +131,7 @@
     {{if b}}
     {* ===== 阶段 E：金额拆解 + 利润（完结为冻结值，未完结为预估） ===== *}
     <section class="card card-body">
-        <h2 class="card-title">{{ t("oeAmountTitle", "金额拆解与利润") }}</h2>
+        <h2 class="card-title">{{ t("owOrderAmounts", "订单金额") }}</h2>
         {{if b.Amount}}
         <dl class="kv">
             <div class="kv-item"><dt>{{ t("oeAmtSub", "商品小计") }}</dt><dd>{{ money(b.Amount.Subtotal, cur) }}</dd></div>
@@ -179,16 +143,7 @@
             <div class="kv-item"><dt>{{ t("oeAmountFX", "冻结汇率") }}</dt><dd>{{ if b.Amount.FXRateText }}{{ b.Amount.FXRateText }}{{ else }}—{{ end }}</dd></div>
         </dl>
         {{end}}
-        {{if b.Profit}}
-        <dl class="kv">
-            <div class="kv-item"><dt>{{ t("oeProfitMode", "口径") }}</dt><dd>{{ if b.Profit.Estimate }}{{ t("oeProfitEst", "预估（未完结）") }}{{ else }}{{ t("oeProfitFrozen", "冻结（已完结）") }}{{ end }}</dd></div>
-            <div class="kv-item"><dt>{{ t("oeProfitCost", "净出库成本") }}</dt><dd>{{ money(b.Profit.CostTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt>{{ t("oeProfitShip", "实际运费") }}</dt><dd>{{ money(b.Profit.ShipCostTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt>{{ t("oeProfitFee", "手续费及其他") }}</dt><dd>{{ money(b.Profit.FeeTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt>{{ t("oeProfitRefund", "退款合计") }}</dt><dd>{{ money(b.Profit.RefundTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt>{{ t("oeProfitAmount", "利润") }}</dt><dd><strong>{{ money(b.Profit.ProfitAmount, cur) }}</strong></dd></div>
-        </dl>
-        {{end}}
+        {{include "components/order_profit.html" map("Profit", b.Profit, "Currency", b.Amount.FXBaseCode)}}
     </section>
 
     {* ===== 包裹（分包推单 × 仓库出库单 source_ref） ===== *}
@@ -221,6 +176,7 @@
 
     {* ===== 费用与售后 ===== *}
     <section class="card card-body">
+        {{if b.Profit}}
         <h2 class="card-title">{{ t("oeFeeTitle", "费用与退款") }}</h2>
         {{if len(b.Fees) == 0}}<p class="hint">{{ t("oeFeeEmpty", "这一单还没有费用记录。") }}</p>{{else}}
         <table class="data-table">
@@ -231,6 +187,7 @@
             {{end}}
             </tbody>
         </table>
+        {{end}}
         {{end}}
         <h2 class="card-title">{{ t("oeRetTitle", "售后（退货）") }}</h2>
         {{if len(b.Returns) == 0}}<p class="hint">{{ t("oeRetEmpty", "这一单没有售后记录。") }}</p>{{else}}
@@ -246,16 +203,10 @@
     </section>
 
     {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
-    {{if b.Frozen}}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("corrTitle", "更正") }}</h2>
-        <p class="page-sub">{{ t("corrFrozenHint", "单据已完结冻结，录错请走更正；更正会留版本快照，不改变库存成本。") }} {{ t("oeFrozenAt", "冻结时间") }}：{{b.FrozenAtText}}</p>
-        <div class="form-actions">
-            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-corr-{{head.ID}}" data-drawer-size="wide"
-                    data-drawer-title="{{ t("corrTitle", "更正") }}">{{ t("corrTitle", "更正") }}</button>
-        </div>
-        {{include "../partials/correction_drawer.html" map("DocType", "order", "DocID", head.ID, "ProjectID", .SelectedProject, "Fields", b.CorrectionFields, "csrf_token", .["csrf_token"])}}
-    </section>
+    {{if b.Frozen && b.Profit}}
+    {{if .CorrectionAllowed}}
+    {{include "../partials/correction_drawer.html" map("DocType", "order", "DocID", head.ID, "ProjectID", .SelectedProject, "Fields", b.CorrectionFields, "csrf_token", .["csrf_token"])}}
+    {{end}}
     {{include "../partials/correction_history.html" map("Versions", b.CorrectionVers, "DocType", "order", "DocID", head.ID)}}
 
     <section class="card card-body">

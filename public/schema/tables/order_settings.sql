@@ -8,11 +8,14 @@ CREATE TABLE public.order_settings (
     pending_remind_days integer DEFAULT 3 NOT NULL,
     return_window_days integer DEFAULT 7 NOT NULL,
     order_no_prefix text DEFAULT ''::text NOT NULL,
+    auto_finish_enabled boolean DEFAULT false NOT NULL,
+    auto_finish_days integer DEFAULT 14 NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT order_settings_unpaid_check CHECK ((unpaid_cancel_minutes > 0)),
     CONSTRAINT order_settings_remind_check CHECK ((pending_remind_days >= 0)),
-    CONSTRAINT order_settings_window_check CHECK ((return_window_days >= 0))
+    CONSTRAINT order_settings_window_check CHECK ((return_window_days >= 0)),
+    CONSTRAINT order_settings_auto_finish_days_check CHECK ((auto_finish_days >= 1 AND auto_finish_days <= 365))
 );
 
 ALTER TABLE ONLY public.order_settings FORCE ROW LEVEL SECURITY;

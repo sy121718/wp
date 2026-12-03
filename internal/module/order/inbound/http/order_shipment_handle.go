@@ -13,14 +13,11 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/reqparams"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
 const (
-	// PendingShipPageTemplate 是待发货页模板。
-	PendingShipPageTemplate = "admin/order/order_pending_ship.html"
 	// ShipFormPageTemplate 是发货表单片段模板。
 	ShipFormPageTemplate = "admin/order/order_ship_form.html"
 	// OrderCarriersPageTemplate 是承运商页模板。
@@ -28,7 +25,6 @@ const (
 	// OrderCarrierFormPageTemplate 是承运商新建 / 编辑页模板。
 	OrderCarrierFormPageTemplate = "admin/order/order_carrier_form.html"
 
-	pendingShipPath   = "/admin/orders/pending-ship"
 	shipFormPath      = "/admin/orders/ship-form"
 	orderCarriersPath = "/admin/order-carriers"
 )
@@ -196,83 +192,6 @@ type orderShipmentPageHandle struct {
 // NewOrderShipmentPageHandle 构造发货页面控制器。
 func NewOrderShipmentPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectLister) *orderShipmentPageHandle {
 	return &orderShipmentPageHandle{svc: svc, projects: projects}
-}
-
-// PendingShipPage 渲染待发货页。
-func (h *orderShipmentPageHandle) PendingShipPage(c *gin.Context) {
-	query, err := binding.ParseQuery[orderdto.ShipmentPageQueryReq](c)
-	if err != nil {
-		pageview.FailParam(c, "order")
-		return
-	}
-	data, _ := h.pendingShipView(c, query)
-	pageview.RenderPage(c, PendingShipPageTemplate, data)
-}
-
-func pendingShipWindow(query *orderdto.ShipmentPageQueryReq) (page, limit int) {
-	page, limit = query.Page, query.Limit
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 {
-		limit = 20
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	return page, limit
-}
-
-func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdto.ShipmentPageQueryReq) (*orderdto.PendingShipPageViewResp, bool) {
-	ctx := c.Request.Context()
-	page, limit := pendingShipWindow(query)
-	projects, loadErr := h.projects.List(ctx)
-	loadFailed := loadErr != nil
-	if loadFailed {
-		projects = nil
-	}
-	selected := projectcontract.PickSelected(query.ProjectID, projects)
-	rows := []*orderdto.PendingShipRow{}
-	total := int64(0)
-	pageErr := ""
-	if loadFailed {
-		pageErr = orderFacingError(c, loadErr)
-	} else if selected != "" {
-		res, err := h.svc.ListPendingShip(ctx, &orderdto.PendingShipReq{
-			ProjectID: selected,
-			Keyword:   strings.TrimSpace(query.Keyword),
-			Page:      page,
-			Limit:     limit,
-		})
-		if err != nil {
-			loadFailed = true
-			pageErr = orderFacingError(c, err)
-		} else if res != nil {
-			rows, total = res.List, res.Total
-			if res.Page > 0 {
-				page = res.Page
-			}
-			if res.Limit > 0 {
-				limit = res.Limit
-			}
-			if rows == nil {
-				rows = []*orderdto.PendingShipRow{}
-			}
-		}
-	}
-	return &orderdto.PendingShipPageViewResp{
-		Projects:        projects,
-		SelectedProject: selected,
-		Rows:            rows,
-		Total:           total,
-		FilterKeyword:   strings.TrimSpace(query.Keyword),
-		LoadFailed:      loadFailed,
-		LoadError:       pageErr,
-		Page:            page,
-		Limit:           limit,
-		Base: reqparams.FilterBaseURL(pendingShipPath,
-			map[string]string{"project": selected, "keyword": strings.TrimSpace(query.Keyword)}),
-	}, loadFailed
 }
 
 func (h *orderShipmentPageHandle) carrierView(c *gin.Context, requested string) *orderdto.CarrierListPageResp {

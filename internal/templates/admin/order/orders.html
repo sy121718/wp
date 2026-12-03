@@ -26,6 +26,7 @@
 {{statusLabel := .OrderStatusLabel}}
 {{listTitle := t("admin.orders.heading", "订单管理")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myOrdersTitle", "我的订单")}}{{end}}
 <div class="stack orders-page">
+    {{if isset(.WorkbenchCards)}}{{include "components/order_workbench_cards.html" .}}{{end}}
     {{if .LoadErr != ""}}
     <p class="badge badge-warning" role="alert">{{t("admin.orders.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}

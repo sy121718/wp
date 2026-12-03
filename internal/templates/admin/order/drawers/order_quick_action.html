@@ -1,0 +1,44 @@
+<div data-drawer-fragment class="form-stack">
+    <h2>{{.OrderNo}}</h2>
+    {{if .Action == "pay"}}
+    <form data-write method="post" action="/api/order/status" hx-post="/api/order/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+        {{csrfField()}}
+        <input type="hidden" name="orderId" value="{{.OrderID}}"><input type="hidden" name="toStatus" value="paid">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p><button type="submit" class="btn btn-primary">{{t("owConfirmPay", "确认付款")}}</button>
+    </form>
+    {{else if .Action == "cancel"}}
+    <form data-write method="post" action="/api/order/cancel" hx-post="/api/order/cancel" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+        {{csrfField()}}
+        <input type="hidden" name="orderId" value="{{.OrderID}}">
+        <label for="ow-cancel-reason">{{t("owReason", "原因")}}</label><textarea class="form-textarea" id="ow-cancel-reason" name="reason" required></textarea>
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p><button type="submit" class="btn btn-danger">{{t("owCancelOrder", "取消订单")}}</button>
+    </form>
+    {{else if .Action == "address"}}
+    <form data-write method="post" action="/admin/orders/shipping-address" hx-post="/admin/orders/shipping-address" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+        {{csrfField()}}
+        <input type="hidden" name="orderId" value="{{.OrderID}}"><input type="hidden" name="projectId" value="{{.ProjectID}}">
+        <div data-write-result></div><p class="form-hint" data-write-status role="status" hidden></p>
+        <div class="form-grid">
+            <div class="form-field"><label for="ow-ship-Name">{{t("owShipName", "收件人")}}</label><input id="ow-ship-Name" name="shipName" class="form-input" value="{{.Shipping.Name}}" maxlength="60" required></div>
+            <div class="form-field"><label for="ow-ship-Phone">{{t("owShipPhone", "电话")}}</label><input id="ow-ship-Phone" name="shipPhone" class="form-input" value="{{.Shipping.Phone}}" maxlength="40" required></div>
+            <div class="form-field"><label for="ow-ship-Country">{{t("owShipCountry", "国家或地区代码")}}</label><input id="ow-ship-Country" name="shipCountry" class="form-input" value="{{.Shipping.Country}}" maxlength="2" required></div>
+            <div class="form-field"><label for="ow-ship-Province">{{t("owShipProvince", "省 / 州")}}</label><input id="ow-ship-Province" name="shipProvince" class="form-input" value="{{.Shipping.Province}}" maxlength="40"></div>
+            <div class="form-field"><label for="ow-ship-City">{{t("owShipCity", "城市")}}</label><input id="ow-ship-City" name="shipCity" class="form-input" value="{{.Shipping.City}}" maxlength="40"></div>
+            <div class="form-field"><label for="ow-ship-District">{{t("owShipDistrict", "区 / 县")}}</label><input id="ow-ship-District" name="shipDistrict" class="form-input" value="{{.Shipping.District}}" maxlength="40"></div>
+            <div class="form-field"><label for="ow-ship-Address">{{t("owShipAddress", "详细地址")}}</label><input id="ow-ship-Address" name="shipAddress" class="form-input" value="{{.Shipping.Address}}" maxlength="255" required></div>
+            <div class="form-field"><label for="ow-ship-Zip">{{t("owShipZip", "邮编")}}</label><input id="ow-ship-Zip" name="shipZip" class="form-input" value="{{.Shipping.Zip}}" maxlength="20"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">{{t("commonSave", "保存")}}</button>
+    </form>
+    {{else}}
+    <form data-write method="post" action="/api/order/note" hx-post="/api/order/note" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+        {{csrfField()}}
+        <input type="hidden" name="orderId" value="{{.OrderID}}">
+        <label for="ow-order-note">{{t("owAdminNote", "后台备注")}}</label><textarea class="form-textarea" id="ow-order-note" name="adminNote">{{.AdminNote}}</textarea>
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p><button type="submit" class="btn btn-primary">{{t("commonSave", "保存")}}</button>
+    </form>
+    {{end}}
+</div>
