@@ -152,7 +152,6 @@ INSERT INTO public.sys_menus VALUES
 	(131, 'user:customer_list', '客户概览', 129, 2, '/admin/customers/overview', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, NULL),
 	(132, 'user:customer_list', 'RFM 分析', 129, 2, '/admin/customers/rfm', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:56.082292+08', 0, '2026-11-15 20:36:56.082292+08', NULL, NULL),
 	(133, 'user:customer_list', '群组留存', 129, 2, '/admin/customers/cohort', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:56.084836+08', 0, '2026-11-15 20:36:56.084836+08', NULL, NULL),
-	(134, 'order:overview', '销售概览', 96, 2, '/admin/orders/overview', 'view.order.sales', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:56.11387+08', 0, '2026-11-15 20:36:56.11387+08', NULL, NULL),
 	(6, 'project:list', '项目管理', 5, 2, '', 'view.project', '', '', 1, 1, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.150548+08', 0, '2026-11-15 20:36:56.121487+08', NULL, NULL),
 	(10, 'artifact:detail', '构建产物', 5, 2, '', 'view.artifact', '', '', 1, 1, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.150548+08', 0, '2026-11-15 20:36:56.121487+08', NULL, NULL),
 	(11, 'publication:receipts_pending', '发布管理', 5, 2, '', 'view.publication', '', '', 1, 1, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.150548+08', 0, '2026-11-15 20:36:56.121487+08', NULL, NULL),

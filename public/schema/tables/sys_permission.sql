@@ -379,7 +379,6 @@ INSERT INTO public.sys_permission VALUES
 	(478, 'order:carrier_manage', '承运商配置', 'order', '/api/order/carrier/update', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(488, 'order:currency_rate_get', '读汇率', 'order', '/api/order/currency/rate', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(489, 'order:currency_rate_set', '写汇率', 'order', '/api/order/currency/rate', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
-	(495, 'order:overview', '销售概览', 'order', '/admin/orders/overview', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(496, 'order:pending_ship', '待发货', 'order', '/api/order/shipment/pending', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(503, 'order:ship', '订单发货', 'order', '/api/order/shipment/create', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(504, 'order:ship_form', '发货表单', 'order', '/api/order/shipment/form', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),

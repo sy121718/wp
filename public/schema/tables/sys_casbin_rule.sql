@@ -352,7 +352,6 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(330, 'p', '1', '/api/order/carrier/update', 'POST', 'order:carrier_manage', NULL, NULL),
 	(331, 'p', '1', '/api/order/currency/rate', 'GET', 'order:currency_rate_get', NULL, NULL),
 	(332, 'p', '1', '/api/order/currency/rate', 'POST', 'order:currency_rate_set', NULL, NULL),
-	(333, 'p', '1', '/admin/orders/overview', 'GET', 'order:overview', NULL, NULL),
 	(334, 'p', '1', '/api/order/shipment/pending', 'GET', 'order:pending_ship', NULL, NULL),
 	(335, 'p', '1', '/api/order/shipment/create', 'POST', 'order:ship', NULL, NULL),
 	(336, 'p', '1', '/api/order/shipment/form', 'GET', 'order:ship_form', NULL, NULL),
