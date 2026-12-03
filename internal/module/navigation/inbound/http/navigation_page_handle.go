@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	NavigationPanelCreatedTemplate = "admin/navigation/panel_created"
+	NavigationPanelCreatedTemplate = "admin/navigation/components/panel_created"
 	NavigationsPageTemplate        = "admin/navigation/navigations"
 	NavigationsNewPageTemplate     = "admin/navigation/navigation_new"
 	NavigationEditPageTemplate     = "admin/navigation/navigation_edit"
