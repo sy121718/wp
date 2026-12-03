@@ -15,24 +15,27 @@ import (
 )
 
 var (
-	v  *viper.Viper
-	mu sync.Mutex
+	v        *viper.Viper
+	snapshot *Config
+	mu       sync.Mutex
 )
 
 type ServerConfig struct {
-	Port              int
-	Mode              string
-	AppName           string
-	ReadHeaderTimeout time.Duration
-	ReadTimeout       time.Duration
-	WriteTimeout      time.Duration
-	IdleTimeout       time.Duration
-	RequestBodyLimit  int64
-	UploadBodyLimit   int64
-	RateLimitEnabled  bool
-	RateLimitLimit    int
-	RateLimitWindow   time.Duration
-	PortStrategy      string
+	Port               int
+	Mode               string
+	AppName            string
+	ReadHeaderTimeout  time.Duration
+	ReadTimeout        time.Duration
+	WriteTimeout       time.Duration
+	IdleTimeout        time.Duration
+	RequestBodyLimit   int64
+	UploadBodyLimit    int64
+	RateLimitEnabled   bool
+	RateLimitLimit     int
+	RateLimitWindow    time.Duration
+	PortStrategy       string
+	CORSAllowedOrigins []string
+	MaxConnections     int
 
 	DebugAllowPublic bool
 }
@@ -125,7 +128,13 @@ func Init(configPath string) error {
 		return err
 	}
 
+	snap, err := LoadSnapshot(cfg)
+	if err != nil {
+		return err
+	}
+
 	v = cfg
+	snapshot = snap
 
 	sitehttps.Init(cfg)
 	logger.Scene("init").With("path", configPath).Info("配置加载成功")
@@ -133,87 +142,21 @@ func Init(configPath string) error {
 }
 
 func GetViper() (*viper.Viper, error) {
-	if v == nil {
+	mu.Lock()
+	cur := v
+	mu.Unlock()
+	if cur == nil {
 		return nil, fmt.Errorf("配置未初始化，请先调用 config.Init()")
 	}
-	return v, nil
+	return cur, nil
 }
 
 func GetServer() (ServerConfig, error) {
-	type serverConfigRaw struct {
-		Port              int    `mapstructure:"port"`
-		Mode              string `mapstructure:"mode"`
-		AppName           string `mapstructure:"app_name"`
-		ReadHeaderTimeout string `mapstructure:"read_header_timeout"`
-		ReadTimeout       string `mapstructure:"read_timeout"`
-		WriteTimeout      string `mapstructure:"write_timeout"`
-		IdleTimeout       string `mapstructure:"idle_timeout"`
-		RequestBodyLimit  string `mapstructure:"request_body_limit"`
-		UploadBodyLimit   string `mapstructure:"upload_body_limit"`
-		RateLimitEnabled  bool   `mapstructure:"rate_limit_enabled"`
-		RateLimitLimit    int    `mapstructure:"rate_limit_limit"`
-		RateLimitWindow   string `mapstructure:"rate_limit_window"`
-		PortStrategy      string `mapstructure:"port_strategy"`
-		DebugAllowPublic  bool   `mapstructure:"debug_allow_public"`
-	}
-
-	var raw serverConfigRaw
 	cfg, err := GetViper()
 	if err != nil {
 		return ServerConfig{}, err
 	}
-	if err := cfg.UnmarshalKey("server", &raw); err != nil {
-		return ServerConfig{}, fmt.Errorf("解析 Server 配置失败: %w", err)
-	}
-
-	readHeaderTimeout, err := parseServerDuration("read_header_timeout", raw.ReadHeaderTimeout)
-	if err != nil {
-		return ServerConfig{}, err
-	}
-	readTimeout, err := parseServerDuration("read_timeout", raw.ReadTimeout)
-	if err != nil {
-		return ServerConfig{}, err
-	}
-	writeTimeout, err := parseServerDuration("write_timeout", raw.WriteTimeout)
-	if err != nil {
-		return ServerConfig{}, err
-	}
-	idleTimeout, err := parseServerDuration("idle_timeout", raw.IdleTimeout)
-	if err != nil {
-		return ServerConfig{}, err
-	}
-	requestBodyLimit, err := parseByteSize("request_body_limit", raw.RequestBodyLimit)
-	if err != nil {
-		return ServerConfig{}, err
-	}
-	uploadBodyLimit, err := parseByteSize("upload_body_limit", raw.UploadBodyLimit)
-	if err != nil {
-		return ServerConfig{}, err
-	}
-	rateLimitWindow, err := parseServerDuration("rate_limit_window", raw.RateLimitWindow)
-	if err != nil {
-		return ServerConfig{}, err
-	}
-	if raw.RateLimitLimit <= 0 {
-		return ServerConfig{}, fmt.Errorf("解析 server.rate_limit_limit 失败: 值必须大于 0")
-	}
-
-	return ServerConfig{
-		Port:              raw.Port,
-		Mode:              raw.Mode,
-		AppName:           raw.AppName,
-		ReadHeaderTimeout: readHeaderTimeout,
-		ReadTimeout:       readTimeout,
-		WriteTimeout:      writeTimeout,
-		IdleTimeout:       idleTimeout,
-		RequestBodyLimit:  requestBodyLimit,
-		UploadBodyLimit:   uploadBodyLimit,
-		RateLimitEnabled:  raw.RateLimitEnabled,
-		RateLimitLimit:    raw.RateLimitLimit,
-		RateLimitWindow:   rateLimitWindow,
-		PortStrategy:      raw.PortStrategy,
-		DebugAllowPublic:  raw.DebugAllowPublic,
-	}, nil
+	return parseServerConfig(cfg, true)
 }
 
 func parseServerDuration(field string, raw string) (time.Duration, error) {
@@ -268,5 +211,6 @@ func ResetForTest() {
 	mu.Lock()
 	defer mu.Unlock()
 	v = nil
+	snapshot = nil
 	sitehttps.ResetForTest()
 }

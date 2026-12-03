@@ -329,3 +329,68 @@ func TestShutdownRealBlockedRequestKeepsDependenciesOpen(t *testing.T) {
 		t.Fatal("阻塞请求没有结束")
 	}
 }
+
+// Shutdown 超时后主动取消 BaseContext，等待 ctx.Done() 的慢请求应立刻解除阻塞并完成排空。
+func TestShutdownCancelsBaseContextToDrainBlockedRequest(t *testing.T) {
+	entered := make(chan struct{})
+	inflight := newInflightTracker()
+
+	reqCtx, cancelRequests := context.WithCancelCause(context.Background())
+	defer cancelRequests(nil)
+
+	router := gin.New()
+	router.Use(inflight.Middleware())
+	router.GET("/slow", func(c *gin.Context) {
+		close(entered)
+		<-c.Request.Context().Done()
+		c.Status(http.StatusServiceUnavailable)
+	})
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("监听失败：%v", err)
+	}
+	srv := &http.Server{
+		Handler:     router,
+		BaseContext: func(net.Listener) context.Context { return reqCtx },
+	}
+	go func() { _ = srv.Serve(ln) }()
+	defer srv.Close()
+
+	go func() {
+		resp, err := http.Get("http://" + ln.Addr().String() + "/slow")
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		_ = err
+	}()
+
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("请求未进入处理器")
+	}
+
+	var componentsClosed atomic.Bool
+	chain := &shutdownChain{
+		shutdownHTTP:    func(ctx context.Context) error { return srv.Shutdown(ctx) },
+		cancelRequests:  func() { cancelRequests(errServerShutdown) },
+		inflight:        inflight.Count,
+		waitInflight:    inflight.Wait,
+		closeComponents: func() { componentsClosed.Store(true) },
+		httpTimeout:     100 * time.Millisecond,
+		drainTimeout:    3 * time.Second,
+	}
+
+	start := time.Now()
+	chain.run()
+	if !componentsClosed.Load() {
+		t.Fatal("组件关闭未执行")
+	}
+	if inflight.Count() != 0 {
+		t.Fatalf("BaseContext 取消后在途请求应已清零, got=%d", inflight.Count())
+	}
+	if elapsed := time.Since(start); elapsed > 1500*time.Millisecond {
+		t.Fatalf("应由 BaseContext 取消提前唤醒退出，而非干等到 drainTimeout: elapsed=%v", elapsed)
+	}
+}

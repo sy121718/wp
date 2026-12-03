@@ -74,8 +74,8 @@ func setupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
 	group.POST("/category/update", handle.CategoryUpdate)
 	group.POST("/category/delete", handle.CategoryDelete)
 
-	group.GET("/download", handle.Download)
-	group.GET("/download/batch", handle.DownloadBatch)
+	group.GET("/download", builtin.NoWriteTimeout, handle.Download)
+	group.GET("/download/batch", builtin.NoWriteTimeout, handle.DownloadBatch)
 	group.POST("/variants/generate", handle.GenerateVariants)
 }
 

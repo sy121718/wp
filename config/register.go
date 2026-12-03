@@ -28,8 +28,6 @@ type runtimeComponent struct {
 	Close    func() error
 }
 
-var runtimePreparers = []func(){}
-
 var runtimeComponents = []runtimeComponent{
 	{
 		Name:     "logger",

@@ -13,16 +13,6 @@ import (
 	"go_wp/config"
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
-	"go_wp/internal/module/admin/outbound/aipermdirectory"
-	aihttp "go_wp/internal/module/ai/inbound/http"
-	analyticshttp "go_wp/internal/module/analytics/inbound/http"
-	commentcontract "go_wp/internal/module/comment/contract"
-	commenthttp "go_wp/internal/module/comment/inbound/http"
-	contenthttp "go_wp/internal/module/content/inbound/http"
-	producthttp "go_wp/internal/module/product/inbound/http"
-	seohttp "go_wp/internal/module/seo/inbound/http"
-	userhttp "go_wp/internal/module/user/inbound/http"
-	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
@@ -49,7 +39,9 @@ func SetupRoutesWithContext(ctx context.Context, router *gin.Engine, ready func(
 // 默认实例只服务于没有装配索引的模块单测。
 func SetupRoutesWithRegistry(ctx context.Context, router *gin.Engine, ready func() error) *mw.Registry {
 	a := newAssembly(ctx, router)
-	runAssembly(a, ready)
+	if err := runAssembly(a, ready, true); err != nil && err != ErrPlatformNotReady {
+		panic(err)
+	}
 	if a == nil {
 		return nil
 	}
@@ -59,63 +51,33 @@ func SetupRoutesWithRegistry(ctx context.Context, router *gin.Engine, ready func
 // installModules 是应用装配里唯一的业务模块清单。
 //
 // 构造顺序只由依赖决定；按域拆分在 install_*.go，模块自己的路由、页面、任务仍归模块入口。
-func (a *assembly) installModules() {
-	cfg, err := config.GetViper()
+func (a *assembly) installModules() error {
+	snap, err := config.Current()
 	if err != nil {
-		panic(err)
+		return err
 	}
 	w := &moduleWiring{
 		core:    &appcore.Core{Platform: a.newBasePlatform()},
-		debug:   strings.EqualFold(cfg.GetString("server.mode"), "debug"),
-		secret:  cfg.GetString("app.secret"),
-		appName: cfg.GetString("app.name"),
+		debug:   strings.EqualFold(snap.Server.Mode, "debug"),
+		secret:  snap.App.Secret,
+		appName: snap.App.Name,
 	}
 
 	a.installFoundation(w)
 	a.installContentCore(w)
 	a.installCommerce(w)
 	a.installPublishing(w)
-
-	products := w.products.Service
-	settings := w.sysconfig.Service
-
-	w.comments = commenthttp.NewCommentModule(commenthttp.CommentDeps{
-		Core: w.core,
-		EntityTypes: []commentcontract.EntityType{
-			contenthttp.CommentEntityType(),
-			producthttp.CommentEntityType(),
-		},
-		Policy: products,
-		PublicMiddleware: []gin.HandlerFunc{
-			userhttp.VisitorIdentityMiddleware(w.users.Service),
-			userhttp.VisitorCSRFMiddleware(),
-		},
-	})
-	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{
-		Core: w.core, Pepper: w.secret,
-	})
-	w.analytics = analyticsMod
-	seoMod := seohttp.NewSeoModule(seohttp.SeoDeps{
-		Core: w.core, CipherSecret: w.secret, Analytics: analyticsMod.Service,
-	})
-	w.seo = seoMod
-	w.ai = aihttp.NewAIModule(aihttp.AIDeps{
-		Core: w.core, Secret: w.secret, Tools: a.toolReg, Settings: settings,
-		PermDirectory: aipermdirectory.New(w.admin.Service),
-	})
-	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
-		Core: w.core,
-		Pages: w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,
-		Products: products, ProductSearch: products, Collections: w.content.Collections, Instances: w.presentations.Service,
-		Blueprints: w.blueprints.Service, Articles: w.content.Service,
-		Orders: w.orders.Service, Analytics: analyticsMod.Service,
-		PageKinds: w.pageSvc, Currencies: settings,
-	})
+	a.installInsight(w)
 
 	w.core.Platform.Idem = w.ai.Idem
-	a.linkModules(w)
-	a.setupModules(w)
+	if err := a.linkModules(w); err != nil {
+		return err
+	}
+	if err := a.setupModules(w); err != nil {
+		return err
+	}
 	a.registerTasks(w)
+	return nil
 }
 
 func setupStaticFace(router *gin.Engine) {

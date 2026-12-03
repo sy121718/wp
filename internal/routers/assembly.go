@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"errors"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -30,21 +31,29 @@ type assembly struct {
 	tasks          []lifecycle.BackgroundTask
 }
 
-func runAssembly(a *assembly, ready func() error) {
+func runAssembly(a *assembly, ready func() error, startTasks bool) error {
 	if a == nil {
-		return
+		return errors.New("routers: assembly 不能为空")
 	}
 	wireViewPorts()
 	if !a.buildPlatform(ready) {
-		return
+		return ErrPlatformNotReady
 	}
-	a.installModules()
+	if err := a.installModules(); err != nil {
+		return err
+	}
 	a.toolReg.Freeze()
 	if err := a.fanout.RequireSources(publish.SourceTypePage, publish.SourceTypePresentation); err != nil {
-		panic(err)
+		return err
 	}
-	a.startBackgroundTasks()
+	if startTasks {
+		a.startBackgroundTasks()
+	}
+	return nil
 }
+
+// ErrPlatformNotReady 表示数据库或平台底座未就绪，业务模块无法装配。
+var ErrPlatformNotReady = errors.New("数据库或平台底座未就绪，业务模块未装配")
 
 // newAssembly 建立一次装配实例：登记索引、工具注册表与后台停止表都归它持有。
 func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
@@ -74,9 +83,9 @@ func (a *assembly) handle() *Assembly {
 	if a == nil {
 		return nil
 	}
-	var stops []func()
-	if a.backgroundStop != nil {
-		stops = append(stops, a.backgroundStop)
+	return &Assembly{
+		inner:    a,
+		registry: a.registry,
+		bgCancel: a.bgCancel,
 	}
-	return &Assembly{registry: a.registry, bgCancel: a.bgCancel, stops: stops}
 }

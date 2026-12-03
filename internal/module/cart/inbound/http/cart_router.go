@@ -37,8 +37,18 @@ func ResolveSecrets() (cookieSecret, paymentCallbackSecret string) {
 // 失效，所以这里显式记一条建议单独配置密钥的日志。
 func resolvePurposeSecret(configKey, purpose, sessionSecret string) string {
 	configured := ""
-	if v, err := config.GetViper(); err == nil && v != nil {
-		configured = strings.TrimSpace(v.GetString(configKey))
+	if snap, err := config.Current(); err == nil && snap != nil {
+		switch configKey {
+		case "cart.cookie_secret":
+			configured = snap.Cart.CookieSecret
+		case "cart.payment_callback_secret":
+			configured = snap.Cart.PaymentCallbackSecret
+		}
+	}
+	if configured == "" {
+		if v, err := config.GetViper(); err == nil && v != nil {
+			configured = strings.TrimSpace(v.GetString(configKey))
+		}
 	}
 	if configured != "" {
 		return configured

@@ -127,7 +127,7 @@ func (a *assembly) attachAdminGroups(w *moduleWiring) {
 		adminctx.PermContextMiddleware(admins))
 }
 
-func (a *assembly) linkModules(w *moduleWiring) {
+func (a *assembly) linkModules(w *moduleWiring) error {
 	projects := w.projects.Service
 	products := w.products.Service
 	inventories := w.inventories.Service
@@ -202,11 +202,12 @@ func (a *assembly) linkModules(w *moduleWiring) {
 		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
 		Blocks: blocks, Contents: w.content.Service, Builds: w.builds.Service,
 	}); err != nil {
-		panic(err)
+		return err
 	}
+	return nil
 }
 
-func (a *assembly) setupModules(w *moduleWiring) {
+func (a *assembly) setupModules(w *moduleWiring) error {
 	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
 	w.knowledge.SetAI(w.ai.Service)
 	w.seo.Service.SetSkillRunner(w.skill.Service)
@@ -232,7 +233,7 @@ func (a *assembly) setupModules(w *moduleWiring) {
 	w.skill.Setup()
 	w.workbench.Setup()
 	if err := w.users.Setup(); err != nil {
-		panic(err)
+		return err
 	}
 	w.projects.Setup()
 	w.media.Setup()
@@ -255,8 +256,9 @@ func (a *assembly) setupModules(w *moduleWiring) {
 		captcha.HTTPServe)
 
 	if err := w.builds.RegisterExecutors(w.pageSvc, w.presentations.Service); err != nil {
-		panic(err)
+		return err
 	}
+	return nil
 }
 
 func (a *assembly) registerTasks(w *moduleWiring) {

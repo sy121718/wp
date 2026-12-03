@@ -16,9 +16,8 @@ import (
 type inflightTracker struct {
 	active atomic.Int64
 
-	mu     sync.Mutex
-	zeroCh chan struct{}
-	hasCh  chan struct{}
+	mu    sync.Mutex
+	hasCh chan struct{}
 }
 
 func newInflightTracker() *inflightTracker {

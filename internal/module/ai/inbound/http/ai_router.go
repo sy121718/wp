@@ -179,8 +179,8 @@ func setupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
 	adminPages.GET("/ai/audit", view.HTMLPage, mw.PageAuthz("/api/ai/toolcall/list"), auditPage.Page)
 
 	// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
-	// 它读的仍是 /api/ai/chat 的权限点。
-	adminPages.POST("/ai/ask/stream", builtin.CasbinMiddlewareForPath("/api/ai/chat"), sessionPage.FabAskStream)
+	// 它读的仍是 /api/ai/chat 的权限点，并放行默认路由写超时避免长流中断。
+	adminPages.POST("/ai/ask/stream", builtin.CasbinMiddlewareForPath("/api/ai/chat"), builtin.NoWriteTimeout, sessionPage.FabAskStream)
 
 	adminPages.GET("/ai/fab/history", builtin.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), sessionPage.FabHistory)
 }

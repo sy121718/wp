@@ -230,6 +230,9 @@ func AdminLoginPage(c *gin.Context) {
 }
 
 func AdminDevLoginEnabled() bool {
+	if snap, err := config.Current(); err == nil && snap != nil {
+		return strings.EqualFold(snap.Server.Mode, "debug")
+	}
 	v, err := config.GetViper()
 	return err == nil && strings.EqualFold(v.GetString("server.mode"), "debug")
 }
