@@ -190,3 +190,20 @@ func (m *RoleModel) deleteByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64
 	result := tx.WithContext(ctx).Model(&RoleEntity{}).Where("id IN ?", ids).Delete(&RoleEntity{})
 	return result.RowsAffected, result.Error
 }
+
+// RoleSnapshotRow 是快照需要的「启用角色」最小事实。
+type RoleSnapshotRow struct {
+	ID       uint64 `gorm:"column:id"`
+	RoleCode string `gorm:"column:role_code"`
+}
+
+// ListEnabledRolesTx 读启用角色（事务内）。
+func (m *RoleModel) ListEnabledRolesTx(ctx context.Context, tx *gorm.DB) ([]RoleSnapshotRow, error) {
+	var rows []RoleSnapshotRow
+	err := tx.WithContext(ctx).Model(&RoleEntity{}).
+		Select("id, role_code").
+		Where("status = ?", RoleStatusEnabled).
+		Order("id ASC").
+		Scan(&rows).Error
+	return rows, err
+}

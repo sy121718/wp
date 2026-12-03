@@ -11,18 +11,10 @@ import (
 
 const tableNameSysRule = "sys_rule"
 
-const tableNameSysRuleAssignment = "sys_rule_assignment"
-
 const (
 	RuleStatusDisabled = 0
 
 	RuleStatusEnabled = 1
-)
-
-const (
-	AssignmentTargetTypeRole = 1
-
-	AssignmentTargetTypeUser = 2
 )
 
 type SysRuleEntity struct {
@@ -53,25 +45,6 @@ func (e *SysRuleEntity) BeforeCreate(tx *gorm.DB) error {
 func (e *SysRuleEntity) BeforeUpdate(tx *gorm.DB) error {
 	now := time.Now()
 	e.UpdateTime = &now
-	return nil
-}
-
-type SysRuleAssignmentEntity struct {
-	ID         uint64     `gorm:"column:id;primaryKey"`
-	RuleID     uint64     `gorm:"column:rule_id;index"`
-	TargetType int        `gorm:"column:target_type;index"`
-	TargetID   uint64     `gorm:"column:target_id;index"`
-	CreateBy   uint64     `gorm:"column:create_by"`
-	CreateTime *time.Time `gorm:"column:create_time"`
-}
-
-func (SysRuleAssignmentEntity) TableName() string {
-	return tableNameSysRuleAssignment
-}
-
-func (e *SysRuleAssignmentEntity) BeforeCreate(tx *gorm.DB) error {
-	now := time.Now()
-	e.CreateTime = &now
 	return nil
 }
 
@@ -138,49 +111,6 @@ func (m *SysRuleModel) DeleteByIDsTx(ctx context.Context, tx *gorm.DB, ids []uin
 	return result.RowsAffected, result.Error
 }
 
-type SysRuleAssignmentModel struct {
-	db *gorm.DB
-}
-
-func NewSysRuleAssignmentModel(db *gorm.DB) *SysRuleAssignmentModel {
-	return &SysRuleAssignmentModel{db: db}
-}
-
-func (m *SysRuleAssignmentModel) DB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&SysRuleAssignmentEntity{})
-}
-
-func (m *SysRuleAssignmentModel) ListByRuleID(ctx context.Context, ruleID uint64) ([]SysRuleAssignmentEntity, error) {
-	var list []SysRuleAssignmentEntity
-	err := m.DB(ctx).Where("rule_id = ?", ruleID).Order("id ASC").Find(&list).Error
-	return list, err
-}
-
-func (m *SysRuleAssignmentModel) ReplaceByRuleID(
-	ctx context.Context,
-	ruleID uint64,
-	entities []SysRuleAssignmentEntity,
-) error {
-	return m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("rule_id = ?", ruleID).Delete(&SysRuleAssignmentEntity{}).Error; err != nil {
-			return err
-		}
-		if len(entities) == 0 {
-			return nil
-		}
-		return tx.Create(&entities).Error
-	})
-}
-
-func (m *SysRuleAssignmentModel) DeleteByRuleID(ctx context.Context, ruleID uint64) error {
-	return m.DB(ctx).Where("rule_id = ?", ruleID).Delete(&SysRuleAssignmentEntity{}).Error
-}
-
-func (m *SysRuleAssignmentModel) DeleteByRuleIDTx(ctx context.Context, tx *gorm.DB, ruleID uint64) error {
-	return tx.WithContext(ctx).Model(&SysRuleAssignmentEntity{}).
-		Where("rule_id = ?", ruleID).Delete(&SysRuleAssignmentEntity{}).Error
-}
-
 // RuleListFilter 是数据规则列表的筛选条件。
 type RuleListFilter struct {
 	Domain string
@@ -228,12 +158,6 @@ type RuleSnapshotRow struct {
 	TargetID   *uint64 `gorm:"column:target_id"`
 }
 
-// RoleSnapshotRow 是快照需要的「启用角色」最小事实。
-type RoleSnapshotRow struct {
-	ID       uint64 `gorm:"column:id"`
-	RoleCode string `gorm:"column:role_code"`
-}
-
 // TransactionWithOptions 按调用方给的隔离级别开事务。
 //
 // 隔离级别是调用方的业务判断（比如「这批查询必须看到同一个时点」），model 只提供通道，
@@ -244,17 +168,6 @@ func (m *SysRuleModel) TransactionWithOptions(
 	fn func(tx *gorm.DB) error,
 ) error {
 	return m.db.WithContext(ctx).Transaction(fn, &opts)
-}
-
-// ListEnabledRolesTx 读启用角色（事务内）。
-func (m *RoleModel) ListEnabledRolesTx(ctx context.Context, tx *gorm.DB) ([]RoleSnapshotRow, error) {
-	var rows []RoleSnapshotRow
-	err := tx.WithContext(ctx).Model(&RoleEntity{}).
-		Select("id, role_code").
-		Where("status = ?", RoleStatusEnabled).
-		Order("id ASC").
-		Scan(&rows).Error
-	return rows, err
 }
 
 // ListSnapshotRowsTx 读启用规则及分配（事务内）。
