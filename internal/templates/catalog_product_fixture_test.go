@@ -34,7 +34,11 @@ func productCatalogData(extra map[string]any) map[string]any {
 		"WarehouseOptions":    []productdto.WarehouseOptionResp{{ID: "w1", Name: "苏州仓"}},
 		"WarehouseSKUOptions": []productdto.WarehouseSKUGroupResp{}, "TemplateCatalog": &productdto.EntityTemplateCatalogResp{},
 		"Rules": []*productdto.PricingRuleTypeResp{}, "Roundings": []*productdto.PricingRoundingOptionResp{},
-		"TplPanel": productcontract.DetailTemplatePanelFacts{},
+		"SKUCatalog":       []*productdto.SKUCatalogEntryResp{},
+		"BundleItems":      []*productdto.BundleItemResp{},
+		"BundleCandidates": []*productdto.BundleCandidateResp{},
+		"BundleRows":       []*productdto.BundleRowResp{},
+		"TplPanel":         productcontract.DetailTemplatePanelFacts{},
 	})
 	for k, v := range extra {
 		data[k] = v

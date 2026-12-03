@@ -9,19 +9,19 @@ import (
 func TestProductWarehouseFactsRenderWithoutDisplayFields(t *testing.T) {
 	data := productCatalogData(map[string]any{
 		"WarehouseOptions": []productdto.WarehouseOptionResp{{ID: "w1", Name: "仓<一>", Code: "SZ", IsDefault: true}},
-		"WarehouseSKUOptions": []productdto.WarehouseSKUGroupResp{{WarehouseID: "w1", WarehouseName: "仓<一>", WarehouseCode: "SZ", IsDefault: true,
-			Items: []productdto.WarehouseSKUItemResp{{SKUCode: "SKU-1", ExternalSKU: "EXT&1", TrackQuantity: true}}}},
+		"SKUCatalog": []*productdto.SKUCatalogEntryResp{{SKUCode: "SKU-1", Name: "SKU<一>", SpecValue: "规格&1", Available: 12}},
 	})
 	for _, name := range []string{"products", "products_new", "product_edit"} {
 		out, err := render(t, groupDSet(t), "admin/product/"+name, data, groupDRenderScope())
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		// 多仓 SKU 明细只出现在编辑页：新建页不再承载多仓表单，
-		// 列表页只展示汇总。断言必须跟着真实结构走。
-		wants := []string{"仓&lt;一&gt;（SZ）", "</html>"}
+		// 编辑页的合成抽屉展示 SKU 目录，只有列表页展示仓库选项。
+		wants := []string{"</html>"}
 		if name == "product_edit" {
-			wants = append(wants, "SKU-1 · EXT&amp;1")
+			wants = append(wants, "SKU-1", "SKU&lt;一&gt;", "规格&amp;1")
+		} else if name == "products" {
+			wants = append(wants, "仓&lt;一&gt;（SZ）")
 		}
 		for _, want := range wants {
 			if !strings.Contains(out, want) {

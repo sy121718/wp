@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/static/css/rich-editor.css">
 {{typeKey := p.ProductType}}
 <div class="action-row">
-    <span class="badge badge--mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</span>
+    <span class="badge badge-mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</span>
     <a class="btn btn-sm btn-ghost" href="#pd-basic">{{ t("pdBasicTitle", "基本信息") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-media">{{ t("pMediaTitle", "媒体") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-attrs">{{ t("pTabAttrs", "属性") }}</a>

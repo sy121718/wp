@@ -75,8 +75,8 @@ func TestProductP2ListStatusAndMetrics(t *testing.T) {
 		"WarehouseOptions": []map[string]any{}, "Products": []*productdto.ProductResp{},
 	}))
 	_, headers, cells = productP2Table(t, root)
-	if peAttr(cells[0], "colspan") != "12" || len(headers) != 12 {
-		t.Fatalf("空态必须对齐 12 列，表头 %d、colspan %s", len(headers), peAttr(cells[0], "colspan"))
+	if peAttr(cells[0], "colspan") != "13" || len(headers) != 13 {
+		t.Fatalf("空态必须对齐 13 列，表头 %d、colspan %s", len(headers), peAttr(cells[0], "colspan"))
 	}
 }
 

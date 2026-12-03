@@ -58,6 +58,7 @@
                     <input type="hidden" name="projectId" value="{{selectedProject}}">
                     <input type="hidden" name="role" value="detail">
                     <div data-write-result></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
                     <select class="form-select" id="set-tpl-detail" name="templateId">
                         {{range _, opt := b.DetailOptions}}
                         <option value="{{opt.ID}}"{{if opt.IsDefault}} selected{{end}}>{{opt.Name}}{{if opt.IsDefault}} · {{ t("pSetTplCurrent", "当前") }}{{end}}</option>
@@ -77,6 +78,7 @@
                     <input type="hidden" name="projectId" value="{{selectedProject}}">
                     <input type="hidden" name="role" value="archive">
                     <div data-write-result></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
                     <select class="form-select" id="set-tpl-archive" name="templateId">
                         {{range _, opt := b.ArchiveOptions}}
                         <option value="{{opt.ID}}"{{if opt.IsDefault}} selected{{end}}>{{opt.Name}}{{if opt.IsDefault}} · {{ t("pSetTplCurrent", "当前") }}{{end}}</option>
