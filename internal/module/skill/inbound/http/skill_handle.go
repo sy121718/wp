@@ -61,5 +61,5 @@ func (h *SkillHandle) Run(c *gin.Context) {
 		view.FailScene(c, "skill.write", err)
 		return
 	}
-	view.RenderFragment(c, "admin/ai/skill_result.html", data)
+	view.RenderFragment(c, "admin/ai/components/skill_result.html", data)
 }

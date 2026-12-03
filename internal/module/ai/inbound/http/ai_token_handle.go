@@ -18,9 +18,9 @@ import (
 )
 
 const (
-	aiTokenCreatedTemplate = "admin/ai/mcp_token_created.html"
-	aiTokenRowTemplate     = "admin/ai/mcp_token_row.html"
-	aiMcpSwitchTemplate    = "admin/ai/mcp_switch_result.html"
+	aiTokenCreatedTemplate = "admin/ai/components/mcp_token_created.html"
+	aiTokenRowTemplate     = "admin/ai/components/mcp_token_row.html"
+	aiMcpSwitchTemplate    = "admin/ai/components/mcp_switch_result.html"
 )
 
 // TokenHandle 是访问令牌与对外接入点开关的读写入口。

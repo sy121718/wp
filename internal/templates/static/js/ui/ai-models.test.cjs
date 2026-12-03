@@ -162,7 +162,7 @@ function templateOf(id, root) {
     };
 }
 
-// 与 admin/ai/provider_models.html 的 #tpl-ai-model-row 同一组 data-field / data-check /
+// 与 admin/ai/components/provider_models.html 的 #tpl-ai-model-row 同一组 data-field / data-check /
 // data-index-name 指令。值是空的：真实数据由处理器填。
 function modelRowTemplate() {
     const row = makeNode('div');

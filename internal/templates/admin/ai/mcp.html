@@ -34,7 +34,7 @@
     </header>
 
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}
-    {{include "mcp_tokens.html"}}
+    {{include "components/mcp_tokens.html"}}
 </div>
 
 {{if !isset(.MineOnly) || !.MineOnly}}

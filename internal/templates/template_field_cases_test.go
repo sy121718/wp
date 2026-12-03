@@ -47,7 +47,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/ai/review.html", Data: &seodto.ReviewPageResp{}},
 	{Name: "admin/ai/session_detail.html", Data: &aidto.SessionDetailPageResp{}},
 	{Name: "admin/ai/sessions", Data: &aidto.SessionListPageResp{}},
-	{Name: "admin/ai/skill_result.html", Data: &skilldto.SkillRunResp{}},
+	{Name: "admin/ai/components/skill_result.html", Data: &skilldto.SkillRunResp{}},
 	{Name: "admin/ai/skills.html", Data: &skilldto.SkillPageResp{}},
 	{Name: "admin/ai/task_detail.html", Data: &seodto.JobDetailResp{}},
 	{Name: "admin/ai/tasks.html", Data: &seodto.TasksPageResp{}},

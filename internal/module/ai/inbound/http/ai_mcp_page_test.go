@@ -106,7 +106,7 @@ func TestMcpPageRendersToolsAndTokens(t *testing.T) {
 }
 
 func TestMcpTokensBlockRendersEmptyStateWithoutPlaintext(t *testing.T) {
-	body := renderPage(t, "admin/ai/mcp_tokens", pageDataFor(nil, nil))
+	body := renderPage(t, "admin/ai/components/mcp_tokens", pageDataFor(nil, nil))
 	// 令牌区块不再承载一次性明文：那是生成这一次响应的事，列表只管已有令牌。
 	if strings.Contains(body, "wp_pat_") {
 		t.Fatalf("令牌区块不该出现任何明文")

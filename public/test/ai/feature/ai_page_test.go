@@ -301,7 +301,7 @@ func TestAIModelPickerFragmentRenders(t *testing.T) {
 	data["Provider"] = aidto.Provider{ID: 7, ProviderKey: "acme-gateway", DisplayName: "Acme Gateway", Version: 2}
 	data["Candidates"] = []string{"gpt-4o", "already-there"}
 	data["Existing"] = map[string]bool{"already-there": true}
-	body := renderAITemplate(t, "admin/ai/provider_picker", data)
+	body := renderAITemplate(t, "admin/ai/components/provider_picker", data)
 	if strings.Contains(body, "<html") || strings.Contains(body, "<!doctype") {
 		t.Fatal("候选弹窗应是片段，不该带整页壳")
 	}

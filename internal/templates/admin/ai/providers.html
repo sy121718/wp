@@ -27,7 +27,7 @@
            就地摘掉 —— 不整页刷新，同页其它卡片里刚填的密钥与未保存的模型草稿不会被吃掉。 *}
         <div class="stack" data-ai-provider-cards>
             {{range _, card := .ProviderCards}}
-            {{include "provider_card.html" card}}
+            {{include "components/provider_card.html" card}}
             {{end}}
         </div>
         <section class="card list-card" data-ai-provider-empty{{if len(.ProviderCards) > 0}} hidden{{end}}>
@@ -39,7 +39,7 @@
 </div>
 
 {{if canManage}}
-{{include "provider_create.html" .}}
+{{include "components/provider_create.html" .}}
 {{end}}
 
 {* 候选弹窗由写回的 Jet 片段换进这个宿主（HTMX 提交「获取可用模型」）。 *}

@@ -135,10 +135,6 @@ var templateTranslateCall = regexp.MustCompile(`\["tf?"\]\(|\["tn"\]\(|\btr\(|\b
 // 取词由发起页面统一负责。`_result` 一类是写操作的结果片段，同属此列。
 var templateNotWholePage = regexp.MustCompile(`(^|/)(partials|fragments|components|drawers)/|_(form|drawer|options|fields|text|rows|panel|notice|hits|card|values|group|result|saved|created|appended|switch|switch_result|row)\.html$`)
 
-var pendingTemplateOwnText = map[string]int{
-	"internal/templates/admin/ai/components/ui_blocks.html": 0,
-}
-
 func TestWholePageTemplatesOwnTheirText(t *testing.T) {
 	hits := map[string]int{}
 	walkTemplates(t, filepath.Join(repoRoot(t), "internal", "templates", "admin"), func(rel, body string) {
@@ -149,7 +145,7 @@ func TestWholePageTemplatesOwnTheirText(t *testing.T) {
 			hits[rel] = 0
 		}
 	})
-	assertBudget(t, hits, pendingTemplateOwnText, "整页模板自己取词")
+	assertBudget(t, hits, nil, "整页模板自己取词")
 }
 
 var allowedPkgDirs = map[string]struct{}{

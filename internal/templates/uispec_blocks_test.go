@@ -14,7 +14,7 @@ func renderBlocks(t *testing.T, views []uispec.View) string {
 	// ui_blocks 的空态走页面全局 t（页面上由 adminui 注入）：
 	// 测试里给一个只返回兜底的取词函数，与真实渲染同形。
 	data := map[string]any{"Views": views, "t": func(_, fallback string) string { return fallback }}
-	out, err := render(t, newAdminTitleSet(t), "admin/ai/ui_blocks", data)
+	out, err := render(t, newAdminTitleSet(t), "admin/ai/components/ui_blocks", data)
 	if err != nil {
 		t.Fatalf("spec 片段渲染失败: %v", err)
 	}

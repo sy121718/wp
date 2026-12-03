@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	aiProviderCardTemplate   = "admin/ai/provider_card.html"
-	aiProviderPickerTemplate = "admin/ai/provider_picker.html"
-	aiModelsAppendedTemplate = "admin/ai/ai_models_appended.html"
+	aiProviderCardTemplate   = "admin/ai/components/provider_card.html"
+	aiProviderPickerTemplate = "admin/ai/components/provider_picker.html"
+	aiModelsAppendedTemplate = "admin/ai/components/ai_models_appended.html"
 )
 
 // Handle 是 AI 供应商与模型目录的控制器：读写入口共用同一份服务契约。
