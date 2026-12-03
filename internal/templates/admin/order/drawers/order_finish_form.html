@@ -1,4 +1,4 @@
-{* admin/order/order_finish_form.html — 人工完结宽抽屉：前置全包裹已发、无进行中售后；计算利润并冻结。 *}
+{* admin/order/drawers/order_finish_form.html — 人工完结宽抽屉：前置全包裹已发、无进行中售后；计算利润并冻结。 *}
 {{o := .Order}}
 <form data-write method="post" action="/admin/orders/finish"
       hx-post="/admin/orders/finish" hx-target="find [data-write-result]"

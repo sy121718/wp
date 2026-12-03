@@ -12,7 +12,7 @@
     </header>
 
     <section class="card card-body">
-        {{if .HasCoupon}}{{include "coupon_edit_form.html" .}}{{else}}{{include "coupon_create_form.html" .}}{{end}}
+        {{if .HasCoupon}}{{include "components/coupon_edit_form.html" .}}{{else}}{{include "components/coupon_create_form.html" .}}{{end}}
     </section>
 </div>
 {{end}}

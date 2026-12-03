@@ -20,7 +20,7 @@ import (
 const (
 	couponAssignModule = "coupon"
 	// CouponAssignFormTemplate 是优惠码分配抽屉：模块表单外壳 + 公共字段片段。
-	CouponAssignFormTemplate = "admin/order/coupon_assign_form.html"
+	CouponAssignFormTemplate = "admin/order/drawers/coupon_assign_form.html"
 )
 
 func couponBasePath(mineOnly bool) string {

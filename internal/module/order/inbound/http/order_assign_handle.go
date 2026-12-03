@@ -16,7 +16,7 @@ import (
 )
 
 // OrderAssignFormTemplate 是通用分配抽屉的公共模板。
-const OrderAssignFormTemplate = "admin/order/order_assign_form.html"
+const OrderAssignFormTemplate = "admin/order/drawers/order_assign_form.html"
 
 const orderAssignModule = "order"
 

@@ -19,7 +19,7 @@ import (
 
 const (
 	// ShipFormPageTemplate 是发货表单片段模板。
-	ShipFormPageTemplate = "admin/order/order_ship_form.html"
+	ShipFormPageTemplate = "admin/order/drawers/order_ship_form.html"
 	// OrderCarriersPageTemplate 是承运商页模板。
 	OrderCarriersPageTemplate = "admin/order/order_carriers.html"
 	// OrderCarrierFormPageTemplate 是承运商新建 / 编辑页模板。

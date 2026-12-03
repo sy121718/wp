@@ -700,7 +700,7 @@ func orderWriteOK(c *gin.Context, key string) {
 
 // orderWriteResultNav 渲染带实体链接的结论片段。
 func orderWriteResultNav(c *gin.Context, key, href string) {
-	pageview.RenderFragment(c, "admin/order/order_write_result.html", map[string]any{"Key": key, "Href": href})
+	pageview.RenderFragment(c, "admin/order/components/order_write_result.html", map[string]any{"Key": key, "Href": href})
 }
 
 // orderWriteBadInput 把原生 binder / 表单校验的失败交给统一失败出口。

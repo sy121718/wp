@@ -337,8 +337,8 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 	}{
 		{"coupons.html", "coupon-toggle-", "/api/order/coupon/update"},
 		{"coupons.html", "coupon-del-", "/api/order/coupon/delete"},
-		{"coupon_create_form.html", "", "/api/order/coupon/create"},
-		{"coupon_edit_form.html", "", "/api/order/coupon/update"},
+		{"components/coupon_create_form.html", "", "/api/order/coupon/create"},
+		{"components/coupon_edit_form.html", "", "/api/order/coupon/update"},
 	}
 	for _, tc := range cases {
 		raw, err := os.ReadFile(dir + tc.file)
