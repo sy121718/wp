@@ -69,19 +69,24 @@ func (h *workbenchPanelHandle) SettingsPanel(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
 		return
 	}
-	view := settingsPanelViewOf(*req)
-	if resp, ok := view.Settings.(projectdto.SettingsViewResp); ok {
-		resp.ProjectID = strings.TrimSpace(req.ProjectID)
-		entityType := strings.TrimSpace(req.EntityType)
-		if entityType == "header" {
-			resp.IsHeaderTemplate = true
-		} else if resp.ProjectID != "" && entityType == "" && h != nil && h.projects != nil {
-			resp.ShowStructureOverrides = true
-			hydrateSettingsStructureOptions(c.Request.Context(), h.projects, resp.ProjectID, &resp)
-		}
-		view.Settings = resp
+	pageview.RenderBare(c, SettingsPanelFragmentTemplate, h.panelView(c.Request.Context(), *req))
+}
+
+// panelView 补齐当前编辑对象和工程可用的结构覆盖选项。
+func (h *workbenchPanelHandle) panelView(ctx context.Context, req projectdto.SettingsPanelReq) *projectdto.SettingsPanelView {
+	view := settingsPanelViewOf(req)
+	resp := view.Settings.(projectdto.SettingsViewResp)
+	resp.ProjectID = strings.TrimSpace(req.ProjectID)
+	entityType := strings.TrimSpace(req.EntityType)
+	switch {
+	case entityType == "header":
+		resp.IsHeaderTemplate = true
+	case resp.ProjectID != "" && entityType == "" && h != nil && h.projects != nil:
+		resp.ShowStructureOverrides = true
+		hydrateSettingsStructureOptions(ctx, h.projects, resp.ProjectID, &resp)
 	}
-	pageview.RenderBare(c, SettingsPanelFragmentTemplate, view)
+	view.Settings = resp
+	return view
 }
 
 // settingsPanelViewOf 由整份文档与（可选的）新访问密码构造面板视图。
@@ -144,34 +149,37 @@ func WorkbenchSeoScorePanel(c *gin.Context) {
 	pageview.RenderBare(c, SeoScoreFragmentTemplate, &projectdto.SeoScorePanelView{Score: scoreViewOf(req.Document, req.URL, requestScoreLang(c), projectTr(c))})
 }
 
+// settingsPanelDocument 只解码设置面板读取的文档字段。
+type settingsPanelDocument struct {
+	Settings struct {
+		Layout struct {
+			Mode         string `json:"mode"`
+			MainLandmark bool   `json:"mainLandmark"`
+		} `json:"layout"`
+		SEO struct {
+			Title             string   `json:"title"`
+			Description       string   `json:"description"`
+			FocusKeyword      string   `json:"focusKeyword"`
+			Canonical         string   `json:"canonical"`
+			OGImage           string   `json:"ogImage"`
+			SchemaType        string   `json:"schemaType"`
+			RobotsIndex       string   `json:"robotsIndex"`
+			RobotsFollow      string   `json:"robotsFollow"`
+			SecondaryKeywords []string `json:"secondaryKeywords"`
+			Intent            string   `json:"intent"`
+		} `json:"seo"`
+		ThemeOverride map[string]any `json:"themeOverride"`
+		Access        struct {
+			Type         string `json:"type"`
+			PasswordHash string `json:"passwordHash"`
+		} `json:"access"`
+		StructureOverride *builder.StructureOverride `json:"structureOverride"`
+		HeaderBehavior    *builder.HeaderBehavior    `json:"headerBehavior"`
+	} `json:"settings"`
+}
+
 func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
-	var parsed struct {
-		Settings struct {
-			Layout struct {
-				Mode         string `json:"mode"`
-				MainLandmark bool   `json:"mainLandmark"`
-			} `json:"layout"`
-			SEO struct {
-				Title             string   `json:"title"`
-				Description       string   `json:"description"`
-				FocusKeyword      string   `json:"focusKeyword"`
-				Canonical         string   `json:"canonical"`
-				OGImage           string   `json:"ogImage"`
-				SchemaType        string   `json:"schemaType"`
-				RobotsIndex       string   `json:"robotsIndex"`
-				RobotsFollow      string   `json:"robotsFollow"`
-				SecondaryKeywords []string `json:"secondaryKeywords"`
-				Intent            string   `json:"intent"`
-			} `json:"seo"`
-			ThemeOverride map[string]any `json:"themeOverride"`
-			Access        struct {
-				Type         string `json:"type"`
-				PasswordHash string `json:"passwordHash"`
-			} `json:"access"`
-			StructureOverride *builder.StructureOverride `json:"structureOverride"`
-			HeaderBehavior    *builder.HeaderBehavior    `json:"headerBehavior"`
-		} `json:"settings"`
-	}
+	var parsed settingsPanelDocument
 	_ = json.Unmarshal(doc, &parsed)
 	mode := parsed.Settings.Layout.Mode
 	if mode == "" {
@@ -204,7 +212,12 @@ func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
 
 		AccessPasswordSet: strings.TrimSpace(parsed.Settings.Access.PasswordHash) != "",
 	}
-	if ov := parsed.Settings.StructureOverride; ov != nil {
+	applySettingsStructure(&resp, parsed.Settings.StructureOverride, parsed.Settings.HeaderBehavior)
+	return resp
+}
+
+func applySettingsStructure(resp *projectdto.SettingsViewResp, ov *builder.StructureOverride, hb *builder.HeaderBehavior) {
+	if ov != nil {
 		resp.HeaderOverride = strings.TrimSpace(ov.HeaderTemplateID)
 		resp.FooterOverride = strings.TrimSpace(ov.FooterTemplateID)
 		resp.AnnouncementOverride = strings.TrimSpace(ov.AnnouncementTemplateID)
@@ -212,7 +225,7 @@ func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
 		resp.HeaderOverlapOverride = strings.TrimSpace(ov.HeaderOverlap)
 		resp.HeaderStickyOverride = strings.TrimSpace(ov.HeaderSticky)
 	}
-	if hb := parsed.Settings.HeaderBehavior; hb != nil {
+	if hb != nil {
 		resp.HeaderOverlap = hb.Overlap
 		resp.HeaderStickyMode = strings.TrimSpace(hb.StickyMode)
 		resp.HeaderStickyBg = strings.TrimSpace(hb.StickyBg)
@@ -227,7 +240,6 @@ func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
 	if resp.HeaderScrollThreshold <= 0 {
 		resp.HeaderScrollThreshold = 80
 	}
-	return resp
 }
 
 func hydrateSettingsStructureOptions(ctx context.Context, projects projectcontract.ProjectService, projectID string, resp *projectdto.SettingsViewResp) {

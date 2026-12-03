@@ -177,19 +177,7 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnl
 		pageview.FailScene(c, contentTemplateErrScene, err)
 		return
 	}
-	selected := projectcontract.PickSelected(req.Project, projects)
-	entityType := strings.TrimSpace(req.EntityType)
-	category := strings.TrimSpace(req.Category)
-	view := &contenttemplatedto.ContentTemplatesPageResp{
-		Title: "MsgContentTemplatesTitle", Projects: projects, SelectedProject: selected,
-		EntityType: entityType,
-		Category:   category,
-
-		Err:      facing.Msg{},
-		Ready:    true,
-		MineOnly: mineOnly,
-		BasePath: contentTemplateListPath(mineOnly),
-	}
+	view := newContentTemplatesView(req, projects, mineOnly)
 	if h.templates == nil {
 
 		view.Ready = false
@@ -197,7 +185,7 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnl
 		return
 	}
 
-	impact, impactErr := h.templates.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: selected})
+	impact, impactErr := h.templates.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: view.SelectedProject})
 	if impactErr != nil || impact == nil {
 		impact = &contenttemplatedto.ImpactResp{Available: false}
 	}
@@ -210,15 +198,15 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnl
 			ids = []string{}
 		}
 	}
-	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{EntityType: entityType, ProjectID: selected, IDs: ids})
+	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{EntityType: view.EntityType, ProjectID: view.SelectedProject, IDs: ids})
 	if err != nil {
 
 		pageview.FailScene(c, contentTemplateErrScene, err)
 		return
 	}
-	list = filterTemplatesByCategory(list, category)
+	list = filterTemplatesByCategory(list, view.Category)
 
-	view.Templates = h.templateRows(c, list, contentTemplateRefsByTemplate(c, impact), selected)
+	view.Templates = h.templateRows(c, list, contentTemplateRefsByTemplate(c, impact), view.SelectedProject)
 	view.TemplateCount = len(view.Templates)
 	view.Ready = true
 
@@ -226,6 +214,23 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnl
 	view.ImpactNote = contentTemplateImpactNote(impact, impactErr)
 
 	pageview.RenderPage(c, ContentTemplatesPageTemplate, view)
+}
+
+// newContentTemplatesView 组装列表页共用的工程与筛选事实。
+func newContentTemplatesView(req *contenttemplatedto.ContentTemplatesPageQueryReq, projects []projectcontract.ProjectResp, mineOnly bool) *contenttemplatedto.ContentTemplatesPageResp {
+	selected := projectcontract.PickSelected(req.Project, projects)
+	entityType := strings.TrimSpace(req.EntityType)
+	category := strings.TrimSpace(req.Category)
+	return &contenttemplatedto.ContentTemplatesPageResp{
+		Title: "MsgContentTemplatesTitle", Projects: projects, SelectedProject: selected,
+		EntityType: entityType,
+		Category:   category,
+
+		Err:      facing.Msg{},
+		Ready:    true,
+		MineOnly: mineOnly,
+		BasePath: contentTemplateListPath(mineOnly),
+	}
 }
 
 // templateRows 把模板实体与引用面折成列表行：逐行映射归控制器，

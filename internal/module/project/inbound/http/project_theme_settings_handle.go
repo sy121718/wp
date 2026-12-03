@@ -445,7 +445,58 @@ func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
 
 	back := themeSettingsBack(c)
 
-	ts := &builder.ThemeSettings{
+	slotTemplates, slotErr := themeSlotTemplateFormValues(form, data.SlotTemplates)
+	if slotErr != nil {
+		themeSettingsFailPage(c, data, http.StatusBadRequest,
+			projectErrMsg(c, "theme", projectenums.MsgThemeSettingsInvalid, slotErr), nil, nil)
+		return
+	}
+	slotTemplates = applyThemeStructureSlots(slotTemplates, form, data)
+
+	settingsJSON, err := json.Marshal(themeSettingsJSON{
+		ThemeSettings: themeSettingsFromForm(form),
+
+		// 结构模板键的「哨兵 + 空串 = 主动解绑」语义保留在原归并函数里，只把读取值换成 DTO 字段。
+		HeaderTemplateID: structureTemplateFormValue(form.StructureTemplateFields, form.HeaderTemplateID, data.HeaderTemplateID),
+		FooterTemplateID: structureTemplateFormValue(form.StructureTemplateFields, form.FooterTemplateID, data.FooterTemplateID),
+		SlotTemplates:    slotTemplates,
+	})
+	if err != nil {
+
+		themeSettingsFailPage(c, data, http.StatusInternalServerError,
+			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, nil)
+		return
+	}
+
+	if _, verr := builder.ParseThemeSettings(settingsJSON); verr != nil {
+
+		logger.Scene("theme").With("theme_id", themeID).Error(verr, "主题设置校验失败")
+		themeSettingsFailPage(c, data, http.StatusBadRequest,
+			projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"), verr, settingsJSON)
+		return
+	}
+	if _, err := h.projects.UpdateTheme(c.Request.Context(), &projectcontract.ThemeUpdateReq{
+		ID: themeID, Name: data.ThemeName, Settings: settingsJSON,
+	}); err != nil {
+		themeSettingsFailPage(c, data, http.StatusInternalServerError,
+			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, settingsJSON)
+		return
+	}
+
+	if code := h.refreshThemePages(c, themeID, settingsJSON); code != 0 {
+
+		projectJump(c, false, projectMsgOf(projectenums.MsgThemeSettingsRefreshFailed,
+			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。"),
+			back, themeSettingsBackMsg)
+		return
+	}
+
+	projectJump(c, true, themeSettingsSavedMsg, back, themeSettingsBackMsg)
+}
+
+// themeSettingsFromForm 保留主题设置表单的字段归一规则。
+func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeSettings {
+	return builder.ThemeSettings{
 
 		Images: builder.ThemeImages{
 			LazyLoad: strings.TrimSpace(form.ImagesLazyLoad),
@@ -484,20 +535,7 @@ func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
 				Underline:  strings.TrimSpace(form.LinkUnderline),
 			},
 		},
-		Button: builder.ThemeButton{
-			Background:      strings.TrimSpace(form.ButtonBackground),
-			Color:           strings.TrimSpace(form.ButtonColor),
-			Radius:          strings.TrimSpace(form.ButtonRadius),
-			FontWeight:      strings.TrimSpace(form.ButtonFontWeight),
-			PaddingY:        strings.TrimSpace(form.ButtonPaddingY),
-			PaddingX:        strings.TrimSpace(form.ButtonPaddingX),
-			HoverBackground: strings.TrimSpace(form.ButtonHoverBackground),
-			HoverColor:      strings.TrimSpace(form.ButtonHoverColor),
-			BorderWidth:     strings.TrimSpace(form.ButtonBorderWidth),
-			BorderStyle:     strings.TrimSpace(form.ButtonBorderStyle),
-			BorderColor:     strings.TrimSpace(form.ButtonBorderColor),
-			Shadow:          strings.TrimSpace(form.ButtonShadow),
-		},
+		Button: themeButtonFromForm(form),
 		Surface: builder.ThemeSurface{
 			Radius:      strings.TrimSpace(form.SurfaceRadius),
 			BorderWidth: strings.TrimSpace(form.SurfaceBorderWidth),
@@ -510,57 +548,28 @@ func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
 			DefaultEntrance:    strings.TrimSpace(form.MotionDefaultEntrance),
 		},
 	}
+}
 
-	slotTemplates, slotErr := themeSlotTemplateFormValues(form, data.SlotTemplates)
-	if slotErr != nil {
-		themeSettingsFailPage(c, data, http.StatusBadRequest,
-			projectErrMsg(c, "theme", projectenums.MsgThemeSettingsInvalid, slotErr), nil, nil)
-		return
+func themeButtonFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeButton {
+	return builder.ThemeButton{
+		Background:      strings.TrimSpace(form.ButtonBackground),
+		Color:           strings.TrimSpace(form.ButtonColor),
+		Radius:          strings.TrimSpace(form.ButtonRadius),
+		FontWeight:      strings.TrimSpace(form.ButtonFontWeight),
+		PaddingY:        strings.TrimSpace(form.ButtonPaddingY),
+		PaddingX:        strings.TrimSpace(form.ButtonPaddingX),
+		HoverBackground: strings.TrimSpace(form.ButtonHoverBackground),
+		HoverColor:      strings.TrimSpace(form.ButtonHoverColor),
+		BorderWidth:     strings.TrimSpace(form.ButtonBorderWidth),
+		BorderStyle:     strings.TrimSpace(form.ButtonBorderStyle),
+		BorderColor:     strings.TrimSpace(form.ButtonBorderColor),
+		Shadow:          strings.TrimSpace(form.ButtonShadow),
 	}
-	slotTemplates = applyNamedSlotTemplate(slotTemplates, "announcement",
-		form.StructureTemplateFields, form.AnnouncementTemplateID, data.AnnouncementTemplateID)
-	slotTemplates = applyNamedSlotTemplate(slotTemplates, "popup",
-		form.StructureTemplateFields, form.PopupTemplateID, data.PopupTemplateID)
+}
 
-	settingsJSON, err := json.Marshal(themeSettingsJSON{
-		ThemeSettings: *ts,
-
-		// 结构模板键的「哨兵 + 空串 = 主动解绑」语义保留在原归并函数里，只把读取值换成 DTO 字段。
-		HeaderTemplateID: structureTemplateFormValue(form.StructureTemplateFields, form.HeaderTemplateID, data.HeaderTemplateID),
-		FooterTemplateID: structureTemplateFormValue(form.StructureTemplateFields, form.FooterTemplateID, data.FooterTemplateID),
-		SlotTemplates:    slotTemplates,
-	})
-	if err != nil {
-
-		themeSettingsFailPage(c, data, http.StatusInternalServerError,
-			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, nil)
-		return
-	}
-
-	if _, verr := builder.ParseThemeSettings(settingsJSON); verr != nil {
-
-		logger.Scene("theme").With("theme_id", themeID).Error(verr, "主题设置校验失败")
-		themeSettingsFailPage(c, data, http.StatusBadRequest,
-			projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"), verr, settingsJSON)
-		return
-	}
-	if _, err := h.projects.UpdateTheme(c.Request.Context(), &projectcontract.ThemeUpdateReq{
-		ID: themeID, Name: data.ThemeName, Settings: settingsJSON,
-	}); err != nil {
-		themeSettingsFailPage(c, data, http.StatusInternalServerError,
-			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, settingsJSON)
-		return
-	}
-
-	if code := h.refreshThemePages(c, themeID, settingsJSON); code != 0 {
-
-		projectJump(c, false, projectMsgOf(projectenums.MsgThemeSettingsRefreshFailed,
-			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。"),
-			back, themeSettingsBackMsg)
-		return
-	}
-
-	projectJump(c, true, themeSettingsSavedMsg, back, themeSettingsBackMsg)
+func applyThemeStructureSlots(slots map[string]string, form *projectdto.ThemeSettingsFormReq, data *themeSettingsData) map[string]string {
+	slots = applyNamedSlotTemplate(slots, "announcement", form.StructureTemplateFields, form.AnnouncementTemplateID, data.AnnouncementTemplateID)
+	return applyNamedSlotTemplate(slots, "popup", form.StructureTemplateFields, form.PopupTemplateID, data.PopupTemplateID)
 }
 
 // themeSettingsFailPage 是保存失败的唯一出口，按**发起方**给两种受控响应：
