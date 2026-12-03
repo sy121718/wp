@@ -280,7 +280,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 			"admin/ai/components/provider_card.html `badge-{{if eq p.Status 1}}ok{{else}}warn{{end}}`（按启用状态事实选档）；" +
 			"admin/ai/sessions.html `badge-{{if eq e.Kind \"user\"}}info{{else if eq e.Kind \"assistant\"}}ok{{else if eq e.Kind \"tool\"}}warn{{end}}`（按事件种类事实选档，" +
 			"原先 Go 侧的 mcpSwitchTone / providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
-			"admin/purchase/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
+			"admin/purchase/drawers/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
 			"admin/mail/mail_campaign.html:126 `badge-{{p.StatusTone}}`；" +
 			"admin/order/coupons.html:175 `badge-{{cp.StateTone}}`；" +
 			"admin/order/orders.html:70 `badge-{{tab.Tone}}`、:158 `badge-{{o.StatusTone}}`、:186 `badge-{{head.StatusTone}}`；" +

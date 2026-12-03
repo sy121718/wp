@@ -48,8 +48,8 @@ func (h *purchaseFinanceHandle) projectsOf(c *gin.Context, projectID string) (
 
 // PurchaseBillFormTemplate / PurchasePaymentFormTemplate 是账单/付款抽屉。
 const (
-	PurchaseBillFormTemplate    = "admin/purchase/purchase_bill_form.html"
-	PurchasePaymentFormTemplate = "admin/purchase/purchase_payment_form.html"
+	PurchaseBillFormTemplate    = "admin/purchase/drawers/purchase_bill_form.html"
+	PurchasePaymentFormTemplate = "admin/purchase/drawers/purchase_payment_form.html"
 )
 
 // PurchaseBillForm 渲染记账单抽屉。

@@ -38,7 +38,7 @@ const (
 	// PurchaseDetailPageTemplate 是采购单详情整页模板。
 	PurchaseDetailPageTemplate = "admin/purchase/purchase_detail.html"
 	// PurchaseReceiptPageTemplate 是采购单登记入库整页模板。
-	PurchaseReceiptPageTemplate = "admin/purchase/purchase_receipt.html"
+	PurchaseReceiptPageTemplate = "admin/purchase/drawers/purchase_receipt.html"
 	// PurchaseProductionPageTemplate 是生产入库整页模板。
 	PurchaseProductionPageTemplate = "admin/purchase/purchase_production.html"
 )
@@ -460,7 +460,7 @@ func purchaseStatusOptions() []purchasedto.OptionResp {
 // moneyText 把整单费用格式化成两位小数，供详情页直接显示。
 
 // PurchaseReturnFormTemplate 是采购退货宽抽屉。
-const PurchaseReturnFormTemplate = "admin/purchase/purchase_return_form.html"
+const PurchaseReturnFormTemplate = "admin/purchase/drawers/purchase_return_form.html"
 
 // PurchaseReturnForm 渲染采购退货抽屉（按已收 SKU 与原成本给可退行）。
 func (h *purchasePageHandle) PurchaseReturnForm(c *gin.Context) {
