@@ -8,6 +8,7 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
+	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/utils"
 )
 
@@ -60,6 +61,16 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw s
 		estRevenue += r.Total + r.CustomerShipping
 		estProfit += r.ProfitAmount
 	}
+	// 预估利润未终结：用订单行成本估算并回填到行，供清单与商品概览读取。
+	for _, r := range open {
+		if est, eerr := s.EstimateProfit(ctx, pid, r.OrderID); eerr == nil {
+			r.ProfitAmount = est
+		}
+	}
+	estProfit = 0
+	for _, r := range open {
+		estProfit += r.ProfitAmount
+	}
 	out.EstimatedOrderCount, out.EstimatedRevenue, out.EstimatedProfit = int64(len(open)), estRevenue, estProfit
 	out.ProfitWaterfall = profitWaterfall(settled)
 	out.ByPayment = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.PaymentMethod }, "oePayAll")
@@ -102,11 +113,70 @@ func (s *Service) ProductOverview(ctx context.Context, projectID, fromRaw, toRaw
 			ReturnedUnits: ret, ReturnRatePct: pct,
 		})
 	}
+	// 当前可售 + 未配置 SKU 体检：同一批商品事实回填。
+	s.fillProductOverviewFacts(ctx, pid, stats)
 	out.Stats = stats
-	out.ByUnits = rankRows(stats, func(p *orderdto.OverviewProductStats) int64 { return p.Units }, false, false)
-	out.BySales = rankRows(stats, func(p *orderdto.OverviewProductStats) int64 { return p.Sales }, true, false)
-	out.SlowSellers = rankRows(stats, func(p *orderdto.OverviewProductStats) int64 { return p.Units }, false, true)
+	// 排行一律降序（卖得最多在前）；滞销榜升序（卖得最少在前）——方向不能反。
+	out.ByUnits = rankRows(stats, func(p *orderdto.OverviewProductStats) int64 { return p.Units }, false, true)
+	out.BySales = rankRows(stats, func(p *orderdto.OverviewProductStats) int64 { return p.Sales }, true, true)
+	out.ByProfit = rankRows(stats, func(p *orderdto.OverviewProductStats) int64 { return p.Profit }, true, true)
+	out.SlowSellers = rankRows(stats, func(p *orderdto.OverviewProductStats) int64 { return p.Units }, false, false)
+	out.Unconfigured = s.unconfiguredProducts(ctx, pid)
 	return out, nil
+}
+
+// fillProductOverviewFacts 用商品契约回读当前可售并标出未配置 SKU 的商品。
+func (s *Service) fillProductOverviewFacts(ctx context.Context, projectID string, stats []*orderdto.OverviewProductStats) {
+	if s.productFacts == nil || len(stats) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(stats))
+	for _, st := range stats {
+		ids = append(ids, st.ProductID)
+	}
+	facts, err := s.productFacts.ProductOverviewFacts(ctx, projectID, ids)
+	if err != nil {
+		return
+	}
+	for _, st := range stats {
+		if f, ok := facts[st.ProductID]; ok {
+			st.Available = f.AvailableTotal
+		}
+	}
+}
+
+// unconfiguredProducts 未配置 SKU 体检：有启用变体但 SKU 构成缺失的商品。
+func (s *Service) unconfiguredProducts(ctx context.Context, projectID string) []*orderdto.OverviewRankRow {
+	if s.productFacts == nil {
+		return nil
+	}
+	list, err := s.productFacts.ListProducts(ctx, &productdto.ListReq{ProjectID: projectID, Size: 200})
+	if err != nil {
+		return nil
+	}
+	ids := make([]string, 0, len(list))
+	for _, p := range list {
+		if p != nil {
+			ids = append(ids, p.ID)
+		}
+	}
+	facts, ferr := s.productFacts.ProductOverviewFacts(ctx, projectID, ids)
+	if ferr != nil {
+		return nil
+	}
+	out := make([]*orderdto.OverviewRankRow, 0, len(facts))
+	for _, p := range list {
+		if p == nil {
+			continue
+		}
+		if f, ok := facts[p.ID]; ok && f.SKUUnconfigured {
+			out = append(out, &orderdto.OverviewRankRow{Label: p.Name, Sub: p.ID, Value: 1, ValueText: "1"})
+		}
+	}
+	if len(out) > 20 {
+		out = out[:20]
+	}
+	return out
 }
 
 // sumProfit 汇总已结算口径：订单数、收入（含客户运费）、冻结利润。

@@ -22,6 +22,7 @@ type orderFulfilService interface {
 	RefundNoReturn(ctx context.Context, req *orderdto.RefundNoReturnReq) error
 	ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceItemReq) error
 	FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq) error
+	Reship(ctx context.Context, req *orderdto.ReshipReq) error
 	CreatePostAdjustment(ctx context.Context, req *orderdto.PostAdjustmentReq) error
 }
 
@@ -60,11 +61,12 @@ func (h *orderFulfilHandle) RefundNoReturn(c *gin.Context) {
 
 // ReplaceOrderItem 凭证换品（表单）。
 func (h *orderFulfilHandle) ReplaceOrderItem(c *gin.Context) {
-	req, err := binding.ParseForm[orderdto.ReplaceItemReq](c)
+	form, err := binding.ParseForm[orderdto.ReplaceItemForm](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
+	req := form.ToReq()
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
 	if serr := h.svc.ReplaceOrderItem(c.Request.Context(), req); serr != nil {
@@ -100,6 +102,26 @@ func (h *orderFulfilHandle) CreatePostAdjustment(c *gin.Context) {
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
 	if serr := h.svc.CreatePostAdjustment(c.Request.Context(), req); serr != nil {
+		pageview.FailScene(c, orderErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
+// Reship 补发（表单：每行订单项 + 本包件数）。
+func (h *orderFulfilHandle) Reship(c *gin.Context) {
+	form, err := binding.ParseForm[orderdto.ReshipForm](c)
+	if err != nil {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	req := form.ToReq()
+	if req == nil {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	if serr := h.svc.Reship(c.Request.Context(), req); serr != nil {
 		pageview.FailScene(c, orderErrScene, serr)
 		return
 	}

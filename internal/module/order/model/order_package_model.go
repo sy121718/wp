@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -57,6 +58,17 @@ func (m *OrderModel) CreatePackagePlansTx(ctx context.Context, tx *gorm.DB, plan
 	return tx.WithContext(ctx).Create(&items).Error
 }
 
+// ListPackagePlans 列订单分包方案（只读，非事务）。
+func (m *OrderModel) ListPackagePlans(ctx context.Context, projectID string, orderID uint64) ([]*PackagePlanEntity, error) {
+	out := make([]*PackagePlanEntity, 0, 4)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PackagePlanEntity{}).
+			Where("project_id = ? AND order_id = ?", projectID, orderID).
+			Order("package_no ASC, id ASC").Find(&out).Error
+	})
+	return out, err
+}
+
 // ListPackagePlansTx 列订单分包方案。
 func (m *OrderModel) ListPackagePlansTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (
 	[]*PackagePlanEntity, error) {
@@ -80,6 +92,22 @@ func (m *OrderModel) ListPackagePlanItemsTx(ctx context.Context, tx *gorm.DB, pr
 	err := tx.WithContext(ctx).Model(&PackagePlanItemEntity{}).
 		Where("project_id = ? AND package_plan_id = ?", projectID, planID).Find(&out).Error
 	return out, err
+}
+
+// UpdatePackagePlanShipmentTx 回填分包运单号 / 承运商并置状态（发包回执用）。
+func (m *OrderModel) UpdatePackagePlanShipmentTx(ctx context.Context, tx *gorm.DB,
+	projectID, planID, status, carrierName, trackingNo string) error {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return err
+	}
+	fields := map[string]any{"status": status, "update_time": time.Now().UTC()}
+	if strings.TrimSpace(carrierName) != "" {
+		fields["carrier_name"] = strings.TrimSpace(carrierName)
+	}
+	if strings.TrimSpace(trackingNo) != "" {
+		fields["tracking_no"] = strings.TrimSpace(trackingNo)
+	}
+	return tx.WithContext(ctx).Model(&PackagePlanEntity{}).Where("id = ?", planID).Updates(fields).Error
 }
 
 // UpdatePackagePlanStatusTx 更新分包状态。

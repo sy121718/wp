@@ -9,11 +9,13 @@ import (
 
 	"gorm.io/gorm"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/database"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
@@ -802,7 +804,58 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 	if err != nil {
 		return nil, err
 	}
+	// 退货已收货：请求仓库生成退货入库单（待验货），形成「订单退货 → 仓库验货」闭环。
+	s.createReturnInboundForReturn(ctx, projectID, rt.ID)
 	return s.returnRespOf(ctx, rt.ID)
+}
+
+// createReturnInboundForReturn 按退货单明细向仓库建退货入库单（良品/报废由仓库验货时定）。
+// 失败不阻断退货退款主流程（退款已完成，仓库单可另行人工补建），只记日志。
+func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID string, returnID uint64) {
+	if s.outbound == nil {
+		return
+	}
+	rt, gerr := s.returns.GetByID(ctx, projectID, returnID)
+	if gerr != nil || rt == nil {
+		return
+	}
+	order, oerr := s.orders.GetByID(ctx, rt.OrderID, projectID)
+	if oerr != nil || order == nil {
+		return
+	}
+	items, ierr := s.returns.ItemsByReturnID(ctx, returnID)
+	if ierr != nil || len(items) == 0 {
+		return
+	}
+	orderItems, _ := s.items.ListByOrderID(ctx, rt.OrderID)
+	skuByItem := make(map[uint64]string, len(orderItems))
+	for _, it := range orderItems {
+		skuByItem[it.ID] = it.SKU
+	}
+	lines := make([]inventorycontract.ReturnInboundLine, 0, len(items))
+	for _, it := range items {
+		qty := it.Quantity
+		if qty <= 0 {
+			continue
+		}
+		sku := strings.TrimSpace(skuByItem[it.OrderItemID])
+		if sku == "" {
+			sku = it.SKU
+		}
+		if sku == "" {
+			continue
+		}
+		lines = append(lines, inventorycontract.ReturnInboundLine{SKUCode: sku, Quantity: qty})
+	}
+	if len(lines) == 0 {
+		return
+	}
+	if _, berr := s.outbound.CreateReturnInbound(ctx, &inventorycontract.ReturnInboundDraft{
+		ProjectID: projectID, SourceRef: returnInboundSourceRef(order),
+		Remark: "退货 " + rt.ReturnNo, Lines: lines,
+	}); berr != nil {
+		logger.Scene("order").With("return_no", rt.ReturnNo).Error(berr, "退货收货后建退货入库单失败")
+	}
 }
 
 func (s *Service) admitReceive(ctx context.Context, projectID string, returnID uint64, warehouseID, remark string) (

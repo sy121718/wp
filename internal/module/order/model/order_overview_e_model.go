@@ -41,7 +41,10 @@ func orderOverviewSettled(q *gorm.DB, projectID string, from, to time.Time) *gor
 
 // orderOverviewOpen 是「预估」口径：已付款 / 已发货但未完结。
 func orderOverviewOpen(q *gorm.DB, projectID string, from, to time.Time) *gorm.DB {
-	return q.Where("o.project_id = ? AND o.status IN ?", projectID, []string{OrderStatusPaid, OrderStatusShipped}).
+	return q.Where("o.project_id = ? AND o.status IN ?", projectID, []string{
+		OrderStatusPaid, OrderStatusShipped,
+		OrderStatusReadyToShip, OrderStatusPartialShipped, OrderStatusReshipping,
+	}).
 		Where("o.create_time >= ? AND o.create_time < ?", from, to)
 }
 
@@ -87,12 +90,13 @@ func (m *OrderModel) OverviewOrdersByID(ctx context.Context, projectID string, i
 	return out, err
 }
 
-// ProductSalesRow 是按商品聚合的一行：销量与销售额（退货件数另查）。
+// ProductSalesRow 是按商品聚合的一行：销量、销售额与毛利（退货件数另查）。
 type ProductSalesRow struct {
-	ProductID    string `gorm:"column:product_id"`
-	ProductName  string `gorm:"column:product_name"`
-	Units        int64  `gorm:"column:units"`
-	Sales        int64  `gorm:"column:sales"`
+	ProductID   string `gorm:"column:product_id"`
+	ProductName string `gorm:"column:product_name"`
+	Units       int64  `gorm:"column:units"`
+	Sales       int64  `gorm:"column:sales"`
+	Profit      int64  `gorm:"column:profit"`
 }
 
 // ProductSalesByRange 按商品（product_id）聚合销量、销售额、毛利与退货件数。
@@ -111,9 +115,13 @@ func (m *OrderModel) ProductSalesByRange(ctx context.Context, projectID string, 
 	}
 	out := make([]*ProductSalesRow, 0, 32)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		// 毛利近似：订单冻结利润按本商品销售额占订单销售额的比例分摊（与利润瀑布同源）。
 		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
 			Select(`i.product_id, MAX(i.product_name) AS product_name,
-				COALESCE(SUM(i.quantity),0) AS units, COALESCE(SUM(i.line_total),0) AS sales`).
+				COALESCE(SUM(i.quantity),0) AS units, COALESCE(SUM(i.line_total),0) AS sales,
+				COALESCE(SUM(
+					CASE WHEN o.subtotal > 0 THEN o.profit_amount * i.line_total / o.subtotal ELSE 0 END
+				),0) AS profit`).
 			Group("i.product_id").
 			Order("sales DESC").Limit(limit).Scan(&out).Error
 	})

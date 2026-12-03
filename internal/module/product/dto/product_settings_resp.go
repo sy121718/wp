@@ -1,5 +1,7 @@
 package productdto
 
+import projectcontract "go_wp/internal/module/project/contract"
+
 import contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 
 // ProductSettings 是商品设置的业务对象（设置页读写共用一个形状）。
@@ -33,4 +35,12 @@ type FrontTemplateBindingResp struct {
 	ArchiveOptions []*contenttemplatedto.TemplateResp
 	DetailDefault  *contenttemplatedto.TemplateResp
 	ArchiveDefault *contenttemplatedto.TemplateResp
+}
+
+// ProductSettingsPageResp 是商品设置页的渲染数据（强类型视图）。
+type ProductSettingsPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	Settings        *ProductSettingsResp
+	Binding         *FrontTemplateBindingResp
 }

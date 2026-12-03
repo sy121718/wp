@@ -75,9 +75,8 @@ func (h *overviewHandle) WarehouseOverviewPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, "overview", serr)
 		return
 	}
-	pageview.RenderPage(c, WarehouseOverviewPageTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected,
-		"From": q.From, "To": q.To, "Stats": stats,
+	pageview.RenderPage(c, WarehouseOverviewPageTemplate, &overviewdto.WarehouseOverviewPageResp{
+		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: stats,
 	})
 }
 
@@ -101,7 +100,7 @@ func (h *overviewHandle) PurchaseOverviewPage(c *gin.Context) {
 	if h.purchase != nil {
 		stats, _ = h.purchase.PurchaseOverview(c.Request.Context(), selected, q.From, q.To)
 	}
-	pageview.RenderPage(c, PurchaseOverviewPageTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected, "Stats": stats,
+	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
+		Projects: list, SelectedProject: selected, Stats: stats,
 	})
 }

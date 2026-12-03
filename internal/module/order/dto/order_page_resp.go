@@ -408,31 +408,6 @@ type ReturnActionPageResp struct {
 	LoadErr string
 }
 
-// OrderSalesPageResp 是销售概览页的渲染数据。
-type OrderSalesPageResp struct {
-	Title string `view:"title"`
-
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Todo SalesTodoResp
-
-	Overview *SalesOverviewResp
-
-	FilterFrom   string
-	FilterTo     string
-	FilterStatus string
-	Monthly      int
-
-	StatusQuickValues []string
-
-	OrderStatusLabel func(string) string
-
-	LoadErr string
-
-	ListQuery string
-}
-
 // SalesTodoResp 是 OrderSalesPageResp.Todo 的字段值，模板按字段名访问。
 type SalesTodoResp struct {
 	AlertCount  int

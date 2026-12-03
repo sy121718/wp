@@ -52,12 +52,34 @@ func (h *orderPageHandle) OrderPostAdjustmentForm(c *gin.Context) {
 	pageview.RenderFragment(c, orderPostAdjustmentFormTemplate, h.fulfilDrawerData(c, q))
 }
 
+// OrderReplaceItemForm 凭证换品抽屉：列出订单行供选择、填写新 SKU / 数量 / 凭证。
+func (h *orderPageHandle) OrderReplaceItemForm(c *gin.Context) {
+	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
+	if err != nil || strings.TrimSpace(q.OrderID) == "" {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	pageview.RenderFragment(c, orderReplaceItemFormTemplate, h.fulfilDrawerData(c, q))
+}
+
+// OrderReshipForm 补发抽屉：列出订单行与本包件数。
+func (h *orderPageHandle) OrderReshipForm(c *gin.Context) {
+	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
+	if err != nil || strings.TrimSpace(q.OrderID) == "" {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	pageview.RenderFragment(c, orderReshipFormTemplate, h.fulfilDrawerData(c, q))
+}
+
 // 抽屉模板常量。
 const (
 	orderDispatchFormTemplate     = "admin/order/order_dispatch_form.html"
 	orderRefundNoReturnFormTemplate = "admin/order/order_refund_form.html"
 	orderFinishFormTemplate       = "admin/order/order_finish_form.html"
 	orderPostAdjustmentFormTemplate = "admin/order/order_adjust_form.html"
+	orderReplaceItemFormTemplate    = "admin/order/order_replace_form.html"
+	orderReshipFormTemplate         = "admin/order/order_reship_form.html"
 )
 
 // fulfilDrawerData 取订单详情作为抽屉数据（含预估利润）。

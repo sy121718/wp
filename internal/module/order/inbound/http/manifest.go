@@ -18,6 +18,13 @@ func Manifest() modulekit.Manifest {
 			"order_shipments",
 			"order_status_logs",
 			"orders",
+			// 阶段 E：分包 / 费用 / 调整单 / 换品留痕 / 订单设置。
+			"order_package_plans",
+			"order_package_plan_items",
+			"order_fees",
+			"order_post_adjustments",
+			"order_item_replacements",
+			"order_settings",
 		},
 		I18nShards: []string{"order"},
 	}

@@ -24,26 +24,38 @@
                     data-drawer-title="{{t("admin.orders.assign.title", "分配订单")}}">{{t("admin.orders.assign.action", "分配")}}</button>
             {{end}}{{end}}
             {{if .Order}}{{if not .Order.Head.FrozenAt}}
-            {{if .Blocks}}{{if isset(.Buttons["order.dispatch"])}}
+            {{if .Blocks}}{{if isset(.Buttons["oeBtnDispatch"])}}
             <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
                     hx-get="/admin/orders/dispatch-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{ t("odDispatchOK", "分包推单") }}">{{ t("odDispatchOK", "分包推单") }}</button>
             {{end}}{{end}}
-            {{if .Blocks}}{{if isset(.Buttons["order.refund_no_return"])}}
+            {{if .Blocks}}{{if isset(.Buttons["oeBtnRefundNR"])}}
             <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
                     hx-get="/admin/orders/refund-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{ t("odRefundSubmit", "退款不退货") }}">{{ t("odRefundSubmit", "退款不退货") }}</button>
             {{end}}{{end}}
-            {{if .Blocks}}{{if isset(.Buttons["order.finish"])}}
+            {{if .Blocks}}{{if isset(.Buttons["oeBtnFinish"])}}
             <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
                     hx-get="/admin/orders/finish-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{ t("odFinishSubmit", "完结订单") }}">{{ t("odFinishSubmit", "完结订单") }}</button>
             {{end}}{{end}}
+            {{if .Blocks}}{{if isset(.Buttons["oeBtnReplace"])}}
+            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/orders/replace-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("oeBtnReplace", "凭证换品") }}">{{ t("oeBtnReplace", "凭证换品") }}</button>
             {{end}}{{end}}
-            {{if .Blocks}}{{if .Blocks.Frozen}}{{if isset(.Buttons["order.post_adjust"])}}
+            {{if .Blocks}}{{if isset(.Buttons["oeBtnReship"])}}
+            <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
+                    hx-get="/admin/orders/reship-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{ t("oeBtnReship", "补发") }}">{{ t("oeBtnReship", "补发") }}</button>
+            {{end}}{{end}}
+            {{end}}{{end}}
+            {{if .Blocks}}{{if .Blocks.Frozen}}{{if isset(.Buttons["oeBtnAdjust"])}}
             <button type="button" class="btn" data-drawer-open data-drawer-size="wide"
                     hx-get="/admin/orders/post-adjustment-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
@@ -163,7 +175,7 @@
             <div class="kv-item"><dt>{{ t("oeAmtShip", "客户运费") }}</dt><dd>{{ money(b.Amount.CustomerShippingFee, cur) }}</dd></div>
             <div class="kv-item"><dt>{{ t("oeAmountTax", "税") }}</dt><dd>{{ money(b.Amount.TaxTotal, cur) }}</dd></div>
             <div class="kv-item"><dt>{{ t("oeAmountTotal", "订单合计") }}</dt><dd><strong>{{ money(b.Amount.Total, cur) }}</strong></dd></div>
-            <div class="kv-item"><dt>{{ t("oeAmountBase", "主币种合计") }}</dt><dd>{{ money(b.Amount.BaseTotal, cur) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</dd></div>
+            <div class="kv-item"><dt>{{ t("oeAmountBase", "主币种合计") }}</dt><dd>{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</dd></div>
             <div class="kv-item"><dt>{{ t("oeAmountFX", "冻结汇率") }}</dt><dd>{{ if b.Amount.FXRateText }}{{ b.Amount.FXRateText }}{{ else }}—{{ end }}</dd></div>
         </dl>
         {{end}}

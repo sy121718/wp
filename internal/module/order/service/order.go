@@ -353,6 +353,12 @@ func (s *Service) applyLineMoney(ctx context.Context, d *orderDraft, userID *uin
 	d.head.MembershipDiscountTotal = membership
 	d.head.DiscountTotal = d.couponDiscount
 	d.head.Total = d.subtotal - d.couponDiscount - membership + d.shippingTotal
+	// 阶段 E：冻结汇率同时写主币种金额快照（下单时锁定，之后汇率变动不影响）。
+	rate := s.orderBaseRate(d.head)
+	d.head.CustomerShippingFee = d.shippingTotal
+	d.head.DiscountAmount = d.couponDiscount + membership
+	d.head.BaseTotal = convertCents(d.head.Total, rate)
+	d.head.BaseCustomerShippingFee = convertCents(d.shippingTotal, rate)
 }
 
 func (s *Service) resolveDraftUserID(ctx context.Context, req *orderdto.CreateOrderReq) *uint64 {

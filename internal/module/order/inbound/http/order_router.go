@@ -179,6 +179,8 @@ type OrderDeps struct {
 	Core *appcore.Core
 
 	Product         productcontract.VariantSnapshotPort
+	// ProductFacts 是商品概览的可售聚合与未配置体检（同一 products 服务实现）。
+	ProductFacts productcontract.ProductOverviewFactsPort
 	Stock           ordercontract.StockOperator
 	StockRows       ordercontract.StockRowLocator
 	Guest           usercontract.GuestAccountProvisioner
@@ -223,6 +225,7 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 	svc := orderservice.NewService(orderservice.ServiceDeps{
 		DB:              d.Core.DB,
 		Product:         d.Product,
+		ProductFacts:    d.ProductFacts,
 		Stock:           d.Stock,
 		StockRows:       d.StockRows,
 		Guest:           d.Guest,
@@ -251,7 +254,7 @@ func (m *OrderModule) Setup() {
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Core.Projects, m.Deps.Products,
 		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, p.DB, m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Registry, p.Router, m.Service, m.Deps.PublicMiddleware...)
-	RegisterOrderCorrections(m.Deps.Corrections)
+	RegisterOrderCorrections(m.Deps.Corrections, m.Service)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}
@@ -295,21 +298,17 @@ func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 	pages.POST("/orders/replace-item", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.ReplaceOrderItem)
 	pages.POST("/orders/finish", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.FinishOrder)
 	pages.POST("/orders/post-adjustment", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.CreatePostAdjustment)
+	pages.POST("/orders/reship", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.Reship)
 	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderFinishForm)
 	pages.GET("/orders/refund-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderRefundNoReturnForm)
 	pages.GET("/orders/dispatch-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderDispatchForm)
 	pages.GET("/orders/post-adjustment-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderPostAdjustmentForm)
+	pages.GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderReplaceItemForm)
+	pages.GET("/orders/reship-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderReshipForm)
 
-	shipmentCounter, _ := svc.(orderShipmentCounter)
-	salesPages := NewOrderSalesPageHandle(svc, projects, shipmentCounter, stockAlerts)
-
-	pages.GET("/orders/overview",
-		mw.PageAuthz("/admin/orders/overview"),
-		salesPages.SalesOverviewPage)
-
-	// 阶段 E：订单概览 / 订单设置 / 商品概览（只读报表 + 设置表单）。
+	// 订单概览（阶段 E 报表替换旧销售概览，不做双轨）：/admin/orders/overview 只此一处。
 	ePages := &orderEPageHandle{svc: svc, projects: projects}
-	pages.GET("/orders/insights", mw.PageAuthz("/admin/orders/insights"), ePages.OrderOverviewPage)
+	pages.GET("/orders/overview", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewPage)
 	pages.GET("/orders/settings", mw.PageAuthz("/admin/orders/settings"), ePages.OrderSettingsPage)
 	pages.POST("/orders/settings/save", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, ePages.OrderSettingsSave)
 	pages.GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewPage)

@@ -1,6 +1,10 @@
 package correctioncontract
 
-import "context"
+import (
+	"context"
+
+	"gorm.io/gorm"
+)
 
 // DocSpec 描述一种「可冻结单据」：类型名、表名、冻结判定列、更正白名单字段。
 // 各业务模块在自己的装配处注册自己的 DocSpec，更正框架只按白名单改字段。
@@ -15,6 +19,15 @@ type DocSpec struct {
 	FrozenColumn string
 	// AllowedFields 是允许更正的列白名单（表外字段一律拒绝）。
 	AllowedFields []string
+
+	// AfterCorrect 在版本行落库、本单更新之后调用（同事务）；用于派生字段重算
+	// （例如订单改金额后重算利润）。可空；返回 error 则整次更正回滚。
+	AfterCorrect AfterCorrectHook
+}
+
+// AfterCorrectHook 是更正完成后的派生字段重算回调；hook 必须使用传入的同一事务。
+type AfterCorrectHook interface {
+	AfterCorrect(ctx context.Context, tx gorm.DB, req *CorrectReq) error
 }
 
 // Version 是一条更正版本记录。

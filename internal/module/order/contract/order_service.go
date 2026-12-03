@@ -70,6 +70,8 @@ type OrderService interface {
 	DispatchPackages(ctx context.Context, req *orderdto.DispatchPackagesReq) (res *orderdto.DispatchPackagesResp, err error)
 	// SyncFulfillment 仓库发包后订单侧刷新履约进度。
 	SyncFulfillment(ctx context.Context, projectID string, orderID uint64) error
+	// Reship 补发：按订单行指定件数生成补发出库单，订单转补发中（不在本单扣库存）。
+	Reship(ctx context.Context, req *orderdto.ReshipReq) error
 	// RefundNoReturn 退款不退货：金额 + 必填原因。
 	RefundNoReturn(ctx context.Context, req *orderdto.RefundNoReturnReq) error
 	// ReplaceOrderItem 凭证换品：释放旧预占、预占新品、保留原购记录。

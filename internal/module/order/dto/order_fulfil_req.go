@@ -52,6 +52,66 @@ type ReshipReq struct {
 	OperatorName string `form:"-" json:"-"`
 }
 
+// ReplaceItemForm 是凭证换品抽屉表单（单行：旧订单行 + 新 SKU + 数量 + 凭证）。
+type ReplaceItemForm struct {
+	ProjectID        string   `form:"projectId"`
+	OrderID          uint64   `form:"orderId" binding:"required"`
+	OrderItemID      uint64   `form:"orderItemId" binding:"required"`
+	NewProductID     string   `form:"newProductId"`
+	NewVariantID     string   `form:"newVariantId"`
+	NewSKUCode       string   `form:"newSkuCode" binding:"required"`
+	Quantity         int      `form:"quantity"`
+	Reason           string   `form:"reason" binding:"required"`
+	VoucherIDs       []string `form:"attachmentIds"`
+}
+
+// ToReq 把表单转成换品请求。
+func (f *ReplaceItemForm) ToReq() *ReplaceItemReq {
+	if f == nil {
+		return nil
+	}
+	out := &ReplaceItemReq{
+		ProjectID: f.ProjectID, OrderID: f.OrderID, OrderItemID: f.OrderItemID,
+		NewProductID: strings.TrimSpace(f.NewProductID), NewVariantID: strings.TrimSpace(f.NewVariantID),
+		NewSKUCode: strings.TrimSpace(f.NewSKUCode), Quantity: f.Quantity, Reason: strings.TrimSpace(f.Reason),
+	}
+	for _, raw := range f.VoucherIDs {
+		if id := atoiU64(raw); id > 0 {
+			out.AttachmentIDs = append(out.AttachmentIDs, int64(id))
+		}
+	}
+	return out
+}
+
+// ReshipForm 是补发抽屉表单（每行订单项 + 本包件数）。
+type ReshipForm struct {
+	ProjectID    string   `form:"projectId"`
+	OrderID      uint64   `form:"orderId" binding:"required"`
+	Remark       string   `form:"remark"`
+	LineItemID   []string `form:"lineItemId"`
+	LineQuantity []string `form:"lineQuantity"`
+}
+
+// ToReq 把平行数组按订单行归并成补发请求。
+func (f *ReshipForm) ToReq() *ReshipReq {
+	if f == nil {
+		return nil
+	}
+	out := &ReshipReq{ProjectID: f.ProjectID, OrderID: f.OrderID, Remark: strings.TrimSpace(f.Remark)}
+	for i, raw := range f.LineItemID {
+		id := atoiU64(raw)
+		qty := atoiInt(strAt(f.LineQuantity, i))
+		if id == 0 || qty <= 0 {
+			continue
+		}
+		out.Lines = append(out.Lines, PackagePlanLine{OrderItemID: id, Quantity: qty})
+	}
+	if len(out.Lines) == 0 {
+		return nil
+	}
+	return out
+}
+
 // RefundNoReturnReq 是退款不退货：金额 + 必填原因。
 type RefundNoReturnReq struct {
 	ProjectID string  `form:"projectId"`

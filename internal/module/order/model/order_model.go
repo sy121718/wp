@@ -21,6 +21,11 @@ const (
 	OrderStatusCompleted = "completed"
 	OrderStatusCancelled = "cancelled"
 	OrderStatusRefunded  = "refunded"
+
+	// 阶段 E 履约中间态：分包待出库 / 部分已发 / 补发中。
+	OrderStatusReadyToShip   = "ready_to_ship"
+	OrderStatusPartialShipped = "partial_shipped"
+	OrderStatusReshipping     = "reshipping"
 )
 
 const (
@@ -146,6 +151,10 @@ func FulfillmentOfStatus(status string) string {
 		return FulfillmentCancelled
 	case OrderStatusRefunded:
 		return FulfillmentRefunded
+	case OrderStatusReadyToShip, OrderStatusPartialShipped:
+		return FulfillmentPartial
+	case OrderStatusReshipping:
+		return FulfillmentReship
 	default:
 		return FulfillmentPending
 	}

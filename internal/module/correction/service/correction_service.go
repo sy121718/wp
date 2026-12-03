@@ -165,6 +165,12 @@ func (s *Service) Correct(ctx context.Context, req *correctioncontract.CorrectRe
 		if uerr := s.m.UpdateRowTx(ctx, tx, spec.Table, spec.IDColumn, req.DocID, req.Changes); uerr != nil {
 			return uerr
 		}
+		// 派生字段重算（同事务）：订单改金额后利润必须跟着重算，不能留旧值。
+		if hook := spec.AfterCorrect; hook != nil {
+			if herr := hook.AfterCorrect(ctx, *tx, req); herr != nil {
+				return herr
+			}
+		}
 		out = &correctioncontract.Version{
 			ID: ver.ID, DocType: ver.DocType, DocID: ver.DocID, Version: ver.Version,
 			Before: ver.BeforeSnapshot, After: ver.AfterSnapshot, Diff: ver.Diff,

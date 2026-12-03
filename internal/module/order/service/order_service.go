@@ -27,7 +27,8 @@ type Service struct {
 	logs    *ordermodel.OrderStatusLogModel
 	coupons *ordermodel.CouponModel
 	returns *ordermodel.ReturnModel
-	product productcontract.VariantSnapshotPort
+	product      productcontract.VariantSnapshotPort
+	productFacts productcontract.ProductOverviewFactsPort
 	stock   ordercontract.StockOperator
 
 	guest usercontract.GuestAccountProvisioner
@@ -80,6 +81,8 @@ func (s *Service) SetCorrections(c correctioncontract.Service) {
 type ServiceDeps struct {
 	DB              *gorm.DB
 	Product         productcontract.VariantSnapshotPort
+	// ProductFacts 是商品概览所需的可售聚合与未配置体检（可空：为空时商品概览只少可售列）。
+	ProductFacts productcontract.ProductOverviewFactsPort
 	Stock           ordercontract.StockOperator
 	StockRows       ordercontract.StockRowLocator
 	Guest           usercontract.GuestAccountProvisioner
@@ -108,7 +111,7 @@ func NewService(d ServiceDeps) *Service {
 		shipments: ordermodel.NewOrderShipmentModel(d.DB),
 		carriers:  ordermodel.NewOrderCarrierModel(d.DB),
 
-		product: d.Product, stock: d.Stock, stockRowLocator: d.StockRows, guest: d.Guest,
+		product: d.Product, productFacts: d.ProductFacts, stock: d.Stock, stockRowLocator: d.StockRows, guest: d.Guest,
 		webhooks: d.Webhooks, projects: d.Projects, warehouses: d.Warehouses,
 		warehouseSource: d.WarehouseSource, stockProbe: d.StockProbe,
 		currencies: d.Currencies, membership: d.Membership, fx: d.FX,

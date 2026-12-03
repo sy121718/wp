@@ -216,3 +216,24 @@ type PurchaseReturnPageResp struct {
 	WarehouseID     string
 	Rows            []PurchaseReturnRow
 }
+
+// FinanceDrawerPageResp 是记账单 / 登记付款抽屉的渲染数据。
+type FinanceDrawerPageResp struct {
+	SelectedProject string
+	SourceID        string
+	OrderID         string
+}
+
+// PurchaseSettingsPageResp 是采购设置页的渲染数据。
+type PurchaseSettingsPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	Settings        any
+}
+
+// PayablesAgingPageResp 是应付账龄页的渲染数据。
+type PayablesAgingPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	Aging           any
+}

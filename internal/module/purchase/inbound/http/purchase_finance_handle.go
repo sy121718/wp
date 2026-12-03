@@ -59,8 +59,8 @@ func (h *purchaseFinanceHandle) PurchaseBillForm(c *gin.Context) {
 		pageview.FailParam(c, purchaseErrScene)
 		return
 	}
-	pageview.RenderFragment(c, PurchaseBillFormTemplate, gin.H{
-		"SelectedProject": q.Project, "SourceID": q.SourceID, "OrderID": q.OrderID,
+	pageview.RenderFragment(c, PurchaseBillFormTemplate, &purchasedto.FinanceDrawerPageResp{
+		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID,
 	})
 }
 
@@ -71,8 +71,8 @@ func (h *purchaseFinanceHandle) PurchasePaymentForm(c *gin.Context) {
 		pageview.FailParam(c, purchaseErrScene)
 		return
 	}
-	pageview.RenderFragment(c, PurchasePaymentFormTemplate, gin.H{
-		"SelectedProject": q.Project, "SourceID": q.SourceID, "OrderID": q.OrderID,
+	pageview.RenderFragment(c, PurchasePaymentFormTemplate, &purchasedto.FinanceDrawerPageResp{
+		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID,
 	})
 }
 
@@ -93,8 +93,8 @@ func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, serr)
 		return
 	}
-	pageview.RenderPage(c, PurchaseSettingsPageTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected, "Settings": settings,
+	pageview.RenderPage(c, PurchaseSettingsPageTemplate, &purchasedto.PurchaseSettingsPageResp{
+		Projects: list, SelectedProject: selected, Settings: settings,
 	})
 }
 
@@ -138,8 +138,8 @@ func (h *purchaseFinanceHandle) PayablesAgingPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, aerr)
 		return
 	}
-	pageview.RenderPage(c, PayablesAgingPageTemplate, gin.H{
-		"Projects": list, "SelectedProject": selected, "Aging": aging,
+	pageview.RenderPage(c, PayablesAgingPageTemplate, &purchasedto.PayablesAgingPageResp{
+		Projects: list, SelectedProject: selected, Aging: aging,
 	})
 }
 

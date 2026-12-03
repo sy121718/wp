@@ -17,11 +17,11 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
-const orderStatusReadyToShip = "ready_to_ship"
+const orderStatusReadyToShip = ordermodel.OrderStatusReadyToShip
 
-const orderStatusPartialShipped = "partial_shipped"
+const orderStatusPartialShipped = ordermodel.OrderStatusPartialShipped
 
-const orderStatusReshipping = "reshipping"
+const orderStatusReshipping = ordermodel.OrderStatusReshipping
 
 // DispatchPackages 运营分包推单：拆成 1..N 包并建出库单，订单转 ready_to_ship（不扣库存）。
 func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPackagesReq) (*orderdto.DispatchPackagesResp, error) {
@@ -77,9 +77,8 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 					ID: uuid.NewString(), ProjectID: pid, PackagePlanID: planID,
 					OrderItemID: l.OrderItemID, Quantity: l.Quantity, CreateTime: now,
 				})
-				lines = append(lines, inventorycontract.OutboundLine{
-					ProductName: it.ProductName, VariantLabel: it.VariantLabel, SKUCode: it.SKU, Quantity: l.Quantity,
-				})
+				// 按订单行冻结的 SKU 构成展开：多 SKU 变体 / 套装必须逐 SKU 出库，不能只发父 SKU。
+				lines = append(lines, skuLinesToOutbound(it, l.Quantity)...)
 			}
 			// 为每包经仓库契约建出库单（不扣库存，仓库发包时才扣）。
 			if _, berr := s.outbound.CreateOutbound(ctx, &inventorycontract.OutboundDraft{
@@ -141,7 +140,9 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 			facts, ferr := s.outbound.OutboundFactsBySourceRef(ctx, projectID, p.OutboundSourceRef)
 			if ferr == nil && facts != nil {
 				shipped++
-				if uerr := s.orders.UpdatePackagePlanStatusTx(ctx, tx, projectID, p.ID, "packed"); uerr != nil {
+				// 回填包裹运单号 / 承运商，并置已打包。
+				if uerr := s.orders.UpdatePackagePlanShipmentTx(ctx, tx, projectID, p.ID,
+					"packed", facts.CarrierName, facts.TrackingNo); uerr != nil {
 					return uerr
 				}
 			}
@@ -170,6 +171,109 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 	})
 }
 
+// OutboundShipped 是仓库发包回执（inventorycontract.OutboundShippedListener）：
+// source_ref 形如 <order_no>/P<n>；据订单号定位订单并推进履约。未找到订单时静默（非本次订单）。
+func (s *Service) OutboundShipped(ctx context.Context, projectID, sourceRef string) error {
+	orderNo := strings.TrimSpace(sourceRef)
+	if i := strings.Index(orderNo, "/"); i >= 0 {
+		orderNo = orderNo[:i]
+	}
+	if orderNo == "" {
+		return nil
+	}
+	e, gerr := s.orders.GetByNo(ctx, projectID, orderNo)
+	if gerr != nil || e == nil || e.ID == 0 {
+		return nil
+	}
+	return s.SyncFulfillment(ctx, projectID, e.ID)
+}
+
+// Reship 补发：按订单行指定件数生成补发出库单（不扣库存、仓库发包时才扣），订单转补发中。
+func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
+	if req == nil || req.OrderID == 0 || len(req.Lines) == 0 {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	pid, err := s.resolveOrderProject(ctx, req.OrderID, req.ProjectID)
+	if err != nil {
+		return err
+	}
+	if s.outbound == nil {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	now := time.Now()
+	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+		e, lerr := s.orders.LockByIDTx(ctx, tx, pid, req.OrderID)
+		if lerr != nil || e == nil {
+			return orderenums.Err(orderenums.ErrOrderNotFound)
+		}
+		if e.FrozenAt != nil {
+			return orderenums.Err(orderenums.ErrOrderFrozen)
+		}
+		items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
+		if ierr != nil {
+			return ierr
+		}
+		byItem := make(map[uint64]*ordermodel.OrderItemEntity, len(items))
+		for _, it := range items {
+			byItem[it.ID] = it
+		}
+		plans, perr := s.orders.ListPackagePlansTx(ctx, tx, pid, e.ID)
+		if perr != nil {
+			return perr
+		}
+		nextNo := 1
+		for _, p := range plans {
+			if p.PackageNo >= nextNo {
+				nextNo = p.PackageNo + 1
+			}
+		}
+		planID := uuid.NewString()
+		plan := &ordermodel.PackagePlanEntity{
+			ID: planID, ProjectID: pid, OrderID: e.ID, PackageNo: nextNo, Sort: len(plans), Status: "planned",
+			OutboundSourceRef: fmt.Sprintf("%s/P%d", e.OrderNo, nextNo), CreateTime: now, UpdateTime: now,
+		}
+		lines := make([]inventorycontract.OutboundLine, 0, len(req.Lines))
+		planItems := make([]*ordermodel.PackagePlanItemEntity, 0, len(req.Lines))
+		for _, l := range req.Lines {
+			it := byItem[l.OrderItemID]
+			if it == nil || l.Quantity <= 0 {
+				return orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			planItems = append(planItems, &ordermodel.PackagePlanItemEntity{
+				ID: uuid.NewString(), ProjectID: pid, PackagePlanID: planID,
+				OrderItemID: l.OrderItemID, Quantity: l.Quantity, CreateTime: now,
+			})
+			lines = append(lines, skuLinesToOutbound(it, l.Quantity)...)
+		}
+		if _, berr := s.outbound.CreateOutbound(ctx, &inventorycontract.OutboundDraft{
+			ProjectID: pid, SourceRef: plan.OutboundSourceRef,
+			ReceiverName: e.ShipName, ReceiverPhone: e.ShipPhone, ReceiverCountry: e.ShipCountry,
+			ReceiverProvince: e.ShipProvince, ReceiverCity: e.ShipCity, ReceiverDistrict: e.ShipDistrict,
+			ReceiverAddress: e.ShipAddress, ReceiverZip: e.ShipZip,
+			Currency: e.Currency, Remark: req.Remark,
+			OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
+			Lines:     lines,
+		}); berr != nil {
+			return berr
+		}
+		if cerr := s.orders.CreatePackagePlansTx(ctx, tx, []*ordermodel.PackagePlanEntity{plan}, planItems); cerr != nil {
+			return cerr
+		}
+		fields := map[string]any{
+			"status": orderStatusReshipping, "update_time": now,
+			"fulfillment_status": ordermodel.FulfillmentReship,
+		}
+		if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
+			return uerr
+		}
+		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
+			OrderID: e.ID, FromStatus: e.Status, ToStatus: orderStatusReshipping,
+			OperatorType: ordermodel.OperatorTypeAdmin, OperatorID: req.OperatorID,
+			OperatorName: req.OperatorName, Remark: "补发第 " + fmt.Sprint(nextNo) + " 包", CreateTime: now,
+		})
+	})
+}
+
 // RefundNoReturn 退款不退货：金额 + 必填原因，记 order_fees(refund) 并追加备注，不动库存。
 func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoReturnReq) error {
 	if req == nil || req.OrderID == 0 || strings.TrimSpace(req.Reason) == "" {
@@ -192,9 +296,10 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}
 		currency := orFallback(e.Currency, "CNY")
+		amount := int64(req.Amount * 100)
 		if ferr := s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
 			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: "refund",
-			Currency: currency, Amount: int64(req.Amount * 100), BaseAmount: int64(req.Amount * 100),
+			Currency: currency, Amount: amount, BaseAmount: convertCents(amount, s.orderBaseRate(e)),
 			Reason: req.Reason, OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
 			CreateTime: now,
 		}); ferr != nil {
@@ -320,6 +425,33 @@ func skuLinesToStock(lines []inventorycontract.SKULine) []ordercontract.StockLin
 	out := make([]ordercontract.StockLine, 0, len(lines))
 	for _, l := range lines {
 		out = append(out, ordercontract.StockLine{SKUCode: l.SKUCode, Quantity: l.Quantity})
+	}
+	return out
+}
+
+// skuLinesToOutbound 把订单行冻结的 SKU 构成（sku_code × qty）按行数量展开成出库明细。
+// 无构成时退回父 SKU 一行（简单商品）。
+func skuLinesToOutbound(it *ordermodel.OrderItemEntity, quantity int) []inventorycontract.OutboundLine {
+	decoded := ordermodel.DecodeSKULines(it.SKULines)
+	if len(decoded) == 0 {
+		return []inventorycontract.OutboundLine{{
+			ProductName: it.ProductName, VariantLabel: it.VariantLabel, SKUCode: it.SKU, Quantity: quantity,
+		}}
+	}
+	out := make([]inventorycontract.OutboundLine, 0, len(decoded))
+	for _, l := range decoded {
+		if strings.TrimSpace(l.SKUCode) == "" || l.Qty <= 0 {
+			continue
+		}
+		out = append(out, inventorycontract.OutboundLine{
+			ProductName: it.ProductName, VariantLabel: it.VariantLabel,
+			SKUCode: l.SKUCode, Quantity: l.Qty * quantity,
+		})
+	}
+	if len(out) == 0 {
+		return []inventorycontract.OutboundLine{{
+			ProductName: it.ProductName, VariantLabel: it.VariantLabel, SKUCode: it.SKU, Quantity: quantity,
+		}}
 	}
 	return out
 }

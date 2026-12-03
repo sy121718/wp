@@ -187,7 +187,9 @@ func fillOrderDetailActions(view *orderdto.OrderDetailPageResp, det *orderdto.Or
 	status := det.Head.Status
 	view.CanTransition = status == "pending" || status == "paid" || status == "shipped"
 	view.CanCancel = status == "pending" || status == "paid"
-	view.CanRefund = status == "paid" || status == "shipped" || status == "completed"
+	// 已冻结订单只走白名单更正，旧退款入口须关闭（退款/费用走完结后调整单）。
+	view.CanRefund = det.Head.FrozenAt == nil &&
+		(status == "paid" || status == "shipped" || status == "completed")
 	view.TransitionURL = orderActionHref("status", projectID, filter, orderID)
 	view.CancelURL = orderActionHref("cancel", projectID, filter, orderID)
 	view.RefundURL = orderActionHref("refund", projectID, filter, orderID)

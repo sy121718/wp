@@ -140,15 +140,6 @@ type ReturnGetQuery struct {
 	ReturnID string `form:"returnId"`
 }
 
-// SalesOverviewPageQuery 是销售概览页的筛选。
-type SalesOverviewPageQuery struct {
-	Project string `form:"project"`
-	From    string `form:"from"`
-	To      string `form:"to"`
-	Status  string `form:"status"`
-	Monthly string `form:"monthly"`
-}
-
 // OrderPageFilter 是订单列表页的筛选事实（查询串投影），供页面取数与链接重建使用。
 type OrderPageFilter struct {
 	Status string

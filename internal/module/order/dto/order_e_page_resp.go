@@ -186,8 +186,9 @@ type OverviewRankRow struct {
 type OverviewProductStats struct {
 	ProductID   string
 	ProductName string
-	Units       int64
-	Sales       int64
+	Units  int64
+	Sales  int64
+	Profit int64
 	// ReturnedUnits 是已收货退货件数；ReturnRatePct 为退货率。
 	ReturnedUnits int64
 	ReturnRatePct float64

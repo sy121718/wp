@@ -106,6 +106,14 @@ func (s *Service) packageViews(ctx context.Context, projectID string, orderID ui
 	return out
 }
 
+// orderFeeLabel 费用类型 → 词条 key + 中文兜底（key 交给模板取词）。
+func orderFeeLabel(kind string) [2]string {
+	if v, ok := orderFeeLabels[kind]; ok {
+		return v
+	}
+	return [2]string{"oeFeeOther", "其他费用"}
+}
+
 // orderFeeLabels 费用类型 → 词条 key + 中文兜底。
 var orderFeeLabels = map[string][2]string{
 	"payment_fee":    {"oeFeePay", "支付手续费"},
@@ -122,9 +130,9 @@ func (s *Service) feeViews(ctx context.Context, projectID string, orderID uint64
 	}
 	out := make([]*orderdto.OrderFeeView, 0, len(rows))
 	for _, r := range rows {
-		label := orderFeeLabels[r.Kind]
+		label := orderFeeLabel(r.Kind)
 		out = append(out, &orderdto.OrderFeeView{
-			Kind: r.Kind, KindFallback: label[1], Amount: r.Amount, BaseAmount: r.BaseAmount,
+			Kind: label[0], KindFallback: label[1], Amount: r.Amount, BaseAmount: r.BaseAmount,
 			Reason: r.Reason, OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
 	}
@@ -155,9 +163,9 @@ func (s *Service) postAdjustmentViews(ctx context.Context, projectID string, ord
 	}
 	out := make([]*orderdto.OrderPostAdjustmentView, 0, len(rows))
 	for _, r := range rows {
-		label := orderFeeLabels[r.Kind]
+		label := orderFeeLabel(r.Kind)
 		out = append(out, &orderdto.OrderPostAdjustmentView{
-			Kind: r.Kind, KindFallback: label[1], Amount: r.Amount, BaseAmount: r.BaseAmount,
+			Kind: label[0], KindFallback: label[1], Amount: r.Amount, BaseAmount: r.BaseAmount,
 			AdjustDay: r.AdjustDay, Reason: r.Reason, OperatorName: r.OperatorName,
 			CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
@@ -167,13 +175,14 @@ func (s *Service) postAdjustmentViews(ctx context.Context, projectID string, ord
 
 // fillOrderCorrection 冻结态下补订单可更正字段白名单与版本历史。
 func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEBlockViews, e *ordermodel.OrderEntity) {
+	// 金额列是 bigint（分）：更正框必须提交整数分，不能格式化带小数点的元。
 	out.CorrectionFields = []*orderdto.OrderCorrectionFieldView{
 		{Key: "ship_name", Label: "oeCorrShipName", Value: e.ShipName},
 		{Key: "ship_phone", Label: "oeCorrShipPhone", Value: e.ShipPhone},
 		{Key: "ship_address", Label: "oeCorrShipAddress", Value: e.ShipAddress},
 		{Key: "remark", Label: "oeCorrRemark", Value: e.Remark},
-		{Key: "customer_shipping_fee", Label: "oeCorrShipFee", Value: centsText(e.CustomerShippingFee)},
-		{Key: "discount_amount", Label: "oeCorrDiscount", Value: centsText(e.DiscountAmount)},
+		{Key: "customer_shipping_fee", Label: "oeCorrShipFee", Value: strconv.FormatInt(e.CustomerShippingFee, 10)},
+		{Key: "discount_amount", Label: "oeCorrDiscount", Value: strconv.FormatInt(e.DiscountAmount, 10)},
 	}
 	if s.corrections == nil {
 		return
@@ -190,7 +199,7 @@ func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEB
 	}
 }
 
-// centsText 分转「元」的两位文本（金额更正输入框用）。
+// centsText 分转「元」的两位文本（概览页金额展示用；更正输入框一律用整数分）。
 func centsText(cents int64) string {
 	sign := ""
 	if cents < 0 {
