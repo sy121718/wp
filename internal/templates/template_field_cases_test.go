@@ -96,7 +96,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/mail/mail_automation_run.html", Data: &maildto.AutomationRunPageResp{}},
 	{Name: "admin/mail/mail_automation_runs.html", Data: &maildto.AutomationRunsPageResp{}},
 	{Name: "admin/mail/mail_campaign.html", Data: &maildto.CampaignReportPageResp{}},
-	{Name: "admin/mail/mail_campaign_assign_form.html", Data: &assignment.FormView{}},
+	{Name: "admin/mail/drawers/mail_campaign_assign_form.html", Data: &assignment.FormView{}},
 	{Name: "admin/mail/mail_campaign_form.html", Data: &maildto.MailCampaignFormPageResp{}},
 	{Name: "admin/mail/mail_campaigns.html", Data: &maildto.CampaignsPageResp{}},
 	{Name: "admin/mail/mail_contact_edit.html", Data: &maildto.ContactFormPageResp{}},

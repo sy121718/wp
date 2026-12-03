@@ -19,7 +19,7 @@ import (
 const (
 	mailCampaignAssignModule = "mail_campaign"
 	// MailCampaignAssignFormTemplate 是邮件活动分配抽屉：模块表单外壳 + 公共字段片段。
-	MailCampaignAssignFormTemplate = "admin/mail/mail_campaign_assign_form.html"
+	MailCampaignAssignFormTemplate = "admin/mail/drawers/mail_campaign_assign_form.html"
 )
 
 func mailCampaignListPath(mineOnly bool) string {

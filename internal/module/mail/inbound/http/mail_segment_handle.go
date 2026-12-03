@@ -78,7 +78,7 @@ func (h *mailPageHandle) MailSegmentPreview(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, serr)
 		return
 	}
-	pageview.RenderFragment(c, "admin/mail/mail_segment_preview.html", map[string]any{"Total": res.Total})
+	pageview.RenderFragment(c, "admin/mail/components/mail_segment_preview.html", map[string]any{"Total": res.Total})
 }
 
 // MailSegmentDelete 删除分群（HTML 片段出口）。

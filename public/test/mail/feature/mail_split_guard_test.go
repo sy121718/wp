@@ -37,16 +37,18 @@ func mailGuardStripComments(src string) string {
 
 func mailGuardTemplates(t *testing.T) []string {
 	t.Helper()
-	entries, err := os.ReadDir(mailGuardTemplateDir)
+	var files []string
+	err := filepath.WalkDir(mailGuardTemplateDir, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".html") {
+			files = append(files, path)
+		}
+		return nil
+	})
 	if err != nil {
 		t.Fatalf("读取邮件模板目录失败 %s: %v", mailGuardTemplateDir, err)
-	}
-	var files []string
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".html") {
-			continue
-		}
-		files = append(files, mailGuardTemplateDir+"/"+e.Name())
 	}
 	if len(files) == 0 {
 		t.Fatalf("%s 下没有 .html 模板 —— 路径写错了，判据会变成空转", mailGuardTemplateDir)
