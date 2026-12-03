@@ -20,6 +20,7 @@ import (
 	"go_wp/internal/module/order/outbound/currencydict"
 	overviewhttp "go_wp/internal/module/overview/inbound/http"
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
+	"go_wp/internal/module/payment/outbound/orderrefund"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	purchasemediaatt "go_wp/internal/module/purchase/outbound/mediaatt"
@@ -119,7 +120,8 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	w.payments = paymenthttp.NewPaymentModule(paymenthttp.PaymentDeps{
 		Core: w.core, CipherSecret: w.secret, Orders: w.orders.Service,
 	})
-	w.orders.LinkRefund(w.payments.Service)
+	// 订单只持自域退款窄端口，支付适配器在此一次接通两个模块的退款契约。
+	w.orders.LinkRefund(orderrefund.New(w.payments.Service))
 
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
 		Core:           w.core,

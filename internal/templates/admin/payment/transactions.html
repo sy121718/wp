@@ -5,12 +5,14 @@
 {{block body()}}
 {{yield listFilterOpen()}}
 <form method="get" class="filter-form" id="payment-filters">
-<label>{{t("payProject", "工程")}}<select name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select></label>
-<label>{{t("payOrder", "订单号")}}<input name="order" value="{{.Query.OrderNo}}"></label><label>{{t("payChannel", "通道")}}<input name="code" value="{{.Query.Code}}"></label><label>{{t("payStatus", "状态")}}<input name="status" value="{{.Query.Status}}"></label>
+<label>{{t("payProject", "工程")}}<select class="form-select" name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select></label>
+<label>{{t("payOrder", "订单号")}}<input class="form-input" name="order" value="{{.Query.OrderNo}}"></label><label>{{t("payChannel", "通道")}}<input class="form-input" name="code" value="{{.Query.Code}}"></label><label>{{t("payStatus", "状态")}}<input class="form-input" name="status" value="{{.Query.Status}}"></label>
 <button class="btn" type="submit">{{t("payFilter", "筛选")}}</button>
 </form>
 {{yield listFilterClose()}}
-{{yield listCardOpen(title=t("payTx", "支付流水"))}}{{yield listCardHeadClose()}}<div class="table-wrap"><table class="data-table"><thead><tr><th>{{t("payOrder", "订单号")}}</th><th>{{t("payChannel", "通道")}}</th><th>{{t("payStatus", "状态")}}</th><th>{{t("payAmount", "金额")}}</th></tr></thead><tbody>{{range _, row := .Transactions}}<tr><td>{{row.OrderNo}}</td><td>{{row.ChannelCode}}</td><td>{{row.Kind}} {{row.Status}}</td><td>{{row.AmountMinor}} {{row.Currency}}</td></tr>{{end}}</tbody></table></div>{{if .Previous}}<button class="btn" type="submit" form="payment-filters" name="page" value="{{.Previous}}">{{t("payPrev", "上一页")}}</button>{{end}}
+{{yield listCardOpen(title=t("payTx", "支付流水"))}}
+{{yield listCardTools()}}
+{{yield listCardHeadClose()}}<div class="table-wrap"><table class="data-table"><thead><tr><th>{{t("payOrder", "订单号")}}</th><th>{{t("payChannel", "通道")}}</th><th>{{t("payStatus", "状态")}}</th><th>{{t("payAmount", "金额")}}</th></tr></thead><tbody>{{range _, row := .Transactions}}<tr><td>{{row.OrderNo}}</td><td>{{row.ChannelCode}}</td><td>{{row.Kind}} {{row.Status}}</td><td>{{row.AmountMinor}} {{row.Currency}}</td></tr>{{end}}</tbody></table></div>{{if .Previous}}<button class="btn" type="submit" form="payment-filters" name="page" value="{{.Previous}}">{{t("payPrev", "上一页")}}</button>{{end}}
 {{if .Next}}<button class="btn" type="submit" form="payment-filters" name="page" value="{{.Next}}">{{t("payNext", "下一页")}}</button>{{end}}
 {{yield listCardClose()}}
 {{end}}

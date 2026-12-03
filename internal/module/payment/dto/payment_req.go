@@ -8,6 +8,14 @@ type AvailableQuery struct {
 	Country     string `form:"country" binding:"omitempty,len=2"`
 }
 
+// ReturnQuery 绑定支付回跳查询参数。
+//
+// 只声明 ref：它是原发起交易的标识，缺失或非法时由 service 按既有语义返回 404。
+// 其余网关参数（如 sign_verify）保持原样透传给驱动核对，不从查询串逐项建模。
+type ReturnQuery struct {
+	Ref string `form:"ref"`
+}
+
 // Address 保存提供给网关的地址快照。
 type Address struct {
 	Name       string `json:"name"`

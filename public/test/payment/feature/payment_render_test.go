@@ -26,7 +26,7 @@ func TestPaymentPagesRender(t *testing.T) {
 		bare         bool
 		value        any
 	}{
-		{"admin/payment/settings.html", "<select name=\"project\">", false, data},
+		{"admin/payment/settings.html", `<select class="form-select" name="project">`, false, data},
 		{"admin/payment/transactions.html", "<th>订单号</th>", false, data},
 		{"admin/payment/webhooks.html", "<th>订单号</th>", false, data},
 		{"admin/payment/drawers/channel_config_form.html", "type=\"password\" name=\"fieldValue\"", true, data},

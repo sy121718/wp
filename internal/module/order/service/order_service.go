@@ -14,7 +14,6 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
-	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
@@ -23,7 +22,7 @@ import (
 )
 
 type Service struct {
-	refunds      paymentcontract.RefundPort
+	refunds      ordercontract.RefundPort
 	orders       *ordermodel.OrderModel
 	items        *ordermodel.OrderItemModel
 	logs         *ordermodel.OrderStatusLogModel
@@ -242,4 +241,4 @@ func (s *Service) dispatchEvent(ctx context.Context, eventType string, payload a
 }
 
 // LinkRefund 接入支付模块的原路退款端口。
-func (s *Service) LinkRefund(port paymentcontract.RefundPort) { s.refunds = port }
+func (s *Service) LinkRefund(port ordercontract.RefundPort) { s.refunds = port }

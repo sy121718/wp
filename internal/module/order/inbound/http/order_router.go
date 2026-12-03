@@ -4,7 +4,6 @@ import (
 	"context"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	paymentcontract "go_wp/internal/module/payment/contract"
 	"net/http"
 	"time"
 
@@ -399,4 +398,4 @@ func setupOrderWorkbenchPages(pages *gin.RouterGroup, h *orderWorkbenchHandle) {
 }
 
 // LinkRefund 接入支付模块的原路退款端口。
-func (m *OrderModule) LinkRefund(port paymentcontract.RefundPort) { m.Service.LinkRefund(port) }
+func (m *OrderModule) LinkRefund(port ordercontract.RefundPort) { m.Service.LinkRefund(port) }

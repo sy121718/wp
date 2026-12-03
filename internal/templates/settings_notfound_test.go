@@ -39,7 +39,8 @@ func TestAdminSettingsRendersNotFoundHTML(t *testing.T) {
 	const page = "<!doctype html><h1>页面不存在</h1>"
 	data := settingsRenderData([]map[string]any{{"ID": "p1", "Name": "站点"}}, "p1")
 	data["NotFoundHTML"] = page
-	html, err := render(t, set, "admin/project/settings", data)
+	// 用精确逻辑键：basename 回退会先命中 payment/settings.html。
+	html, err := render(t, set, "admin/project/settings.html", data)
 	if err != nil {
 		t.Fatalf("站点设置页渲染失败: %v", err)
 	}
@@ -88,7 +89,7 @@ func TestAdminSettingsHeaderProjectActions(t *testing.T) {
 		{name: "多工程", projects: []map[string]any{{"ID": "p1", "Name": "站点甲"}, {"ID": "p2", "Name": "站点乙"}}, selected: "p2", actions: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			out, err := render(t, set, "admin/project/settings", settingsRenderData(tc.projects, tc.selected))
+			out, err := render(t, set, "admin/project/settings.html", settingsRenderData(tc.projects, tc.selected))
 			if err != nil {
 				t.Fatalf("站点设置页渲染失败: %v", err)
 			}

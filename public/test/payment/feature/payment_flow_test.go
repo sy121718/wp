@@ -6,8 +6,8 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
-	paymentcontract "go_wp/internal/module/payment/contract"
 	"go_wp/pkg/facing"
 	"io"
 	"net/http"
@@ -194,9 +194,9 @@ type fixedRefundPort struct {
 	status string
 }
 
-func (f *fixedRefundPort) Refund(_ context.Context, req *paymentcontract.RefundReq) (*paymentcontract.RefundResp, error) {
+func (f *fixedRefundPort) Refund(_ context.Context, req *ordercontract.RefundRequest) (*ordercontract.RefundResult, error) {
 	f.calls.Add(1)
-	return &paymentcontract.RefundResp{Status: f.status, ProviderRefundNo: "test-refund-1"}, nil
+	return &ordercontract.RefundResult{Status: f.status, ProviderRefundNo: "test-refund-1"}, nil
 }
 
 func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {

@@ -2,26 +2,26 @@
 {{yield drawerOpen(id="payment-channel-form", action="/admin/payments/settings/save")}}
 <input type="hidden" name="projectId" value="{{.Query.ProjectID}}">
 <input type="hidden" name="driver" value="{{.Selected.Driver}}">
-<label>{{t("payChannel", "通道")}}<input name="code" value="{{.Selected.Code}}" required {{if .Query.Code}}readonly{{end}}></label>
-<label>{{t("payName", "名称")}}<input name="title" value="{{.Selected.Title}}" required></label>
-<label>{{t("payDesc", "描述")}}<input name="description" value="{{.Selected.Description}}"></label>
-<label>{{t("payIcon", "图标地址")}}<input name="iconUrl" value="{{.Selected.IconURL}}"></label>
+<label>{{t("payChannel", "通道")}}<input class="form-input" name="code" value="{{.Selected.Code}}" required {{if .Query.Code}}readonly{{end}}></label>
+<label>{{t("payName", "名称")}}<input class="form-input" name="title" value="{{.Selected.Title}}" required></label>
+<label>{{t("payDesc", "描述")}}<input class="form-input" name="description" value="{{.Selected.Description}}"></label>
+<label>{{t("payIcon", "图标地址")}}<input class="form-input" name="iconUrl" value="{{.Selected.IconURL}}"></label>
 <label>{{t("payEnabled", "已启用")}}<input type="checkbox" name="enabled" value="true" {{if .Selected.Enabled}}checked{{end}}></label>
-<label>{{t("payMode", "模式")}}<select name="mode"><option value="sandbox">Sandbox</option><option value="live" {{if .Selected.Mode == "live"}}selected{{end}}>Live</option></select></label>
-<label>{{t("paySort", "排序")}}<input type="number" name="sort" value="{{.Selected.Sort}}"></label>
-<label>{{t("payMin", "最低金额")}}<input type="number" name="minAmount" min="0" value="{{.Selected.MinAmount}}"></label>
-<label>{{t("payMax", "最高金额")}}<input type="number" name="maxAmount" min="0" value="{{.Selected.MaxAmount}}"></label>
-<label>{{t("payCurrencies", "支持币种")}}<input name="currencyList" value="{{range _, currency := .Selected.Currencies}}{{currency}} {{end}}"></label>
-<label>{{t("payBps", "费率（万分比）")}}<input type="number" name="feeRateBps" min="0" max="10000" value="{{.Selected.FeeRateBPS}}"></label>
-<label>{{t("payFixed", "固定手续费")}}<input type="number" name="feeFixedCents" min="0" value="{{.Selected.FeeFixedCents}}"></label>
+<label>{{t("payMode", "模式")}}<select class="form-select" name="mode"><option value="sandbox">Sandbox</option><option value="live" {{if .Selected.Mode == "live"}}selected{{end}}>Live</option></select></label>
+<label>{{t("paySort", "排序")}}<input class="form-input" type="number" name="sort" value="{{.Selected.Sort}}"></label>
+<label>{{t("payMin", "最低金额")}}<input class="form-input" type="number" name="minAmount" min="0" value="{{.Selected.MinAmount}}"></label>
+<label>{{t("payMax", "最高金额")}}<input class="form-input" type="number" name="maxAmount" min="0" value="{{.Selected.MaxAmount}}"></label>
+<label>{{t("payCurrencies", "支持币种")}}<input class="form-input" name="currencyList" value="{{range _, currency := .Selected.Currencies}}{{currency}} {{end}}"></label>
+<label>{{t("payBps", "费率（万分比）")}}<input class="form-input" type="number" name="feeRateBps" min="0" max="10000" value="{{.Selected.FeeRateBPS}}"></label>
+<label>{{t("payFixed", "固定手续费")}}<input class="form-input" type="number" name="feeFixedCents" min="0" value="{{.Selected.FeeFixedCents}}"></label>
 {{range _, field := .Selected.Fields}}
 <input type="hidden" name="fieldKey" value="{{field.Key}}">
 <label>{{t(field.LabelKey, field.Key)}}
-{{if field.Secret}}<input type="password" name="fieldValue" placeholder="{{field.Value}}" autocomplete="new-password">
-{{else if field.Kind == "textarea"}}<textarea name="fieldValue">{{field.Value}}</textarea>
-{{else if field.Kind == "select"}}<select name="fieldValue">{{range _, option := field.Options}}<option value="{{option}}" {{if option == field.Value}}selected{{end}}>{{option}}</option>{{end}}</select>
-{{else}}<input name="fieldValue" value="{{field.Value}}">{{end}}
+{{if field.Secret}}<input class="form-input" type="password" name="fieldValue" placeholder="{{field.Value}}" autocomplete="new-password">
+{{else if field.Kind == "textarea"}}<textarea class="form-textarea" name="fieldValue">{{field.Value}}</textarea>
+{{else if field.Kind == "select"}}<select class="form-select" name="fieldValue">{{range _, option := field.Options}}<option value="{{option}}" {{if option == field.Value}}selected{{end}}>{{option}}</option>{{end}}</select>
+{{else}}<input class="form-input" name="fieldValue" value="{{field.Value}}">{{end}}
 </label>
 {{end}}
-{{if .Selected.Code}}<label>Webhook<input readonly value="/api/site/payments/webhook/{{.Query.ProjectID}}/{{.Selected.Code}}"></label>{{end}}
+{{if .Selected.Code}}<label>Webhook<input class="form-input" readonly value="/api/site/payments/webhook/{{.Query.ProjectID}}/{{.Selected.Code}}"></label>{{end}}
 {{yield drawerClose(saveLabel=t("paySave", "保存"), cancelLabel=t("payCancel", "取消"), allowed=true)}}

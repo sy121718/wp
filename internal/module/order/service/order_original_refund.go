@@ -8,10 +8,10 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/module/order/contract"
 	"go_wp/internal/module/order/dto"
 	"go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
-	"go_wp/internal/module/payment/contract"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/rls"
 )
@@ -32,7 +32,7 @@ func (s *Service) refundThroughPayment(ctx context.Context, project string, req 
 	})
 }
 
-func (s *Service) requestOriginalRefund(ctx context.Context, project string, orderID uint64, refundNo string, amount int64, reason string) (*paymentcontract.RefundResp, error) {
+func (s *Service) requestOriginalRefund(ctx context.Context, project string, orderID uint64, refundNo string, amount int64, reason string) (*ordercontract.RefundResult, error) {
 	if s.refunds == nil {
 		return nil, orderenums.Err(orderenums.ErrOriginalRefundFailed)
 	}
@@ -67,7 +67,7 @@ func (s *Service) requestOriginalRefund(ctx context.Context, project string, ord
 	if err != nil || row.Status == ordermodel.OrderStatusRefunded {
 		return nil, err
 	}
-	result, err := s.refunds.Refund(ctx, &paymentcontract.RefundReq{ProjectID: project, OrderID: row.ID, OrderNo: row.OrderNo, Currency: row.Currency, AmountMinor: amount, RefundNo: refundNo, Reason: reason})
+	result, err := s.refunds.Refund(ctx, &ordercontract.RefundRequest{ProjectID: project, OrderID: row.ID, OrderNo: row.OrderNo, Currency: row.Currency, AmountMinor: amount, RefundNo: refundNo, Reason: reason})
 	if err != nil {
 		if status, ok := facing.StatusOf(err); ok && (status == 404 || status == 422) {
 			return nil, s.clearOriginalRefund(ctx, project, row.ID, refundNo, err)
