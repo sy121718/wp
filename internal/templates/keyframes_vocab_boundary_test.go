@@ -4,9 +4,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
+
+	"go_wp/pkg/builder/core"
 )
 
 var (
@@ -33,12 +36,12 @@ var vocabKeyframeSource = []string{
 func TestComponentKeyframesDoNotShadowVocabulary(t *testing.T) {
 	vocab := readKeyframeNames(t, vocabKeyframeSource...)
 
-	// 2026-11 从 61 增至 68：新增 7 个来自 Motion Prompt 语料、可挂任意组件的
-	// 通用词汇（mask-in / pop-in / anticipate-in / glitch-in / loop-neon /
-	// loop-squash / story-parallax）。改动计数时先确认是解析口径失效还是真的
-	// 增删了词汇，不能为凑数删关键帧。
-	if len(vocab) != 68 {
-		t.Fatalf("动效词汇表解析出 %d 条（预期 68）：解析口径可能已失效", len(vocab))
+	// 与运行时注册的词汇对账，捕捉静态扫描因解析口径变化而漏掉的关键帧。
+	runtimeNames := core.KeyframeNames()
+	sort.Strings(vocab)
+	sort.Strings(runtimeNames)
+	if len(vocab) == 0 || !slices.Equal(vocab, runtimeNames) {
+		t.Fatalf("动效词汇表与运行时注册不一致：扫描 %v，注册 %v", vocab, runtimeNames)
 	}
 	vocabSet := make(map[string]bool, len(vocab))
 	for _, n := range vocab {

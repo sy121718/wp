@@ -394,12 +394,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
      · 一行一条事实：名称与编码分两列而不是拼一句 —— 编码是运营核对时真正读的东西；
      · 数量框宽 96px 且右对齐（与调拨明细同一档），它是这一行唯一可编辑的格；
      · 窄屏把编码与数量挪到第二行 —— 五列挤一行等于都读不了。 */
-.stock-panel { display: flex; flex-direction: column; gap: var(--sp-sm, 8px); }
-.stock-groups { display: flex; flex-direction: column; gap: var(--sp-md, 12px); }
 .stock-group { display: flex; flex-direction: column; gap: 4px; }
 .stock-group-head { display: flex; align-items: baseline; gap: var(--sp-sm, 8px); }
 .stock-group-name { font-weight: 600; }
-.stock-group-code { font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text-mute, #6b7280); }
 .stock-rows { display: flex; flex-direction: column; gap: 4px; }
 .stock-row {
     display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 140px) 96px 32px;
@@ -413,9 +410,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stock-code { font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text-mute, #6b7280); overflow-wrap: anywhere; }
 .stock-qty { text-align: right; }
 .stock-qty:disabled { opacity: .55; }
-.stock-add { display: flex; gap: var(--sp-sm, 8px); align-items: center; flex-wrap: wrap; }
-.stock-add select { min-width: min(100%, 240px); }
-.stock-empty { margin: 0; }
 @media (max-width: 640px) {
     .stock-row { grid-template-columns: 32px minmax(0, 1fr) 32px; }
     .stock-row .stock-code { grid-column: 2 / 3; }
@@ -2095,9 +2089,6 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(>
 }
 /* 单点序列的方块点：viewBox 被横向拉伸，圆会变成椭圆，方块只变胖一点。 */
 .chart-trend-point { vector-effect: non-scaling-stroke; }
-/* 折线图上的月份刻度：与 .trend-day（柱状图那版）同一字号，两图并排时不会一大一小。 */
-.chart-trend-axis { fill: var(--sky-c-text-mute, #6b7280); font-size: 11px; }
-
 /* 图例：色块 + 名称 + 总量。名称可能很长（供应商 / 模型），超出按省略号收，
    不让一条长名字把整行图例挤到换行。 */
 .chart-trend-legend {
@@ -2123,10 +2114,6 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(>
 @media (hover: hover) {
     .chart-trend-legend-link:hover .chart-trend-legend-label { text-decoration: underline; }
 }
-/* 图例末尾的口径说明（「新客 = 首单落在本自然月」这类）：与其它图例项同一行，
-   但它是解释而不是一条线，所以用灰调、不占线名那套省略号宽度上限。 */
-.chart-trend-legend-note { font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
-
 /* 行内悬浮明细卡（templates/static/js/ui/hovercard.js）。
    卡片挂在 body 下的 fixed 图层里，**不能**用 absolute：列表包在 .table-scroll
    （overflow: auto）里，绝对定位的浮层会被容器裁掉。z-index 取 55 —— 压过 .help-pop(50)，
@@ -2822,42 +2809,6 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(>
     text-decoration-thickness: 1px;
 }
 
-/* ===== 销售概览页（admin/order/sales_overview.html） =====
-   四张销售卡 + 四张客户卡排成两排；趋势是纯 CSS 柱图（服务端算好高度，无 JS）。
-   四张卡一排（宽屏固定 4 列）：口径说明走 .help-pop 浮层，所以卡面上没有说明文字，
-   这里只需要把它排整齐。 */
-.sales-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-/* 宽屏固定 4 列：auto-fit 在 1100px 附近会排成 3+1，最后一张孤零零占一整行。 */
-@media (min-width: 1100px) {
-    .sales-cards { grid-template-columns: repeat(4, 1fr); }
-}
-
-/* 卡片基座来自 .card（面 + 描边 + 阴影 + 圆角，见 ui.css），本页只加左侧 3px 强调色。
-   **overflow 必须用双类放开**：口径说明的浮层（.help-pop）是从标签往下展开的绝对定位元素，
-   而 .card 基座的 overflow:hidden 会把它裁掉 —— 实测表现是浮层右侧被卡片边界切掉一截。
-   这里不能写成单类 `.sales-card`（(0,1,0)）跟 `.card` 同层，胜负就落到「ui.css 在 theme.css
-   之后加载」这个与规则无关的事实上（layout.html:25-27），一重排就静默失效 —— 正是
-   ui_base_layering_contract_test.go 记录的那类缺陷。双类 (0,2,0) 才是稳定的赢法。
-   左侧竖线是刻意保留的维度标记，不表达好坏（好坏由 .is-up / .is-down 表达）。 */
-.card.sales-card { overflow: visible; border-left: 3px solid var(--sky-c-border); }
-.sales-card.accent-primary { border-left-color: var(--sky-c-primary); }
-.sales-card.accent-success { border-left-color: var(--sky-c-success); }
-.sales-card.accent-info { border-left-color: var(--sky-c-warning); }
-.sales-card.accent-mute { border-left-color: var(--sky-c-text-faint); }
-.sales-card .stat-value { font-variant-numeric: tabular-nums; }
-/* 标签行：文字与「?」按钮同排（.help 是 inline-flex，垂直居中已由它自己管）。 */
-.sales-card .stat-label { display: flex; align-items: center; gap: var(--ui-sp-xs); }
-
-/* 回看窗口里没有一笔销售时的空态：160px 的空白画布会被读成「趋势平缓」，
-   而这与「没数据」是两件事。高度取图表的一半，页面不至于在两种状态间跳。 */
-.sales-chart-empty {
-    margin: 0;
-    padding: var(--ui-sp-xl) 0;
-    font-size: 0.875rem;
-    color: var(--sky-c-text-mute);
-    text-align: center;
-}
-
 /* 筛选条：生效区间回显。放在 .filter-bar 之内、表单之外，
    因为它描述的是「服务端实际用了什么」，不是可编辑的输入。 */
 .filter-hint {
@@ -2866,22 +2817,6 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(>
     color: var(--sky-c-text-mute);
     font-variant-numeric: tabular-nums;
 }
-/* 趋势月数只是 1~24 的整数，占满整行会把日期输入挤到换行。 */
-.filter-field-narrow .form-input { max-width: 6rem; }
-
-/* 环比方向色：值是涨/跌，不是强调色。 */
-.is-up { color: var(--sky-c-success); font-variant-numeric: tabular-nums; }
-.is-down { color: var(--sky-c-danger); font-variant-numeric: tabular-nums; }
-
-/* 卡片标题旁的次要说明（与 .card-title 同一行，弱化显示）。
-   名字不叫 text-mute：那个类在本仓不存在，而「弱化文字」的语义属于卡片头部这一处。 */
-.card-sub {
-    margin-left: var(--ui-sp-sm);
-    font-size: 0.8125rem;
-    font-weight: 400;
-    color: var(--sky-c-text-mute);
-}
-
 /* AI 访问令牌：权限点默认折叠并按模块网格排列，避免一屏铺满上百个勾选框。 */
 .scope-picker { margin: 2px 0 12px; }
 .scope-picker > summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; }
