@@ -75,6 +75,7 @@ func run(configPath string, migrateOnly bool) error {
 	inflight := newInflightTracker()
 	router, assembly, err := buildHTTPRouter(bgCtx, inflight, config.ValidateReady)
 	if err != nil {
+		stopBackground()
 		closeErr := config.CloseComponents()
 		return errors.Join(err, closeErr)
 	}

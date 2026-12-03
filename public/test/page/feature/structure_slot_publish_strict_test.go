@@ -6,45 +6,65 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/builder/components/layoutslot"
+	"go_wp/pkg/builder/core"
 )
 
-const emptyHeaderBlockDocument = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
+const emptyHeaderTemplateDocument = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 
-func TestPageStructureSlotBlockMissingFailsPublish(t *testing.T) {
+func bindHeaderTemplateForSlotTest(t *testing.T, db *gorm.DB, svc *contenttemplateservice.Service, projectID, document string) string {
+	t.Helper()
+	tpl, err := svc.Create(context.Background(), &contenttemplatedto.CreateReq{
+		ProjectID: projectID, Name: "页眉模板", EntityType: contenttemplatemodel.EntityTypeHeader,
+		DraftDocument: json.RawMessage(document),
+	})
+	if err != nil {
+		t.Fatalf("创建页眉模板失败: %v", err)
+	}
+	bindThemeStructure(t, db, projectID, map[string]any{"headerTemplateId": tpl.ID})
+	return tpl.ID
+}
+
+func TestPageStructureSlotTemplateMissingFailsPublish(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
+	tplSvc := injectStructureTemplatePort(t, db, svc)
 
-	missing := uuid.NewString()
-	bindThemeStructure(t, db, projectID, map[string]any{"headerBlockId": missing})
-	pageID, blockID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-block-missing")
-	if blockID != missing {
-		t.Fatalf("settings.structure 应保留块绑定: %s", blockID)
+	missing := bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, structureTemplateDocument)
+	pageID, templateID := createPageAndReadStructure(t, svc, projectID, "/slot-template-missing")
+	if templateID != missing {
+		t.Fatalf("settings.structure 应保留模板绑定: %s", templateID)
+	}
+	// 页面写入时模板必须有效。删掉版本以模拟写入之后、构建之前引用失效。
+	if err := db.Exec(`DELETE FROM content_template_versions WHERE template_id = ?`, missing).Error; err != nil {
+		t.Fatalf("构造模板版本缺失失败: %v", err)
 	}
 
 	_, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err == nil {
-		t.Fatal("槽位绑定的全局块不存在时发布必须失败（旧行为：渲染一个空占位并发布成功）")
+		t.Fatal("槽位模板版本不存在时发布必须失败")
 	}
 	if !strings.Contains(err.Error(), "结构槽位 header") || !strings.Contains(err.Error(), missing) {
-		t.Fatalf("失败原因必须能定位到槽位与被引用的块，实际: %v", err)
+		t.Fatalf("失败原因必须能定位到槽位与被引用的模板，实际: %v", err)
 	}
 	if got := stagedArtifactIDOf(t, svc, projectID, pageID); got != "" {
 		t.Fatalf("发布失败不该产生暂存产物，实际 %q", got)
 	}
 
-	preview := previewOf(t, svc, projectID, pageID, "/slot-block-missing")
+	preview := previewOf(t, svc, projectID, pageID, "/slot-template-missing")
 	for _, want := range []string{
 		`data-sky-id="__layout_header"`,
 		`data-sky-slot="header"`,
-		`data-sky-ref="` + missing + `"`,
-		`data-sky-degrade="ref_unavailable"`,
+		`data-sky-ref="` + layoutslot.StructureTemplateRef(missing) + `"`,
+		`data-sky-degrade="` + core.RefReasonTemplateUnavailable + `"`,
 	} {
 		if !containsBytes([]byte(preview), []byte(want)) {
 			t.Fatalf("预览占位必须可归因：缺 %s\n%s", want, preview[:min(len(preview), 800)])
@@ -82,35 +102,35 @@ func TestPageStructureSlotTemplateCrossProjectFailsPublish(t *testing.T) {
 	}
 }
 
-func TestPageStructureSlotEmptyBlockPublishesWithManifestDiagnostic(t *testing.T) {
+func TestPageStructureSlotEmptyTemplatePublishesWithManifestDiagnostic(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
+	tplSvc := injectStructureTemplatePort(t, db, svc)
 
-	emptyID := createHeaderBlock(t, db, projectID, emptyHeaderBlockDocument)
-	bindThemeStructure(t, db, projectID, map[string]any{"headerBlockId": emptyID})
-	pageID, blockID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-empty-block")
-	if blockID != emptyID {
-		t.Fatalf("settings.structure 应保留块绑定: %s", blockID)
+	emptyID := bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, emptyHeaderTemplateDocument)
+	pageID, templateID := createPageAndReadStructure(t, svc, projectID, "/slot-empty-template")
+	if templateID != emptyID {
+		t.Fatalf("settings.structure 应保留模板绑定: %s", templateID)
 	}
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err != nil {
-		t.Fatalf("「块存在但内容为空」不是配置错误，发布不该失败: %v", err)
+		t.Fatalf("空结构模板不应阻断发布: %v", err)
 	}
 	manifest := readBuiltManifest(t, built.StagedHash)
-	want := `"diagnostics":[{"slot":"header","nodeId":"__layout_header","nodeType":"core.layoutSlot","kind":"block","refId":"` + emptyID + `","reason":"ref_empty"}]`
+	want := `"diagnostics":[{"slot":"header","kind":"template","refId":"` + emptyID + `","reason":"` + core.RefReasonTemplateEmpty + `"}]`
 	if !strings.Contains(manifest, want) {
-		t.Fatalf("空块降级必须进 Manifest 诊断（字段序确定）：缺\n%s\n实际\n%s", want, manifest)
+		t.Fatalf("空模板降级必须进 Manifest 诊断（字段序确定）：缺\n%s\n实际\n%s", want, manifest)
 	}
 }
 
-func TestPageStructureSlotPlainBlockHasNoDiagnosticsField(t *testing.T) {
+func TestPageStructureSlotPlainTemplateHasNoDiagnosticsField(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
+	tplSvc := injectStructureTemplatePort(t, db, svc)
 
-	headerID := createHeaderBlock(t, db, projectID, fallbackHeaderBlockDocument)
-	bindThemeStructure(t, db, projectID, map[string]any{"headerBlockId": headerID})
-	pageID, _, _ := createPageAndReadStructure(t, svc, projectID, "/slot-plain-block")
+	bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, structureTemplateDocument)
+	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-plain-template")
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err != nil {
@@ -121,7 +141,7 @@ func TestPageStructureSlotPlainBlockHasNoDiagnosticsField(t *testing.T) {
 		t.Fatalf("无降级产物不该出现 diagnostics 字段: %s", manifest)
 	}
 	html := readBuiltHTML(t, built.StagedHash)
-	if !containsBytes([]byte(html), []byte("FALLBACK-HEADER-BLOCK")) {
-		t.Fatalf("正常块绑定必须进产物: %s", html[:min(len(html), 400)])
+	if !strings.Contains(html, "STRUCTURE-TEMPLATE-HEADER") {
+		t.Fatalf("正常模板绑定必须进产物: %s", html[:min(len(html), 400)])
 	}
 }
