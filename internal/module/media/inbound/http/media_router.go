@@ -61,21 +61,21 @@ func setupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
 	}
 	handle := NewHandle(svc)
 	group := g.Group("/media", builtin.SessionAuthMiddleware())
-	group.POST("/upload", handle.Upload)
+	group.POST("/upload", builtin.AllowUploadBody, handle.Upload)
 	group.GET("/list", handle.List)
 	group.GET("/detail", handle.Detail)
 	group.POST("/delete", handle.Delete)
 	group.POST("/update", handle.UpdateAttachment)
 
-	group.POST("/replace", handle.Replace)
+	group.POST("/replace", builtin.AllowUploadBody, handle.Replace)
 	group.GET("/references", handle.References)
 	group.GET("/category/tree", handle.CategoryTree)
 	group.POST("/category/create", handle.CategoryCreate)
 	group.POST("/category/update", handle.CategoryUpdate)
 	group.POST("/category/delete", handle.CategoryDelete)
 
-	group.GET("/download", handle.Download)
-	group.GET("/download/batch", handle.DownloadBatch)
+	group.GET("/download", builtin.NoWriteTimeout, handle.Download)
+	group.GET("/download/batch", builtin.NoWriteTimeout, handle.DownloadBatch)
 	group.POST("/variants/generate", handle.GenerateVariants)
 }
 

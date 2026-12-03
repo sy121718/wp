@@ -136,7 +136,7 @@ var templateTranslateCall = regexp.MustCompile(`\["tf?"\]\(|\["tn"\]\(|\btr\(|\b
 var templateNotWholePage = regexp.MustCompile(`(^|/)(partials|fragments|components|drawers)/|_(form|drawer|options|fields|text|rows|panel|notice|hits|card|values|group|result|saved|created|appended|switch|switch_result|row)\.html$`)
 
 var pendingTemplateOwnText = map[string]int{
-	"internal/templates/admin/ai/ui_blocks.html": 0,
+	"internal/templates/admin/ai/components/ui_blocks.html": 0,
 }
 
 func TestWholePageTemplatesOwnTheirText(t *testing.T) {
@@ -159,8 +159,8 @@ var allowedPkgDirs = map[string]struct{}{
 	"mailer": {}, "money": {}, "pagination": {}, "pathkit": {}, "queue": {},
 	"reqparams": {}, "response": {}, "rls": {}, "safepath": {}, "sitehttps": {},
 	"sitetz": {}, "ssrf": {}, "tree": {}, "upload": {}, "utils": {}, "validate": {},
-	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "mcp": {}, "publish": {}, "scaffold": {}, "richtext": {},
-	"wiring": {}, "readyz": {}, "platform": {},
+	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "mcp": {}, "publish": {}, "richtext": {},
+	"wiring": {}, "readyz": {}, "platform": {}, "clock": {}, "reqscope": {},
 	"assignment": {}, "staticasset": {},
 	"modulekit": {}, // T38 模块脚手架
 }

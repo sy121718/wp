@@ -26,18 +26,10 @@ func ResolveCookieSecret() string {
 	if strings.TrimSpace(sessionSecret) == "" {
 		panic("会话密钥未初始化（auth 组件未 Init），购物车 cookie 无法签名")
 	}
-	return resolvePurposeSecret("cart.cookie_secret", "购物车 cookie 签名", sessionSecret)
-}
-
-func resolvePurposeSecret(configKey, purpose, sessionSecret string) string {
-	configured := ""
-	if v, err := config.GetViper(); err == nil && v != nil {
-		configured = strings.TrimSpace(v.GetString(configKey))
+	if snap, err := config.Current(); err == nil && snap.Cart.CookieSecret != "" {
+		return snap.Cart.CookieSecret
 	}
-	if configured != "" {
-		return configured
-	}
-	logger.Scene("init").Warn("未配置 " + configKey + "：" + purpose + "回退到会话密钥，轮换 auth.session_secret 会同时影响它；建议配置独立密钥（openssl rand -hex 32）")
+	logger.Scene("init").Warn("未配置 cart.cookie_secret：购物车 cookie 签名回退到会话密钥，轮换 auth.session_secret 会同时影响它；建议配置独立密钥（openssl rand -hex 32）")
 	return sessionSecret
 }
 

@@ -10,7 +10,7 @@
 | `binding.ParseQuery[T](c)` | 只读查询串 | 按 `listquery` tag 回填 `ListQuery` |
 | `binding.ParseForm[T](c)` | 只读 body；urlencoded / multipart | 非表单编码直接报错；不合并 query |
 | `binding.ParseJSON[T](c)` | 只读 body；JSON | 空体/表单体统一报错 |
-| `c.ShouldBindWith(&req, ginbinding.FormMultipart)` | 只接受 multipart | 文件上传唯一例外；检查错误 |
+| `c.ShouldBindWith(&req, ginbinding.FormMultipart)` | 只接受 multipart | 文件上传唯一例外；路由需显式挂 `builtin.AllowUploadBody` 并检查错误 |
 
 ```go
 req, err := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
@@ -64,12 +64,15 @@ type ReasonFormReq struct {
 }
 
 func (r *ReasonFormReq) Validate() error {
-	if !reasonCodeRe.MatchString(r.Code) {
-		return inventoryenums.Err(inventoryenums.ErrReasonCodeInvalid)
-	}
-	return nil
+	return validate.Check(
+		validate.RequireString(&r.ProjectID, inventoryenums.Err(inventoryenums.ErrProjectRequired)),
+		validate.RequireString(&r.Code, inventoryenums.Err(inventoryenums.ErrReasonCodeInvalid)),
+		validate.MaxRunes(&r.Code, 64, inventoryenums.Err(inventoryenums.ErrReasonCodeInvalid)),
+	)
 }
 ```
+
+- 推荐优先使用 `pkg/validate.Check` + 字段指针组合子（`RequireString` / `MaxRunes` / `MinRunes` / `Between` / `Positive` / `OneOf` / `Each` / `When`）：字段改名编译期即报错、零反射、不造通用表单 Schema，且直接返回本模块 `facing` 错误事实。
 
 - 必填、类型、格式、长度、范围放 dto；归属、状态、事务与锁归 service。
 - 请求 DTO 不复用展示响应对象；操作人与授权范围由服务端提供，不开放客户端绑定。

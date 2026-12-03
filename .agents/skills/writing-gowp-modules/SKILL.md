@@ -55,7 +55,8 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
 ## 边界红线
 
 - service 不持有 `*gorm.DB`；事务句柄从 model 的 `…Tx` 下传。
-- 控制器只做「绑定 → service → 出口」；取词、HTML、界面 URL 归 Jet。
+- 控制器只做「绑定 → service → 出口」；取词、HTML、界面 URL 归 Jet。非标准 CRUD 动作（发布、重试、导出、设置等）拆独立 `<subresource>_handle.go`，不往单一控制器堆自定义动词。
+- 涉及过期/定时的业务时间读取用 `clock.Now(ctx)`；同请求多处复用的只读查询用 `reqscope.Once` / `OnceFor`。
 - 新模块单向依赖、不自建 outbound（仅真实外部系统适配才建）。
 - 黄金粒度 5k–20k 行；超过按职责拆子域。
 

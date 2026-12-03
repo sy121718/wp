@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"errors"
 	"sync"
 
 	"github.com/gin-gonic/gin"
@@ -15,17 +16,30 @@ import (
 // 后台任务的停止函数归**这个实例**持有，不落包级全局：多实例（测试装配、
 // 审计工具）各自停止自己的任务，互不污染；进程收尾只停自己那次装配启动的东西。
 type Assembly struct {
+	inner    *assembly
 	registry *mw.Registry
 
 	// bgCancel 取消本次装配的后台任务上下文；Stop 先取消再等待，避免库先关、
 	// worker 还在跑。nil 表示调用方没有提供装配级 ctx（测试直接构造）。
 	bgCancel context.CancelFunc
 
-	stopOnce sync.Once
-	stops    []func()
+	startOnce sync.Once
+	stopOnce  sync.Once
+	stops     []func()
+}
 
-	// backgroundStop 停止本次装配启动的全部后台循环。
-	backgroundStop func()
+// StartBackground 在端口监听就绪后再启动本次装配收集到的后台循环，
+// 防止端口冲突时后台任务已经抢先运行一轮。重复调用幂等。
+func (r *Assembly) StartBackground() {
+	if r == nil || r.inner == nil {
+		return
+	}
+	r.startOnce.Do(func() {
+		r.inner.startBackgroundTasks()
+		if r.inner.backgroundStop != nil {
+			r.stops = append(r.stops, r.inner.backgroundStop)
+		}
+	})
 }
 
 // Stop 取消并等待本次装配启动的全部后台任务退出。
@@ -67,15 +81,31 @@ func (r *Assembly) Registry() *mw.Registry {
 	return r.registry
 }
 
-// StartAssembly 装配路由并返回句柄；句柄的 Stop 必须在关闭数据库之前调用。
-//
-// 与 SetupRoutesWithRegistry 走同一条装配链（newAssembly + runAssembly），
-// 区别只在于把实例句柄交回调用方。
+// BuildAssembly 显式完成全模块路由与契约装配并返回错误，但暂不启动后台循环；
+// 主程序应在 net.Listen 成功拿到端口后再调用 StartBackground()。
+func BuildAssembly(ctx context.Context, router *gin.Engine, ready func() error) (*Assembly, error) {
+	if router == nil {
+		return nil, errors.New("routers: router 不能为空")
+	}
+	a := newAssembly(ctx, router)
+	if err := runAssembly(a, ready, false); err != nil {
+		return a.handle(), err
+	}
+	return a.handle(), nil
+}
+
+// StartAssembly 装配路由并立即启动后台循环（供测试与审计工具便捷调用）。
 func StartAssembly(ctx context.Context, router *gin.Engine, ready func() error) *Assembly {
 	if router == nil {
 		return nil
 	}
 	a := newAssembly(ctx, router)
-	runAssembly(a, ready)
-	return a.handle()
+	if err := runAssembly(a, ready, true); err != nil && !errors.Is(err, ErrPlatformNotReady) {
+		panic(err)
+	}
+	h := a.handle()
+	if h != nil && a.backgroundStop != nil {
+		h.stops = append(h.stops, a.backgroundStop)
+	}
+	return h
 }

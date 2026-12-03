@@ -41,6 +41,7 @@ func (h *Handle) AdminLogin(c *gin.Context) {
 
 	if err := auth.SaveCookieSession(c, &auth.CookieSession{
 		SessionID: res.SessionID,
+		UserID:    res.UserID,
 	}, res.RememberMe); err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -149,6 +150,7 @@ func (h *Handle) DevLogin(c *gin.Context) {
 
 	if err := auth.SaveCookieSession(c, &auth.CookieSession{
 		SessionID: res.SessionID,
+		UserID:    res.UserID,
 	}, false); err != nil {
 		logger.Scene("admin").Error(err, "开发登录写会话失败")
 		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginSessionFailed, Fallback: "写会话失败，详情见服务端日志"}))
@@ -228,6 +230,9 @@ func AdminLoginPage(c *gin.Context) {
 }
 
 func AdminDevLoginEnabled() bool {
+	if snap, err := config.Current(); err == nil && snap != nil {
+		return strings.EqualFold(snap.Server.Mode, "debug")
+	}
 	v, err := config.GetViper()
 	return err == nil && strings.EqualFold(v.GetString("server.mode"), "debug")
 }

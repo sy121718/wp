@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/utils"
 	"go_wp/public/schema"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -22,28 +23,28 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/net/netutil"
 )
 
-func main() {
+var errServerShutdown = errors.New("服务正在优雅关闭")
 
+func main() {
+	configPath := flag.String("config", "config.yaml", "配置文件路径")
 	migrateOnly := flag.Bool("migrate-only", false, "只执行数据库结构迁移与业务 seed，然后退出（不启动 HTTP 服务）")
 	flag.Parse()
 
 	if *migrateOnly {
 		config.ForceMigrations()
-
 		config.SuppressWorkers()
 	}
 
-	if err := run(*migrateOnly); err != nil {
-
+	if err := run(*configPath, *migrateOnly); err != nil {
 		log.Fatalf("服务启动失败: %v", err)
 	}
 }
 
-func run(migrateOnly bool) error {
-
-	serverCfg, err := loadAndPrepareRuntime("config.yaml")
+func run(configPath string, migrateOnly bool) error {
+	serverCfg, err := loadAndPrepareRuntime(configPath)
 	if err != nil {
 		return err
 	}
@@ -68,32 +69,48 @@ func run(migrateOnly bool) error {
 	// 后台循环挂在 bgCtx 上：进程收尾时先 cancel 再 Shutdown，
 	// 循环不会在库已关闭之后还去领任务。
 	bgCtx, stopBackground := context.WithCancel(context.Background())
+	reqCtx, cancelRequests := context.WithCancelCause(context.Background())
+	defer cancelRequests(nil)
 
-	// 收尾顺序只有这一处：cancel 后台循环 → 等待本次装配启动的任务退出（在途一轮结束）
-	// → 关闭 HTTP 在途请求 → 关闭组件（含数据库）。
-	// 正常退出、监听失败、端口准备失败都走它；重复调用幂等，不掩盖原始错误。
 	inflight := newInflightTracker()
-	router, assembly := buildHTTPRouter(bgCtx, inflight, config.ValidateReady)
+	router, assembly, err := buildHTTPRouter(bgCtx, inflight, config.ValidateReady)
+	if err != nil {
+		closeErr := config.CloseComponents()
+		return errors.Join(err, closeErr)
+	}
+
 	shutdown := &shutdownChain{
-		stopBackground: stopBackground, waitTasks: assembly.Stop,
-		inflight: inflight.Count, waitInflight: inflight.Wait,
+		stopBackground: stopBackground,
+		waitTasks:      assembly.Stop,
+		cancelRequests: func() { cancelRequests(errServerShutdown) },
+		inflight:       inflight.Count,
+		waitInflight:   inflight.Wait,
 	}
 	defer shutdown.run()
 
-	// 装配已经启动后台任务：端口准备失败也必须走「cancel → 等待任务 → 关组件」，
-	// 不能只靠 defer 取消就返回（那会让任务在库关闭后仍可能领任务）。
+	// 先准备并真正监听端口，拿稳端口后再启动后台任务，避免端口冲突时后台空跑一轮。
 	if err := utils.EnsurePortReadyWithStrategy(serverCfg.PortStrategy, serverCfg.Mode, serverCfg.Port); err != nil {
 		shutdown.run()
 		return err
 	}
 
 	addr := listenAddr(serverCfg)
-	logger.Scene("init").With("addr", addr).Info("服务启动")
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		shutdown.run()
+		return fmt.Errorf("监听端口 %s 失败: %w", addr, err)
+	}
+	if serverCfg.MaxConnections > 0 {
+		ln = netutil.LimitListener(ln, serverCfg.MaxConnections)
+	}
 
-	srv := buildHTTPServer(serverCfg, router)
+	assembly.StartBackground()
+	logger.Scene("init").With("addr", ln.Addr().String()).Info("服务启动")
+
+	srv := buildHTTPServer(serverCfg, router, reqCtx)
 	shutdown.shutdownHTTP = func(ctx context.Context) error { return srv.Shutdown(ctx) }
 
-	serverErrCh := serveHTTPServer(srv)
+	serverErrCh := serveHTTPServer(srv, ln)
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
@@ -101,8 +118,6 @@ func run(migrateOnly bool) error {
 
 	select {
 	case err := <-serverErrCh:
-
-		// 监听失败也要走同一条停止链：先 cancel 后台循环，再等它们退出，最后关组件。
 		shutdown.run()
 		if err != nil {
 			return fmt.Errorf("HTTP 服务启动失败: %w", err)
@@ -122,22 +137,16 @@ type shutdownChain struct {
 	stopBackground func()
 	waitTasks      func()
 	shutdownHTTP   func(context.Context) error
+	// cancelRequests 在 Shutdown 超时仍存在在途请求时取消 http.Server.BaseContext，
+	// 通知长耗时处理器（慢查询 / 流式响应）提前退出，减少强制断库风险。
+	cancelRequests func()
 
-	// inflight 报告仍在执行的处理器数量。shutdownHTTP 超时返回时处理器可能还在跑，
-	// 此时直接关数据库会让它们读到已关闭的连接；必须等它们退出或明确放弃。
-	inflight func() int
-	// waitInflight 阻塞到在途请求退出，或 ctx 结束。
+	inflight     func() int
 	waitInflight func(context.Context)
 
-	// closeComponents 关闭依赖（含数据库）。nil 时用真实 config.CloseComponents；
-	// 测试注入替代实现以观察关闭时机。
 	closeComponents func()
 
-	// httpTimeout 覆盖 http.Server.Shutdown 的等待时长（0 用默认值）。
-	// 生产用 5s；测试可调短，让「Shutdown 真的超时」可被复现，而不是靠桩返回错误。
-	httpTimeout time.Duration
-
-	// drainTimeout 覆盖在途排空的兜底等待时长（0 用默认值，测试可调短）。
+	httpTimeout  time.Duration
 	drainTimeout time.Duration
 
 	once sync.Once
@@ -149,7 +158,7 @@ const (
 	shutdownDrainTimeout = 10 * time.Second
 )
 
-// run 是幂等的统一收尾：cancel → 等任务 → 关 HTTP（含在途排空）→ 关组件。
+// run 是幂等的统一收尾：cancel → 等任务 → 关 HTTP（超期取消请求根 ctx 并排空）→ 关组件。
 func (s *shutdownChain) run() {
 	if s == nil {
 		return
@@ -172,10 +181,10 @@ func (s *shutdownChain) run() {
 			if err := s.shutdownHTTP(ctx); err != nil {
 				logger.Scene("init").Error(err, "HTTP Server 关闭失败")
 			}
-			// Shutdown 超时/失败时处理器可能仍在执行：直接关数据库会让它们
-			// 读到已关闭的连接。这里显式再等一段，仍有残留就记录放弃数量 ——
-			// 「等不到」是明确决定，不是静默跳过。
 			if s.inflight != nil && s.inflight() > 0 {
+				if s.cancelRequests != nil {
+					s.cancelRequests()
+				}
 				drain := s.drainTimeout
 				if drain <= 0 {
 					drain = shutdownDrainTimeout
@@ -220,32 +229,30 @@ func runPartitionMaintenance() error {
 }
 
 func loadAndPrepareRuntime(configPath string) (config.ServerConfig, error) {
-
 	if err := config.Init(configPath); err != nil {
 		return config.ServerConfig{}, fmt.Errorf("配置加载失败: %w", err)
 	}
 
-	serverCfg, err := config.GetServer()
+	snap, err := config.Current()
 	if err != nil {
 		return config.ServerConfig{}, err
 	}
 
-	gin.SetMode(serverCfg.Mode)
+	gin.SetMode(snap.Server.Mode)
 
 	if err := config.InitComponents(); err != nil {
 		return config.ServerConfig{}, fmt.Errorf("组件初始化失败: %w", err)
 	}
 
-	return serverCfg, nil
+	return snap.Server, nil
 }
 
-// buildHTTPRouter 装配路由并返回本次装配句柄：收尾时先 cancel bgCtx，
-// 再调 assembly.Stop() 等待后台任务退出，最后才关闭组件（含数据库）。
+// buildHTTPRouter 装配路由但不启动后台循环；监听端口就绪后再 StartBackground()。
 func buildHTTPRouter(
 	bgCtx context.Context,
 	inflight *inflightTracker,
 	ready func() error,
-) (*gin.Engine, *routers.Assembly) {
+) (*gin.Engine, *routers.Assembly, error) {
 	router := gin.New()
 	// 在途追踪必须是**最外层**中间件，且要在任何路由注册之前挂：
 	// Gin 在注册时固定处理器链，注册后再 Use 不会进入已有链路。
@@ -264,8 +271,11 @@ func buildHTTPRouter(
 
 	middleware.Setup(router)
 
-	assembly := routers.StartAssembly(bgCtx, router, ready)
-	return router, assembly
+	assembly, err := routers.BuildAssembly(bgCtx, router, ready)
+	if err != nil {
+		return nil, nil, err
+	}
+	return router, assembly, nil
 }
 
 func listenAddr(cfg config.ServerConfig) string {
@@ -285,21 +295,25 @@ func listenAddr(cfg config.ServerConfig) string {
 	return local
 }
 
-func buildHTTPServer(serverCfg config.ServerConfig, handler http.Handler) *http.Server {
-	return &http.Server{
+// buildHTTPServer 仅设置 ReadHeaderTimeout 与 IdleTimeout（对标 laravel/go serve.go）；
+// 普通路由的写截止时间由 RouteWriteDeadlineMiddleware 按路由施加，避免误杀流式与大文件。
+func buildHTTPServer(serverCfg config.ServerConfig, handler http.Handler, baseCtx context.Context) *http.Server {
+	srv := &http.Server{
 		Addr:              listenAddr(serverCfg),
 		Handler:           handler,
 		ReadHeaderTimeout: serverCfg.ReadHeaderTimeout,
-		ReadTimeout:       serverCfg.ReadTimeout,
-		WriteTimeout:      serverCfg.WriteTimeout,
 		IdleTimeout:       serverCfg.IdleTimeout,
 	}
+	if baseCtx != nil {
+		srv.BaseContext = func(net.Listener) context.Context { return baseCtx }
+	}
+	return srv
 }
 
-func serveHTTPServer(srv *http.Server) chan error {
+func serveHTTPServer(srv *http.Server, ln net.Listener) chan error {
 	serverErrCh := make(chan error, 1)
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErrCh <- err
 		}
 		close(serverErrCh)

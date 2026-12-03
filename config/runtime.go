@@ -14,7 +14,6 @@ type viperConfig = *viper.Viper
 var (
 	runtimeMu sync.Mutex
 	runtime   = lifecycle.New(nil)
-	suppress  = struct{ fn func() }{}
 )
 
 // InitComponents 初始化进程组件；失败逆序回滚且不重复关闭。

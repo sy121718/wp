@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/reqscope"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -33,6 +34,8 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 
 	router.HTMLRender = templates.NewJetHTMLRender("internal/templates", gin.Mode() != gin.ReleaseMode)
 
+	// 每个请求注入独立的记忆化工作单元，供 reqscope.Once / OnceFor 消除同请求重复查库。
+	router.Use(reqscope.Middleware())
 	// 直接 c.HTML 与共享视图出口使用同一套请求取词与缓冲失败接线。
 	router.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
 		view.FailScene(c, "template", err)

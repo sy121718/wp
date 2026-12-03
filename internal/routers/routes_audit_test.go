@@ -63,7 +63,9 @@ func assembleRouteDump() ([]string, []string, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	asm := newAssembly(ctx, router)
-	runAssembly(asm, func() error { return nil })
+	if err := runAssembly(asm, func() error { return nil }, false); err != nil {
+		return nil, nil, err
+	}
 
 	lines := make([]string, 0, 512)
 	handlers := make([]string, 0, 512)
