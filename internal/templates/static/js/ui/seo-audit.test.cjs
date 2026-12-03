@@ -13,7 +13,7 @@ test('SEO 体检页使用 HTMX + Jet 片段，不保留 JSON 解释器', () => {
     }
     assert.ok(!fs.existsSync(__dirname + '/seo-audit.js'), '不应保留 JSON→DOM 体检脚本');
 
-    const fragment = fs.readFileSync(__dirname + '/../../../admin/analytics/seo_audit_result.html', 'utf8');
+    const fragment = fs.readFileSync(__dirname + '/../../../admin/analytics/components/seo_audit_result.html', 'utf8');
     for (const state of ['data-seo-audit-state="empty"', 'data-seo-audit-state="clean"', 'data-seo-audit-state="issues"']) {
         assert.ok(fragment.includes(state), '结果片段缺少档位 ' + state);
     }

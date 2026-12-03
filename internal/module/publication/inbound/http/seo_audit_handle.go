@@ -46,7 +46,7 @@ func (h *SeoAuditHandle) SeoAudit(c *gin.Context) {
 		pageview.FailScene(c, "publication", err)
 		return
 	}
-	pageview.RenderFragment(c, "admin/analytics/seo_audit_result.html", pageview.Objects(
+	pageview.RenderFragment(c, "admin/analytics/components/seo_audit_result.html", pageview.Objects(
 		pageview.Object("Result", result),
 	))
 }
