@@ -63,7 +63,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/content/drawers/article_seo_drawer.html", Data: &contentdto.ArticleSeoDrawerResp{}, Bare: true},
 	{Name: "admin/content/article_translations.html", Data: &contentdto.ArticleTranslationsData{}},
 	{Name: "admin/content/articles.html", Data: &contentdto.ArticleListPageResp{}},
-	{Name: "admin/contenttemplate/content_template_assign_form.html", Data: &assignment.FormView{}},
+	{Name: "admin/contenttemplate/drawers/content_template_assign_form.html", Data: &assignment.FormView{}},
 	{Name: "admin/contenttemplate/content_template_new.html", Data: &contenttemplatedto.ContentTemplateFormPageResp{}},
 	{Name: "admin/contenttemplate/content_templates.html", Data: &contenttemplatedto.ContentTemplatesPageResp{}},
 	{Name: "admin/dashboard", Data: &workbenchdto.DashboardPageResp{}},
