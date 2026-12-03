@@ -174,3 +174,20 @@ func (m *Model) UpdateSourceTx(ctx context.Context, tx *gorm.DB, e *SourceEntity
 func (m *Model) DeleteSourceTx(ctx context.Context, tx *gorm.DB, id string) error {
 	return tx.WithContext(ctx).Model(&SourceEntity{}).Where("id = ?", id).Delete(&SourceEntity{}).Error
 }
+
+// SourceNames 返回供应商 id → 名称。
+func (m *Model) SourceNames(ctx context.Context, projectID string) (map[string]string, error) {
+	var rows []struct {
+		ID   string `gorm:"column:id"`
+		Name string `gorm:"column:name"`
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_sources").
+			Select("id, name").Where("project_id = ?", projectID).Scan(&rows).Error
+	})
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r.Name
+	}
+	return out, err
+}

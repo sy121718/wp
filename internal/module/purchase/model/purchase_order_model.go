@@ -2,6 +2,7 @@ package purchasemodel
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	json "go_wp/pkg/jsonx"
@@ -306,4 +307,64 @@ func (m *Model) UpdatePurchaseOrderRemarkTx(ctx context.Context, tx *gorm.DB, id
 	return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
 		Where("id = ? AND project_id = ?", id, projectID).
 		Updates(map[string]any{"remark": remark, "update_time": at}).Error
+}
+
+// ListOrdersInRange 列出区间内创建的采购单（采购概览用）。
+func (m *Model) ListOrdersInRange(ctx context.Context, projectID string, from, to time.Time) (
+	[]*PurchaseOrderEntity, error) {
+	out := make([]*PurchaseOrderEntity, 0, 64)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
+			Where("project_id = ? AND create_time >= ? AND create_time < ?", projectID, from, to).
+			Find(&out).Error
+	})
+	return out, err
+}
+
+// InTransitRow 是某 SKU 的采购在途量（订购未到）。
+type InTransitRow struct {
+	SKUCode string `gorm:"column:sku_code"`
+	Pending int    `gorm:"column:pending"`
+}
+
+func (m *Model) ListInTransitBySKU(ctx context.Context, projectID string, skuCodes []string) ([]InTransitRow, error) {
+	if len(skuCodes) == 0 {
+		return nil, nil
+	}
+	codes := make([]string, 0, len(skuCodes))
+	for _, c := range skuCodes {
+		codes = append(codes, strings.ToUpper(c))
+	}
+	var out []InTransitRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_purchase_order_lines AS l").
+			Select("l.sku_code, SUM(l.quantity - l.received_quantity) AS pending").
+			Joins("JOIN inventory_purchase_orders AS o ON o.id = l.order_id").
+			Where("l.project_id = ? AND o.status IN ('ordered','partial') AND l.quantity > l.received_quantity", projectID).
+			Where("upper(l.sku_code) IN ?", codes).
+			Group("l.sku_code").Scan(&out).Error
+	})
+	return out, err
+}
+
+// SKUPriceRow 是某 SKU 的近期采购价波动。
+type SKUPriceRow struct {
+	SKUCode   string  `gorm:"column:sku_code"`
+	MinPrice  float64 `gorm:"column:min_price"`
+	MaxPrice  float64 `gorm:"column:max_price"`
+	LastPrice float64 `gorm:"column:last_price"`
+}
+
+func (m *Model) SKUPriceSpread(ctx context.Context, projectID string, from, to time.Time) ([]SKUPriceRow, error) {
+	var out []SKUPriceRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_purchase_order_lines AS l").
+			Select(`upper(l.sku_code) AS sku_code, MIN(l.unit_price) AS min_price,
+				MAX(l.unit_price) AS max_price,
+				(ARRAY_AGG(l.unit_price ORDER BY l.create_time DESC))[1] AS last_price`).
+			Joins("JOIN inventory_purchase_orders AS o ON o.id = l.order_id").
+			Where("l.project_id = ? AND o.create_time >= ? AND o.create_time < ?", projectID, from, to).
+			Group("upper(l.sku_code)").Order("sku_code ASC").Limit(20).Scan(&out).Error
+	})
+	return out, err
 }
