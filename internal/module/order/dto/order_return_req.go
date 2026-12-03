@@ -38,6 +38,7 @@ type ReturnReviewReq struct {
 }
 
 type ReturnReceiveReq struct {
+	Original      bool   `form:"original" json:"original"`
 	ReturnID      uint64 `json:"returnId" form:"returnId"`
 	WarehouseID   string `json:"warehouseId" form:"warehouseId"`
 	TransactionID string `json:"transactionId" form:"transactionId"`

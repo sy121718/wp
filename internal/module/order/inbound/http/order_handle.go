@@ -175,28 +175,11 @@ func (h *Handle) CancelOrder(c *gin.Context) {
 
 // RefundOrder 退款订单（HTML 片段出口）。
 func (h *Handle) RefundOrder(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[orderdto.OrderRefundForm](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if form.OrderID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	req := &orderdto.RefundOrderReq{
-		OrderID:       form.OrderID,
-		Reason:        form.Reason,
-		TransactionID: form.TransactionID,
-	}
-	req.OperatorID, req.OperatorName = operatorFromContext(c)
-	req.OperatorType = "admin"
-	if err := h.svc.RefundOrder(c.Request.Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteOK(c, "ordRefunded")
+	orderBulkWrite.RunFormErr[orderdto.OrderRefundForm](c,
+		func(ctx context.Context, form *orderdto.OrderRefundForm) error {
+			id, name := operatorFromContext(c)
+			return h.svc.RefundOrder(ctx, &orderdto.RefundOrderReq{OrderID: form.OrderID, Reason: form.Reason, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"})
+		}, func(c *gin.Context) { orderWriteOK(c, "ordRefunded") })
 }
 
 // ListItems 列出订单明细（JSON 数据出口）。

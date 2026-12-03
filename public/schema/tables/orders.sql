@@ -10,6 +10,7 @@ CREATE SEQUENCE public.orders_id_seq
 
 -- @phase ddl
 CREATE TABLE public.orders (
+    original_refund_ref character varying(100) DEFAULT '' NOT NULL,
     id bigint NOT NULL,
     project_id uuid NOT NULL,
     order_no character varying(40) NOT NULL,
@@ -39,8 +40,8 @@ CREATE TABLE public.orders (
     bill_address character varying(255) DEFAULT ''::character varying NOT NULL,
     bill_zip character varying(20) DEFAULT ''::character varying NOT NULL,
     payment_method character varying(40) DEFAULT ''::character varying NOT NULL,
-    payment_method_title character varying(60) DEFAULT ''::character varying NOT NULL,
-    transaction_id character varying(120) DEFAULT ''::character varying NOT NULL,
+    payment_method_title character varying(80) DEFAULT ''::character varying NOT NULL,
+    transaction_id character varying(128) DEFAULT ''::character varying NOT NULL,
     paid_at timestamp with time zone,
     completed_at timestamp with time zone,
     created_via character varying(20) DEFAULT 'checkout'::character varying NOT NULL,

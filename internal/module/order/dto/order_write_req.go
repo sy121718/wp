@@ -26,7 +26,8 @@ type OrderCancelForm struct {
 
 // OrderRefundForm 是单张订单的退款。
 type OrderRefundForm struct {
-	OrderID       uint64 `form:"orderId" json:"orderId"`
+	Original      bool   `form:"original"`
+	OrderID       uint64 `form:"orderId" json:"orderId" binding:"required"`
 	Reason        string `form:"reason" json:"reason"`
 	TransactionID string `form:"transactionId" json:"transactionId"`
 }
@@ -60,7 +61,8 @@ type ReturnReviewForm struct {
 
 // ReturnReceiveForm 是退货收货。
 type ReturnReceiveForm struct {
-	ReturnID      uint64 `form:"returnId" json:"returnId"`
+	Original      bool   `form:"original" json:"original"`
+	ReturnID      uint64 `form:"returnId" json:"returnId" binding:"required"`
 	WarehouseID   string `form:"warehouseId" json:"warehouseId"`
 	Remark        string `form:"remark" json:"remark"`
 	TransactionID string `form:"transactionId" json:"transactionId"`

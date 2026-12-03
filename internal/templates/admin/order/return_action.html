@@ -120,6 +120,7 @@
                             <label class="form-label" for="return-receive-txn">{{t("admin.returns.detail.txn", "退款流水号")}}</label>
                             <input class="form-input" id="return-receive-txn" type="text" name="transactionId" placeholder="{{t("admin.returns.ph.txn_optional", "退款流水号（可选，留空则沿用原流水号）")}}" autocomplete="off">
                         </div>
+                        <label><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
                         <div class="form-field form-field--wide">
                             <label class="form-label" for="return-receive-remark">{{t("admin.orders.col.remark", "备注")}}</label>
                             <input class="form-input" id="return-receive-remark" type="text" name="remark" placeholder="{{t("admin.returns.ph.remark_optional", "备注（可选，如「外箱破损已拍照」）")}}" autocomplete="off">

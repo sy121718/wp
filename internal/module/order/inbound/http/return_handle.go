@@ -354,31 +354,11 @@ func (h *Handle) RejectReturn(c *gin.Context) {
 
 // ReceiveReturn 退货收货（HTML 片段出口）。
 func (h *Handle) ReceiveReturn(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[orderdto.ReturnReceiveForm](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if form.ReturnID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	req := &orderdto.ReturnReceiveReq{
-		ReturnID:      form.ReturnID,
-		WarehouseID:   form.WarehouseID,
-		Remark:        form.Remark,
-		TransactionID: form.TransactionID,
-	}
-	id, name := operatorFromContext(c)
-	req.OperatorType = "admin"
-	req.OperatorID = id
-	req.OperatorName = name
-	if _, err := h.svc.ReceiveReturn(c.Request.Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteOK(c, "ordRetReceived")
+	orderBulkWrite.RunForm[orderdto.ReturnReceiveForm, *orderdto.ReturnResp](c,
+		func(ctx context.Context, form *orderdto.ReturnReceiveForm) (*orderdto.ReturnResp, error) {
+			id, name := operatorFromContext(c)
+			return h.svc.ReceiveReturn(ctx, &orderdto.ReturnReceiveReq{ReturnID: form.ReturnID, WarehouseID: form.WarehouseID, Remark: form.Remark, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"})
+		}, func(c *gin.Context, _ *orderdto.ReturnResp) { orderWriteOK(c, "ordRetReceived") })
 }
 
 func applyReturnOperator(c *gin.Context, req *orderdto.ReturnReviewReq) {

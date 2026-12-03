@@ -104,7 +104,19 @@ const (
 
 const ErrInternal = "操作失败，请稍后重试"
 
+// ErrOriginalRefundPending 表示存在未确认的原路退款。
+const ErrOriginalRefundPending = "payRefundWait"
+
+// ErrOriginalRefundFailed 表示通道已明确拒绝退款。
+const ErrOriginalRefundFailed = "payRefundFailed"
+
 func Err(key string) error {
+	if key == ErrOriginalRefundPending {
+		return facing.WithStatus(facing.New(key), http.StatusConflict)
+	}
+	if key == ErrOriginalRefundFailed {
+		return facing.WithStatus(facing.New(key), http.StatusBadGateway)
+	}
 	err := error(facing.New(key))
 	if key == ErrReturnRequestConflict {
 		return facing.WithStatus(err, http.StatusConflict)

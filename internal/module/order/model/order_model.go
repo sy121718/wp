@@ -23,7 +23,7 @@ const (
 	OrderStatusRefunded  = "refunded"
 
 	// 阶段 E 履约中间态：分包待出库 / 部分已发 / 补发中。
-	OrderStatusReadyToShip   = "ready_to_ship"
+	OrderStatusReadyToShip    = "ready_to_ship"
 	OrderStatusPartialShipped = "partial_shipped"
 	OrderStatusReshipping     = "reshipping"
 )
@@ -41,45 +41,46 @@ const (
 )
 
 type OrderEntity struct {
-	ID            uint64  `gorm:"column:id;primaryKey"`
-	ProjectID     string  `gorm:"column:project_id"`
-	OrderNo       string  `gorm:"column:order_no"`
-	Status        string  `gorm:"column:status"`
-	UserID        *uint64 `gorm:"column:user_id"`
-	CustomerEmail string  `gorm:"column:customer_email"`
-	CustomerName  string  `gorm:"column:customer_name"`
-	CustomerPhone string  `gorm:"column:customer_phone"`
-	Currency      string  `gorm:"column:currency"`
-	Subtotal      int64   `gorm:"column:subtotal"`
-	DiscountTotal int64   `gorm:"column:discount_total"`
+	OriginalRefundRef string  `gorm:"column:original_refund_ref"`
+	ID                uint64  `gorm:"column:id;primaryKey"`
+	ProjectID         string  `gorm:"column:project_id"`
+	OrderNo           string  `gorm:"column:order_no"`
+	Status            string  `gorm:"column:status"`
+	UserID            *uint64 `gorm:"column:user_id"`
+	CustomerEmail     string  `gorm:"column:customer_email"`
+	CustomerName      string  `gorm:"column:customer_name"`
+	CustomerPhone     string  `gorm:"column:customer_phone"`
+	Currency          string  `gorm:"column:currency"`
+	Subtotal          int64   `gorm:"column:subtotal"`
+	DiscountTotal     int64   `gorm:"column:discount_total"`
 
-	MembershipDiscountTotal int64  `gorm:"column:membership_discount_total"`
-	ShippingTotal           int64  `gorm:"column:shipping_total"`
-	TaxTotal                int64  `gorm:"column:tax_total"`
-	Total                   int64  `gorm:"column:total"`
+	MembershipDiscountTotal int64 `gorm:"column:membership_discount_total"`
+	ShippingTotal           int64 `gorm:"column:shipping_total"`
+	TaxTotal                int64 `gorm:"column:tax_total"`
+	Total                   int64 `gorm:"column:total"`
 
 	// 阶段 E 快照：币种/汇率、成本与利润、费用与退款、冻结与设置快照（金额均分，主币种）。
-	FXRateID                  *int64     `gorm:"column:fx_rate_id"`
-	BaseTotal                 int64      `gorm:"column:base_total"`
-	CustomerShippingFee       int64      `gorm:"column:customer_shipping_fee"`
-	BaseCustomerShippingFee   int64      `gorm:"column:base_customer_shipping_fee"`
-	DiscountAmount            int64      `gorm:"column:discount_amount"`
-	CostTotal                 int64      `gorm:"column:cost_total"`
-	ShipCostTotal             int64      `gorm:"column:ship_cost_total"`
-	FeeTotal                  int64      `gorm:"column:fee_total"`
-	RefundTotal               int64      `gorm:"column:refund_total"`
-	ProfitAmount              int64      `gorm:"column:profit_amount"`
-	ProfitIsEstimated         bool       `gorm:"column:profit_is_estimated"`
-	FrozenAt                  *time.Time `gorm:"column:frozen_at"`
-	ReturnWindowDaysSnapshot  int        `gorm:"column:return_window_days_snapshot"`
-	PaymentFeeRateSnapshot    float64    `gorm:"column:payment_fee_rate_snapshot"`
-	ShipName                string `gorm:"column:ship_name"`
-	ShipPhone               string `gorm:"column:ship_phone"`
-	ShipProvince            string `gorm:"column:ship_province"`
-	ShipCity                string `gorm:"column:ship_city"`
-	ShipDistrict            string `gorm:"column:ship_district"`
-	ShipAddress             string `gorm:"column:ship_address"`
-	ShipZip                 string `gorm:"column:ship_zip"`
+	FXRateID                 *int64     `gorm:"column:fx_rate_id"`
+	BaseTotal                int64      `gorm:"column:base_total"`
+	CustomerShippingFee      int64      `gorm:"column:customer_shipping_fee"`
+	BaseCustomerShippingFee  int64      `gorm:"column:base_customer_shipping_fee"`
+	DiscountAmount           int64      `gorm:"column:discount_amount"`
+	CostTotal                int64      `gorm:"column:cost_total"`
+	ShipCostTotal            int64      `gorm:"column:ship_cost_total"`
+	FeeTotal                 int64      `gorm:"column:fee_total"`
+	RefundTotal              int64      `gorm:"column:refund_total"`
+	ProfitAmount             int64      `gorm:"column:profit_amount"`
+	ProfitIsEstimated        bool       `gorm:"column:profit_is_estimated"`
+	FrozenAt                 *time.Time `gorm:"column:frozen_at"`
+	ReturnWindowDaysSnapshot int        `gorm:"column:return_window_days_snapshot"`
+	PaymentFeeRateSnapshot   float64    `gorm:"column:payment_fee_rate_snapshot"`
+	ShipName                 string     `gorm:"column:ship_name"`
+	ShipPhone                string     `gorm:"column:ship_phone"`
+	ShipProvince             string     `gorm:"column:ship_province"`
+	ShipCity                 string     `gorm:"column:ship_city"`
+	ShipDistrict             string     `gorm:"column:ship_district"`
+	ShipAddress              string     `gorm:"column:ship_address"`
+	ShipZip                  string     `gorm:"column:ship_zip"`
 
 	ShipCountry        string     `gorm:"column:ship_country"`
 	BillName           string     `gorm:"column:bill_name"`

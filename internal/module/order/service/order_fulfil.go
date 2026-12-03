@@ -324,6 +324,9 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 		if lerr != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
+		if e.OriginalRefundRef != "" {
+			return orderenums.Err(orderenums.ErrOriginalRefundPending)
+		}
 		if e.FrozenAt != nil {
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}

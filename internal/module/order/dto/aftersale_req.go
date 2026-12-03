@@ -19,6 +19,7 @@ type AftersaleCreateForm struct {
 
 // AftersaleActionForm 定位客服要确认退款或作废的售后单。
 type AftersaleActionForm struct {
+	Original     bool   `form:"original"`
 	ProjectID    string `form:"projectId" binding:"required,uuid"`
 	ReturnID     uint64 `form:"returnId" binding:"required"`
 	OperatorID   uint64 `form:"-" json:"-"`

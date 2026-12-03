@@ -4,6 +4,7 @@ import (
 	"context"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	paymentcontract "go_wp/internal/module/payment/contract"
 	"net/http"
 	"time"
 
@@ -396,3 +397,6 @@ func setupOrderWorkbenchPages(pages *gin.RouterGroup, h *orderWorkbenchHandle) {
 	pages.POST("/returns/refund", builtin.CasbinMiddlewareForPath("/admin/returns/refund"), pageview.HTMLFragment, h.ConfirmAftersaleRefund)
 	pages.POST("/returns/cancel", builtin.CasbinMiddlewareForPath("/admin/returns/cancel"), pageview.HTMLFragment, h.CancelAftersale)
 }
+
+// LinkRefund 接入支付模块的原路退款端口。
+func (m *OrderModule) LinkRefund(port paymentcontract.RefundPort) { m.Service.LinkRefund(port) }

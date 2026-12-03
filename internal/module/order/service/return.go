@@ -776,6 +776,18 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 		return s.returnRespOf(ctx, rt.ID)
 	}
 
+	if req.Original && rt.RefundAmount > 0 {
+		result, err := s.requestOriginalRefund(ctx, rt.ProjectID, rt.OrderID, "return-"+rt.ReturnNo, rt.RefundAmount, req.Remark)
+		if err != nil {
+			return nil, err
+		}
+		if result == nil {
+			return nil, orderenums.Err(orderenums.ErrOriginalRefundFailed)
+		}
+		submitted := *req
+		submitted.TransactionID = result.ProviderRefundNo
+		req = &submitted
+	}
 	now := time.Now()
 	err = s.returns.Transaction(ctx, func(tx *gorm.DB) error {
 		e, lerr := s.returns.LockByIDTx(ctx, tx, rt.ProjectID, rt.ID)
@@ -788,7 +800,7 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 		if e.Status == ordermodel.ReturnStatusCompleted {
 			return nil
 		}
-		if rerr := s.refundReturnTx(ctx, tx, e, req.TransactionID, req.OperatorType, req.OperatorID, req.OperatorName); rerr != nil {
+		if rerr := s.refundReturnTx(ctx, tx, e, req.TransactionID, req.OperatorType, req.OperatorID, req.OperatorName, req.Original); rerr != nil {
 			return rerr
 		}
 		fields := map[string]any{
@@ -806,9 +818,11 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 			return uerr
 		}
 
-		return s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.OrderID, map[string]any{
-			"fulfillment_status": ordermodel.FulfillmentReturnDone,
-		})
+		fields = map[string]any{"fulfillment_status": ordermodel.FulfillmentReturnDone}
+		if req.Original {
+			fields["original_refund_ref"] = ""
+		}
+		return s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.OrderID, fields)
 	})
 	if err != nil {
 		return nil, err
@@ -1072,7 +1086,7 @@ func (s *Service) receivedByItemTx(ctx context.Context, tx *gorm.DB, projectID s
 }
 
 func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity,
-	transactionID, operatorType string, operatorID uint64, operatorName string) error {
+	transactionID, operatorType string, operatorID uint64, operatorName string, original bool) error {
 	order, lerr := s.orders.LockByIDTx(ctx, tx, rt.ProjectID, rt.OrderID)
 	if lerr != nil {
 		return lerr
@@ -1080,6 +1094,15 @@ func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermode
 	if order == nil {
 		return orderenums.Err(orderenums.ErrOrderNotFound)
 	}
+	if order.OriginalRefundRef != "" && (!original || order.OriginalRefundRef != "return-"+rt.ReturnNo) {
+		return orderenums.Err(orderenums.ErrOriginalRefundPending)
+	}
+	if original && rt.RefundAmount > 0 {
+		if err := s.recordOriginalRefundFeeTx(ctx, tx, order, rt.RefundAmount, rt.ReturnNo, operatorID, operatorName, time.Now()); err != nil {
+			return err
+		}
+	}
+
 	orderItems, ierr := s.items.ListByOrderIDTx(ctx, tx, rt.OrderID)
 	if ierr != nil {
 		return ierr
@@ -1117,6 +1140,7 @@ func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermode
 
 	return s.refundOrderTx(ctx, tx, rt.ProjectID, &orderdto.RefundOrderReq{
 		OrderID:       rt.OrderID,
+		Original:      original,
 		Reason:        "退货入库后退款（" + rt.ReturnNo + "）",
 		TransactionID: strings.TrimSpace(transactionID),
 		OperatorType:  operatorType,

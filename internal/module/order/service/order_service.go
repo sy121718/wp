@@ -1,9 +1,9 @@
 package orderservice
 
 import (
+	"context"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	"context"
 	"strings"
 	"time"
 
@@ -14,6 +14,7 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
@@ -22,14 +23,15 @@ import (
 )
 
 type Service struct {
-	orders  *ordermodel.OrderModel
-	items   *ordermodel.OrderItemModel
-	logs    *ordermodel.OrderStatusLogModel
-	coupons *ordermodel.CouponModel
-	returns *ordermodel.ReturnModel
+	refunds      paymentcontract.RefundPort
+	orders       *ordermodel.OrderModel
+	items        *ordermodel.OrderItemModel
+	logs         *ordermodel.OrderStatusLogModel
+	coupons      *ordermodel.CouponModel
+	returns      *ordermodel.ReturnModel
 	product      productcontract.VariantSnapshotPort
 	productFacts productcontract.ProductOverviewFactsPort
-	stock   ordercontract.StockOperator
+	stock        ordercontract.StockOperator
 
 	guest usercontract.GuestAccountProvisioner
 
@@ -79,10 +81,10 @@ func (s *Service) SetCorrections(c correctioncontract.Service) {
 
 // ServiceDeps 是构造订单服务所需的全部依赖。
 type ServiceDeps struct {
-	DB              *gorm.DB
-	Product         productcontract.VariantSnapshotPort
+	DB      *gorm.DB
+	Product productcontract.VariantSnapshotPort
 	// ProductFacts 是商品概览所需的可售聚合与未配置体检（可空：为空时商品概览只少可售列）。
-	ProductFacts productcontract.ProductOverviewFactsPort
+	ProductFacts    productcontract.ProductOverviewFactsPort
 	Stock           ordercontract.StockOperator
 	StockRows       ordercontract.StockRowLocator
 	Guest           usercontract.GuestAccountProvisioner
@@ -238,3 +240,6 @@ func (s *Service) dispatchEvent(ctx context.Context, eventType string, payload a
 		logger.Error(err, "订单事件派发失败（不影响业务事实）："+eventType)
 	}
 }
+
+// LinkRefund 接入支付模块的原路退款端口。
+func (s *Service) LinkRefund(port paymentcontract.RefundPort) { s.refunds = port }

@@ -139,10 +139,34 @@ func (s *Service) ConfirmAftersaleRefund(ctx context.Context, req *orderdto.Afte
 	if err != nil {
 		return err
 	}
+	if row.Status == ordermodel.ReturnStatusCompleted {
+		return nil
+	}
+	if row.ServiceType != afterReturnRefund || row.ReturnInboundRef == "" || row.Status != ordermodel.ReturnStatusReceived {
+		return orderenums.Err(orderenums.ErrReturnNotReceivable)
+	}
+	refundRef := "return-" + row.ReturnNo
+	var transactionID string
+	if req.Original && row.RefundAmount > 0 {
+		outcome, err := s.requestOriginalRefund(ctx, row.ProjectID, row.OrderID, refundRef, row.RefundAmount, row.Reason)
+		if err != nil {
+			return err
+		}
+		if outcome == nil {
+			return orderenums.Err(orderenums.ErrOriginalRefundFailed)
+		}
+		transactionID = outcome.ProviderRefundNo
+	}
 	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		order, rt, err := s.lockAftersaleTx(ctx, tx, row)
 		if err != nil {
 			return err
+		}
+		if rt.Status == ordermodel.ReturnStatusCompleted {
+			return nil
+		}
+		if order.OriginalRefundRef != "" && (transactionID == "" || order.OriginalRefundRef != refundRef) {
+			return orderenums.Err(orderenums.ErrOriginalRefundPending)
 		}
 		if rt.ServiceType != afterReturnRefund || rt.ReturnInboundRef == "" || rt.Status != ordermodel.ReturnStatusReceived {
 			return orderenums.Err(orderenums.ErrReturnNotReceivable)
@@ -156,6 +180,12 @@ func (s *Service) ConfirmAftersaleRefund(ctx context.Context, req *orderdto.Afte
 		fields := map[string]any{"status": ordermodel.ReturnStatusCompleted, "refunded_at": now, "update_time": now}
 		if id != nil && rt.PostAdjustmentID == nil {
 			fields["post_adjustment_id"], fields["adjust_day"] = id, rt.AdjustDay
+		}
+		if transactionID != "" {
+			fields["transaction_id"] = transactionID
+			if err := s.orders.UpdateFieldsTx(ctx, tx, order.ProjectID, order.ID, map[string]any{"original_refund_ref": ""}); err != nil {
+				return err
+			}
 		}
 		return s.returns.UpdateFieldsTx(ctx, tx, rt.ProjectID, rt.ID, fields)
 	})

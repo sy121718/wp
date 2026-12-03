@@ -145,6 +145,7 @@ type PayOrderReq struct {
 }
 
 type RefundOrderReq struct {
+	Original      bool   `json:"original" form:"original"`
 	OrderID       uint64 `json:"orderId" form:"orderId"`
 	Reason        string `json:"reason" form:"reason"`
 	TransactionID string `json:"transactionId" form:"transactionId"`
