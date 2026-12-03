@@ -5,7 +5,7 @@
      · .kv 的每对「标签 + 值」包进 .kv-item，网格才对得上（裸 dt/dd 会被拆成两格）。 *}
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；可能缺键的 map 用 ["key"] 索引访问。 *}
 {{extends "../layout.html"}}
-{{import "customer_badges.html"}}
+{{import "components/customer_badges.html"}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack customer-detail-page">

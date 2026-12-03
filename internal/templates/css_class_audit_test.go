@@ -294,8 +294,8 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 			"admin/product/product_pricing.html:136 `badge-{{l.StatusTone}}`；" +
 			"admin/product/product_tags.html:145 `badge-{{t.KindTone}}`；" +
 			"admin/product/product_translations.html:149 `badge-{{r.EngineTone}}`；" +
-			"admin/user/customer_badges.html:22 `badge-{{tone}}`（状态档）、:24 `badge-{{tone}}`（邮箱验证档）、" +
-			"admin/user/customer_badges.html:30 `badge-{{tone}}`（筛选口径与 RFM 分段徽章，三页共用）",
+			"admin/user/components/customer_badges.html:22 `badge-{{tone}}`（状态档）、:24 `badge-{{tone}}`（邮箱验证档）、" +
+			"admin/user/components/customer_badges.html:30 `badge-{{tone}}`（筛选口径与 RFM 分段徽章，三页共用）",
 		values: []string{"ok", "warn", "danger", "mute", "info"},
 		note: "取值域 = 各产出点返回值的并集（语义档，见 AGENTS.md §语义 vs 外观）：" +
 			"Go 侧 —— noticeTone{ok,warn}、" +
@@ -304,7 +304,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 			"CouponStateTone{ok,danger,warn,mute}、" +
 			"outstandingTone{warn,ok}、" +
 			"sessionEventTone{info,ok,warn}；" +
-			"模板侧（按事实在模板里选档）—— admin/user/customer_badges.html 一份片段供三页共用：" +
+			"模板侧（按事实在模板里选档）—— admin/user/components/customer_badges.html 一份片段供三页共用：" +
 			"customerStatusBadge 的 tone{mute,ok,danger,warn}（按状态值取）、customerVerifyBadge 的 tone{warn,ok}（按邮箱验证事实取）、" +
 			"customerFilterTab / customerRfmSegmentTab 经 customerTabAnchor 的 tone{mute,ok,danger,warn,info}（按口径键 / 分段键取）；" +
 			"admin/page/site_slots.html 的页头 unpublishedTone{mute,warn} / deletedTone{mute,danger}（按计数 `!= 0` 取）" +
