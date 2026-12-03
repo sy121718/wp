@@ -86,7 +86,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/inventory/inventory_warehouses.html", Data: &inventorydto.WarehousesPageResp{}, Optional: inventoryFailureKeys},
 	{Name: "admin/knowledge/index.html", Data: &knowledgedto.KnowledgePageResp{}},
 	{Name: "admin/knowledge/retrieval.html", Data: &knowledgedto.KnowledgeRetrievalPageResp{}},
-	{Name: "admin/knowledge/search.html", Data: &knowledgedto.KnowledgeSearchResp{}},
+	{Name: "admin/knowledge/components/search.html", Data: &knowledgedto.KnowledgeSearchResp{}},
 	{Name: "admin/knowledge/vectors.html", Data: &knowledgedto.KnowledgeVectorsPageResp{}},
 	{Name: "admin/login", Data: &admindto.LoginPageResp{}},
 	{Name: "admin/mail/mail.html", Data: &maildto.AccountsPageResp{}},

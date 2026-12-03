@@ -21,7 +21,7 @@
     </header>
 
     {{if sel}}
-    {{include "nav.html" map("active", "retrieval", "project", sel)}}
+    {{include "components/nav.html" map("active", "retrieval", "project", sel)}}
     <section class="card card-body">
         <h2>{{t("kbSearch", "检索测试")}}</h2>
         <form hx-get="/admin/knowledge/search" hx-target="#knowledge-search" hx-swap="innerHTML" class="form-inline">

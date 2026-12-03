@@ -22,7 +22,7 @@
     </header>
 
     {{if sel}}
-    {{include "nav.html" map("active", "vectors", "project", sel)}}
+    {{include "components/nav.html" map("active", "vectors", "project", sel)}}
     <section class="card card-body">
         <h2>{{t("kbVector", "向量空间")}}</h2>
         {{if .VectorAvailable}}

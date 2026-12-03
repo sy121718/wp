@@ -25,7 +25,7 @@
     </header>
 
     {{if sel}}
-    {{include "nav.html" map("active", "docs", "project", sel)}}
+    {{include "components/nav.html" map("active", "docs", "project", sel)}}
     <section class="card list-card">
         <div class="card-header"><span class="card-title">{{t("kbDocuments", "文档库")}}</span></div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbDocuments", "文档库")}}">

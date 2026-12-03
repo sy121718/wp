@@ -104,7 +104,7 @@ func (h *KnowledgeHandle) Search(c *gin.Context) {
 		view.FailScene(c, "knowledge", err)
 		return
 	}
-	view.RenderFragment(c, "admin/knowledge/search.html", data)
+	view.RenderFragment(c, "admin/knowledge/components/search.html", data)
 }
 
 // SaveSpace 创建/更新向量空间。
