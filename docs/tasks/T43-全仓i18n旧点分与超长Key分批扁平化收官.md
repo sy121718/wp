@@ -36,8 +36,8 @@
    - **禁止** `.`、`_`、`-` 或动态前缀拼接（如 `t("step" + x)`）。
    - 用完整词或清晰可读短 camelCase 表达完整语义，**严禁**随机编号/哈希（如 `k9x2a`）。模块前缀建议 2–4 字母：
      - 公共：`ui*` / `cm*` / `sys*`（例：`uiSaveOk`、`sysBadParam`）
-     - 错误：`e<Mod><Meaning>` 或 `Err<Mod><Meaning>`（注意总长 ≤15，如 `eOrdNotFound` 12 位；Go 常量名本身不受 15 字符限制，可保持 `const ErrOrderNotFound = "eOrdNotFound"`）
-     - 模块：`adm*` / `ai*` / `ord*` / `prd*` / `inv*` / `pur*` / `mbr*` / `crt*` / `pg*` / `art*` / `blk*` / `nav*` / `tpl*` / `med*` / `prj*` / `bld*` / `ml*` / `usr*` / `md*` / `cmt*` / `wh*` / `seo*` / `ana*` / `kb*` / `skl*`
+     - **业务错误与消息事实（关键防坑红线！）**：`pkg/facing/fact.go:11` 的 `IsBusinessKey` 对未包 `facing.New` 的裸字符串只识别 `^(Err|Msg)[A-Z][A-Za-z0-9]*$`！因此所有业务错误 key **必须以 `Err` + 大写字母开头**（总长 ≤15，如 `ErrOrdNone`、`ErrPrdBad`），业务消息 key **必须以 `Msg` + 大写字母开头**（总长 ≤15，如 `MsgOrdSaved`），**严禁**改成小写 `eOrdNone` 前缀！（Go 常量标识符名本身不受 15 字符限制，如 `const ErrOrderNotFound = "ErrOrdNone"`）
+     - 模板界面 key：`adm*` / `ai*` / `ord*` / `prd*` / `inv*` / `pur*` / `mbr*` / `crt*` / `pg*` / `art*` / `blk*` / `nav*` / `tpl*` / `med*` / `prj*` / `bld*` / `ml*` / `usr*` / `md*` / `cmt*` / `wh*` / `seo*` / `ana*` / `kb*` / `skl*`
 2. **禁止误改非词条标识符**：
    - `admin.products.create` 这类 **Casbin 权限码 / 按钮权限 key**（`Buttons[...]`、`sys_permission`、`sys_casbin_rule`）**不是词条**，严禁改动！
    - `order.paid`、`product.updated`、`content.published` 这类 **webhook 事件名**、**SEO 算法检查项**、**内容字段路径**、**JS `data-write-handler` / `registerResultHandler` 处理器名** **不是词条**，严禁改动！

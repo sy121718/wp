@@ -87,7 +87,12 @@ bash scripts/check-all.sh --with-db  # 含需要数据库的判据
 ## 测试夹具与并发
 
 - 真实 PG：`support.NewMigratedPGTestDB(t)` 复制已载入 schema 的模板库；每用例独立库，不共享可变状态。
-- Redis 依赖：由 support 分配隔离 DB；不可用 `t.Skip`。
+- 内存级子系统替身（对标 `laravel/go` `*test`，无需外部 Redis / Asynq / SMTP）：
+  - 缓存：`cache.UseMemory(t)`（测试结束自动还原，支持 `SetJSON`/`GetJSON`/`RememberJSON`/`TTL`/`MGetBytes`）；
+  - 队列：`memQ := queue.UseMemory(t)`（记录入队载荷，支持 `memQ.Count(taskType)` 与 `memQ.Drain(ctx)` 同步消费已注册 Handler）；
+  - 邮件：`sender := mailer.NewMemorySender()`（捕获发出邮件，`sender.Sent()` / `sender.Last()` 断言）；
+  - 时钟：`fake := clock.NewFake(start); ctx := fake.With(ctx); fake.Advance(2 * time.Hour)`（测优惠券/会员/会话过期免 `time.Sleep`）。
+- 真实 Redis 协议需求：由 `miniredis.RunT(t)` 或 support 分配隔离 DB；不可用 `t.Skip`。
 - 并发：默认 `go test` 并发执行包；涉及共享文件/全局变量的用例必须隔离或串行。
 - 夹具只放公共形状（项目、权限、模板库），业务数据在用例内建；不要跨用例复用可变行。
 - 表格驱动用例写清 `name`，失败时能直接定位「谁在什么条件下应当怎样」。

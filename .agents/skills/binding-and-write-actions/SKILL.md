@@ -26,7 +26,7 @@ description: 写 go_wp 后端写端点时使用：pkg/binding 三入口、pkg/vi
    | 查询串 | `binding.ParseQuery[T](c)` |
    | 普通表单 | `pkg/view.OnScene(scene).BindForm[T]` 或 `binding.ParseForm[T]` |
    | JSON | `OnScene(scene).BindJSON[T]` 或 `binding.ParseJSON[T]` |
-   | 文件上传 | `c.ShouldBindWith(&req, ginbinding.FormMultipart)`（仅 multipart） |
+   | 文件上传 | `builtin.AllowUploadBody` + `c.ShouldBindWith(&req, ginbinding.FormMultipart)`（仅 multipart） |
 
 2. 写端点优先用 `OnScene` 泛型骨架：
    ```go
@@ -41,7 +41,7 @@ description: 写 go_wp 后端写端点时使用：pkg/binding 三入口、pkg/vi
        },
        func(c *gin.Context) { pageview.SuccessMessage(c, inventoryenums.MsgUpdateSuccess, "已保存") })
    ```
-3. DTO 只做基础校验（必填/类型/格式/长度/范围）；业务规则、归属、事务与锁归 service。
+3. DTO 只做基础校验（必填/类型/格式/长度/范围），优先用 `pkg/validate.Check` + 字段指针规则（`RequireString`/`MaxRunes`/`Between`/`OneOf`/`Each`）返回模块 `enums.Err(...)`；业务规则、归属、事务与锁归 service。
 4. `ValidatePresence` 在绑定前检查「出现/清空」；`Validate` 在绑定后执行。直调 `ParseForm/ParseJSON` 时必须显式调用 `Validate`。
 5. 失败保持业务事实：`failBinding` 只把**非业务原始错误**换成 `WithBindError` 事实；DTO 自己的业务错误原样保留。
 6. 出口：

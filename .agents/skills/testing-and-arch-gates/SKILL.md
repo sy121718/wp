@@ -28,6 +28,7 @@ description: 为 go_wp 改动补测试或排查 public/test/architecture 与 scr
 
 - 不为旧断言弯曲业务；先改实现，再按新契约更新测试。
 - 表结构来自 `public/schema`，禁止手抄 `CREATE TABLE`。
+- 无外部中间件测试优先使用内置内存替身：`cache.UseMemory(t)`、`queue.UseMemory(t)`（含 `Drain(ctx)`）、`mailer.NewMemorySender()`、可控时钟 `clock.NewFake(t0)`。
 - PG 不可用 `t.Skip`，不要 mock 掩盖。
 - 断言等式；错误断言状态码 + 对外文案且不含内部原文；页面断言真实 HTML 片段。
 
