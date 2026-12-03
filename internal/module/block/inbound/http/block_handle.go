@@ -20,7 +20,7 @@ import (
 )
 
 // BlockCreatedTemplate 是新建块成功后的结论片段模板。
-const BlockCreatedTemplate = "admin/block/block_created.html"
+const BlockCreatedTemplate = "admin/block/components/block_created.html"
 
 // blockWriteOK 是写操作的统一成功片段。
 func blockWriteOK(c *gin.Context) {

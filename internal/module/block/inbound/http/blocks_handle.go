@@ -40,7 +40,7 @@ const (
 	StalePagesDrawerTemplate = "admin/partials/stale_pages_drawer.html"
 
 	// BlockContentSavedTemplate 是工作台保存块内容后的结论片段模板。
-	BlockContentSavedTemplate = "admin/block/block_content_saved.html"
+	BlockContentSavedTemplate = "admin/block/components/block_content_saved.html"
 
 	blockRefTextMaxBytes = 512
 )
