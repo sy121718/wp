@@ -122,6 +122,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | public/test/** | feature 链路测试与架构门禁（`architecture/` 纯扫描、`viewtest/` 真实渲染集成） | 被生产代码 import |
 
 - **后台 UI 部件库与短标签**：新后台页面一律复用 `pkg/view/ui/templates/admin/partials/` 公共骨架（`list_shell` / `form_shell` / `form_field` / `drawer_shell` / `bulk_bar`）与全局短标签（`badge` / `taskBadge` / `aiJobBadge` / `severityBadge` / `emptyState` / `pagerBar` / `csrfField` / `createdLink`），禁止手抄重复表单壳与裸成功 HTML；部件用法见 [docs/ui-components.md](docs/ui-components.md)。
+- **后台模块模板三分层目录**：`internal/templates/admin/<mod>/` 顶层只放完整页面（带 `{{extends "../layout.html"}}`）；右侧抽屉写表单（无 layout，供 `hx-get` 渲染进 `#admin-drawer-body`）统一归入 `drawers/`；本模块专用的局部复用小组件与 HTMX 片段（供 `{{include}}` 或局部返回）统一归入 `components/`。子目录内引用全局公共部件时使用相对路径 `../../partials/...`；新模块从零遵守，老模块在统一目录归一任务中批量迁移。
 - **后端**做数据库分页筛选 / count / limit / offset，交总数、当前页、每页条数等事实；**前端**做分页按钮与链接窗口、空态、徽标、显示格式。页码窗口与链接（`pagination.Window`/`Derive`/`PageBase`/`QueryURL`）与金额显示（`money.*`）由模板调用；`pagination.ClampPage`/`Slice`/`Result[T]` 属后端分页工具，归 service/model。
 
 ## 取词与文案

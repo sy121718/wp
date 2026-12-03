@@ -26,7 +26,7 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		"internal/module/demo/inbound/http/demo_router.go",
 		"internal/module/demo/inbound/http/demo_handle.go",
 		"internal/templates/admin/demo/demo_list.html",
-		"internal/templates/admin/demo/demo_form.html",
+		"internal/templates/admin/demo/drawers/demo_form.html",
 		"public/schema/tables/demo_items.sql",
 		"public/schema/tables/sys_i18n/demo.sql",
 	}
@@ -55,6 +55,13 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 			t.Errorf("router 缺少自包含声明 %q", want)
 		}
 	}
+	handle, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_handle.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(handle), `"admin/demo/drawers/demo_form.html"`) {
+		t.Error("handler 应使用生成的抽屉模板路径")
+	}
 	list, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_list.html"))
 	if err != nil {
 		t.Fatal(err)
@@ -81,13 +88,13 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	if !strings.Contains(string(schema), "WHERE deleted_at IS NULL AND code <> ''") {
 		t.Errorf("建表唯一索引缺少非空短码过滤条件")
 	}
-	form, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/demo_form.html"))
+	form, err := os.ReadFile(filepath.Join(root, "internal/templates/admin/demo/drawers/demo_form.html"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`{{import "../partials/drawer_shell.html"}}`,
-		`{{import "../partials/form_field.html"}}`,
+		`{{import "../../partials/drawer_shell.html"}}`,
+		`{{import "../../partials/form_field.html"}}`,
 		`{{yield drawerOpen(`, `{{yield drawerClose(`,
 	} {
 		if !strings.Contains(string(form), want) {
@@ -113,7 +120,7 @@ func TestGeneratedI18nKeysShortAndPaired(t *testing.T) {
 	var keys []string
 	for _, rel := range []string{
 		"internal/templates/admin/shipping/shipping_list.html",
-		"internal/templates/admin/shipping/shipping_form.html",
+		"internal/templates/admin/shipping/drawers/shipping_form.html",
 	} {
 		body, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil {
