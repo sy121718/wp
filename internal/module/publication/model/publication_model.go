@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	pubdto "go_wp/internal/module/publication/dto"
+	pubenums "go_wp/internal/module/publication/enums"
 	json "go_wp/pkg/jsonx"
 
 	"gorm.io/gorm"
@@ -256,13 +256,13 @@ func (m *Model) ReceiptStatesTx(tx *gorm.DB, ids map[string]string) (map[string]
 	return out, nil
 }
 
-type ReceiptAttemptVerdict = pubdto.ReceiptAttemptVerdict
+type ReceiptAttemptVerdict = pubenums.ReceiptAttemptVerdict
 
 const (
-	ReceiptAttemptNoEvidence ReceiptAttemptVerdict = pubdto.ReceiptAttemptNoEvidence
-	ReceiptAttemptInProgress ReceiptAttemptVerdict = pubdto.ReceiptAttemptInProgress
-	ReceiptAttemptSucceeded  ReceiptAttemptVerdict = pubdto.ReceiptAttemptSucceeded
-	ReceiptAttemptFailed     ReceiptAttemptVerdict = pubdto.ReceiptAttemptFailed
+	ReceiptAttemptNoEvidence ReceiptAttemptVerdict = pubenums.ReceiptAttemptNoEvidence
+	ReceiptAttemptInProgress ReceiptAttemptVerdict = pubenums.ReceiptAttemptInProgress
+	ReceiptAttemptSucceeded  ReceiptAttemptVerdict = pubenums.ReceiptAttemptSucceeded
+	ReceiptAttemptFailed     ReceiptAttemptVerdict = pubenums.ReceiptAttemptFailed
 )
 
 func (m *Model) ReceiptAttemptVerdictTx(tx *gorm.DB, links map[string]string,
@@ -321,8 +321,8 @@ func (m *Model) CreateReceipt(ctx context.Context, e *ReceiptEntity) error {
 
 var ErrReceiptNotPending = errors.New("publication: 回执已不在 pending 状态")
 
-func (m *Model) MarkDeactivationCommittedTx(tx *gorm.DB, owner pubdto.ReceiptOwner, projectID string,
-	id int64, pathArtifacts map[string]pubdto.ReceiptPathIdentity) error {
+func (m *Model) MarkDeactivationCommittedTx(tx *gorm.DB, owner pubenums.ReceiptOwner, projectID string,
+	id int64, pathArtifacts map[string]pubenums.ReceiptPathIdentity) error {
 	if terr := requireRealTx(tx); terr != nil {
 		return terr
 	}
@@ -343,7 +343,7 @@ func (m *Model) MarkDeactivationCommittedTx(tx *gorm.DB, owner pubdto.ReceiptOwn
 
 	result := tx.Model(&ReceiptEntity{}).
 		Where("id = ? AND source_type = ? AND source_id = ? AND action = ? AND receipt_state = ?",
-			id, owner.SourceType, owner.SourceID, pubdto.ReceiptActionDeactivate, ReceiptPending).
+			id, owner.SourceType, owner.SourceID, pubenums.ReceiptActionDeactivate, ReceiptPending).
 		Where("receipt_data->>'projectId' = ?", strings.TrimSpace(projectID)).
 		Update("receipt_data", gorm.Expr("receipt_data || ?::jsonb", string(encoded)))
 	if result.Error != nil {
@@ -355,7 +355,7 @@ func (m *Model) MarkDeactivationCommittedTx(tx *gorm.DB, owner pubdto.ReceiptOwn
 	return nil
 }
 
-func (m *Model) LoadDeactivationReceiptTx(tx *gorm.DB, owner pubdto.ReceiptOwner, projectID string,
+func (m *Model) LoadDeactivationReceiptTx(tx *gorm.DB, owner pubenums.ReceiptOwner, projectID string,
 	id int64) (e *ReceiptEntity, err error) {
 	if terr := requireRealTx(tx); terr != nil {
 		return nil, terr
@@ -370,7 +370,7 @@ func (m *Model) LoadDeactivationReceiptTx(tx *gorm.DB, owner pubdto.ReceiptOwner
 
 	if err = tx.Model(&ReceiptEntity{}).
 		Where("id = ? AND source_type = ? AND source_id = ? AND action = ?",
-			id, owner.SourceType, owner.SourceID, pubdto.ReceiptActionDeactivate).
+			id, owner.SourceType, owner.SourceID, pubenums.ReceiptActionDeactivate).
 		Where("receipt_data->>'projectId' = ?", strings.TrimSpace(projectID)).
 		First(&row).Error; err != nil {
 		return nil, err

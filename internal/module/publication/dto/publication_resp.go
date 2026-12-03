@@ -1,6 +1,7 @@
 package pubdto
 
 import (
+	pubenums "go_wp/internal/module/publication/enums"
 	"go_wp/pkg/utils"
 )
 
@@ -25,21 +26,21 @@ type RouteOwnerResp struct {
 }
 
 const (
-	ReceiptActionSwitchActive = "switch_active"
+	ReceiptActionSwitchActive = pubenums.ReceiptActionSwitchActive
 
-	ReceiptActionUpdateURL = "update_url"
+	ReceiptActionUpdateURL = pubenums.ReceiptActionUpdateURL
 
-	ReceiptActionRollback = "rollback"
+	ReceiptActionRollback = pubenums.ReceiptActionRollback
 
-	ReceiptActionDeactivate = "deactivate"
+	ReceiptActionDeactivate = pubenums.ReceiptActionDeactivate
 )
 
 const (
-	ReceiptSourcePage = "page"
+	ReceiptSourcePage = pubenums.ReceiptSourcePage
 
-	ReceiptSourcePresentation = "presentation"
+	ReceiptSourcePresentation = pubenums.ReceiptSourcePresentation
 
-	ReceiptSourceProject = "project"
+	ReceiptSourceProject = pubenums.ReceiptSourceProject
 )
 
 type PendingReceiptResp struct {

@@ -1,6 +1,10 @@
 package pubdto
 
-import "strings"
+import (
+	"strings"
+
+	pubenums "go_wp/internal/module/publication/enums"
+)
 
 type ActivateReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
@@ -71,16 +75,16 @@ type DeleteRoutesByPresentationReq struct {
 	PresentationID string `json:"presentationId" form:"presentationId" binding:"required"`
 }
 
-type ReceiptAttemptVerdict int
+type ReceiptAttemptVerdict = pubenums.ReceiptAttemptVerdict
 
 const (
-	ReceiptAttemptNoEvidence ReceiptAttemptVerdict = iota
+	ReceiptAttemptNoEvidence ReceiptAttemptVerdict = pubenums.ReceiptAttemptNoEvidence
 
-	ReceiptAttemptInProgress
+	ReceiptAttemptInProgress ReceiptAttemptVerdict = pubenums.ReceiptAttemptInProgress
 
-	ReceiptAttemptSucceeded
+	ReceiptAttemptSucceeded ReceiptAttemptVerdict = pubenums.ReceiptAttemptSucceeded
 
-	ReceiptAttemptFailed
+	ReceiptAttemptFailed ReceiptAttemptVerdict = pubenums.ReceiptAttemptFailed
 )
 
 type BeginPublishReceiptReq struct {
@@ -113,27 +117,9 @@ type BeginPublishReceiptReq struct {
 	PathArtifacts map[string]ReceiptPathIdentity `json:"pathArtifacts,omitempty" gorm:"-"`
 }
 
-type ReceiptOwner struct {
-	SourceType string `json:"sourceType"`
+type ReceiptOwner = pubenums.ReceiptOwner
 
-	SourceID string `json:"sourceId"`
-}
-
-func (o ReceiptOwner) IsZero() bool {
-	return o.SourceType == "" || o.SourceID == ""
-}
-
-func (o ReceiptOwner) IsProject() bool {
-	return strings.TrimSpace(o.SourceType) == ReceiptSourceProject
-}
-
-type ReceiptPathIdentity struct {
-	ArtifactID string `json:"artifactId,omitempty"`
-
-	ReceiptID string `json:"receiptId,omitempty"`
-
-	Locator string `json:"locator,omitempty"`
-}
+type ReceiptPathIdentity = pubenums.ReceiptPathIdentity
 
 type ReceiptsQueryReq struct {
 	SourceType string `json:"sourceType" form:"sourceType"`
