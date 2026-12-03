@@ -105,7 +105,7 @@ const (
 	// MembershipAssignmentsPageTemplate 是会员归属页的模板。
 	MembershipAssignmentsPageTemplate = "admin/membership/membership_assignments.html"
 	// MembershipRecalcResultTemplate 是等级重算结果片段。
-	MembershipRecalcResultTemplate = "admin/membership/membership_recalc_result.html"
+	MembershipRecalcResultTemplate = "admin/membership/components/membership_recalc_result.html"
 
 	membershipTiersPath       = "/admin/membership"
 	membershipAssignmentsPath = "/admin/membership/assignments"
