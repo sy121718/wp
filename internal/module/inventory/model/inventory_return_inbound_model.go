@@ -7,6 +7,7 @@ import (
 
 	json "go_wp/pkg/jsonx"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -65,7 +66,7 @@ func (m *Model) LockReturnInboundTx(ctx context.Context, tx *gorm.DB, projectID,
 		return nil, err
 	}
 	e := &ReturnInboundEntity{}
-	err := tx.WithContext(ctx).Model(&ReturnInboundEntity{}).
+	err := tx.WithContext(ctx).Model(&ReturnInboundEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	return e, err
 }
@@ -124,15 +125,27 @@ func (m *Model) ListReturnInboundRows(ctx context.Context, projectID, status, ke
 }
 
 // FindReturnInboundBySourceRef 按引用号读退货入库单（订单回读良品回库成本用）。
-func (m *Model) FindReturnInboundBySourceRef(ctx context.Context, projectID, sourceRef string) (*ReturnInboundEntity, error) {
-	e := &ReturnInboundEntity{}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ReturnInboundEntity{}).
-			Where("project_id = ? AND source_ref = ?", projectID, sourceRef).
-			Order("create_time ASC, id ASC").First(e).Error
+func (m *Model) FindReturnInboundBySourceRef(ctx context.Context, projectID, sourceRef string) (out *ReturnInboundEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		out, err = m.FindReturnInboundBySourceRefTx(ctx, tx, projectID, sourceRef, false)
+		return err
 	})
+	return out, err
+}
+
+// FindReturnInboundBySourceRefTx 按引用号读仓库单据，可为撤销操作锁定记录。
+func (m *Model) FindReturnInboundBySourceRefTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string, lock bool) (*ReturnInboundEntity, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	var row ReturnInboundEntity
+	q := tx.WithContext(ctx).Where("project_id = ? AND source_ref = ?", projectID, sourceRef)
+	if lock {
+		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+	err := q.Order("create_time ASC, id ASC").First(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
 	}
-	return e, err
+	return &row, err
 }

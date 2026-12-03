@@ -2,10 +2,12 @@ package inventorymodel
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	json "go_wp/pkg/jsonx"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -81,7 +83,7 @@ func (m *Model) LockOutboundTx(ctx context.Context, tx *gorm.DB, projectID, id s
 		return nil, err
 	}
 	e := &OutboundOrderEntity{}
-	err := tx.WithContext(ctx).Model(&OutboundOrderEntity{}).
+	err := tx.WithContext(ctx).Model(&OutboundOrderEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	return e, err
 }
@@ -140,16 +142,14 @@ func (m *Model) ListOutboundRows(ctx context.Context, projectID, status, keyword
 	return list, total, err
 }
 
-// SourceRefExists 判断引用号是否已被出库单占用（幂等）。
-func (m *Model) OutboundSourceRefExists(ctx context.Context, projectID, sourceRef string) (bool, error) {
-	var n int64
-	if sourceRef == "" {
-		return false, nil
+// OutboundSourceRefExistsTx 判断事务内出库单引用号是否已使用。
+func (m *Model) OutboundSourceRefExistsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (bool, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return false, err
 	}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&OutboundOrderEntity{}).
-			Where("project_id = ? AND source_ref = ?", projectID, sourceRef).Count(&n).Error
-	})
+	var n int64
+	err := tx.WithContext(ctx).Model(&OutboundOrderEntity{}).
+		Where("project_id = ? AND source_ref = ?", projectID, sourceRef).Count(&n).Error
 	return n > 0, err
 }
 
@@ -164,12 +164,27 @@ func (m *Model) FindOutboundByID(ctx context.Context, projectID, id string) (*Ou
 }
 
 // FindOutboundBySourceRef 按引用号读已建出库单（订单回读成本 / 运单用）。
-func (m *Model) FindOutboundBySourceRef(ctx context.Context, projectID, sourceRef string) (*OutboundOrderEntity, error) {
-	e := &OutboundOrderEntity{}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&OutboundOrderEntity{}).
-			Where("project_id = ? AND source_ref = ?", projectID, sourceRef).
-			Order("create_time ASC, id ASC").First(e).Error
+func (m *Model) FindOutboundBySourceRef(ctx context.Context, projectID, sourceRef string) (out *OutboundOrderEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		out, err = m.FindOutboundBySourceRefTx(ctx, tx, projectID, sourceRef, false)
+		return err
 	})
-	return e, err
+	return out, err
+}
+
+// FindOutboundBySourceRefTx 按引用号读仓库单据，可为撤销操作锁定记录。
+func (m *Model) FindOutboundBySourceRefTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string, lock bool) (*OutboundOrderEntity, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	var row OutboundOrderEntity
+	q := tx.WithContext(ctx).Where("project_id = ? AND source_ref = ?", projectID, sourceRef)
+	if lock {
+		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+	err := q.Order("create_time ASC, id ASC").First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return &row, err
 }

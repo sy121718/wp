@@ -3,6 +3,8 @@ package inventorycontract
 import (
 	"context"
 
+	"gorm.io/gorm"
+
 	inventorydto "go_wp/internal/module/inventory/dto"
 )
 
@@ -50,7 +52,7 @@ type OutboundOrderFacts struct {
 	CarrierName string
 	TrackingNo  string
 	// UnitCostBySKU 是实发单位成本快照（主币种）。
-	UnitCostBySKU map[string]float64
+	UnitCostBySKU   map[string]float64
 	ShippedQtyBySKU map[string]int
 	// ShippingBaseCost 是实际运费的主币种快照（发货运费币种 × 冻结汇率；缺汇率时为 nil）。
 	ShippingBaseCost *float64
@@ -69,6 +71,13 @@ type ReturnInboundFacts struct {
 
 // OutboundOperator 是订单域对仓库出库单 / 退货入库单的写读契约。
 type OutboundOperator interface {
+	OutboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*OutboundOrderFacts, error)
+	ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*ReturnInboundFacts, error)
+	CancelAftersaleDraftsTx(ctx context.Context, tx *gorm.DB, projectID, outboundRef, inboundRef string) error
+	// CreateOutboundTx 与 CreateReturnInboundTx 随调用方事务提交。
+	CreateOutboundTx(ctx context.Context, tx *gorm.DB, in *OutboundDraft) (string, error)
+	CreateReturnInboundTx(ctx context.Context, tx *gorm.DB, in *ReturnInboundDraft) (string, error)
+
 	// CreateOutbound 建出库单（不扣库存）。
 	CreateOutbound(ctx context.Context, in *OutboundDraft) (id string, err error)
 	// CancelOutbound 取消待出库单（未发包时撤单）。
@@ -86,4 +95,9 @@ type OutboundOperator interface {
 type OutboundShippedListener interface {
 	// OutboundShipped 出库单发包后通知订单域：source_ref 为订单维度引用号。
 	OutboundShipped(ctx context.Context, projectID, sourceRef string) error
+}
+
+// AftersaleWarehouseListener 接收同一仓库事务中的冻结单据事件。
+type AftersaleWarehouseListener interface {
+	AftersaleWarehouseChangedTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) error
 }

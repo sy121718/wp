@@ -163,3 +163,28 @@ func (o *Operator) CreateReturnInbound(ctx context.Context, in *inventorycontrac
 func (o *Operator) ReturnInboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
 	return o.svc.ReturnInboundFacts(ctx, projectID, sourceRef)
 }
+
+// CreateOutboundTx 随订单事务建仓库出库单。
+func (o *Operator) CreateOutboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.OutboundDraft) (string, error) {
+	return o.svc.CreateOutboundDraftTx(ctx, tx, in)
+}
+
+// CreateReturnInboundTx 随订单事务建仓库退货入库单。
+func (o *Operator) CreateReturnInboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.ReturnInboundDraft) (string, error) {
+	return o.svc.CreateReturnInboundDraftTx(ctx, tx, in)
+}
+
+// OutboundFactsTx 回读订单事务内的出库事实。
+func (o *Operator) OutboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*inventorycontract.OutboundOrderFacts, error) {
+	return o.svc.OutboundFactsTx(ctx, tx, projectID, sourceRef)
+}
+
+// ReturnInboundFactsTx 回读订单事务内的退货入库事实。
+func (o *Operator) ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
+	return o.svc.ReturnInboundFactsTx(ctx, tx, projectID, sourceRef)
+}
+
+// CancelAftersaleDraftsTx 撤销仓库待处理单据。
+func (o *Operator) CancelAftersaleDraftsTx(ctx context.Context, tx *gorm.DB, projectID, outboundRef, inboundRef string) error {
+	return o.svc.CancelAftersaleDraftsTx(ctx, tx, projectID, outboundRef, inboundRef)
+}
