@@ -30,11 +30,11 @@ const (
 	SeoScoreFragmentTemplate      = "fragments/seo_score"
 	ArticleImportFragmentTemplate = "fragments/article_import"
 
-	ArticleSeoDrawerTemplate = "admin/content/article_seo_drawer.html"
+	ArticleSeoDrawerTemplate = "admin/content/drawers/article_seo_drawer.html"
 
 	ContentPreviewNoticeTemplate = "admin/preview_notice.html"
 
-	ArticleImportedTemplate = "admin/content/article_imported.html"
+	ArticleImportedTemplate = "admin/content/components/article_imported.html"
 )
 
 type scoreView = scoreview.View

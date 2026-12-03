@@ -347,7 +347,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 	score := scoreView{OK: true, Total: 56, Grade: "D",
 		SerpTitle: "标题", SerpURL: "/blog/hello-world", SerpDesc: "描述"}
-	body := renderAdminTemplate(t, "admin/content/article_seo_drawer.html", gin.H{
+	body := renderAdminTemplate(t, "admin/content/drawers/article_seo_drawer.html", gin.H{
 		"Score": score, "IsNew": false,
 		"t": func(_, fallback string) string { return fallback },
 	})

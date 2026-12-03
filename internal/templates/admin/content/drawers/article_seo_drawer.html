@@ -1,4 +1,4 @@
-{* admin/content/article_seo_drawer.html — 文章编辑页的 SEO 评测抽屉片段。
+{* admin/content/drawers/article_seo_drawer.html — 文章编辑页的 SEO 评测抽屉片段。
 
    为什么从常驻卡改成抽屉：编辑页的两栏空间该留给「正文 + 预览」（写文章时一直要看的东西），
    而评测是**按需看**的 —— 写完一段才想看分。常驻卡会一直占着右栏 1/3 的宽度，
@@ -33,7 +33,7 @@
                 hx-target="#article-seo-score" hx-swap="innerHTML">{{ t("admin.article.edit.rescore", "重新评分") }}</button>
             </div>
     {{end}}
-    <div id="article-seo-score">{{include "../../fragments/seo_score.html"}}</div>
+    <div id="article-seo-score">{{include "../../../fragments/seo_score.html"}}</div>
 
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>

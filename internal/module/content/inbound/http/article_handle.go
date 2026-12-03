@@ -42,7 +42,7 @@ const (
 	// ArticleDetailPageTemplate 是文章详情（只读 + 发布 / 预览 / 复制）整页模板。
 	ArticleDetailPageTemplate = "admin/content/article_detail.html"
 
-	ArticleCreatedTemplate = "admin/content/article_created.html"
+	ArticleCreatedTemplate = "admin/content/components/article_created.html"
 
 	ArticleStaleDrawerTemplate = "admin/partials/stale_pages_drawer.html"
 )
