@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"mime"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -25,6 +27,9 @@ type CSRFTokenStore interface {
 }
 
 // CSRFMiddleware 用调用方提供的 store 做双提交校验。
+//
+// 未携带 X-CSRF-Token 请求头时，仅当 Content-Type 明确是表单编码才回退读取表单字段，
+// 避免无 token 的非法大请求提前触发 ParseMultipartForm 解析请求体。
 func CSRFMiddleware(store CSRFTokenStore) gin.HandlerFunc {
 	if store == nil {
 		panic("middleware: CSRFMiddleware 需要非空 store")
@@ -36,7 +41,7 @@ func CSRFMiddleware(store CSRFTokenStore) gin.HandlerFunc {
 		}
 
 		token := c.GetHeader(CSRFHeaderName)
-		if token == "" {
+		if token == "" && isFormMediaType(c.GetHeader("Content-Type")) {
 			token = c.PostForm(CSRFContextKey)
 		}
 
@@ -49,6 +54,18 @@ func CSRFMiddleware(store CSRFTokenStore) gin.HandlerFunc {
 
 		c.Next()
 	}
+}
+
+func isFormMediaType(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return false
+	}
+	mt, _, err := mime.ParseMediaType(raw)
+	if err != nil {
+		return false
+	}
+	return mt == "application/x-www-form-urlencoded" || mt == "multipart/form-data"
 }
 
 // EnsureCSRFToken 读取或签发 token。

@@ -8,6 +8,7 @@ import (
 var (
 	SessionAuthMiddleware       = mw.SessionAuthMiddleware
 	RequestBodyLimitMiddleware  = mw.RequestBodyLimitMiddleware
+	AllowUploadBody             = mw.AllowUploadBody
 	CasbinMiddleware            = mw.CasbinMiddleware
 	CasbinMiddlewareForPath     = mw.CasbinMiddlewareForPath
 	CasbinMiddlewareForPathAs   = mw.CasbinMiddlewareForPathAs

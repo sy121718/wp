@@ -18,6 +18,8 @@ type (
 
 	Sender = provider.Sender
 
+	MemorySender = provider.MemorySender
+
 	Error = provider.Error
 
 	Kind = provider.Kind
@@ -72,8 +74,15 @@ func NewSender(cfg Config) (Sender, error) {
 			Endpoint:  cfg.Endpoint,
 			From:      cfg.From,
 		})
+	case "memory":
+		return provider.NewMemorySender(), nil
 	}
 	return nil, fmt.Errorf("不支持的邮件发送方式: %s", cfg.Provider)
+}
+
+// NewMemorySender 返回测试用内存邮件发送器（对标 laravel/go mailtest）。
+func NewMemorySender() *MemorySender {
+	return provider.NewMemorySender()
 }
 
 func AsError(providerName string, err error) *Error { return provider.AsError(providerName, err) }

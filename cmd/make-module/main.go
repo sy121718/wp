@@ -6,7 +6,7 @@
 //
 // 生成内容：
 //   - internal/module/<name>/{contract,dto,enums,model,service,inbound/http}
-//   - internal/templates/admin/<name>/<name>_{list,form}.html（T37 标准部件）
+//   - internal/templates/admin/<name>/<name>_list.html 与 drawers/<name>_form.html（T37 标准部件）
 //   - public/schema/tables/<name>.sql 与 tables/sys_i18n/<name>.sql
 //
 // 约定：
@@ -121,18 +121,18 @@ func render(s string, o options) string {
 func generatedFiles(o options) map[string]string {
 	n := o.name
 	out := map[string]string{
-		fmt.Sprintf("internal/module/%s/contract/%s_service.go", n, n):    render(contractTpl, o),
-		fmt.Sprintf("internal/module/%s/dto/%s_req.go", n, n):             render(dtoReqTpl, o),
-		fmt.Sprintf("internal/module/%s/dto/%s_resp.go", n, n):            render(dtoRespTpl, o),
-		fmt.Sprintf("internal/module/%s/enums/%s_enums.go", n, n):         render(enumsTpl, o),
-		fmt.Sprintf("internal/module/%s/model/%s_model.go", n, n):         render(modelTpl, o),
-		fmt.Sprintf("internal/module/%s/service/%s_service.go", n, n):     render(serviceTpl, o),
-		fmt.Sprintf("internal/module/%s/inbound/http/%s_router.go", n, n): render(routerTpl, o),
-		fmt.Sprintf("internal/module/%s/inbound/http/%s_handle.go", n, n): render(handleTpl, o),
-		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):     render(listTpl, o),
-		fmt.Sprintf("internal/templates/admin/%s/%s_form.html", n, n):     render(formTpl, o),
-		fmt.Sprintf("public/schema/tables/%s_items.sql", n):               render(schemaTpl, o),
-		fmt.Sprintf("public/schema/tables/sys_i18n/%s.sql", n):            render(i18nTpl, o),
+		fmt.Sprintf("internal/module/%s/contract/%s_service.go", n, n):        render(contractTpl, o),
+		fmt.Sprintf("internal/module/%s/dto/%s_req.go", n, n):                 render(dtoReqTpl, o),
+		fmt.Sprintf("internal/module/%s/dto/%s_resp.go", n, n):                render(dtoRespTpl, o),
+		fmt.Sprintf("internal/module/%s/enums/%s_enums.go", n, n):             render(enumsTpl, o),
+		fmt.Sprintf("internal/module/%s/model/%s_model.go", n, n):             render(modelTpl, o),
+		fmt.Sprintf("internal/module/%s/service/%s_service.go", n, n):         render(serviceTpl, o),
+		fmt.Sprintf("internal/module/%s/inbound/http/%s_router.go", n, n):     render(routerTpl, o),
+		fmt.Sprintf("internal/module/%s/inbound/http/%s_handle.go", n, n):     render(handleTpl, o),
+		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):         render(listTpl, o),
+		fmt.Sprintf("internal/templates/admin/%s/drawers/%s_form.html", n, n): render(formTpl, o),
+		fmt.Sprintf("public/schema/tables/%s_items.sql", n):                   render(schemaTpl, o),
+		fmt.Sprintf("public/schema/tables/sys_i18n/%s.sql", n):                render(i18nTpl, o),
 	}
 	return out
 }
@@ -164,9 +164,8 @@ type Service interface {
 const dtoReqTpl = `package __NAME__dto
 
 import (
-	"strings"
-
 	__NAME__enums "go_wp/internal/module/__NAME__/enums"
+	"go_wp/pkg/validate"
 )
 
 // ListReq 是列表页查询串；分页参数用字符串承接，越界由 service 夹取。
@@ -191,15 +190,12 @@ type CreateReq struct {
 	Sort      int    ` + "`form:\"sort\"`" + `
 }
 
-// Validate 只做基础校验；业务规则归 service。
+// Validate 只做基础校验（编译期防拼写的字段指针守卫）；业务规则归 service。
 func (r *CreateReq) Validate() error {
-	if strings.TrimSpace(r.ProjectID) == "" {
-		return __NAME__enums.Err(__NAME__enums.ErrProjectRequired)
-	}
-	if strings.TrimSpace(r.Name) == "" {
-		return __NAME__enums.Err(__NAME__enums.ErrNameRequired)
-	}
-	return nil
+	return validate.Check(
+		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+		validate.RequireString(&r.Name, __NAME__enums.Err(__NAME__enums.ErrNameRequired)),
+	)
 }
 
 // UpdateReq 是编辑写端点入参。
@@ -212,13 +208,11 @@ type UpdateReq struct {
 }
 
 func (r *UpdateReq) Validate() error {
-	if strings.TrimSpace(r.ID) == "" || strings.TrimSpace(r.ProjectID) == "" {
-		return __NAME__enums.Err(__NAME__enums.ErrProjectRequired)
-	}
-	if strings.TrimSpace(r.Name) == "" {
-		return __NAME__enums.Err(__NAME__enums.ErrNameRequired)
-	}
-	return nil
+	return validate.Check(
+		validate.RequireString(&r.ID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+		validate.RequireString(&r.Name, __NAME__enums.Err(__NAME__enums.ErrNameRequired)),
+	)
 }
 
 // DeleteReq 是删除写端点入参。
@@ -228,10 +222,10 @@ type DeleteReq struct {
 }
 
 func (r *DeleteReq) Validate() error {
-	if strings.TrimSpace(r.ID) == "" || strings.TrimSpace(r.ProjectID) == "" {
-		return __NAME__enums.Err(__NAME__enums.ErrProjectRequired)
-	}
-	return nil
+	return validate.Check(
+		validate.RequireString(&r.ID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+	)
 }
 `
 
@@ -603,7 +597,7 @@ const (
 	// __Name__ListTemplate 是列表页模板。
 	__Name__ListTemplate = "admin/__NAME__/__NAME___list.html"
 	// __Name__FormTemplate 是新建 / 编辑抽屉片段模板。
-	__Name__FormTemplate = "admin/__NAME__/__NAME___form.html"
+	__Name__FormTemplate = "admin/__NAME__/drawers/__NAME___form.html"
 
 	__NAME__ErrScene = "__NAME__"
 	__NAME__BasePath = "/admin/__NAME__"
@@ -791,9 +785,9 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
 {{end}}
 `
 
-const formTpl = `{* admin/__NAME__/__NAME___form.html — __NAME__ 新建 / 编辑抽屉片段（T37 标准部件）。 *}
-{{import "../partials/drawer_shell.html"}}
-{{import "../partials/form_field.html"}}
+const formTpl = `{* admin/__NAME__/drawers/__NAME___form.html — __NAME__ 新建 / 编辑抽屉片段（T37 标准部件）。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
 {{action := "/admin/__NAME__/create"}}{{if .IsEdit}}{{action = "/admin/__NAME__/update"}}{{end}}
 {{yield drawerOpen(id="__NAME__-form", action=action)}}
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
@@ -864,16 +858,16 @@ INSERT INTO public.sys_i18n (item_key, lang, item_value, http_code, status, cate
     ('__NAME__DelAsk', 'en-US', 'Delete this record?', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
     ('__NAME__Empty', 'zh-CN', '还没有记录', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
     ('__NAME__Empty', 'en-US', 'No records yet', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Name', 'zh-CN', '名称', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Name', 'en-US', 'Name', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Code', 'zh-CN', '短码', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Code', 'en-US', 'Code', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Sort', 'zh-CN', '排序', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Sort', 'en-US', 'Sort', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Save', 'zh-CN', '保存', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Save', 'en-US', 'Save', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Cancel', 'zh-CN', '取消', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
-    ('__NAME__Cancel', 'en-US', 'Cancel', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___form.html'),
+    ('__NAME__Name', 'zh-CN', '名称', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Name', 'en-US', 'Name', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Code', 'zh-CN', '短码', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Code', 'en-US', 'Code', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Sort', 'zh-CN', '排序', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Sort', 'en-US', 'Sort', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Save', 'zh-CN', '保存', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Save', 'en-US', 'Save', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Cancel', 'zh-CN', '取消', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
+    ('__NAME__Cancel', 'en-US', 'Cancel', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
     ('Err__Name__Proj', 'zh-CN', '缺少工程', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
     ('Err__Name__Proj', 'en-US', 'Missing project', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
     ('Err__Name__Req', 'zh-CN', '缺少名称', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),

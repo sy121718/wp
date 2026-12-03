@@ -42,6 +42,7 @@ var (
 
 type CookieSession struct {
 	SessionID string `json:"session_id"`
+	UserID    uint64 `json:"user_id,omitempty"`
 }
 
 var weakSessionSecrets = map[string]struct{}{
