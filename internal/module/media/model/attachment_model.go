@@ -13,10 +13,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-const (
-	tableNameSysAttachment   = "sys_attachment"
-	tableNameSysFileCategory = "sys_file_category"
-)
+const tableNameSysAttachment = "sys_attachment"
 
 const (
 	AttachmentStatusDisabled = 0
@@ -47,27 +44,7 @@ type AttachmentEntity struct {
 
 func (AttachmentEntity) TableName() string { return tableNameSysAttachment }
 
-type FileCategoryEntity struct {
-	ID           uint64     `gorm:"column:id;primaryKey"`
-	CategoryName string     `gorm:"column:category_name"`
-	CategoryCode string     `gorm:"column:category_code;uniqueIndex"`
-	ParentID     uint64     `gorm:"column:parent_id;default:0"`
-	SortOrder    int        `gorm:"column:sort_order;default:0"`
-	Icon         *string    `gorm:"column:icon"`
-	Status       int        `gorm:"column:status;default:1"`
-	CreateBy     *uint64    `gorm:"column:create_by"`
-	UpdateBy     *uint64    `gorm:"column:update_by"`
-	CreateTime   *time.Time `gorm:"column:create_time"`
-	UpdateTime   *time.Time `gorm:"column:update_time"`
-}
-
-func (FileCategoryEntity) TableName() string { return tableNameSysFileCategory }
-
 type AttachmentModel struct {
-	db *gorm.DB
-}
-
-type FileCategoryModel struct {
 	db *gorm.DB
 }
 
@@ -75,16 +52,8 @@ func NewAttachmentModel(db *gorm.DB) *AttachmentModel {
 	return &AttachmentModel{db: db}
 }
 
-func NewFileCategoryModel(db *gorm.DB) *FileCategoryModel {
-	return &FileCategoryModel{db: db}
-}
-
 func (m *AttachmentModel) attrDB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&AttachmentEntity{})
-}
-
-func (m *FileCategoryModel) catDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&FileCategoryEntity{})
 }
 
 func (m *AttachmentModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
@@ -209,38 +178,6 @@ func (m *AttachmentModel) listPage(q *gorm.DB, offset, limit int, after *time.Ti
 
 func (m *AttachmentModel) Delete(ctx context.Context, id uint64) error {
 	return m.attrDB(ctx).Where("id = ?", id).Update("status", AttachmentStatusDisabled).Error
-}
-
-func (m *FileCategoryModel) ListAll(ctx context.Context) ([]FileCategoryEntity, error) {
-	var list []FileCategoryEntity
-	err := m.catDB(ctx).Where("status = ?", 1).Order("sort_order ASC, id ASC").Find(&list).Error
-	return list, err
-}
-
-func (m *FileCategoryModel) CreateCategory(ctx context.Context, e *FileCategoryEntity) error {
-	return m.catDB(ctx).Create(e).Error
-}
-
-func (m *FileCategoryModel) GetCategory(ctx context.Context, id uint64) (*FileCategoryEntity, error) {
-	e := &FileCategoryEntity{}
-	if err := m.catDB(ctx).Where("id = ? AND status = ?", id, 1).First(e).Error; err != nil {
-		return nil, err
-	}
-	return e, nil
-}
-
-func (m *FileCategoryModel) UpdateCategory(ctx context.Context, id uint64, updates map[string]any) error {
-	return m.catDB(ctx).Where("id = ?", id).Updates(updates).Error
-}
-
-func (m *FileCategoryModel) HasChildren(ctx context.Context, id uint64) (bool, error) {
-	var n int64
-	err := m.catDB(ctx).Where("parent_id = ? AND status = ?", id, 1).Count(&n).Error
-	return n > 0, err
-}
-
-func (m *FileCategoryModel) DeleteCategory(ctx context.Context, id uint64) error {
-	return m.catDB(ctx).Where("id = ?", id).Update("status", 0).Error
 }
 
 func (m *AttachmentModel) AttachmentUpdate(ctx context.Context, id uint64, updates map[string]any) error {
