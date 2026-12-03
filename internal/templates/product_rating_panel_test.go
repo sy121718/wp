@@ -27,7 +27,7 @@ func TestProductRatingPanelUsesIndependentPermissions(t *testing.T) {
 					"product.rating_delete": tc.delete,
 				},
 			})
-			out, err := render(t, groupDSet(t), "admin/product/product_rating_panel.html", data, groupDRenderScope())
+			out, err := render(t, groupDSet(t), "admin/product/components/product_rating_panel.html", data, groupDRenderScope())
 			if err != nil {
 				t.Fatal(err)
 			}

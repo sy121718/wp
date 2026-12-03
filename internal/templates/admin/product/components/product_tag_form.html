@@ -54,7 +54,7 @@
         </div>
     </div>
 
-    {{include "../partials/form_actions.html" map(
+    {{include "../../partials/form_actions.html" map(
         "form", "tag-form",
         "cancelHref", isset(.CancelHref) ? .CancelHref : "",
         "cancelLabel", t("uiActCancel", "取消"),

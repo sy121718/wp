@@ -76,7 +76,7 @@ func replySaveRejected(c *gin.Context, view *productcontract.TranslationSaveResu
 	c.Header("Cache-Control", "no-store")
 	// 这是**失败**片段：状态码必须是 4xx，否则写基座会把拒绝当成成功。
 	// 片段也走路由上已装的渲染器：取词与请求事实由它统一注入。
-	pageview.RenderFragmentStatus(c, http.StatusBadRequest, "admin/product/translation_save_errors.html", pageview.Objects(
+	pageview.RenderFragmentStatus(c, http.StatusBadRequest, "admin/product/components/translation_save_errors.html", pageview.Objects(
 		pageview.Object("Title", productservice.TranslationsErrorsTitle()),
 		pageview.Object("Rows", view.Errors),
 	))

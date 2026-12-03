@@ -1,4 +1,4 @@
-{* admin/product/product_assign_form.html — 商品可见分配抽屉：表单外壳 + 公共字段片段。 *}
+{* admin/product/drawers/product_assign_form.html — 商品可见分配抽屉：表单外壳 + 公共字段片段。 *}
 <div data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <form data-write hx-post="/admin/products/assign" hx-target="find [data-write-result]" hx-swap="innerHTML"
@@ -8,7 +8,7 @@
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
         <input type="hidden" name="recordId" value="{{.RecordID}}">
         <div data-write-result role="status"></div>
-        {{include "../partials/assign_fields.html" .}}
+        {{include "../../partials/assign_fields.html" .}}
         <div class="form-actions">
             <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
             <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.assign.save", "保存分配")}}</button>

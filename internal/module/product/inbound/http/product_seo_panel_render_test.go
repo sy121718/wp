@@ -21,7 +21,7 @@ func TestProductSEOHTMLRendersFacts(t *testing.T) {
 				Duplicates: []productservice.SeoTitleDuplicate{{ID: "p2", Kind: "product", Title: "<img onerror=bad()>", Path: "/b"}},
 				Coverage:   productservice.SeoTitleCoverage{Omitted: []productservice.SeoTitleOmission{{Source: "article", Reason: "project_filter_unavailable"}}},
 			}
-			out := renderAdminTemplate(t, "admin/product/product_seo_panel.html", data)
+			out := renderAdminTemplate(t, "admin/product/components/product_seo_panel.html", data)
 			for _, want := range []string{`data-product-seo-panel`, `data-seo-total>91</span>`, "优秀", tc.label, "标题标签", "12.34%", "3/5", "为页面填写 SEO 标题", "&lt;script&gt;bad()&lt;/script&gt;", "&lt;img onerror=bad()&gt;", "/b", "重复标题检查未覆盖以下来源", "文章", "</div>"} {
 				if !strings.Contains(out, want) {
 					t.Fatalf("SEO HTML 缺少 %q：%s", want, out)
@@ -38,7 +38,7 @@ func TestProductSEOHTMLRendersFacts(t *testing.T) {
 
 // TestProductSEOHTMLEmptyFacts 验证零分、空 SERP 与空明细仍有真实 HTML。
 func TestProductSEOHTMLEmptyFacts(t *testing.T) {
-	out := renderAdminTemplate(t, "admin/product/product_seo_panel.html", &productservice.SeoScoreFacts{})
+	out := renderAdminTemplate(t, "admin/product/components/product_seo_panel.html", &productservice.SeoScoreFacts{})
 	for _, want := range []string{`data-seo-total>0</span>`, "缺失", "未填写标题", "线上路径未知", "未填写描述"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("SEO 空态缺少 %q：%s", want, out)

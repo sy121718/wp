@@ -148,8 +148,8 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/partials/stale_pages_drawer.html", Data: &blockdto.StalePagesDrawerView{}, Bare: true},
 	{Name: "admin/partials/stale_pages_drawer.html", Data: &contentdto.StalePagesDrawerResp{}, Bare: true},
 	{Name: "admin/preview_notice.html", Data: &contentdto.PreviewNoticeResp{}, Bare: true},
-	{Name: "admin/product/product_assign_form.html", Data: &assignment.FormView{}},
-	{Name: "admin/product/product_seo_panel.html", Data: &productservice.SeoScoreFacts{}},
+	{Name: "admin/product/drawers/product_assign_form.html", Data: &assignment.FormView{}},
+	{Name: "admin/product/components/product_seo_panel.html", Data: &productservice.SeoScoreFacts{}},
 	{Name: "admin/project/settings", Data: &projectdto.SiteSettingsPageResp{}},
 	{Name: "admin/project/theme", Data: &projectdto.ThemeManagePageResp{}},
 	{Name: "admin/purchase/purchase_assign_form.html", Data: &assignment.FormView{}},
@@ -216,7 +216,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "fragments/settings_panel", Data: &projectdto.SettingsPanelView{}, Bare: true},
 	{Name: "workbench/layout", Data: &workbenchdto.CanvasPageResp{}},
 	{Name: "admin/analytics/components/seo_audit_result.html", Data: map[string]any{"Result": viewZero[publicationservice.AuditResult]()}},
-	{Name: "admin/product/pricing_preview_result.html", Data: map[string]any{"Preview": viewZero[*productdto.PricingPreviewResp]()}},
+	{Name: "admin/product/components/pricing_preview_result.html", Data: map[string]any{"Preview": viewZero[*productdto.PricingPreviewResp]()}},
 	{Name: "admin/product/product_attribute_edit.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Attribute": viewZero[*productdto.AttributeResp](), "CancelHref": ""}},
 	{Name: "admin/product/product_attribute_new.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "CancelHref": ""}},
 	{Name: "admin/product/product_attributes.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Query": viewZero[*productdto.CatalogTaxonomyReq](), "Result": viewZero[*productdto.TaxonomyListResp[*productdto.AttributeResp]]()}},
@@ -241,8 +241,8 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/product/product_translations.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Translations": viewZero[*productcontract.ProductTranslations]()}},
 	{Name: "admin/product/products.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Query": viewZero[*productdto.ProductListPageReq](), "Result": viewZero[*productdto.ProductListResp](), "Categories": viewZero[[]*productdto.CategoryResp](), "Brands": viewZero[[]*productdto.BrandResp](), "Tags": viewZero[[]*productdto.TagResp](), "WarehouseOptions": viewZero[[]productdto.WarehouseOptionResp](), "Rules": viewZero[[]*productdto.PricingRuleTypeResp](), "Roundings": viewZero[[]*productdto.PricingRoundingOptionResp](), "MineOnly": false, "BasePath": ""}},
 	{Name: "admin/product/products_new.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "WarehouseOptions": viewZero[[]productdto.WarehouseOptionResp](), "Attributes": viewZero[[]*productdto.AttributeResp](), "WarehouseSKUOptions": viewZero[[]productdto.WarehouseSKUGroupResp](), "TemplateCatalog": viewZero[*productdto.EntityTemplateCatalogResp]()}},
-	{Name: "admin/product/publish_attempt_rows.html", Data: map[string]any{"Attempts": viewZero[*productdto.PublishAttemptListResp](), "ProjectID": "", "ProductID": "", "NextPage": 0}},
-	{Name: "admin/product/translation_save_errors.html", Data: map[string]any{"Title": viewZero[facing.Msg](), "Rows": viewZero[[]facing.Labeled]()}},
+	{Name: "admin/product/components/publish_attempt_rows.html", Data: map[string]any{"Attempts": viewZero[*productdto.PublishAttemptListResp](), "ProjectID": "", "ProductID": "", "NextPage": 0}},
+	{Name: "admin/product/components/translation_save_errors.html", Data: map[string]any{"Title": viewZero[facing.Msg](), "Rows": viewZero[[]facing.Labeled]()}},
 }
 
 func viewZero[T any]() T { var zero T; return zero }

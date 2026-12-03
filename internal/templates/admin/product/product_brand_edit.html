@@ -27,7 +27,7 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{b.ID}}">
-            {{include "product_brand_form.html" map("Entity", b, "Create", false)}}
+            {{include "components/product_brand_form.html" map("Entity", b, "Create", false)}}
             {{include "../partials/form_actions.html" map(
                 "form", "brand-form",
                 "cancelHref", .CancelHref,
@@ -40,7 +40,7 @@
     {{if canSEO}}
     <section class="card card-body">
         <h2 class="card-title mb-lg">{{ t("pRowSeoScore", "SEO 评分") }}</h2>
-        {{include "product_seo_form.html" map("Kind", "brand", "ProjectID", selectedProject, "ID", b.ID, "CSRF", csrf)}}
+        {{include "components/product_seo_form.html" map("Kind", "brand", "ProjectID", selectedProject, "ID", b.ID, "CSRF", csrf)}}
     </section>
     {{end}}
 </div>

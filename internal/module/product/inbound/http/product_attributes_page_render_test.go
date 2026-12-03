@@ -75,11 +75,11 @@ func TestProductAttributeWriteEndpointsLiveOnOwnPages(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "/admin/product-attributes/value-rows") {
 		t.Fatal("行编辑仍回传服务端")
 	}
-	forms, err := os.ReadFile("../../../../templates/admin/product/product_attribute_group_form.html")
+	forms, err := os.ReadFile("../../../../templates/admin/product/components/product_attribute_group_form.html")
 	if err != nil {
 		t.Fatalf("读属性组表单失败: %v", err)
 	}
-	values, err := os.ReadFile("../../../../templates/admin/product/product_attribute_values_form.html")
+	values, err := os.ReadFile("../../../../templates/admin/product/components/product_attribute_values_form.html")
 	if err != nil {
 		t.Fatalf("读属性值表单失败: %v", err)
 	}

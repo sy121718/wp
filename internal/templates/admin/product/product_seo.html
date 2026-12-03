@@ -18,7 +18,7 @@
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("pSeoTitle", "SEO 检查") }}</h2>
-        {{include "product_seo_form.html" map("Kind", "product", "ProjectID", selectedProject, "ID", .Product.ID, "CSRF", .["csrf_token"])}}
+        {{include "components/product_seo_form.html" map("Kind", "product", "ProjectID", selectedProject, "ID", .Product.ID, "CSRF", .["csrf_token"])}}
     </section>
 </div>
 {{end}}

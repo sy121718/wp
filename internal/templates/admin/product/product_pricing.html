@@ -49,7 +49,7 @@
             {* 「规则 + 参数 + 尾数」三件套与商品列表的批量改价抽屉共用同一个片段：
                字段名与取词只有一份（分叉会让抽屉提交的参数被判成缺参数）。
                范围 / 目标 / 筛选条件只属于本页 —— 抽屉的作用范围恒为「勾选的商品」。 *}
-            {{include "pricing_rule_fields.html"}}
+            {{include "components/pricing_rule_fields.html"}}
             {* 行标签用 label 元素而不是把 .hint 当标签：.hint 是「说明文字」类，它做标签时
                读屏只能靠包裹关系猜，脚本也定位不到 —— 这里给 for 指向该行的主控件
                （「范围」= scope 下拉；「筛选集」是一行五个输入，for 给第一个）。
@@ -127,8 +127,8 @@
                 {{range _, r := rules}}
                 <tr>
                     <td><code>{{r.Type}}</code></td>
-                    <td>{{include "pricing_rule_name.html" map("rt", r.Type, "kind", "name")}}{{if r.RequiresCost}}{{ t("prRulesNeedCost", "（需要成本价）") }}{{end}}</td>
-                    <td>{{include "pricing_rule_name.html" map("rt", r.Type, "kind", "params")}}</td>
+                    <td>{{include "components/pricing_rule_name.html" map("rt", r.Type, "kind", "name")}}{{if r.RequiresCost}}{{ t("prRulesNeedCost", "（需要成本价）") }}{{end}}</td>
+                    <td>{{include "components/pricing_rule_name.html" map("rt", r.Type, "kind", "params")}}</td>
                 </tr>
                 {{end}}
                 </tbody>

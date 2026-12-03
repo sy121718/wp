@@ -67,7 +67,7 @@ func TestProductPublishRecordHistoryButtonAndTemplate(t *testing.T) {
 }
 
 func TestPublishAttemptRowsFragmentOwnsRowShape(t *testing.T) {
-	body, err := os.ReadFile("../../../../templates/admin/product/publish_attempt_rows.html")
+	body, err := os.ReadFile("../../../../templates/admin/product/components/publish_attempt_rows.html")
 	if err != nil {
 		t.Fatalf("读片段模板失败: %v", err)
 	}

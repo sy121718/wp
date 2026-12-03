@@ -21,7 +21,7 @@
     </header>
 
     <section class="card card-body">
-        {{include "product_category_form.html" map(
+        {{include "components/product_category_form.html" map(
             "Entity", cat,
             "Project", selectedProject,
             "Categories", .Categories,
@@ -33,7 +33,7 @@
     {{if canSEO}}
     <section class="card card-body">
         <h2 class="card-title mb-lg">{{ t("pRowSeoScore", "SEO 评分") }}</h2>
-        {{include "product_seo_form.html" map("Kind", "category", "ProjectID", selectedProject, "ID", cat.ID, "CSRF", csrf)}}
+        {{include "components/product_seo_form.html" map("Kind", "category", "ProjectID", selectedProject, "ID", cat.ID, "CSRF", csrf)}}
     </section>
     {{end}}
 </div>

@@ -23,7 +23,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{include "product_brand_form.html" map("Entity", map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), "Create", true)}}
+            {{include "components/product_brand_form.html" map("Entity", map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), "Create", true)}}
             {{include "../partials/form_actions.html" map(
                 "form", "brand-form",
                 "cancelHref", .CancelHref,

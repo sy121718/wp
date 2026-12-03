@@ -1,6 +1,6 @@
 {* 分类表单：新建页与编辑页共用。父级为空串由 product-category 对象提供器显式提交。 *}
-{{import "../partials/rich_editor.html"}}
-{{import "../partials/media_field.html"}}
+{{import "../../partials/rich_editor.html"}}
+{{import "../../partials/media_field.html"}}
 
 {{cfCreate := !isset(.Entity)}}
 {{entity := map("ID", "", "Name", "", "Slug", "", "ParentID", "", "Sort", 0, "Image", "", "Description", "")}}{{if !cfCreate}}{{entity = .Entity}}{{end}}
@@ -56,7 +56,7 @@
             clearLabel=t("uiMediaClear", "清除"))}}
     </div>
 
-    {{include "../partials/form_actions.html" map(
+    {{include "../../partials/form_actions.html" map(
         "form", "category-form",
         "cancelHref", isset(.CancelHref) ? .CancelHref : "",
         "cancelLabel", t("uiActCancel", "取消"),

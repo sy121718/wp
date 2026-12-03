@@ -19,7 +19,7 @@ import (
 const (
 	productAssignModule = "product"
 	// ProductAssignFormTemplate 是通用分配抽屉的公共模板。
-	ProductAssignFormTemplate = "admin/product/product_assign_form.html"
+	ProductAssignFormTemplate = "admin/product/drawers/product_assign_form.html"
 )
 
 func productBasePath(mineOnly bool) string {

@@ -30,8 +30,8 @@ const (
 	ProductSEOPageTemplate    = "admin/product/product_seo.html"
 	ProductRatingPageTemplate = "admin/product/product_rating.html"
 
-	productCreatedTemplate     = "admin/product/product_created.html"
-	productRatingPanelTemplate = "admin/product/product_rating_panel.html"
+	productCreatedTemplate     = "admin/product/components/product_created.html"
+	productRatingPanelTemplate = "admin/product/components/product_rating_panel.html"
 
 	productErrScene = "product"
 )

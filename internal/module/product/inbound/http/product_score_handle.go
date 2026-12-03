@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const productSEOPanelTemplate = "admin/product/product_seo_panel.html"
+const productSEOPanelTemplate = "admin/product/components/product_seo_panel.html"
 
 func (h *ProductPageHandle) seoTitleSources() productservice.SeoTitleExtraSources {
 	return productservice.SeoTitleExtraSources{Pages: h.seoPages, ContentsConfigured: h.seoContents != nil}

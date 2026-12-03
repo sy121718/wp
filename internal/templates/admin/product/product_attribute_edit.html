@@ -23,7 +23,7 @@
     </header>
 
     <section class="card card-body">
-        {{include "product_attribute_group_form.html" map(
+        {{include "components/product_attribute_group_form.html" map(
             "Entity", a,
             "Project", selectedProject,
             "CSRF", csrf,
@@ -34,7 +34,7 @@
     {{if canValues}}
     <section class="card card-body">
         <h2 class="card-title mb-lg">{{ t("attrValuesCol", "属性值") }}</h2>
-        {{include "product_attribute_values_form.html" map(
+        {{include "components/product_attribute_values_form.html" map(
             "Entity", a,
             "Project", selectedProject,
             "CSRF", csrf)}}

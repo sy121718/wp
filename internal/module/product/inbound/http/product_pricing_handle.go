@@ -16,7 +16,7 @@ import (
 const (
 	ProductPricingPageTemplate        = "admin/product/product_pricing.html"
 	ProductPricingHistoryPageTemplate = "admin/product/product_pricing_history.html"
-	pricingPreviewResultTemplate      = "admin/product/pricing_preview_result.html"
+	pricingPreviewResultTemplate      = "admin/product/components/pricing_preview_result.html"
 )
 
 // ListPricingRuleTypes 读取定价规则类型。

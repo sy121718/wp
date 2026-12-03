@@ -11,7 +11,7 @@ import (
 
 const (
 	ProductPublishRecordPageTemplate = "admin/product/product_publish_records.html"
-	publishAttemptRowsTemplate       = "admin/product/publish_attempt_rows.html"
+	publishAttemptRowsTemplate       = "admin/product/components/publish_attempt_rows.html"
 )
 
 // ProductPublishRecordPage 渲染商品发布记录页。

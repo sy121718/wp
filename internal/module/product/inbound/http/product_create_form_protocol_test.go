@@ -10,7 +10,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 )
 
-const createFormPath = "../../../../templates/admin/product/product_create_form.html"
+const createFormPath = "../../../../templates/admin/product/components/product_create_form.html"
 
 func readCreateForm(t *testing.T) string {
 	t.Helper()
