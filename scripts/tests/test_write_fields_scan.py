@@ -176,6 +176,25 @@ class WriteFieldsScanTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('已退役端点', result.stdout + result.stderr)
 
+    def test_generic_form_shell_action_placeholder_is_not_reported(self):
+        # 公共壳的 action 是 Jet 块参数占位（{{action}}），调用点会展开真实地址并接受对账；
+        # 壳文件本身不能按「动态端点未检查」报错。契约非空才进入扫描阶段。
+        shell = ('<form data-write id="{{id}}" method="post" action="{{action}}" hx-post="{{action}}">'
+                 '<input name="title"></form>')
+        result = self.run_fixture({'POST /save': contract('title')},
+                                  {'pkg/view/ui/templates/admin/partials/form_shell.html': shell},
+                                  from_fixture=True, roots=('pkg/view/ui/templates/admin/partials',))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_business_template_dynamic_action_is_still_reported(self):
+        # 普通业务模板的动态 action 没有任何调用点证据，仍必须失败。
+        source = '<form method="post" action="{{target}}" hx-post="{{target}}"><input name="title"></form>'
+        result = self.run_fixture({'POST /save': contract('title')},
+                                  {'internal/templates/admin/product/edit.html': source},
+                                  from_fixture=True, roots=('internal/templates',))
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('未检查动态或非本站端点', result.stdout + result.stderr)
+
     def test_missing_or_empty_scan_scope_is_not_verified(self):
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp)

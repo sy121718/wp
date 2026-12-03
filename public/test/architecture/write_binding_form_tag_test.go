@@ -245,6 +245,13 @@ var viewFormEntryMethods = map[string]bool{
 	"ConvertAndRunForm": true, "ConvertAndRunFormErr": true,
 }
 
+// viewFormExplicitDTOMethods 是 typeArgs[0] 已明确给出绑定/表单类型的方法：
+// 它们的成功回调形参（*Resp）不是表单 DTO，不能参与 form tag 核对。
+var viewFormExplicitDTOMethods = map[string]bool{
+	"RunForm": true, "RunFormErr": true,
+	"ConvertAndRunForm": true, "ConvertAndRunFormErr": true,
+}
+
 // viewFormEntryTypeNames 从 pkg/view 表单写入口收集 DTO 类型名。
 func viewFormEntryTypeNames(call *ast.CallExpr) []string {
 	fun := call.Fun
@@ -279,7 +286,14 @@ func viewFormEntryTypeNames(call *ast.CallExpr) []string {
 				}
 			}
 		}
-		// 回调形参 *Req（*gin.Context 的 Sel 名是 Context，跳过）。
+		// RunForm/RunFormErr/ConvertAndRunForm/ConvertAndRunFormErr 的 typeArgs[0] 已是
+		// 绑定类型；其回调形参 (c *gin.Context, resp *Resp) 里的 *Resp 是成功响应，
+		// 不读表单、不需要 form tag，不能当 DTO 收集。
+		if viewFormExplicitDTOMethods[sel.Sel.Name] {
+			continue
+		}
+		// BindForm 只收类型参数，没有回调；走到这里说明是其它入口，仍按原有
+		// 「回调形参 *Req」口径收集（保留对新增入口的兜底识别）。
 		if lit, ok := arg.(*ast.FuncLit); ok && lit.Type != nil && lit.Type.Params != nil {
 			for _, field := range lit.Type.Params.List {
 				if star, ok := field.Type.(*ast.StarExpr); ok {

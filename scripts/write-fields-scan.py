@@ -66,6 +66,13 @@ STATIC_FIELD_SOURCES = {
 
 SITE_FORM_ENDPOINT = 'POST /api/site/form/submit'
 SITE_FORM_TEMPLATE = 'pkg/builder/components/form/form.jet'
+# 通用表单壳：action 是 Jet 块参数（{{action}}），调用它的业务模板传入真实地址并由
+# 调用点接受字段对账。壳文件本身不是提交入口，动态 action 不能按「未检查」报错；
+# 只登记这两个公共 partials，普通业务模板的动态 action 仍必须失败。
+GENERIC_FORM_SHELL_TEMPLATES = {
+    'pkg/view/ui/templates/admin/partials/drawer_shell.html',
+    'pkg/view/ui/templates/admin/partials/form_shell.html',
+}
 SITE_FORM_TEST = 'TestPublishedFormFieldNames'
 USER_FORMS_TEMPLATE = 'internal/builder/extensions/userforms/user_forms_widget.jet'
 USER_UI_PREFIX = 'POST /api/site/user/ui/'
@@ -704,10 +711,17 @@ def commerce_fields(rel, endpoint, spec, parser, form, source):
     return observed
 
 
+def is_generic_form_shell(rel, url):
+    """通用表单壳里由块参数占位的 action：调用点已展开真实地址并接受字段对账。"""
+    return rel in GENERIC_FORM_SHELL_TEMPLATES and url == JET_TAG.sub(mask_jet, '{{action}}')
+
+
 def check_endpoint(rel, method, urls, attrs, submitted, published_names):
     """对账一张表单（或其二元分支的两个端点）；由调用方仅在通过后计数一次。"""
     passed = True
     for url in urls:
+        if is_generic_form_shell(rel, url):
+            continue
         offered = submitted
         parsed = urlsplit(url)
         if '__JET_' in parsed.path or not parsed.path.startswith('/') or parsed.netloc or parsed.scheme:
