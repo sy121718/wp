@@ -46,5 +46,5 @@ func (h *ResearchHandle) Run(c *gin.Context) {
 		view.FailScene(c, "seo.write", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/research_result.html", data)
+	view.RenderFragment(c, "admin/traffic/components/research_result.html", data)
 }

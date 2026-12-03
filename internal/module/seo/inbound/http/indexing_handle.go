@@ -46,7 +46,7 @@ func (h *IndexingHandle) Summary(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/index_summary.html", data)
+	view.RenderFragment(c, "admin/traffic/components/index_summary.html", data)
 }
 
 // Reasons 渲染未收录原因区块。
@@ -61,7 +61,7 @@ func (h *IndexingHandle) Reasons(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/index_reasons.html", data)
+	view.RenderFragment(c, "admin/traffic/components/index_reasons.html", data)
 }
 
 // URLs 渲染原因下钻的 URL 证据。
@@ -76,7 +76,7 @@ func (h *IndexingHandle) URLs(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/index_urls.html", data)
+	view.RenderFragment(c, "admin/traffic/components/index_urls.html", data)
 }
 
 // ImportSnapshot 导入一份 Page Indexing 快照。
@@ -105,7 +105,7 @@ func (h *IndexingHandle) Sitemap(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/sitemap.html", data)
+	view.RenderFragment(c, "admin/traffic/components/sitemap.html", data)
 }
 
 // SitemapSync 抓取并覆盖 Sitemap URL。
@@ -134,7 +134,7 @@ func (h *IndexingHandle) CrawlPanel(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/crawl.html", data)
+	view.RenderFragment(c, "admin/traffic/components/crawl.html", data)
 }
 
 // CrawlEvidence 渲染共享给 SEO 控制台的最近抓取证据。
@@ -149,7 +149,7 @@ func (h *IndexingHandle) CrawlEvidence(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/crawl_evidence.html", data)
+	view.RenderFragment(c, "admin/traffic/components/crawl_evidence.html", data)
 }
 
 // StartCrawl 发起一次受限抓取。

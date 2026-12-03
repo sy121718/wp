@@ -46,7 +46,7 @@ func (h *TrafficHandle) KPIs(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/kpis.html", data)
+	view.RenderFragment(c, "admin/traffic/components/kpis.html", data)
 }
 
 // Trend 渲染同轴每日对比趋势区块。
@@ -61,7 +61,7 @@ func (h *TrafficHandle) Trend(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/trend.html", data)
+	view.RenderFragment(c, "admin/traffic/components/trend.html", data)
 }
 
 // PagesCompare 渲染「本站路径访问 vs GSC 页面表现 vs GA4 落地页会话」对照表区块。
@@ -76,7 +76,7 @@ func (h *TrafficHandle) PagesCompare(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/pages_compare.html", data)
+	view.RenderFragment(c, "admin/traffic/components/pages_compare.html", data)
 }
 
 // SearchPage 渲染搜索表现页壳。
@@ -126,7 +126,7 @@ func (h *TrafficHandle) Landing(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/landing.html", &seodto.TrafficLandingResp{Rows: rows})
+	view.RenderFragment(c, "admin/traffic/components/landing.html", &seodto.TrafficLandingResp{Rows: rows})
 }
 
 func (h *TrafficHandle) renderTop(c *gin.Context, kind string) {
@@ -140,7 +140,7 @@ func (h *TrafficHandle) renderTop(c *gin.Context, kind string) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/top.html", &seodto.TrafficTopResp{Kind: kind, Rows: rows})
+	view.RenderFragment(c, "admin/traffic/components/top.html", &seodto.TrafficTopResp{Kind: kind, Rows: rows})
 }
 
 // Sync 触发一次 GSC/GA4 采集；成功交 HTML 成功片段，页面由发起表单刷新。

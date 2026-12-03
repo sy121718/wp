@@ -60,7 +60,7 @@ func (h *ReportHandle) Detail(c *gin.Context) {
 		view.FailScene(c, "seo", err)
 		return
 	}
-	view.RenderFragment(c, "admin/traffic/report_run.html", data)
+	view.RenderFragment(c, "admin/traffic/components/report_run.html", data)
 }
 
 // Cancel 取消排队或运行中的报告。

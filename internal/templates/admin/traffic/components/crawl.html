@@ -45,7 +45,7 @@
         </table>
     </div>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfCrawlNone", "还没有抓取批次"))}}
+    {{include "../../partials/empty_state.html" map("title", t("trfCrawlNone", "还没有抓取批次"))}}
     {{end}}
 
     {{if .HasRun}}
@@ -61,6 +61,6 @@
         {{include "crawl_findings.html" .}}
     </div>
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfCrawlNoRun", "还没有抓取结果"))}}
+    {{include "../../partials/empty_state.html" map("title", t("trfCrawlNoRun", "还没有抓取结果"))}}
     {{end}}
 </section>

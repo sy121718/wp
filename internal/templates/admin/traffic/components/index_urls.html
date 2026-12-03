@@ -17,12 +17,12 @@
                 <td>{{if r.LastCrawled}}{{r.LastCrawled}}{{else}}—{{end}}</td>
             </tr>
             {{else}}
-            <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("trfIdxNoURLs", "没有导入 URL 证据"))}}</td></tr>
+            <tr><td colspan="4">{{include "../../partials/empty_state.html" map("title", t("trfIdxNoURLs", "没有导入 URL 证据"))}}</td></tr>
             {{end}}
         </tbody>
     </table>
 </div>
 {{if .Total}}<p class="form-hint">{{len(.Rows)}} / {{.Total}}</p>{{end}}
 {{else}}
-{{include "../partials/empty_state.html" map("title", t("trfIdxNoSnap", "暂无收录快照"))}}
+{{include "../../partials/empty_state.html" map("title", t("trfIdxNoSnap", "暂无收录快照"))}}
 {{end}}

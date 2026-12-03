@@ -21,7 +21,7 @@
         <tbody>
             {{if len(.Points) == 0}}
             <tr><td colspan="{{cols}}" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
+                {{include "../../partials/empty_state.html" map("title", t("trfEmpty", "暂无数据"))}}
             </td></tr>
             {{else}}
             {{range _, p := .Points}}

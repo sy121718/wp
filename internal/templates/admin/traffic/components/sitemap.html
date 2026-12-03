@@ -12,7 +12,7 @@
         <label class="form-label req" for="sitemap-source">{{t("trfSitemapURL", "Sitemap 地址")}}</label>
         <input class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required>
     </div>
-    {{include "../partials/form_actions.html" map("form", "sitemap-sync-form", "saveLabel", t("trfSyncSitemap", "同步 Sitemap"), "allowed", true)}}
+    {{include "../../partials/form_actions.html" map("form", "sitemap-sync-form", "saveLabel", t("trfSyncSitemap", "同步 Sitemap"), "allowed", true)}}
 </form>
 {{if .HasSync}}
 <p class="form-hint">
@@ -31,12 +31,12 @@
             {{range _, r := .URLs}}
             <tr><td><code>{{r.URL}}</code></td><td>{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
             {{else}}
-            <tr><td colspan="2">{{include "../partials/empty_state.html" map("title", t("trfSitemapEmpty", "Sitemap 为空"))}}</td></tr>
+            <tr><td colspan="2">{{include "../../partials/empty_state.html" map("title", t("trfSitemapEmpty", "Sitemap 为空"))}}</td></tr>
             {{end}}
         </tbody>
     </table>
 </div>
 {{if .URLCount > .Shown}}<p class="form-hint">{{.Shown}} / {{.URLCount}}</p>{{end}}
 {{else}}
-{{include "../partials/empty_state.html" map("title", t("trfSitemapNone", "尚未同步 Sitemap"))}}
+{{include "../../partials/empty_state.html" map("title", t("trfSitemapNone", "尚未同步 Sitemap"))}}
 {{end}}

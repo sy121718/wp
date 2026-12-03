@@ -29,7 +29,7 @@
                 {{range _, row := tb.Rows}}
                 <tr>{{range _, c := row.Cells}}<td>{{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}</td>{{end}}</tr>
                 {{else}}
-                <tr><td colspan="{{len(tb.Columns)}}">{{include "../partials/empty_state.html" map("title", t("kwNoResults", "没有结果"))}}</td></tr>
+                <tr><td colspan="{{len(tb.Columns)}}">{{include "../../partials/empty_state.html" map("title", t("kwNoResults", "没有结果"))}}</td></tr>
                 {{end}}
             </tbody>
         </table>

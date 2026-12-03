@@ -89,7 +89,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 		}
 
 		// 纯本站 KPI 与趋势表同样不渲染空白的 Google 卡片与列
-		kpiBody := renderTrafficTemplate(t, "/admin/traffic/kpis", "admin/traffic/kpis.html", false, &seodto.TrafficKPIResp{
+		kpiBody := renderTrafficTemplate(t, "/admin/traffic/kpis", "admin/traffic/components/kpis.html", false, &seodto.TrafficKPIResp{
 			Metrics: seodto.TrafficKPI{
 				RangeStart:     "2026-11-03",
 				RangeEnd:       "2026-11-30",
@@ -110,7 +110,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 			t.Fatalf("未绑定 Google 时 KPI 区不应渲染空白 Google 分组：%s", kpiBody)
 		}
 
-		trendBody := renderTrafficTemplate(t, "/admin/traffic/trend", "admin/traffic/trend.html", false, &seodto.TrafficTrendResp{
+		trendBody := renderTrafficTemplate(t, "/admin/traffic/trend", "admin/traffic/components/trend.html", false, &seodto.TrafficTrendResp{
 			HasSite:  true,
 			GSCBound: false,
 			GA4Bound: false,
@@ -147,7 +147,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 }
 
 func TestTrafficDualSourceFragmentsRender(t *testing.T) {
-	kpiBody := renderTrafficTemplate(t, "/admin/traffic/kpis", "admin/traffic/kpis.html", false, &seodto.TrafficKPIResp{
+	kpiBody := renderTrafficTemplate(t, "/admin/traffic/kpis", "admin/traffic/components/kpis.html", false, &seodto.TrafficKPIResp{
 		Metrics: seodto.TrafficKPI{
 			RangeStart:        "2026-11-01",
 			RangeEnd:          "2026-11-28",
@@ -203,7 +203,7 @@ func TestTrafficDualSourceFragmentsRender(t *testing.T) {
 		}
 	}
 
-	trendBody := renderTrafficTemplate(t, "/admin/traffic/trend", "admin/traffic/trend.html", false, &seodto.TrafficTrendResp{
+	trendBody := renderTrafficTemplate(t, "/admin/traffic/trend", "admin/traffic/components/trend.html", false, &seodto.TrafficTrendResp{
 		HasSite:  true,
 		GSCBound: true,
 		GA4Bound: true,
@@ -216,7 +216,7 @@ func TestTrafficDualSourceFragmentsRender(t *testing.T) {
 		t.Fatalf("滞后期未出数的外部源列应显示 — 而非 0：%s", trendBody)
 	}
 
-	cmpBody := renderTrafficTemplate(t, "/admin/traffic/pages-compare", "admin/traffic/pages_compare.html", false, &seodto.TrafficPageCompareResp{
+	cmpBody := renderTrafficTemplate(t, "/admin/traffic/pages-compare", "admin/traffic/components/pages_compare.html", false, &seodto.TrafficPageCompareResp{
 		GSCBound: true,
 		GA4Bound: true,
 		Rows: []seodto.TrafficPageCompareRow{

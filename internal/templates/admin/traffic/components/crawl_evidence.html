@@ -11,6 +11,6 @@
     </p>
     {{include "crawl_findings.html" .}}
     {{else}}
-    {{include "../partials/empty_state.html" map("title", t("trfCrawlNoRun", "还没有抓取结果"), "actionHref", "/admin/traffic/indexing?project=" + .ProjectID, "actionLabel", t("trfIdxTitle", "索引与收录"))}}
+    {{include "../../partials/empty_state.html" map("title", t("trfCrawlNoRun", "还没有抓取结果"), "actionHref", "/admin/traffic/indexing?project=" + .ProjectID, "actionLabel", t("trfIdxTitle", "索引与收录"))}}
     {{end}}
 </div>
