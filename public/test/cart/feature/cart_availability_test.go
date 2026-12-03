@@ -22,9 +22,8 @@ func TestCartUntrackedStockRemainsUnknownAndTrackedZeroRejects(t *testing.T) {
 		if tracked {
 			name = "跟踪零库存"
 		}
-		p, err := f.products.Create(ctx, &productdto.CreateReq{
-			ProjectID: f.projectID, Name: name, TrackQuantity: tracked,
-		})
+		// 阶段 D 起商品建单不再带库存跟踪开关；跟踪与否在库存行上设。
+		p, err := f.products.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: name})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -33,9 +32,21 @@ func TestCartUntrackedStockRemainsUnknownAndTrackedZeroRejects(t *testing.T) {
 			t.Fatalf("新建商品变体: %v %+v", err, detail)
 		}
 		variantID := detail.Variants[0].ID
+		// 先建库存行（数量 0）再设跟踪开关；跟踪与数量分开写。
+		if _, err := f.inventory.EnsureStock(ctx, &inventorydto.EnsureStockReq{
+			ProjectID: f.projectID, ProductID: p.ID, VariantID: variantID, WarehouseID: f.warehouse,
+			SKUCode: "SKU-" + name,
+		}); err != nil {
+			t.Fatalf("建库存行失败: %v", err)
+		}
+		if _, err := f.inventory.UpdateStockTracking(ctx, &inventorydto.UpdateStockTrackingReq{
+			ProjectID: f.projectID, WarehouseID: f.warehouse, VariantID: variantID, TrackQuantity: tracked,
+		}); err != nil {
+			t.Fatalf("设置库存跟踪失败: %v", err)
+		}
 		stock, err := f.inventory.GetStock(ctx, &inventorydto.GetStockReq{VariantID: variantID, WarehouseID: f.warehouse})
 		if err != nil || stock.TrackQuantity != tracked || stock.Quantity != 0 {
-			t.Fatalf("新建库存事实与开关不一致: %v %+v", err, stock)
+			t.Fatalf("库存跟踪事实与开关不一致: %v %+v", err, stock)
 		}
 		available, err := f.products.VariantAvailabilities(ctx, f.projectID, []string{variantID})
 		if err != nil {

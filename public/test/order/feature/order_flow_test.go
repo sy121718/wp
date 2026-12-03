@@ -98,7 +98,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	wh, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
-		ProjectID: project.ID, Code: "SZ", Name: "深圳仓", IsDefault: true,
+		ProjectID: project.ID, Code: "SZ", Name: "深圳仓", IsDefault: true, Sellable: true,
 	})
 	if err != nil {
 		t.Fatalf("建默认仓失败: %v", err)
@@ -119,6 +119,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	orders := orderservice.NewService(orderservice.ServiceDeps{
 		DB:              db,
 		Product:         products,
+		ProductFacts:    products,
 		Stock:           stock,
 		StockRows:       orderstock.New(inv),
 		Guest:           users,
@@ -129,6 +130,8 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 		FX:              fxSvc,
 	})
 	orders.SetOutbound(orderstock.New(inv))
+	// 仓库发包回执：库存通知订单推进履约（组合根同一接线）。
+	inv.SetShippedListener(orders)
 
 	return &orderFixture{
 		orders: orders, products: products, inventory: inv, users: users, mail: mail,
@@ -142,6 +145,7 @@ func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orde
 	svc := orderservice.NewService(orderservice.ServiceDeps{
 		DB:              f.db,
 		Product:         f.products,
+		ProductFacts:    f.products,
 		Stock:           stock,
 		StockRows:       orderstock.New(f.inventory),
 		Guest:           f.users,
@@ -152,6 +156,7 @@ func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orde
 		FX:              fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
 	})
 	svc.SetOutbound(orderstock.New(f.inventory))
+	f.inventory.SetShippedListener(svc)
 
 	return svc
 }
@@ -159,7 +164,11 @@ func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orde
 func (f *orderFixture) addProduct(t *testing.T, name string, price float64, stock int) (productID, variantID string) {
 	t.Helper()
 	ctx := context.Background()
-	p, err := f.products.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: name})
+	// 阶段 D 起商品只认 SKU 构成：播种时给简单商品配一条构成，可售才能按 SKU 聚合。
+	p, err := f.products.Create(ctx, &productdto.CreateReq{
+		ProjectID: f.projectID, Name: name, ProductType: "simple",
+		SimpleSKULines: []productdto.SKULineReq{{SKUCode: "SKU-" + name, Qty: 1}},
+	})
 	if err != nil {
 		t.Fatalf("建商品失败: %v", err)
 	}

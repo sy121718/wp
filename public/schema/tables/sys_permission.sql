@@ -533,10 +533,18 @@ INSERT INTO public.sys_permission VALUES
 	(722, 'order:update', '更新订单（履约/售后/完结/设置）', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 	(723, 'inventory:outbound_ship', '仓库出库发包', 'inventory', '/api/inventory/outbound/ship', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 	(724, 'inventory:return_receive', '退货入库验货', 'inventory', '/api/inventory/return-inbound/receive', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
-	(725, 'order:insights', '订单概览页', 'order', '/admin/orders/insights', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
-	(726, 'order:settings_view', '订单设置页', 'order', '/admin/orders/settings', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
-	(727, 'product:overview_view', '商品概览页', 'product', '/admin/products/overview', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(725, 'order:overview', '订单概览页', 'order', '/admin/orders/overview', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(726, 'order:settings', '订单设置页', 'order', '/admin/orders/settings', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(727, 'product:overview', '商品概览页', 'product', '/admin/products/overview', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 	(728, 'inventory:outbound_list', '仓库待出库页', 'inventory', '/admin/inventory/outbound', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 	(729, 'inventory:return_inbound_list', '退货入库页', 'inventory', '/admin/inventory/return-inbound', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 729, true);
+INSERT INTO public.sys_permission VALUES
+	(730, 'order:dispatch', '分包推单', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(731, 'order:refund_no_return', '退款不退货', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(732, 'order:finish', '人工完结', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(733, 'order:post_adjust', '完结后调整单', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(734, 'order:replace_item', '凭证换品', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
+	(735, 'order:reship', '补发', 'order', '/api/order/update', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 735, true);

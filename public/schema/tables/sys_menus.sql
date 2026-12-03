@@ -401,10 +401,18 @@ INSERT INTO public.sys_menus VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(293, 'order:insights', '订单概览', 96, 2, '/admin/orders/insights', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeOvTitle'),
+	(293, 'order:overview', '订单概览', 96, 2, '/admin/orders/overview', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeOvTitle'),
 	(294, 'order:settings', '订单设置', 96, 2, '/admin/orders/settings', '', '', 'settings', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeSetTitle'),
 	(295, 'product:overview', '商品概览', 95, 2, '/admin/products/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'poOvTitle'),
 	(296, 'inventory:outbound_list', '待出库', 2, 2, '/admin/inventory/outbound', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odOutTitle'),
 	(297, 'inventory:return_inbound_list', '退货入库', 2, 2, '/admin/inventory/return-inbound', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odRetTitle')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_menus VALUES
+	(298, 'order:dispatch', '分包推单', 89, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnDispatch'),
+	(299, 'order:refund_no_return', '退款不退货', 89, 3, '', '', '', '', 1, 0, 0, 1, 18, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnRefundNR'),
+	(300, 'order:finish', '人工完结', 89, 3, '', '', '', '', 1, 0, 0, 1, 19, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnFinish'),
+	(301, 'order:post_adjust', '完结后调整单', 89, 3, '', '', '', '', 1, 0, 0, 1, 20, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnAdjust'),
+	(302, 'order:replace_item', '凭证换品', 89, 3, '', '', '', '', 1, 0, 0, 1, 21, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnReplace'),
+	(303, 'order:reship', '补发', 89, 3, '', '', '', '', 1, 0, 0, 1, 22, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnReship')
+ON CONFLICT DO NOTHING;

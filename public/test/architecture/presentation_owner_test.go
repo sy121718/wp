@@ -162,6 +162,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "mcp": {}, "publish": {}, "scaffold": {}, "richtext": {},
 	"wiring": {}, "readyz": {}, "platform": {},
 	"assignment": {}, "staticasset": {},
+	"modulekit": {}, // T38 模块脚手架
 }
 
 var pendingPkgDirs = map[string]int{}

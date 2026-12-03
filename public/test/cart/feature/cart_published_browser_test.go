@@ -143,8 +143,12 @@ func cartBrowserProducts(t *testing.T, f *cartFixture) (browserProduct, browserP
 		if _, err := f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{ProjectID: f.projectID, ID: blue, OptionValues: json.RawMessage(`{"color":"blue","size":"l"}`)}); err != nil {
 			t.Fatal(err)
 		}
-		price, qty := 5.67, 4
-		red, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{ProjectID: f.projectID, ProductID: id, SKUCode: "RED-" + id, Price: &price, Quantity: &qty, WarehouseID: f.warehouse, OptionValues: json.RawMessage(`{"color":"red","size":"m"}`)})
+		price := 5.67
+		red, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
+			ProjectID: f.projectID, ProductID: id, SKUCode: "RED-" + id, Price: &price,
+			SKULines: []productdto.SKULineReq{{SKUCode: "RED-" + id, Qty: 1}},
+			OptionValues: json.RawMessage(`{"color":"red","size":"m"}`),
+		})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -38,7 +38,6 @@ var pendingControllerMethods = map[string]bool{
 	"internal/module/navigation/inbound/http/navigation_page_handle.go:build":                     true,
 	"internal/module/order/inbound/http/order_create_handle.go:render":                            true,
 	"internal/module/order/inbound/http/return_handle.go:ReturnsPage":                             true,
-	"internal/module/order/inbound/http/sales_handle.go:SalesOverviewPage":                        true,
 	"internal/module/page/inbound/http/page_router.go:setupPageRoutes":                            true,
 	"internal/module/page/inbound/http/page_translations_handle.go:SavePageTranslations":          true,
 	"internal/module/page/inbound/http/page_translations_handle.go:buildPageTranslationsData":     true,
@@ -113,8 +112,8 @@ func TestControllerFileNames(t *testing.T) {
 			}
 			rel, _ := filepath.Rel(root, filepath.Join(dir, name))
 			rel = filepath.ToSlash(rel)
-			if controllerFileName.MatchString(name) {
-				continue
+			if controllerFileName.MatchString(name) || name == "manifest.go" {
+				continue // manifest.go 是 T38 模块自包含清单，与 router/handle 并列合法
 			}
 			seen[rel] = true
 			if !pendingControllerFiles[rel] {

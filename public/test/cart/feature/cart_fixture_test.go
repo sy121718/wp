@@ -156,14 +156,16 @@ func (f *cartFixture) setShippingPolicy(t *testing.T, baseCents, thresholdCents 
 func (f *cartFixture) addProduct(t *testing.T, name string, price float64, stock int) (productID, variantID string) {
 	t.Helper()
 	ctx := context.Background()
-	cost := price / 2
-	p, err := f.products.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: name})
+	p, err := f.products.Create(ctx, &productdto.CreateReq{
+		ProjectID: f.projectID, Name: name, ProductType: "simple",
+		SimpleSKULines: []productdto.SKULineReq{{SKUCode: "SKU-" + name, Qty: 1}},
+	})
 	if err != nil {
 		t.Fatalf("建商品失败: %v", err)
 	}
 	v, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProductID: p.ID, Price: &price, CostPrice: &cost,
-		SKUCode: "SKU-" + name, WarehouseID: f.warehouse,
+		ProductID: p.ID, Price: &price, SKUCode: "SKU-" + name,
+		SKULines: []productdto.SKULineReq{{SKUCode: "SKU-" + name, Qty: 1}},
 	})
 	if err != nil {
 		t.Fatalf("建变体失败: %v", err)

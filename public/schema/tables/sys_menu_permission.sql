@@ -316,9 +316,18 @@ INSERT INTO public.sys_menu_permission VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menu_permission VALUES
-	(267, 293, 'order:insights', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(267, 293, 'order:overview', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(268, 294, 'order:settings', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(269, 295, 'product:overview', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(270, 296, 'inventory:outbound_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(271, 297, 'inventory:return_inbound_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menu_permission VALUES
+	(272, 298, 'order:dispatch', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(273, 299, 'order:refund_no_return', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(274, 300, 'order:finish', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(275, 301, 'order:post_adjust', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(276, 302, 'order:replace_item', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(277, 303, 'order:reship', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
 ON CONFLICT DO NOTHING;

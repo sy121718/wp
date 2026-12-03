@@ -502,9 +502,9 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8396, 'p', '1', '/api/order/update', 'POST', 'order:update', NULL, NULL),
 	(8397, 'p', '1', '/api/inventory/outbound/ship', 'POST', 'inventory:outbound_ship', NULL, NULL),
 	(8398, 'p', '1', '/api/inventory/return-inbound/receive', 'POST', 'inventory:return_receive', NULL, NULL),
-	(8399, 'p', '1', '/admin/orders/insights', 'GET', 'order:insights', NULL, NULL),
-	(8400, 'p', '1', '/admin/orders/settings', 'GET', 'order:settings_view', NULL, NULL),
-	(8401, 'p', '1', '/admin/products/overview', 'GET', 'product:overview_view', NULL, NULL),
+	(8399, 'p', '1', '/admin/orders/overview', 'GET', 'order:overview', NULL, NULL),
+	(8400, 'p', '1', '/admin/orders/settings', 'GET', 'order:settings', NULL, NULL),
+	(8401, 'p', '1', '/admin/products/overview', 'GET', 'product:overview', NULL, NULL),
 	(8402, 'p', '1', '/admin/inventory/outbound', 'GET', 'inventory:outbound_list', NULL, NULL),
 	(8403, 'p', '1', '/admin/inventory/return-inbound', 'GET', 'inventory:return_inbound_list', NULL, NULL) ON CONFLICT DO NOTHING;
 

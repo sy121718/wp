@@ -258,7 +258,7 @@ func shipPackage(t *testing.T, f *orderFixture, created *orderdto.CreateOrderRes
 		}
 		form := &inventorydto.ShipOutboundReq{
 			ProjectID: f.projectID, ID: id, CarrierName: "顺丰", TrackingNo: "SF" + id[:6],
-			AttachmentIDs: []int64{stableAttachmentID(t, f)},
+			ShippingCost: "12.00", AttachmentIDs: []int64{stableAttachmentID(t, f)},
 		}
 		for _, it := range detail.Items {
 			form.ItemID = append(form.ItemID, it.ID)
