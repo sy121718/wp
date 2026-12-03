@@ -578,4 +578,4 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, http_code, status, 
 	(16718, 'pInBundle', 'en-US', 'This product is referenced by a bundle and cannot be deleted', 409, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'product', 'stage-d5')
 ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 16718, true);
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 17500, true);

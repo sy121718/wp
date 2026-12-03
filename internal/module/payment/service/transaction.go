@@ -1,0 +1,375 @@
+package paymentservice
+
+import (
+	"context"
+	"errors"
+	"math"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	"go_wp/internal/module/order/contract"
+	"go_wp/internal/module/payment/dto"
+	"go_wp/internal/module/payment/enums"
+	"go_wp/internal/module/payment/model"
+	"go_wp/internal/module/payment/outbound"
+	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
+)
+
+func chargeKey(orderNo string) string { return "charge:" + orderNo }
+
+// Initiate 先登记订单支付操作，再发起网关请求。
+func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*paymentdto.PaymentAction, error) {
+	if in == nil || in.ProjectID == "" || in.OrderID == 0 || in.OrderNo == "" || in.AmountMinor <= 0 || !outbound.KnownCurrency(in.Currency) {
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
+	var channel model.Channel
+	var row model.Transaction
+	inserted := false
+	err := s.store.Transaction(ctx, in.ProjectID, func(tx *gorm.DB) error {
+		var err error
+		channel, err = s.store.ChannelTx(tx, in.ProjectID, in.ChannelCode, false)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return paymentenums.Err(paymentenums.Missing)
+		}
+		if err != nil {
+			return err
+		}
+		if !available(channel, in.Currency, in.AmountMinor) || !countryAllowed(channel, in.Shipping.Country) || s.gateways[channel.Driver] == nil {
+			return paymentenums.Err(paymentenums.Invalid)
+		}
+		now := time.Now()
+		row = model.Transaction{ID: uuid.NewString(), ProjectID: in.ProjectID, OrderID: in.OrderID, OrderNo: in.OrderNo, ChannelID: channel.ID, ChannelCode: channel.Code, Driver: channel.Driver, Kind: "charge", Status: "pending", Currency: strings.ToUpper(in.Currency), AmountMinor: in.AmountMinor, IdempotencyKey: chargeKey(in.OrderNo), ActionPayload: map[string]any{}, FeeRateBPS: channel.FeeRateBPS, FeeFixedCents: channel.FeeFixedCents, CreateTime: now, UpdateTime: now}
+		inserted, err = s.store.InsertTransactionTx(tx, &row)
+		if err != nil || inserted {
+			return err
+		}
+		row, err = s.store.TransactionTx(tx, in.ProjectID, row.IdempotencyKey, true)
+		if err != nil {
+			return err
+		}
+		if row.OrderID != in.OrderID || row.ChannelID != channel.ID || row.AmountMinor != in.AmountMinor || !strings.EqualFold(row.Currency, in.Currency) {
+			return paymentenums.Err(paymentenums.Conflict)
+		}
+		if row.ActionType == "" && s.canRetryInitiate(channel.Driver, row, now) {
+			row.UpdateTime = now
+			inserted = true
+			return s.store.UpdateTransactionTx(tx, &row)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !inserted {
+		if row.Status == "succeeded" {
+			return &paymentdto.PaymentAction{Type: paymentdto.ActionNone}, nil
+		}
+		if row.OrderID != in.OrderID || row.ChannelID != channel.ID || row.AmountMinor != in.AmountMinor || !strings.EqualFold(row.Currency, in.Currency) || row.ActionType == "" {
+			return nil, paymentenums.Err(paymentenums.Conflict)
+		}
+		var action paymentdto.PaymentAction
+		raw, err := json.Marshal(row.ActionPayload)
+		if err != nil {
+			return nil, err
+		}
+		return &action, json.Unmarshal(raw, &action)
+	}
+	cfg, err := s.runtime(channel)
+	if err != nil {
+		return nil, err
+	}
+	req := *in
+	req.IdempotencyKey = row.ID
+	if channel.Driver == "external_app" && req.NotifyURL != "" {
+		target, err := url.Parse(req.NotifyURL)
+		if err != nil {
+			return nil, paymentenums.Err(paymentenums.Invalid)
+		}
+		target.Path = "/api/site/payments/external/report"
+		target.RawPath = ""
+		req.NotifyURL = target.String()
+	}
+	if req.ReturnURL != "" {
+		target, err := url.Parse(req.ReturnURL)
+		if err != nil {
+			return nil, paymentenums.Err(paymentenums.Invalid)
+		}
+		q := target.Query()
+		q.Set("ref", row.ID)
+		target.RawQuery = q.Encode()
+		req.ReturnURL = target.String()
+	}
+	started := time.Now()
+	out, err := s.gateways[channel.Driver].Initiate(ctx, cfg, &req)
+	if err != nil || out == nil || outbound.ValidateAction(channel.Driver, out.Action) != nil {
+		failure := paymentenums.Err(paymentenums.Unavailable)
+		return nil, s.logGatewayInitiateFailure(ctx, row, started, failure, "gateway_failed")
+	}
+	if channel.Driver == "wintopay_redirect" && (out.ProviderTradeNo == "" || out.ProviderRequestID == "" || out.Currency == "" || out.AmountMinor <= 0) {
+		return nil, paymentenums.Err(paymentenums.Mismatch)
+	}
+	if out.Currency != "" && !strings.EqualFold(out.Currency, row.Currency) || out.AmountMinor != 0 && out.AmountMinor != row.AmountMinor {
+		return nil, paymentenums.Err(paymentenums.Mismatch)
+	}
+	raw, err := json.Marshal(out.Action)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(raw, &row.ActionPayload); err != nil {
+		return nil, err
+	}
+	row.ActionType, row.ProviderTradeNo, row.ProviderRequestID, row.Status, row.UpdateTime = out.Action.Type, out.ProviderTradeNo, out.ProviderRequestID, "requires_action", time.Now()
+	if out.Action.Type == paymentdto.ActionNone {
+		row.Status = "pending"
+	}
+	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+	if err := s.store.Transaction(finish, row.ProjectID, func(tx *gorm.DB) error {
+		if err := s.store.UpdateTransactionTx(tx, &row); err != nil {
+			return err
+		}
+		return s.store.AppendWebhookTx(tx, gatewayInitiateLog(row, started, 200, ""))
+	}); err != nil {
+		return nil, err
+	}
+	return &out.Action, nil
+}
+
+func feeAmount(amount int64, bps int, fixed int64) (int64, error) {
+	if amount <= 0 || bps < 0 || bps > 10000 || fixed < 0 {
+		return 0, paymentenums.Err(paymentenums.Invalid)
+	}
+	rate := int64(bps)
+	fee := amount/10000*rate + (amount%10000*rate+5000)/10000
+	if fee > math.MaxInt64-fixed {
+		return 0, paymentenums.Err(paymentenums.Invalid)
+	}
+	return fee + fixed, nil
+}
+
+// HandleWebhook 验签并在支付、订单和手续费共用的事务中处理事件。
+func (s *Service) HandleWebhook(ctx context.Context, project, code string, in *outbound.RawWebhookReq) (ack string, failure error) {
+	if _, err := uuid.Parse(project); err != nil || in == nil {
+		return "", paymentenums.Err(paymentenums.Invalid)
+	}
+	now := time.Now()
+	log := &model.WebhookLog{ID: uuid.NewString(), ProjectID: project, Direction: in.Direction, HeadersJSON: map[string]string{}, CreateTime: now}
+	if log.Direction != "external_report" && log.Direction != "return" {
+		log.Direction = "webhook"
+	}
+	if len(in.Body) > 0 {
+		log.PayloadText = "[已省略原始报文]"
+	}
+	var channel model.Channel
+	var outcome *ordercontract.PaymentSettlementResult
+	defer func() {
+		if failure == nil {
+			return
+		}
+		log.ErrorMessage, log.HTTPStatus, log.LatencyMS = "payment_processing_failed", 500, int(time.Since(now).Milliseconds())
+		if status, ok := facing.StatusOf(failure); ok {
+			log.HTTPStatus = status
+		}
+		auditCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		if err := s.store.Transaction(auditCtx, project, func(tx *gorm.DB) error { return s.store.AppendWebhookTx(tx, log) }); err != nil {
+			failure = errors.Join(failure, err)
+		}
+	}()
+	if err := s.store.Transaction(ctx, project, func(tx *gorm.DB) error {
+		var err error
+		channel, err = s.store.ChannelTx(tx, project, code, false)
+		return err
+	}); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return "", paymentenums.Err(paymentenums.Missing)
+		}
+		return "", err
+	}
+	log.ChannelID, log.Driver = &channel.ID, channel.Driver
+	g := s.gateways[channel.Driver]
+	if g == nil || (log.Direction == "external_report" && channel.Driver != "external_app") {
+		return "", paymentenums.Err(paymentenums.Invalid)
+	}
+	cfg, err := s.runtime(channel)
+	if err != nil {
+		return "", err
+	}
+	event, err := g.VerifyWebhook(ctx, cfg, in)
+	if err != nil || event == nil {
+		if channel.Driver == "external_app" {
+			return "", paymentenums.Err(paymentenums.Unauthorized)
+		}
+		return "", paymentenums.Err(paymentenums.Invalid)
+	}
+	log.Verified, log.HTTPStatus = true, 200
+	log.OrderNo, log.ProviderTradeNo = safeLogReference(event.OrderNo, 40), safeLogReference(event.ProviderTradeNo, 128)
+	log.PayloadText = string(safeEventSummary(event))
+	if event.EventType == "" {
+		err := s.store.Transaction(ctx, project, func(tx *gorm.DB) error { return s.store.AppendWebhookTx(tx, log) })
+		return event.AckBody, err
+	}
+	if event.EventType == outbound.EventApproved {
+		event, err = s.captureApproved(ctx, channel, cfg, g, event)
+		if err != nil {
+			return "", err
+		}
+	}
+	if event.ProviderTradeNo == "" || len(event.ProviderTradeNo) > 128 || (event.ProjectID != "" && event.ProjectID != project) || (event.ChannelCode != "" && event.ChannelCode != code) {
+		return "", paymentenums.Err(paymentenums.Mismatch)
+	}
+	err = s.store.Transaction(ctx, project, func(tx *gorm.DB) error {
+		var err error
+		outcome, err = s.applyEventTx(ctx, tx, channel, event)
+		if err != nil {
+			return err
+		}
+		log.OrderNo, log.LatencyMS = safeLogReference(event.OrderNo, 40), int(time.Since(now).Milliseconds())
+		return s.store.AppendWebhookTx(tx, log)
+	})
+	if err != nil {
+		return "", err
+	}
+	if outcome != nil {
+		s.ledger.DispatchOrderPaid(ctx, outcome)
+	}
+	return event.AckBody, nil
+}
+
+func (s *Service) applyEventTx(ctx context.Context, tx *gorm.DB, channel model.Channel, e *outbound.WebhookEvent) (*ordercontract.PaymentSettlementResult, error) {
+	kind := "charge"
+	if e.EventType == outbound.EventRefunded {
+		kind = "refund"
+	}
+	row, err := s.store.ProviderTransactionTx(tx, channel.ProjectID, channel.ID, kind, e.ProviderTradeNo, true)
+	if kind == "refund" && channel.Driver == "external_app" && e.RefundNo != "" && len(e.RefundNo) <= 100 && errors.Is(err, gorm.ErrRecordNotFound) {
+		row, err = s.store.TransactionTx(tx, channel.ProjectID, "refund:"+e.RefundNo, true)
+		if err == nil && (row.Kind != "refund" || row.ChannelID != channel.ID || row.ProviderTradeNo != "" || row.Status != "pending") {
+			return nil, paymentenums.Err(paymentenums.Mismatch)
+		}
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, paymentenums.Err(paymentenums.Missing)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if (e.OrderNo != "" && row.OrderNo != e.OrderNo) || (row.ProviderRequestID != "" && e.ProviderRequestID != row.ProviderRequestID) || !strings.EqualFold(e.Currency, row.Currency) || e.AmountMinor <= 0 || e.AmountMinor != row.AmountMinor {
+		return nil, paymentenums.Err(paymentenums.Mismatch)
+	}
+	e.OrderNo = row.OrderNo
+	if row.Status == "succeeded" {
+		return nil, nil
+	}
+	var result *ordercontract.PaymentSettlementResult
+	switch e.EventType {
+	case outbound.EventPaid:
+		fee, err := feeAmount(row.AmountMinor, row.FeeRateBPS, row.FeeFixedCents)
+		if err != nil {
+			return nil, err
+		}
+		result, err = s.ledger.ApplyPaymentTx(ctx, tx, &ordercontract.PaymentSettlement{ProjectID: row.ProjectID, OrderID: row.OrderID, OrderNo: row.OrderNo, ChannelCode: channel.Code, ChannelTitle: channel.Title, ProviderTradeNo: e.ProviderTradeNo, Currency: row.Currency, AmountMinor: row.AmountMinor, FeeAmountMinor: fee, PaidAt: e.PaidAt})
+		if err != nil {
+			return nil, err
+		}
+		row.Status = "succeeded"
+		if e.ProviderRequestID != "" && row.ProviderRequestID == "" {
+			row.ProviderRequestID = e.ProviderRequestID
+		}
+		if result.NeedsManualReview || result.AlreadySettled && result.TransactionID != e.ProviderTradeNo {
+			row.ErrorCode = "manual_review"
+		}
+		now := e.PaidAt
+		if now.IsZero() {
+			now = time.Now()
+		}
+		row.PaidAt = &now
+	case outbound.EventRefunded:
+		row.Status, row.ProviderTradeNo = "succeeded", e.ProviderTradeNo
+	case outbound.EventFailed:
+		row.Status = "failed"
+	case outbound.EventCancelled:
+		row.Status = "cancelled"
+	case outbound.EventPending:
+		return nil, nil
+	default:
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
+	row.UpdateTime = time.Now()
+	return result, s.store.UpdateTransactionTx(tx, &row)
+}
+
+func (s *Service) captureApproved(ctx context.Context, channel model.Channel, cfg outbound.ChannelRuntimeConfig, g outbound.Gateway, e *outbound.WebhookEvent) (*outbound.WebhookEvent, error) {
+	capture, ok := g.(outbound.CaptureGateway)
+	if !ok || e.ProviderTradeNo == "" {
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
+	var row model.Transaction
+	err := s.store.Transaction(ctx, channel.ProjectID, func(tx *gorm.DB) error {
+		var err error
+		row, err = s.store.ProviderTransactionTx(tx, channel.ProjectID, channel.ID, "charge", e.ProviderTradeNo, false)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if row.OrderNo != e.OrderNo || !strings.EqualFold(row.Currency, e.Currency) || row.AmountMinor != e.AmountMinor {
+		return nil, paymentenums.Err(paymentenums.Mismatch)
+	}
+	if row.Status == "succeeded" {
+		e.EventType = outbound.EventPending
+		e.ProviderRequestID = row.ProviderRequestID
+		return e, nil
+	}
+	event, err := capture.Capture(ctx, cfg, row.ProviderTradeNo, row.ID)
+	if err != nil || event == nil {
+		return nil, paymentenums.Err(paymentenums.Unavailable)
+	}
+	return event, nil
+}
+
+func safeLogReference(raw string, maxLength int) string {
+	if len(raw) > maxLength || strings.ContainsFunc(raw, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == ':')
+	}) {
+		return ""
+	}
+	return raw
+}
+func safeEventSummary(event *outbound.WebhookEvent) []byte {
+	raw, _ := json.Marshal(map[string]any{"event_type": safeLogReference(event.EventType, 24), "currency": safeLogReference(event.Currency, 3), "amount_minor": event.AmountMinor})
+	return raw
+}
+
+func (s *Service) canRetryInitiate(driver string, row model.Transaction, now time.Time) bool {
+	replay, ok := s.gateways[driver].(outbound.IdempotentInitiator)
+	// 创建超时后先留出原 HTTP 请求的退出时间，且只复用仍在网关保护窗口内的键。
+	return ok && row.Status == "pending" && now.Sub(row.UpdateTime) >= 45*time.Second && now.Sub(row.CreateTime) < replay.InitiateReplayWindow()
+}
+
+func gatewayInitiateLog(row model.Transaction, started time.Time, status int, errorCode string) *model.WebhookLog {
+	return &model.WebhookLog{
+		ID: uuid.NewString(), ProjectID: row.ProjectID, ChannelID: &row.ChannelID, Driver: row.Driver,
+		Direction: "outbound_api", OrderNo: row.OrderNo, ProviderTradeNo: safeLogReference(row.ProviderTradeNo, 128),
+		HTTPStatus: status, HeadersJSON: map[string]string{}, ErrorMessage: errorCode,
+		LatencyMS: int(time.Since(started).Milliseconds()), CreateTime: started,
+	}
+}
+
+func (s *Service) logGatewayInitiateFailure(ctx context.Context, row model.Transaction, started time.Time, failure error, errorCode string) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+	status, _ := facing.StatusOf(failure)
+	err := s.store.Transaction(ctx, row.ProjectID, func(tx *gorm.DB) error {
+		return s.store.AppendWebhookTx(tx, gatewayInitiateLog(row, started, status, errorCode))
+	})
+	if err != nil {
+		return errors.Join(failure, err)
+	}
+	return failure
+}

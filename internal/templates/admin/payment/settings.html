@@ -1,0 +1,29 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("paySet", "支付设置")}}{{end}}
+{{block topbarTitle()}}{{t("paySet", "支付设置")}}{{end}}
+{{block body()}}
+<form method="get" class="filter-form" id="payment-filters">
+<label>{{t("payProject", "工程")}}<select name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select></label>
+
+<button class="btn" type="submit">{{t("payFilter", "筛选")}}</button>
+</form>
+{{if .Query.ProjectID}}
+<section class="card">
+{{range _, ch := .Channels}}
+<div><strong>{{ch.Title}}</strong> {{ch.Code}} {{ch.Mode}} {{if ch.Enabled}}{{t("payEnabled", "已启用")}}{{end}}
+<button class="btn" type="button" data-drawer-open data-drawer-size="wide" hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/payments/settings/form?project={{.Query.ProjectID}}&code={{ch.Code}}" data-drawer-title="{{t("paySet", "支付设置")}}">{{t("payConfigure", "配置")}}</button>
+<form method="post" action="/admin/payments/settings/test" hx-post="/admin/payments/settings/test" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write>
+{{csrfField(.["csrf_token"])}}
+<input type="hidden" name="projectId" value="{{.Query.ProjectID}}">
+<input type="hidden" name="code" value="{{ch.Code}}">
+<button class="btn" type="submit">{{t("payTest", "测试连接")}}</button>
+<div data-write-result></div>
+</form>
+</div>
+{{end}}
+{{range _, driver := .Drivers}}
+<button class="btn" type="button" data-drawer-open data-drawer-size="wide" hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/payments/settings/form?project={{.Query.ProjectID}}&driver={{driver.Driver}}" data-drawer-title="{{t("paySet", "支付设置")}}">{{t("payConfigure", "配置")}} {{driver.Title}}</button>
+{{end}}
+</section>
+{{end}}
+{{end}}

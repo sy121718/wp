@@ -2,7 +2,6 @@ blueprints
 blueprint_versions
 inventory_change_reasons
 mail_lists
-mail_segment_watermarks
 mail_templates
 sys_admin
 sys_area

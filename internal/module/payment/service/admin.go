@@ -1,0 +1,157 @@
+package paymentservice
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+
+	"gorm.io/gorm"
+
+	"go_wp/internal/module/payment/dto"
+	"go_wp/internal/module/payment/enums"
+	"go_wp/internal/module/payment/model"
+	"go_wp/internal/module/payment/outbound"
+	"go_wp/internal/module/project/contract"
+)
+
+// AdminData 提供工程选择、通道设置和运营列表事实。
+type AdminData struct {
+	Query          *paymentdto.AdminQuery
+	Projects       []projectcontract.ProjectResp
+	Drivers        []outbound.DriverSpec
+	Channels       []ChannelView
+	Selected       ChannelView
+	Transactions   []model.Transaction
+	Logs           []model.WebhookLog
+	Total          int64
+	Previous, Next int
+}
+
+// ChannelView 只公开配置值和已经设置的密钥掩码。
+type ChannelView struct {
+	Code, Driver, Title, Mode, Description, IconURL string
+	Enabled                                         bool
+	Sort, FeeRateBPS                                int
+	MinAmount, MaxAmount, FeeFixedCents             int64
+	Currencies                                      []string
+	Fields                                          []ChannelField
+}
+
+// ChannelField 描述单个表单项及其可公开值。
+type ChannelField struct {
+	outbound.ConfigField
+	Value string
+}
+
+func channelView(row model.Channel, fields []outbound.ConfigField, secrets map[string]string) ChannelView {
+	out := ChannelView{Code: row.Code, Driver: row.Driver, Title: row.Title, Mode: row.Mode, Description: row.Description, IconURL: row.IconURL, Enabled: row.Enabled, Sort: row.Sort, FeeRateBPS: row.FeeRateBPS, MinAmount: row.MinAmount, MaxAmount: row.MaxAmount, FeeFixedCents: row.FeeFixedCents, Currencies: row.SupportedCurrencies}
+	for _, field := range fields {
+		value, _ := row.PublicConfig[field.Key].(string)
+		if value == "" {
+			value = field.Default
+		}
+		if field.Secret {
+			value = ""
+			if secrets[field.Key] != "" {
+				value = "********"
+			}
+		}
+		out.Fields = append(out.Fields, ChannelField{ConfigField: field, Value: value})
+	}
+	return out
+}
+
+// Admin 读取后台页面所需业务数据。
+func (s *Service) Admin(ctx context.Context, q *paymentdto.AdminQuery, projects []projectcontract.ProjectResp, kind string) (*AdminData, error) {
+	q.ProjectID = projectcontract.PickSelected(q.ProjectID, projects)
+	q.Page = max(1, q.Page)
+	out := &AdminData{Query: q, Projects: projects}
+	if q.ProjectID == "" {
+		return out, nil
+	}
+	if kind == "settings" || kind == "form" {
+		return s.adminSettings(ctx, out, kind == "form")
+	}
+	err := s.store.Transaction(ctx, q.ProjectID, func(tx *gorm.DB) error {
+		var err error
+		if kind == "transactions" {
+			out.Transactions, out.Total, err = s.store.ListTransactionsTx(tx, q.ProjectID, q.OrderNo, q.Code, q.Status, (q.Page-1)*25, 25)
+		} else {
+			out.Logs, out.Total, err = s.store.ListWebhookLogsTx(tx, q.ProjectID, q.OrderNo, q.Driver, (q.Page-1)*25, 25)
+		}
+		return err
+	})
+	if q.Page > 1 {
+		out.Previous = q.Page - 1
+	}
+	if int64(q.Page)*25 < out.Total {
+		out.Next = q.Page + 1
+	}
+	return out, err
+}
+
+func (s *Service) adminSettings(ctx context.Context, out *AdminData, form bool) (*AdminData, error) {
+	for _, g := range s.gateways {
+		out.Drivers = append(out.Drivers, g.Spec())
+	}
+	slices.SortFunc(out.Drivers, func(a, b outbound.DriverSpec) int { return strings.Compare(a.Driver, b.Driver) })
+	rows, err := s.store.Channels(ctx, out.Query.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		out.Channels = append(out.Channels, channelView(row, nil, nil))
+		if form && row.Code == out.Query.Code {
+			g := s.gateways[row.Driver]
+			if g == nil {
+				return nil, paymentenums.Err(paymentenums.Invalid)
+			}
+			cfg, err := s.runtime(row)
+			if err != nil {
+				return nil, err
+			}
+			out.Selected = channelView(row, g.Spec().Fields, cfg.Secrets)
+			return out, nil
+		}
+	}
+	if !form {
+		return out, nil
+	}
+	g := s.gateways[out.Query.Driver]
+	if g == nil {
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
+	spec := g.Spec()
+	code := spec.Driver
+	if code == "external_app" {
+		code = ""
+	}
+	out.Selected = channelView(model.Channel{Code: code, Driver: spec.Driver, Title: spec.Title, Mode: "sandbox", Sort: 100}, spec.Fields, nil)
+	return out, nil
+}
+
+// TestConnection 使用已保存的通道配置检查网关。
+func (s *Service) TestConnection(ctx context.Context, project, code string) error {
+	var row model.Channel
+	err := s.store.Transaction(ctx, project, func(tx *gorm.DB) error {
+		var err error
+		row, err = s.store.ChannelTx(tx, project, code, false)
+		return err
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return paymentenums.Err(paymentenums.Missing)
+	}
+	if err != nil {
+		return err
+	}
+	cfg, err := s.runtime(row)
+	if err != nil {
+		return err
+	}
+	g := s.gateways[row.Driver]
+	if g == nil || g.TestConnection(ctx, cfg) != nil {
+		return paymentenums.Err(paymentenums.Unavailable)
+	}
+	return nil
+}

@@ -1,0 +1,3 @@
+<!doctype html>
+<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{t("payReturn", "支付结果")}}</title></head>
+<body><main><h1>{{t("payReturn", "支付结果")}}</h1>{{if .Status}}<p>{{.OrderNo}} {{.Status}}</p>{{else}}<p>{{t("payChecking", "支付结果待确认")}}</p>{{end}}</main></body></html>

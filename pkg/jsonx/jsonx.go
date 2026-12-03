@@ -39,6 +39,11 @@ func Marshal(v any, opts ...jsonv2.Options) ([]byte, error) {
 	return jsonv2.Marshal(v, withV1(opts...)...)
 }
 
+// MarshalSign 编码供外部签名协议使用的紧凑 JSON，保留 Unicode 和 HTML 字符原样。
+func MarshalSign(v any) ([]byte, error) {
+	return jsonv2.Marshal(v, jsonv2.Deterministic(true))
+}
+
 func MarshalIndent(v any, prefix, indent string, opts ...jsonv2.Options) ([]byte, error) {
 	raw, err := Marshal(v, opts...)
 	if err != nil {
