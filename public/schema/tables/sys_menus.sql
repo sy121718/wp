@@ -118,7 +118,7 @@ INSERT INTO public.sys_menus VALUES
 	(43, 'product:brand_list', '商品品牌', 95, 2, '/admin/product-brands', 'view.product.brands', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.202308+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(50, 'product:tag_list', '商品标签', 95, 2, '/admin/product-tags', 'view.product.tags', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.205987+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(70, 'masterdata:change_list', '变更记录', 95, 2, '/admin/masterdata/changes', 'view.masterdata.changes', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:55.238929+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(89, 'order:list', '订单管理', 96, 2, '/admin/orders', 'view.order', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.270502+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
+	(89, 'order:list', '全部订单', 96, 2, '/admin/orders', 'view.order', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.270502+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(90, 'order:coupon_list', '优惠码', 96, 2, '/admin/coupons', 'view.order.coupon', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.270502+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(93, 'page:redirect_view', '重定向管理', 238, 2, '/admin/page-redirects', 'view.page.redirects', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.520069+08', 0, '2026-11-21 00:00:00+00', NULL, NULL),
 	(71, 'mail:account_list', '邮箱管理', 122, 2, '/admin/mail', 'view.mail', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.2406+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
@@ -129,7 +129,7 @@ INSERT INTO public.sys_menus VALUES
 	(104, 'datarule:list', '数据权限', 94, 2, '/admin/datarules', '', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(105, 'contenttemplate:list', '内容模板', 97, 2, '/admin/content-templates', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(106, 'navigation:list', '导航菜单', 97, 2, '/admin/navigations', '', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(108, 'order:return_list', '退货入库', 96, 2, '/admin/returns', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
+	(108, 'order:aftersale_list', '售后单', 96, 2, '/admin/returns', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(109, 'project:theme_list', '主题管理', 97, 2, '/admin/themes', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(110, 'project:detail', '站点设置', 97, 2, '/admin/settings', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(111, 'seo:audit', 'SEO 控制台', 238, 2, '/admin/seo', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
@@ -377,7 +377,7 @@ INSERT INTO public.sys_menus VALUES
 	ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(265, 'order:pending_ship', '待发货', 96, 2, '/admin/orders/pending-ship', '', '', '', 1, 0, 0, 1, 2, '仓库待发货：按包裹整包拣货出库', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'admin.orders.pendingShip.title')
+
 	ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
@@ -401,7 +401,7 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(293, 'order:overview', '订单概览', 96, 2, '/admin/orders/overview', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeOvTitle'),
-	(294, 'order:settings', '订单设置', 96, 2, '/admin/orders/settings', '', '', 'settings', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeSetTitle'),
+	(294, 'order:settings_view', '订单设置', 96, 2, '/admin/orders/settings', '', '', 'settings', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeSetTitle'),
 	(295, 'product:overview', '商品概览', 95, 2, '/admin/products/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'poOvTitle'),
 	(296, 'inventory:outbound_list', '待出库', 2, 2, '/admin/inventory/outbound', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odOutTitle'),
 	(297, 'inventory:return_inbound_list', '退货入库', 2, 2, '/admin/inventory/return-inbound', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odRetTitle')
@@ -415,3 +415,11 @@ INSERT INTO public.sys_menus VALUES
 	(302, 'order:replace_item', '凭证换品', 89, 3, '', '', '', '', 1, 0, 0, 1, 21, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnReplace'),
 	(303, 'order:reship', '补发', 89, 3, '', '', '', '', 1, 0, 0, 1, 22, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeBtnReship')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(304, 'order:pending_list', '待处理订单', 96, 2, '/admin/orders/pending', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owPending'),
+	(305, 'order:completed_list', '已完结订单', 96, 2, '/admin/orders/completed', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owCompleted'),
+	(306, 'order:profit_view', '查看订单利润', 89, 3, '', '', 'order.profit_view', '', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owProfitView')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

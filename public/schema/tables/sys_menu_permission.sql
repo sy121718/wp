@@ -128,7 +128,7 @@ INSERT INTO public.sys_menu_permission VALUES
 	(96, 104, 'datarule:list', '2026-11-15 20:36:55.534492+08', '2026-11-15 20:36:55.534492+08'),
 	(97, 105, 'contenttemplate:list', '2026-11-15 20:36:55.534492+08', '2026-11-15 20:36:55.534492+08'),
 	(98, 106, 'navigation:list', '2026-11-15 20:36:55.534492+08', '2026-11-15 20:36:55.534492+08'),
-	(100, 108, 'order:return_list', '2026-11-15 20:36:55.534492+08', '2026-11-15 20:36:55.534492+08') ON CONFLICT DO NOTHING;
+	(100, 108, 'order:aftersale_list', '2026-11-15 20:36:55.534492+08', '2026-11-15 20:36:55.534492+08') ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_menu_permission VALUES
 	(101, 109, 'project:theme_list', '2026-11-15 20:36:55.534492+08', '2026-11-15 20:36:55.534492+08'),
 	(102, 110, 'project:detail', '2026-11-15 20:36:55.534492+08', '2026-11-15 20:36:55.534492+08'),
@@ -293,7 +293,7 @@ INSERT INTO public.sys_menu_permission VALUES
 
 INSERT INTO public.sys_menu_permission VALUES
 	(254, 264, 'inventory:transfer_list', '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00'),
-	(255, 265, 'order:pending_ship', '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00'),
+
 	(256, 266, 'order:carrier_list', '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00'),
 	(257, 267, 'inventory:transfer_create', '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00')
 ON CONFLICT DO NOTHING;
@@ -316,7 +316,7 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menu_permission VALUES
 	(267, 293, 'order:overview', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
-	(268, 294, 'order:settings', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(268, 294, 'order:settings_view', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(269, 295, 'product:overview', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(270, 296, 'inventory:outbound_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(271, 297, 'inventory:return_inbound_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
@@ -330,3 +330,11 @@ INSERT INTO public.sys_menu_permission VALUES
 	(276, 302, 'order:replace_item', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 	(277, 303, 'order:reship', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menu_permission VALUES
+	(278, 304, 'order:pending_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(279, 305, 'order:completed_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
+	(280, 306, 'order:profit_view', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menu_permission), true);
