@@ -54,7 +54,7 @@ func (h *Handle) Review(c *gin.Context) {
 		pageview.FailScene(c, "comment", err)
 		return
 	}
-	pageview.RenderFragment(c, "admin/comment/comment_review_result.html", pageview.Objects(
+	pageview.RenderFragment(c, "admin/comment/components/comment_review_result.html", pageview.Objects(
 		pageview.Object("Affected", reviewAffected(res)),
 		pageview.Object("Status", reviewStatus(res)),
 	))
