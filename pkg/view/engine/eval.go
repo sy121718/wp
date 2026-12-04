@@ -82,6 +82,11 @@ type Runtime struct {
 	// requestCtx 是请求级 Go context（与模板点上下文 context 字段无关，
 	// 后者由 Context() 暴露，语义不能混用）。
 	requestCtx context.Context
+
+	// onceSeen 记录本次执行里已经被 once() 命中过的键。
+	onceSeen map[string]struct{}
+	// stacks 保存 push()/stack() 的具名片段，按插入顺序拼接。
+	stacks map[string][]string
 }
 
 // Context returns the current context value
@@ -254,6 +259,8 @@ func (st *Runtime) recover(err *error) {
 	st.scope = &scope{}
 	st.context = reflect.Value{}
 	st.requestCtx = nil
+	st.onceSeen = nil
+	st.stacks = nil
 	pool_State.Put(st)
 	if recovered := recover(); recovered != nil {
 		var ok bool

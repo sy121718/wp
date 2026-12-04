@@ -20,6 +20,7 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"reflect"
 	"sort"
@@ -84,5 +85,44 @@ func (t *Template) ExecuteContext(ctx context.Context, w io.Writer, variables Va
 	}
 
 	st.executeList(t.Root)
+	return
+}
+
+// ExecuteBlockContext 只执行模板里的某个具名 block（单文件块直出）。
+//
+// 典型用途：一个模板文件里同时放多个可独立渲染的片段（抽屉、行、工具栏），
+// 控制器只取其中一个块响应局部请求，而不必为每个片段各建一个文件。
+func (t *Template) ExecuteBlockContext(ctx context.Context, w io.Writer, blockName string, variables VarMap, data any) (err error) {
+	return t.ExecuteBlocksContext(ctx, w, []string{blockName}, variables, data)
+}
+
+// ExecuteBlocksContext 按给定顺序执行多个具名 block，写入同一个 writer。
+func (t *Template) ExecuteBlocksContext(ctx context.Context, w io.Writer, blockNames []string, variables VarMap, data any) (err error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	st := pool_State.Get().(*Runtime)
+	defer st.recover(&err)
+
+	st.requestCtx = ctx
+	st.blocks = t.processedBlocks
+	st.variables = variables
+	st.set = t.set
+	st.Writer = w
+
+	for t.extends != nil {
+		t = t.extends
+	}
+	if data != nil {
+		st.context = reflect.ValueOf(data)
+	}
+
+	for _, name := range blockNames {
+		block, found := st.getBlock(name)
+		if !found {
+			return fmt.Errorf("block %q 不存在于模板 %q", name, t.ParseName)
+		}
+		st.executeList(block.List)
+	}
 	return
 }

@@ -49,6 +49,10 @@ func init() {
 		"map":       reflect.ValueOf(newMap),
 		"slice":     reflect.ValueOf(newSlice),
 		"array":     reflect.ValueOf(newSlice),
+		"once":      reflect.ValueOf(newOnceFunc()),
+		"push":      reflect.ValueOf(newPushFunc()),
+		"stack":     reflect.ValueOf(newStackFunc()),
+		"attrs":     reflect.ValueOf(newAttrsFunc()),
 		"isset": reflect.ValueOf(Func(func(a Arguments) reflect.Value {
 			a.RequireNumOfArguments("isset", 1, -1)
 			for i := 0; i < a.NumOfArguments(); i++ {
