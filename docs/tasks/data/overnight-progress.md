@@ -26,3 +26,8 @@
 | T54-A1 | DONE | `b46af55f4` | 内化 Jet v6.3.3 至 pkg/view/engine（20 核心 .go + 测试 + testData + jettest/utils/loaders），全仓 75 处 import 换成本仓包，go.mod 移除外部依赖；上游测试/pkg/view/internal/templates/viewtest/architecture 全绿 |
 | T54-A2 | DONE | `200221101` | 引擎现代演化：ExecuteContext/RequestContext、结构化 TemplateError、iter.Seq 支持、dump 仅开发模式、LocalCache 适配、Diagnose/SourceSnippet、ioutil 与 interface{} 清理；渲染缓冲池化（2929→2766 ns/op，22→19 allocs） |
 | T54-A3 | PARTIAL | `6b4f0d9b8` | 块直出 ExecuteBlockContext/ExecuteBlocksContext、once/push/stack/attrs、cmd/jetcheck（语法+引用+短标签）；未实施 `??`/`?.` 与 DTO 字段对齐；jetcheck 报出 7 处既有 statusLabel 未注册缺陷 |
+| T57-A | DONE | `4ccfa95f2` | 倒排无锁快照 + Translator 值对象（8.8 ns/op, 0 alloc）+ 确定性回退链 + 单趟占位符（防二次替换）+ Plural |
+| T57-B | PARTIAL | `1fc9c4347` | ctx 直通（WithTranslator + Render 走 ExecuteContext）+ jetcheck 词条缺词/占位符对账；内容译文缓存与批量翻译工作台按前置未落地跳过 |
+| T54-B | NOT_STARTED | — | 前端 wp-htmx 协议层收口、微控件、插槽部件与 dev ui-kit 未实施（需 TS/CSS/组件契约 + assetbuild，超出本夜预算） |
+| T55-A/B/C | NOT_STARTED | — | 组件瘦身、构建器并行缓存与画布热更新未实施 |
+| T56-S0..S5 | NOT_STARTED | — | 去 Gin 切回 net/http 未实施 |
