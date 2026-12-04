@@ -1,6 +1,7 @@
 package jet
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -23,11 +24,19 @@ type ScopeCarrier interface {
 type ScopeWriter struct {
 	gin.ResponseWriter
 	scope RenderScope
+	// reqCtx 是本次请求的 Go context（由 gin.Context 取），
+	// 渲染时交给 Template.ExecuteContext，模板函数可经 Runtime.RequestContext() 读取。
+	reqCtx context.Context
 }
 
 // RenderScope 让 jetInstance 通过 ScopeCarrier 接口取到上下文。
 func (w *ScopeWriter) RenderScope() (RenderScope, bool) {
 	return w.scope, true
+}
+
+// RequestContext 让渲染器把请求 context 传进引擎（不改变 ScopeCarrier 的既有契约）。
+func (w *ScopeWriter) RequestContext() context.Context {
+	return w.reqCtx
 }
 
 // Unwrap 让 httptest 之类的工具能穿透到原始 writer。
@@ -39,7 +48,11 @@ func WithRenderScope(c *gin.Context, scope RenderScope) {
 	if c == nil || c.Writer == nil {
 		return
 	}
-	c.Writer = &ScopeWriter{ResponseWriter: c.Writer, scope: scope}
+	var reqCtx context.Context
+	if c.Request != nil {
+		reqCtx = c.Request.Context()
+	}
+	c.Writer = &ScopeWriter{ResponseWriter: c.Writer, scope: scope, reqCtx: reqCtx}
 }
 
 // FailedRenderMiddleware 把模板渲染失败交给装配的协议出口。

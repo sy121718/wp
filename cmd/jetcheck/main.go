@@ -26,6 +26,8 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
+
+	json "go_wp/pkg/jsonx"
 )
 
 func main() {
@@ -34,6 +36,7 @@ func main() {
 	exts := flag.String("ext", ".html,.jet", "模板扩展名（逗号分隔）")
 	shared := flag.String("shared", "pkg/view/ui/templates,pkg/builder/editor/templates", "其余模板根（逗号分隔，公共 partial 与编辑器源）")
 	allow := flag.String("allow", "", "忽略的模板函数名（逗号分隔；用于已知待修缺陷，慎用）")
+	langDir := flag.String("lang-dir", "public/lang", "词条默认源目录（空串关闭缺词对账）")
 	verbose := flag.Bool("v", false, "打印检查通过的文件数")
 	flag.Parse()
 
@@ -46,7 +49,12 @@ func main() {
 		allowed[name] = struct{}{}
 	}
 	roots := append([]string{*root}, splitExts(*shared)...)
-	issues, checked, err := run(*dir, roots, splitExts(*shared), splitExts(*exts), allowed)
+	dictionaries, err := loadDictionaries(*langDir)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "jetcheck:", err)
+		os.Exit(2)
+	}
+	issues, checked, err := run(*dir, roots, splitExts(*shared), splitExts(*exts), allowed, dictionaries)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "jetcheck:", err)
 		os.Exit(2)
@@ -74,7 +82,7 @@ func splitExts(raw string) []string {
 	return out
 }
 
-func run(dir string, roots []string, shared []string, exts []string, allowed map[string]struct{}) (issues []string, checked int, err error) {
+func run(dir string, roots []string, shared []string, exts []string, allowed map[string]struct{}, dicts map[string]map[string]string) (issues []string, checked int, err error) {
 	root := roots[0]
 	files, err := collectTemplates(dir, exts)
 	if err != nil {
@@ -117,6 +125,7 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 		code := stripJetComments(string(content))
 		issues = append(issues, checkReferences(rel, code, roots)...)
 		issues = append(issues, checkShortTags(rel, code, funcs, allowed)...)
+		issues = append(issues, checkTranslations(rel, code, dicts)...)
 	}
 	return issues, checked, nil
 }
@@ -270,4 +279,159 @@ func collectRegisteredFuncs() (map[string]struct{}, error) {
 		}
 	}
 	return out, nil
+}
+
+// 词条默认源：public/lang/<lang>/<module>.json，entries[].key / value。
+type langEntry struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+type langDocument struct {
+	Module  string      `json:"module"`
+	Lang    string      `json:"lang"`
+	Entries []langEntry `json:"entries"`
+}
+
+// loadDictionaries 收集每个语言的 key → value；目录为空时返回 nil（关闭对账）。
+func loadDictionaries(dir string) (map[string]map[string]string, error) {
+	if strings.TrimSpace(dir) == "" {
+		return nil, nil
+	}
+	out := map[string]map[string]string{}
+	langs, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	for _, langEntryDir := range langs {
+		if !langEntryDir.IsDir() {
+			continue
+		}
+		lang := langEntryDir.Name()
+		dict := map[string]string{}
+		files, err := os.ReadDir(filepath.Join(dir, lang))
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			if f.IsDir() || !strings.HasSuffix(f.Name(), ".json") {
+				continue
+			}
+			raw, err := os.ReadFile(filepath.Join(dir, lang, f.Name()))
+			if err != nil {
+				return nil, err
+			}
+			var doc langDocument
+			if err := json.Unmarshal(raw, &doc); err != nil {
+				return nil, fmt.Errorf("%s/%s: %w", lang, f.Name(), err)
+			}
+			for _, e := range doc.Entries {
+				if e.Key == "" {
+					continue
+				}
+				dict[e.Key] = e.Value
+			}
+		}
+		out[lang] = dict
+	}
+	return out, nil
+}
+
+var translateCallPattern = regexp.MustCompile(`\bt\(\s*"([A-Za-z][A-Za-z0-9_]*)"\s*,\s*"([^"]*)"`)
+
+// checkTranslations 对账模板里的 t(key, fallback) 与词条默认源：
+//   - key 在任一语言里都不存在 → 缺词；
+//   - fallback 与词条 value 的具名占位符集合不一致 → 占位符漂移（翻译后会缺参）。
+func checkTranslations(rel, content string, dicts map[string]map[string]string) []string {
+	if len(dicts) == 0 {
+		return nil
+	}
+	var issues []string
+	for _, m := range translateCallPattern.FindAllStringSubmatchIndex(content, -1) {
+		key := content[m[2]:m[3]]
+		fallback := content[m[4]:m[5]]
+		line := 1 + strings.Count(content[:m[0]], "\n")
+
+		found := false
+		for _, dict := range dicts {
+			if _, ok := dict[key]; ok {
+				found = true
+				break
+			}
+		}
+		if !found {
+			issues = append(issues, fmt.Sprintf("%s:%d: 词条 %q 在 public/lang 下不存在（缺词会退回归口文案）", rel, line, key))
+			continue
+		}
+		for lang, dict := range dicts {
+			value, ok := dict[key]
+			if !ok {
+				continue
+			}
+			if diff := placeholderDiff(fallback, value); diff != "" {
+				issues = append(issues, fmt.Sprintf("%s:%d: 词条 %q 的 %s 占位符与模板兜底不一致：%s", rel, line, key, lang, diff))
+			}
+		}
+	}
+	return issues
+}
+
+// placeholderDiff 比较「模板兜底」与「词条 value」的具名占位符集合：
+// 兜底缺少 = 词条 value 需要、但模板兜底没写；兜底多出 = 兜底写了、词条没有。
+func placeholderDiff(fallback, value string) string {
+	pf, pv := placeholderNames(fallback), placeholderNames(value)
+	var missing, extra []string
+	for name := range pv {
+		if _, ok := pf[name]; !ok {
+			missing = append(missing, name)
+		}
+	}
+	for name := range pf {
+		if _, ok := pv[name]; !ok {
+			extra = append(extra, name)
+		}
+	}
+	if len(missing) == 0 && len(extra) == 0 {
+		return ""
+	}
+	sort.Strings(missing)
+	sort.Strings(extra)
+	var parts []string
+	if len(missing) > 0 {
+		parts = append(parts, "兜底缺少 {"+strings.Join(missing, "},{")+"}")
+	}
+	if len(extra) > 0 {
+		parts = append(parts, "兜底多出 {"+strings.Join(extra, "},{")+"}")
+	}
+	return strings.Join(parts, "；")
+}
+
+func placeholderNames(text string) map[string]struct{} {
+	out := map[string]struct{}{}
+	for i := 0; i < len(text); i++ {
+		if text[i] != '{' {
+			continue
+		}
+		end := strings.IndexByte(text[i+1:], '}')
+		if end < 0 {
+			break
+		}
+		name := text[i+1 : i+1+end]
+		valid := name != ""
+		for j := 0; j < len(name); j++ {
+			c := name[j]
+			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_') {
+				valid = false
+				break
+			}
+		}
+		if valid {
+			out[name] = struct{}{}
+		}
+		i += end
+	}
+	return out
 }

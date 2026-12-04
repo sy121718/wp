@@ -2,6 +2,7 @@ package jet
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"net/http"
 	"sync"
@@ -19,6 +20,12 @@ import (
 type Source struct {
 	Dir           string
 	ReleaseLoader Loader
+}
+
+// RequestContextCarrier 是可选的渲染上下文来源：实现了它的 ResponseWriter
+// 会把请求 Go context 交给引擎（Template.ExecuteContext）。
+type RequestContextCarrier interface {
+	RequestContext() context.Context
 }
 
 // NewJetHTMLRenderWithSource 接受应用装配好的模板源。
@@ -107,7 +114,13 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	buf.Reset()
 	defer releaseRenderBuffer(buf)
 
-	if err = t.Execute(buf, vars, i.data); err != nil {
+	// 请求 context 经 ScopeCarrier 的扩展接口取；模板函数用它读取请求事实
+	// （语言、请求 ID、取消信号），点上下文仍是 i.data。
+	var reqCtx context.Context
+	if carrier, ok := w.(RequestContextCarrier); ok {
+		reqCtx = carrier.RequestContext()
+	}
+	if err = t.ExecuteContext(reqCtx, buf, vars, i.data); err != nil {
 		return i.renderError(err)
 	}
 	i.WriteContentType(w)
