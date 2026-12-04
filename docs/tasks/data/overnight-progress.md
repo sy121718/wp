@@ -22,3 +22,5 @@
 ## 追加任务（用户 m00458，放在全部 T48–T57 之后再执行）
 按 `docs/frontend-modernization-taskbook.md` 完成前端现代化 M1–M10（批 1 M1–M4 → 批 2 M5–M7 → 批 3 M8–M10），批内不询问、全部改完统一验收：`go run ./cmd/assetbuild && go run ./cmd/assetbuild -check`、`go build ./... && go vet ./...`、定向测试（builder/view/pipeline/workbench/media）、`bash scripts/check-all.sh`、浏览器实测（IME 组字回车、Skip Link 与 dialog/右键菜单焦点流、prefers-reduced-motion、animation-timeline 不支持时的降级）。红线：不替换 select.ts 为 appearance: base-select、不删 dialog 遮罩关闭兜底、不无降级使用 sibling-index()/CSS Anchor Positioning。任务书可按重构后的现状适当调整。
 | T52-C | DONE | 43f45244a | `pkg/openapi` 契约生成器；7 用例 / build / vet / architecture 绿 |
+
+| T54-A1 | DONE | `b46af55f4` | 内化 Jet v6.3.3 至 pkg/view/engine（20 核心 .go + 测试 + testData + jettest/utils/loaders），全仓 75 处 import 换成本仓包，go.mod 移除外部依赖；上游测试/pkg/view/internal/templates/viewtest/architecture 全绿 |
