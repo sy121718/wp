@@ -41,26 +41,26 @@ var formSpecs = map[string]formSpec{
 }
 
 type Props struct {
-	Mode string `json:"mode,omitempty" ct:"select,login=登录,register=注册,forgot=找回密码,reset=重置密码,account=我的账号,profile=账号资料,preference=账号偏好,password=修改密码,sessions=登录设备,default=account,sec=content,label=功能视图"`
+	Mode string `json:"mode,omitempty" ct:"select,login=登录,register=注册,forgot=找回密码,reset=重置密码,account=我的账号,profile=账号资料,preference=账号偏好,password=修改密码,sessions=登录设备,default=account,sec=content,label=功能视图" l10n:"-"`
 
-	Title       string `json:"title,omitempty" ct:"text,maxlen=30,sec=content,label=标题"`
-	Description string `json:"description,omitempty" ct:"textarea,maxlen=240,sec=content,label=说明"`
+	Title       string `json:"title,omitempty" ct:"text,maxlen=30,sec=content,label=标题" l10n:"text,maxRunes=30"`
+	Description string `json:"description,omitempty" ct:"textarea,maxlen=240,sec=content,label=说明" l10n:"text"`
 
 	ShowTitle bool `json:"showTitle,omitempty" ct:"bool,sec=content,label=显示标题"`
 
-	Next string `json:"next,omitempty" ct:"string,maxlen=200,sec=content,label=登录后跳转地址"`
+	Next string `json:"next,omitempty" ct:"string,maxlen=200,sec=content,label=登录后跳转地址" l10n:"-"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=主色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=主色" l10n:"-"`
 
-	MaxWidth string `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=容器最大宽度"`
+	MaxWidth string `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=容器最大宽度" l10n:"-"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角" l10n:"-"`
 
-	BtnColor string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
+	BtnColor string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -91,8 +91,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 			"next":      "",
 		},
 		TypeName: Type,
-
-		Translatable: []string{"title", "description"},
 	},
 }}
 

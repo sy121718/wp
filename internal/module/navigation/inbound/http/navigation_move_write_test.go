@@ -65,7 +65,7 @@ func newMoveWriteRouter(svc navigationcontract.NavigationService) *gin.Engine {
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.POST("/api/navigation/move", pageview.HTMLFragment, NewHandle(svc, nil).Move)
+	router.POST("/api/navigation/move", pageview.HTMLFragment, NewHandle(svc).Move)
 	return router
 }
 

@@ -8,6 +8,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 )
@@ -17,6 +18,8 @@ func (s *Service) PublicProductOptions(ctx context.Context, req *productdto.Publ
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
 
+	// 访客读取同样要带工程作用域：sys_localization 按工程 FORCE RLS。
+	ctx = core.WithBuildProjectID(ctx, req.ProjectID)
 	row, err := s.m.GetPublicOptionFacts(ctx, req.ProductID, req.ProjectID)
 	if err != nil {
 		return nil, mapNotFound(err)

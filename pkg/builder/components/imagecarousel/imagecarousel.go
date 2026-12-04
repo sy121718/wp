@@ -140,19 +140,21 @@ var presetRatios = map[string]string{
 }
 
 type Item struct {
-	URL string `json:"url,omitempty" ct:"media"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Alt string `json:"alt,omitempty"`
+	URL string `json:"url,omitempty" ct:"media" l10n:"-"`
 
-	Title string `json:"title,omitempty"`
+	Alt string `json:"alt,omitempty" l10n:"plain"`
 
-	Subtitle string `json:"subtitle,omitempty"`
+	Title string `json:"title,omitempty" l10n:"plain"`
 
-	Link string `json:"link,omitempty"`
+	Subtitle string `json:"subtitle,omitempty" l10n:"plain"`
 
-	LinkTarget string `json:"linkTarget,omitempty"`
+	Link string `json:"link,omitempty" l10n:"-"`
 
-	ButtonText string `json:"buttonText,omitempty"`
+	LinkTarget string `json:"linkTarget,omitempty" l10n:"-"`
+
+	ButtonText string `json:"buttonText,omitempty" l10n:"-"`
 }
 
 type PerView struct {
@@ -173,7 +175,7 @@ type Props struct {
 
 	// Effect 是切换效果。多张同屏时 cube/flip/coverflow/stack/parallax 会降级成平移，
 	// 见 effectStackedOnly 的兼容矩阵说明。
-	Effect string `json:"effect,omitempty" ct:"select,slide=平移,fade=淡入淡出,zoom=缩放淡入,cube=3D 立方体,flip=立体翻转,coverflow=封面流,parallax=视差,stack=卡片堆叠,iris=圆形揭示,blinds=百叶窗,default=slide,sec=content,label=切换效果,help=立方体/翻转/封面流/视差/卡片堆叠只在每屏一张时生效，多张时按平移处理。"`
+	Effect string `json:"effect,omitempty" ct:"select,slide=平移,fade=淡入淡出,zoom=缩放淡入,cube=3D 立方体,flip=立体翻转,coverflow=封面流,parallax=视差,stack=卡片堆叠,iris=圆形揭示,blinds=百叶窗,default=slide,sec=content,label=切换效果,help=立方体/翻转/封面流/视差/卡片堆叠只在每屏一张时生效，多张时按平移处理。" l10n:"-"`
 
 	// SlidesToScroll 是一次切换几张：与 PerView 配合决定翻页粒度。
 	SlidesToScroll int `json:"slidesToScroll,omitempty" ct:"slider,min=1,max=6,default=1,sec=content,label=一次切换几张,help=配合「每屏张数」：每屏 3 张、一次切 1 张是逐张推进；一次切 3 张是整页翻。"`
@@ -188,19 +190,19 @@ type Props struct {
 
 	Loop bool `json:"loop,omitempty" ct:"bool,sec=content,label=循环播放"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距" l10n:"-"`
 
-	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,original=原图,1:1=1:1,4:3=4:3,16:9=16:9,3:2=3:2,default=16:9,sec=style,label=宽高比"`
+	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,original=原图,1:1=1:1,4:3=4:3,16:9=16:9,3:2=3:2,default=16:9,sec=style,label=宽高比" l10n:"-"`
 
-	ObjectFit string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,fill=拉伸填满,default=cover,sec=style,label=填充方式"`
+	ObjectFit string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,fill=拉伸填满,default=cover,sec=style,label=填充方式" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=圆角" l10n:"-"`
 
-	CaptionMode string `json:"captionMode,omitempty" ct:"select,none=不显示,overlay=压在图上,below=图片下方,default=overlay,sec=style,label=图注位置"`
+	CaptionMode string `json:"captionMode,omitempty" ct:"select,none=不显示,overlay=压在图上,below=图片下方,default=overlay,sec=style,label=图注位置" l10n:"-"`
 
-	CaptionAlign string `json:"captionAlign,omitempty" ct:"select,left=左对齐,center=居中,default=left,sec=style,label=图注对齐"`
+	CaptionAlign string `json:"captionAlign,omitempty" ct:"select,left=左对齐,center=居中,default=left,sec=style,label=图注对齐" l10n:"-"`
 
-	OverlayColor string `json:"overlayColor,omitempty" ct:"color,maxlen=100,sec=style,label=遮罩颜色"`
+	OverlayColor string `json:"overlayColor,omitempty" ct:"color,maxlen=100,sec=style,label=遮罩颜色" l10n:"-"`
 
 	// 箭头与圆点样式：与 core.slider 完全同形的一组字段，变量名也统一用
 	// --sky-slider-*（三个轮播共享同一套声明，以后抽公共时不用改数据）。
@@ -208,34 +210,34 @@ type Props struct {
 	// 因此 Palette().DefaultProps 不写这些键 —— 默认值只有一处来源。
 	ArrowSize int `json:"arrowSize,omitempty" ct:"slider,min=8,max=80,default=40,sec=arrow,label=箭头尺寸(px)"`
 
-	ArrowStyle string `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=arrow,label=箭头样式"`
+	ArrowStyle string `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=arrow,label=箭头样式" l10n:"-"`
 
-	ArrowBg string `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头底色"`
+	ArrowBg string `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头底色" l10n:"-"`
 
-	ArrowColor string `json:"arrowColor,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头颜色"`
+	ArrowColor string `json:"arrowColor,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头颜色" l10n:"-"`
 
 	ArrowRadius int `json:"arrowRadius,omitempty" ct:"slider,min=0,max=50,default=50,sec=arrow,label=箭头圆角(%)"`
 
-	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,default=inside,sec=arrow,label=箭头位置"`
+	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,default=inside,sec=arrow,label=箭头位置" l10n:"-"`
 
 	// 箭头图标：空值沿用 chevron-left / chevron-right（存量文档产物不变），
 	// 非空必须命中内置图标库（ValidateSelf 校验）。
-	ArrowPrevIcon string `json:"arrowPrevIcon,omitempty" ct:"icon,sec=arrow,label=上一张图标"`
+	ArrowPrevIcon string `json:"arrowPrevIcon,omitempty" ct:"icon,sec=arrow,label=上一张图标" l10n:"-"`
 
-	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标"`
+	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标" l10n:"-"`
 
-	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,default=dot,sec=dot,label=圆点样式"`
+	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,default=dot,sec=dot,label=圆点样式" l10n:"-"`
 
 	DotSize int `json:"dotSize,omitempty" ct:"slider,min=4,max=16,default=8,sec=dot,label=圆点尺寸(px)"`
 
-	DotColor string `json:"dotColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点颜色"`
+	DotColor string `json:"dotColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点颜色" l10n:"-"`
 
-	DotActiveColor string `json:"dotActiveColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点选中颜色"`
+	DotActiveColor string `json:"dotActiveColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点选中颜色" l10n:"-"`
 
 	DotGap int `json:"dotGap,omitempty" ct:"slider,min=2,max=24,default=8,sec=dot,label=圆点间距(px)"`
 
 	// 圆点图标：空值保留 DotStyle 的形状；非空每颗圆点渲染这个 svg（currentColor 跟随配色）。
-	DotIcon string `json:"dotIcon,omitempty" ct:"icon,sec=dot,label=圆点图标"`
+	DotIcon string `json:"dotIcon,omitempty" ct:"icon,sec=dot,label=圆点图标" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -281,7 +283,6 @@ var Widget = core.Atom[Props]{
 			"overlayColor":   "rgba(0,0,0,0.55)",
 		},
 		ContentKeys:   []string{"items"},
-		Translatable:  []string{"alt", "title", "subtitle"},
 		ValidateExtra: validateExtra,
 	},
 }

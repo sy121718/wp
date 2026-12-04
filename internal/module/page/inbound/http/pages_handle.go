@@ -164,10 +164,6 @@ type pagesAdminHandle struct {
 	blocks blockcontract.BlockService
 
 	blueprints blueprintcontract.BlueprintService
-
-	siteIndex siteContentIndexCache
-
-	contentStore contentTranslationPort
 }
 
 func NewPagesAdminHandle(pages pagecontract.PageService, projects projectcontract.ProjectReader,
@@ -188,7 +184,6 @@ func (h *pagesAdminHandle) projectCreatePort() projectcontract.ProjectCreator {
 }
 
 type PagesAdminHandle = pagesAdminHandle
-
 
 func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []pagedto.BlueprintOption {
 	if h.blueprints == nil {

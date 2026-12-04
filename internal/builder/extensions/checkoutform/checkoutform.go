@@ -22,28 +22,30 @@ const (
 )
 
 type Field struct {
-	Key string `json:"key"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Label string `json:"label,omitempty" ct:"string,maxlen=60,sec=content,label=标签"`
+	Key string `json:"key" l10n:"-"`
+
+	Label string `json:"label,omitempty" ct:"string,maxlen=60,sec=content,label=标签" l10n:"plain"`
 
 	Required bool `json:"required,omitempty" ct:"bool,sec=content,label=必填"`
 
-	Placeholder string `json:"placeholder,omitempty" ct:"string,maxlen=120,sec=content,label=占位提示"`
+	Placeholder string `json:"placeholder,omitempty" ct:"string,maxlen=120,sec=content,label=占位提示" l10n:"plain"`
 }
 
 type Props struct {
 	Fields []Field `json:"fields,omitempty"`
 
-	SubmitLabel string `json:"submitLabel,omitempty" ct:"string,maxlen=40,sec=content,label=提交按钮文字"`
+	SubmitLabel string `json:"submitLabel,omitempty" ct:"string,maxlen=40,sec=content,label=提交按钮文字" l10n:"plain"`
 
 	CollectBilling bool `json:"collectBilling,omitempty" ct:"bool,sec=content,label=收集账单地址"`
 
-	CardBg      string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=容器背景色"`
-	InputBg     string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色"`
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=控件与按钮圆角"`
-	BtnBg       string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=提交按钮背景色"`
-	BtnColor    string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=提交按钮文字色"`
+	CardBg      string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=容器背景色" l10n:"-"`
+	InputBg     string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色" l10n:"-"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=控件与按钮圆角" l10n:"-"`
+	BtnBg       string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=提交按钮背景色" l10n:"-"`
+	BtnColor    string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=提交按钮文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -74,8 +76,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"submitLabel", "label", "placeholder"},
 	},
 }}
 

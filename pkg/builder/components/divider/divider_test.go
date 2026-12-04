@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/l10n"
 )
 
 func TestValidateExtra(t *testing.T) {
@@ -141,7 +142,7 @@ func TestCompileCSS(t *testing.T) {
 // 缺陷 4 的核对：Translatable 声明的是扁平字段名 text，值路径由 collectValue 按
 // json key 递归命中（inset.text）；core 的收集规则禁止点号，写 inset.text 会被直接拒绝。
 func TestTranslatableFieldResolvesNestedInsetText(t *testing.T) {
-	if err := core.ValidateTranslatable(&Props{}, Widget.Spec.Translatable); err != nil {
+	if err := core.ValidateTranslatable(&Props{}, Widget.Translatable()); err != nil {
 		t.Fatalf("Translatable 声明必须通过校验: %v", err)
 	}
 	if err := core.ValidateTranslatable(&Props{}, []string{"inset.text"}); err == nil {
@@ -151,8 +152,8 @@ func TestTranslatableFieldResolvesNestedInsetText(t *testing.T) {
 	if !ok {
 		t.Fatal("text 未解析到控件元数据")
 	}
-	if meta.Kind != core.ControlText || meta.MaxLen != 50 {
-		t.Fatalf("text 元数据 = %+v，期望 text/50", meta)
+	if meta.Kind != l10n.KindText || meta.MaxLen != 50 || meta.Control != core.ControlText {
+		t.Fatalf("text 元数据 = %+v，期望 kind=text/maxRunes=50/control=text", meta)
 	}
 }
 

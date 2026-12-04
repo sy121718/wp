@@ -13,6 +13,9 @@ import (
 // 放在 DTO 里而不是控制器里：同一条表单会被新建、更新与 SEO 评分三个端点复用，
 // 清洗与取值的口径只能有一份。
 type ArticleFormReq struct {
+	// ProjectID 决定文章归属的工程：contents 是工程隔离表，
+	// 写入口必须显式给出，不从会话或全局当前工程推断。
+	ProjectID string `form:"projectId"`
 	ID               string `form:"id"`
 	Slug             string `form:"slug"`
 	Title            string `form:"title"`
@@ -65,12 +68,14 @@ type ArticleRebuildReq struct {
 
 // ArticleDeleteReq 是单条删除表单。
 type ArticleDeleteReq struct {
-	ID string `form:"id"`
+	ProjectID string `form:"projectId"`
+	ID        string `form:"id"`
 }
 
 // ArticleBulkDeleteReq 是文章批量删除表单：ids 按真实字段重复提交。
 type ArticleBulkDeleteReq struct {
-	IDs []string `form:"ids"`
+	ProjectID string   `form:"projectId"`
+	IDs       []string `form:"ids"`
 }
 
 // ArticleImportReq 是「正文导入画布」的表单：预览取 id，创建取工程与新页面路径。

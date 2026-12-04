@@ -146,15 +146,17 @@ const (
 // StaticItem 是静态录入的一条商品。字段保持扁平字符串，
 // 与集合项的 JSON 字符串字段同口径，复用同一套卡片解析逻辑。
 type StaticItem struct {
-	Title        string `json:"title,omitempty"`
-	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图"`
-	HoverImage   string `json:"hoverImage,omitempty" ct:"media,maxlen=400,sec=content,label=悬停第二图"`
-	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明"`
-	Brand        string `json:"brand,omitempty" ct:"text,maxlen=60,sec=content,label=品牌"`
-	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格"`
-	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价"`
-	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）"`
-	Link         string `json:"link,omitempty" ct:"text,maxlen=200,sec=content,label=链接"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Title        string `json:"title,omitempty" l10n:"-"`
+	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图" l10n:"-"`
+	HoverImage   string `json:"hoverImage,omitempty" ct:"media,maxlen=400,sec=content,label=悬停第二图" l10n:"-"`
+	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明" l10n:"-"`
+	Brand        string `json:"brand,omitempty" ct:"text,maxlen=60,sec=content,label=品牌" l10n:"-"`
+	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格" l10n:"-"`
+	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价" l10n:"-"`
+	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）" l10n:"text"`
+	Link         string `json:"link,omitempty" ct:"text,maxlen=200,sec=content,label=链接" l10n:"-"`
 }
 
 var fieldPathRe = regexp.MustCompile(`^(item|product)\.[a-z][a-zA-Z0-9_]*$`)
@@ -162,91 +164,91 @@ var fieldPathRe = regexp.MustCompile(`^(item|product)\.[a-z][a-zA-Z0-9_]*$`)
 type Props struct {
 	// DataMode 决定取数路径：static 走手工条目，collection 走集合源。
 	// 普通页面插入默认 static，因此不会因为字段绑定但页面不是实体实例而 422。
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式" l10n:"-"`
 
 	// StaticItems 是静态录入的商品条目；检查器原生重复项面板可增删改。
 	StaticItems []StaticItem `json:"staticItems,omitempty"`
 
-	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:product=商品列表,default=content:product,sec=collection,label=数据源,showif=dataMode:collection"`
+	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:product=商品列表,default=content:product,sec=collection,label=数据源,showif=dataMode:collection" l10n:"-"`
 
 	CollectionLimit int `json:"collectionLimit,omitempty" ct:"slider,min=1,max=100,step=1,sec=collection,label=取几条"`
 
-	FilterStatus string `json:"filterStatus,omitempty" ct:"select,=全部,draft=草稿,published=已发布,archived=已归档,default=published,sec=collection,label=状态"`
+	FilterStatus string `json:"filterStatus,omitempty" ct:"select,=全部,draft=草稿,published=已发布,archived=已归档,default=published,sec=collection,label=状态" l10n:"-"`
 
-	RelatedTo string `json:"relatedTo,omitempty" ct:"select,=无,current=当前商品关联,default=,sec=collection,label=关联推荐"`
+	RelatedTo string `json:"relatedTo,omitempty" ct:"select,=无,current=当前商品关联,default=,sec=collection,label=关联推荐" l10n:"-"`
 
-	FilterFromArchive string `json:"filterFromArchive,omitempty" ct:"select,=关闭,on=按归档上下文,default=,sec=collection,label=筛选来源"`
-	FilterCategoryID  string `json:"filterCategoryId,omitempty" ct:"entityref,category,label=分类"`
+	FilterFromArchive string `json:"filterFromArchive,omitempty" ct:"select,=关闭,on=按归档上下文,default=,sec=collection,label=筛选来源" l10n:"-"`
+	FilterCategoryID  string `json:"filterCategoryId,omitempty" ct:"entityref,category,label=分类" l10n:"-"`
 
-	FilterCategoryIDs  string `json:"filterCategoryIds,omitempty" ct:"multientityref,category,maxlen=500,sec=collection,label=分类 id 列表"`
-	FilterCategoryMode string `json:"filterCategoryMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多分类语义"`
-	FilterBrandID      string `json:"filterBrandId,omitempty" ct:"entityref,brand,label=品牌"`
+	FilterCategoryIDs  string `json:"filterCategoryIds,omitempty" ct:"multientityref,category,maxlen=500,sec=collection,label=分类 id 列表" l10n:"-"`
+	FilterCategoryMode string `json:"filterCategoryMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多分类语义" l10n:"-"`
+	FilterBrandID      string `json:"filterBrandId,omitempty" ct:"entityref,brand,label=品牌" l10n:"-"`
 
-	FilterBrandIDs  string `json:"filterBrandIds,omitempty" ct:"multientityref,brand,maxlen=500,sec=collection,label=品牌 id 列表"`
-	FilterBrandMode string `json:"filterBrandMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多品牌语义"`
-	FilterTagID     string `json:"filterTagId,omitempty" ct:"entityref,tag,label=标签"`
+	FilterBrandIDs  string `json:"filterBrandIds,omitempty" ct:"multientityref,brand,maxlen=500,sec=collection,label=品牌 id 列表" l10n:"-"`
+	FilterBrandMode string `json:"filterBrandMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多品牌语义" l10n:"-"`
+	FilterTagID     string `json:"filterTagId,omitempty" ct:"entityref,tag,label=标签" l10n:"-"`
 
-	FilterTagIDs string `json:"filterTagIds,omitempty" ct:"multientityref,tag,maxlen=500,sec=collection,label=标签 id 列表"`
+	FilterTagIDs string `json:"filterTagIds,omitempty" ct:"multientityref,tag,maxlen=500,sec=collection,label=标签 id 列表" l10n:"-"`
 
-	FilterTagMode string `json:"filterTagMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多标签语义"`
+	FilterTagMode string `json:"filterTagMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多标签语义" l10n:"-"`
 
-	OnlyOnSale string `json:"onlyOnSale,omitempty" ct:"select,=不限,on=只看在售,default=,sec=collection,label=在售"`
+	OnlyOnSale string `json:"onlyOnSale,omitempty" ct:"select,=不限,on=只看在售,default=,sec=collection,label=在售" l10n:"-"`
 
-	FilterOptionKey   string `json:"filterOptionKey,omitempty" ct:"text,maxlen=64,sec=collection,label=属性 key"`
-	FilterOptionValue string `json:"filterOptionValue,omitempty" ct:"text,maxlen=64,sec=collection,label=属性值 key"`
+	FilterOptionKey   string `json:"filterOptionKey,omitempty" ct:"text,maxlen=64,sec=collection,label=属性 key" l10n:"-"`
+	FilterOptionValue string `json:"filterOptionValue,omitempty" ct:"text,maxlen=64,sec=collection,label=属性值 key" l10n:"-"`
 
 	PageSize int `json:"pageSize,omitempty" ct:"slider,min=0,max=60,step=1,sec=collection,label=每页条数"`
 
 	Page int `json:"page,omitempty" ct:"number,min=1,max=100,sec=collection,label=页码"`
 
-	Filters string `json:"filters,omitempty" ct:"text,maxlen=120,sec=collection,label=筛选栏维度"`
+	Filters string `json:"filters,omitempty" ct:"text,maxlen=120,sec=collection,label=筛选栏维度" l10n:"text"`
 
-	CategoryMulti string `json:"categoryMulti,omitempty" ct:"select,=多选,off=单选,default=,sec=collection,label=分类多选"`
+	CategoryMulti string `json:"categoryMulti,omitempty" ct:"select,=多选,off=单选,default=,sec=collection,label=分类多选" l10n:"-"`
 
-	CaretIcon string `json:"caretIcon,omitempty" ct:"select,chevron-right=默认箭头,dot=圆点,square=方块,none=无图标,default=chevron-right,sec=collection,label=折叠图标"`
+	CaretIcon string `json:"caretIcon,omitempty" ct:"select,chevron-right=默认箭头,dot=圆点,square=方块,none=无图标,default=chevron-right,sec=collection,label=折叠图标" l10n:"-"`
 
-	PriceRanges string `json:"priceRanges,omitempty" ct:"rangelist,maxlen=200,sec=collection,label=预设价格档位"`
+	PriceRanges string `json:"priceRanges,omitempty" ct:"rangelist,maxlen=200,sec=collection,label=预设价格档位" l10n:"-"`
 
-	PriceSlider string `json:"priceSlider,omitempty" ct:"select,=随价格配置,on=开启,off=关闭,default=,sec=collection,label=价格滑块"`
+	PriceSlider string `json:"priceSlider,omitempty" ct:"select,=随价格配置,on=开启,off=关闭,default=,sec=collection,label=价格滑块" l10n:"-"`
 
-	PriceBounds string `json:"priceBounds,omitempty" ct:"text,maxlen=32,sec=collection,label=滑块边界"`
+	PriceBounds string `json:"priceBounds,omitempty" ct:"text,maxlen=32,sec=collection,label=滑块边界" l10n:"-"`
 
-	Toolbar string `json:"toolbar,omitempty" ct:"text,maxlen=120,sec=collection,label=工具条"`
+	Toolbar string `json:"toolbar,omitempty" ct:"text,maxlen=120,sec=collection,label=工具条" l10n:"-"`
 
-	PushQuery string `json:"pushQuery,omitempty" ct:"-"`
+	PushQuery string `json:"pushQuery,omitempty" ct:"-" l10n:"-"`
 
-	FilterMinPrice string `json:"filterMinPrice,omitempty" ct:"text,maxlen=16,sec=collection,label=最低价"`
-	FilterMaxPrice string `json:"filterMaxPrice,omitempty" ct:"text,maxlen=16,sec=collection,label=最高价"`
+	FilterMinPrice string `json:"filterMinPrice,omitempty" ct:"text,maxlen=16,sec=collection,label=最低价" l10n:"-"`
+	FilterMaxPrice string `json:"filterMaxPrice,omitempty" ct:"text,maxlen=16,sec=collection,label=最高价" l10n:"-"`
 
-	RatingOptions string `json:"ratingOptions,omitempty" ct:"text,maxlen=64,sec=collection,label=评分档位"`
+	RatingOptions string `json:"ratingOptions,omitempty" ct:"text,maxlen=64,sec=collection,label=评分档位" l10n:"-"`
 
-	FilterMinRating string `json:"filterMinRating,omitempty" ct:"text,maxlen=8,sec=collection,label=最低评分"`
+	FilterMinRating string `json:"filterMinRating,omitempty" ct:"text,maxlen=8,sec=collection,label=最低评分" l10n:"-"`
 
-	FilterOptions string `json:"filterOptions,omitempty" ct:"text,maxlen=500,sec=collection,label=多属性筛选"`
+	FilterOptions string `json:"filterOptions,omitempty" ct:"text,maxlen=500,sec=collection,label=多属性筛选" l10n:"-"`
 
-	OrderBy string `json:"orderBy,omitempty" ct:"select,=默认（排序号）,newest=最新创建,oldest=最早创建,priceAsc=价格从低到高,priceDesc=价格从高到低,ratingDesc=评分最高,default=,sec=collection,label=排序"`
+	OrderBy string `json:"orderBy,omitempty" ct:"select,=默认（排序号）,newest=最新创建,oldest=最早创建,priceAsc=价格从低到高,priceDesc=价格从高到低,ratingDesc=评分最高,default=,sec=collection,label=排序" l10n:"-"`
 
-	Layout string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,pagedGrid=分页网格,carousel=轮播,default=grid,sec=style,label=布局"`
+	Layout string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,pagedGrid=分页网格,carousel=轮播,default=grid,sec=style,label=布局" l10n:"-"`
 
-	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=auto,sec=style,label=桌面列数"`
-	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,4=四列,sec=style,label=平板列数"`
-	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数"`
+	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=auto,sec=style,label=桌面列数" l10n:"-"`
+	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,4=四列,sec=style,label=平板列数" l10n:"-"`
+	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数" l10n:"-"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距" l10n:"-"`
 
-	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,sec=style,label=卡片皮肤"`
+	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,sec=style,label=卡片皮肤" l10n:"-"`
 
-	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图宽高比"`
+	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图宽高比" l10n:"-"`
 
 	TitleLines int `json:"titleLines,omitempty" ct:"int,min=0,max=4,sec=style,label=标题最多行数(0不限)"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
 
-	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 
-	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=现价颜色"`
+	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=现价颜色" l10n:"-"`
 
-	EmptyText string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
+	EmptyText string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案" l10n:"-"`
 
 	ShowDiscountBadge bool `json:"showDiscountBadge,omitempty" ct:"bool,sec=content,label=显示折扣角标(-XX%)"`
 
@@ -254,18 +256,18 @@ type Props struct {
 
 	ShowBrand bool `json:"showBrand,omitempty" ct:"bool,sec=content,label=显示品牌名"`
 
-	ImageField        string `json:"imageField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图字段"`
-	ImageAltField     string `json:"imageAltField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图 alt 字段"`
-	TitleField        string `json:"titleField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标题字段"`
-	PriceField        string `json:"priceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=价格字段"`
-	ComparePriceField string `json:"comparePriceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=划线价字段"`
-	TagsField         string `json:"tagsField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标签字段"`
-	LinkField         string `json:"linkField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=链接字段"`
-	LinkPrefix        string `json:"linkPrefix,omitempty" ct:"text,maxlen=200,sec=content,label=链接前缀"`
+	ImageField        string `json:"imageField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图字段" l10n:"-"`
+	ImageAltField     string `json:"imageAltField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图 alt 字段" l10n:"-"`
+	TitleField        string `json:"titleField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标题字段" l10n:"-"`
+	PriceField        string `json:"priceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=价格字段" l10n:"-"`
+	ComparePriceField string `json:"comparePriceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=划线价字段" l10n:"-"`
+	TagsField         string `json:"tagsField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标签字段" l10n:"-"`
+	LinkField         string `json:"linkField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=链接字段" l10n:"-"`
+	LinkPrefix        string `json:"linkPrefix,omitempty" ct:"text,maxlen=200,sec=content,label=链接前缀" l10n:"-"`
 
-	ListPageLink string `json:"listPageLink,omitempty" ct:"text,maxlen=30,sec=content,label=列表页链接文案"`
-	Currency     string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
-	TitleTag     string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
+	ListPageLink string `json:"listPageLink,omitempty" ct:"text,maxlen=30,sec=content,label=列表页链接文案" l10n:"-"`
+	Currency     string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
+	TitleTag     string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

@@ -16,6 +16,8 @@ type EditorQueryReq struct {
 	EntityID   string `form:"entityId"`
 	EntityType string `form:"entityType"`
 	ReturnURL  string `form:"returnUrl"`
+	// Lang 是当前编辑语种：非主语言时画布走 Overlay、检查器只解锁可本地化字段。
+	Lang string `form:"lang"`
 }
 
 // PreviewQueryReq 是页面与全局块预览 GET 端点的查询参数。

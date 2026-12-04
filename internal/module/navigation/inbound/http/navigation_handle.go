@@ -19,13 +19,11 @@ import (
 
 type Handle struct {
 	svc navigationcontract.NavigationService
-
-	writerSvc navigationcontract.TranslationWriteService
 }
 
-// NewHandle 交出导航端点句柄：业务服务与译文写服务都由应用启动层构造后传入。
-func NewHandle(svc navigationcontract.NavigationService, writerSvc navigationcontract.TranslationWriteService) *Handle {
-	return &Handle{svc: svc, writerSvc: writerSvc}
+// NewHandle 交出导航端点句柄：业务服务由应用启动层构造后传入。
+func NewHandle(svc navigationcontract.NavigationService) *Handle {
+	return &Handle{svc: svc}
 }
 
 func (h *Handle) Create(c *gin.Context) {
@@ -73,55 +71,6 @@ func (h *Handle) Move(c *gin.Context) {
 	}
 	// 边界移动是合法结果（没有可交换的邻居），按钮在模板侧已按首末项禁用；
 	// 成功只需公共提示，不另造结果模板或导航协议。
-	pageview.Success(c)
-}
-
-// UpdateTranslations 是译文批量的明确 JSON 输入（行是 context/hash/target 三元组）。
-func (h *Handle) UpdateTranslations(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	env, err := binding.ParseJSON[navigationdto.UpdateEnvelope](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
-	}
-	if err := env.Validate(); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
-	}
-	h.updateTranslations(c, env)
-}
-
-func (h *Handle) updateTranslations(c *gin.Context, env *navigationdto.UpdateEnvelope) {
-	req, err := env.DecodeTranslation()
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
-		return
-	}
-	if h.writerSvc == nil {
-		logger.Scene("navigation").Warn("导航译文写服务未装配，拒绝译文保存")
-		pageview.FailScene(c, navigationErrScene, navigationenums.ErrTranslationWriteUnavailableError())
-		return
-	}
-	rows := make([]navigationcontract.TranslationWriteRow, 0, len(req.Rows))
-	for _, row := range req.Rows {
-		rows = append(rows, navigationcontract.TranslationWriteRow{
-			Context: row.Context, Hash: row.Hash, Target: row.Target,
-		})
-	}
-	result, err := h.writerSvc.WriteTranslations(c.Request.Context(), &navigationcontract.TranslationWriteReq{
-		ProjectID: req.ProjectID, Lang: req.Lang, Rows: rows,
-	})
-	if err != nil {
-		pageview.FailScene(c, navigationErrScene, err)
-		return
-	}
-	if result == nil {
-		logger.Scene("navigation").Warn("导航译文写服务返回空回执，按失败处理")
-		pageview.FailScene(c, navigationErrScene, navigationenums.ErrTranslationWriteUnavailableError())
-		return
-	}
-
-	// 纯成功只给公共一句提示；写入条数是明细，不进入成功消息。
 	pageview.Success(c)
 }
 

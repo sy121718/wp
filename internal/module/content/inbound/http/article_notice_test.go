@@ -35,7 +35,7 @@ func (s *articleBulkDeleteStub) Delete(_ context.Context, req *contentdto.Delete
 }
 
 // BulkDeleteArticles 复刻真实语义：先归一（去重 / 上限），任一失败整批拒绝。
-func (s *articleBulkDeleteStub) BulkDeleteArticles(_ context.Context, raw []string) error {
+func (s *articleBulkDeleteStub) BulkDeleteArticles(_ context.Context, _ string, raw []string) error {
 	ids, err := bulkids.Normalize(raw)
 	if err != nil {
 		return err

@@ -127,6 +127,8 @@ type Workflow struct {
 }
 
 type WorkflowRule struct {
+	ID string `json:"id,omitempty" l10n:"-"`
+
 	Trigger Trigger `json:"trigger"`
 
 	// When 为空表示条件恒真：触发器一到就执行。
@@ -150,20 +152,22 @@ type WorkflowRule struct {
 }
 
 type Trigger struct {
-	Type string `json:"type"`
+	Type string `json:"type" l10n:"-"`
 
 	// Target 为空表示触发元素就是节点自身。
-	Target string `json:"target,omitempty"`
+	Target string `json:"target,omitempty" l10n:"-"`
 
 	// Value：delay 为秒数；inview 为可见比例阈值（0-100）；其余触发类型禁用。
-	Value string `json:"value,omitempty"`
+	Value string `json:"value,omitempty" l10n:"-"`
 
 	// Block 只对 click 有意义：为真时拦截默认跳转。
 	Block bool `json:"block,omitzero"`
 }
 
 type CondGroup struct {
-	Match string `json:"match,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Match string `json:"match,omitempty" l10n:"-"`
 
 	Negate bool `json:"negate,omitzero"`
 
@@ -173,20 +177,24 @@ type CondGroup struct {
 }
 
 type CondLeaf struct {
-	Source string `json:"source"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Source string `json:"source" l10n:"-"`
 
 	// Key：url 为参数名，field 为表单字段 name，time 为 weekday（留空表示时间段）。
-	Key string `json:"key,omitempty"`
+	Key string `json:"key,omitempty" l10n:"-"`
 
-	Op     string `json:"op"`
-	Value  string `json:"value,omitempty"`
-	Value2 string `json:"value2,omitempty"`
+	Op     string `json:"op" l10n:"-"`
+	Value  string `json:"value,omitempty" l10n:"-"`
+	Value2 string `json:"value2,omitempty" l10n:"-"`
 }
 
 type Action struct {
-	Type   string `json:"type"`
-	Target string `json:"target,omitempty"`
-	Value  string `json:"value,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Type   string `json:"type" l10n:"-"`
+	Target string `json:"target,omitempty" l10n:"-"`
+	Value  string `json:"value,omitempty" l10n:"-"`
 }
 
 // IsEmpty 报告这份工作流是否什么都不做（nil 与空规则同义）。

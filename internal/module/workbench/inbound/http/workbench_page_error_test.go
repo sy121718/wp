@@ -526,7 +526,6 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 			[]string{
 				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrBlockNotFound))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrBlockEncodeFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
 			},
@@ -538,7 +537,6 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrTemplateNotFound))",
 				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrTemplateEncodeFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
 			},
@@ -549,7 +547,6 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrInstanceEditNotAssembled))",
 				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrInstanceNotFound))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrDraftEncodeFailed))",
-				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
 			},

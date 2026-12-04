@@ -155,19 +155,19 @@ func boolFlag(v bool) string {
 
 // InspectorSchemaItem 是组件 Inspector schema 的最小字段声明。
 type InspectorSchemaItem struct {
-	Key     string `json:"key"`
-	Kind    string `json:"kind"`
-	Label   string `json:"label"`
-	Section string `json:"section"`
-	Default string `json:"default"`
-	Min     int    `json:"min"`
-	Max     int    `json:"max"`
-	Step    int    `json:"step"`
+	Key         string `json:"key"`
+	Kind        string `json:"kind"`
+	Label       string `json:"label"`
+	Section     string `json:"section"`
+	Default     string `json:"default"`
+	Min         int    `json:"min"`
+	Max         int    `json:"max"`
+	Step        int    `json:"step"`
 	MaxLen      int    `json:"maxLen"`
 	Numeric     bool   `json:"numeric"`
 	Unit        string `json:"unit"`
 	Placeholder string `json:"placeholder"`
-	Options []struct {
+	Options     []struct {
 		Value string `json:"value"`
 		Label string `json:"label"`
 	} `json:"options"`

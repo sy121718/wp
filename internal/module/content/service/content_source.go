@@ -36,14 +36,28 @@ func (s *Service) ResolveCollectionPage(ctx context.Context, source string, q co
 	return core.CollectionPage{Items: items, Total: total}, nil
 }
 
+// projectScope 取构建上下文里的工程作用域。contents 带 project_isolation，
+// 没有工程就查不到任何行：宁可报参数错，也不静默返回空集合。
+func projectScope(ctx context.Context) (string, error) {
+	projectID := strings.TrimSpace(core.BuildProjectID(ctx))
+	if projectID == "" {
+		return "", contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	return projectID, nil
+}
+
 func (s *Service) resolveCollection(ctx context.Context, source string, filter map[string]string, offset, limit int) (items []map[string]any, total int, err error) {
+	projectID, err := projectScope(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
 	entityType, ok := strings.CutPrefix(source, collectionSourcePrefix)
 	if !ok || !contentcontract.IsValidType(entityType) {
 		return nil, 0, contentenums.ErrDetail(contentenums.ErrInvalidType, fmt.Sprintf("%q（期望 content:{product|article|category}）", source))
 	}
 
 	fields := contentcontract.CollectionFieldWhitelist(entityType)
-	rows, err := s.m.ListForCollection(ctx, entityType, fields, filter, offset, limit)
+	rows, err := s.m.ListForCollection(ctx, projectID, entityType, fields, filter, offset, limit)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -71,7 +85,7 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 		total = offset + len(items)
 		return items, total, nil
 	}
-	n, cerr := s.m.CountForCollection(ctx, entityType, filter)
+	n, cerr := s.m.CountForCollection(ctx, projectID, entityType, filter)
 	if cerr != nil {
 		return nil, 0, cerr
 	}
@@ -139,7 +153,11 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 	if !contentcontract.IsValidType(entityType) {
 		return nil, contentenums.Err(contentenums.ErrInvalidType)
 	}
-	e, gerr := s.m.Get(ctx, entityID)
+	projectID, err := projectScope(ctx)
+	if err != nil {
+		return nil, err
+	}
+	e, gerr := s.m.Get(ctx, projectID, entityID)
 	if gerr != nil {
 		if errors.Is(gerr, gorm.ErrRecordNotFound) {
 			return nil, contentenums.Err(contentenums.ErrNotFound)
@@ -159,7 +177,7 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 	mergeSEOFields(entityType, data)
 	enrichArticleEntityMeta(entityType, data, e.CreatedAt, e.UpdatedAt)
 	if entityType == contentcontract.EntityTypeArticle {
-		if prev, next, nerr := s.m.FindNeighbors(ctx, entityType, e.ID, e.CreatedAt); nerr == nil {
+		if prev, next, nerr := s.m.FindNeighbors(ctx, projectID, entityType, e.ID, e.CreatedAt); nerr == nil {
 			if scalarString(data["prevPost"]) == "" && prev != nil {
 				if raw := buildArticleNeighborJSON(prev); raw != "" {
 					data["prevPost"] = raw
@@ -389,12 +407,12 @@ var _ core.EntityFieldSource = (*entityFieldSource)(nil)
 
 var _ contentcontract.SearchPort = (*Service)(nil)
 
-func (s *Service) SearchArticles(ctx context.Context, keyword string, limit int) (hits []*contentcontract.ArticleSearchHit, err error) {
+func (s *Service) SearchArticles(ctx context.Context, projectID, keyword string, limit int) (hits []*contentcontract.ArticleSearchHit, err error) {
 	keyword = strings.TrimSpace(keyword)
 	if keyword == "" {
 		return nil, nil
 	}
-	rows, err := s.m.SearchArticles(ctx, contentcontract.EntityTypeArticle, keyword, limit)
+	rows, err := s.m.SearchArticles(ctx, projectID, contentcontract.EntityTypeArticle, keyword, limit)
 	if err != nil {
 		return nil, err
 	}

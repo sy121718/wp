@@ -190,15 +190,15 @@ func (r stubEntityReg) Register(core.EntityFieldSource) error { return nil }
 func (r stubEntityReg) Lookup(t string) (core.EntityFieldSource, bool) {
 	return r.src, t == "product"
 }
-func (r stubEntityReg) IsValidType(t string) bool       { return t == "product" }
-func (r stubEntityReg) FieldWhitelist(string) []string  { return nil }
+func (r stubEntityReg) IsValidType(t string) bool      { return t == "product" }
+func (r stubEntityReg) FieldWhitelist(string) []string { return nil }
 func (r stubEntityReg) ResolverFor(ctx context.Context, entityType, entityID string) (core.ContentResolver, error) {
 	return r.src.ResolverFor(ctx, entityID)
 }
 
 type stubEntitySrc struct{ values map[string]string }
 
-func (s stubEntitySrc) EntityType() string     { return "product" }
+func (s stubEntitySrc) EntityType() string       { return "product" }
 func (s stubEntitySrc) FieldWhitelist() []string { return nil }
 func (s stubEntitySrc) ResolverFor(context.Context, string) (core.ContentResolver, error) {
 	return s, nil

@@ -1,0 +1,44 @@
+package service
+
+import (
+	"context"
+	"strings"
+
+	l10ncontract "go_wp/internal/module/l10n/contract"
+)
+
+// ProjectLangs 返回工程启用语种与主语言：顶栏切换器与「是否主语言」判定共用。
+func (s *Service) ProjectLangs(ctx context.Context, projectID string) (langs []string, defaultLang string) {
+	if s == nil || s.projects == nil || strings.TrimSpace(projectID) == "" {
+		return nil, ""
+	}
+	defaultLang, _ = s.projects.DefaultLocale(ctx, projectID)
+	langs, _ = s.projects.EnabledLangs(ctx, projectID)
+	if len(langs) == 0 && defaultLang != "" {
+		langs = []string{defaultLang}
+	}
+	return langs, defaultLang
+}
+
+// NormalizeLang 把请求语种规整到工程启用集合：空值或未知语言回退主语言。
+func (s *Service) NormalizeLang(ctx context.Context, projectID, lang string) (string, string) {
+	langs, defaultLang := s.ProjectLangs(ctx, projectID)
+	lang = strings.TrimSpace(lang)
+	if lang == "" {
+		return defaultLang, defaultLang
+	}
+	for _, item := range langs {
+		if item == lang {
+			return lang, defaultLang
+		}
+	}
+	return defaultLang, defaultLang
+}
+
+// L10nSlots 读取某实体在当前编辑语种下的槽位事实（含归属校验与白名单）。
+func (s *Service) L10nSlots(ctx context.Context, projectID, entityType, entityID, lang string) ([]l10ncontract.EditorSlot, error) {
+	if s == nil || s.slots == nil {
+		return nil, nil
+	}
+	return s.slots.EditorSlots(ctx, projectID, entityType, entityID, lang)
+}

@@ -72,13 +72,15 @@ var ratioValues = map[string]float64{
 
 // Item 与 core.gallery 的图集项同形：URL 走媒体库（ct:"media"），Alt/Caption 是用户内容。
 type Item struct {
-	URL string `json:"url,omitempty" ct:"media"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Alt string `json:"alt,omitempty"`
+	URL string `json:"url,omitempty" ct:"media" l10n:"-"`
 
-	Caption string `json:"caption,omitempty"`
+	Alt string `json:"alt,omitempty" l10n:"plain"`
 
-	Link string `json:"link,omitempty"`
+	Caption string `json:"caption,omitempty" l10n:"plain"`
+
+	Link string `json:"link,omitempty" l10n:"-"`
 }
 
 type Props struct {
@@ -87,19 +89,19 @@ type Props struct {
 	Items []Item `json:"items,omitempty"`
 
 	// Radius 是弧半径（必须 px）：越大弧面越平缓，越小卡片弯得越明显（可能互相叠压）。
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=弧半径"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=弧半径" l10n:"-"`
 
 	// ArcSpan 是整组卡片允许铺开的最大张角。实际张角还受可读上限约束，
 	// 因此卡片多时弧面会自然更平，不会硬凑到最大弧度。
-	ArcSpan string `json:"arcSpan,omitempty" ct:"select,60deg=60°,90deg=90°,120deg=120°,150deg=150°,180deg=180°,default=120deg,sec=style,label=最大弧度,help=实际弧度还受可读张角限制：卡片越多、半径越小时弧面越平缓。"`
+	ArcSpan string `json:"arcSpan,omitempty" ct:"select,60deg=60°,90deg=90°,120deg=120°,150deg=150°,180deg=180°,default=120deg,sec=style,label=最大弧度,help=实际弧度还受可读张角限制：卡片越多、半径越小时弧面越平缓。" l10n:"-"`
 
-	CardWidth string `json:"cardWidth,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片宽度"`
+	CardWidth string `json:"cardWidth,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片宽度" l10n:"-"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距" l10n:"-"`
 
-	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片圆角"`
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片圆角" l10n:"-"`
 
-	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,1:1=1:1,4:3=4:3,16:9=16:9,3:4=3:4,default=4:3,sec=style,label=宽高比"`
+	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,1:1=1:1,4:3=4:3,16:9=16:9,3:4=3:4,default=4:3,sec=style,label=宽高比" l10n:"-"`
 
 	// Autoplay 单位是秒：0 关闭；脚本读 data-ag-autoplay 后乘 1000 交给 setInterval。
 	Autoplay float64 `json:"autoplay,omitempty" ct:"number,sec=content,label=自动播放间隔(秒)"`
@@ -107,7 +109,7 @@ type Props struct {
 	ShowArrows bool `json:"showArrows,omitempty" ct:"bool,sec=content,label=显示左右切换按钮"`
 
 	// Label 是拖动区（可聚焦分组）的无障碍名称，属作者内容，不走界面取词。
-	Label string `json:"label,omitempty" ct:"string,maxlen=60,sec=content,label=无障碍名称"`
+	Label string `json:"label,omitempty" ct:"string,maxlen=60,sec=content,label=无障碍名称" l10n:"plain"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -135,7 +137,6 @@ var Widget = core.Atom[Props]{
 			"autoplay":    0,
 		},
 		ContentKeys:   []string{"items"},
-		Translatable:  []string{"alt", "caption", "label"},
 		ValidateExtra: validateExtra,
 	},
 }

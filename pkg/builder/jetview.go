@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/builder/components/globalref"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 )
 
@@ -56,7 +57,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if !ok {
 		return nil, fmt.Errorf("nodeView: 不支持的组件类型 %q", node.Type)
 	}
-	node = applyContentTranslation(node, ctx.ContentTranslate)
+	node, err = core.ApplyL10n(node, ctx)
+	if err != nil {
+		return nil, err
+	}
 	node, err = applyNodeBindings(node, ctx)
 	if err != nil {
 		return nil, err
@@ -101,6 +105,8 @@ func panelRenderer(ctx *core.RenderContext, resolve core.BlockResolver, set *jet
 		}
 		ctx.BlockStack = append(ctx.BlockStack, id)
 		defer func() { ctx.BlockStack = ctx.BlockStack[:len(ctx.BlockStack)-1] }()
+		restoreEntity := ctx.EnterEntity(l10n.EntityRef{Type: l10n.EntityBlock, ID: id})
+		defer restoreEntity()
 		var buf bytes.Buffer
 		for _, r := range roots {
 			rv, verr := NodeViewOf(r, false, ctx)

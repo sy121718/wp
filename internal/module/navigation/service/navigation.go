@@ -96,6 +96,9 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 	if out == nil {
 		return nil, navigationenums.Err(navigationenums.ErrNotFound)
 	}
+	if out != nil {
+		s.enqueueAutoL10n(ctx, out.ProjectID, out.ID)
+	}
 	return toResp(out), nil
 }
 
@@ -275,6 +278,9 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 	if out == nil {
 
 		return nil, navigationenums.Err(navigationenums.ErrNotFound)
+	}
+	if out != nil {
+		s.enqueueAutoL10n(ctx, out.ProjectID, out.ID)
 	}
 	return toResp(out), nil
 }

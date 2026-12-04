@@ -121,9 +121,9 @@
             if (effect !== 'slide') return;
             var w = slides[0].offsetWidth;
             if (w <= 0) return;
-            // 编辑器画布是未聚焦的 iframe：Chrome 不会推进平滑滚动，点了箭头视觉不动。
-            // 失焦走 'instant'：'auto' 会回头看 CSS 的 scroll-behavior:smooth，等于没改。
-            var behavior = (smooth && !reduce && document.hasFocus() ? 'smooth' : 'instant') as ScrollBehavior;
+            // 画布内立即落位，避免焦点切换打断平滑滚动后，滚动监听把页码同步回旧位置。
+            var inCanvas = (window as Window & { __WB_CANVAS__?: boolean }).__WB_CANVAS__;
+            var behavior: ScrollBehavior = smooth && !reduce && !inCanvas && document.hasFocus() ? 'smooth' : 'instant';
             viewport.scrollTo({ left: idx * w, behavior: behavior });
         }
 

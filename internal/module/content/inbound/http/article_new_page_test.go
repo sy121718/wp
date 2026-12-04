@@ -13,6 +13,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	contentdto "go_wp/internal/module/content/dto"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 )
@@ -51,7 +52,7 @@ func TestArticleNewTemplateRenders(t *testing.T) {
 
 func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 	list := []*contentdto.ContentResp{}
-	data := articleListPageData(list, map[string]string{}, articleMsg{})
+	data := articleListPageData(list, map[string]string{}, articleMsg{}, "", nil)
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	if !strings.Contains(body, "/admin/articles/new") {
@@ -67,7 +68,7 @@ func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
+	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{

@@ -35,27 +35,27 @@ const (
 )
 
 type Props struct {
-	Mode string `json:"mode,omitempty" ct:"select,inline=页面内完整购物车,dropdown=下拉浮层,drawer=侧边抽屉,modal=居中弹窗,hover=悬停浮层,default=dropdown,sec=content,label=展示形态"`
+	Mode string `json:"mode,omitempty" ct:"select,inline=页面内完整购物车,dropdown=下拉浮层,drawer=侧边抽屉,modal=居中弹窗,hover=悬停浮层,default=dropdown,sec=content,label=展示形态" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,right=右对齐,left=左对齐,default=right,sec=style,label=浮层对齐"`
+	Align string `json:"align,omitempty" ct:"select,right=右对齐,left=左对齐,default=right,sec=style,label=浮层对齐" l10n:"-"`
 
-	DrawerSide string `json:"drawerSide,omitempty" ct:"select,right=右侧,left=左侧,default=right,sec=style,label=抽屉方向"`
+	DrawerSide string `json:"drawerSide,omitempty" ct:"select,right=右侧,left=左侧,default=right,sec=style,label=抽屉方向" l10n:"-"`
 
-	Icon string `json:"icon,omitempty" ct:"icon,sec=style,label=图标"`
+	Icon string `json:"icon,omitempty" ct:"icon,sec=style,label=图标" l10n:"-"`
 
-	Label string `json:"label,omitempty" ct:"string,maxlen=20,sec=content,label=文字"`
+	Label string `json:"label,omitempty" ct:"string,maxlen=20,sec=content,label=文字" l10n:"plain"`
 
 	ShowLabel bool `json:"showLabel,omitempty" ct:"bool,sec=content,label=显示文字"`
 
 	ShowCount bool `json:"showCount,omitempty" ct:"bool,sec=content,label=件数角标"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色" l10n:"-"`
 
-	BadgeBg string `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=角标底色"`
+	BadgeBg string `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=角标底色" l10n:"-"`
 
-	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标文字色"`
+	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标文字色" l10n:"-"`
 
-	DrawerAccent string `json:"drawerAccent,omitempty" ct:"color,maxlen=200,sec=style,label=抽屉结算按钮色"`
+	DrawerAccent string `json:"drawerAccent,omitempty" ct:"color,maxlen=200,sec=style,label=抽屉结算按钮色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -85,8 +85,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 			"showCount":  true,
 		},
 		TypeName: Type,
-
-		Translatable: []string{"label"},
 	},
 }}
 

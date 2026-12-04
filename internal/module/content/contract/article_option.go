@@ -24,5 +24,5 @@ type ArticleOption struct {
 //
 // 条数上限由实现决定，不信任调用方的 limit。
 type ArticleOptionPort interface {
-	ArticleOptions(ctx context.Context, keyword string, ids []string, limit int) (options []*ArticleOption, err error)
+	ArticleOptions(ctx context.Context, projectID, keyword string, ids []string, limit int) (options []*ArticleOption, err error)
 }

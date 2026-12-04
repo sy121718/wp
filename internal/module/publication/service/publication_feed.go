@@ -294,8 +294,7 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 	if err != nil {
 		return err
 	}
-	paths := routePaths(routes)
-	entries := sitemapEntries(baseURL, paths, langs, defaultLang, siteLangMode)
+	entries := sitemapEntriesWithRoutes(baseURL, routes, langs, defaultLang, siteLangMode)
 	if sitemapMode == sitemapModeSplit {
 		groups, gerr := s.groupSitemapEntries(ctx, projectID, baseURL, routes, entries)
 		if gerr != nil {
@@ -317,57 +316,6 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		return ferr
 	}
 	return nil
-}
-
-func sitemapEntries(baseURL string, paths, langs []string, defaultLang, siteLangMode string) []seo.SitemapEntry {
-	if !i18n.SiteLangURLsSeparated(i18n.SiteLangURLMode(siteLangMode)) || len(langs) < 2 {
-		return seo.EntriesFromPaths(baseURL, paths)
-	}
-
-	rule, _ := siteLangRule(langs, defaultLang, siteLangMode)
-	byLogical := map[string]map[string]string{}
-	logicalOf := map[string]string{}
-	for _, p := range paths {
-		lang, logical, ok := rule.Locate(p, langs)
-		if !ok {
-			continue
-		}
-		if byLogical[logical] == nil {
-			byLogical[logical] = map[string]string{}
-		}
-		byLogical[logical][lang] = p
-		logicalOf[p] = logical
-	}
-	out := make([]seo.SitemapEntry, 0, len(paths))
-	for _, p := range paths {
-		entry := seo.EntryForPath(baseURL, p)
-		logical, ok := logicalOf[p]
-		if !ok {
-			out = append(out, entry)
-			continue
-		}
-		group := byLogical[logical]
-		if len(group) < 2 {
-			out = append(out, entry)
-			continue
-		}
-		for _, l := range langs {
-			alt, exists := group[l]
-			if !exists {
-				continue
-			}
-			entry.Alternates = append(entry.Alternates, seo.SitemapAlternate{
-				Lang: l, Href: seo.JoinURL(baseURL, alt),
-			})
-		}
-		if alt, exists := group[defaultLang]; exists {
-			entry.Alternates = append(entry.Alternates, seo.SitemapAlternate{
-				Lang: "x-default", Href: seo.JoinURL(baseURL, alt),
-			})
-		}
-		out = append(out, entry)
-	}
-	return out
 }
 
 const (

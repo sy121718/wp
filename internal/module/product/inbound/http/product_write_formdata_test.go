@@ -46,10 +46,6 @@ func TestProductWriteDTOsAcceptFormdataThroughExplicitFormEntry(t *testing.T) {
 			_, err := binding.ParseForm[productdto.SetAttributeValuesReq](c)
 			return err == nil
 		}},
-		{"SaveProductTranslationsReq", "productId=p1&projectId=p1", func(c *gin.Context) bool {
-			var req productdto.SaveProductTranslationsReq
-			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil
-		}},
 		{"RecalcTagsReq", "projectId=p1", func(c *gin.Context) bool {
 			var req productdto.RecalcTagsReq
 			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil

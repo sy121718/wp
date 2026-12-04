@@ -14,15 +14,15 @@ const (
 	ModeStatic  = "static"
 	ModeCurrent = "current"
 
-	LayoutStacked = "stacked"
+	LayoutStacked  = "stacked"
 	LayoutCentered = "centered"
-	LayoutSplit   = "split"
+	LayoutSplit    = "split"
 )
 
 type Props struct {
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源"`
-	Layout   string `json:"layout,omitempty" ct:"select,stacked=大图在下,centered=居中头部,split=左文右图,default=stacked,sec=content,label=排版形态"`
-	TitleTag string `json:"titleTag,omitempty" ct:"select,h1=H1,h2=H2,default=h1,sec=content,label=标题标签"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	Layout   string `json:"layout,omitempty" ct:"select,stacked=大图在下,centered=居中头部,split=左文右图,default=stacked,sec=content,label=排版形态" l10n:"-"`
+	TitleTag string `json:"titleTag,omitempty" ct:"select,h1=H1,h2=H2,default=h1,sec=content,label=标题标签" l10n:"-"`
 
 	ShowCategory bool `json:"showCategory,omitempty" ct:"bool,default=true,sec=content,label=显示分类徽标"`
 	ShowExcerpt  bool `json:"showExcerpt,omitempty" ct:"bool,default=true,sec=content,label=显示导语摘要"`
@@ -32,18 +32,18 @@ type Props struct {
 	ShowImage    bool `json:"showImage,omitempty" ct:"bool,default=true,sec=content,label=显示头图"`
 	ShowShare    bool `json:"showShare,omitempty" ct:"bool,default=true,sec=content,label=显示分享按钮"`
 
-	DemoCategory string `json:"demoCategory,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例分类"`
-	DemoTitle    string `json:"demoTitle,omitempty" ct:"string,maxlen=140,showif=dataMode:static,sec=content,label=示例标题"`
-	DemoExcerpt  string `json:"demoExcerpt,omitempty" ct:"textarea,maxlen=400,showif=dataMode:static,sec=content,label=示例摘要"`
-	DemoAuthor   string `json:"demoAuthor,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例作者"`
-	DemoDate     string `json:"demoDate,omitempty" ct:"string,maxlen=30,showif=dataMode:static,sec=content,label=示例日期"`
-	DemoReadMins string `json:"demoReadMins,omitempty" ct:"string,maxlen=12,showif=dataMode:static,sec=content,label=示例阅读分钟数"`
-	DemoImage    string `json:"demoImage,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例头图"`
+	DemoCategory string `json:"demoCategory,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例分类" l10n:"plain"`
+	DemoTitle    string `json:"demoTitle,omitempty" ct:"string,maxlen=140,showif=dataMode:static,sec=content,label=示例标题" l10n:"plain"`
+	DemoExcerpt  string `json:"demoExcerpt,omitempty" ct:"textarea,maxlen=400,showif=dataMode:static,sec=content,label=示例摘要" l10n:"text"`
+	DemoAuthor   string `json:"demoAuthor,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例作者" l10n:"plain"`
+	DemoDate     string `json:"demoDate,omitempty" ct:"string,maxlen=30,showif=dataMode:static,sec=content,label=示例日期" l10n:"-"`
+	DemoReadMins string `json:"demoReadMins,omitempty" ct:"string,maxlen=12,showif=dataMode:static,sec=content,label=示例阅读分钟数" l10n:"-"`
+	DemoImage    string `json:"demoImage,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例头图" l10n:"-"`
 
-	TitleColor string             `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
-	BadgeBg    string             `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=分类徽标底色"`
-	ImageRatio string             `json:"imageRatio,omitempty" ct:"select,16:9=16:9 宽屏,21:9=21:9 电影宽幅,4:3=4:3 传统,auto=原图比例,default=16:9,sec=style,label=头图比例"`
-	Radius     string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=头图圆角"`
+	TitleColor string             `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
+	BadgeBg    string             `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=分类徽标底色" l10n:"-"`
+	ImageRatio string             `json:"imageRatio,omitempty" ct:"select,16:9=16:9 宽屏,21:9=21:9 电影宽幅,4:3=4:3 传统,auto=原图比例,default=16:9,sec=style,label=头图比例" l10n:"-"`
+	Radius     string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=头图圆角" l10n:"-"`
 	Advanced   core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -58,7 +58,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "文章头部区",
 		Hint:            "分类徽标、标题、导语、作者、发布时间、阅读时长、头图与分享复制",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"demoCategory", "demoTitle", "demoExcerpt", "demoAuthor"},
 		DefaultProps: map[string]any{
 			"dataMode":     ModeStatic,
 			"layout":       LayoutStacked,

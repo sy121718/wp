@@ -14,6 +14,9 @@ type PageLinkPeer interface {
 	PublishedInstanceLocator
 
 	MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID string) error
+
+	// MarkStaleForI18nKeysTx 按真实命中的词条 key 精准失效（逐 key 依赖）。
+	MarkStaleForI18nKeysTx(ctx context.Context, tx *gorm.DB, projectID string, keys []string) error
 }
 
 // PageLink 由 page 模块实现，presentation 模块在构造完成后调用，

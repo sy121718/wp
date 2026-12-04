@@ -23,14 +23,16 @@ const (
 // AnimationTrack 是一条可独立配置的关键帧轨道。
 // 只存描述事实（时长、缓动、帧、滚动绑定），不含任何脚本或选择器片段。
 type AnimationTrack struct {
-	Name       string           `json:"name,omitempty"`
-	Preset     string           `json:"preset,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Name       string           `json:"name,omitempty" l10n:"-"`
+	Preset     string           `json:"preset,omitempty" l10n:"-"`
 	DurationMs int              `json:"durationMs,omitempty"`
-	Easing     string           `json:"easing,omitempty"`
+	Easing     string           `json:"easing,omitempty" l10n:"-"`
 	DelayMs    int              `json:"delayMs,omitempty"`
-	Iterations string           `json:"iterations,omitempty"`
-	FromX      string           `json:"fromX,omitempty"`
-	ToX        string           `json:"toX,omitempty"`
+	Iterations string           `json:"iterations,omitempty" l10n:"-"`
+	FromX      string           `json:"fromX,omitempty" l10n:"-"`
+	ToX        string           `json:"toX,omitempty" l10n:"-"`
 	StaggerMs  int              `json:"staggerMs,omitempty"`
 	Frames     []AnimationFrame `json:"frames,omitempty"`
 	Scroll     *AnimationScroll `json:"scroll,omitempty"`
@@ -38,18 +40,20 @@ type AnimationTrack struct {
 
 // AnimationFrame 是关键帧的一站：offset 是 0~100 的百分比，三项取值都是空则跳过该站。
 type AnimationFrame struct {
+	ID string `json:"id,omitempty" l10n:"-"`
+
 	Offset    float64 `json:"offset"`
-	Transform string  `json:"transform,omitempty"`
-	Opacity   string  `json:"opacity,omitempty"`
-	Filter    string  `json:"filter,omitempty"`
+	Transform string  `json:"transform,omitempty" l10n:"-"`
+	Opacity   string  `json:"opacity,omitempty" l10n:"-"`
+	Filter    string  `json:"filter,omitempty" l10n:"-"`
 }
 
 // AnimationScroll 把轨道绑到 CSS 滚动时间线。一次触发用 once:true，
 // 此时产物为 view() 时间线加 entry 区间，不注册任何 JS 监听器。
 type AnimationScroll struct {
-	Trigger string `json:"trigger,omitempty"`
-	Start   string `json:"start,omitempty"`
-	End     string `json:"end,omitempty"`
+	Trigger string `json:"trigger,omitempty" l10n:"-"`
+	Start   string `json:"start,omitempty" l10n:"-"`
+	End     string `json:"end,omitempty" l10n:"-"`
 	Scrub   bool   `json:"scrub,omitempty"`
 	Once    bool   `json:"once,omitempty"`
 }
@@ -368,11 +372,11 @@ type TextStyle struct {
 }
 
 type TextStyleValue struct {
-	FontSize string `json:"fontSize,omitempty"`
+	FontSize string `json:"fontSize,omitempty" l10n:"-"`
 
-	LineHeight string `json:"lineHeight,omitempty"`
+	LineHeight string `json:"lineHeight,omitempty" l10n:"-"`
 
-	TextAlign string `json:"textAlign,omitempty"`
+	TextAlign string `json:"textAlign,omitempty" l10n:"-"`
 }
 
 var (
@@ -429,23 +433,23 @@ func (ts TextStyle) BreakpointDecls(bp string) []string {
 }
 
 type InteractionProps struct {
-	Entrance string `json:"entrance,omitempty"`
+	Entrance string `json:"entrance,omitempty" l10n:"-"`
 
 	EntranceDelay float64 `json:"entranceDelay,omitempty"`
 
-	EntranceDuration string `json:"entranceDuration,omitempty"`
+	EntranceDuration string `json:"entranceDuration,omitempty" l10n:"-"`
 
-	EntranceEasing string `json:"entranceEasing,omitempty"`
+	EntranceEasing string `json:"entranceEasing,omitempty" l10n:"-"`
 
-	ScrollReveal string `json:"scrollReveal,omitempty"`
+	ScrollReveal string `json:"scrollReveal,omitempty" l10n:"-"`
 
-	HoverEffect string `json:"hoverEffect,omitempty"`
+	HoverEffect string `json:"hoverEffect,omitempty" l10n:"-"`
 
-	LoopEffect string `json:"loopEffect,omitempty"`
+	LoopEffect string `json:"loopEffect,omitempty" l10n:"-"`
 
-	ScrollStory string `json:"scrollStory,omitempty"`
+	ScrollStory string `json:"scrollStory,omitempty" l10n:"-"`
 
-	ActiveEffect string `json:"activeEffect,omitempty" ct:"select,=无,press=按下缩小,sink=按下下沉,pop=按下放大,glow=按下发光,sec=motion,label=按压反馈"`
+	ActiveEffect string `json:"activeEffect,omitempty" ct:"select,=无,press=按下缩小,sink=按下下沉,pop=按下放大,glow=按下发光,sec=motion,label=按压反馈" l10n:"-"`
 
 	// AnimationTracks 逐条关键帧轨道。字段是手写的切片而不是 ct tag 生成控件：
 	// 数组项由检查器的结构化面板负责，后端只在这里给出类型与校验入口。
@@ -455,9 +459,9 @@ type InteractionProps struct {
 
 	Sticky bool `json:"sticky,omitempty"`
 
-	StickyTop string `json:"stickyTop,omitempty"`
+	StickyTop string `json:"stickyTop,omitempty" l10n:"-"`
 
-	CursorText string `json:"cursorText,omitempty"`
+	CursorText string `json:"cursorText,omitempty" l10n:"-"`
 }
 
 var (
@@ -502,7 +506,7 @@ var (
 		"curtain": true}
 	allowedHoverEffect = map[string]bool{"": true, "lift": true, "scale": true, "glow": true, "shadow": true, "underline": true, "shine": true,
 		"sink": true, "grow": true, "border-glow": true, "text-glow": true, "skew": true,
-		"wipe-up": true,
+		"wipe-up":  true,
 		"img-zoom": true, "img-zoom-out": true, "img-gray": true, "img-blur": true, "img-bright": true, "img-sepia": true, "img-rotate": true, "img-flip": true,
 		"img-hue": true,
 		// 3D 倾斜（来源 Motion Prompt #1-124 的“指针处有透视差”思路，去掉光标跟随，

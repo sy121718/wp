@@ -38,30 +38,30 @@ func (c *Component) Palette() core.PaletteMeta {
 
 type Props struct {
 	// Mode 决定渲染图片字标还是文字字标。
-	Mode string `json:"mode,omitempty" ct:"select,image=图片字标,text=文字字标,default=text,sec=content,label=标识形态"`
+	Mode string `json:"mode,omitempty" ct:"select,image=图片字标,text=文字字标,default=text,sec=content,label=标识形态" l10n:"-"`
 
-	ImageSrc string `json:"imageSrc,omitempty" ct:"media,maxlen=500,sec=content,label=字标图片"`
+	ImageSrc string `json:"imageSrc,omitempty" ct:"media,maxlen=500,sec=content,label=字标图片" l10n:"media"`
 
-	ImageAlt string `json:"imageAlt,omitempty" ct:"text,maxlen=100,sec=content,label=图片替代文字"`
+	ImageAlt string `json:"imageAlt,omitempty" ct:"text,maxlen=100,sec=content,label=图片替代文字" l10n:"text"`
 
-	Text string `json:"text,omitempty" ct:"text,maxlen=60,sec=content,label=文字字标"`
+	Text string `json:"text,omitempty" ct:"text,maxlen=60,sec=content,label=文字字标" l10n:"text"`
 
-	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=60,sec=content,label=副标题"`
+	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=60,sec=content,label=副标题" l10n:"text"`
 
-	Href string `json:"href,omitempty" ct:"text,maxlen=500,sec=content,label=点击链接"`
+	Href string `json:"href,omitempty" ct:"text,maxlen=500,sec=content,label=点击链接" l10n:"-"`
 
 	// Width 是图片字标宽度（px）；高度按比例自适应。
 	Width int `json:"width,omitempty" ct:"int,min=32,max=600,sec=style,label=字标宽度(px)"`
 
 	TextSize int `json:"textSize,omitempty" ct:"int,min=12,max=72,sec=style,label=文字字号(px)"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色" l10n:"-"`
 
-	SubtitleColor string `json:"subtitleColor,omitempty" ct:"color,maxlen=200,sec=style,label=副标题颜色"`
+	SubtitleColor string `json:"subtitleColor,omitempty" ct:"color,maxlen=200,sec=style,label=副标题颜色" l10n:"-"`
 
-	FontWeight string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,800=特粗,default=700,sec=style,label=字重"`
+	FontWeight string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,800=特粗,default=700,sec=style,label=字重" l10n:"-"`
 
-	LetterSpacing string `json:"letterSpacing,omitempty" ct:"text,maxlen=20,sec=style,label=字间距(CSS)"`
+	LetterSpacing string `json:"letterSpacing,omitempty" ct:"text,maxlen=20,sec=style,label=字间距(CSS)" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

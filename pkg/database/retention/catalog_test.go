@@ -10,7 +10,7 @@ func TestCatalogCoversGrowthTables(t *testing.T) {
 	want := []string{
 		"page_views", "inventory_stock_movements", "mail_campaign_events", "mail_logs",
 		"master_data_changes", "page_revisions", "page_artifacts", "artifacts 磁盘目录",
-		"order_status_logs", "sys_translation", "mail_automation_node_logs",
+		"order_status_logs", "sys_localization", "mail_automation_node_logs",
 		"product_ratings", "page_views_daily",
 
 		"content_objects",

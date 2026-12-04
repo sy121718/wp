@@ -51,9 +51,9 @@ var mediaExtensions = map[string]bool{
 }
 
 type Props struct {
-	URL string `json:"url,omitempty" ct:"media,sec=content,label=视频地址"`
+	URL string `json:"url,omitempty" ct:"media,sec=content,label=视频地址" l10n:"-"`
 
-	Poster string `json:"poster,omitempty" ct:"media,sec=content,label=封面图"`
+	Poster string `json:"poster,omitempty" ct:"media,sec=content,label=封面图" l10n:"media"`
 
 	LazyFacade bool `json:"lazyFacade,omitempty" ct:"bool,sec=content,label=封面点击加载"`
 
@@ -69,19 +69,19 @@ type Props struct {
 	// 不能拿 bool 零值把播放控件关掉。
 	Controls *bool `json:"controls,omitempty" ct:"bool,sec=content,label=播放控件"`
 
-	CaptionsSrc string `json:"captionsSrc,omitempty" ct:"media,sec=content,label=字幕文件(VTT)"`
+	CaptionsSrc string `json:"captionsSrc,omitempty" ct:"media,sec=content,label=字幕文件(VTT)" l10n:"-"`
 
-	CaptionsLabel string `json:"captionsLabel,omitempty" ct:"text,maxlen=40,sec=content,label=字幕名称"`
+	CaptionsLabel string `json:"captionsLabel,omitempty" ct:"text,maxlen=40,sec=content,label=字幕名称" l10n:"-"`
 
-	CaptionsLang string `json:"captionsLang,omitempty" ct:"text,maxlen=20,sec=content,label=字幕语言"`
+	CaptionsLang string `json:"captionsLang,omitempty" ct:"text,maxlen=20,sec=content,label=字幕语言" l10n:"text"`
 
-	Preload string `json:"preload,omitempty" ct:"select,metadata=元数据,auto=全部预加载,none=不预加载,default=metadata,sec=content,label=预加载"`
+	Preload string `json:"preload,omitempty" ct:"select,metadata=元数据,auto=全部预加载,none=不预加载,default=metadata,sec=content,label=预加载" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐" l10n:"-"`
 
-	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,=16:9(默认),9/16=9:16竖屏短视频,4/3=4:3标准,1/1=1:1方形,21/9=21:9超宽银幕,sec=style,label=画面宽高比"`
+	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,=16:9(默认),9/16=9:16竖屏短视频,4/3=4:3标准,1/1=1:1方形,21/9=21:9超宽银幕,sec=style,label=画面宽高比" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=画面圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=画面圆角" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

@@ -7,8 +7,8 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/rls"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -52,7 +52,7 @@ func (s *Service) lockAndCheckPageTemplateRefsTx(ctx context.Context, tx *gorm.D
 	if len(ids) == 0 {
 		return nil
 	}
-	if err := i18n.LockProjectContentWrite(ctx, tx, projectID); err != nil {
+	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
 		return err
 	}
 	if s.templateCheck == nil {

@@ -68,25 +68,27 @@ const (
 // 字段标签由编辑器的重复项面板渲染。这里保留与单卡组件同形的 ct tag 作为字段契约，
 // 其中 media 控件是真实入口（媒体库选择）。
 type Item struct {
-	VisualType string `json:"visualType,omitempty" ct:"select,none=不显示,icon=图标,background=背景图,number=编号文字,default=number,sec=content,label=图标区"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Image string `json:"image,omitempty" ct:"media,sec=content,label=图片"`
+	VisualType string `json:"visualType,omitempty" ct:"select,none=不显示,icon=图标,background=背景图,number=编号文字,default=number,sec=content,label=图标区" l10n:"-"`
 
-	IconText string `json:"iconText,omitempty" ct:"text,maxlen=20,placeholder=01.,help=编号文字模式显示，如 01.，sec=content,label=编号文字"`
+	Image string `json:"image,omitempty" ct:"media,sec=content,label=图片" l10n:"-"`
+
+	IconText string `json:"iconText,omitempty" ct:"text,maxlen=20,placeholder=01.,help=编号文字模式显示，如 01.，sec=content,label=编号文字" l10n:"-"`
 
 	Overlay int `json:"overlay,omitempty" ct:"slider,min=0,max=100,step=5,default=35,help=仅背景图模式生效，数值越大背景越暗、文字越清晰；0 按默认 35 处理,sec=style,label=遮罩浓度"`
 
-	Title string `json:"title,omitempty" ct:"text,maxlen=120,sec=content,label=标题"`
+	Title string `json:"title,omitempty" ct:"text,maxlen=120,sec=content,label=标题" l10n:"text"`
 
-	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=200,sec=content,label=副标题"`
+	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=200,sec=content,label=副标题" l10n:"text,maxRunes=200"`
 
-	Content string `json:"content,omitempty" ct:"text,maxlen=1000,help=支持换行，按纯文本渲染,sec=content,label=描述"`
+	Content string `json:"content,omitempty" ct:"text,maxlen=1000,help=支持换行，按纯文本渲染,sec=content,label=描述" l10n:"text,maxRunes=1000"`
 
-	ButtonText string `json:"buttonText,omitempty" ct:"text,maxlen=40,sec=content,label=按钮文字"`
+	ButtonText string `json:"buttonText,omitempty" ct:"text,maxlen=40,sec=content,label=按钮文字" l10n:"text"`
 
-	Link string `json:"link,omitempty" ct:"url,placeholder=https://example.com,help=没有按钮文字时整张卡片可点,sec=content,label=链接"`
+	Link string `json:"link,omitempty" ct:"url,placeholder=https://example.com,help=没有按钮文字时整张卡片可点,sec=content,label=链接" l10n:"-"`
 
-	LinkTarget string `json:"linkTarget,omitempty" ct:"select,_self=当前窗口,_blank=新窗口,default=_self,sec=content,label=打开方式"`
+	LinkTarget string `json:"linkTarget,omitempty" ct:"select,_self=当前窗口,_blank=新窗口,default=_self,sec=content,label=打开方式" l10n:"-"`
 }
 
 type Props struct {
@@ -94,7 +96,7 @@ type Props struct {
 	// 面板渲染。DefaultProps 给三张卡（三种图标区各一），拖进画布即可看到效果。
 	Items []Item `json:"items,omitempty"`
 
-	DisplayMode string `json:"displayMode,omitempty" ct:"select,carousel=横向轮播(Carousel),grid=多列网格(Grid),default=carousel,sec=content,label=排列形态"`
+	DisplayMode string `json:"displayMode,omitempty" ct:"select,carousel=横向轮播(Carousel),grid=多列网格(Grid),default=carousel,sec=content,label=排列形态" l10n:"-"`
 
 	PerView int `json:"perView,omitempty" ct:"slider,min=1,max=4,step=1,unit=张,sec=content,label=桌面列数/每屏张数"`
 
@@ -112,50 +114,50 @@ type Props struct {
 
 	Gap int `json:"gap,omitempty" ct:"slider,min=0,max=80,step=4,unit=px,sec=content,label=卡片间距"`
 
-	CardBg          string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
-	CardBorderColor string `json:"cardBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色"`
-	CardRadius      string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
-	CardPadding     string `json:"cardPadding,omitempty" ct:"margin,maxlen=30,sec=style,label=卡片内边距"`
-	TextAlign       string `json:"textAlign,omitempty" ct:"select,=居中(默认),left=左对齐,right=右对齐,sec=style,label=卡片内容对齐"`
-	TitleColor      string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
-	TextColor       string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=描述文字色"`
-	NumberColor     string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=编号/强调色"`
-	BtnBg           string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色"`
-	BtnColor        string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
+	CardBg          string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
+	CardBorderColor string `json:"cardBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色" l10n:"-"`
+	CardRadius      string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
+	CardPadding     string `json:"cardPadding,omitempty" ct:"margin,maxlen=30,sec=style,label=卡片内边距" l10n:"-"`
+	TextAlign       string `json:"textAlign,omitempty" ct:"select,=居中(默认),left=左对齐,right=右对齐,sec=style,label=卡片内容对齐" l10n:"-"`
+	TitleColor      string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
+	TextColor       string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=描述文字色" l10n:"-"`
+	NumberColor     string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=编号/强调色" l10n:"-"`
+	BtnBg           string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色" l10n:"-"`
+	BtnColor        string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色" l10n:"-"`
 
 	// 箭头与圆点样式：与 core.slider 完全同形的一组字段，变量名统一 --sky-slider-*。
 	// 零值一律视为「未设置」：声明整条省略，由消费端 var() 的第二个参数兜底，
 	// 所以 Palette().DefaultProps 不写这些键 —— 默认值只有一处来源。
 	ArrowSize int `json:"arrowSize,omitempty" ct:"slider,min=8,max=80,default=40,sec=arrow,label=箭头尺寸(px)"`
 
-	ArrowStyle string `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=arrow,label=箭头样式"`
+	ArrowStyle string `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=arrow,label=箭头样式" l10n:"-"`
 
-	ArrowBg string `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头底色"`
+	ArrowBg string `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头底色" l10n:"-"`
 
-	ArrowColor string `json:"arrowColor,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头颜色"`
+	ArrowColor string `json:"arrowColor,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头颜色" l10n:"-"`
 
 	ArrowRadius int `json:"arrowRadius,omitempty" ct:"slider,min=0,max=50,default=50,sec=arrow,label=箭头圆角(%)"`
 
-	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,default=inside,sec=arrow,label=箭头位置"`
+	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,default=inside,sec=arrow,label=箭头位置" l10n:"-"`
 
 	// 箭头图标：空值沿用 chevron-left / chevron-right（存量文档产物不变），
 	// 非空必须命中内置图标库（ValidateSelf 校验）。
-	ArrowPrevIcon string `json:"arrowPrevIcon,omitempty" ct:"icon,sec=arrow,label=上一张图标"`
+	ArrowPrevIcon string `json:"arrowPrevIcon,omitempty" ct:"icon,sec=arrow,label=上一张图标" l10n:"-"`
 
-	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标"`
+	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标" l10n:"-"`
 
-	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,default=dot,sec=dot,label=圆点样式"`
+	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,default=dot,sec=dot,label=圆点样式" l10n:"-"`
 
 	DotSize int `json:"dotSize,omitempty" ct:"slider,min=4,max=16,default=8,sec=dot,label=圆点尺寸(px)"`
 
-	DotColor string `json:"dotColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点颜色"`
+	DotColor string `json:"dotColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点颜色" l10n:"-"`
 
-	DotActiveColor string `json:"dotActiveColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点选中颜色"`
+	DotActiveColor string `json:"dotActiveColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点选中颜色" l10n:"-"`
 
 	DotGap int `json:"dotGap,omitempty" ct:"slider,min=2,max=24,default=8,sec=dot,label=圆点间距(px)"`
 
 	// 圆点图标：空值保留 DotStyle 的形状；非空每颗圆点渲染这个 svg（currentColor 跟随配色）。
-	DotIcon string `json:"dotIcon,omitempty" ct:"icon,sec=dot,label=圆点图标"`
+	DotIcon string `json:"dotIcon,omitempty" ct:"icon,sec=dot,label=圆点图标" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -201,7 +203,6 @@ var Widget = core.Atom[Props]{
 			"gap":        24,
 		},
 		ContentKeys:   []string{"items"},
-		Translatable:  []string{"title", "subtitle", "content", "buttonText"},
 		ValidateExtra: validateExtra,
 	},
 }

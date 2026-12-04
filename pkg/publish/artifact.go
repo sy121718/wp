@@ -49,7 +49,6 @@ type Manifest struct {
 	References *ReferenceSnapshot      `json:"references,omitempty"`
 	Forms      map[string]FormContract `json:"forms,omitempty"`
 
-	TranslationMisses *ManifestTranslationMisses `json:"translationMisses,omitempty"`
 	Dependencies      []Dependency               `json:"dependencies"`
 	Files             map[string]string          `json:"files"`
 
@@ -58,28 +57,30 @@ type Manifest struct {
 	Access *ManifestAccess `json:"access,omitempty"`
 }
 
-const TranslationPolicyFallback = "fallback"
-
-type ManifestTranslationMisses struct {
-	Policy     string `json:"policy"`
-	Candidates int    `json:"candidates"`
-	Misses     int64  `json:"misses"`
-}
-
 const (
 	DependencyKindI18N = "i18n"
 )
 
+// I18NDependencyKey 是「整站词条」粗粒度依赖键。
+//
+// 只在无法逐 key 采集时使用（旧产物、保守失效）；新构建一律按 I18nKeyDependency 登记。
 const I18NDependencyKey = "i18n:site"
 
 func I18NDependency(revision string) Dependency {
 	return Dependency{Kind: DependencyKindI18N, Key: I18NDependencyKey, Revision: revision}
 }
 
-const I18NContentDependencyKey = "i18n:content"
+// I18nKeyDependencyPrefix 是逐 key 依赖键前缀：i18n:key:<item_key>。
+const I18nKeyDependencyPrefix = "i18n:key:"
 
-func I18NContentDependency(revision string) Dependency {
-	return Dependency{Kind: DependencyKindI18N, Key: I18NContentDependencyKey, Revision: revision}
+// I18nKeyDependencyKey 返回某条系统词条的依赖键。
+func I18nKeyDependencyKey(key string) string {
+	return I18nKeyDependencyPrefix + key
+}
+
+// I18nKeyDependency 是构建期实际取过的一条系统词条依赖。
+func I18nKeyDependency(key, revision string) Dependency {
+	return Dependency{Kind: DependencyKindI18N, Key: I18nKeyDependencyKey(key), Revision: revision}
 }
 
 type Artifact struct {

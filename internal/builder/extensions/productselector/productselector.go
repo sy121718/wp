@@ -28,19 +28,19 @@ const (
 )
 
 type Props struct {
-	ProductSource string `json:"productSource,omitempty" ct:"select,current=当前商品,specific=指定商品,hidden,sec=content,label=商品来源"`
-	ProductID     string `json:"productId,omitempty" ct:"string,maxlen=36,hidden,sec=content,label=商品"`
+	ProductSource string `json:"productSource,omitempty" ct:"select,current=当前商品,specific=指定商品,hidden,sec=content,label=商品来源" l10n:"-"`
+	ProductID     string `json:"productId,omitempty" ct:"string,maxlen=36,hidden,sec=content,label=商品" l10n:"-"`
 
-	OptionsField  string `json:"optionsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格维度字段"`
-	VariantsField string `json:"variantsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格组合字段"`
-	Currency      string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=价格展示符号"`
-	Stock         string `json:"stock,omitempty" ct:"select,=开启,off=关闭,default=,sec=content,label=实时可用量"`
-	EmptyText     string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
+	OptionsField  string `json:"optionsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格维度字段" l10n:"-"`
+	VariantsField string `json:"variantsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格组合字段" l10n:"-"`
+	Currency      string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=价格展示符号" l10n:"-"`
+	Stock         string `json:"stock,omitempty" ct:"select,=开启,off=关闭,default=,sec=content,label=实时可用量" l10n:"-"`
+	EmptyText     string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案" l10n:"-"`
 
-	SwatchStyle  string             `json:"swatchStyle,omitempty" ct:"select,pill=胶囊文字,color=色块圆点,image=规格缩略图,default=pill,sec=style,label=色板形态"`
-	ColorMap     string             `json:"colorMap,omitempty" ct:"textarea,maxlen=1000,showif=swatchStyle:color,sec=style,label=色值映射(key:#hex 每行一项)"`
-	ActiveColor  string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中主色"`
-	SwatchRadius string             `json:"swatchRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=色板圆角"`
+	SwatchStyle  string             `json:"swatchStyle,omitempty" ct:"select,pill=胶囊文字,color=色块圆点,image=规格缩略图,default=pill,sec=style,label=色板形态" l10n:"-"`
+	ColorMap     string             `json:"colorMap,omitempty" ct:"textarea,maxlen=1000,showif=swatchStyle:color,sec=style,label=色值映射(key:#hex 每行一项)" l10n:"-"`
+	ActiveColor  string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中主色" l10n:"-"`
+	SwatchRadius string             `json:"swatchRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=色板圆角" l10n:"-"`
 	Advanced     core.AdvancedProps `json:"advanced" ct:"group"`
 }
 

@@ -12,7 +12,6 @@ import (
 	presentationservice "go_wp/internal/module/presentation/service"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
@@ -86,9 +85,6 @@ type PresentationModule struct {
 func NewPresentationModule(d PresentationDeps) *PresentationModule {
 	if d.LinkPage == nil {
 		panic("presentation.NewPresentationModule 缺少 LinkPage：page ↔ presentation 是构造环，必须显式回接")
-	}
-	if d.ContentStore == nil {
-		d.ContentStore = i18n.NewDBContentStore(d.Core.DB)
 	}
 	svc := presentationservice.NewService(d.Core.DB, d.Templates, d.Entities,
 		d.Core.Projects, d.Blocks, d.Publications)

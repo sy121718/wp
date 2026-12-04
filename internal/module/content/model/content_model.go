@@ -2,12 +2,13 @@ package contentmodel
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
 	"sort"
 	"strings"
 	"time"
 
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/database"
+	"go_wp/pkg/rls"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -17,6 +18,7 @@ const tableNameContents = "contents"
 
 type Entity struct {
 	ID         string          `gorm:"column:id;primaryKey"`
+	ProjectID  string          `gorm:"column:project_id;not null"`
 	EntityType string          `gorm:"column:entity_type;not null"`
 	Slug       string          `gorm:"column:slug;not null"`
 	Revision   int64           `gorm:"column:revision;not null"`
@@ -33,34 +35,49 @@ type Model struct {
 
 func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
 
-func (m *Model) DB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&Entity{})
+// scoped 在工程作用域事务里执行一次表访问。
+//
+// contents 开了 FORCE ROW LEVEL SECURITY + project_isolation：没有 app.project_id
+// 时策略把所有行藏起来（表现为「表是空的」而不是报错）。所以每个入口都必须先
+// 进作用域事务，WHERE project_id = ? 只是让计划器有等值条件，不是隔离手段。
+func (m *Model) scoped(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
 }
 
+// Create 插入一行：工程由实体自身携带。
 func (m *Model) Create(ctx context.Context, e *Entity) error {
-	return m.DB(ctx).Create(e).Error
+	return m.scoped(ctx, e.ProjectID, func(tx *gorm.DB) error {
+		return tx.Create(e).Error
+	})
 }
 
-func (m *Model) Get(ctx context.Context, id string) (e *Entity, err error) {
-	var row Entity
-	if err = m.db.WithContext(ctx).Where("id = ?", id).First(&row).Error; err != nil {
-		return nil, err
-	}
-	return &row, nil
+func (m *Model) Get(ctx context.Context, projectID, id string) (e *Entity, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		var row Entity
+		if err := tx.Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
+			return err
+		}
+		e = &row
+		return nil
+	})
+	return e, err
 }
 
-func (m *Model) GetBySlug(ctx context.Context, entityType, slug string) (e *Entity, err error) {
-	var row Entity
-	if err = m.db.WithContext(ctx).
-		Where("entity_type = ? AND slug = ?", entityType, slug).
-		First(&row).Error; err != nil {
-		return nil, err
-	}
-	return &row, nil
+func (m *Model) GetBySlug(ctx context.Context, projectID, entityType, slug string) (e *Entity, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		var row Entity
+		if err := tx.Where("project_id = ? AND entity_type = ? AND slug = ?", projectID, entityType, slug).
+			First(&row).Error; err != nil {
+			return err
+		}
+		e = &row
+		return nil
+	})
+	return e, err
 }
 
-func (m *Model) contentListQuery(ctx context.Context, entityType, keyword string) *gorm.DB {
-	q := m.db.WithContext(ctx).Model(&Entity{})
+func contentListQuery(tx *gorm.DB, projectID, entityType, keyword string) *gorm.DB {
+	q := tx.Model(&Entity{}).Where("project_id = ?", projectID)
 	if entityType != "" {
 		q = q.Where("entity_type = ?", entityType)
 	}
@@ -71,35 +88,43 @@ func (m *Model) contentListQuery(ctx context.Context, entityType, keyword string
 	return q
 }
 
-func (m *Model) List(ctx context.Context, entityType, keyword string, limit, offset int) (list []*Entity, err error) {
-	q := m.contentListQuery(ctx, entityType, keyword).Order("update_time DESC, id DESC")
-	if limit > 0 {
-		q = q.Limit(limit).Offset(offset)
-	}
-	err = q.Find(&list).Error
+func (m *Model) List(ctx context.Context, projectID, entityType, keyword string, limit, offset int) (list []*Entity, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		q := contentListQuery(tx, projectID, entityType, keyword).Order("update_time DESC, id DESC")
+		if limit > 0 {
+			q = q.Limit(limit).Offset(offset)
+		}
+		return q.Find(&list).Error
+	})
 	return list, err
 }
 
-func (m *Model) Count(ctx context.Context, entityType, keyword string) (n int64, err error) {
-	err = m.contentListQuery(ctx, entityType, keyword).Count(&n).Error
+func (m *Model) Count(ctx context.Context, projectID, entityType, keyword string) (n int64, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return contentListQuery(tx, projectID, entityType, keyword).Count(&n).Error
+	})
 	return n, err
 }
 
 func (m *Model) Save(ctx context.Context, e *Entity) error {
-	return m.DB(ctx).Where("id = ?", e.ID).Updates(map[string]any{
-		"revision":    e.Revision,
-		"data":        e.Data,
-		"update_time": e.UpdatedAt,
-	}).Error
+	return m.scoped(ctx, e.ProjectID, func(tx *gorm.DB) error {
+		return tx.Model(&Entity{}).Where("id = ? AND project_id = ?", e.ID, e.ProjectID).Updates(map[string]any{
+			"revision":    e.Revision,
+			"data":        e.Data,
+			"update_time": e.UpdatedAt,
+		}).Error
+	})
 }
 
-func (m *Model) Delete(ctx context.Context, id string) error {
-	return m.db.WithContext(ctx).Where("id = ?", id).Delete(&Entity{}).Error
+func (m *Model) Delete(ctx context.Context, projectID, id string) error {
+	return m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.Where("id = ? AND project_id = ?", id, projectID).Delete(&Entity{}).Error
+	})
 }
 
 const maxSearchLimit = 50
 
-func (m *Model) SearchArticles(ctx context.Context, entityType, keyword string, limit int) (list []*Entity, err error) {
+func (m *Model) SearchArticles(ctx context.Context, projectID, entityType, keyword string, limit int) (list []*Entity, err error) {
 	keyword = strings.TrimSpace(keyword)
 	if keyword == "" {
 		return nil, nil
@@ -108,13 +133,14 @@ func (m *Model) SearchArticles(ctx context.Context, entityType, keyword string, 
 		limit = maxSearchLimit
 	}
 	pattern := "%" + database.EscapeLikePattern(keyword) + "%"
-
-	err = m.db.WithContext(ctx).
-		Where("entity_type = ?", entityType).
-		Where("(title ILIKE ? ESCAPE '\\' OR data->>'excerpt' ILIKE ? ESCAPE '\\')", pattern, pattern).
-		Order("update_time DESC, id DESC").
-		Limit(limit).
-		Find(&list).Error
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Entity{}).
+			Where("project_id = ? AND entity_type = ?", projectID, entityType).
+			Where("(title ILIKE ? ESCAPE '\\' OR data->>'excerpt' ILIKE ? ESCAPE '\\')", pattern, pattern).
+			Order("update_time DESC, id DESC").
+			Limit(limit).
+			Find(&list).Error
+	})
 	return list, err
 }
 
@@ -134,35 +160,39 @@ const articleOptionDefaultLimit = 20
 //
 // 只匹配 title 生成列：idx_contents_title_trgm 的 gin_trgm 索引就建在它上面；
 // 不像公开搜索那样连带扫 data->>'excerpt' —— 选择器是按标题挑文章。
-func (m *Model) ArticleOptions(ctx context.Context, entityType, keyword string, limit int) (list []*ArticleOptionRow, err error) {
+func (m *Model) ArticleOptions(ctx context.Context, projectID, entityType, keyword string, limit int) (list []*ArticleOptionRow, err error) {
 	if limit <= 0 {
 		limit = articleOptionDefaultLimit
 	}
 	if limit > maxSearchLimit {
 		limit = maxSearchLimit
 	}
-	q := m.db.WithContext(ctx).Model(&Entity{}).
-		Select("id", "slug", "title", "update_time").
-		Where("entity_type = ?", entityType)
-	if keyword = strings.TrimSpace(keyword); keyword != "" {
-		q = q.Where("title ILIKE ? ESCAPE '\\'", "%"+database.EscapeLikePattern(keyword)+"%")
-	}
-	err = q.Order("update_time DESC, id DESC").Limit(limit).Find(&list).Error
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		q := tx.Model(&Entity{}).
+			Select("id", "slug", "title", "update_time").
+			Where("project_id = ? AND entity_type = ?", projectID, entityType)
+		if keyword = strings.TrimSpace(keyword); keyword != "" {
+			q = q.Where("title ILIKE ? ESCAPE '\\'", "%"+database.EscapeLikePattern(keyword)+"%")
+		}
+		return q.Order("update_time DESC, id DESC").Limit(limit).Find(&list).Error
+	})
 	return list, err
 }
 
 // ArticlesByIDs 按 id 批量回填选择器已有条目。
 // 顺序由调用方自己的列表决定（选择器的顺序就是展示顺序），这里按更新时间倒序返回。
-func (m *Model) ArticlesByIDs(ctx context.Context, entityType string, ids []string) (list []*ArticleOptionRow, err error) {
+func (m *Model) ArticlesByIDs(ctx context.Context, projectID, entityType string, ids []string) (list []*ArticleOptionRow, err error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	err = m.db.WithContext(ctx).Model(&Entity{}).
-		Select("id", "slug", "title", "update_time").
-		Where("entity_type = ?", entityType).
-		Where("id IN ?", ids).
-		Order("update_time DESC, id DESC").
-		Find(&list).Error
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Entity{}).
+			Select("id", "slug", "title", "update_time").
+			Where("project_id = ? AND entity_type = ?", projectID, entityType).
+			Where("id IN ?", ids).
+			Order("update_time DESC, id DESC").
+			Find(&list).Error
+	})
 	return list, err
 }
 
@@ -177,7 +207,7 @@ type CollectionItem struct {
 	Fields    json.RawMessage `gorm:"column:fields"`
 }
 
-func (m *Model) ListForCollection(ctx context.Context, entityType string, fields []string, filter map[string]string, offset, limit int) (list []*CollectionItem, err error) {
+func (m *Model) ListForCollection(ctx context.Context, projectID, entityType string, fields []string, filter map[string]string, offset, limit int) (list []*CollectionItem, err error) {
 	if limit <= 0 {
 		limit = collectionItemLimit
 	}
@@ -193,19 +223,22 @@ func (m *Model) ListForCollection(ctx context.Context, entityType string, fields
 	}
 	projection := "id, slug, revision, create_time, update_time, jsonb_strip_nulls(jsonb_build_object(" +
 		strings.Join(parts, ", ") + ")) AS fields"
-	q := m.collectionQuery(ctx, entityType, filter).Select(projection, args...)
-
-	err = q.Order("update_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		q := collectionQuery(tx, projectID, entityType, filter).Select(projection, args...)
+		return q.Order("update_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
+	})
 	return list, err
 }
 
-func (m *Model) CountForCollection(ctx context.Context, entityType string, filter map[string]string) (total int64, err error) {
-	err = m.collectionQuery(ctx, entityType, filter).Count(&total).Error
+func (m *Model) CountForCollection(ctx context.Context, projectID, entityType string, filter map[string]string) (total int64, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return collectionQuery(tx, projectID, entityType, filter).Count(&total).Error
+	})
 	return total, err
 }
 
-func (m *Model) collectionQuery(ctx context.Context, entityType string, filter map[string]string) *gorm.DB {
-	q := m.db.WithContext(ctx).Table(tableNameContents)
+func collectionQuery(tx *gorm.DB, projectID, entityType string, filter map[string]string) *gorm.DB {
+	q := tx.Table(tableNameContents).Where("project_id = ?", projectID)
 	if entityType != "" {
 		q = q.Where("entity_type = ?", entityType)
 	}
@@ -225,37 +258,38 @@ func (m *Model) collectionQuery(ctx context.Context, entityType string, filter m
 	return q
 }
 
-// Transaction 提供一份事务句柄，供批量写整体提交或回滚。
-func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return m.db.WithContext(ctx).Transaction(fn)
+// Transaction 在工程作用域事务里执行一批写：批量删除要么全成要么全败，
+// 且必须与读同一作用域（contents 是 FORCE RLS 表）。
+func (m *Model) Transaction(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	return m.scoped(ctx, projectID, fn)
 }
 
 // GetTx 在调用方的事务里按 id 读一行；批量删除要在同一事务里先确认目标存在。
-func (m *Model) GetTx(ctx context.Context, tx *gorm.DB, id string) (e *Entity, err error) {
+func (m *Model) GetTx(ctx context.Context, tx *gorm.DB, projectID, id string) (e *Entity, err error) {
 	var row Entity
-	if err = tx.WithContext(ctx).Where("id = ?", id).First(&row).Error; err != nil {
+	if err = tx.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
 		return nil, err
 	}
 	return &row, nil
 }
 
 // DeleteTx 在调用方的事务里按 id 删除一行。
-func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, id string) error {
-	return tx.WithContext(ctx).Where("id = ?", id).Delete(&Entity{}).Error
+func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string) error {
+	return tx.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).Delete(&Entity{}).Error
 }
 
 // UpdateDataTx 在一个事务里锁定目标行、原子递增 revision 并写入新数据。
 //
 // 读-改-写必须在行锁内完成：先读 revision 再 Save 会让两个并发更新写入同一个
 // revision，后提交者静默覆盖前者。「递增」由数据库表达式完成，不依赖读到的值。
-func (m *Model) UpdateDataTx(ctx context.Context, id string, data json.RawMessage, updatedAt time.Time) (revision int64, rows int64, err error) {
-	err = m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+func (m *Model) UpdateDataTx(ctx context.Context, projectID, id string, data json.RawMessage, updatedAt time.Time) (revision int64, rows int64, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
 		var row Entity
 		if lerr := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("id = ?", id).First(&row).Error; lerr != nil {
+			Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; lerr != nil {
 			return lerr
 		}
-		res := tx.Model(&Entity{}).Where("id = ?", id).Updates(map[string]any{
+		res := tx.Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(map[string]any{
 			"revision":    gorm.Expr("revision + 1"),
 			"data":        data,
 			"update_time": updatedAt,
@@ -264,41 +298,44 @@ func (m *Model) UpdateDataTx(ctx context.Context, id string, data json.RawMessag
 			return res.Error
 		}
 		rows = res.RowsAffected
-		return tx.Model(&Entity{}).Where("id = ?", id).
+		return tx.Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).
 			Pluck("revision", &revision).Error
 	})
 	return revision, rows, err
 }
 
 // FindNeighbors 按 create_time 与 id 顺序查紧邻的上一篇/下一篇同类型内容。
-func (m *Model) FindNeighbors(ctx context.Context, entityType, id string, createdAt time.Time) (prev, next *Entity, err error) {
+func (m *Model) FindNeighbors(ctx context.Context, projectID, entityType, id string, createdAt time.Time) (prev, next *Entity, err error) {
 	if m == nil || m.db == nil || strings.TrimSpace(id) == "" {
 		return nil, nil, nil
 	}
-	var pRow, nRow Entity
-	perr := m.db.WithContext(ctx).Model(&Entity{}).
-		Where("entity_type = ? AND id <> ? AND (create_time < ? OR (create_time = ? AND id < ?))",
-			entityType, id, createdAt, createdAt, id).
-		Order("create_time DESC, id DESC").
-		Limit(1).
-		Take(&pRow).Error
-	if perr == nil {
-		prev = &pRow
-	} else if !isNotFoundErr(perr) {
-		return nil, nil, perr
-	}
-	nerr := m.db.WithContext(ctx).Model(&Entity{}).
-		Where("entity_type = ? AND id <> ? AND (create_time > ? OR (create_time = ? AND id > ?))",
-			entityType, id, createdAt, createdAt, id).
-		Order("create_time ASC, id ASC").
-		Limit(1).
-		Take(&nRow).Error
-	if nerr == nil {
-		next = &nRow
-	} else if !isNotFoundErr(nerr) {
-		return nil, nil, nerr
-	}
-	return prev, next, nil
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		var pRow, nRow Entity
+		perr := tx.Model(&Entity{}).
+			Where("project_id = ? AND entity_type = ? AND id <> ? AND (create_time < ? OR (create_time = ? AND id < ?))",
+				projectID, entityType, id, createdAt, createdAt, id).
+			Order("create_time DESC, id DESC").
+			Limit(1).
+			Take(&pRow).Error
+		if perr == nil {
+			prev = &pRow
+		} else if !isNotFoundErr(perr) {
+			return perr
+		}
+		nerr := tx.Model(&Entity{}).
+			Where("project_id = ? AND entity_type = ? AND id <> ? AND (create_time > ? OR (create_time = ? AND id > ?))",
+				projectID, entityType, id, createdAt, createdAt, id).
+			Order("create_time ASC, id ASC").
+			Limit(1).
+			Take(&nRow).Error
+		if nerr == nil {
+			next = &nRow
+		} else if !isNotFoundErr(nerr) {
+			return nerr
+		}
+		return nil
+	})
+	return prev, next, err
 }
 
 func isNotFoundErr(err error) bool {

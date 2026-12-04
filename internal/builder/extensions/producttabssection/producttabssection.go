@@ -24,22 +24,24 @@ const (
 )
 
 type ProductTabItem struct {
-	Title   string `json:"title,omitempty"`
-	Source  string `json:"source,omitempty"`
-	Content string `json:"content,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Title   string `json:"title,omitempty" l10n:"-"`
+	Source  string `json:"source,omitempty" l10n:"-"`
+	Content string `json:"content,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	DataMode        string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
-	NavStyle        string           `json:"navStyle,omitempty" ct:"select,underline=下划线页签,pills=胶囊页签,accordion=手风琴折叠,default=underline,sec=content,label=切换形态"`
+	DataMode        string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	NavStyle        string           `json:"navStyle,omitempty" ct:"select,underline=下划线页签,pills=胶囊页签,accordion=手风琴折叠,default=underline,sec=content,label=切换形态" l10n:"-"`
 	StickyNav       bool             `json:"stickyNav,omitempty" ct:"bool,default=false,sec=content,label=吸顶页签栏"`
 	MobileAccordion bool             `json:"mobileAccordion,omitempty" ct:"bool,default=true,sec=content,label=手机端自动变手风琴"`
 	Tabs            []ProductTabItem `json:"tabs,omitempty"`
 
-	ActiveColor string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	PanelBg     string             `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=内容区底色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=内容区圆角"`
+	ActiveColor string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	PanelBg     string             `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=内容区底色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=内容区圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 

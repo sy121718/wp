@@ -11,6 +11,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/seo"
 )
@@ -76,7 +77,8 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 		values = append(values, map[string]string{"name": row.Name, "subtitle": row.Subtitle})
 	}
 	// 真实业务译文仍按传入的 req.Lang 取，解析出的语言只用于候选发布资格。
-	s.translateFieldsBatch(ctx, req.Lang, productcontract.EntityTypeProduct, values)
+	// 访客读取同样要带工程作用域：sys_localization 按工程 FORCE RLS。
+	s.translateFieldsBatch(core.WithBuildProjectID(ctx, req.ProjectID), req.Lang, productcontract.EntityTypeProduct, values)
 
 	variants, err := s.m.ListVariantPriceFacts(ctx, ids)
 	if err != nil {

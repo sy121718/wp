@@ -35,6 +35,19 @@ func NewBadge(tone, label string) BadgeProps {
 	return BadgeProps{Tone: tone, Label: label}
 }
 
+// EnumBadgeProps 是 admin/partials/enum_badge.html 的唯一入参：枚举种类、原始取值与已取好词的文案。
+//
+// 档位（tone）不进业务层：Kind + Value → 档位的判断写在片段里，换配色只改模板。
+type EnumBadgeProps struct {
+	Kind  string
+	Value string
+	Label string
+}
+
+func NewEnumBadge(kind, value, label string) EnumBadgeProps {
+	return EnumBadgeProps{Kind: kind, Value: value, Label: label}
+}
+
 // PaginationProps 是 admin/partials/pagination.html 的唯一入参。
 //
 // Page 是分页事实（pkg/pagination.Page），Base 已按「Page.Base 优先、否则从 ReqPath

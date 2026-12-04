@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"
 )
@@ -149,6 +150,32 @@ func LocalizeMenuURL(ctx context.Context, project projectcontract.ProjectReader,
 	return LocalizeMenuURLWith(LangURLRuleForProject(ctx, project, projectID), EnabledLangs(ctx, project, projectID), lang, raw)
 }
 
+// LocalizeMenuURLWithRoutes 先用冻结路由表把站内链接换成本批激活的目标语言路径，
+// 命中不到（非本批实体）才回退按规则拼前缀，避免本地化 slug 被前缀替换指到 404。
+func LocalizeMenuURLWithRoutes(rule publish.LangURLRule, langs []string, lang, raw string, routes *publish.RouteMapSnapshot) string {
+	localized, _, _ := LookupLocalizedMenuURL(rule, langs, lang, raw, routes)
+	return localized
+}
+
+// LookupLocalizedMenuURL 同 LocalizeMenuURLWithRoutes，额外返回命中的路由条目。
+//
+// 命中意味着本次构建读到了那个实体的路径事实：调用方据此登记
+// l10n:<type>:<id> 依赖，被引用实体改 slug 时引用方才会自动失效。
+func LookupLocalizedMenuURL(rule publish.LangURLRule, langs []string, lang, raw string, routes *publish.RouteMapSnapshot) (string, publish.RouteEntry, bool) {
+	u := strings.TrimSpace(raw)
+	if u == "" || !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") {
+		return raw, publish.RouteEntry{}, false
+	}
+	if routes != nil {
+		if entry, ok := routes.ByPath(seo.CanonicalPublicPath(u)); ok {
+			if p, hit := routes.Path(entry.EntityType, entry.EntityID, lang); hit && strings.TrimSpace(p) != "" {
+				return AbsoluteSiteURL(seo.CanonicalPublicPath(p)), entry, true
+			}
+		}
+	}
+	return LocalizeMenuURLWith(rule, langs, lang, raw), publish.RouteEntry{}, false
+}
+
 func LocalizeMenuURLWith(rule publish.LangURLRule, langs []string, lang, raw string) string {
 	u := strings.TrimSpace(raw)
 	if u == "" || !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") {
@@ -174,13 +201,19 @@ func SiteRouteEntries(ctx context.Context, project projectcontract.ProjectReader
 }
 
 func siteRouteEntriesForLangs(rule publish.LangURLRule, langs []string, logical string) ([]SiteRouteEntry, error) {
+	return siteRouteEntriesForEntity(rule, langs, logical, nil, l10n.EntityRef{})
+}
+
+// siteRouteEntriesForEntity 优先用冻结路由表解析每个语种的规范路径：
+// 本地化 slug 与主语言不同时，绝不能靠替换语言前缀猜路径。
+func siteRouteEntriesForEntity(rule publish.LangURLRule, langs []string, logical string, routes *publish.RouteMapSnapshot, entity l10n.EntityRef) ([]SiteRouteEntry, error) {
 	if err := rule.Validate(langs); err != nil {
 		return nil, err
 	}
 	seen := map[string]bool{}
 	out := make([]SiteRouteEntry, 0, len(langs))
 	for _, lang := range langs {
-		p, err := SitePath(rule, lang, logical)
+		p, err := sitePathForLang(rule, lang, logical, routes, entity)
 		if err != nil {
 			return nil, err
 		}
@@ -191,6 +224,38 @@ func siteRouteEntriesForLangs(rule publish.LangURLRule, langs []string, logical 
 		out = append(out, SiteRouteEntry{Lang: lang, Path: p})
 	}
 	return out, nil
+}
+
+// CanonicalPathOf 与 CanonicalPath 同义，但直接收路由表（presentation 等只冻结路由的调用方）。
+func CanonicalPathOf(routes *publish.RouteMapSnapshot, entity l10n.EntityRef, lang, fallback string) string {
+	if routes == nil || entity.Empty() || strings.TrimSpace(entity.ID) == "" {
+		return fallback
+	}
+	if p, ok := routes.Path(entity.Type, entity.ID, lang); ok && strings.TrimSpace(p) != "" {
+		return p
+	}
+	return fallback
+}
+
+// CanonicalPath 返回实体在指定语种下的规范路径：冻结快照命中即用，否则用 fallback。
+// 编译期的 canonical 与 og:url 必须走它，不能自己拼语言前缀。
+func CanonicalPath(plan *publish.PublicationPlan, entity l10n.EntityRef, lang, fallback string) string {
+	if plan != nil && plan.Routes != nil && !entity.Empty() && strings.TrimSpace(entity.ID) != "" {
+		if p, ok := plan.Routes.Path(entity.Type, entity.ID, lang); ok && strings.TrimSpace(p) != "" {
+			return p
+		}
+	}
+	return fallback
+}
+
+// sitePathForLang 解析某语种的规范路径：冻结路由命中即用，未命中才回退规则拼路径。
+func sitePathForLang(rule publish.LangURLRule, lang, logical string, routes *publish.RouteMapSnapshot, entity l10n.EntityRef) (string, error) {
+	if routes != nil && !entity.Empty() && strings.TrimSpace(entity.ID) != "" {
+		if p, ok := routes.Path(entity.Type, entity.ID, lang); ok && strings.TrimSpace(p) != "" {
+			return p, nil
+		}
+	}
+	return SitePath(rule, lang, logical)
 }
 
 type LocaleViewInput struct {
@@ -213,6 +278,12 @@ type LocaleViewInput struct {
 	SiteLangURLMode string
 
 	LangFallback LangFallback
+
+	// Routes 是本批冻结的「实体 + 语种 → 规范路径」，语言链接与 hreflang 只读它。
+	Routes *publish.RouteMapSnapshot
+
+	// Entity 是本次编译的主体；Routes 命中它时以冻结路径为准，不再拼前缀。
+	Entity l10n.EntityRef
 }
 
 func LocaleView(in LocaleViewInput) (alts []builder.Alternate, links []core.LocaleLink) {
@@ -246,7 +317,7 @@ func LocaleView(in LocaleViewInput) (alts []builder.Alternate, links []core.Loca
 	if in.Rule != nil {
 		rule = *in.Rule
 	}
-	entries, err := siteRouteEntriesForLangs(rule, langs, in.LogicalPath)
+	entries, err := siteRouteEntriesForEntity(rule, langs, in.LogicalPath, in.Routes, in.Entity)
 	if err != nil || len(entries) < 2 {
 		return nil, nil
 	}
@@ -295,14 +366,3 @@ func LogicalPathOf(ctx context.Context, project projectcontract.ProjectReader, p
 	return u
 }
 
-func ContentTranslationEnabled(ctx context.Context, project projectcontract.ProjectReader, projectID, lang string) bool {
-	return ContentTranslationEnabledFor(DefaultLocale(ctx, project, projectID), lang)
-}
-
-func ContentTranslationEnabledFor(defaultLang, lang string) bool {
-	l := strings.TrimSpace(lang)
-	if l == "" {
-		return false
-	}
-	return l != strings.TrimSpace(defaultLang)
-}

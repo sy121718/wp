@@ -8,6 +8,7 @@ import (
 	json "go_wp/pkg/jsonx"
 
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/l10n"
 )
 
 func CompileCSS(id string, b *core.CSSBuckets) {}
@@ -80,6 +81,9 @@ func BuildReferenceView(node *core.Node, topLevel bool, ctx *core.RenderContext,
 	}
 	ctx.BlockStack = append(ctx.BlockStack, blockID)
 	defer func() { ctx.BlockStack = ctx.BlockStack[:len(ctx.BlockStack)-1] }()
+	// 展开后的节点属于块实体：组件槽位按块 ID 寻址，不与宿主页面混淆。
+	restoreEntity := ctx.EnterEntity(l10n.EntityRef{Type: l10n.EntityBlock, ID: blockID})
+	defer restoreEntity()
 	frame.Children, err = ctx.BuildChildren(roots)
 	if err != nil {
 		return nil, err

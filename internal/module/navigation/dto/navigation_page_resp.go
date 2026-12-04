@@ -1,6 +1,7 @@
 package navigationdto
 
 import (
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	"strings"
 
 	projectcontract "go_wp/internal/module/project/contract"
@@ -89,6 +90,9 @@ type NavigationEditPageResp struct {
 
 	PanelAvail  bool
 	PanelBlocks []NavigationPanelBlockOption
+
+	// L10n 是编辑页的语种与槽位事实：非主语言时模板锁定非本地化字段，只渲染可翻译槽位。
+	L10n l10ncontract.EditFacts
 }
 
 // NavigationEditEcho 是导航编辑抽屉的回显事实。

@@ -26,23 +26,23 @@ var targetDateLayouts = []string{
 }
 
 type Props struct {
-	TargetDate string `json:"targetDate,omitempty" ct:"datetime,sec=content,label=目标时间"`
+	TargetDate string `json:"targetDate,omitempty" ct:"datetime,sec=content,label=目标时间" l10n:"-"`
 
 	ShowDays bool `json:"showDays,omitempty" ct:"bool,sec=content,label=显示天数"`
 
-	ExpiredText string `json:"expiredText,omitempty" ct:"text,maxlen=80,sec=content,label=到期后提示文案"`
+	ExpiredText string `json:"expiredText,omitempty" ct:"text,maxlen=80,sec=content,label=到期后提示文案" l10n:"text"`
 
-	UnitStyle string `json:"unitStyle,omitempty" ct:"select,=跟随站点语言,short-en=英文简写(D/H/M/S),en=英文全称(Days/Hrs/Min/Sec),zh=中文(天/时/分/秒),sec=content,label=单位显示风格"`
+	UnitStyle string `json:"unitStyle,omitempty" ct:"select,=跟随站点语言,short-en=英文简写(D/H/M/S),en=英文全称(Days/Hrs/Min/Sec),zh=中文(天/时/分/秒),sec=content,label=单位显示风格" l10n:"-"`
 
-	NumberSize string `json:"numberSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=数字字号"`
+	NumberSize string `json:"numberSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=数字字号" l10n:"-"`
 
-	NumberColor string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色"`
+	NumberColor string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色" l10n:"-"`
 
-	NumberBg string `json:"numberBg,omitempty" ct:"color,maxlen=200,sec=style,label=数字底色"`
+	NumberBg string `json:"numberBg,omitempty" ct:"color,maxlen=200,sec=style,label=数字底色" l10n:"-"`
 
-	BoxRadius string `json:"boxRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=方框圆角"`
+	BoxRadius string `json:"boxRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=方框圆角" l10n:"-"`
 
-	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=单位文字色"`
+	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=单位文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -58,7 +58,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-		Translatable:  []string{"expiredText"},
 	},
 }
 

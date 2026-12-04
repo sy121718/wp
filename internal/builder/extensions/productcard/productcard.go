@@ -25,65 +25,65 @@ const (
 
 // StaticProduct 是静态录入模式下的一张商品卡；字段与集合项同口径。
 type StaticProduct struct {
-	Title        string `json:"title,omitempty" ct:"string,maxlen=120,sec=content,label=商品标题,showif=dataMode:static"`
-	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图,showif=dataMode:static"`
-	HoverImage   string `json:"hoverImage,omitempty" ct:"media,maxlen=400,sec=content,label=悬停第二张附图,showif=dataMode:static"`
-	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明,showif=dataMode:static"`
-	Brand        string `json:"brand,omitempty" ct:"text,maxlen=60,sec=content,label=品牌名,showif=dataMode:static"`
-	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格,showif=dataMode:static"`
-	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价,showif=dataMode:static"`
-	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）,showif=dataMode:static"`
-	Link         string `json:"link,omitempty" ct:"text,maxlen=200,sec=content,label=链接,showif=dataMode:static"`
+	Title        string `json:"title,omitempty" ct:"string,maxlen=120,sec=content,label=商品标题,showif=dataMode:static" l10n:"-"`
+	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图,showif=dataMode:static" l10n:"-"`
+	HoverImage   string `json:"hoverImage,omitempty" ct:"media,maxlen=400,sec=content,label=悬停第二张附图,showif=dataMode:static" l10n:"-"`
+	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明,showif=dataMode:static" l10n:"-"`
+	Brand        string `json:"brand,omitempty" ct:"text,maxlen=60,sec=content,label=品牌名,showif=dataMode:static" l10n:"-"`
+	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格,showif=dataMode:static" l10n:"-"`
+	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价,showif=dataMode:static" l10n:"-"`
+	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）,showif=dataMode:static" l10n:"-"`
+	Link         string `json:"link,omitempty" ct:"text,maxlen=200,sec=content,label=链接,showif=dataMode:static" l10n:"-"`
 }
 
 var fieldPathRe = regexp.MustCompile(`^(item|product)\.[a-z][a-zA-Z0-9_]*$`)
 
 type Props struct {
 	// DataMode=static 时不读内容解析器，普通页面也能插入商品卡。
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=collection,sec=content,label=取数模式"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=collection,sec=content,label=取数模式" l10n:"-"`
 
 	// StaticItem 是静态录入的唯一一张卡（商品卡是单卡组件）。
 	StaticItem StaticProduct `json:"staticItem,omitempty" ct:"group"`
 
-	ImageField string `json:"imageField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图字段,showif=dataMode:collection"`
+	ImageField string `json:"imageField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图字段,showif=dataMode:collection" l10n:"-"`
 
-	ImageAltField string `json:"imageAltField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图 alt 字段,showif=dataMode:collection"`
+	ImageAltField string `json:"imageAltField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图 alt 字段,showif=dataMode:collection" l10n:"-"`
 
-	TitleField string `json:"titleField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标题字段,showif=dataMode:collection"`
+	TitleField string `json:"titleField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标题字段,showif=dataMode:collection" l10n:"-"`
 
-	PriceField string `json:"priceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=价格字段,showif=dataMode:collection"`
+	PriceField string `json:"priceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=价格字段,showif=dataMode:collection" l10n:"-"`
 
-	ComparePriceField string `json:"comparePriceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=划线价字段,showif=dataMode:collection"`
+	ComparePriceField string `json:"comparePriceField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=划线价字段,showif=dataMode:collection" l10n:"-"`
 
-	TagsField string `json:"tagsField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标签字段,showif=dataMode:collection"`
+	TagsField string `json:"tagsField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标签字段,showif=dataMode:collection" l10n:"-"`
 
-	LinkField string `json:"linkField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=链接字段,showif=dataMode:collection"`
+	LinkField string `json:"linkField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=链接字段,showif=dataMode:collection" l10n:"-"`
 
-	LinkPrefix string `json:"linkPrefix,omitempty" ct:"text,maxlen=200,sec=content,label=链接前缀"`
+	LinkPrefix string `json:"linkPrefix,omitempty" ct:"text,maxlen=200,sec=content,label=链接前缀" l10n:"-"`
 
-	Currency string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
+	Currency string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 
-	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
+	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级" l10n:"-"`
 
 	ShowDiscountBadge bool `json:"showDiscountBadge,omitempty" ct:"bool,default=true,sec=content,label=显示折扣角标(-XX%)"`
 
 	HoverSecondImage bool `json:"hoverSecondImage,omitempty" ct:"bool,default=true,sec=content,label=悬停切换第二张附图"`
 
-	ActionText string `json:"actionText,omitempty" ct:"text,maxlen=24,sec=content,label=操作按钮文案(留空不显示)"`
+	ActionText string `json:"actionText,omitempty" ct:"text,maxlen=24,sec=content,label=操作按钮文案(留空不显示)" l10n:"-"`
 
-	CardLayout string `json:"cardLayout,omitempty" ct:"select,=竖排标准卡,horizontal=横排主推卡(左图右文),sec=style,label=卡片版式"`
+	CardLayout string `json:"cardLayout,omitempty" ct:"select,=竖排标准卡,horizontal=横排主推卡(左图右文),sec=style,label=卡片版式" l10n:"-"`
 
-	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图宽高比"`
+	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图宽高比" l10n:"-"`
 
 	TitleLines int `json:"titleLines,omitempty" ct:"int,min=0,max=4,sec=style,label=标题最多行数(0不限)"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
 
-	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 
-	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=现价颜色"`
+	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=现价颜色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

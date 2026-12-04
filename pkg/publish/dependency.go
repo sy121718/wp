@@ -31,6 +31,10 @@ const (
 
 	DepKindI18N = "i18n"
 
+	// DepKindL10n 是内容槽位（sys_localization）依赖：键 l10n:<type>:<id>。
+	// 一个实体的任一槽位生效写只失效真正读过该实体的产物。
+	DepKindL10n = "l10n"
+
 	DepKindRuntime = "runtime"
 )
 
@@ -57,6 +61,11 @@ func BlockKey(blockID string) DepKey {
 
 func MenuKey(projectID, kind string) DepKey {
 	return DepKey{Kind: DepKindMenu, Key: "menu:" + projectID + ":" + kind}
+}
+
+// L10nKey 返回某实体内容槽位的依赖键。
+func L10nKey(entityType, entityID string) DepKey {
+	return DepKey{Kind: DepKindL10n, Key: "l10n:" + entityType + ":" + entityID}
 }
 
 func NavigationKey(navigationID string) DepKey {

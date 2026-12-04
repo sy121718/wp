@@ -15,7 +15,7 @@ type publicArticleSearch struct {
 	err  error
 }
 
-func (s publicArticleSearch) SearchArticles(context.Context, string, int) ([]*contentcontract.ArticleSearchHit, error) {
+func (s publicArticleSearch) SearchArticles(context.Context, string, string, int) ([]*contentcontract.ArticleSearchHit, error) {
 	return s.hits, s.err
 }
 

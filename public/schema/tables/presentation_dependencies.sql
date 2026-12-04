@@ -8,7 +8,7 @@ CREATE TABLE public.presentation_dependencies (
     dependency_key text NOT NULL,
     revision text,
     last_checked timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT presentation_dependencies_dependency_kind_check CHECK ((dependency_kind = ANY (ARRAY['direct_content'::text, 'content_collection'::text, 'content_template'::text, 'menu'::text, 'media'::text, 'global_component'::text, 'site_setting'::text, 'runtime'::text, 'i18n'::text, 'block'::text, 'navigation'::text, 'page_target'::text, 'presentation_target'::text])))
+    CONSTRAINT presentation_dependencies_dependency_kind_check CHECK ((dependency_kind = ANY (ARRAY['direct_content'::text, 'content_collection'::text, 'content_template'::text, 'menu'::text, 'media'::text, 'global_component'::text, 'site_setting'::text, 'runtime'::text, 'i18n'::text, 'l10n'::text, 'block'::text, 'navigation'::text, 'page_target'::text, 'presentation_target'::text])))
 );
 
 -- @phase constr

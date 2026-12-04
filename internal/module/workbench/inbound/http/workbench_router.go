@@ -18,7 +18,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/view"
 )
 
@@ -36,8 +35,6 @@ type Handle struct {
 
 	blueprints blueprintcontract.BlueprintService
 
-	contentStore ContentTranslationPort
-
 	svc *workbenchservice.Service
 
 	overviewOrders     OverviewOrderPort
@@ -49,15 +46,6 @@ type Handle struct {
 // TemplatePreviewPort 是模板与实例预览所需的能力端口。
 type TemplatePreviewPort interface {
 	PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
-}
-
-// ContentTranslationPort 是工作台编辑器读写内容翻译的能力端口。
-type ContentTranslationPort interface {
-	LoadDetails(ctx context.Context, lang string, hashes []string) (map[string]i18n.ContentTargetInfo, error)
-	LoadDetailsForProject(ctx context.Context, projectID, lang string, hashes []string) (map[string]i18n.ContentTargetInfo, error)
-	LoadTargets(ctx context.Context, lang string, hashes []string) (map[string]string, error)
-	LoadTargetsForProject(ctx context.Context, projectID, lang string, hashes []string) (map[string]string, error)
-	Upsert(ctx context.Context, items []i18n.ContentWriteItem) (written int, err error)
 }
 
 // New 组装工作台句柄：业务服务由启动层构造后交出，页面级读口在这里只做持有。

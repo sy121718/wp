@@ -16,14 +16,16 @@ const (
 )
 
 type GuaranteeItem struct {
-	Icon  string `json:"icon,omitempty"`
-	Label string `json:"label,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Icon  string `json:"icon,omitempty" l10n:"-"`
+	Label string `json:"label,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
-	TitleTag string `json:"titleTag,omitempty" ct:"select,h1=H1,h2=H2,h3=H3,default=h1,sec=content,label=标题标签"`
-	Currency string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	TitleTag string `json:"titleTag,omitempty" ct:"select,h1=H1,h2=H2,h3=H3,default=h1,sec=content,label=标题标签" l10n:"-"`
+	Currency string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 
 	ShowCategory   bool `json:"showCategory,omitempty" ct:"bool,default=true,sec=content,label=显示分类链接"`
 	ShowBrand      bool `json:"showBrand,omitempty" ct:"bool,default=true,sec=content,label=显示品牌徽标"`
@@ -33,24 +35,24 @@ type Props struct {
 	ShowShare      bool `json:"showShare,omitempty" ct:"bool,default=true,sec=content,label=显示分享按钮"`
 	ShowGuarantees bool `json:"showGuarantees,omitempty" ct:"bool,default=true,sec=content,label=显示信任保障栏"`
 
-	DemoCategory     string `json:"demoCategory,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例分类"`
-	DemoBrand        string `json:"demoBrand,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例品牌"`
-	DemoTitle        string `json:"demoTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例标题"`
-	DemoSubtitle     string `json:"demoSubtitle,omitempty" ct:"string,maxlen=160,showif=dataMode:static,sec=content,label=示例副标题"`
-	DemoPrice        string `json:"demoPrice,omitempty" ct:"string,maxlen=24,showif=dataMode:static,sec=content,label=示例售价"`
-	DemoComparePrice string `json:"demoComparePrice,omitempty" ct:"string,maxlen=24,showif=dataMode:static,sec=content,label=示例划线价"`
-	DemoRating       string `json:"demoRating,omitempty" ct:"string,maxlen=12,showif=dataMode:static,sec=content,label=示例评分"`
-	DemoReviewCount  string `json:"demoReviewCount,omitempty" ct:"string,maxlen=12,showif=dataMode:static,sec=content,label=示例评价数"`
-	DemoSKU          string `json:"demoSku,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例SKU"`
-	DemoExcerpt      string `json:"demoExcerpt,omitempty" ct:"textarea,maxlen=400,showif=dataMode:static,sec=content,label=示例简述"`
+	DemoCategory     string `json:"demoCategory,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例分类" l10n:"plain,maxRunes=40"`
+	DemoBrand        string `json:"demoBrand,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例品牌" l10n:"plain"`
+	DemoTitle        string `json:"demoTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例标题" l10n:"plain"`
+	DemoSubtitle     string `json:"demoSubtitle,omitempty" ct:"string,maxlen=160,showif=dataMode:static,sec=content,label=示例副标题" l10n:"plain,maxRunes=160"`
+	DemoPrice        string `json:"demoPrice,omitempty" ct:"string,maxlen=24,showif=dataMode:static,sec=content,label=示例售价" l10n:"-"`
+	DemoComparePrice string `json:"demoComparePrice,omitempty" ct:"string,maxlen=24,showif=dataMode:static,sec=content,label=示例划线价" l10n:"-"`
+	DemoRating       string `json:"demoRating,omitempty" ct:"string,maxlen=12,showif=dataMode:static,sec=content,label=示例评分" l10n:"-"`
+	DemoReviewCount  string `json:"demoReviewCount,omitempty" ct:"string,maxlen=12,showif=dataMode:static,sec=content,label=示例评价数" l10n:"-"`
+	DemoSKU          string `json:"demoSku,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例SKU" l10n:"-"`
+	DemoExcerpt      string `json:"demoExcerpt,omitempty" ct:"textarea,maxlen=400,showif=dataMode:static,sec=content,label=示例简述" l10n:"text"`
 
 	Guarantees []GuaranteeItem `json:"guarantees,omitempty"`
 
-	Align        string             `json:"align,omitempty" ct:"select,left=左对齐,center=居中对齐,default=left,sec=style,label=内容对齐"`
-	TitleColor   string             `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
-	PriceColor   string             `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=售价颜色"`
-	CompareColor string             `json:"compareColor,omitempty" ct:"color,maxlen=200,sec=style,label=划线价颜色"`
-	BadgeBg      string             `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=折扣标签底色"`
+	Align        string             `json:"align,omitempty" ct:"select,left=左对齐,center=居中对齐,default=left,sec=style,label=内容对齐" l10n:"-"`
+	TitleColor   string             `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
+	PriceColor   string             `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=售价颜色" l10n:"-"`
+	CompareColor string             `json:"compareColor,omitempty" ct:"color,maxlen=200,sec=style,label=划线价颜色" l10n:"-"`
+	BadgeBg      string             `json:"badgeBg,omitempty" ct:"color,maxlen=200,sec=style,label=折扣标签底色" l10n:"-"`
 	Advanced     core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -79,7 +81,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "商品摘要区",
 		Hint:            "展示品牌分类、标题、价格折扣、评分、SKU、简述与信任保障（可联动规格切换）",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"demoCategory", "demoBrand", "demoTitle", "demoSubtitle", "demoExcerpt"},
 		DefaultProps: map[string]any{
 			"dataMode":         ModeStatic,
 			"titleTag":         "h1",

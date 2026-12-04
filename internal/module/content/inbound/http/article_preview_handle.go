@@ -63,7 +63,7 @@ func (h *articlePageHandle) ArticleSeoDrawer(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	got, err := h.contents.Get(c.Request.Context(), &contentdto.GetReq{ID: id})
+	got, err := h.contents.Get(c.Request.Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 	if err != nil {
 		logger.Scene("content").With("article_id", id).Error(err, "读取文章失败（SEO 评测抽屉片段）")
 		c.Status(http.StatusNotFound)
@@ -166,7 +166,7 @@ func (h *articlePageHandle) ArticleImportPreview(c *gin.Context) {
 		})
 		return
 	}
-	item, err := h.articleByID(c, form.ID)
+	item, err := h.articleByID(c, form.ID, form.ProjectID)
 	if err != nil {
 		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
 			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
@@ -206,7 +206,7 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 		articleEditJump(c, false, id, msg)
 		return
 	}
-	item, err := h.contents.Get(c.Request.Context(), &contentdto.GetReq{ID: id})
+	item, err := h.contents.Get(c.Request.Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil {
 		articleEditJump(c, false, id, articleImportErrMsg(c, err))
 		return
@@ -257,11 +257,11 @@ func articleImportMissingFieldMsg(projectID, draftPath string) (articleMsg, bool
 	return articleMsg{}, false
 }
 
-func (h *articlePageHandle) articleByID(c *gin.Context, id string) (*contentdto.ContentResp, error) {
+func (h *articlePageHandle) articleByID(c *gin.Context, id, projectID string) (*contentdto.ContentResp, error) {
 	if id == "" {
 		return nil, errArticleIDMissing
 	}
-	return h.contents.Get(c.Request.Context(), &contentdto.GetReq{ID: id})
+	return h.contents.Get(c.Request.Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 }
 
 var errArticleIDMissing = &articleImportError{text: articleMissingIDText}

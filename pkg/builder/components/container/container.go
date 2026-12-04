@@ -81,9 +81,9 @@ var shadowLevels = map[string]string{
 }
 
 type Responsive struct {
-	Desktop string `json:"desktop,omitempty"`
-	Tablet  string `json:"tablet,omitempty"`
-	Mobile  string `json:"mobile,omitempty"`
+	Desktop string `json:"desktop,omitempty" l10n:"-"`
+	Tablet  string `json:"tablet,omitempty" l10n:"-"`
+	Mobile  string `json:"mobile,omitempty" l10n:"-"`
 }
 
 // UnmarshalJSON 兼容旧文档的三种形状：字符串、对象、以及 wrap 曾经使用的布尔值。
@@ -349,14 +349,14 @@ func bgCSSSignature(p *Props, device string) string {
 }
 
 type Props struct {
-	Advanced  core.AdvancedProps `json:"advanced" ct:"group"`
-	Tag       string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
-	AnchorID  string             `json:"anchorId,omitempty" ct:"text,maxlen=64,sec=content,label=页内锚点ID(供跳转)"`
-	LinkURL   string             `json:"linkUrl,omitempty" ct:"url,sec=content,label=整块跳转链接(卡片超链接)"`
-	LinkBlank bool               `json:"linkBlank,omitempty" ct:"bool,sec=content,label=新窗口打开链接,showif=linkUrl:*"`
-	LinkLabel string             `json:"linkLabel,omitempty" ct:"text,maxlen=80,sec=content,label=链接无障碍说明,showif=linkUrl:*"`
-	HideOnScroll bool            `json:"hideOnScroll,omitempty" ct:"bool,sec=motion,label=页眉吸顶时收起"`
-	Layout    LayoutProps        `json:"layout"`
+	Advanced     core.AdvancedProps `json:"advanced" ct:"group"`
+	Tag          string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签" l10n:"-"`
+	AnchorID     string             `json:"anchorId,omitempty" ct:"text,maxlen=64,sec=content,label=页内锚点ID(供跳转)" l10n:"-"`
+	LinkURL      string             `json:"linkUrl,omitempty" ct:"url,sec=content,label=整块跳转链接(卡片超链接)" l10n:"url"`
+	LinkBlank    bool               `json:"linkBlank,omitempty" ct:"bool,sec=content,label=新窗口打开链接,showif=linkUrl:*"`
+	LinkLabel    string             `json:"linkLabel,omitempty" ct:"text,maxlen=80,sec=content,label=链接无障碍说明,showif=linkUrl:*" l10n:"text"`
+	HideOnScroll bool               `json:"hideOnScroll,omitempty" ct:"bool,sec=motion,label=页眉吸顶时收起"`
+	Layout       LayoutProps        `json:"layout"`
 
 	Box BoxProps `json:"box" ct:"group"`
 
@@ -370,27 +370,27 @@ type Props struct {
 
 type DrawerProps struct {
 	Enabled   bool   `json:"enabled,omitempty" ct:"bool,sec=layout,label=抽屉"`
-	Side      string `json:"side,omitempty" ct:"select,left=左侧,right=右侧,bottom=底部,sec=layout,label=抽屉方向"`
+	Side      string `json:"side,omitempty" ct:"select,left=左侧,right=右侧,bottom=底部,sec=layout,label=抽屉方向" l10n:"-"`
 	Overlay   bool   `json:"overlay,omitempty" ct:"bool,sec=layout,label=抽屉遮罩"`
-	TriggerID string `json:"triggerId,omitempty" ct:"safe,maxlen=64,sec=layout,label=抽屉触发 ID"`
+	TriggerID string `json:"triggerId,omitempty" ct:"safe,maxlen=64,sec=layout,label=抽屉触发 ID" l10n:"-"`
 }
 
 type StyleExProps struct {
-	BackgroundHover string `json:"backgroundHover,omitempty" ct:"color,maxlen=200,sec=background,label=悬停背景色"`
+	BackgroundHover string `json:"backgroundHover,omitempty" ct:"color,maxlen=200,sec=background,label=悬停背景色" l10n:"-"`
 
-	Overlay string `json:"overlay,omitempty" ct:"color,maxlen=200,sec=background,label=背景覆盖层"`
+	Overlay string `json:"overlay,omitempty" ct:"color,maxlen=200,sec=background,label=背景覆盖层" l10n:"-"`
 
-	ShapeDivider string `json:"shapeDivider,omitempty" ct:"select,=无,wave=波浪,slope=斜面,curve=弧线,sec=background,label=形状分隔线"`
+	ShapeDivider string `json:"shapeDivider,omitempty" ct:"select,=无,wave=波浪,slope=斜面,curve=弧线,sec=background,label=形状分隔线" l10n:"-"`
 
-	ShapeDividerPosition string `json:"shapeDividerPosition,omitempty" ct:"select,top=顶部,bottom=底部,sec=background,label=分隔线位置"`
+	ShapeDividerPosition string `json:"shapeDividerPosition,omitempty" ct:"select,top=顶部,bottom=底部,sec=background,label=分隔线位置" l10n:"-"`
 
-	ShapeColor string `json:"shapeColor,omitempty" ct:"color,maxlen=200,sec=background,label=分隔线颜色"`
+	ShapeColor string `json:"shapeColor,omitempty" ct:"color,maxlen=200,sec=background,label=分隔线颜色" l10n:"-"`
 
 	SafeAreaBottom bool `json:"safeAreaBottom,omitempty" ct:"bool,sec=background,label=底部安全区垫高"`
 
-	Reveal string `json:"reveal,omitempty" ct:"select,=跟随页面,on=子树滚动显现,off=子树直接显示,sec=background,label=滚动显现"`
+	Reveal string `json:"reveal,omitempty" ct:"select,=跟随页面,on=子树滚动显现,off=子树直接显示,sec=background,label=滚动显现" l10n:"-"`
 
-	CardLayout string `json:"cardLayout,omitempty" ct:"select,=默认,horizontal=卡片横排,sec=layout,label=内部卡片布局"`
+	CardLayout string `json:"cardLayout,omitempty" ct:"select,=默认,horizontal=卡片横排,sec=layout,label=内部卡片布局" l10n:"-"`
 
 	ContainerQuery bool `json:"containerQuery,omitempty" ct:"bool,sec=layout,label=容器查询上下文"`
 
@@ -404,12 +404,14 @@ type StyleExProps struct {
 }
 
 type AttributeKV struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Key   string `json:"key" l10n:"-"`
+	Value string `json:"value" l10n:"-"`
 }
 
 type LayoutProps struct {
-	Engine string     `json:"engine"`
+	Engine string     `json:"engine" l10n:"-"`
 	Flex   *FlexProps `json:"flex,omitempty"`
 	Grid   *GridProps `json:"grid,omitempty"`
 }
@@ -441,11 +443,11 @@ type GridProps struct {
 }
 
 type BoxProps struct {
-	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,clip=裁剪(保留吸顶),scroll=滚动,auto=自动,sec=layout,label=溢出处理"`
+	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,clip=裁剪(保留吸顶),scroll=滚动,auto=自动,sec=layout,label=溢出处理" l10n:"-"`
 }
 
 type VisualProps struct {
-	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=background,label=背景色"`
+	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=background,label=背景色" l10n:"-"`
 
 	// 背景类型按设备配置：""/gradient/pattern/image/slides/video。
 	// 素材字段（渐变/图案/图片/轮播/视频）同样三端，未设的一端继承桌面。
@@ -459,42 +461,42 @@ type VisualProps struct {
 
 	BgVideoPoster Responsive `json:"bgVideoPoster,omitempty"`
 
-	PatternColor string `json:"patternColor,omitempty" ct:"color,maxlen=200,sec=background,label=图案颜色"`
+	PatternColor string `json:"patternColor,omitempty" ct:"color,maxlen=200,sec=background,label=图案颜色" l10n:"-"`
 
 	BgGradientAnimated bool `json:"bgGradientAnimated,omitempty" ct:"bool,sec=background,label=渐变流动"`
 
-	BgSlideInterval string `json:"bgSlideInterval,omitempty" ct:"number,min=1,max=60,sec=background,label=轮播间隔(s)"`
+	BgSlideInterval string `json:"bgSlideInterval,omitempty" ct:"number,min=1,max=60,sec=background,label=轮播间隔(s)" l10n:"-"`
 
-	BgPosition string `json:"bgPosition,omitempty" ct:"select,default=（默认）,custom=自定义,center=居中,center top=中上,center bottom=中下,left top=左上,left center=左中,left bottom=左下,right top=右上,right center=右中,right bottom=右下,default=default,sec=background,label=背景定位"`
+	BgPosition string `json:"bgPosition,omitempty" ct:"select,default=（默认）,custom=自定义,center=居中,center top=中上,center bottom=中下,left top=左上,left center=左中,left bottom=左下,right top=右上,right center=右中,right bottom=右下,default=default,sec=background,label=背景定位" l10n:"-"`
 
-	BgPositionXY string `json:"bgPositionXY,omitempty" ct:"safe,maxlen=40,sec=background,label=自定义定位值"`
+	BgPositionXY string `json:"bgPositionXY,omitempty" ct:"safe,maxlen=40,sec=background,label=自定义定位值" l10n:"-"`
 
-	BgAttachment string `json:"bgAttachment,omitempty" ct:"select,default=（默认）,scroll=随页面滚动,fixed=固定（视差）,local=随内容滚动,default=default,sec=background,label=背景附着方式"`
+	BgAttachment string `json:"bgAttachment,omitempty" ct:"select,default=（默认）,scroll=随页面滚动,fixed=固定（视差）,local=随内容滚动,default=default,sec=background,label=背景附着方式" l10n:"-"`
 
-	BgRepeat string `json:"bgRepeat,omitempty" ct:"select,default=（默认）,no-repeat=不重复,repeat=平铺,repeat-x=横向平铺,repeat-y=纵向平铺,default=default,sec=background,label=背景重复"`
+	BgRepeat string `json:"bgRepeat,omitempty" ct:"select,default=（默认）,no-repeat=不重复,repeat=平铺,repeat-x=横向平铺,repeat-y=纵向平铺,default=default,sec=background,label=背景重复" l10n:"-"`
 
-	BgSize string `json:"bgSize,omitempty" ct:"select,default=（默认）,auto=原始,contain=完整包含,cover=铺满裁剪,custom=自定义,default=default,sec=background,label=显示尺寸"`
+	BgSize string `json:"bgSize,omitempty" ct:"select,default=（默认）,auto=原始,contain=完整包含,cover=铺满裁剪,custom=自定义,default=default,sec=background,label=显示尺寸" l10n:"-"`
 
-	BgSizeValue string `json:"bgSizeValue,omitempty" ct:"safe,maxlen=40,sec=background,label=自定义尺寸值"`
+	BgSizeValue string `json:"bgSizeValue,omitempty" ct:"safe,maxlen=40,sec=background,label=自定义尺寸值" l10n:"-"`
 
-	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=border,label=边框宽度"`
-	BorderStyle string `json:"borderStyle,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式"`
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色"`
+	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=border,label=边框宽度" l10n:"-"`
+	BorderStyle string `json:"borderStyle,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式" l10n:"-"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=border,label=圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=border,label=圆角" l10n:"-"`
 
-	RadiusTL string `json:"radiusTL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左上圆角"`
-	RadiusTR string `json:"radiusTR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右上圆角"`
-	RadiusBR string `json:"radiusBR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右下圆角"`
-	RadiusBL string `json:"radiusBL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左下圆角"`
+	RadiusTL string `json:"radiusTL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左上圆角" l10n:"-"`
+	RadiusTR string `json:"radiusTR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右上圆角" l10n:"-"`
+	RadiusBR string `json:"radiusBR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右下圆角" l10n:"-"`
+	RadiusBL string `json:"radiusBL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左下圆角" l10n:"-"`
 
-	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,custom=自定义,sec=border,label=阴影"`
+	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,custom=自定义,sec=border,label=阴影" l10n:"-"`
 
-	ShadowX      string `json:"shadowX,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影 X"`
-	ShadowY      string `json:"shadowY,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影 Y"`
-	ShadowBlur   string `json:"shadowBlur,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影模糊"`
-	ShadowSpread string `json:"shadowSpread,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影扩散"`
-	ShadowColor  string `json:"shadowColor,omitempty" ct:"color,maxlen=200,sec=border,label=阴影颜色"`
+	ShadowX      string `json:"shadowX,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影 X" l10n:"-"`
+	ShadowY      string `json:"shadowY,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影 Y" l10n:"-"`
+	ShadowBlur   string `json:"shadowBlur,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影模糊" l10n:"-"`
+	ShadowSpread string `json:"shadowSpread,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影扩散" l10n:"-"`
+	ShadowColor  string `json:"shadowColor,omitempty" ct:"color,maxlen=200,sec=border,label=阴影颜色" l10n:"-"`
 }
 
 type Container struct{}
@@ -635,11 +637,11 @@ func cssVarsHead(p *Props) map[string]string {
 		"wrapTablet": "", "nowrapTablet": "",
 		"wrapMobile": "", "nowrapMobile": "",
 
-		"gridTrackDesktop":     "",
-		"gridTrackTablet":      "",
-		"gridTrackMobile":      "",
-		"gridAlignDesktop":     "", "gridAlignTablet": "", "gridAlignMobile": "",
-		"gridJustifyDesktop":   "", "gridJustifyTablet": "", "gridJustifyMobile": "",
+		"gridTrackDesktop": "",
+		"gridTrackTablet":  "",
+		"gridTrackMobile":  "",
+		"gridAlignDesktop": "", "gridAlignTablet": "", "gridAlignMobile": "",
+		"gridJustifyDesktop": "", "gridJustifyTablet": "", "gridJustifyMobile": "",
 		"gridColumnGapDesktop": "", "gridColumnGapTablet": "", "gridColumnGapMobile": "",
 		"gridRowGapDesktop": "", "gridRowGapTablet": "", "gridRowGapMobile": "",
 

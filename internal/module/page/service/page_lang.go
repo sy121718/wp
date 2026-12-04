@@ -19,7 +19,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
@@ -187,6 +186,60 @@ type I18nStalePeer interface {
 	MarkStaleForI18n(ctx context.Context) error
 
 	MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID string) error
+
+	MarkStaleForI18nKeysTx(ctx context.Context, tx *gorm.DB, projectID string, keys []string) error
+}
+
+// MarkStaleForI18nKeys 按本条词条变更真实命中的 key 精准失效。
+//
+// 口径（docs/i18n-l10n-upgrade.md §2 第 9 条）：构建期把实际取过的词条 key 写成
+// dependency_kind='i18n'、dependency_key='i18n:key:<key>'；这里只失效引用过这些 key
+// 的页面。仍带旧粗粒度 'i18n:site' 行的产物照旧整站失效（一次重建后自然转精准）。
+func (s *Service) MarkStaleForI18nKeys(ctx context.Context, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	projectIDs, err := s.fanoutProjectIDs(ctx)
+	if err != nil {
+		return err
+	}
+	at := time.Now().UTC()
+	hit := &staleIDCollector{}
+	var failed []error
+	for _, projectID := range projectIDs {
+		if ctx.Err() != nil {
+			break
+		}
+		var ids []string
+		terr := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+			legacy, lerr := s.model.MarkStaleByDependencyTx(ctx, tx, projectID, publish.DependencyKindI18N, publish.I18NDependencyKey, at)
+			if lerr != nil {
+				return lerr
+			}
+			ids = append(ids, legacy...)
+			for _, key := range keys {
+				got, merr := s.model.MarkStaleByDependencyTx(ctx, tx, projectID, publish.DependencyKindI18N, publish.I18nKeyDependencyKey(key), at)
+				if merr != nil {
+					return merr
+				}
+				ids = append(ids, got...)
+			}
+			if s.i18nPeer != nil {
+				return s.i18nPeer.MarkStaleForI18nKeysTx(ctx, tx, projectID, keys)
+			}
+			return nil
+		})
+		if terr != nil {
+			failed = append(failed, fmt.Errorf("工程 %s 的译文精准失效失败: %w", projectID, terr))
+			continue
+		}
+		hit.add(ids)
+	}
+	s.logStaleImpact(ctx, "i18n-keys", hit.list())
+	if len(failed) > 0 {
+		return errors.Join(failed...)
+	}
+	return nil
 }
 
 func (s *Service) MarkStaleForI18n(ctx context.Context) error {
@@ -235,13 +288,23 @@ func (s *Service) buildDependencies(ctx context.Context, in publish.BuildInput) 
 	if page != nil {
 		projectID = page.ProjectID
 	}
-	deps := []publish.Dependency{publish.I18NDependency(i18n.Revision())}
-	deps = append(deps, publish.ActionTargetDependencies(in.Usage)...)
-	if s.pageUsesContentTranslation(ctx, in) {
-
-		deps = append(deps, publish.I18NContentDependency(i18n.ContentRevisionForProject(ctx, projectID)))
+	// 逐 key 依赖：构建期实际取过词的 key 各写一行，词条变更只失效真正引用它的页面。
+	// 没有逐 key 事实（未取词、旧编译路径）时保留整站粗粒度依赖，宁可多重建一次。
+	rev := i18n.Revision()
+	var deps []publish.Dependency
+	keys := in.Usage.I18nKeyList()
+	if len(keys) == 0 {
+		deps = append(deps, publish.I18NDependency(rev))
 	}
-
+	for _, key := range keys {
+		deps = append(deps, publish.I18nKeyDependency(key, rev))
+	}
+	deps = append(deps, publish.ActionTargetDependencies(in.Usage)...)
+	// 内容槽位依赖：本次构建读过哪些实体的槽位，逐实体登记。
+	// 一个实体的译文生效写只失效读过它的产物，不靠 scope 粗粒度过滤。
+	for _, key := range in.Usage.L10nEntityList() {
+		deps = append(deps, publish.Dependency{Kind: key.Kind, Key: key.Key})
+	}
 	if pid := strings.TrimSpace(projectID); pid != "" {
 		for _, kind := range in.Usage.MenuList() {
 			k := publish.MenuKey(pid, kind)
@@ -266,41 +329,6 @@ func (s *Service) buildDependencies(ctx context.Context, in publish.BuildInput) 
 			Warn("页面依赖源登记跳过：页面记录读取失败（已降级，不阻断构建）")
 	}
 	return deps
-}
-
-func (s *Service) pageUsesContentTranslation(ctx context.Context, in publish.BuildInput) bool {
-	lang := strings.TrimSpace(in.Lang)
-	if lang == "" {
-		return false
-	}
-	projectID, _ := s.pageContextOf(ctx, in.PageID, lang)
-
-	defaultLang := s.defaultLocaleOf(ctx, projectID)
-	if in.Plan != nil && strings.TrimSpace(in.Plan.DefaultLang) != "" {
-		defaultLang = strings.TrimSpace(in.Plan.DefaultLang)
-	}
-	if lang == defaultLang {
-		return false
-	}
-	page, err := builder.ParsePage(in.DocJSON)
-	if err != nil {
-		return false
-	}
-	return pageMayUseContentTranslation(page)
-}
-
-func pageMayUseContentTranslation(page *builder.Page) bool {
-	if page == nil {
-		return false
-	}
-	if len(builder.CollectContentCandidates(page)) > 0 {
-		return true
-	}
-
-	if !page.Settings.Structure.IsEmpty() {
-		return true
-	}
-	return len(builder.ReferencedBlockIDs(page.Root)) > 0
 }
 
 var (

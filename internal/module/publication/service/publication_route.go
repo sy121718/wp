@@ -464,3 +464,36 @@ func (s *Service) DeleteRoutesByPresentationTx(ctx context.Context, tx *gorm.DB,
 	}
 	return s.model.DeleteRoutesByPresentationTx(ctx, tx, req.ProjectID, req.PresentationID)
 }
+
+// ListActiveRoutes 返回本工程全部激活路由及其实体归属，供构建期冻结全站路由表。
+// 菜单与语言切换器只认这份事实：本地化 slug 不会因为按前缀替换而指到 404。
+func (s *Service) ListActiveRoutes(ctx context.Context, projectID string) ([]pubdto.ActiveRoute, error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	routes, err := s.model.ListActiveRoutes(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]pubdto.ActiveRoute, 0, len(routes))
+	for _, r := range routes {
+		item := pubdto.ActiveRoute{Path: r.Path}
+		if r.PageID != nil {
+			item.PageID = strings.TrimSpace(*r.PageID)
+		}
+		if r.PresentationID != nil {
+			item.PresentationID = strings.TrimSpace(*r.PresentationID)
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+// ListRedirectPaths 返回本工程当前处于 301/302 重定向的路径集合。
+// 激活前用它拼出已有重定向边，与本批要写出的边一起查环。
+func (s *Service) ListRedirectPaths(ctx context.Context, projectID string) ([]string, error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	return s.model.ListRedirectPaths(ctx, projectID)
+}

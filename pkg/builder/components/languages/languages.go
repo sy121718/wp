@@ -35,21 +35,21 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=水平,vertical=垂直,sec=style,label=排列方向"`
+	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=水平,vertical=垂直,sec=style,label=排列方向" l10n:"-"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距" l10n:"-"`
 
 	ShowCode bool `json:"showCode,omitempty" ct:"bool,sec=content,label=显示语言代码"`
 
-	Preset string `json:"preset,omitempty" ct:"select,=极简文字,dropdown=地球下拉菜单,slash=斜杠分隔,pill=胶囊标签,underline=下划线,segmented=分段按钮,outline=描边标签,sec=style,label=预设"`
+	Preset string `json:"preset,omitempty" ct:"select,=极简文字,dropdown=地球下拉菜单,slash=斜杠分隔,pill=胶囊标签,underline=下划线,segmented=分段按钮,outline=描边标签,sec=style,label=预设" l10n:"-"`
 
-	Color        string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色"`
-	HoverColor   string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色"`
-	CurrentColor string `json:"currentColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前语言色"`
-	AccentColor  string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=预设主色"`
-	FontSize     string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号"`
-	FontWeight   string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重"`
-	ItemPadding  string `json:"itemPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=项内距"`
+	Color        string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色" l10n:"-"`
+	HoverColor   string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色" l10n:"-"`
+	CurrentColor string `json:"currentColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前语言色" l10n:"-"`
+	AccentColor  string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=预设主色" l10n:"-"`
+	FontSize     string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号" l10n:"-"`
+	FontWeight   string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重" l10n:"-"`
+	ItemPadding  string `json:"itemPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=项内距" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

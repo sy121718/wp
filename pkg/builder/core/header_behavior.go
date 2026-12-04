@@ -17,9 +17,9 @@ const (
 // HeaderBehavior 描述页眉结构模板的扁平滚动与叠压行为。
 type HeaderBehavior struct {
 	Overlap           bool   `json:"overlap,omitempty"`
-	StickyMode        string `json:"stickyMode,omitempty"`
-	StickyBg          string `json:"stickyBg,omitempty"`
-	StickyTextColor   string `json:"stickyTextColor,omitempty"`
+	StickyMode        string `json:"stickyMode,omitempty" l10n:"-"`
+	StickyBg          string `json:"stickyBg,omitempty" l10n:"-"`
+	StickyTextColor   string `json:"stickyTextColor,omitempty" l10n:"-"`
 	StickyBlur        bool   `json:"stickyBlur,omitempty"`
 	StickyShadow      bool   `json:"stickyShadow,omitempty"`
 	ScrollThresholdPx int    `json:"scrollThresholdPx,omitempty"`

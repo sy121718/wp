@@ -16,24 +16,26 @@ const (
 )
 
 type TabGroup struct {
-	Title      string `json:"title,omitempty"`
-	CategoryID string `json:"categoryId,omitempty"`
-	Order      string `json:"order,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Title      string `json:"title,omitempty" l10n:"-"`
+	CategoryID string `json:"categoryId,omitempty" l10n:"-"`
+	Order      string `json:"order,omitempty" l10n:"-"`
 	Limit      int    `json:"limit,omitempty"`
 }
 
 type Props struct {
-	DataMode string     `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=真实商品集合,default=static,sec=content,label=数据来源"`
-	Heading  string     `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题"`
-	Currency string     `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
+	DataMode string     `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=真实商品集合,default=static,sec=content,label=数据来源" l10n:"-"`
+	Heading  string     `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题" l10n:"plain"`
+	Currency string     `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 	Columns  int        `json:"columns,omitempty" ct:"int,min=1,max=6,default=4,sec=content,label=每行列数"`
 	PerTab   int        `json:"perTab,omitempty" ct:"int,min=1,max=24,default=4,sec=content,label=单页签数量上限"`
 	Tabs     []TabGroup `json:"tabs,omitempty"`
 
-	ActiveColor string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色"`
-	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	ActiveColor string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色" l10n:"-"`
+	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -73,7 +75,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "多页签商品陈列",
 		Hint:            "按热销、新品或分类分组切换展示商品网格",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"heading"},
 		DefaultProps: map[string]any{
 			"dataMode": ModeStatic,
 			"heading":  "精选好物分类推荐",

@@ -16,21 +16,21 @@ const (
 )
 
 type Props struct {
-	DataMode   string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
-	HomeLabel  string `json:"homeLabel,omitempty" ct:"string,maxlen=24,sec=content,label=首页文案"`
-	HomeURL    string `json:"homeUrl,omitempty" ct:"url,maxlen=200,sec=content,label=首页链接"`
+	DataMode   string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	HomeLabel  string `json:"homeLabel,omitempty" ct:"string,maxlen=24,sec=content,label=首页文案" l10n:"plain"`
+	HomeURL    string `json:"homeUrl,omitempty" ct:"url,maxlen=200,sec=content,label=首页链接" l10n:"-"`
 	ShowThumbs bool   `json:"showThumbs,omitempty" ct:"bool,default=true,sec=content,label=显示上下件缩略图"`
 
-	DemoCategory  string `json:"demoCategory,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例分类"`
-	DemoTitle     string `json:"demoTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例商品名"`
-	DemoPrevTitle string `json:"demoPrevTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例上一件标题"`
-	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例上一件缩略图"`
-	DemoNextTitle string `json:"demoNextTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例下一件标题"`
-	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例下一件缩略图"`
+	DemoCategory  string `json:"demoCategory,omitempty" ct:"string,maxlen=40,showif=dataMode:static,sec=content,label=示例分类" l10n:"plain"`
+	DemoTitle     string `json:"demoTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例商品名" l10n:"plain"`
+	DemoPrevTitle string `json:"demoPrevTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例上一件标题" l10n:"plain"`
+	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例上一件缩略图" l10n:"-"`
+	DemoNextTitle string `json:"demoNextTitle,omitempty" ct:"string,maxlen=100,showif=dataMode:static,sec=content,label=示例下一件标题" l10n:"plain"`
+	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例下一件缩略图" l10n:"-"`
 
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停高亮色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停高亮色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -45,7 +45,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "商品面包屑导航",
 		Hint:            "首页/分类/商品名路径面包屑与右对齐上下件缩略图快速切换",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"homeLabel", "demoCategory", "demoTitle", "demoPrevTitle", "demoNextTitle"},
 		DefaultProps: map[string]any{
 			"dataMode":      ModeStatic,
 			"homeLabel":     "首页",

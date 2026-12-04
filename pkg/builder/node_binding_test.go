@@ -54,8 +54,8 @@ func TestNodeBindingsCardCurrentAndExplicitEntity(t *testing.T) {
 		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
 		Root: []*core.Node{
 			{
-				ID:   "card1",
-				Type: "core.card",
+				ID:    "card1",
+				Type:  "core.card",
 				Props: json.RawMessage(`{"layout":"vertical","title":"默认标题","label":"购买"}`),
 				Bindings: map[string]core.PropBinding{
 					"title":      {Field: "product.name", EntityType: "product", EntityID: "prod-99"},
@@ -66,8 +66,8 @@ func TestNodeBindingsCardCurrentAndExplicitEntity(t *testing.T) {
 				},
 			},
 			{
-				ID:   "cardHidden",
-				Type: "core.card",
+				ID:    "cardHidden",
+				Type:  "core.card",
 				Props: json.RawMessage(`{"layout":"vertical","title":"可隐藏"}`),
 				Bindings: map[string]core.PropBinding{
 					"title": {Field: "product.subtitle", EntityType: "product", EntityID: "prod-99", HideWhenEmpty: true},

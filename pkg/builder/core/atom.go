@@ -12,8 +12,6 @@ type AtomSpec[P any] struct {
 
 	CollectionProp string
 
-	Translatable []string
-
 	DisplayName string
 
 	Hint string
@@ -36,7 +34,8 @@ func (a Atom[P]) PropsSpec() any { var p P; return &p }
 
 func (a Atom[P]) CollectionProp() string { return a.Spec.CollectionProp }
 
-func (a Atom[P]) Translatable() []string { return a.Spec.Translatable }
+// Translatable 由 Props 的 l10n 标签派生，不再从 Spec 手写列表。
+func (a Atom[P]) Translatable() []string { return TranslatableOf(a.PropsSpec()) }
 
 func (a Atom[P]) Palette() PaletteMeta {
 	return PaletteMeta{

@@ -10,6 +10,7 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -22,9 +23,9 @@ import (
 	productpublish "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -170,7 +171,7 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 	presentations presentationcontract.PresentationService,
 	pageSvc productservice.DraftPageLister,
 	contentSvc contentcontract.ContentService,
-	assignables assignment.Directory, db *gorm.DB, projects projectcontract.ProjectLister) *ProductPageHandle {
+	assignables assignment.Directory, db *gorm.DB, projects projectcontract.ProjectLister, l10nEditor l10ncontract.EditReader) *ProductPageHandle {
 	if pages == nil {
 		return nil
 	}
@@ -179,6 +180,7 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 		presentations, presentations, pageSvc, contentSvc)
 	productPages.assignments = assignment.NewStore(db)
 	productPages.assignables = assignables
+	productPages.l10n = l10nEditor
 
 	registerProductReadAPI(api.Group("/product"), productPages)
 	registerProductListPages(pages, productPages)
@@ -193,14 +195,14 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 		pages.POST("/products/settings/save",
 			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsSave)
 		pages.POST("/products/variants/bulk-price",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.BulkVariantPrice)
-	pages.POST("/products/bundle/config",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundleConfig)
-	pages.POST("/products/bundle/save",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundle)
-	pages.POST("/products/variants/synthesize",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SynthesizeVariants)
-	pages.POST("/products/settings/template-bind",
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.BulkVariantPrice)
+		pages.POST("/products/bundle/config",
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundleConfig)
+		pages.POST("/products/bundle/save",
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundle)
+		pages.POST("/products/variants/synthesize",
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SynthesizeVariants)
+		pages.POST("/products/settings/template-bind",
 			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsTemplateBind)
 	}
 	return productPages
@@ -290,16 +292,6 @@ func registerProductTagPages(pages *gin.RouterGroup, productPages *ProductPageHa
 func registerProductPricingPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
 	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), productPages.ProductPricingPage)
 	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), productPages.ProductPricingHistoryPage)
-}
-
-// setupProductTranslationRoutes 挂商品译文工作台的页面与保存入口。
-func setupProductTranslationRoutes(apiRoot *mw.RouteGroup, adminPages *gin.RouterGroup,
-	products productcontract.ProductService) *ProductTranslationHandle {
-	handle := NewProductTranslationHandle(products)
-	adminPages.GET("/products/translations", mw.PageAuthz("/api/product/list"), handle.ProductTranslations)
-
-	apiRoot.Group("/product").POST("/translations/save", pageview.HTMLFragment, handle.SaveProductTranslations)
-	return handle
 }
 
 // RegisterProductSources 登记构建期实体源与集合源：
@@ -400,7 +392,7 @@ func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductServi
 type ProductDeps struct {
 	Core         *appcore.Core
 	MasterData   masterdatacontract.MasterDataService
-	ContentStore i18n.ContentStore
+	Translator   l10n.SourceTranslator
 
 	Inventory             ProductInventoryLink
 	PurchaseChecker       productcontract.PurchaseChecker
@@ -410,7 +402,6 @@ type ProductDeps struct {
 	Pages                 ProductPagePort
 	Content               contentcontract.ContentService
 	Assignables           assignment.Directory
-	TranslationStore      productservice.ProductTranslationStorePort
 }
 
 // ProductPagePort 是 product 模块所需的最小页面端口（SEO 重复标题扫描 + i18n 失效标记）。
@@ -430,11 +421,30 @@ type ProductModule struct {
 	pages         ProductPagePort
 	content       contentcontract.ContentService
 	assignables   assignment.Directory
+
+	// l10n 是编辑页的本地化读口（组合根注入）。
+	l10n l10ncontract.EditReader
+}
+
+// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
+func (m *ProductModule) SetSourceTranslator(t l10n.SourceTranslator) {
+	if m == nil {
+		return
+	}
+	m.Service.SetSourceTranslator(t)
+}
+
+// SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
+func (m *ProductModule) SetEditReader(r l10ncontract.EditReader) {
+	if m == nil {
+		return
+	}
+	m.l10n = r
 }
 
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(d ProductDeps) *ProductModule {
-	svc := productservice.NewService(d.Core.DB, d.Core.Projects, d.MasterData, d.ContentStore)
+	svc := productservice.NewService(d.Core.DB, d.Core.Projects, d.MasterData, d.Translator)
 	m := &ProductModule{
 		Service:       svc,
 		core:          d.Core,
@@ -482,10 +492,6 @@ func (m *ProductModule) Link(d ProductDeps) {
 	if d.Assignables != nil {
 		m.assignables = d.Assignables
 	}
-	store := d.TranslationStore
-	if store == nil && m.core != nil {
-		store = i18n.NewContentWriter(m.core.DB)
-	}
 	m.Service.Link(productservice.ProductLinkDeps{
 		Inventory:              d.Inventory,
 		InventoryService:       d.Inventory,
@@ -496,8 +502,6 @@ func (m *ProductModule) Link(d ProductDeps) {
 		EntityTemplate:         producttemplates.New(d.Templates),
 		DetailTemplate:         productdetail.New(d.Templates, d.Presentations, d.Presentations),
 		PublishAttempt:         productpublish.NewWithAttempts(d.Presentations),
-		TranslationStore:       store,
-		TranslationInstances:   d.Presentations,
 		I18nStaleMarker:        d.Pages,
 		ArchiveInstanceEnsurer: d.Presentations,
 		PublishedEntityLocator: d.Presentations,
@@ -513,8 +517,7 @@ func (m *ProductModule) Setup() {
 	setupProductRoutes(p.API, p.Router, p.Registry, m.Service, m.Service,
 		m.templates, m.presentations, m.core.Projects)
 	setupProductPages(p.AdminPages, p.API, m.Service, m.Service,
-		m.templates, m.presentations, m.pages, m.content, m.assignables, p.DB, m.core.Projects)
-	setupProductTranslationRoutes(p.API, p.AdminPages, m.Service)
+		m.templates, m.presentations, m.pages, m.content, m.assignables, p.DB, m.core.Projects, m.l10n)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}

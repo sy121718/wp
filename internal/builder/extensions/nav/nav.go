@@ -68,47 +68,49 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Item struct {
-	Label    string `json:"label,omitempty"`
-	URL      string `json:"url,omitempty"`
-	Target   string `json:"target,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label    string `json:"label,omitempty" l10n:"plain"`
+	URL      string `json:"url,omitempty" l10n:"-"`
+	Target   string `json:"target,omitempty" l10n:"-"`
 	Children []Item `json:"children,omitempty"`
 
-	PanelBlockID string `json:"panelBlockId,omitempty"`
+	PanelBlockID string `json:"panelBlockId,omitempty" l10n:"-"`
 
-	PanelWidth string `json:"panelWidth,omitempty"`
+	PanelWidth string `json:"panelWidth,omitempty" l10n:"-"`
 
-	PanelHTML template.HTML `json:"-"`
+	PanelHTML template.HTML `json:"-" l10n:"-"`
 
 	Current bool `json:"-"`
 }
 
 type Props struct {
-	Menu string `json:"menu,omitempty" ct:"select,=自定义菜单,header=页眉导航（桌面）,header_mobile=页眉导航（移动端）,footer=页脚导航（桌面）,footer_mobile=页脚导航（移动端）,sec=content,label=导航位置"`
+	Menu string `json:"menu,omitempty" ct:"select,=自定义菜单,header=页眉导航（桌面）,header_mobile=页眉导航（移动端）,footer=页脚导航（桌面）,footer_mobile=页脚导航（移动端）,sec=content,label=导航位置" l10n:"-"`
 
-	Navigation string `json:"navigation,omitempty" ct:"entityref,navigation,label=具体菜单项"`
+	Navigation string `json:"navigation,omitempty" ct:"entityref,navigation,label=具体菜单项" l10n:"-"`
 
 	Items []Item `json:"items,omitempty"`
 
-	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=水平,vertical=垂直,sec=style,label=排列方向"`
-	Gap         string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距"`
-	Align       string `json:"align,omitempty" ct:"select,left=靠左,center=居中,right=靠右,sec=style,label=整体对齐"`
+	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=水平,vertical=垂直,sec=style,label=排列方向" l10n:"-"`
+	Gap         string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距" l10n:"-"`
+	Align       string `json:"align,omitempty" ct:"select,left=靠左,center=居中,right=靠右,sec=style,label=整体对齐" l10n:"-"`
 
-	Color       string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色"`
-	HoverColor  string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色"`
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色"`
-	FontSize    string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号"`
-	FontWeight  string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重"`
-	ItemPadding string `json:"itemPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=项内距"`
+	Color       string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色" l10n:"-"`
+	HoverColor  string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色" l10n:"-"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色" l10n:"-"`
+	FontSize    string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号" l10n:"-"`
+	FontWeight  string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重" l10n:"-"`
+	ItemPadding string `json:"itemPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=项内距" l10n:"-"`
 
-	SubmenuBg    string `json:"submenuBg,omitempty" ct:"color,maxlen=200,sec=style,label=子菜单底色"`
-	SubmenuWidth string `json:"submenuWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=子菜单最小宽度"`
+	SubmenuBg    string `json:"submenuBg,omitempty" ct:"color,maxlen=200,sec=style,label=子菜单底色" l10n:"-"`
+	SubmenuWidth string `json:"submenuWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=子菜单最小宽度" l10n:"-"`
 
 	MobileCollapse bool   `json:"mobileCollapse,omitempty" ct:"bool,sec=style,label=移动端折叠为汉堡菜单"`
-	MobileMode     string `json:"mobileMode,omitempty" ct:"select,inline=原地内联展开,floating=悬浮下拉菜单,drawer=右侧全高抽屉,default=floating,sec=style,label=移动端展开形态,showif=mobileCollapse:true"`
-	ToggleLabel    string `json:"toggleLabel,omitempty" ct:"safe,maxlen=20,sec=style,label=折叠按钮文字"`
+	MobileMode     string `json:"mobileMode,omitempty" ct:"select,inline=原地内联展开,floating=悬浮下拉菜单,drawer=右侧全高抽屉,default=floating,sec=style,label=移动端展开形态,showif=mobileCollapse:true" l10n:"-"`
+	ToggleLabel    string `json:"toggleLabel,omitempty" ct:"safe,maxlen=20,sec=style,label=折叠按钮文字" l10n:"-"`
 
 	CtaLastItem bool   `json:"ctaLastItem,omitempty" ct:"bool,sec=style,label=末项渲染为行动按钮"`
-	CtaBg       string `json:"ctaBg,omitempty" ct:"color,maxlen=200,sec=style,label=末项按钮底色,showif=ctaLastItem:true"`
+	CtaBg       string `json:"ctaBg,omitempty" ct:"color,maxlen=200,sec=style,label=末项按钮底色,showif=ctaLastItem:true" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

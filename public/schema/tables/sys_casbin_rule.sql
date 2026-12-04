@@ -255,7 +255,6 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(234, 'p', '1', '/api/contenttemplate/activate', 'POST', 'contenttemplate:activate', NULL, NULL),
 	(235, 'p', '1', '/api/block/bulk-delete', 'POST', 'block:bulk_delete', NULL, NULL),
 	(236, 'p', '1', '/api/navigation/move', 'POST', 'navigation:move', NULL, NULL),
-	(237, 'p', '1', '/api/navigation/translations', 'POST', 'navigation:translate', NULL, NULL),
 	(238, 'p', '1', '/api/navigation/sources', 'POST', 'navigation:sourceAdd', NULL, NULL),
 	(239, 'p', '1', '/api/navigation/delete-bulk', 'POST', 'navigation:deleteBulk', NULL, NULL),
 	(240, 'p', '1', '/api/media/download/batch', 'GET', 'media:download_batch', NULL, NULL),
@@ -357,7 +356,6 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(336, 'p', '1', '/api/order/shipment/form', 'GET', 'order:ship_form', NULL, NULL),
 	(337, 'p', '1', '/api/order/shipment/list', 'GET', 'order:shipment_list', NULL, NULL),
 	(338, 'p', '1', '/api/page/seo/patrol', 'GET', 'page:seo_patrol', NULL, NULL),
-	(339, 'p', '1', '/api/page/translations/save', 'POST', 'page:translations_save', NULL, NULL),
 	(340, 'p', '1', '/api/product/attribute/bulk-delete', 'POST', 'product:attribute_bulk_delete', NULL, NULL),
 	(341, 'p', '1', '/api/product/brand/bulk-delete', 'POST', 'product:brand_bulk_delete', NULL, NULL),
 	(342, 'p', '1', '/api/product/brand/seo-score', 'POST', 'product:brand_seo_score', NULL, NULL),
@@ -377,7 +375,6 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(356, 'p', '1', '/api/product/rating/delete', 'POST', 'product:rating_delete', NULL, NULL),
 	(357, 'p', '1', '/api/product/seo-score', 'POST', 'product:seo_score', NULL, NULL),
 	(358, 'p', '1', '/api/product/tag/bulk-delete', 'POST', 'product:tag_bulk_delete', NULL, NULL),
-	(359, 'p', '1', '/api/product/translations/save', 'POST', 'product:translations_save', NULL, NULL),
 	(360, 'p', '1', '/api/product/variant/preview', 'POST', 'product:variant_preview', NULL, NULL),
 	(361, 'p', '1', '/api/product/variant/save', 'POST', 'product:variant_save', NULL, NULL),
 	(362, 'p', '1', '/api/sysconfig/get', 'GET', 'sysconfig:get', NULL, NULL),
@@ -539,6 +536,15 @@ INSERT INTO public.sys_casbin_rule VALUES
 (8419, 'p', '1', '/admin/payments/webhooks', 'GET', 'payment:webhook_list', NULL, NULL),
 (8420, 'p', '1', '/admin/payments/settings/save', 'POST', 'payment:settings_save', NULL, NULL),
 (8421, 'p', '1', '/admin/payments/settings/test', 'POST', 'payment:settings_test', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(8422, 'p', '1', '/api/translations/list', 'GET', 'l10n:view', NULL, NULL),
+	(8423, 'p', '1', '/api/translations/export', 'GET', 'l10n:view', NULL, NULL),
+	(8424, 'p', '1', '/api/translations/save', 'POST', 'l10n:manage', NULL, NULL),
+	(8425, 'p', '1', '/api/translations/import', 'POST', 'l10n:manage', NULL, NULL),
+	(8426, 'p', '1', '/api/translations/ai', 'POST', 'l10n:manage', NULL, NULL),
+	(8427, 'p', '1', '/api/translations/settings', 'POST', 'l10n:manage', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

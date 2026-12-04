@@ -36,17 +36,17 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Text string `json:"text,omitempty" ct:"text,maxlen=300,sec=content,label=公告文案"`
+	Text string `json:"text,omitempty" ct:"text,maxlen=300,sec=content,label=公告文案" l10n:"text"`
 
-	LinkURL string `json:"linkUrl,omitempty" ct:"url,sec=content,label=跳转链接"`
+	LinkURL string `json:"linkUrl,omitempty" ct:"url,sec=content,label=跳转链接" l10n:"-"`
 
-	LinkText string `json:"linkText,omitempty" ct:"text,maxlen=30,sec=content,label=右侧按钮文字,showif=linkUrl:*"`
+	LinkText string `json:"linkText,omitempty" ct:"text,maxlen=30,sec=content,label=右侧按钮文字,showif=linkUrl:*" l10n:"text"`
 
 	Dismissible bool `json:"dismissible,omitempty" ct:"bool,sec=content,label=允许访客关闭"`
 
-	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=背景色"`
+	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=背景色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字色" l10n:"-"`
 
 	// Height 单位为像素，取值 20~120。
 	Height int `json:"height,omitempty" ct:"int,min=20,max=120,sec=style,label=高度(px)"`

@@ -25,16 +25,16 @@ const (
 type Props struct {
 	ShowQuantity bool `json:"showQuantity,omitempty" ct:"bool,sec=content,label=数量输入"`
 
-	Label string `json:"label,omitempty" ct:"string,maxlen=20,sec=content,label=按钮文字"`
+	Label string `json:"label,omitempty" ct:"string,maxlen=20,sec=content,label=按钮文字" l10n:"plain"`
 
 	ShowBuyNow  bool   `json:"showBuyNow,omitempty" ct:"bool,sec=content,label=显示立即购买"`
-	BuyNowLabel string `json:"buyNowLabel,omitempty" ct:"string,maxlen=20,showif=showBuyNow:true,sec=content,label=立即购买文案"`
-	BuyNowURL   string `json:"buyNowUrl,omitempty" ct:"url,maxlen=200,showif=showBuyNow:true,sec=content,label=立即购买目标页"`
+	BuyNowLabel string `json:"buyNowLabel,omitempty" ct:"string,maxlen=20,showif=showBuyNow:true,sec=content,label=立即购买文案" l10n:"plain"`
+	BuyNowURL   string `json:"buyNowUrl,omitempty" ct:"url,maxlen=200,showif=showBuyNow:true,sec=content,label=立即购买目标页" l10n:"-"`
 
-	Color     string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
-	BuyNowBg  string `json:"buyNowBg,omitempty" ct:"color,maxlen=200,showif=showBuyNow:true,sec=style,label=立即购买底色"`
-	Radius    string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角"`
+	Color     string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色" l10n:"-"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色" l10n:"-"`
+	BuyNowBg  string `json:"buyNowBg,omitempty" ct:"color,maxlen=200,showif=showBuyNow:true,sec=style,label=立即购买底色" l10n:"-"`
+	Radius    string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角" l10n:"-"`
 	FullWidth bool   `json:"fullWidth,omitempty" ct:"bool,sec=style,label=按钮通栏铺满"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
@@ -78,8 +78,6 @@ var Widget = Component{Atom: core.Atom[Props]{
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps:    map[string]any{"showQuantity": false, "label": defaultLabel},
 		TypeName:        Type,
-
-		Translatable: []string{"label", "buyNowLabel"},
 	},
 }}
 

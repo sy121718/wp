@@ -87,43 +87,43 @@ type Props struct {
 
 	Loop bool `json:"loop,omitempty" ct:"bool,sec=content,label=循环播放"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距" l10n:"-"`
 
-	Peek string `json:"peek,omitempty" ct:"dimension,maxlen=20,sec=content,label=右侧露边宽度"`
+	Peek string `json:"peek,omitempty" ct:"dimension,maxlen=20,sec=content,label=右侧露边宽度" l10n:"-"`
 
 	// 箭头样式：零值一律视为「未设置」，由 slider.css 里 var() 的第二个参数兜底，
 	// 所以 Palette 的 DefaultProps 不写这些键 —— 少一处默认值就有两个来源。
 	ArrowSize int `json:"arrowSize,omitempty" ct:"slider,min=8,max=80,default=40,sec=arrow,label=箭头尺寸(px)"`
 
-	ArrowStyle string `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=arrow,label=箭头样式"`
+	ArrowStyle string `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=arrow,label=箭头样式" l10n:"-"`
 
-	ArrowBg string `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头底色"`
+	ArrowBg string `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头底色" l10n:"-"`
 
-	ArrowColor string `json:"arrowColor,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头颜色"`
+	ArrowColor string `json:"arrowColor,omitempty" ct:"color,maxlen=100,sec=arrow,label=箭头颜色" l10n:"-"`
 
 	ArrowRadius int `json:"arrowRadius,omitempty" ct:"slider,min=0,max=50,default=50,sec=arrow,label=箭头圆角(%)"`
 
-	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,bottom=底部右侧,default=inside,sec=arrow,label=箭头位置"`
+	ArrowPosition string `json:"arrowPosition,omitempty" ct:"select,inside=压在图上,outside=容器外两侧,bottom=底部右侧,default=inside,sec=arrow,label=箭头位置" l10n:"-"`
 
 	// 箭头图标：空值沿用基座图标的 chevron-left / chevron-right（存量文档产物不变）；
 	// 非空必须命中内置图标库，认不出的名字在 ValidateSelf 里报错。
-	ArrowPrevIcon string `json:"arrowPrevIcon,omitempty" ct:"icon,sec=arrow,label=上一张图标"`
+	ArrowPrevIcon string `json:"arrowPrevIcon,omitempty" ct:"icon,sec=arrow,label=上一张图标" l10n:"-"`
 
-	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标"`
+	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标" l10n:"-"`
 
-	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,progress=连续进度条,default=dot,sec=dot,label=圆点样式"`
+	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,progress=连续进度条,default=dot,sec=dot,label=圆点样式" l10n:"-"`
 
 	DotSize int `json:"dotSize,omitempty" ct:"slider,min=4,max=16,default=8,sec=dot,label=圆点尺寸(px)"`
 
-	DotColor string `json:"dotColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点颜色"`
+	DotColor string `json:"dotColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点颜色" l10n:"-"`
 
-	DotActiveColor string `json:"dotActiveColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点选中颜色"`
+	DotActiveColor string `json:"dotActiveColor,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点选中颜色" l10n:"-"`
 
 	DotGap int `json:"dotGap,omitempty" ct:"slider,min=2,max=24,default=8,sec=dot,label=圆点间距(px)"`
 
 	// 圆点图标：空值保留 DotStyle 决定的圆点/短横线；非空每颗圆点渲染这个 svg，
 	// 颜色走 currentColor（未选中 DotColor、选中 DotActiveColor）。
-	DotIcon string `json:"dotIcon,omitempty" ct:"icon,sec=dot,label=圆点图标"`
+	DotIcon string `json:"dotIcon,omitempty" ct:"icon,sec=dot,label=圆点图标" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

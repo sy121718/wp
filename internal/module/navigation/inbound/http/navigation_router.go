@@ -1,6 +1,7 @@
 package navigationhttp
 
 import (
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -17,7 +18,6 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
@@ -56,7 +56,17 @@ type NavigationModule struct {
 
 	core   *appcore.Core
 	blocks blockcontract.BlockService
-	writer navigationcontract.TranslationWriteService
+
+	// l10n 是编辑页的本地化读口（组合根注入）。
+	l10n l10ncontract.EditReader
+}
+
+// SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
+func (m *NavigationModule) SetEditReader(r l10ncontract.EditReader) {
+	if m == nil {
+		return
+	}
+	m.l10n = r
 }
 
 // NewNavigationModule 构造 navigation 服务。
@@ -67,7 +77,7 @@ func NewNavigationModule(d NavigationDeps) *NavigationModule {
 	}
 }
 
-// Link 接齐导航的失效派发、来源解析、写端口与译文写服务。
+// Link 接齐导航的失效派发、来源解析与写端口。
 func (m *NavigationModule) Link(d NavigationDeps) error {
 	if d.Blocks != nil {
 		m.blocks = d.Blocks
@@ -77,16 +87,6 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 		Source:     navsource.New(d.Pages, d.Contents, d.Instances, d.Blocks),
 		WritePorts: navigationservice.NewWriteDepsFromServices(d.Pages, d.Instances, d.Builds),
 	})
-	writer, err := m.Service.NewTranslationWriterFor(navigationservice.TranslationWriterWiring{
-		Pages:     d.Pages,
-		Instances: d.Instances,
-		Queue:     d.Builds,
-		Content:   i18n.NewContentWriter(m.core.DB),
-	})
-	if err != nil {
-		return err
-	}
-	m.writer = writer
 	return nil
 }
 
@@ -96,8 +96,8 @@ func (m *NavigationModule) Setup() {
 		return
 	}
 	p := m.core.Platform
-	setupNavigationAPI(p.API, m.Service, m.writer)
-	setupNavigationPages(p.AdminPages, m.Service, m.core.Projects, m.blocks)
+	setupNavigationAPI(p.API, m.Service)
+	setupNavigationPages(p.AdminPages, m.Service, m.core.Projects, m.blocks, m.l10n)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools)
 	}
@@ -105,19 +105,17 @@ func (m *NavigationModule) Setup() {
 
 // setupNavigationAPI 挂导航 API 端点；它只由 Setup 调用。
 //
-// 一个端点一种确定协议：普通界面是标准表单，译文行是明确的 JSON 对象。
-func setupNavigationAPI(api *mw.RouteGroup, svc navigationcontract.NavigationService,
-	writerSvc navigationcontract.TranslationWriteService) {
+// 一个端点一种确定协议：普通界面是标准表单。
+func setupNavigationAPI(api *mw.RouteGroup, svc navigationcontract.NavigationService) {
 	if api == nil || svc == nil {
 		return
 	}
 	g := api.Group("/navigation")
-	handle := NewHandle(svc, writerSvc)
+	handle := NewHandle(svc)
 	g.POST("/create", pageview.HTMLFragment, handle.Create)
 	g.POST("/update", pageview.HTMLFragment, handle.Update)
 	g.POST("/move", pageview.HTMLFragment, handle.Move)
 	g.POST("/sources", pageview.HTMLFragment, handle.CreateFromSource)
-	g.POST("/translations", pageview.HTMLFragment, handle.UpdateTranslations)
 	g.GET("/get", handle.Get)
 	g.GET("/list", handle.List)
 	g.POST("/delete", pageview.HTMLFragment, handle.Delete)
@@ -126,11 +124,13 @@ func setupNavigationAPI(api *mw.RouteGroup, svc navigationcontract.NavigationSer
 
 // setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
 func setupNavigationPages(adminPages *gin.RouterGroup, navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectLister, blocks blockcontract.BlockService) {
+	projects projectcontract.ProjectLister, blocks blockcontract.BlockService,
+	l10nEditor l10ncontract.EditReader) {
 	if adminPages == nil {
 		return
 	}
 	pageHandle := NewNavigationPageHandle(navigations, projects, blocks)
+	pageHandle.l10n = l10nEditor
 	adminPages.GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),
 		pageHandle.NavigationsPage)
@@ -154,12 +154,6 @@ func setupNavigationPages(adminPages *gin.RouterGroup, navigations navigationcon
 	adminPages.POST("/navigations/update",
 		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.NavigationUpdate)
 
-	writer, _ := i18n.NewContentWriterDefault()
-	translations := NewNavigationTranslationHandle(navigations, projects, writer)
-
-	adminPages.GET("/navigations/translations",
-		mw.PageAuthz("/api/navigation/list"),
-		translations.NavigationTranslations)
 }
 
 // RegisterTools 把 navigation 的 MCP 工具注册到应用工具表。

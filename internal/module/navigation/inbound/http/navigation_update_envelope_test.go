@@ -21,7 +21,6 @@ import (
 // 导航写端点按动作拆开：一个端点一种确定协议。
 //   /api/navigation/update        表单（基本字段编辑）
 //   /api/navigation/move          表单（上移 / 下移）
-//   /api/navigation/translations  JSON（行是 context/hash/target 三元组）
 
 type envelopeNavigationStub struct {
 	navigationcontract.NavigationService
@@ -47,22 +46,10 @@ func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	h := NewHandle(svc, nil)
+	h := NewHandle(svc)
 	router.POST("/api/navigation/update", pageview.HTMLFragment, h.Update)
 	router.POST("/api/navigation/move", pageview.HTMLFragment, h.Move)
-	router.POST("/api/navigation/translations", pageview.HTMLFragment, h.UpdateTranslations)
 	return router
-}
-
-func envelopeJSON(t *testing.T, router *gin.Engine, contentType, body string) *httptest.ResponseRecorder {
-	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, "/api/navigation/translations", strings.NewReader(body))
-	if contentType != "" {
-		req.Header.Set("Content-Type", contentType)
-	}
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, req)
-	return rec
 }
 
 func envelopeForm(t *testing.T, router *gin.Engine, values url.Values) *httptest.ResponseRecorder {
@@ -124,47 +111,6 @@ func TestNavigationUpdateLegacyUsesForm(t *testing.T) {
 	}
 }
 
-func TestNavigationTranslationsEnvelope(t *testing.T) {
-	stub := &envelopeNavigationStub{}
-	router := newEnvelopeRouter(t, stub)
-
-	row := `{"context":"navigation.label","hash":"h-1","target":"Home"}`
-	validJSON := `{"action":"translations","project":"p-1","lang":"en-US","rows":[` + row + `]}`
-	if rec := envelopeJSON(t, router, "application/json", validJSON); rec.Code != http.StatusInternalServerError {
-		t.Fatalf("合法形状 + 未注入句柄应 500（fail closed），实际 %d body=%s", rec.Code, rec.Body.String())
-	}
-	if len(stub.updateCalls) != 0 {
-		t.Fatal("译文分支不该落到 basic update")
-	}
-
-	rejects := []struct {
-		name string
-		body string
-	}{
-		{"顶层未知键", `{"action":"translations","project":"p-1","lang":"en-US","rows":[],"keyword":"x"}`},
-		{"缺 project", `{"action":"translations","lang":"en-US","rows":[]}`},
-		{"lang 不受支持", `{"action":"translations","project":"p-1","lang":"de-DE","rows":[]}`},
-		{"缺 rows", `{"action":"translations","project":"p-1","lang":"en-US"}`},
-		{"rows 为 null", `{"action":"translations","project":"p-1","lang":"en-US","rows":null}`},
-		{"行缺 target", `{"action":"translations","project":"p-1","lang":"en-US","rows":[{"context":"c","hash":"h"}]}`},
-		{"行有未知键", `{"action":"translations","project":"p-1","lang":"en-US","rows":[{"context":"c","hash":"h","target":"t","extra":1}]}`},
-		{"非法 JSON", `{`},
-		{"空体", ``},
-	}
-	for _, tc := range rejects {
-		t.Run(tc.name, func(t *testing.T) {
-			before := len(stub.updateCalls)
-			rec := envelopeJSON(t, router, "application/json", tc.body)
-			if rec.Code != http.StatusBadRequest {
-				t.Fatalf("应 400，实际 %d body=%s", rec.Code, rec.Body.String())
-			}
-			if len(stub.updateCalls) != before {
-				t.Fatal("形状被拒时不许落 service")
-			}
-		})
-	}
-}
-
 func TestNavigationMoveUsesForm(t *testing.T) {
 	stub := &envelopeNavigationStub{}
 	router := newEnvelopeRouter(t, stub)
@@ -218,7 +164,6 @@ func TestNavigationUpdateRouterRegistersSplitEndpoints(t *testing.T) {
 	for _, want := range []string{
 		`g.POST("/update", pageview.HTMLFragment, handle.Update)`,
 		`g.POST("/move", pageview.HTMLFragment, handle.Move)`,
-		`g.POST("/translations", pageview.HTMLFragment, handle.UpdateTranslations)`,
 		`g.POST("/sources", pageview.HTMLFragment, handle.CreateFromSource)`,
 	} {
 		if !strings.Contains(src, want) {

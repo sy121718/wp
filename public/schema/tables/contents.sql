@@ -3,6 +3,7 @@
 -- @phase ddl
 CREATE TABLE public.contents (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
+    project_id uuid NOT NULL,
     entity_type text NOT NULL,
     slug text NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
@@ -13,18 +14,28 @@ CREATE TABLE public.contents (
     CONSTRAINT contents_entity_type_check CHECK ((entity_type = 'article'::text))
 );
 
-CREATE UNIQUE INDEX uq_contents_type_slug ON public.contents USING btree (entity_type, slug);
+ALTER TABLE public.contents FORCE ROW LEVEL SECURITY;
+
+CREATE UNIQUE INDEX uq_contents_project_type_slug ON public.contents USING btree (project_id, entity_type, slug);
+
+ALTER TABLE public.contents ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.contents USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
 
 -- @phase constr
 ALTER TABLE ONLY public.contents
     ADD CONSTRAINT contents_pkey PRIMARY KEY (id);
 
+-- @phase fk
+ALTER TABLE ONLY public.contents
+    ADD CONSTRAINT contents_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+
 -- @phase idx
 CREATE INDEX idx_contents_title_trgm ON public.contents USING gin (title ext_shared.gin_trgm_ops);
 
-CREATE INDEX idx_contents_type_updated ON public.contents USING btree (entity_type, update_time DESC, id DESC);
+CREATE INDEX idx_contents_project_type_updated ON public.contents USING btree (project_id, entity_type, update_time DESC, id DESC);
 
 -- @phase comment
-COMMENT ON TABLE public.contents IS 'CMS 内容实体（0-A2 content 模块，docs/02-domain.md）';
+COMMENT ON TABLE public.contents IS 'CMS 内容实体（0-A2 content 模块，docs/02-domain.md）；按工程隔离（RLS project_isolation）';
 
 COMMENT ON COLUMN public.contents.title IS '由 data->>''title'' 生成的查询列（审计 DB-024）：只读，供检索与排序用；写入仍只写 data';

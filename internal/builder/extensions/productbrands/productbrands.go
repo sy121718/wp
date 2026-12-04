@@ -19,25 +19,27 @@ const (
 )
 
 type StaticBrand struct {
-	Name  string `json:"name,omitempty"`
-	Slug  string `json:"slug,omitempty"`
-	Logo  string `json:"logo,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Name string `json:"name,omitempty" l10n:"-"`
+	Slug string `json:"slug,omitempty" l10n:"-"`
+	Logo string `json:"logo,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	DataMode  string        `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=读取真实商城品牌,default=static,sec=content,label=数据来源"`
-	Heading   string        `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题"`
-	Layout    string        `json:"layout,omitempty" ct:"select,grid=网格陈列,marquee=横向滚动带,default=grid,sec=content,label=排布形态"`
+	DataMode  string        `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=读取真实商城品牌,default=static,sec=content,label=数据来源" l10n:"-"`
+	Heading   string        `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题" l10n:"plain"`
+	Layout    string        `json:"layout,omitempty" ct:"select,grid=网格陈列,marquee=横向滚动带,default=grid,sec=content,label=排布形态" l10n:"-"`
 	Columns   int           `json:"columns,omitempty" ct:"int,min=2,max=8,default=5,sec=content,label=桌面列数"`
 	Limit     int           `json:"limit,omitempty" ct:"int,min=1,max=32,default=10,sec=content,label=数量上限"`
 	Grayscale bool          `json:"grayscale,omitempty" ct:"bool,default=true,sec=content,label=默认灰度/悬停还原彩标"`
 	Items     []StaticBrand `json:"items,omitempty"`
 
-	LogoHeight  string             `json:"logoHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=Logo最大高度"`
-	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停边框主色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	LogoHeight  string             `json:"logoHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=Logo最大高度" l10n:"-"`
+	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停边框主色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -67,7 +69,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "品牌 Logo 墙",
 		Hint:            "网格或滚动带展示合作品牌 Logo，支持灰度悬停还原与同步商城真实品牌库",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"heading"},
 		DefaultProps: map[string]any{
 			"dataMode":  ModeStatic,
 			"heading":   "合作品牌矩阵",

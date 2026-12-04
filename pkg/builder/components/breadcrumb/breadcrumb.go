@@ -26,13 +26,15 @@ const (
 )
 
 type Item struct {
-	Label string `json:"label,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	URL string `json:"url,omitempty"`
+	Label string `json:"label,omitempty" l10n:"plain"`
+
+	URL string `json:"url,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	HomeLabel string `json:"homeLabel,omitempty" ct:"text,maxlen=60,sec=content,label=首页文案"`
+	HomeLabel string `json:"homeLabel,omitempty" ct:"text,maxlen=60,sec=content,label=首页文案" l10n:"text"`
 
 	Items []Item `json:"items,omitempty"`
 
@@ -40,14 +42,14 @@ type Props struct {
 
 	JSONLD bool `json:"jsonLd,omitempty" ct:"bool,sec=content,label=输出 BreadcrumbList 结构化数据"`
 
-	Separator string `json:"separator,omitempty" ct:"safe,maxlen=8,sec=style,label=分隔符"`
+	Separator string `json:"separator,omitempty" ct:"safe,maxlen=8,sec=style,label=分隔符" l10n:"-"`
 
-	Color          string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=链接色"`
-	HoverColor     string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停色"`
-	ActiveColor    string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项色"`
-	SeparatorColor string `json:"separatorColor,omitempty" ct:"color,maxlen=200,sec=style,label=分隔符色"`
-	FontSize       string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号"`
-	Gap            string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距"`
+	Color          string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=链接色" l10n:"-"`
+	HoverColor     string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停色" l10n:"-"`
+	ActiveColor    string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项色" l10n:"-"`
+	SeparatorColor string `json:"separatorColor,omitempty" ct:"color,maxlen=200,sec=style,label=分隔符色" l10n:"-"`
+	FontSize       string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号" l10n:"-"`
+	Gap            string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -78,8 +80,6 @@ var Widget = Component{
 			PaletteCategory: core.PaletteCategoryBasic,
 			TypeName:        Type,
 			ValidateExtra:   validateExtra,
-
-			Translatable: []string{"homeLabel", "label"},
 		},
 	},
 }

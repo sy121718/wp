@@ -82,33 +82,35 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 //
 // 空 Kind 按 link 处理，旧文档只有 url 时行为不变。
 type Action struct {
-	Label string `json:"label,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Kind string `json:"kind,omitempty"`
+	Label string `json:"label,omitempty" l10n:"plain"`
 
-	URL string `json:"url,omitempty"`
+	Kind string `json:"kind,omitempty" l10n:"-"`
 
-	Phone string `json:"phone,omitempty"`
+	URL string `json:"url,omitempty" l10n:"-"`
 
-	Email string `json:"email,omitempty"`
+	Phone string `json:"phone,omitempty" l10n:"-"`
 
-	Image string `json:"image,omitempty"`
+	Email string `json:"email,omitempty" l10n:"-"`
 
-	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=图标"`
+	Image string `json:"image,omitempty" l10n:"-"`
+
+	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=图标" l10n:"-"`
 }
 
 type Props struct {
 	Actions []Action `json:"actions,omitempty"`
 
-	MainLabel string `json:"mainLabel,omitempty" ct:"text,maxlen=20,sec=content,label=主按钮文字"`
+	MainLabel string `json:"mainLabel,omitempty" ct:"text,maxlen=20,sec=content,label=主按钮文字" l10n:"text"`
 
-	Position string `json:"position,omitempty" ct:"select,br=右下,bl=左下,tr=右上,tl=左上,default=br,sec=style,label=停靠位置"`
+	Position string `json:"position,omitempty" ct:"select,br=右下,bl=左下,tr=右上,tl=左上,default=br,sec=style,label=停靠位置" l10n:"-"`
 
-	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=主按钮颜色"`
+	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=主按钮颜色" l10n:"-"`
 
-	ActionBg string `json:"actionBg,omitempty" ct:"color,maxlen=200,sec=style,label=操作按钮底色"`
+	ActionBg string `json:"actionBg,omitempty" ct:"color,maxlen=200,sec=style,label=操作按钮底色" l10n:"-"`
 
-	ActionText string `json:"actionText,omitempty" ct:"color,maxlen=200,sec=style,label=操作文字色"`
+	ActionText string `json:"actionText,omitempty" ct:"color,maxlen=200,sec=style,label=操作文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

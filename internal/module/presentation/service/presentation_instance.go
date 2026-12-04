@@ -401,6 +401,12 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 	if !json.Valid(req.Document) {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
+	// 译文槽位按元素 ID 定位：保存前补齐，之后随文档持久化。
+	normalized, derr := builder.NormalizeRepeaterIDs(req.Document)
+	if derr != nil {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	req.Document = normalized
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err

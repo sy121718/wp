@@ -36,9 +36,7 @@ func (c *Component) Type() string   { return Type }
 func (c *Component) PropsSpec() any { return &Props{} }
 
 // Translatable 声明可翻译字段：两张图的 alt 会随站点语言切换。
-func (c *Component) Translatable() []string {
-	return []string{"beforeAlt", "afterAlt", "beforeLabel", "afterLabel"}
-}
+func (c *Component) Translatable() []string { return core.TranslatableOf(c.PropsSpec()) }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -57,28 +55,28 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	BeforeSrc string `json:"beforeSrc,omitempty" ct:"media,sec=content,label=处理前图片"`
+	BeforeSrc string `json:"beforeSrc,omitempty" ct:"media,sec=content,label=处理前图片" l10n:"-"`
 
-	AfterSrc string `json:"afterSrc,omitempty" ct:"media,sec=content,label=处理后图片"`
+	AfterSrc string `json:"afterSrc,omitempty" ct:"media,sec=content,label=处理后图片" l10n:"-"`
 
-	BeforeAlt string `json:"beforeAlt,omitempty" ct:"text,maxlen=200,sec=content,label=处理前描述"`
+	BeforeAlt string `json:"beforeAlt,omitempty" ct:"text,maxlen=200,sec=content,label=处理前描述" l10n:"text,maxRunes=200"`
 
-	AfterAlt string `json:"afterAlt,omitempty" ct:"text,maxlen=200,sec=content,label=处理后描述"`
+	AfterAlt string `json:"afterAlt,omitempty" ct:"text,maxlen=200,sec=content,label=处理后描述" l10n:"text"`
 
-	BeforeLabel string `json:"beforeLabel,omitempty" ct:"text,maxlen=30,sec=content,label=左图角标文字"`
+	BeforeLabel string `json:"beforeLabel,omitempty" ct:"text,maxlen=30,sec=content,label=左图角标文字" l10n:"text"`
 
-	AfterLabel string `json:"afterLabel,omitempty" ct:"text,maxlen=30,sec=content,label=右图角标文字"`
+	AfterLabel string `json:"afterLabel,omitempty" ct:"text,maxlen=30,sec=content,label=右图角标文字" l10n:"text,maxRunes=30"`
 
 	// InitialPos 是初始分隔位置（百分比）。BuildView 会把它夹紧到 0~100。
 	InitialPos int `json:"initialPos,omitempty" ct:"slider,min=0,max=100,sec=content,label=初始分隔位置"`
 
-	MaxWidth string `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=最大宽度(如 100%)"`
+	MaxWidth string `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=最大宽度(如 100%)" l10n:"-"`
 
-	Height string `json:"height,omitempty" ct:"dimension,maxlen=20,sec=style,label=高度"`
+	Height string `json:"height,omitempty" ct:"dimension,maxlen=20,sec=style,label=高度" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角" l10n:"-"`
 
-	HandleColor string `json:"handleColor,omitempty" ct:"color,maxlen=200,sec=style,label=分隔线颜色"`
+	HandleColor string `json:"handleColor,omitempty" ct:"color,maxlen=200,sec=style,label=分隔线颜色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

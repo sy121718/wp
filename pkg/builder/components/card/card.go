@@ -27,49 +27,49 @@ var imageRatios = map[string]string{
 }
 
 type Props struct {
-	Layout string `json:"layout,omitempty" ct:"select,vertical=上图下文,horizontal=左图右文,horizontalReverse=右图左文,overlay=背景大图叠字,default=vertical,sec=content,label=排布方向"`
+	Layout string `json:"layout,omitempty" ct:"select,vertical=上图下文,horizontal=左图右文,horizontalReverse=右图左文,overlay=背景大图叠字,default=vertical,sec=content,label=排布方向" l10n:"-"`
 
-	BadgeText string `json:"badgeText,omitempty" ct:"text,maxlen=40,sec=content,label=顶部角标"`
+	BadgeText string `json:"badgeText,omitempty" ct:"text,maxlen=40,sec=content,label=顶部角标" l10n:"text"`
 
-	Title string `json:"title,omitempty" ct:"text,maxlen=200,sec=content,label=标题"`
+	Title string `json:"title,omitempty" ct:"text,maxlen=200,sec=content,label=标题" l10n:"text"`
 
-	TitleTag string `json:"titleTag,omitempty" ct:"select,=默认（h3）,h2=二级标题,h3=三级标题,h4=四级标题,h5=五级标题,default=,sec=content,label=标题层级"`
+	TitleTag string `json:"titleTag,omitempty" ct:"select,=默认（h3）,h2=二级标题,h3=三级标题,h4=四级标题,h5=五级标题,default=,sec=content,label=标题层级" l10n:"-"`
 
-	Text string `json:"text,omitempty" ct:"richtext,maxlen=1000,sec=content,label=正文"`
+	Text string `json:"text,omitempty" ct:"richtext,maxlen=1000,sec=content,label=正文" l10n:"html"`
 
-	ImageSrc string `json:"imageSrc,omitempty" ct:"media,maxlen=500,sec=content,label=图片"`
+	ImageSrc string `json:"imageSrc,omitempty" ct:"media,maxlen=500,sec=content,label=图片" l10n:"-"`
 
-	Label string `json:"label,omitempty" ct:"text,maxlen=50,sec=content,label=按钮文字"`
+	Label string `json:"label,omitempty" ct:"text,maxlen=50,sec=content,label=按钮文字" l10n:"text,maxRunes=50"`
 
-	ButtonLink string `json:"buttonLink,omitempty" ct:"text,maxlen=500,sec=content,label=按钮链接"`
+	ButtonLink string `json:"buttonLink,omitempty" ct:"text,maxlen=500,sec=content,label=按钮链接" l10n:"-"`
 
-	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
+	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载" l10n:"-"`
 
-	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级"`
+	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级" l10n:"-"`
 
-	ImageRatio string `json:"imageRatio,omitempty" ct:"select,auto=原图比例,16/9=16:9,4/3=4:3,1/1=1:1,3/4=3:4,default=auto,sec=style,label=图片宽高比"`
+	ImageRatio string `json:"imageRatio,omitempty" ct:"select,auto=原图比例,16/9=16:9,4/3=4:3,1/1=1:1,3/4=3:4,default=auto,sec=style,label=图片宽高比" l10n:"-"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片圆角" l10n:"-"`
 
-	Padding string `json:"padding,omitempty" ct:"margin,maxlen=40,sec=style,label=内边距"`
+	Padding string `json:"padding,omitempty" ct:"margin,maxlen=40,sec=style,label=内边距" l10n:"-"`
 
-	Shadow string `json:"shadow,omitempty" ct:"select,none=无,sm=小,md=中,lg=大,xl=特大,default=none,sec=style,label=阴影级别"`
+	Shadow string `json:"shadow,omitempty" ct:"select,none=无,sm=小,md=中,lg=大,xl=特大,default=none,sec=style,label=阴影级别" l10n:"-"`
 
 	HoverLift bool `json:"hoverLift,omitempty" ct:"bool,sec=style,label=悬停上浮"`
 
-	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标颜色"`
+	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标颜色" l10n:"-"`
 
-	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色" l10n:"-"`
 
-	ButtonColor string `json:"buttonColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮底色"`
+	ButtonColor string `json:"buttonColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮底色" l10n:"-"`
 
-	ButtonTextColor string `json:"buttonTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
+	ButtonTextColor string `json:"buttonTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -98,8 +98,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"title", "text", "label", "badgeText"},
 	},
 }
 

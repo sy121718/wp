@@ -357,23 +357,23 @@ INSERT INTO public.sys_menus VALUES
 	(259, 'order:assign', '分配订单', 89, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'ordAssignTitle') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(260, 'product:assign', '分配商品', 36, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'prodAssignTitle') ON CONFLICT DO NOTHING;
+	(260, 'product:assign', '分配商品', 36, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'product.assign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(261, 'order:coupon_assign', '分配优惠码', 90, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'couponAssign') ON CONFLICT DO NOTHING;
+	(261, 'order:coupon_assign', '分配优惠码', 90, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'order.coupon_assign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(262, 'inventory:purchase_assign', '分配采购单', 66, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'invPurchAssign') ON CONFLICT DO NOTHING;
+	(262, 'inventory:purchase_assign', '分配采购单', 66, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'inventory.purchase_assign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(263, 'contenttemplate:assign', '分配内容模板', 105, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'tplAssignTitle') ON CONFLICT DO NOTHING;
+	(263, 'contenttemplate:assign', '分配内容模板', 105, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'contenttemplate.assign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(264, 'inventory:transfer_list', '库存调拨', 2, 2, '/admin/inventory/transfers', '', '', '', 1, 0, 0, 1, 3, '仓库间移库：发起 / 审批 / 出货 / 签收', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'invTrTitle')
 	ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(267, 'inventory:transfer_create', '发起调拨', 191, 3, '', '', '', '', 1, 0, 0, 1, 72, '仓库 SKU 工作台的「发起调拨」按钮', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'trCreate')
+	(267, 'inventory:transfer_create', '发起调拨', 191, 3, '', '', '', '', 1, 0, 0, 1, 72, '仓库 SKU 工作台的「发起调拨」按钮', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'inventory.transfer_create')
 	ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
@@ -398,7 +398,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_menus VALUES
 	(293, 'order:overview', '订单概览', 96, 2, '/admin/orders/overview', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeOvTitle'),
 	(294, 'order:settings_view', '订单设置', 96, 2, '/admin/orders/settings', '', '', 'settings', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeSetTitle'),
-	(295, 'product:overview', '商品概览', 95, 2, '/admin/products/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'poOvTitle'),
+	(295, 'product:overview', '商品概览', 95, 2, '/admin/products/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'prdOvTitle'),
 	(296, 'inventory:outbound_list', '待出库', 2, 2, '/admin/inventory/outbound', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odOutTitle'),
 	(297, 'inventory:return_inbound_list', '退货入库', 2, 2, '/admin/inventory/return-inbound', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odRetTitle')
 ON CONFLICT DO NOTHING;
@@ -423,6 +423,12 @@ INSERT INTO public.sys_menus VALUES
 (307, 'payment:settings_view', '支付设置', 96, 2, '/admin/payments/settings', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'paySet'),
 (308, 'payment:tx_list', '支付流水', 96, 2, '/admin/payments/transactions', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'payTx'),
 (309, 'payment:webhook_list', '回调日志', 96, 2, '/admin/payments/webhooks', '', '', '', 1, 0, 0, 1, 15, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'payLogs')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(310, 'l10n:view', '多语言内容', 0, 2, '/admin/translations', '', '', 'languages', 1, 0, 0, 1, 16, '统一翻译中心：按实体列出槽位完成度并就地编辑译文', 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00', NULL, 'l10nCenter'),
+	(311, 'l10n:manage', '编辑译文', 310, 3, '', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00', NULL, 'l10n.manage'),
+	(312, 'l10n:view', '导出译文', 310, 3, '', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00', NULL, 'l10n.export')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

@@ -102,9 +102,7 @@ type ProductService interface {
 
 	RegisterEntityTypes(reg source.EntitySourceRegistry) error
 
-	ProductTranslationCandidates(ctx context.Context, projectID, productID string) (list []TranslationCandidate, err error)
 
-	ProjectTranslationCandidates(ctx context.Context, projectID string) (list []TranslationCandidate, err error)
 
 	ListVariantOptions(ctx context.Context, req *productdto.ListVariantOptionReq) (list []*productdto.VariantOptionResp, err error)
 

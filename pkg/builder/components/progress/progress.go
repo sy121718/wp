@@ -17,19 +17,19 @@ type Props struct {
 
 	Max int `json:"max,omitempty" ct:"int,min=1,max=100,sec=content,label=最大值"`
 
-	Label string `json:"label,omitempty" ct:"text,maxlen=100,sec=content,label=标签"`
+	Label string `json:"label,omitempty" ct:"text,maxlen=100,sec=content,label=标签" l10n:"text"`
 
 	ShowPercent bool `json:"showPercent,omitempty" ct:"bool,sec=content,label=显示百分比"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色" l10n:"-"`
 
-	TrackColor string `json:"trackColor,omitempty" ct:"color,maxlen=200,sec=style,label=轨道颜色"`
+	TrackColor string `json:"trackColor,omitempty" ct:"color,maxlen=200,sec=style,label=轨道颜色" l10n:"-"`
 
-	Height string `json:"height,omitempty" ct:"dimension,maxlen=20,sec=style,label=轨道高度"`
+	Height string `json:"height,omitempty" ct:"dimension,maxlen=20,sec=style,label=轨道高度" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=轨道圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=轨道圆角" l10n:"-"`
 
-	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色"`
+	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -46,8 +46,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"label"},
 	},
 }
 

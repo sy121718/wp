@@ -43,7 +43,7 @@ func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.
 	if err != nil {
 		return nil, err
 	}
-	articles, err := s.articles.SearchArticles(ctx, query, 20)
+	articles, err := s.articles.SearchArticles(ctx, req.ProjectID, query, 20)
 	if err != nil {
 		return nil, err
 	}

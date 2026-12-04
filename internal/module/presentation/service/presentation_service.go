@@ -15,15 +15,16 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
-	"go_wp/pkg/i18n"
 )
 
 const systemCreator = "00000000-0000-0000-0000-000000000000"
@@ -51,9 +52,11 @@ type Service struct {
 	navigation  pipeline.NavigationTreeReader
 	actionPages presentationcontract.PublishedFormPages
 
+	// translator 是构建期内容译文读口（sys_localization 已审译文），由组合根晚接。
+	translator l10n.SourceTranslator
+
 	mediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
 
-	contentStore i18n.ContentStore
 	store        *publish.LocalStore
 	publication  *publish.LocalPublicationStore
 
@@ -72,6 +75,12 @@ type Service struct {
 	lastOldPathPending atomic.Int64
 
 	pathLock publish.PublicationPathLocker
+
+	// l10n 是构建期译文快照读口；装配期注入，只读 approved 值。
+	l10n l10ncontract.SnapshotReader
+
+	// l10nRoutes 读本批冻结的本地化路径；装配期注入，编译期只读。
+	l10nRoutes l10ncontract.RouteReader
 }
 
 func (s *Service) SetPublicationPathLocker(locker publish.PublicationPathLocker) {
@@ -129,9 +138,10 @@ type PresentationLinkDeps struct {
 	Page              presentationcontract.PublishedFormPages
 	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 	Collections       core.CollectionResolver
-	ContentStore      i18n.ContentStore
 	Products          core.ProductDataSource
 	Navigation        pipeline.NavigationTreeReader
+	L10n              l10ncontract.SnapshotReader
+	L10nRoutes        l10ncontract.RouteReader
 }
 
 // Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -154,22 +164,24 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	if d.Collections != nil {
 		s.collection = d.Collections
 	}
-	if d.ContentStore != nil {
-		s.contentStore = d.ContentStore
-	}
 	if d.Products != nil {
 		s.productDS = d.Products
 	}
 	if d.Navigation != nil {
 		s.navigation = d.Navigation
 	}
+	if d.L10n != nil {
+		s.l10n = d.L10n
+		s.l10nRoutes = d.L10nRoutes
+	}
 }
 
-func (s *Service) newContentTranslator(ctx context.Context, projectID, lang string, hashes []string) *i18n.ContentTranslator {
-	if s != nil && s.contentStore != nil {
-		return i18n.NewContentTranslatorScoped(ctx, projectID, s.contentStore, lang, hashes)
+// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
+func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
+	if s == nil {
+		return
 	}
-	return i18n.NewContentTranslatorScoped(ctx, projectID, nil, lang, hashes)
+	s.translator = t
 }
 
 var _ presentationcontract.PresentationService = (*Service)(nil)
@@ -201,6 +213,55 @@ func (s *Service) MarkStaleForI18n(ctx context.Context) (err error) {
 		}
 		if _, merr := s.m.MarkStaleForI18n(ctx, p.ID, at); merr != nil {
 			return merr
+		}
+	}
+	return nil
+}
+
+// MarkStaleForI18nKeys 按真实命中的词条 key 精准失效实例。
+//
+// 与 page 侧同口径：逐 key 依赖（i18n:key:<key>）优先；仍带旧粗粒度 'i18n:site'
+// 行的产物照旧整站失效，一次重建后自然转精准。
+func (s *Service) MarkStaleForI18nKeys(ctx context.Context, keys []string) (err error) {
+	if len(keys) == 0 || s.project == nil {
+		return nil
+	}
+	projects, err := s.project.List(ctx)
+	if err != nil {
+		return err
+	}
+	at := time.Now().UTC()
+	for _, p := range projects {
+		if ctx.Err() != nil {
+			break
+		}
+		if _, lerr := s.m.MarkStaleByDependency(ctx, p.ID, publish.DependencyKindI18N, publish.I18NDependencyKey, at); lerr != nil {
+			return lerr
+		}
+		for _, key := range keys {
+			if _, kerr := s.m.MarkStaleByDependency(ctx, p.ID, publish.DependencyKindI18N, publish.I18nKeyDependencyKey(key), at); kerr != nil {
+				return kerr
+			}
+		}
+	}
+	return nil
+}
+
+// MarkStaleForI18nKeysTx 是 MarkStaleForI18nKeys 的事务内版本（page 侧批量失效时调用）。
+func (s *Service) MarkStaleForI18nKeysTx(ctx context.Context, tx *gorm.DB, projectID string, keys []string) (err error) {
+	if s == nil || s.m == nil {
+		return errors.New("presentation: 实例仓储未装配，无法标记实例失效")
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	at := time.Now().UTC()
+	if _, lerr := s.m.MarkStaleByDependencyTx(ctx, tx, projectID, publish.DependencyKindI18N, publish.I18NDependencyKey, at); lerr != nil {
+		return lerr
+	}
+	for _, key := range keys {
+		if _, kerr := s.m.MarkStaleByDependencyTx(ctx, tx, projectID, publish.DependencyKindI18N, publish.I18nKeyDependencyKey(key), at); kerr != nil {
+			return kerr
 		}
 	}
 	return nil

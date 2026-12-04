@@ -2,8 +2,10 @@ package presentationservice
 
 import (
 	"context"
+
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/l10n"
 	publish "go_wp/pkg/publish"
 	"os"
 	"strings"
@@ -335,7 +337,7 @@ func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.Prev
 		tpl = &override
 	}
 
-	html, err := s.renderHTML(ctx, req.EntityType, req.EntityID, "", projectID, "", nil, tpl, nil,
+	html, err := s.renderHTML(ctx, req.EntityType, req.EntityID, l10n.EntityRef{}, "", "", projectID, "", nil, tpl, nil,
 		builder.CompileModePreview, nil, nil)
 	if err != nil {
 		return nil, presentationenums.ErrDetail(presentationenums.ErrBuildFailed, err.Error())

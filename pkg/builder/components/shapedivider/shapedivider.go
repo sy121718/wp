@@ -25,18 +25,18 @@ const (
 )
 
 type Props struct {
-	Shape string `json:"shape,omitempty" ct:"select,wave=波浪,curve=弧线,slope=斜坡,tilt=倾斜,triangle=三角,round=圆弧,default=wave,sec=content,label=形状"`
+	Shape string `json:"shape,omitempty" ct:"select,wave=波浪,curve=弧线,slope=斜坡,tilt=倾斜,triangle=三角,round=圆弧,default=wave,sec=content,label=形状" l10n:"-"`
 
 	Layers int `json:"layers,omitempty" ct:"int,min=0,max=3,sec=content,label=层数（波浪/弧线）"`
 
 	FlipX bool `json:"flipX,omitempty" ct:"bool,sec=transform,label=水平翻转"`
 	FlipY bool `json:"flipY,omitempty" ct:"bool,sec=transform,label=垂直翻转"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=前景颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=前景颜色" l10n:"-"`
 
-	ColorBack string `json:"colorBack,omitempty" ct:"color,maxlen=200,sec=style,label=背景层颜色"`
+	ColorBack string `json:"colorBack,omitempty" ct:"color,maxlen=200,sec=style,label=背景层颜色" l10n:"-"`
 
-	Animate string `json:"animate,omitempty" ct:"select,none=无,drift=层漂移,default=none,sec=style,label=动画"`
+	Animate string `json:"animate,omitempty" ct:"select,none=无,drift=层漂移,default=none,sec=style,label=动画" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

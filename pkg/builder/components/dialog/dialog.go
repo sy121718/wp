@@ -29,11 +29,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
-func (c *Component) Translatable() []string {
-	return []string{"title", "content", "trigger", "closeText"}
-}
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) Type() string           { return Type }
+func (c *Component) Translatable() []string { return core.TranslatableOf(c.PropsSpec()) }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -47,45 +45,45 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=60,sec=content,label=触发按钮文字"`
+	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=60,sec=content,label=触发按钮文字" l10n:"text,maxRunes=60"`
 
 	HideTrigger bool `json:"hideTrigger,omitempty" ct:"bool,sec=content,label=隐藏自带触发按钮"`
 
 	// ModalID 供页面其他按钮（core.button 的 action=modal）通过目标 ID 直接打开本对话框。
-	ModalID string `json:"modalId,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗ID(供其他按钮打开)"`
+	ModalID string `json:"modalId,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗ID(供其他按钮打开)" l10n:"-"`
 
-	Title string `json:"title,omitempty" ct:"text,maxlen=60,sec=content,label=标题"`
+	Title string `json:"title,omitempty" ct:"text,maxlen=60,sec=content,label=标题" l10n:"text"`
 
-	Content string `json:"content,omitempty" ct:"text,maxlen=1000,sec=content,label=默认正文(无子组件时显示)"`
+	Content string `json:"content,omitempty" ct:"text,maxlen=1000,sec=content,label=默认正文(无子组件时显示)" l10n:"text,maxRunes=1000"`
 
 	// Role 决定辅助技术如何声明弹层：dialog 是普通会话，alertdialog 用于需要立即注意的确认。
-	Role string `json:"role,omitempty" ct:"select,dialog=对话框,alertdialog=警告对话框,default=dialog,sec=content,label=语义角色"`
+	Role string `json:"role,omitempty" ct:"select,dialog=对话框,alertdialog=警告对话框,default=dialog,sec=content,label=语义角色" l10n:"-"`
 
-	CloseText string `json:"closeText,omitempty" ct:"text,maxlen=20,sec=content,label=关闭按钮文字"`
+	CloseText string `json:"closeText,omitempty" ct:"text,maxlen=20,sec=content,label=关闭按钮文字" l10n:"text"`
 
 	Overlay bool `json:"overlay,omitempty" ct:"bool,default=true,sec=style,label=显示遮罩"`
 
 	// Visible 让作者直接控制默认可见；false 时仍可点触发按钮或外部按钮打开。
 	Visible bool `json:"visible,omitempty" ct:"bool,sec=style,label=默认可见"`
 
-	Width string `json:"width,omitempty" ct:"text,maxlen=30,sec=style,label=面板宽度(CSS)"`
+	Width string `json:"width,omitempty" ct:"text,maxlen=30,sec=style,label=面板宽度(CSS)" l10n:"-"`
 
-	OverlayColor string `json:"overlayColor,omitempty" ct:"color,maxlen=200,sec=style,label=遮罩颜色"`
+	OverlayColor string `json:"overlayColor,omitempty" ct:"color,maxlen=200,sec=style,label=遮罩颜色" l10n:"-"`
 
-	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色"`
+	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色" l10n:"-"`
 
-	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色" l10n:"-"`
 
-	TriggerColor string `json:"triggerColor,omitempty" ct:"color,maxlen=200,sec=style,label=触发按钮颜色"`
+	TriggerColor string `json:"triggerColor,omitempty" ct:"color,maxlen=200,sec=style,label=触发按钮颜色" l10n:"-"`
 
-	TriggerMode      string `json:"triggerMode,omitempty" ct:"select,=仅手动触发,delay=延迟自动弹出,scroll=滚动百分比触发,exit=桌面端移出顶部触发,default=,sec=content,label=自动触发方式"`
+	TriggerMode      string `json:"triggerMode,omitempty" ct:"select,=仅手动触发,delay=延迟自动弹出,scroll=滚动百分比触发,exit=桌面端移出顶部触发,default=,sec=content,label=自动触发方式" l10n:"-"`
 	TriggerDelaySec  int    `json:"triggerDelaySec,omitempty" ct:"slider,min=0,max=300,step=1,sec=content,label=延迟秒数,showif=triggerMode:delay"`
 	TriggerScrollPct int    `json:"triggerScrollPct,omitempty" ct:"slider,min=0,max=100,step=5,sec=content,label=滚动触发百分比(%),showif=triggerMode:scroll"`
-	FrequencyMode    string `json:"frequencyMode,omitempty" ct:"select,=每次都弹,session=每次会话一次,once=永久仅一次,days=按天数间隔,default=,sec=content,label=频控策略"`
+	FrequencyMode    string `json:"frequencyMode,omitempty" ct:"select,=每次都弹,session=每次会话一次,once=永久仅一次,days=按天数间隔,default=,sec=content,label=频控策略" l10n:"-"`
 	FrequencyDays    int    `json:"frequencyDays,omitempty" ct:"int,min=0,max=365,sec=content,label=间隔天数,showif=frequencyMode:days"`
-	PopupKey         string `json:"popupKey,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗频控标识(留空自动取ID)"`
+	PopupKey         string `json:"popupKey,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗频控标识(留空自动取ID)" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

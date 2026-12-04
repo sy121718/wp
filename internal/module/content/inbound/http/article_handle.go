@@ -16,6 +16,7 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pageenums "go_wp/internal/module/page/enums"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -25,6 +26,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/bulkids"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
@@ -139,6 +141,9 @@ type articlePageHandle struct {
 	pages ArticlePagePort
 
 	linkLocator presentationcontract.PublishedEntityLocator
+
+	// l10n 是编辑页的语种与槽位读口（组合根注入）。
+	l10n l10ncontract.EditReader
 }
 
 // NewArticlePageHandle 构造文章页 Handle。
@@ -159,22 +164,29 @@ func NewArticlePageHandle(contents contentcontract.ContentService, projects Arti
 }
 
 func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
-	ctx := c.Request.Context()
-
-	pageErr := articleMsg{}
-
 	q, err := binding.ParseQuery[contentdto.ArticleListQuery](c)
 	if err != nil {
 		q = &contentdto.ArticleListQuery{}
 	}
+	pageview.RenderPage(c, ArticlesPageTemplate, h.articleListPage(c, q))
+}
+
+// articleListPage 组装文章列表页的全部业务事实：工程作用域、筛选、分页与失效提示。
+// 控制器只保留「绑定 → 调业务 → 选模板」三步。
+func (h *articlePageHandle) articleListPage(c *gin.Context, q *contentdto.ArticleListQuery) *contentdto.ArticleListPageResp {
+	ctx := c.Request.Context()
+	pageErr := articleMsg{}
 	q.Normalize()
 	page, limit := q.Page, q.Limit
 	keyword := q.Keyword
+	projects := articleProjectOptions(ctx, h)
+	projectID := articleProjectOrDefault(q.ProjectID, projects)
 	var (
 		list  []*contentdto.ContentResp
 		total int64
 	)
 	res, err := h.contents.ListPage(ctx, &contentdto.ListPageReq{
+		ProjectID:  projectID,
 		EntityType: articleEntityType,
 		Keyword:    keyword,
 		Page:       page,
@@ -188,24 +200,28 @@ func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
 		page = res.Page
 		limit = res.Limit
 	}
-	data := articleListPageData(list, articlesPublished(ctx, h, list), pageErr)
+	data := articleListPageData(list, articlesPublished(ctx, h, list), pageErr, projectID, projects)
 	data.Keyword = keyword
 	data.Limit = limit
-	data.ClearFilterURL = reqparams.FilterBaseURL("/admin/articles", map[string]string{"limit": strconv.Itoa(limit)})
-
-	// 筛选串不含问号：模板里写 `?{{...}}`，端点路径本身保持静态 ——
+	data.ProjectID = projectID
+	data.Projects = projects
+	data.ClearFilterURL = reqparams.FilterBaseURL("/admin/articles", map[string]string{
+		"limit": strconv.Itoa(limit), "projectId": projectID,
+	})
+	// 筛选串不含问号：模板里写 ?{{...}}，端点路径本身保持静态 ——
 	// 写端点的字段契约按 METHOD+PATH 对账，动态 action 等于没有契约。
-	data.FilterQuery = url.Values{"keyword": {keyword}, "limit": {strconv.Itoa(limit)}}.Encode()
-
+	filter := url.Values{"keyword": {keyword}, "limit": {strconv.Itoa(limit)}}
+	if projectID != "" {
+		filter.Set("projectId", projectID)
+	}
+	data.FilterQuery = filter.Encode()
 	if err == nil {
 		data.Total = int(total)
 	}
-
 	data.Pagination = pagination.Page{Total: total, Page: page, Limit: limit,
-		Base: reqparams.FilterBaseURL("/admin/articles", map[string]string{"keyword": keyword})}
-
+		Base: reqparams.FilterBaseURL("/admin/articles", map[string]string{"keyword": keyword, "projectId": projectID})}
 	data.StaleImpact = articleStaleImpact(ctx, h)
-	pageview.RenderPage(c, ArticlesPageTemplate, data)
+	return data
 }
 
 func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
@@ -221,14 +237,14 @@ func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
 
 	var item *contentdto.ContentResp
 	if id != "" {
-		got, err := h.contents.Get(ctx, &contentdto.GetReq{ID: id})
+		got, err := h.contents.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 		if err != nil {
 			pageErr = articleFacingErrMsg(c, err)
 		} else {
 			item = got
 		}
 	}
-	pageview.RenderPage(c, ArticleEditPageTemplate, articleEditPageData(ctx, h, item, id, pageErr, requestScoreLang(c), q.ProjectID))
+	pageview.RenderPage(c, ArticleEditPageTemplate, articleEditPageData(ctx, h, item, id, pageErr, requestScoreLang(c), q.ProjectID, h.editFactsOf(ctx, q.ProjectID, id, q.Lang)))
 }
 
 // ArticleDetailPage 渲染文章只读详情：发布 / 改 URL / 详情预览 / 复制为独立页面都在这里。
@@ -247,7 +263,7 @@ func (h *articlePageHandle) ArticleDetailPage(c *gin.Context) {
 
 	pageErr := articleMsg{}
 	var item *contentdto.ContentResp
-	got, gerr := h.contents.Get(ctx, &contentdto.GetReq{ID: id})
+	got, gerr := h.contents.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 	if gerr != nil {
 		pageErr = articleFacingErrMsg(c, gerr)
 	} else {
@@ -273,7 +289,7 @@ func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
 		return
 	}
 	res, err := h.contents.Create(c.Request.Context(), &contentdto.CreateReq{
-		EntityType: articleEntityType, Slug: form.Slug, Data: form.Data(),
+		ProjectID: form.ProjectID, EntityType: articleEntityType, Slug: form.Slug, Data: form.Data(),
 	})
 	if err != nil {
 		pageview.FailScene(c, articleErrScene, err)
@@ -300,7 +316,9 @@ func (h *articlePageHandle) ArticleUpdate(c *gin.Context) {
 		pageview.FailMessage(c, articleErrScene, articleMissingTitleMsg.Key, articleMissingTitleMsg.Fallback)
 		return
 	}
-	if _, err := h.contents.Update(c.Request.Context(), &contentdto.UpdateReq{ID: form.ID, Data: form.Data()}); err != nil {
+	if _, err := h.contents.Update(c.Request.Context(), &contentdto.UpdateReq{
+		ProjectID: form.ProjectID, ID: form.ID, Data: form.Data(),
+	}); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
@@ -319,7 +337,7 @@ func (h *articlePageHandle) ArticleDelete(c *gin.Context) {
 		articleListJump(c, false, articleMissingIDMsg)
 		return
 	}
-	if err := h.contents.Delete(c.Request.Context(), &contentdto.DeleteReq{ID: req.ID}); err != nil {
+	if err := h.contents.Delete(c.Request.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
 		articleListJump(c, false, articleFacingErrMsg(c, err))
 		return
 	}
@@ -333,7 +351,7 @@ func (h *articlePageHandle) ArticlesBulkDelete(c *gin.Context) {
 		return
 	}
 	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
-	if err := h.contents.BulkDeleteArticles(c.Request.Context(), req.IDs); err != nil {
+	if err := h.contents.BulkDeleteArticles(c.Request.Context(), req.ProjectID, req.IDs); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
@@ -368,10 +386,11 @@ func (h *articlePageHandle) ArticleNewPage(c *gin.Context) {
 	})
 }
 
-func articleListPageData(list []*contentdto.ContentResp, published map[string]string, pageErr articleMsg) *contentdto.ArticleListPageResp {
+func articleListPageData(list []*contentdto.ContentResp, published map[string]string, pageErr articleMsg,
+	projectID string, projects []contentdto.OptionResp) *contentdto.ArticleListPageResp {
 	rows := make([]contentdto.ArticleListRowResp, 0, len(list))
 	for _, it := range list {
-		rows = append(rows, articleListRow(it, published[it.ID]))
+		rows = append(rows, articleListRow(it, published[it.ID], projectID))
 	}
 	return &contentdto.ArticleListPageResp{
 		Title:          articlePageTitle,
@@ -385,14 +404,18 @@ func articleListPageData(list []*contentdto.ContentResp, published map[string]st
 		Limit:          articleListPageSize,
 
 		FilterQuery: "",
+
+		ProjectID: projectID,
+		Projects:  projects,
 	}
 }
 
-func articleListRow(it *contentdto.ContentResp, urlPath string) contentdto.ArticleListRowResp {
+func articleListRow(it *contentdto.ContentResp, urlPath, projectID string) contentdto.ArticleListRowResp {
 	published := strings.TrimSpace(urlPath) != ""
 	stateKey, stateFallback := articleStateLabel(published)
 	return contentdto.ArticleListRowResp{
 		ID:        it.ID,
+		ProjectID: projectID,
 		Title:     articleTextOrEmpty(articleStr(it.Data, "title")),
 		Slug:      articleTextOrEmpty(it.Slug),
 		Excerpt:   articleTextOrEmpty(articleStr(it.Data, "excerpt")),
@@ -401,11 +424,23 @@ func articleListRow(it *contentdto.ContentResp, urlPath string) contentdto.Artic
 		Published: published,
 		URLPath:   urlPath,
 		PublicURL: urlPath,
-		EditURL:   articleEditURL(it.ID),
+		EditURL:   articleEditURL(it.ID, projectID),
 
 		StateKey:      stateKey,
 		StateFallback: stateFallback,
 	}
+}
+
+// editFactsOf 取该文章在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
+func (h *articlePageHandle) editFactsOf(ctx context.Context, projectID, id, lang string) l10ncontract.EditFacts {
+	if h.l10n == nil || id == "" {
+		return l10ncontract.EditFacts{}
+	}
+	facts, err := h.l10n.EditFacts(ctx, projectID, l10n.EntityArticle, id, lang)
+	if err != nil {
+		return l10ncontract.EditFacts{}
+	}
+	return facts
 }
 
 func articleStateLabel(published bool) (key, fallback string) {
@@ -416,12 +451,13 @@ func articleStateLabel(published bool) (key, fallback string) {
 }
 
 func articleEditPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
-	id string, pageErr articleMsg, lang, projectID string) *contentdto.ArticleEditPageResp {
+	id string, pageErr articleMsg, lang, projectID string, l10nFacts l10ncontract.EditFacts) *contentdto.ArticleEditPageResp {
 	data := gin.H{}
 	if item != nil {
 		data = item.Data
 	}
 	form := contentdto.ArticleEditFormResp{
+		ProjectID:        projectID,
 		ID:               id,
 		Slug:             articleSlugOf(item),
 		Title:            articleStr(data, "title"),
@@ -442,6 +478,8 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 		TemplateEditURL: "",
 
 		Score: articleScoreViewOf(data, articlePreviewURL(articleSlugOf(item)), lang),
+
+		L10n: l10nFacts,
 	}
 	projects := articleProjectOptions(ctx, h)
 	out.ArticleImportBlockResp = articleImportBlockView(h, item, id, projects)
@@ -458,6 +496,7 @@ func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *cont
 	}
 	out := &contentdto.ArticleDetailPageResp{
 		Title: articleEditTitle, Form: contentdto.ArticleEditFormResp{
+			ProjectID:        projectID,
 			ID:               id,
 			Slug:             articleSlugOf(item),
 			Title:            articleStr(data, "title"),
@@ -662,8 +701,24 @@ func articleUpdatedAtOf(item *contentdto.ContentResp) string {
 	return item.UpdatedAt
 }
 
-func articleEditURL(id string) string {
-	return "/admin/articles/edit?" + url.Values{"id": {id}}.Encode()
+func articleEditURL(id, projectID string) string {
+	q := url.Values{"id": {id}}
+	if projectID != "" {
+		q.Set("projectId", projectID)
+	}
+	return "/admin/articles/edit?" + q.Encode()
+}
+
+// articleProjectOrDefault 收敛列表页的工程上下文：显式 projectId 优先，
+// 否则落到第一个工程 —— 后台入口必须带工程，不能靠「不限工程」的读。
+func articleProjectOrDefault(projectID string, projects []contentdto.OptionResp) string {
+	if projectID = strings.TrimSpace(projectID); projectID != "" {
+		return projectID
+	}
+	if len(projects) > 0 {
+		return projects[0].ID
+	}
+	return ""
 }
 
 func articlePreviewURL(slug string) string {

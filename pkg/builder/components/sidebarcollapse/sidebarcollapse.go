@@ -57,22 +57,24 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Item struct {
-	Label  string `json:"label,omitempty"`
-	Icon   string `json:"icon,omitempty" ct:"icon,sec=content,label=图标"`
-	URL    string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label  string `json:"label,omitempty" l10n:"plain"`
+	Icon   string `json:"icon,omitempty" ct:"icon,sec=content,label=图标" l10n:"-"`
+	URL    string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接" l10n:"-"`
 	Active bool   `json:"active,omitempty" ct:"bool,sec=content,label=当前项"`
 }
 
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	Title string `json:"title,omitempty" ct:"text,maxlen=20,sec=content,label=侧栏标题"`
+	Title string `json:"title,omitempty" ct:"text,maxlen=20,sec=content,label=侧栏标题" l10n:"text"`
 
 	DefaultOpen bool `json:"defaultOpen,omitempty" ct:"bool,sec=content,label=默认展开"`
 
 	Width int `json:"width,omitempty" ct:"int,min=140,max=320,sec=style,label=展开宽度(px)"`
 
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

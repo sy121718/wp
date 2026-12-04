@@ -675,17 +675,34 @@ func (m *Model) MarkStaleByDependency(ctx context.Context, projectID, kind, key 
 	if kind == "" || key == "" {
 		return nil, nil
 	}
-	var rows []InstanceEntity
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		affected := presentationDepScope(tx, kind, key).
-			Where("(d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePresentationPublications + " WHERE presentation_id = p.id))")
-		return tx.Model(&rows).
-			Where("deleted_at IS NULL AND project_id = ?", projectID).
-			Where("id IN (?)", affected).
-			Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
-			Updates(staleMarkUpdates(at)).Error
+		var merr error
+		ids, merr = m.markStaleByDependencyIn(ctx, tx, projectID, kind, key, at)
+		return merr
 	})
-	if err != nil {
+	return ids, err
+}
+
+// MarkStaleByDependencyTx 在既有事务里按真实依赖失效，供词条变更的批量失效复用。
+func (m *Model) MarkStaleByDependencyTx(ctx context.Context, tx *gorm.DB, projectID, kind, key string, at time.Time) (ids []string, err error) {
+	if kind == "" || key == "" {
+		return nil, nil
+	}
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return nil, serr
+	}
+	return m.markStaleByDependencyIn(ctx, tx, projectID, kind, key, at)
+}
+
+func (m *Model) markStaleByDependencyIn(ctx context.Context, tx *gorm.DB, projectID, kind, key string, at time.Time) (ids []string, err error) {
+	var rows []InstanceEntity
+	affected := presentationDepScope(tx, kind, key).
+		Where("(d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePresentationPublications + " WHERE presentation_id = p.id))")
+	if err := tx.Model(&rows).
+		Where("deleted_at IS NULL AND project_id = ?", projectID).
+		Where("id IN (?)", affected).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+		Updates(staleMarkUpdates(at)).Error; err != nil {
 		return nil, err
 	}
 	for _, r := range rows {

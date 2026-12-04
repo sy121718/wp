@@ -31,9 +31,11 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return []string{"text", "acceptText", "rejectText", "policyText"} }
-func (c *Component) PropsSpec() any         { return &Props{} }
+func (c *Component) Type() string { return Type }
+func (c *Component) Translatable() []string {
+	return []string{"text", "acceptText", "rejectText", "policyText"}
+}
+func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -51,34 +53,34 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Text string `json:"text,omitempty" ct:"text,maxlen=500,sec=content,label=提示文案"`
+	Text string `json:"text,omitempty" ct:"text,maxlen=500,sec=content,label=提示文案" l10n:"text"`
 
-	AcceptText string `json:"acceptText,omitempty" ct:"text,maxlen=20,sec=content,label=接受按钮文字"`
+	AcceptText string `json:"acceptText,omitempty" ct:"text,maxlen=20,sec=content,label=接受按钮文字" l10n:"text"`
 
 	// RejectText 为空时不渲染拒绝按钮。
-	RejectText string `json:"rejectText,omitempty" ct:"text,maxlen=20,sec=content,label=拒绝按钮文字"`
+	RejectText string `json:"rejectText,omitempty" ct:"text,maxlen=20,sec=content,label=拒绝按钮文字" l10n:"text"`
 
-	PolicyURL string `json:"policyUrl,omitempty" ct:"url,sec=content,label=隐私政策链接地址"`
+	PolicyURL string `json:"policyUrl,omitempty" ct:"url,sec=content,label=隐私政策链接地址" l10n:"-"`
 
-	PolicyText string `json:"policyText,omitempty" ct:"text,maxlen=40,sec=content,label=隐私政策链接文字,showif=policyUrl:*"`
+	PolicyText string `json:"policyText,omitempty" ct:"text,maxlen=40,sec=content,label=隐私政策链接文字,showif=policyUrl:*" l10n:"text"`
 
-	Position string `json:"position,omitempty" ct:"select,bottom=底部通栏,bottomLeft=左下角,bottomRight=右下角,top=顶部通栏,default=bottom,sec=style,label=停靠位置"`
+	Position string `json:"position,omitempty" ct:"select,bottom=底部通栏,bottomLeft=左下角,bottomRight=右下角,top=顶部通栏,default=bottom,sec=style,label=停靠位置" l10n:"-"`
 
 	Persist bool `json:"persist,omitempty" ct:"bool,default=true,sec=content,label=记住选择"`
 
-	StorageKey string `json:"storageKey,omitempty" ct:"text,maxlen=60,sec=content,label=持久化键名"`
+	StorageKey string `json:"storageKey,omitempty" ct:"text,maxlen=60,sec=content,label=持久化键名" l10n:"text"`
 
-	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=浮层底色"`
+	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=浮层底色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文案颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文案颜色" l10n:"-"`
 
-	AcceptBg string `json:"acceptBg,omitempty" ct:"color,maxlen=200,sec=style,label=接受按钮底色"`
+	AcceptBg string `json:"acceptBg,omitempty" ct:"color,maxlen=200,sec=style,label=接受按钮底色" l10n:"-"`
 
-	AcceptTextColor string `json:"acceptTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=接受按钮文字色"`
+	AcceptTextColor string `json:"acceptTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=接受按钮文字色" l10n:"-"`
 
-	RejectBg string `json:"rejectBg,omitempty" ct:"color,maxlen=200,sec=style,label=拒绝按钮底色"`
+	RejectBg string `json:"rejectBg,omitempty" ct:"color,maxlen=200,sec=style,label=拒绝按钮底色" l10n:"-"`
 
-	RejectTextColor string `json:"rejectTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=拒绝按钮文字色"`
+	RejectTextColor string `json:"rejectTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=拒绝按钮文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

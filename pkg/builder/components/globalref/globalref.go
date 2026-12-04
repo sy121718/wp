@@ -29,7 +29,7 @@ func (c *Component) PropsSpec() any { return &globalrefProps{} }
 
 type globalrefProps struct {
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
-	BlockID  string             `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID"`
+	BlockID  string             `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID" l10n:"-"`
 
 	// Overrides 实例覆盖：块内原始节点 ID → 字段名 → 文本。
 	// 渲染时只对目标组件 Translatable 白名单内的字段生效（jet.go applyOverrides）；

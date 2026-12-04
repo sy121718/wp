@@ -6,6 +6,10 @@ type InspectorPanelReq struct {
 	Tab       string `form:"tab"`
 	Device    string `form:"device"`
 	ProjectID string `form:"projectId"`
+	// Lang 是当前编辑语种；非工程主语言时检查器只解锁可本地化字段。
+	Lang       string `form:"lang"`
+	EntityType string `form:"entityType"`
+	EntityID   string `form:"entityId"`
 }
 
 type OutlineTreeReq struct {
@@ -21,6 +25,7 @@ type TemplatePreviewDraftReq struct {
 	ProjectID     string `form:"projectId"`
 	EntityType    string `form:"entityType"`
 	EntityID      string `form:"entityId"`
+	Lang          string `form:"lang"`
 }
 
 type NavigationCreateReq struct {
@@ -39,6 +44,8 @@ type PreviewDraftReq struct {
 	ID              string `form:"id"`
 	DraftDocument   string `form:"draftDocument"`
 	ExpectedVersion string `form:"expectedVersion"`
+	ProjectID       string `form:"projectId"`
+	Lang            string `form:"lang"`
 }
 
 type BlockPreviewDraftReq struct {
@@ -46,4 +53,5 @@ type BlockPreviewDraftReq struct {
 	ProjectID       string `form:"projectId"`
 	DraftDocument   string `form:"draftDocument"`
 	ExpectedVersion string `form:"expectedVersion"`
+	Lang            string `form:"lang"`
 }

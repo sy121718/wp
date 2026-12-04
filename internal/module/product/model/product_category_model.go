@@ -41,6 +41,16 @@ func (m *Model) GetCategory(ctx context.Context, id, projectID string) (e *Produ
 	return e, err
 }
 
+// GetCategoryTx 在调用方事务内读分类，供本地化 Provider 与发布链路共用。
+// RLS 已按工程隔离，这里仍显式等值 project_id，避免跨工程 id 被误认成同一条。
+func (m *Model) GetCategoryTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *ProductCategoryEntity, err error) {
+	e = &ProductCategoryEntity{}
+	err = tx.WithContext(ctx).Model(&ProductCategoryEntity{}).
+		Where("project_id = ? AND id = ?", projectID, id).
+		First(e).Error
+	return e, err
+}
+
 func (m *Model) GetCategoryWithoutScope(ctx context.Context, id string) (e *ProductCategoryEntity, err error) {
 	e = &ProductCategoryEntity{}
 	err = m.CategoryDB(ctx).Where("id = ?", id).First(e).Error

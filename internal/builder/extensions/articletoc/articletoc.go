@@ -22,16 +22,16 @@ type TocItem struct {
 }
 
 type Props struct {
-	DataMode  string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源"`
-	Heading   string `json:"heading,omitempty" ct:"string,maxlen=30,sec=content,label=目录标题"`
+	DataMode  string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	Heading   string `json:"heading,omitempty" ct:"string,maxlen=30,sec=content,label=目录标题" l10n:"plain,maxRunes=30"`
 	Sticky    bool   `json:"sticky,omitempty" ct:"bool,default=true,sec=content,label=桌面端吸顶"`
 	MaxDepth  int    `json:"maxDepth,omitempty" ct:"select,2=仅 H2,3=H2-H3,4=H2-H4,default=3,sec=content,label=收录深度"`
-	DemoItems string `json:"demoItems,omitempty" ct:"textarea,maxlen=800,showif=dataMode:static,sec=content,label=示例目录(标题每行一项)"`
+	DemoItems string `json:"demoItems,omitempty" ct:"textarea,maxlen=800,showif=dataMode:static,sec=content,label=示例目录(标题每行一项)" l10n:"-"`
 
-	BgColor     string             `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=面板背景色"`
-	ActiveColor string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前高亮色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	BgColor     string             `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=面板背景色" l10n:"-"`
+	ActiveColor string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前高亮色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -46,7 +46,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "文章目录",
 		Hint:            "自动解析正文 H2-H4 锚点，支持吸顶、Scroll-Spy 高亮与移动端折叠",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"heading"},
 		DefaultProps: map[string]any{
 			"dataMode":  ModeStatic,
 			"heading":   "文章目录",

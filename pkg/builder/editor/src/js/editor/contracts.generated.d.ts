@@ -22,6 +22,7 @@ export interface CanvasMeta {
     noEntity?: boolean;
     instanceMode?: boolean;
     renderMode?: string;
+    lang?: string;
 }
 
 export interface PageJSON {

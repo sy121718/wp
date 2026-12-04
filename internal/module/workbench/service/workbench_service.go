@@ -9,6 +9,7 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	pagecontract "go_wp/internal/module/page/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
@@ -31,6 +32,7 @@ type PagePreviewPort interface {
 }
 
 type Service struct {
+	slots            l10ncontract.SlotReader
 	pages            PagePreviewPort
 	projects         projectcontract.ProjectReader
 	blocks           blockcontract.BlockService
@@ -44,6 +46,8 @@ type Service struct {
 // WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器、文章选项与商品搜索读口。
 type WorkbenchLinkDeps struct {
 	Navigation NavigationPickerPort
+	// L10n 是翻译槽位读口：切到非主语言时检查器与编辑页只解锁可本地化字段。
+	L10n l10ncontract.SlotReader
 	// Articles 是检查器文章选择器的读口（content 模块交出的能力）。
 	Articles      contentcontract.ArticleOptionPort
 	ProductSearch productcontract.SearchPort
@@ -56,6 +60,9 @@ func (s *Service) Link(d WorkbenchLinkDeps) {
 	}
 	if d.Navigation != nil {
 		s.navigations = d.Navigation
+	}
+	if d.L10n != nil {
+		s.slots = d.L10n
 	}
 	if d.Articles != nil {
 		s.articles = d.Articles
@@ -93,19 +100,19 @@ func (s *Service) ArticlesReady() bool {
 }
 
 // ArticleOptions 供检查器文章选择器查文章（关键词搜索或按 id 回填）。
-func (s *Service) ArticleOptions(ctx context.Context, keyword string, ids []string,
+func (s *Service) ArticleOptions(ctx context.Context, projectID, keyword string, ids []string,
 	limit int) (options []*contentcontract.ArticleOption, err error) {
 	if !s.ArticlesReady() {
 		return nil, nil
 	}
-	return s.articles.ArticleOptions(ctx, keyword, ids, limit)
+	return s.articles.ArticleOptions(ctx, projectID, keyword, ids, limit)
 }
 
 // ArticleSearchItems 交检查器文章搜索要的响应事实：把内容侧选项映射成选择器条目。
 // 顺序原样保留（最近更新在前），nil 选项在此跳过，控制器不再逐条搬字段。
-func (s *Service) ArticleSearchItems(ctx context.Context, keyword string, ids []string,
+func (s *Service) ArticleSearchItems(ctx context.Context, projectID, keyword string, ids []string,
 	limit int) ([]workbenchdto.ArticleSearchItem, error) {
-	options, err := s.ArticleOptions(ctx, keyword, ids, limit)
+	options, err := s.ArticleOptions(ctx, projectID, keyword, ids, limit)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,235 @@
+package l10nservice
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"gorm.io/gorm"
+
+	"go_wp/pkg/l10n"
+	"go_wp/pkg/rls"
+)
+
+// DraftInput 是一次草稿写入（人工、AI、导入共用）。
+type DraftInput struct {
+	ProjectID  string
+	EntityType string
+	EntityID   string
+	SlotPath   string
+	Lang       string
+	Text       string
+	Engine     string
+	JobID      string
+
+	// ExpectedVersion 为 0 表示新槽位；非 0 时必须与库内版本一致。
+	ExpectedVersion int64
+	// ExpectedSourceHash 非空时要求与库内草稿源哈希一致（AI 迟到回调防覆盖）。
+	ExpectedSourceHash string
+}
+
+// ApproveInput 是审核通过动作，版本与草稿源哈希都必须匹配。
+type ApproveInput struct {
+	ProjectID          string
+	EntityType         string
+	EntityID           string
+	SlotPath           string
+	Lang               string
+	ExpectedVersion    int64
+	ExpectedSourceHash string
+}
+
+// SaveDraft 在同一 RLS 事务内校验实体归属与槽位白名单后写入草稿。
+// 主语言原文永远取自 Provider，不采信调用方传入的源文本。
+func (s *Service) SaveDraft(ctx context.Context, in DraftInput) (l10n.Row, error) {
+	return rls.InProjectScopeTx(ctx, s.db, in.ProjectID, func(tx *gorm.DB) (l10n.Row, error) {
+		slot, sourceText, err := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, in.SlotPath, in.Lang)
+		if err != nil {
+			return l10n.Row{}, err
+		}
+		engine := in.Engine
+		if engine == "" {
+			engine = l10n.EngineManual
+		}
+		text, nerr := s.normalizeSlotValue(ctx, in.ProjectID, in.EntityType, in.SlotPath, in.Lang, in.Text)
+		if nerr != nil {
+			return l10n.Row{}, nerr
+		}
+		draft := l10n.Draft{Text: text, SourceText: sourceText, Engine: engine, JobID: in.JobID}
+		existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
+		switch {
+		case errors.Is(gerr, l10n.ErrNotFound):
+			if in.ExpectedVersion != 0 {
+				return l10n.Row{}, l10n.ErrConflict
+			}
+			return s.model.Store().InsertDraftTx(ctx, tx, in.ProjectID, slot, draft)
+		case gerr != nil:
+			return l10n.Row{}, gerr
+		}
+		if in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		// 人工草稿不被 AI 覆盖。
+		if engine == l10n.EngineAI && existing.DraftEngine != nil && *existing.DraftEngine != l10n.EngineAI {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		return s.model.Store().WriteDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
+			RowToken: existing.RowToken, Version: existing.Version,
+		}, draft)
+	})
+}
+
+// ApproveDraft 把草稿提升为生效值；版本或源哈希不匹配即冲突（迟到回调被丢弃）。
+func (s *Service) ApproveDraft(ctx context.Context, in ApproveInput) (l10n.Row, error) {
+	row, err := s.approveDraft(ctx, in)
+	if err == nil {
+		s.invalidateEntity(ctx, in.EntityType, in.EntityID)
+	}
+	return row, err
+}
+
+func (s *Service) approveDraft(ctx context.Context, in ApproveInput) (l10n.Row, error) {
+	return rls.InProjectScopeTx(ctx, s.db, in.ProjectID, func(tx *gorm.DB) (l10n.Row, error) {
+		slot, sourceText, err := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, in.SlotPath, in.Lang)
+		if err != nil {
+			return l10n.Row{}, err
+		}
+		existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
+		if gerr != nil {
+			return l10n.Row{}, gerr
+		}
+		if existing.DraftText == nil {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		if in.ExpectedVersion != 0 && existing.Version != in.ExpectedVersion {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		sourceHash, herr := l10n.SourceHash(sourceText, slot.FieldKind)
+		if herr != nil {
+			return l10n.Row{}, herr
+		}
+		return s.model.Store().ApproveDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
+			RowToken: existing.RowToken, Version: existing.Version, SourceHash: sourceHash,
+		}, sourceText, l10n.EngineManual, existing.UpdateTime)
+	})
+}
+
+// ErrInvalidSlug 表示本地化 slug 不合规（保留前缀、语言短码、非法字符等）。
+var ErrInvalidSlug = errors.New("本地化 slug 不合规")
+
+// ErrSlugDefaultLang 表示试图用译文覆写主语言 slug；主语言 slug 归实体自身字段。
+var ErrSlugDefaultLang = errors.New("主语言 slug 请在实体自身的 slug 字段上修改")
+
+// normalizeSlotValue 对 slug 槽位做归一化与保留前缀校验，其余槽位只去空白。
+//
+// 这里只做编辑态校验：不查 page_routes、不改任何线上路由，唯一性裁决
+// 属于发布激活期的 page_routes(project_id, path)。
+func (s *Service) normalizeSlotValue(ctx context.Context, projectID, entityType, slotPath, lang, value string) (string, error) {
+	slugSlot, ok := s.registry.SlugSlotOf(entityType)
+	if !ok || slugSlot != slotPath || s.slugPolicy == nil {
+		return strings.TrimSpace(value), nil
+	}
+	policy, err := s.slugPolicy(ctx, projectID)
+	if err != nil {
+		return "", err
+	}
+	if def := strings.TrimSpace(policy.Rule.DefaultLang); def != "" && strings.EqualFold(def, strings.TrimSpace(lang)) {
+		return "", ErrSlugDefaultLang
+	}
+	normalized, err := policy.Validate(value)
+	if err != nil {
+		return "", fmt.Errorf("%w: %v", ErrInvalidSlug, err)
+	}
+	return normalized, nil
+}
+
+// RestoreDefault 删除该槽位的译文，构建期回读主语言原文。
+func (s *Service) RestoreDefault(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) error {
+	if err := s.restoreDefault(ctx, projectID, entityType, entityID, slotPath, lang); err != nil {
+		return err
+	}
+	s.invalidateEntity(ctx, entityType, entityID)
+	return nil
+}
+
+func (s *Service) restoreDefault(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) error {
+	return rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+		slot, _, err := s.resolveSlotTx(ctx, tx, projectID, entityType, entityID, slotPath, lang)
+		if err != nil {
+			return err
+		}
+		existing, gerr := s.model.Store().GetTx(ctx, tx, projectID, slot)
+		if errors.Is(gerr, l10n.ErrNotFound) {
+			return nil
+		}
+		if gerr != nil {
+			return gerr
+		}
+		return s.model.Store().DeleteTx(ctx, tx, projectID, slot, l10n.Seq{
+			RowToken: existing.RowToken, Version: existing.Version,
+		})
+	})
+}
+
+// PurgeEntity 删除实体全部槽位行（实体删除/还原入口统一调用）。
+func (s *Service) PurgeEntity(ctx context.Context, projectID, entityType, entityID string) (int64, error) {
+	n, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int64, error) {
+		return s.model.PurgeEntityTx(ctx, tx, projectID, entityType, entityID)
+	})
+	if err != nil {
+		return n, err
+	}
+	if n > 0 {
+		s.invalidateEntity(ctx, entityType, entityID)
+	}
+	return n, nil
+}
+
+// PurgeSlotPrefix 删除某前缀下的槽位（Repeater 删项级联）。
+func (s *Service) PurgeSlotPrefix(ctx context.Context, projectID, entityType, entityID, prefix string) (int64, error) {
+	n, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int64, error) {
+		return s.model.PurgePrefixTx(ctx, tx, projectID, entityType, entityID, prefix)
+	})
+	if err != nil {
+		return n, err
+	}
+	if n > 0 {
+		s.invalidateEntity(ctx, entityType, entityID)
+	}
+	return n, nil
+}
+
+// resolveSlotTx 校验实体归属与槽位白名单，返回带真实主语言源文本的槽位。
+func (s *Service) resolveSlotTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, slotPath, lang string) (l10n.Slot, string, error) {
+	provider, ok := s.registry.ProviderOf(entityType)
+	if !ok {
+		return l10n.Slot{}, "", fmt.Errorf("%w: 未知实体类型 %s", l10n.ErrInvalidKey, entityType)
+	}
+	if err := provider.VerifyOwner(ctx, tx, projectID, entityID); err != nil {
+		return l10n.Slot{}, "", err
+	}
+	slots, err := provider.Slots(ctx, tx, projectID, entityID)
+	if err != nil {
+		return l10n.Slot{}, "", err
+	}
+	for _, slot := range slots {
+		if slot.Path != slotPath {
+			continue
+		}
+		if strings.TrimSpace(lang) == "" {
+			return l10n.Slot{}, "", fmt.Errorf("%w: 缺少语言", l10n.ErrInvalidKey)
+		}
+		return l10n.Slot{
+			EntityType: entityType, EntityID: entityID,
+			SlotPath: slotPath, Lang: lang, FieldKind: slot.Kind,
+		}, slot.Text, nil
+	}
+	return l10n.Slot{}, "", fmt.Errorf("%w: 槽位 %s 不在 %s 的白名单内", l10n.ErrInvalidKey, slotPath, entityType)
+}

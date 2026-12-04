@@ -3,7 +3,7 @@ package workbenchhttp
 import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
-	"go_wp/public/schema"
+	"go_wp/public/lang"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -17,17 +17,16 @@ import (
 
 func internalErrorZhText(t *testing.T) string {
 	t.Helper()
-	// 归口文案的 key 是 uiInternalErr；词条在 public/schema 的系统数据里。
-	raw := schema.TableDataSQL("sys_i18n")
-	if raw == "" {
-		t.Fatal("系统词条数据为空")
+	// 归口文案的 key 是 uiInternalErr；词条真源在 public/lang。
+	seed, err := lang.Load()
+	if err != nil {
+		t.Fatalf("装载词条失败: %v", err)
 	}
-	re := regexp.MustCompile(`\(\s*\d+,\s*'uiInternalErr',\s*'zh-CN',\s*'([^']*)'`)
-	m := re.FindStringSubmatch(raw)
-	if m == nil {
+	entry, ok := seed.Lookup(lang.LangZhCN, "uiInternalErr")
+	if !ok {
 		t.Fatal("系统词条里没有 uiInternalErr 的 zh-CN 词条")
 	}
-	return m[1]
+	return entry.Value
 }
 
 func internalErrorContext() (*gin.Context, *httptest.ResponseRecorder) {

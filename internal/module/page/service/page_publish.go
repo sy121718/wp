@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	artifactenums "go_wp/internal/module/artifact/enums"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pagemodel "go_wp/internal/module/page/model"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -14,6 +15,7 @@ import (
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
 	"gorm.io/gorm"
@@ -204,6 +206,18 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		logger.Scene("publication").With("pageId", page.ID).With("path", path).Warn("发布被拒绝：路径已被占用")
 		return nil, err
 	}
+	// 构建期预检：本批冻结的全部语种路径都要能落到 page_routes。
+	// 预检不代替激活事务里的最终并发裁决。
+	if err = s.precheckFrozenRoutes(ctx, page, &plan); err != nil {
+		logger.Scene("publication").With("pageId", page.ID).Warn("发布被拒绝：冻结路径预检未通过")
+		return nil, err
+	}
+	// 跨批次重定向环：本批 301 与库里已有重定向拼起来成环时拒绝激活，
+	// 否则访客会被永久重定向在两个地址之间。
+	if err = s.precheckRedirectCycle(ctx, page, &plan); err != nil {
+		logger.Scene("publication").With("pageId", page.ID).Warn("发布被拒绝：重定向计划与已有重定向构成环")
+		return nil, err
+	}
 
 	if err = s.syncKernel(path, lang, page.DraftDocument, page.ID, &plan); err != nil {
 		return nil, err
@@ -360,7 +374,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 
 	oldPathSettleFailed := false
 	if s.routes != nil && oldPath != "" && oldPath != path {
-		if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, path, oldPath, false); derr != nil {
+		if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, path, oldPath, plannedRedirect(plan, oldPath, path)); derr != nil {
 			if errors.Is(derr, errOldPathTaken) {
 				logger.Scene("publication").With("pageId", page.ID).With("oldPath", oldPath).
 					Warn("发布后旧路径已不归本页：不处置（由当前归属者负责）")
@@ -406,6 +420,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	if refreshPeers {
 		s.refreshPeerLocaleLinks(ctx, page, plan, lang)
 	}
+	s.enqueueAutoL10n(ctx, page.ProjectID, page.ID)
 	return &pagedto.PublishResp{
 		PageID: page.ID, Status: publish.StatePublished, ActiveHash: hash,
 		DraftPath: page.DraftPath, PublishedAt: now.Format(time.RFC3339),
@@ -865,7 +880,38 @@ func (s *Service) frozenPublicationPlan(ctx context.Context, page *pagemodel.Pag
 			Info("本页排除了计划里包含的语言：按当前产出范围重新冻结发布计划")
 		return nil, false
 	}
+	if !s.frozenRoutesMatch(ctx, page, plan) {
+		logger.Scene("publication").With("pageId", page.ID).With("lang", lang).
+			Info("本地化路径已变更（slug 槽位批准）：按当前已审值重新冻结发布计划")
+		return nil, false
+	}
 	return &plan, true
+}
+
+// frozenRoutesMatch 判断冻结的路由映射是否仍与当前已审 slug 一致。
+// 不一致（含读取失败）一律视为需要重新冻结，绝不用过期路径发布。
+func (s *Service) frozenRoutesMatch(ctx context.Context, page *pagemodel.PageEntity, plan publish.PublicationPlan) bool {
+	if s == nil || s.l10n == nil || plan.Routes == nil || plan.Routes.Len() == 0 {
+		return true
+	}
+	current, err := s.routesForEntity(ctx, page, page.DraftPath, plan.SiteLangs)
+	if err != nil {
+		return false
+	}
+	// 快照里同时有全站路由：只比对本页条目，别页路径变化由依赖失效驱动重建。
+	snap := publish.NewRouteMapSnapshot(current)
+	checked := 0
+	for _, e := range plan.Routes.Entries {
+		if e.EntityType != l10n.EntityPage || e.EntityID != page.ID {
+			continue
+		}
+		checked++
+		path, ok := snap.Path(e.EntityType, e.EntityID, e.Lang)
+		if !ok || path != e.Path {
+			return false
+		}
+	}
+	return checked == snap.Len()
 }
 
 func (s *Service) publicationPlanFor(ctx context.Context, page *pagemodel.PageEntity, lang string) (publish.PublicationPlan, bool, error) {
@@ -885,6 +931,28 @@ func (s *Service) publicationPlanFor(ctx context.Context, page *pagemodel.PageEn
 		return publish.PublicationPlan{}, false, pipeline.ErrLangTableUnavailable
 	}
 
+	// 冻结本批「实体 + 语种 → 规范完整路径」，编译与激活全程只读它。
+	// 先取本页各语种的已审 slug，再与全站激活路由合并：菜单与语言切换器要能反查
+	// 被引用的其他页面，否则本地化 slug 会被前缀替换指回旧路径。
+	own, rerr := s.routesForEntity(ctx, page, page.DraftPath, plan.SiteLangs)
+	if rerr != nil {
+		return publish.PublicationPlan{}, false, rerr
+	}
+	site, serr := s.frozenSiteRoutes(ctx, page.ProjectID, plan.SiteLangs)
+	if serr != nil {
+		logger.Scene("publication").With("pageId", page.ID).With("error", serr.Error()).
+			Warn("全站激活路由读取失败：本次构建只冻结本页路径，菜单本地化回退语言前缀规则")
+	}
+	if merged := publish.MergeRouteEntries(site, own); len(merged) > 0 {
+		plan.Routes = publish.NewRouteMapSnapshot(merged)
+	}
+
+	// 冻结本批激活要写出的 301 集合；激活期只读，不再现算。
+	if redirects, derr := s.redirectPlanFor(ctx, page, plan); derr != nil {
+		return publish.PublicationPlan{}, false, derr
+	} else if redirects != nil {
+		plan.Redirects = redirects
+	}
 	logger.Scene("publication").With("pageId", page.ID).With("lang", lang).
 		With("planHash", plan.Hash()).Info("按当前站点语言配置冻结发布计划")
 	return plan, true, nil
@@ -954,13 +1022,132 @@ func langSetDiff(frozen, current []string) (added, removed []string) {
 }
 
 func (s *Service) sitePathOfWithPlan(ctx context.Context, lang string, page *pagemodel.PageEntity, plan *publish.PublicationPlan) (string, error) {
+	// 冻结快照优先：本批路径在构建前就已解析完毕，编译期不再手拼语言前缀。
+	if plan != nil && plan.Routes != nil {
+		if path, ok := plan.Routes.Path(l10n.EntityPage, page.ID, lang); ok {
+			return path, nil
+		}
+	}
 	rule := s.langURLRuleOf(ctx, page.ProjectID)
 	if plan != nil && strings.TrimSpace(plan.DefaultLang) != "" {
 		rule = pipeline.LangURLRuleForProjectWithDefault(ctx, s.project, page.ProjectID, plan.DefaultLang)
+	}
+	// 无冻结快照（预览 / 历史计划）时按已审本地化 slug 现算。
+	if routes, rerr := s.routesForEntity(ctx, page, page.DraftPath, []string{lang}); rerr != nil {
+		return "", rerr
+	} else if len(routes) == 1 {
+		return routes[0].Path, nil
 	}
 	path, err := sitePath(rule, lang, page.DraftPath)
 	if err != nil {
 		return "", ErrInvalidPath
 	}
 	return path, nil
+}
+
+// routesForEntity 用已审本地化 slug 解析页面各语种规范路径。
+//
+// l10n 未装配（预览或未启用多语言）时返回空，调用方回退站点语言规则。
+func (s *Service) routesForEntity(ctx context.Context, page *pagemodel.PageEntity, defaultPath string, langs []string) ([]publish.RouteEntry, error) {
+	if s == nil || s.l10n == nil || page == nil {
+		return nil, nil
+	}
+	reader, ok := s.l10n.(l10ncontract.RouteReader)
+	if !ok {
+		return nil, nil
+	}
+	return reader.RoutesFor(ctx, page.ProjectID, l10n.EntityRef{Type: l10n.EntityPage, ID: page.ID}, defaultPath, langs)
+}
+
+// precheckFrozenRoutes 校验本批冻结路径：同页多语种不得撞同一路径，
+// 每条路径在 page_routes 上不得被别的实体占用。
+func (s *Service) precheckFrozenRoutes(ctx context.Context, page *pagemodel.PageEntity, plan *publish.PublicationPlan) error {
+	if s.routes == nil || plan == nil || plan.Routes == nil {
+		return nil
+	}
+	seen := make(map[string]string, plan.Routes.Len())
+	for _, e := range plan.Routes.Entries {
+		if e.EntityType != l10n.EntityPage || e.EntityID != page.ID {
+			continue
+		}
+		if prev, ok := seen[e.Path]; ok {
+			logger.Scene("publication").With("pageId", page.ID).With("path", e.Path).
+				With("lang", e.Lang).With("conflictLang", prev).
+				Warn("冻结路径重复：同一路径被多个语种占用")
+			return ErrPathOccupied
+		}
+		seen[e.Path] = e.Lang
+		if err := s.ensureRouteNotOccupied(ctx, page.ProjectID, e.Path, page.ID); err != nil {
+			logger.Scene("publication").With("pageId", page.ID).With("path", e.Path).With("lang", e.Lang).
+				Warn("冻结路径预检未通过：路径已被占用")
+			return err
+		}
+	}
+	return nil
+}
+
+// frozenSiteRoutes 冻结本工程全部激活路由，供语言切换器、站内链接与跨实体路径引用共用。
+//
+// 只读控制面发布状态：预览或未装配发布服务时返回空，调用方回退站点语言规则。
+func (s *Service) frozenSiteRoutes(ctx context.Context, projectID string, langs []string) ([]publish.RouteEntry, error) {
+	if s == nil || s.routes == nil || strings.TrimSpace(projectID) == "" || len(langs) == 0 {
+		return nil, nil
+	}
+	active, err := s.routes.ListActiveRoutes(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	return pipeline.RouteEntriesOfActive(s.langURLRuleOf(ctx, projectID), langs, active), nil
+}
+
+// precheckRedirectCycle 拦住跨批次重定向环。
+//
+// 本批要写出的 301 边与库里已有的重定向边拼在一起后，任何落在环上的
+// 本批边都拒绝激活：一旦写出去，访客会在两个地址之间被永久重定向。
+func (s *Service) precheckRedirectCycle(ctx context.Context, page *pagemodel.PageEntity, plan *publish.PublicationPlan) error {
+	if s == nil || page == nil || plan == nil || plan.Redirects == nil || plan.Redirects.Len() == 0 {
+		return nil
+	}
+	edges := append(s.existingRedirectEdges(ctx, page.ProjectID), plan.Redirects.Edges()...)
+	loop := publish.FindRedirectLoop(edges)
+	if len(loop) == 0 {
+		return nil
+	}
+	inLoop := make(map[string]bool, len(loop))
+	for _, p := range loop {
+		inLoop[p] = true
+	}
+	for _, m := range plan.Redirects.Moves {
+		if inLoop[m.From] {
+			logger.Scene("publication").With("pageId", page.ID).With("from", m.From).With("to", m.To).
+				Warn("301 计划落在重定向环上")
+			return ErrRedirectCycle
+		}
+	}
+	return nil
+}
+
+// existingRedirectEdges 读库里已有重定向行的目标路径。
+// 目标路径是 301 产物里的 Location，只能经发布状态反查；读失败按无边处理。
+func (s *Service) existingRedirectEdges(ctx context.Context, projectID string) []publish.RedirectEdge {
+	if s == nil || s.routes == nil || s.publication == nil {
+		return nil
+	}
+	paths, err := s.routes.ListRedirectPaths(ctx, projectID)
+	if err != nil || len(paths) == 0 {
+		return nil
+	}
+	out := make([]publish.RedirectEdge, 0, len(paths))
+	for _, p := range paths {
+		state, ierr := s.publication.Inspect(p)
+		if ierr != nil || state == nil || state.Redirect == nil {
+			continue
+		}
+		to := strings.TrimSpace(state.Redirect.TargetPath)
+		if to == "" {
+			continue
+		}
+		out = append(out, publish.RedirectEdge{From: p, To: to})
+	}
+	return out
 }

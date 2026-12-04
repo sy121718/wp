@@ -1,16 +1,23 @@
 package productservice
 
 import (
+	"context"
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 )
+
+// I18nStaleMarker 标记本模块的发布产物受词条变更影响（页面端口实现）。
+type I18nStaleMarker interface {
+	MarkStaleForI18n(ctx context.Context) error
+}
 
 type Service struct {
 	m       *productmodel.Model
@@ -18,13 +25,11 @@ type Service struct {
 
 	inv inventorycontract.ProductStockReader
 
-	translationStore ProductTranslationStorePort
-
-	translationInstances ProductTranslationInstancePort
-
 	i18nStaleMarker I18nStaleMarker
 
-	contentStore i18n.ContentStore
+	translator l10n.SourceTranslator
+
+	enqueuer l10ncontract.PreTranslateEnqueuer
 
 	invSvc inventorycontract.ProductStockPort
 
@@ -59,8 +64,6 @@ type ProductLinkDeps struct {
 	EntityTemplate         productcontract.EntityTemplatePort
 	DetailTemplate         productcontract.DetailTemplatePort
 	PublishAttempt         productcontract.PublishAttemptReader
-	TranslationStore       ProductTranslationStorePort
-	TranslationInstances   ProductTranslationInstancePort
 	I18nStaleMarker        I18nStaleMarker
 	ArchiveInstanceEnsurer presentationcontract.ArchiveInstanceEnsurer
 	PublishedEntityLocator presentationcontract.PublishedEntityLocator
@@ -98,12 +101,6 @@ func (s *Service) Link(d ProductLinkDeps) {
 	if d.PublishAttempt != nil {
 		s.pagePublishAttempts = d.PublishAttempt
 	}
-	if d.TranslationStore != nil {
-		s.translationStore = d.TranslationStore
-	}
-	if d.TranslationInstances != nil {
-		s.translationInstances = d.TranslationInstances
-	}
 	if d.I18nStaleMarker != nil {
 		s.i18nStaleMarker = d.I18nStaleMarker
 	}
@@ -120,21 +117,51 @@ func (s *Service) Link(d ProductLinkDeps) {
 // changes 是必需依赖而不是可晚接的 setter：商品的每次写都要在同一个事务里记审计变更，
 // 缺它只能在运行到写路径时才炸，那是装配错误被发现得最晚的一种。nil 直接 panic，
 // 让装配期就报出「没接 masterdata」。
-// contentStore 是集合翻译的取词存储：nil 表示用库内实现，测试可传入计数实现观测查询次数。
+// translator 是集合/详情构建期的内容译文读口（sys_localization 已审译文）。
+// nil 表示本实例不做内容翻译（测试可直接传 nil）。
 func NewService(db *gorm.DB, project projectcontract.ProjectReader,
-	changes masterdatacontract.MasterDataService, contentStore i18n.ContentStore) *Service {
+	changes masterdatacontract.MasterDataService, translator l10n.SourceTranslator) *Service {
 	if changes == nil {
 		panic("productservice.NewService：缺少 masterdata 审计变更依赖")
 	}
-	if contentStore == nil {
-		contentStore = i18n.NewDBContentStore(db)
-	}
 	return &Service{
-		m:            productmodel.NewModel(db),
-		project:      project,
-		changes:      changes,
-		contentStore: contentStore,
+		m:          productmodel.NewModel(db),
+		project:    project,
+		changes:    changes,
+		translator: translator,
 	}
+}
+
+// SetSourceTranslator 晚接构建期内容译文读口：模块先构造，本地化服务就绪后由组合根注入。
+// SetL10nEnqueuer 接主语言内容变更的异步预译端口。
+func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
+	if s == nil {
+		return
+	}
+	s.enqueuer = e
+}
+
+// enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
+func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
+	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
+		return
+	}
+	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityProduct, entityID)
+}
+
+// enqueueAutoCategory 商品分类的主语言变更同样进异步预译。
+func (s *Service) enqueueAutoCategory(ctx context.Context, projectID, entityID string) {
+	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
+		return
+	}
+	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityCategory, entityID)
+}
+
+func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
+	if s == nil {
+		return
+	}
+	s.translator = t
 }
 
 // SetInventoryService 仅测试使用：允许显式清空库存端口；生产走 Link。
@@ -146,5 +173,4 @@ var (
 	_ productcontract.ProductService = (*Service)(nil)
 
 	_ productcontract.ProductDataSource = (*Service)(nil)
-
 )

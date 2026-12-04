@@ -66,51 +66,55 @@ var fieldTypes = map[string]bool{
 // FormOption select/radio 的选项：提交值与显示文案分离。
 // 旧文档的 options 是纯字符串数组（值=文案），PreDecodeLegacy 统一转为该结构。
 type FormOption struct {
-	Value string `json:"value"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Label string `json:"label"`
+	Value string `json:"value" l10n:"-"`
+
+	Label string `json:"label" l10n:"plain"`
 }
 
 type FormField struct {
-	Type string `json:"type"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Label string `json:"label"`
+	Type string `json:"type" l10n:"-"`
 
-	Name string `json:"name"`
+	Label string `json:"label" l10n:"plain"`
+
+	Name string `json:"name" l10n:"-"`
 
 	Required bool `json:"required,omitempty"`
 
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitempty" l10n:"plain"`
 
-	Options []FormOption `json:"options,omitempty"`
+	Options []FormOption `json:"options,omitempty" l10n:"plain"`
 
 	// Value 默认值；hidden 字段必须显式给值。
-	Value string `json:"value,omitempty"`
+	Value string `json:"value,omitempty" l10n:"-"`
 
 	// HTML5 原生校验属性：number/range 用 Min/Max，text 族用 MinLength/MaxLength，Pattern 适用于 text/email/tel/url。
-	Min string `json:"min,omitempty"`
+	Min string `json:"min,omitempty" l10n:"-"`
 
-	Max string `json:"max,omitempty"`
+	Max string `json:"max,omitempty" l10n:"-"`
 
 	MinLength int `json:"minLength,omitempty"`
 
 	MaxLength int `json:"maxLength,omitempty"`
 
-	Pattern string `json:"pattern,omitempty"`
+	Pattern string `json:"pattern,omitempty" l10n:"-"`
 
 	// Width 字段栅格宽度：100=整行（默认），50=半宽两列并排，33=三分之一宽三列并排。
-	Width string `json:"width,omitempty"`
+	Width string `json:"width,omitempty" l10n:"-"`
 
 	// Stepper 为 true 时，number 字段渲染为带 +/- 按钮的步进器样式。
 	Stepper bool `json:"stepper,omitempty"`
 
 	// RadioStyle 单选组样式：dot=常规圆点（默认），pill=胶囊分段单选。
-	RadioStyle string `json:"radioStyle,omitempty"`
+	RadioStyle string `json:"radioStyle,omitempty" l10n:"-"`
 
 	// 条件显示：ShowIfField 的值等于 ShowIfValue 时本字段才显示与提交。
-	ShowIfField string `json:"showIfField,omitempty"`
+	ShowIfField string `json:"showIfField,omitempty" l10n:"-"`
 
-	ShowIfValue string `json:"showIfValue,omitempty"`
+	ShowIfValue string `json:"showIfValue,omitempty" l10n:"-"`
 }
 
 // WidthClass 返回栅格列宽修饰类；整行默认不加多余类名以保持产物精简。
@@ -170,28 +174,28 @@ func (f FormField) RangeDisplayValue() string {
 type Props struct {
 	Fields []FormField `json:"fields,omitempty"`
 
-	SubmitLabel string `json:"submitLabel,omitempty" ct:"text,maxlen=50,sec=content,label=提交按钮文字"`
+	SubmitLabel string `json:"submitLabel,omitempty" ct:"text,maxlen=50,sec=content,label=提交按钮文字" l10n:"text"`
 
 	// 布局形态配置
 	InlineSubmit bool   `json:"inlineSubmit,omitempty" ct:"bool,sec=layout,label=单行内联订阅模式(输入框与按钮同行)"`
-	FieldGap     string `json:"fieldGap,omitempty" ct:"dimension,maxlen=20,sec=style,label=字段间距"`
+	FieldGap     string `json:"fieldGap,omitempty" ct:"dimension,maxlen=20,sec=style,label=字段间距" l10n:"-"`
 
 	// 标签风格配置
-	LabelStyle string `json:"labelStyle,omitempty" ct:"select,=上方常规,top=上方常规,floating=浮动标签,hidden=隐藏标签,sec=style,label=标签风格"`
+	LabelStyle string `json:"labelStyle,omitempty" ct:"select,=上方常规,top=上方常规,floating=浮动标签,hidden=隐藏标签,sec=style,label=标签风格" l10n:"-"`
 
 	// 输入框外观配置
-	InputHeight      string `json:"inputHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=输入框高度"`
-	InputBg          string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色"`
-	InputTextColor   string `json:"inputTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=输入框文字色"`
-	InputBorderColor string `json:"inputBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=输入框边框色"`
-	InputFocusColor  string `json:"inputFocusColor,omitempty" ct:"color,maxlen=200,sec=style,label=聚焦高亮色"`
-	InputRadius      string `json:"inputRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=输入框圆角"`
+	InputHeight      string `json:"inputHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=输入框高度" l10n:"-"`
+	InputBg          string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色" l10n:"-"`
+	InputTextColor   string `json:"inputTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=输入框文字色" l10n:"-"`
+	InputBorderColor string `json:"inputBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=输入框边框色" l10n:"-"`
+	InputFocusColor  string `json:"inputFocusColor,omitempty" ct:"color,maxlen=200,sec=style,label=聚焦高亮色" l10n:"-"`
+	InputRadius      string `json:"inputRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=输入框圆角" l10n:"-"`
 
 	// 提交按钮外观配置
-	BtnBg        string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色"`
-	BtnTextColor string `json:"btnTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
-	BtnRadius    string `json:"btnRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角"`
-	BtnAlign     string `json:"btnAlign,omitempty" ct:"select,=靠左,left=靠左,center=居中,right=靠右,full=通栏全宽,sec=style,label=按钮对齐"`
+	BtnBg        string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色" l10n:"-"`
+	BtnTextColor string `json:"btnTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色" l10n:"-"`
+	BtnRadius    string `json:"btnRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角" l10n:"-"`
+	BtnAlign     string `json:"btnAlign,omitempty" ct:"select,=靠左,left=靠左,center=居中,right=靠右,full=通栏全宽,sec=style,label=按钮对齐" l10n:"-"`
 
 	// 提交归宿是内建访客端点，组件不再声明 action/method（旧键静默忽略）。
 
@@ -283,8 +287,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"submitLabel", "label", "placeholder", "options"},
 	},
 }
 

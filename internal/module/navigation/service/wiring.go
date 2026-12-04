@@ -14,17 +14,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 )
 
-// TranslationWriterWiring 是译文写服务的装配输入。
-//
-// 只带各模块的契约，不带给装配层的端口包装：缺能力时由本包给出明确错误，
-// 装配层只需要把服务传进来。
-type TranslationWriterWiring struct {
-	Pages     any
-	Instances presentationcontract.PresentationService
-	Queue     buildcontract.BuildService
-	Content   ContentStore
-}
-
 // NewWriteDepsFromServices 把各模块契约适配成写事务需要的五个端口。
 //
 // 适配放在导航模块内：页面 / 实例 / 构建各自是否实现了同事务标记，
@@ -39,23 +28,6 @@ func NewWriteDepsFromServices(pages any,
 		ItemInstances: presentationNavigationStalePort{svc: instances},
 		Queue:         buildMenuStalePort{svc: queue},
 	}
-}
-
-// NewTranslationWriterFor 用本服务自带的来源索引与行读取器构造译文写服务。
-func (s *Service) NewTranslationWriterFor(w TranslationWriterWiring) (*TranslationWriter, error) {
-	if s == nil || s.m == nil || s.rowsTx == nil {
-		return nil, errors.New("导航服务未装配：无法构造译文写服务")
-	}
-	return NewTranslationWriter(TranslationWriterDeps{
-		Rows:      s.rowsTx,
-		Sources:   s,
-		Projects:  projectListerAdapter{svc: s.projects},
-		Content:   w.Content,
-		Pages:     pageMenuStalePort{svc: w.Pages},
-		Instances: presentationMenuStalePort{svc: w.Instances},
-		Queue:     buildMenuStalePort{svc: w.Queue},
-		Tx:        s.m,
-	}), nil
 }
 
 type projectListerAdapter struct {

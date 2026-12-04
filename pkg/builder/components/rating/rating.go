@@ -23,13 +23,13 @@ type Props struct {
 
 	Max int `json:"max,omitempty" ct:"int,min=1,max=10,sec=content,label=满分"`
 
-	Caption string `json:"caption,omitempty" ct:"text,maxlen=80,sec=content,label=伴随文案(如 4.9 · 2000+评价)"`
+	Caption string `json:"caption,omitempty" ct:"text,maxlen=80,sec=content,label=伴随文案(如 4.9 · 2000+评价)" l10n:"text"`
 
-	StarColor string `json:"starColor,omitempty" ct:"color,maxlen=200,sec=style,label=星星颜色"`
+	StarColor string `json:"starColor,omitempty" ct:"color,maxlen=200,sec=style,label=星星颜色" l10n:"-"`
 
-	EmptyColor string `json:"emptyColor,omitempty" ct:"color,maxlen=200,sec=style,label=未点亮底星色"`
+	EmptyColor string `json:"emptyColor,omitempty" ct:"color,maxlen=200,sec=style,label=未点亮底星色" l10n:"-"`
 
-	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=星星大小"`
+	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=星星大小" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -45,7 +45,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-		Translatable:  []string{"caption"},
 	},
 }
 

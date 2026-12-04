@@ -1,9 +1,11 @@
 package publish
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -94,6 +96,13 @@ func NewCompileUsage() *CompileUsage { return &CompileUsage{} }
 type CompileUsage struct {
 	Menus map[string]bool
 
+	// I18nKeys 是本次构建实际取过词的系统词条 key。
+	// 逐 key 依赖让词条变更只失效真正引用它的页面（docs/i18n-l10n-upgrade.md §2 第 9 条）。
+	I18nKeys map[string]bool
+
+	// L10nEntities 是本次构建读过内容槽位的实体，键 "type:id"。
+	L10nEntities map[string]bool
+
 	Navigations map[string]bool
 
 	Blocks map[string]bool
@@ -104,17 +113,60 @@ type CompileUsage struct {
 
 	plan *PublicationPlan
 
-	contentCandidates int
-	contentTranslator ContentMissCounter
-
-	ContentTranslation bool
 }
 
-func (u *CompileUsage) UseContentTranslation() {
-	if u == nil {
+// UseI18nKey 登记一次系统词条取词（pkg/builder/core 的 I18nKeyUsageRecorder）。
+func (u *CompileUsage) UseI18nKey(key string) {
+	if u == nil || key == "" {
 		return
 	}
-	u.ContentTranslation = true
+	if u.I18nKeys == nil {
+		u.I18nKeys = map[string]bool{}
+	}
+	u.I18nKeys[key] = true
+}
+
+// I18nKeyList 返回本次构建用到的词条 key，按字典序。
+func (u *CompileUsage) I18nKeyList() []string {
+	if u == nil || len(u.I18nKeys) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(u.I18nKeys))
+	for k := range u.I18nKeys {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// UseL10nEntity 登记一次内容槽位读取（pkg/builder/core 的 L10nUsageRecorder）。
+func (u *CompileUsage) UseL10nEntity(entityType, entityID string) {
+	if u == nil || entityType == "" || entityID == "" {
+		return
+	}
+	if u.L10nEntities == nil {
+		u.L10nEntities = map[string]bool{}
+	}
+	u.L10nEntities[entityType+":"+entityID] = true
+}
+
+// L10nEntityList 返回本次构建读过槽位的实体，按 type:id 字典序。
+func (u *CompileUsage) L10nEntityList() []DepKey {
+	if u == nil || len(u.L10nEntities) == 0 {
+		return nil
+	}
+	out := make([]DepKey, 0, len(u.L10nEntities))
+	for k := range u.L10nEntities {
+		entityType, entityID, ok := strings.Cut(k, ":")
+		if !ok || entityType == "" || entityID == "" {
+			continue
+		}
+		out = append(out, L10nKey(entityType, entityID))
+	}
+	slices.SortStableFunc(out, func(a, b DepKey) int {
+		return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Key, b.Key))
+	})
+	return out
 }
 
 func (u *CompileUsage) UseMenu(kind string) {
@@ -183,10 +235,6 @@ func (u *CompileUsage) MenuList() []string {
 	return out
 }
 
-type ContentMissCounter interface {
-	Misses() int64
-}
-
 func (u *CompileUsage) SetSiteLangs(langs []string) {
 	if u == nil || len(langs) == 0 {
 		return
@@ -222,28 +270,6 @@ func (u *CompileUsage) PublicationPlan() *PublicationPlan {
 	}
 	cp := u.plan.Normalize()
 	return &cp
-}
-
-func (u *CompileUsage) RecordContentTranslation(candidates int, counter ContentMissCounter) {
-	if u == nil {
-		return
-	}
-	if candidates > u.contentCandidates {
-		u.contentCandidates = candidates
-	}
-	if counter != nil {
-		u.contentTranslator = counter
-	}
-}
-
-func (u *CompileUsage) ContentTranslationMisses() (candidates int, misses int64) {
-	if u == nil {
-		return 0, 0
-	}
-	if u.contentTranslator != nil {
-		misses = u.contentTranslator.Misses()
-	}
-	return u.contentCandidates, misses
 }
 
 type compileUsageKey struct{}
@@ -763,11 +789,6 @@ func (p *Publisher) compileArtifact(ctx context.Context, in BuildInput) (a *Arti
 	if plan := in.Usage.PublicationPlan(); plan != nil {
 		m.SiteDefaultLang = plan.DefaultLang
 		m.References = plan.References.Clone()
-	}
-	if candidates, misses := in.Usage.ContentTranslationMisses(); candidates > 0 || misses > 0 {
-		m.TranslationMisses = &ManifestTranslationMisses{
-			Policy: TranslationPolicyFallback, Candidates: candidates, Misses: misses,
-		}
 	}
 	if p.deps != nil {
 		m.Dependencies = p.deps(ctx, in)

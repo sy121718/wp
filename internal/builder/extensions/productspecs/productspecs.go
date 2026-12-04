@@ -20,22 +20,24 @@ const (
 )
 
 type SpecRow struct {
-	Group string `json:"group,omitempty"`
-	Name  string `json:"name,omitempty"`
-	Value string `json:"value,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Group string `json:"group,omitempty" l10n:"-"`
+	Name  string `json:"name,omitempty" l10n:"-"`
+	Value string `json:"value,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	DataMode   string    `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
-	Layout     string    `json:"layout,omitempty" ct:"select,table=双栏参数表,cards=分组卡片,compact=紧凑键值列,default=table,sec=content,label=展示样式"`
-	EmptyText  string    `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
-	SpecsField string    `json:"specsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格参数字段"`
+	DataMode   string    `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	Layout     string    `json:"layout,omitempty" ct:"select,table=双栏参数表,cards=分组卡片,compact=紧凑键值列,default=table,sec=content,label=展示样式" l10n:"-"`
+	EmptyText  string    `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案" l10n:"text"`
+	SpecsField string    `json:"specsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格参数字段" l10n:"-"`
 	Specs      []SpecRow `json:"specs,omitempty"`
 
-	StripeBg    string             `json:"stripeBg,omitempty" ct:"color,maxlen=200,sec=style,label=斑马纹底色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	LabelWidth  string             `json:"labelWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=参数名列宽"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=容器圆角"`
+	StripeBg    string             `json:"stripeBg,omitempty" ct:"color,maxlen=200,sec=style,label=斑马纹底色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	LabelWidth  string             `json:"labelWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=参数名列宽" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=容器圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -65,7 +67,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "商品规格参数表",
 		Hint:            "按分组或双栏表格展示规格参数与材质尺寸（支持绑定当前商品规格数据）",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"emptyText"},
 		DefaultProps: map[string]any{
 			"dataMode":  ModeStatic,
 			"layout":    LayoutTable,

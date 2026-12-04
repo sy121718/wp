@@ -22,23 +22,25 @@ const (
 )
 
 type DemoImageItem struct {
-	URL string `json:"url,omitempty"`
-	Alt string `json:"alt,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	URL string `json:"url,omitempty" l10n:"-"`
+	Alt string `json:"alt,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	DataMode       string          `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源"`
-	ThumbPos       string          `json:"thumbPos,omitempty" ct:"select,bottom=底部缩略图,left=左侧缩略图,grid2=双列对称网格,combined=1大+2小混排,none=仅单张主图,default=bottom,sec=content,label=画廊布局形态"`
-	MainRatio      string          `json:"mainRatio,omitempty" ct:"select,1:1=1:1 正方,4:5=4:5 竖版,4:3=4:3 横版,16:9=16:9 宽屏,auto=自适应,default=1:1,sec=content,label=主图比例"`
+	DataMode       string          `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前商品/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	ThumbPos       string          `json:"thumbPos,omitempty" ct:"select,bottom=底部缩略图,left=左侧缩略图,grid2=双列对称网格,combined=1大+2小混排,none=仅单张主图,default=bottom,sec=content,label=画廊布局形态" l10n:"-"`
+	MainRatio      string          `json:"mainRatio,omitempty" ct:"select,1:1=1:1 正方,4:5=4:5 竖版,4:3=4:3 横版,16:9=16:9 宽屏,auto=自适应,default=1:1,sec=content,label=主图比例" l10n:"-"`
 	EnableZoom     bool            `json:"enableZoom,omitempty" ct:"bool,default=true,sec=content,label=开启主图缩放"`
 	EnableLightbox bool            `json:"enableLightbox,omitempty" ct:"bool,default=true,sec=content,label=点击放大看图"`
-	BadgeText      string          `json:"badgeText,omitempty" ct:"string,maxlen=24,sec=content,label=角标文字"`
+	BadgeText      string          `json:"badgeText,omitempty" ct:"string,maxlen=24,sec=content,label=角标文字" l10n:"plain"`
 	DemoImages     []DemoImageItem `json:"demoImages,omitempty"`
 
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=主图圆角"`
-	Gap         string             `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=画廊间距"`
-	ThumbSize   string             `json:"thumbSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=缩略图尺寸"`
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中高亮色"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=主图圆角" l10n:"-"`
+	Gap         string             `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=画廊间距" l10n:"-"`
+	ThumbSize   string             `json:"thumbSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=缩略图尺寸" l10n:"-"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中高亮色" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -67,7 +69,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "商品画廊",
 		Hint:            "主图切换、缩略图条、悬停放大与灯箱（支持绑定当前商品图库与规格切图）",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"badgeText"},
 		DefaultProps: map[string]any{
 			"dataMode":       ModeStatic,
 			"thumbPos":       ThumbBottom,

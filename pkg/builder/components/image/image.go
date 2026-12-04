@@ -33,9 +33,9 @@ type Responsive struct {
 // 三端都不登记 ct：编辑器用响应式选图字段（props.src.<device>）手写渲染，
 // 通用 media 控件只认扁平字符串路径，登记了只会多出一个重复入口。
 type Sources struct {
-	Desktop string `json:"desktop,omitempty"`
-	Tablet  string `json:"tablet,omitempty"`
-	Mobile  string `json:"mobile,omitempty"`
+	Desktop string `json:"desktop,omitempty" l10n:"-"`
+	Tablet  string `json:"tablet,omitempty" l10n:"-"`
+	Mobile  string `json:"mobile,omitempty" l10n:"-"`
 }
 
 func (s *Sources) UnmarshalJSON(data []byte) error {
@@ -79,9 +79,9 @@ func (s Sources) Base() string {
 }
 
 type Align struct {
-	Desktop string `json:"desktop,omitempty"`
-	Tablet  string `json:"tablet,omitempty"`
-	Mobile  string `json:"mobile,omitempty"`
+	Desktop string `json:"desktop,omitempty" l10n:"-"`
+	Tablet  string `json:"tablet,omitempty" l10n:"-"`
+	Mobile  string `json:"mobile,omitempty" l10n:"-"`
 }
 
 type Filters struct {
@@ -93,52 +93,52 @@ type Filters struct {
 }
 
 type Hover struct {
-	Scale string `json:"scale,omitempty" ct:"safe,maxlen=20,sec=style,label=悬停缩放比例,placeholder=如 1.05"`
+	Scale string `json:"scale,omitempty" ct:"safe,maxlen=20,sec=style,label=悬停缩放比例,placeholder=如 1.05" l10n:"-"`
 
 	RestoreColor bool `json:"restoreColor,omitempty" ct:"bool,sec=style,label=悬停恢复原色"`
 
-	Duration string `json:"duration,omitempty" ct:"dimension,maxlen=20,sec=style,label=悬停过渡时长,placeholder=300ms"`
+	Duration string `json:"duration,omitempty" ct:"dimension,maxlen=20,sec=style,label=悬停过渡时长,placeholder=300ms" l10n:"-"`
 }
 
 type Binding struct {
-	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段"`
-	Fallback string `json:"fallback,omitempty" ct:"media,maxlen=500,sec=content,label=空值回退图片"`
+	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段" l10n:"-"`
+	Fallback string `json:"fallback,omitempty" ct:"media,maxlen=500,sec=content,label=空值回退图片" l10n:"-"`
 }
 
 type AltBinding struct {
-	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=alt 字段"`
-	Fallback string `json:"fallback,omitempty" ct:"string,maxlen=500,sec=content,label=alt 回退文案"`
+	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=alt 字段" l10n:"-"`
+	Fallback string `json:"fallback,omitempty" ct:"string,maxlen=500,sec=content,label=alt 回退文案" l10n:"-"`
 }
 
 type Props struct {
 	// 图片地址：三端各一张（桌面为默认与回退），经 mediaControl 自动挂载三端选图控件。
 	Src Sources `json:"src,omitempty" ct:"media,sec=content,label=图片"`
 
-	Alt string `json:"alt,omitempty" ct:"string,maxlen=500,sec=content,label=替代文字"`
+	Alt string `json:"alt,omitempty" ct:"string,maxlen=500,sec=content,label=替代文字" l10n:"plain"`
 
-	Title string `json:"title,omitempty" ct:"string,maxlen=500,sec=content,label=标题"`
+	Title string `json:"title,omitempty" ct:"string,maxlen=500,sec=content,label=标题" l10n:"plain,maxRunes=500"`
 
-	Caption   string `json:"caption,omitempty" ct:"text,maxlen=500,sec=content,label=图注"`
-	ObjectFit string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,fill=拉伸,default=cover,sec=style,label=填充方式"`
+	Caption   string `json:"caption,omitempty" ct:"text,maxlen=500,sec=content,label=图注" l10n:"text,maxRunes=500"`
+	ObjectFit string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,fill=拉伸,default=cover,sec=style,label=填充方式" l10n:"-"`
 
-	ObjectPosition string `json:"objectPosition,omitempty" ct:"safe,maxlen=40,sec=style,label=对象定位"`
+	ObjectPosition string `json:"objectPosition,omitempty" ct:"safe,maxlen=40,sec=style,label=对象定位" l10n:"-"`
 	Align          Align  `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
 	// 自定义大小：宽度与最大宽度带单位（% / px / rem），高度走三端尺寸。
 	// 三者与宽高比同在一组 —— 作者调「图片多大」时只在这一个地方看。
 
-	BorderRadius string `json:"borderRadius,omitempty" ct:"safe,maxlen=30,sec=style,label=圆角"`
+	BorderRadius string `json:"borderRadius,omitempty" ct:"safe,maxlen=30,sec=style,label=圆角" l10n:"-"`
 
 	Filters Filters `json:"filters,omitempty" ct:"group"`
 	Hover   Hover   `json:"hover,omitempty" ct:"group"`
 
-	Loading       string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
-	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级"`
-	ClickAction   string `json:"clickAction,omitempty" ct:"select,none=无,link=打开链接,lightbox=灯箱放大,default=none,sec=content,label=点击动作"`
+	Loading       string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载" l10n:"-"`
+	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级" l10n:"-"`
+	ClickAction   string `json:"clickAction,omitempty" ct:"select,none=无,link=打开链接,lightbox=灯箱放大,default=none,sec=content,label=点击动作" l10n:"-"`
 	// 链接三件套只在「点击动作 = 打开链接」时出现：其余动作下填了也不生效，
 	// 摆在「内容」里只会让作者以为图片有链接。
-	Link       string `json:"link,omitempty" ct:"url,sec=content,label=链接地址,showif=clickAction:link"`
-	LinkTarget string `json:"linkTarget,omitempty" ct:"select,blank=新窗口,self=当前窗口,default=self,sec=content,label=打开方式,showif=clickAction:link"`
-	LinkRel    string `json:"linkRel,omitempty" ct:"select,nofollow=加 nofollow,none=默认,default=none,sec=content,label=链接关系,showif=clickAction:link"`
+	Link       string `json:"link,omitempty" ct:"url,sec=content,label=链接地址,showif=clickAction:link" l10n:"-"`
+	LinkTarget string `json:"linkTarget,omitempty" ct:"select,blank=新窗口,self=当前窗口,default=self,sec=content,label=打开方式,showif=clickAction:link" l10n:"-"`
+	LinkRel    string `json:"linkRel,omitempty" ct:"select,nofollow=加 nofollow,none=默认,default=none,sec=content,label=链接关系,showif=clickAction:link" l10n:"-"`
 
 	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
@@ -162,8 +162,6 @@ var Widget = core.Atom[Props]{
 		ContentKeys: []string{"src", "alt"},
 
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"alt", "title", "caption"},
 	},
 }
 

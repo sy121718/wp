@@ -42,14 +42,16 @@ var presetRatios = map[string]string{
 }
 
 type Item struct {
-	URL     string `json:"url" ct:"media"`
-	Alt     string `json:"alt,omitempty"`
-	Caption string `json:"caption,omitempty"`
-	Link    string `json:"link,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Loading string `json:"loading,omitempty" ct:"select,=继承组件,on=开启懒加载,off=关闭懒加载,default=,sec=content,label=单图加载"`
+	URL     string `json:"url" ct:"media" l10n:"-"`
+	Alt     string `json:"alt,omitempty" l10n:"plain"`
+	Caption string `json:"caption,omitempty" l10n:"plain"`
+	Link    string `json:"link,omitempty" l10n:"-"`
 
-	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=单图优先级"`
+	Loading string `json:"loading,omitempty" ct:"select,=继承组件,on=开启懒加载,off=关闭懒加载,default=,sec=content,label=单图加载" l10n:"-"`
+
+	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=单图优先级" l10n:"-"`
 }
 
 type Columns struct {
@@ -78,21 +80,21 @@ type Carousel struct {
 
 type Grid struct {
 	Columns   Columns `json:"columns,omitempty" ct:"group"`
-	ColumnGap string  `json:"columnGap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=列间距,showif=mode:grid"`
-	RowGap    string  `json:"rowGap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=行间距,showif=mode:grid"`
+	ColumnGap string  `json:"columnGap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=列间距,showif=mode:grid" l10n:"-"`
+	RowGap    string  `json:"rowGap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=行间距,showif=mode:grid" l10n:"-"`
 }
 
 type Hover struct {
-	Scale    string `json:"scale,omitempty" ct:"safe,maxlen=20,sec=style,label=悬停缩放比例,placeholder=如 1.05"`
-	Overlay  string `json:"overlay,omitempty" ct:"color,maxlen=100,sec=style,label=悬停遮罩色"`
+	Scale    string `json:"scale,omitempty" ct:"safe,maxlen=20,sec=style,label=悬停缩放比例,placeholder=如 1.05" l10n:"-"`
+	Overlay  string `json:"overlay,omitempty" ct:"color,maxlen=100,sec=style,label=悬停遮罩色" l10n:"-"`
 	Deepen   bool   `json:"deepen,omitempty" ct:"bool,sec=style,label=悬停加深阴影"`
-	Duration string `json:"duration,omitempty" ct:"dimension,maxlen=20,sec=style,label=悬停过渡时长,placeholder=300ms"`
+	Duration string `json:"duration,omitempty" ct:"dimension,maxlen=20,sec=style,label=悬停过渡时长,placeholder=300ms" l10n:"-"`
 }
 
 type Binding struct {
-	Field       string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=图集绑定字段"`
+	Field       string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=图集绑定字段" l10n:"-"`
 	Fallback    bool   `json:"fallback,omitempty" ct:"bool,sec=content,label=空值回退静态图集"`
-	Placeholder string `json:"placeholder,omitempty" ct:"media,maxlen=500,sec=content,label=空值占位图"`
+	Placeholder string `json:"placeholder,omitempty" ct:"media,maxlen=500,sec=content,label=空值占位图" l10n:"-"`
 }
 
 type Props struct {
@@ -100,24 +102,24 @@ type Props struct {
 
 	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
-	Mode string `json:"mode,omitempty" ct:"select,grid=网格,carousel=轮播,default=grid,sec=content,label=展示模式"`
+	Mode string `json:"mode,omitempty" ct:"select,grid=网格,carousel=轮播,default=grid,sec=content,label=展示模式" l10n:"-"`
 
 	Grid Grid `json:"grid,omitempty" ct:"group"`
 
 	Carousel Carousel `json:"carousel,omitempty" ct:"group"`
 
-	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,original=原图,1:1=1:1,4:3=4:3,16:9=16:9,3:2=3:2,3:4=3:4,default=original,sec=style,label=宽高比"`
-	ObjectFit   string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,default=cover,sec=style,label=填充方式"`
-	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=圆角"`
-	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=边框宽度"`
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=100,sec=style,label=边框颜色"`
+	AspectRatio string `json:"aspectRatio,omitempty" ct:"select,original=原图,1:1=1:1,4:3=4:3,16:9=16:9,3:2=3:2,3:4=3:4,default=original,sec=style,label=宽高比" l10n:"-"`
+	ObjectFit   string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,default=cover,sec=style,label=填充方式" l10n:"-"`
+	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=圆角" l10n:"-"`
+	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=边框宽度" l10n:"-"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=100,sec=style,label=边框颜色" l10n:"-"`
 	Hover       Hover  `json:"hover,omitempty" ct:"group"`
 
-	ClickAction string `json:"clickAction,omitempty" ct:"select,lightbox=灯箱放大,link=打开链接,none=无,default=lightbox,sec=content,label=点击动作"`
-	DefaultLink string `json:"defaultLink,omitempty" ct:"url,sec=content,label=默认链接"`
-	CaptionMode string `json:"captionMode,omitempty" ct:"select,none=不显示,below=图下方,hover=悬停显示,default=none,sec=style,label=说明方式"`
+	ClickAction string `json:"clickAction,omitempty" ct:"select,lightbox=灯箱放大,link=打开链接,none=无,default=lightbox,sec=content,label=点击动作" l10n:"-"`
+	DefaultLink string `json:"defaultLink,omitempty" ct:"url,sec=content,label=默认链接" l10n:"-"`
+	CaptionMode string `json:"captionMode,omitempty" ct:"select,none=不显示,below=图下方,hover=悬停显示,default=none,sec=style,label=说明方式" l10n:"-"`
 
-	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
+	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -148,8 +150,6 @@ var Widget = core.Atom[Props]{
 		ContentKeys: []string{"items"},
 
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"alt", "caption"},
 	},
 }
 

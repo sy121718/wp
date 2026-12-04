@@ -17,6 +17,7 @@ import (
 
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/l10n"
 	// 工作流运行时的增强块必须在任何一次 Compile 拼接增强脚本之前登记。
 	_ "go_wp/pkg/builder/workflow"
 	"go_wp/pkg/publish"
@@ -125,7 +126,9 @@ type compileConfig struct {
 
 	translate func(key, fallback string) string
 
-	contentTranslator *i18n.ContentTranslator
+	l10n *publish.L10nSnapshot
+
+	l10nEntity l10n.EntityRef
 
 	uiSources map[string]string
 	uiStyle   string
@@ -277,15 +280,31 @@ func WithTranslator(fn func(key, fallback string) string) CompileOption {
 	return func(c *compileConfig) { c.translate = fn }
 }
 
-func WithContentTranslator(t *i18n.ContentTranslator) CompileOption {
-	return func(c *compileConfig) { c.contentTranslator = t }
+// l10nValue 取主体实体在冻结快照里的译文；未命中时回退源文。
+// l10nValue 取实体在指定语言下的已审译文；无已审值才回退主语言原文。
+// 源文改动只影响后台 stale 判定，不影响正式构建输出（契约 2 第 3 条）。
+func l10nValue(cfg *compileConfig, lang, slotPath, fallback string) string {
+	if cfg == nil || cfg.l10n == nil || cfg.l10nEntity.Empty() {
+		return fallback
+	}
+	if rec, ok := cfg.usage.(core.L10nUsageRecorder); ok {
+		rec.UseL10nEntity(cfg.l10nEntity.Type, cfg.l10nEntity.ID)
+	}
+	if v := cfg.l10n.Text(cfg.l10nEntity.Type, cfg.l10nEntity.ID, slotPath, lang); v != "" {
+		return v
+	}
+	return fallback
 }
 
-func contentTranslateFunc(t *i18n.ContentTranslator) func(sourceText, contentContext string) string {
-	if t == nil {
-		return nil
-	}
-	return t.TranslateContent
+// WithL10nSnapshot 注入发布期冻结的实体译文；草稿永不进入编译。
+func WithL10nSnapshot(s *publish.L10nSnapshot) CompileOption {
+	return func(c *compileConfig) { c.l10n = s }
+}
+
+// WithL10nEntity 声明本次编译的主体实体（页面 / 呈现实例），
+// 组件槽位按该实体寻址；引用区块展开时由渲染栈压入自己的实体。
+func WithL10nEntity(ref l10n.EntityRef) CompileOption {
+	return func(c *compileConfig) { c.l10nEntity = ref }
 }
 
 func resolveCompileI18n(cfg *compileConfig) (string, func(key, fallback string) string) {
@@ -517,7 +536,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 			Countries:      cfg.checkoutCountries,
 			DefaultCountry: i18n.GetDefaultCountry(),
 		},
-		ContentTranslate: contentTranslateFunc(cfg.contentTranslator),
+		L10n: cfg.l10n,
 		ImageDefaults: core.ImageDefaults{
 			LazyLoad: cfg.theme.LazyLoadEnabled(),
 			Skeleton: cfg.theme.SkeletonEnabled(),
@@ -532,9 +551,17 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	if cfg.mode == CompileModePublish {
 		ctx.Forms = cfg.forms
 	}
+	// 先接用量记录器，再登记主体实体：登记发生在编译开始前，
+	// 记录器晚接会丢掉这次依赖事实。
+	ctx.SetUsageRecorder(cfg.usage)
+	if !cfg.l10nEntity.Empty() {
+		ctx.EntityStack = append(ctx.EntityStack, cfg.l10nEntity)
+		// 主体实体无条件登记为依赖：即使当前没有任何已审译文，
+		// 首次审核译文时也要能精准失效这页（否则只能整站重建）。
+		ctx.RecordL10nEntity(cfg.l10nEntity.Type, cfg.l10nEntity.ID)
+	}
 	ctx.Block = snapshotBlockReads(ctx.Block)
 	ctx.InitEntityCache()
-	ctx.SetUsageRecorder(cfg.usage)
 
 	ctx.SetRefFailureHandler(refFailureHandler(cfg))
 	ctx.SetArchiveEntity(cfg.archiveEntityType, cfg.archiveEntityID)
@@ -625,17 +652,16 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		breadcrumbHome = cfg.translate("crumbHome", "首页")
 	}
 
-	seoTrans := contentTranslateFunc(cfg.contentTranslator)
-	if seoTrans == nil {
-		seoTrans = func(sourceText, _ string) string { return sourceText }
-	}
-	seoTitle := seoTrans(work.Settings.SEO.Title, SEOTitleContext)
-	seoDescription := seoTrans(work.Settings.SEO.Description, SEODescriptionContext)
+	seoTitle := l10nValue(cfg, lang, SEOTitleSlot, work.Settings.SEO.Title)
+	seoDescription := l10nValue(cfg, lang, SEODescriptionSlot, work.Settings.SEO.Description)
 	seoPageURL := cfg.currentPath
 	if seoPageURL == "" {
 		seoPageURL = work.Settings.SEO.Canonical
 	}
-	seoHead := BuildSEOHeadWithSite(work.Settings.SEO, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, cfg.siteName, lang)
+	// og:image 走同一份冻结快照：本地化值优先，缺译回退主语言原文。
+	seo := work.Settings.SEO
+	seo.OGImage = l10nValue(cfg, lang, SEOOGImageSlot, seo.OGImage)
+	seoHead := BuildSEOHeadWithSite(seo, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, cfg.siteName, lang)
 
 	var cssParts []string
 	cssParts = append(cssParts, "@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;")

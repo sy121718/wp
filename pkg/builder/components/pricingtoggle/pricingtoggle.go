@@ -37,13 +37,7 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
-func (c *Component) Translatable() []string {
-	return []string{
-		"monthlyLabel", "yearlyLabel", "badge",
-		"monthlyPeriodText", "yearlyPeriodText",
-		"name", "desc", "features", "ctaText",
-	}
-}
+func (c *Component) Translatable() []string { return core.TranslatableOf(c.PropsSpec()) }
 
 func (c *Component) PropsSpec() any { return &Props{} }
 
@@ -114,21 +108,23 @@ func (c *Component) Palette() core.PaletteMeta {
 
 // Plan 是单个 SaaS 定价套餐档位。
 type Plan struct {
-	Name string `json:"name,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Desc string `json:"desc,omitempty" ct:"text,maxlen=120,sec=content,label=套餐简介"`
+	Name string `json:"name,omitempty" l10n:"plain"`
 
-	MonthlyPrice string `json:"monthlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=月付价格"`
+	Desc string `json:"desc,omitempty" ct:"text,maxlen=120,sec=content,label=套餐简介" l10n:"text,maxRunes=120"`
 
-	YearlyPrice string `json:"yearlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=年付价格"`
+	MonthlyPrice string `json:"monthlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=月付价格" l10n:"-"`
 
-	Features string `json:"features,omitempty" ct:"text,maxlen=600,sec=content,label=权益清单"`
+	YearlyPrice string `json:"yearlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=年付价格" l10n:"-"`
 
-	CtaText string `json:"ctaText,omitempty" ct:"text,maxlen=40,sec=content,label=按钮文案"`
+	Features string `json:"features,omitempty" ct:"text,maxlen=600,sec=content,label=权益清单" l10n:"text"`
 
-	CtaUrl string `json:"ctaUrl,omitempty" ct:"url,sec=content,label=按钮链接"`
+	CtaText string `json:"ctaText,omitempty" ct:"text,maxlen=40,sec=content,label=按钮文案" l10n:"text,maxRunes=40"`
 
-	Badge string `json:"badge,omitempty" ct:"text,maxlen=20,sec=content,label=套餐角标"`
+	CtaUrl string `json:"ctaUrl,omitempty" ct:"url,sec=content,label=按钮链接" l10n:"-"`
+
+	Badge string `json:"badge,omitempty" ct:"text,maxlen=20,sec=content,label=套餐角标" l10n:"text"`
 
 	Featured bool `json:"featured,omitempty" ct:"bool,sec=content,label=主推高亮"`
 }
@@ -136,42 +132,42 @@ type Plan struct {
 type Props struct {
 	Plans []Plan `json:"plans,omitempty"`
 
-	MonthlyLabel string `json:"monthlyLabel,omitempty" ct:"text,maxlen=30,sec=content,label=月付按钮"`
+	MonthlyLabel string `json:"monthlyLabel,omitempty" ct:"text,maxlen=30,sec=content,label=月付按钮" l10n:"text,maxRunes=30"`
 
-	YearlyLabel string `json:"yearlyLabel,omitempty" ct:"text,maxlen=30,sec=content,label=年付按钮"`
+	YearlyLabel string `json:"yearlyLabel,omitempty" ct:"text,maxlen=30,sec=content,label=年付按钮" l10n:"text"`
 
-	Badge string `json:"badge,omitempty" ct:"text,maxlen=20,sec=content,label=年付优惠角标"`
+	Badge string `json:"badge,omitempty" ct:"text,maxlen=20,sec=content,label=年付优惠角标" l10n:"text"`
 
-	DefaultPeriod string `json:"defaultPeriod,omitempty" ct:"select,monthly=月付,yearly=年付,default=monthly,sec=content,label=默认周期"`
+	DefaultPeriod string `json:"defaultPeriod,omitempty" ct:"select,monthly=月付,yearly=年付,default=monthly,sec=content,label=默认周期" l10n:"-"`
 
-	PricePrefix string `json:"pricePrefix,omitempty" ct:"text,maxlen=10,sec=content,label=货币前缀"`
+	PricePrefix string `json:"pricePrefix,omitempty" ct:"text,maxlen=10,sec=content,label=货币前缀" l10n:"-"`
 
-	MonthlyPeriodText string `json:"monthlyPeriodText,omitempty" ct:"text,maxlen=30,sec=content,label=月付周期文案"`
+	MonthlyPeriodText string `json:"monthlyPeriodText,omitempty" ct:"text,maxlen=30,sec=content,label=月付周期文案" l10n:"text"`
 
-	YearlyPeriodText string `json:"yearlyPeriodText,omitempty" ct:"text,maxlen=30,sec=content,label=年付周期文案"`
+	YearlyPeriodText string `json:"yearlyPeriodText,omitempty" ct:"text,maxlen=30,sec=content,label=年付周期文案" l10n:"text,maxRunes=30"`
 
 	// 兼容存量单值价格切换字段（当 Plans 为空时启用单值模式）。
-	MonthlyPrice string `json:"monthlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=单值月付价格"`
+	MonthlyPrice string `json:"monthlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=单值月付价格" l10n:"-"`
 
-	YearlyPrice string `json:"yearlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=单值年付价格"`
+	YearlyPrice string `json:"yearlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=单值年付价格" l10n:"-"`
 
-	PriceSuffix string `json:"priceSuffix,omitempty" ct:"text,maxlen=20,sec=content,label=单值价格后缀"`
+	PriceSuffix string `json:"priceSuffix,omitempty" ct:"text,maxlen=20,sec=content,label=单值价格后缀" l10n:"-"`
 
 	Columns int `json:"columns,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,default=3,sec=style,label=桌面列数"`
 
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=开关选中色"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=开关选中色" l10n:"-"`
 
-	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=价格颜色"`
+	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=价格颜色" l10n:"-"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
 
-	CardBorderColor string `json:"cardBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色"`
+	CardBorderColor string `json:"cardBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色" l10n:"-"`
 
-	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片圆角"`
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片圆角" l10n:"-"`
 
-	FeaturedBg string `json:"featuredBg,omitempty" ct:"color,maxlen=200,sec=style,label=主推卡底色"`
+	FeaturedBg string `json:"featuredBg,omitempty" ct:"color,maxlen=200,sec=style,label=主推卡底色" l10n:"-"`
 
-	FeaturedText string `json:"featuredText,omitempty" ct:"color,maxlen=200,sec=style,label=主推卡文字色"`
+	FeaturedText string `json:"featuredText,omitempty" ct:"color,maxlen=200,sec=style,label=主推卡文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

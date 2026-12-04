@@ -2,12 +2,7 @@ package pipeline
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
 	"testing"
-
-	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
 )
 
 func TestLocaleCompileOptions(t *testing.T) {
@@ -22,18 +17,6 @@ func TestHighlightPath(t *testing.T) {
 	got := HighlightPath(context.Background(), nil, "", "en-US", "/about")
 	if got != "/en/about" {
 		t.Fatalf("expected /en/about, got %q", got)
-	}
-}
-
-func TestAppendContentTranslationDefaultLangSkips(t *testing.T) {
-	page := &builder.Page{Root: []*core.Node{{ID: "t", Type: "core.text", Props: json.RawMessage(`{"text":"hello"}`)}}}
-
-	factory := func(ctx context.Context, projectID, lang string, hashes []string) *i18n.ContentTranslator {
-		return i18n.NewContentTranslatorScoped(ctx, projectID, nil, lang, hashes)
-	}
-	opts, tr, n := AppendContentTranslation(nil, context.Background(), nil, "p1", "zh-CN", page, nil, factory)
-	if tr != nil || n != 0 || len(opts) != 0 {
-		t.Fatalf("default lang should skip translation: tr=%v n=%d opts=%d", tr, n, len(opts))
 	}
 }
 

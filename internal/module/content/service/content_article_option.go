@@ -25,14 +25,14 @@ var _ contentcontract.ArticleOptionPort = (*Service)(nil)
 //
 // ids 非空时按 id 回填标题：作者重开面板要看到已选文章叫什么，而不是一串 uuid。
 // 否则按关键词匹配标题，关键词为空就取最近更新的若干条。
-func (s *Service) ArticleOptions(ctx context.Context, keyword string, ids []string, limit int) (options []*contentcontract.ArticleOption, err error) {
+func (s *Service) ArticleOptions(ctx context.Context, projectID, keyword string, ids []string, limit int) (options []*contentcontract.ArticleOption, err error) {
 	keyword = clipRunes(strings.TrimSpace(keyword), articleOptionKeywordMax)
 	var rows []*contentmodel.ArticleOptionRow
 	if picked := articlePickedIDs(ids); len(picked) > 0 {
-		if rows, err = s.m.ArticlesByIDs(ctx, contentcontract.EntityTypeArticle, picked); err != nil {
+		if rows, err = s.m.ArticlesByIDs(ctx, projectID, contentcontract.EntityTypeArticle, picked); err != nil {
 			return nil, err
 		}
-	} else if rows, err = s.m.ArticleOptions(ctx, contentcontract.EntityTypeArticle, keyword, limit); err != nil {
+	} else if rows, err = s.m.ArticleOptions(ctx, projectID, contentcontract.EntityTypeArticle, keyword, limit); err != nil {
 		return nil, err
 	}
 	options = make([]*contentcontract.ArticleOption, 0, len(rows))

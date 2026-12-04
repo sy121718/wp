@@ -12,9 +12,10 @@ import (
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	navigationmodel "go_wp/internal/module/navigation/model"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
@@ -48,10 +49,6 @@ type Service struct {
 
 	sources navigationcontract.SourceResolver
 
-	sourceRowsPort sourceRows
-
-	rowsTx sourceRowsTxPort
-
 	writeTx TxRunner
 
 	menuPages navigationcontract.PageStalePort
@@ -62,6 +59,8 @@ type Service struct {
 	menuItemInstances navigationcontract.MenuItemPresentationStalePort
 	menuQueue         navigationcontract.MenuStaleEnqueuePort
 
+	enqueuer l10ncontract.PreTranslateEnqueuer
+
 	staleMenu navigationcontract.MenuStaleDispatcher
 }
 
@@ -70,7 +69,6 @@ type Service struct {
 func NewService(db *gorm.DB, projects projectcontract.ProjectLister) *Service {
 	m := navigationmodel.NewModel(db)
 	s := &Service{m: m, projects: projects}
-	s.rowsTx = navigationRowsModelTx{m: m}
 	s.writeTx = m
 	return s
 }
@@ -144,7 +142,7 @@ func (s *Service) withMenuWriteTx(ctx context.Context, projectID string, fn func
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
-		if lerr := i18n.LockProjectContentWrite(ctx, tx, projectID); lerr != nil {
+		if lerr := rls.LockProjectContentWrite(ctx, tx, projectID); lerr != nil {
 			return lerr
 		}
 		return fn(tx)
@@ -338,6 +336,22 @@ func (s *Service) markMenuStaleInTx(ctx context.Context, tx *gorm.DB, projectID,
 		return err
 	}
 	return nil
+}
+
+// SetL10nEnqueuer 接主语言内容变更的异步预译端口。
+func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
+	if s == nil {
+		return
+	}
+	s.enqueuer = e
+}
+
+// enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
+func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
+	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
+		return
+	}
+	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityNavigation, entityID)
 }
 
 func (s *Service) markNavigationStaleInTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string) error {

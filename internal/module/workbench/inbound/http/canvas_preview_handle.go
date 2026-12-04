@@ -213,7 +213,9 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	if renderMode == presentationdto.RenderModeDocument {
 		renderModeLabel = workbenchShortText(c, workbenchenums.ModeDocument)
 	}
+	langs, defaultLang, currentLang := h.canvasLangFacts(c, inst.ProjectID, queryLang(c))
 	meta := h.canvasMeta(c, EditTargetInstance, inst.ID, inst.ProjectID)
+	meta.Lang = currentLang
 	meta.SaveBase = EditTargetInstance
 	meta.EntityType = new(inst.EntityType)
 	meta.EntityID = new(inst.EntityID)
@@ -242,8 +244,9 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	}
 
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:      workbenchShortText(c, workbenchenums.TitleInstance),
-		PageID:     inst.ID,
+		Title:  workbenchShortText(c, workbenchenums.TitleInstance),
+		PageID: inst.ID,
+		Langs:  langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 		IsBlock:    false,
 		IsTemplate: true,
 		Document:   string(documentJSON),

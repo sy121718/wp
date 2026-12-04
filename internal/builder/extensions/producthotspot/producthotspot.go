@@ -11,27 +11,29 @@ import (
 const Type = "core.productHotspot"
 
 type HotspotItem struct {
-	Title string  `json:"title,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Title string  `json:"title,omitempty" l10n:"-"`
 	X     float64 `json:"x,omitempty"`
 	Y     float64 `json:"y,omitempty"`
-	Price string  `json:"price,omitempty"`
-	Badge string  `json:"badge,omitempty"`
-	Image string  `json:"image,omitempty"`
-	URL   string  `json:"url,omitempty"`
+	Price string  `json:"price,omitempty" l10n:"-"`
+	Badge string  `json:"badge,omitempty" l10n:"-"`
+	Image string  `json:"image,omitempty" l10n:"-"`
+	URL   string  `json:"url,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	SceneImage  string        `json:"sceneImage,omitempty" ct:"media,sec=content,label=场景主图"`
-	SceneAlt    string        `json:"sceneAlt,omitempty" ct:"string,maxlen=100,sec=content,label=场景主图说明"`
-	Currency    string        `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
+	SceneImage  string        `json:"sceneImage,omitempty" ct:"media,sec=content,label=场景主图" l10n:"-"`
+	SceneAlt    string        `json:"sceneAlt,omitempty" ct:"string,maxlen=100,sec=content,label=场景主图说明" l10n:"plain"`
+	Currency    string        `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 	Spots       []HotspotItem `json:"spots,omitempty"`
 	OpenFirst   bool          `json:"openFirst,omitempty" ct:"bool,default=true,sec=content,label=默认展开首个热区"`
-	TriggerType string        `json:"triggerType,omitempty" ct:"select,click=点击触发,hover=悬停或点击触发,default=click,sec=content,label=气泡触发方式"`
+	TriggerType string        `json:"triggerType,omitempty" ct:"select,click=点击触发,hover=悬停或点击触发,default=click,sec=content,label=气泡触发方式" l10n:"-"`
 
-	DotColor    string             `json:"dotColor,omitempty" ct:"color,maxlen=200,sec=style,label=锚点高亮色"`
-	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=气泡底色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=主图圆角"`
-	AspectRatio string             `json:"aspectRatio,omitempty" ct:"select,16:9=16:9 宽屏,4:3=4:3 标准,1:1=1:1 正方,auto=原图比例,default=16:9,sec=style,label=场景比例"`
+	DotColor    string             `json:"dotColor,omitempty" ct:"color,maxlen=200,sec=style,label=锚点高亮色" l10n:"-"`
+	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=气泡底色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=主图圆角" l10n:"-"`
+	AspectRatio string             `json:"aspectRatio,omitempty" ct:"select,16:9=16:9 宽屏,4:3=4:3 标准,1:1=1:1 正方,auto=原图比例,default=16:9,sec=style,label=场景比例" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -64,7 +66,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		PaletteCategory: core.PaletteCategoryBasic,
 		DisplayName:     "场景图热区导购",
 		Hint:            "在实景图中标记多件商品坐标点，点击锚点弹出便携商品导购卡",
-		Translatable:    []string{"sceneAlt"},
 		DefaultProps: map[string]any{
 			"sceneImage":  "/static/img/placeholder-card.svg",
 			"sceneAlt":    "工作室桌面搭配",

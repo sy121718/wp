@@ -38,7 +38,7 @@ func (h *articlePageHandle) ArticleLinkSuggestions(c *gin.Context) {
 // 这是查询编排，不是入口：控制器只绑定、调用与写响应（分层判据见 AGENTS.md）。
 func articleLinkSuggestions(ctx context.Context, h *articlePageHandle, projectID string,
 	form *contentdto.ArticleLinkReq) []seoscore.LinkSuggestion {
-	rows, err := h.contents.List(ctx, &contentdto.ListReq{EntityType: "article", Limit: articleLinkIndexSize})
+	rows, err := h.contents.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: "article", Limit: articleLinkIndexSize})
 	if err != nil {
 		return nil
 	}

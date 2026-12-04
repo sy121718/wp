@@ -20,45 +20,45 @@ const (
 var fieldPathRe = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*$`)
 
 type Props struct {
-	Source string `json:"source,omitempty" ct:"select,product=商品,default=product,sec=content,label=数据源"`
+	Source string `json:"source,omitempty" ct:"select,product=商品,default=product,sec=content,label=数据源" l10n:"-"`
 
-	MediaField string `json:"mediaField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=主图字段"`
+	MediaField string `json:"mediaField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=主图字段" l10n:"-"`
 
-	GalleryField string `json:"galleryField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=图集字段"`
+	GalleryField string `json:"galleryField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=图集字段" l10n:"-"`
 
-	TitleField string `json:"titleField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=标题字段"`
+	TitleField string `json:"titleField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=标题字段" l10n:"-"`
 
-	SubtitleField string `json:"subtitleField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=副标题字段"`
+	SubtitleField string `json:"subtitleField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=副标题字段" l10n:"-"`
 
-	PriceField string `json:"priceField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=价格字段"`
+	PriceField string `json:"priceField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=价格字段" l10n:"-"`
 
-	ComparePriceField string `json:"comparePriceField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=划线价字段"`
+	ComparePriceField string `json:"comparePriceField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=划线价字段" l10n:"-"`
 
-	DescriptionField string `json:"descriptionField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=描述字段"`
+	DescriptionField string `json:"descriptionField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=描述字段" l10n:"-"`
 
-	MediaAltField string `json:"mediaAltField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=主图 alt 字段"`
+	MediaAltField string `json:"mediaAltField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=主图 alt 字段" l10n:"-"`
 
-	GalleryAltField string `json:"galleryAltField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=图集 alt 字段"`
+	GalleryAltField string `json:"galleryAltField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=图集 alt 字段" l10n:"-"`
 
-	OptionsField string `json:"optionsField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=规格维度字段"`
+	OptionsField string `json:"optionsField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=规格维度字段" l10n:"-"`
 
-	VariantsField string `json:"variantsField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=变体组合字段"`
+	VariantsField string `json:"variantsField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=变体组合字段" l10n:"-"`
 
-	CategoriesField string `json:"categoriesField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=分类字段"`
+	CategoriesField string `json:"categoriesField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=分类字段" l10n:"-"`
 
-	BrandField string `json:"brandField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=品牌字段"`
+	BrandField string `json:"brandField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=品牌字段" l10n:"-"`
 
-	RatingField string `json:"ratingField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=评分字段"`
+	RatingField string `json:"ratingField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=评分字段" l10n:"-"`
 
-	RatingCountField string `json:"ratingCountField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=评价数字段"`
+	RatingCountField string `json:"ratingCountField,omitempty" ct:"bindingfield,prefixes=product,maxlen=60,sec=content,label=评价数字段" l10n:"-"`
 
-	CategoryLinkPrefix string `json:"categoryLinkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=分类链接前缀"`
+	CategoryLinkPrefix string `json:"categoryLinkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=分类链接前缀" l10n:"-"`
 
-	BrandLinkPrefix string `json:"brandLinkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=品牌链接前缀"`
+	BrandLinkPrefix string `json:"brandLinkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=品牌链接前缀" l10n:"-"`
 
-	Currency string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
+	Currency string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 
-	TitleTag string `json:"titleTag,omitempty" ct:"select,h1=一级标题,h2=二级标题,h3=三级标题,default=h2,sec=content,label=标题层级"`
+	TitleTag string `json:"titleTag,omitempty" ct:"select,h1=一级标题,h2=二级标题,h3=三级标题,default=h2,sec=content,label=标题层级" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

@@ -4,13 +4,15 @@ import "strings"
 
 // ArticleListQuery 是文章列表页的查询串参数。
 type ArticleListQuery struct {
-	Keyword string `form:"keyword"`
-	Page    int    `form:"page"`
-	Limit   int    `form:"limit"`
+	ProjectID string `form:"projectId"`
+	Keyword   string `form:"keyword"`
+	Page      int    `form:"page"`
+	Limit     int    `form:"limit"`
 }
 
 // Normalize 去掉关键词首尾空白，并按页面约定收敛页码与每页条数。
 func (q *ArticleListQuery) Normalize() {
+	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.Keyword = strings.TrimSpace(q.Keyword)
 	if q.Page < 1 {
 		q.Page = 1
@@ -27,12 +29,16 @@ func (q *ArticleListQuery) Normalize() {
 type ArticleIDQuery struct {
 	ID        string `form:"id"`
 	ProjectID string `form:"projectId"`
+
+	// Lang 是当前编辑语种：非主语言时编辑页锁定非本地化字段、只解锁可翻译槽位。
+	Lang string `form:"lang"`
 }
 
 // Normalize 去掉 id 的首尾空白。
 func (q *ArticleIDQuery) Normalize() {
 	q.ID = strings.TrimSpace(q.ID)
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
+	q.Lang = strings.TrimSpace(q.Lang)
 }
 
 // ArticleTranslationsQuery 是文章译文页的查询串参数。
@@ -61,21 +67,25 @@ func (q *ArticleTranslationsQuery) Normalize() {
 }
 
 type CreateReq struct {
+	ProjectID  string         `json:"projectId" form:"projectId" binding:"required,uuid"`
 	EntityType string         `json:"entityType" form:"entityType" binding:"required"`
 	Slug       string         `json:"slug" form:"slug" binding:"required"`
 	Data       map[string]any `json:"data" form:"data"`
 }
 
 type UpdateReq struct {
-	ID   string         `json:"id" form:"id" binding:"required"`
-	Data map[string]any `json:"data" form:"data"`
+	ProjectID string         `json:"projectId" form:"projectId" binding:"required,uuid"`
+	ID        string         `json:"id" form:"id" binding:"required"`
+	Data      map[string]any `json:"data" form:"data"`
 }
 
 type GetReq struct {
-	ID string `form:"id" binding:"required"`
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	ID        string `form:"id" binding:"required"`
 }
 
 type ListReq struct {
+	ProjectID  string `form:"projectId" binding:"required,uuid"`
 	EntityType string `form:"entityType"`
 	Keyword    string `form:"keyword"`
 	Limit      int    `form:"limit"`
@@ -84,6 +94,7 @@ type ListReq struct {
 
 // ListPageReq 是按页码读取内容列表的请求（Service 内完成总数统计与页码夹页）。
 type ListPageReq struct {
+	ProjectID  string
 	EntityType string
 	Keyword    string
 	Page       int
@@ -91,5 +102,6 @@ type ListPageReq struct {
 }
 
 type DeleteReq struct {
-	ID string `form:"id" binding:"required"`
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	ID        string `form:"id" binding:"required"`
 }

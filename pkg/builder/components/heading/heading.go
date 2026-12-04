@@ -15,78 +15,78 @@ const Type = "core.heading"
 const maxTextLen = 500
 
 type DecorProps struct {
-	Decoration string `json:"decoration,omitempty" ct:"select,none=无,underline=下划线,line-through=删除线,sec=style,label=文字装饰"`
+	Decoration string `json:"decoration,omitempty" ct:"select,none=无,underline=下划线,line-through=删除线,sec=style,label=文字装饰" l10n:"-"`
 
-	DecorationColor string `json:"decorationColor,omitempty" ct:"color,maxlen=100,sec=style,label=装饰线颜色"`
+	DecorationColor string `json:"decorationColor,omitempty" ct:"color,maxlen=100,sec=style,label=装饰线颜色" l10n:"-"`
 }
 
 type Binding struct {
-	Field string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段"`
+	Field string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段" l10n:"-"`
 
-	Fallback string `json:"fallback,omitempty" ct:"text,maxlen=500,sec=content,label=绑定回退文案"`
+	Fallback string `json:"fallback,omitempty" ct:"text,maxlen=500,sec=content,label=绑定回退文案" l10n:"-"`
 }
 
 type Props struct {
-	AnchorID string `json:"anchorId,omitempty" ct:"string,maxlen=64,sec=content,label=页内锚点ID,placeholder=如 section-about"`
+	AnchorID string `json:"anchorId,omitempty" ct:"string,maxlen=64,sec=content,label=页内锚点ID,placeholder=如 section-about" l10n:"-"`
 
-	Text string `json:"text,omitempty" ct:"text,maxlen=500,sec=content,label=标题文本"`
+	Text string `json:"text,omitempty" ct:"text,maxlen=500,sec=content,label=标题文本" l10n:"text,maxRunes=500"`
 
 	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
-	Tag string `json:"tag,omitempty" ct:"select,h1=一级标题,h2=二级标题,h3=三级标题,h4=四级标题,h5=五级标题,h6=六级标题,div=区块,span=行内,default=h2,sec=content,label=语义标签"`
+	Tag string `json:"tag,omitempty" ct:"select,h1=一级标题,h2=二级标题,h3=三级标题,h4=四级标题,h5=五级标题,h6=六级标题,div=区块,span=行内,default=h2,sec=content,label=语义标签" l10n:"-"`
 
 	Typography core.TextStyle `json:"typography,omitempty"`
 
-	Weight string `json:"weight,omitempty" ct:"select,300=细体(300),400=常规(400),500=中等(500),600=半粗(600),700=粗体(700),800=特粗(800),900=重黑(900),100=极细(100),200=纤细(200),regular=常规(旧),medium=中等(旧),semibold=半粗(旧),bold=粗体(旧),sec=style,label=字重"`
+	Weight string `json:"weight,omitempty" ct:"select,300=细体(300),400=常规(400),500=中等(500),600=半粗(600),700=粗体(700),800=特粗(800),900=重黑(900),100=极细(100),200=纤细(200),regular=常规(旧),medium=中等(旧),semibold=半粗(旧),bold=粗体(旧),sec=style,label=字重" l10n:"-"`
 
-	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距"`
+	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距" l10n:"-"`
 
-	Transform string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换"`
+	Transform string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换" l10n:"-"`
 
 	Decor DecorProps `json:"decor,omitempty" ct:"group"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色" l10n:"-"`
 
 	LineClamp int `json:"lineClamp,omitempty" ct:"slider,min=0,max=6,step=1,sec=style,label=最多显示行数"`
 
 	// TextShadow* 文字阴影：偏移与模糊都是「数值 + 单位」，颜色独立。
 	// 旧版是 subtle/strong 两档写死的预设，作者调不出想要的效果；
 	// 用 dimension 而非 int 是为了让单位可选（px / em / rem 在响应式字号下差别很大）。
-	TextShadowX     string `json:"textShadowX,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影水平偏移"`
-	TextShadowY     string `json:"textShadowY,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影垂直偏移"`
-	TextShadowBlur  string `json:"textShadowBlur,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影模糊"`
-	TextShadowColor string `json:"textShadowColor,omitempty" ct:"color,maxlen=200,sec=style,label=阴影颜色"`
+	TextShadowX     string `json:"textShadowX,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影水平偏移" l10n:"-"`
+	TextShadowY     string `json:"textShadowY,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影垂直偏移" l10n:"-"`
+	TextShadowBlur  string `json:"textShadowBlur,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影模糊" l10n:"-"`
+	TextShadowColor string `json:"textShadowColor,omitempty" ct:"color,maxlen=200,sec=style,label=阴影颜色" l10n:"-"`
 
 	// TextStrokeWidth 文字描边粗细；空 = 无描边。颜色跟随文字色。
-	TextStrokeWidth string `json:"textStrokeWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=文字描边粗细"`
+	TextStrokeWidth string `json:"textStrokeWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=文字描边粗细" l10n:"-"`
 
-	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=200,sec=content,label=副标题"`
+	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=200,sec=content,label=副标题" l10n:"text"`
 
-	SubtitleColor string `json:"subtitleColor,omitempty" ct:"color,maxlen=200,sec=style,label=副标题颜色"`
+	SubtitleColor string `json:"subtitleColor,omitempty" ct:"color,maxlen=200,sec=style,label=副标题颜色" l10n:"-"`
 
-	SubtitleFontSize string `json:"subtitleFontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题字号"`
+	SubtitleFontSize string `json:"subtitleFontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题字号" l10n:"-"`
 
-	SubtitleFontWeight string `json:"subtitleFontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,default=600,sec=style,label=副标题字重"`
+	SubtitleFontWeight string `json:"subtitleFontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,default=600,sec=style,label=副标题字重" l10n:"-"`
 
 	// SubtitleSpacing 副标题与主标题的间距：九宫格模式下即网格行间距。
-	SubtitleSpacing string `json:"subtitleSpacing,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题与主标题间距"`
+	SubtitleSpacing string `json:"subtitleSpacing,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题与主标题间距" l10n:"-"`
 
 	// SubtitlePos 副标题相对主标题的位置：3×3 九宫格，值形如 "top-left" / "bottom-center"。
 	// 空值等同 "top-left"（历史默认：副标题在主标题上方、左对齐）。
-	SubtitlePos string `json:"subtitlePos,omitempty" ct:"gridpos,sec=content,label=副标题位置"`
+	SubtitlePos string `json:"subtitlePos,omitempty" ct:"gridpos,sec=content,label=副标题位置" l10n:"-"`
 
 	Align Align `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
 
-	HighlightColor   string `json:"highlightColor,omitempty" ct:"color,maxlen=200,sec=style,label=高亮背景色"`
-	HighlightPadding string `json:"highlightPadding,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮内边距"`
-	HighlightRadius  string `json:"highlightRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮圆角"`
+	HighlightColor   string `json:"highlightColor,omitempty" ct:"color,maxlen=200,sec=style,label=高亮背景色" l10n:"-"`
+	HighlightPadding string `json:"highlightPadding,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮内边距" l10n:"-"`
+	HighlightRadius  string `json:"highlightRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮圆角" l10n:"-"`
 
-	TextAnim string `json:"textAnim,omitempty" ct:"select,=无,chars=逐字,words=逐词,sec=style,label=文本动画"`
+	TextAnim string `json:"textAnim,omitempty" ct:"select,=无,chars=逐字,words=逐词,sec=style,label=文本动画" l10n:"-"`
 
 	// TextAnimEffect 选分段入场的关键帧；TextAnim 决定怎么拆、本项决定怎么动。
 	// 取值来自 Motion Prompt 的 #2-120（模糊显字）、#2-026（字距展开）、
 	// #2-019（打字机）的运动规格，按本组件的分段 DOM 自行重写。
-	TextAnimEffect string `json:"textAnimEffect,omitempty" ct:"select,=上浮淡入,rise=上浮淡入,blur=模糊显字,spread=字距展开,type=打字机,wave=波浪起伏,glitch=故障抖动,sec=style,label=文字动效"`
+	TextAnimEffect string `json:"textAnimEffect,omitempty" ct:"select,=上浮淡入,rise=上浮淡入,blur=模糊显字,spread=字距展开,type=打字机,wave=波浪起伏,glitch=故障抖动,sec=style,label=文字动效" l10n:"-"`
 
 	TextAnimDelay int `json:"textAnimDelay,omitempty" ct:"int,min=10,max=200,sec=style,label=字间延迟(ms)"`
 
@@ -94,9 +94,9 @@ type Props struct {
 }
 
 type Align struct {
-	Desktop string `json:"desktop,omitempty"`
-	Tablet  string `json:"tablet,omitempty"`
-	Mobile  string `json:"mobile,omitempty"`
+	Desktop string `json:"desktop,omitempty" l10n:"-"`
+	Tablet  string `json:"tablet,omitempty" l10n:"-"`
+	Mobile  string `json:"mobile,omitempty" l10n:"-"`
 }
 
 type Responsive struct {
@@ -118,8 +118,6 @@ var atomWidget = core.Atom[Props]{
 		ContentKeys: []string{"text"},
 
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"text", "subtitle"},
 	},
 }
 

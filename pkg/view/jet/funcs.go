@@ -48,6 +48,8 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("taskBadge", taskBadgeGlobal(set))
 	set.AddGlobal("aiJobBadge", aiJobBadgeGlobal(set))
 	set.AddGlobal("severityBadge", severityBadgeGlobal(set))
+	set.AddGlobal("enumBadge", enumBadgeGlobal(set))
+	set.AddGlobal("enumTone", enumTone)
 	set.AddGlobal("emptyState", emptyStateGlobal(set))
 	set.AddGlobal("pagerBar", pagerBarGlobal(set))
 	set.AddGlobal("csrfField", csrfFieldGlobal(set))

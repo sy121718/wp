@@ -15,6 +15,16 @@ type PublicationPlan struct {
 	DefaultLang string `json:"defaultLang"`
 
 	References *ReferenceSnapshot `json:"references,omitempty"`
+
+	// I18n 冻结本次发布的系统词条版本；L10n 冻结实体译文（只含已审生效值）。
+	I18n *I18nSnapshot `json:"i18n,omitempty"`
+	L10n *L10nSnapshot `json:"l10n,omitempty"`
+
+	// Routes 冻结本批「实体 + 语种 → 规范完整路径」，编译全程只读它。
+	Routes *RouteMapSnapshot `json:"routes,omitempty"`
+
+	// Redirects 冻结本批激活要写出的 301 集合；激活期只读，不再现算。
+	Redirects *RedirectPlan `json:"redirects,omitempty"`
 }
 
 func (p PublicationPlan) Empty() bool {
@@ -26,6 +36,10 @@ func (p PublicationPlan) Normalize() PublicationPlan {
 		SiteLangs:   p.normalizedLangs(),
 		DefaultLang: strings.TrimSpace(p.DefaultLang),
 		References:  p.References.Clone(),
+		I18n:        p.I18n.Clone(),
+		L10n:        p.L10n.Clone(),
+		Routes:      p.Routes.Clone(),
+		Redirects:   p.Redirects.Clone(),
 	}
 }
 

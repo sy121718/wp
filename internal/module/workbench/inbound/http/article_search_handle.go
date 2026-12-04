@@ -28,7 +28,7 @@ func (h *Handle) ArticleSearch(c *gin.Context) {
 		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
-	items, err := h.svc.ArticleSearchItems(c.Request.Context(), req.Q, req.IDs, req.Limit)
+	items, err := h.svc.ArticleSearchItems(c.Request.Context(), req.ProjectID, req.Q, req.IDs, req.Limit)
 	if err != nil {
 		// 失败交统一出口：状态码由错误事实决定，不在这里自选。
 		pageview.FailScene(c, workbenchErrScene, err)

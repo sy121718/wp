@@ -89,6 +89,12 @@ type PublicationService interface {
 
 	ListActivePaths(ctx context.Context, req *pubdto.ListActivePathsReq) (paths []string, err error)
 
+	// ListActiveRoutes 返回本工程全部激活路由及其实体归属，供构建期冻结全站路由表。
+	ListActiveRoutes(ctx context.Context, projectID string) ([]pubdto.ActiveRoute, error)
+
+	// ListRedirectPaths 返回本工程当前处于重定向的路径集合（跨批查环用）。
+	ListRedirectPaths(ctx context.Context, projectID string) ([]string, error)
+
 	// ListActivePathsByPageTx 在调用方事务内（锁内）重读页面持有的访问路径集合。
 	// 删除/下线必须用它复核登记意图时的路径事实，不能退回事务外版本。
 	ListActivePathsByPageTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListActivePathsReq) (paths []string, err error)

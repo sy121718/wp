@@ -57,24 +57,26 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Item struct {
-	Label string `json:"label,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label string `json:"label,omitempty" l10n:"plain"`
 	// Value 是提交值；留空时用 label 本身。
-	Value  string `json:"value,omitempty" ct:"text,maxlen=60,sec=content,label=提交值"`
+	Value  string `json:"value,omitempty" ct:"text,maxlen=60,sec=content,label=提交值" l10n:"-"`
 	Active bool   `json:"active,omitempty" ct:"bool,sec=content,label=默认选中"`
 }
 
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	Name string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名"`
+	Name string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名" l10n:"-"`
 
 	Multiple bool `json:"multiple,omitempty" ct:"bool,sec=content,label=允许多选"`
 
-	ChipColor string `json:"chipColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
+	ChipColor string `json:"chipColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色" l10n:"-"`
 
-	ChipBg string `json:"chipBg,omitempty" ct:"color,maxlen=200,sec=style,label=未选中底色"`
+	ChipBg string `json:"chipBg,omitempty" ct:"color,maxlen=200,sec=style,label=未选中底色" l10n:"-"`
 
-	ChipText string `json:"chipText,omitempty" ct:"color,maxlen=200,sec=style,label=未选中文字色"`
+	ChipText string `json:"chipText,omitempty" ct:"color,maxlen=200,sec=style,label=未选中文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

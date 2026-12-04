@@ -47,11 +47,11 @@ const (
 )
 
 type Props struct {
-	Caption string `json:"caption,omitempty" ct:"text,maxlen=100,sec=content,label=表格标题"`
+	Caption string `json:"caption,omitempty" ct:"text,maxlen=100,sec=content,label=表格标题" l10n:"text"`
 
-	Headers []string `json:"headers,omitempty"`
+	Headers []string `json:"headers,omitempty" l10n:"plain"`
 
-	Rows [][]string `json:"rows,omitempty"`
+	Rows [][]string `json:"rows,omitempty" l10n:"plain"`
 
 	Striped bool `json:"striped,omitempty" ct:"bool,sec=content,label=斑马纹"`
 
@@ -62,71 +62,71 @@ type Props struct {
 	// 表头位置。top=顶部（默认，空值等价）/ left=左侧（首列渲染成行标题 th[scope=row]，
 	// 不输出 thead）/ both=顶部 + 左侧 / none=都不输出。
 	// left/both 的首列内容仍然来自 Rows[r][0] —— 不新增行标题数组，避免同一份数据两个真源。
-	HeaderPosition string `json:"headerPosition,omitempty" ct:"select,top=顶部,left=左侧,both=顶部+左侧,none=无表头,sec=content,label=表头位置"`
+	HeaderPosition string `json:"headerPosition,omitempty" ct:"select,top=顶部,left=左侧,both=顶部+左侧,none=无表头,sec=content,label=表头位置" l10n:"-"`
 
 	// SemanticBadges 控制是否把单元格里的 [check]/✓ 与 [cross]/✗ 渲染为语义图标徽标；
 	// 指针缺省视为开启，作者可显式关闭以按纯文本原样输出。
 	SemanticBadges *bool `json:"semanticBadges,omitempty" ct:"bool,default=true,sec=content,label=语义对勾叉号徽标"`
 
 	// 表头样式：只覆盖作者改动过的项，其余沿用 table.css 里的基础规则。
-	ThBg string `json:"thBg,omitempty" ct:"color,maxlen=200,sec=style,label=表头背景色"`
+	ThBg string `json:"thBg,omitempty" ct:"color,maxlen=200,sec=style,label=表头背景色" l10n:"-"`
 
-	ThColor string `json:"thColor,omitempty" ct:"color,maxlen=200,sec=style,label=表头文字色"`
+	ThColor string `json:"thColor,omitempty" ct:"color,maxlen=200,sec=style,label=表头文字色" l10n:"-"`
 
-	ThFontSize string `json:"thFontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=表头字号"`
+	ThFontSize string `json:"thFontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=表头字号" l10n:"-"`
 
-	ThFontWeight string `json:"thFontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=表头字重"`
+	ThFontWeight string `json:"thFontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=表头字重" l10n:"-"`
 
-	ThAlign string `json:"thAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=表头对齐"`
+	ThAlign string `json:"thAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=表头对齐" l10n:"-"`
 
-	ThPad string `json:"thPad,omitempty" ct:"dimension,maxlen=20,sec=style,label=表头内边距"`
+	ThPad string `json:"thPad,omitempty" ct:"dimension,maxlen=20,sec=style,label=表头内边距" l10n:"-"`
 
-	ThBorderWidth string `json:"thBorderWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=表头下框线宽"`
+	ThBorderWidth string `json:"thBorderWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=表头下框线宽" l10n:"-"`
 
-	ThBorderColor string `json:"thBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=表头下框线色"`
+	ThBorderColor string `json:"thBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=表头下框线色" l10n:"-"`
 
 	// 单元格（tbody td）样式。
-	TdColor string `json:"tdColor,omitempty" ct:"color,maxlen=200,sec=style,label=单元格文字色"`
+	TdColor string `json:"tdColor,omitempty" ct:"color,maxlen=200,sec=style,label=单元格文字色" l10n:"-"`
 
-	TdFontSize string `json:"tdFontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=单元格字号"`
+	TdFontSize string `json:"tdFontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=单元格字号" l10n:"-"`
 
-	TdAlign string `json:"tdAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=单元格对齐"`
+	TdAlign string `json:"tdAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=单元格对齐" l10n:"-"`
 
-	TdPad string `json:"tdPad,omitempty" ct:"dimension,maxlen=20,sec=style,label=单元格内边距"`
+	TdPad string `json:"tdPad,omitempty" ct:"dimension,maxlen=20,sec=style,label=单元格内边距" l10n:"-"`
 
-	TdBg string `json:"tdBg,omitempty" ct:"color,maxlen=200,sec=style,label=单元格背景色"`
+	TdBg string `json:"tdBg,omitempty" ct:"color,maxlen=200,sec=style,label=单元格背景色" l10n:"-"`
 
-	RowHeight string `json:"rowHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=数据行行高"`
+	RowHeight string `json:"rowHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=数据行行高" l10n:"-"`
 
 	// 首列独立对齐（如首列功能名左对齐、其余数据列居中）与 SaaS 对比表主推列高亮。
-	FirstColAlign string `json:"firstColAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=首列独立对齐"`
+	FirstColAlign string `json:"firstColAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=首列独立对齐" l10n:"-"`
 
 	HighlightCol int `json:"highlightCol,omitempty" ct:"int,min=0,max=20,sec=style,label=高亮推荐列序号(0=无)"`
 
-	HighlightColBg string `json:"highlightColBg,omitempty" ct:"color,maxlen=200,sec=style,label=高亮推荐列背景色"`
+	HighlightColBg string `json:"highlightColBg,omitempty" ct:"color,maxlen=200,sec=style,label=高亮推荐列背景色" l10n:"-"`
 
 	// 标题样式（caption）。
-	CaptionFontSize string `json:"captionFontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=标题字号"`
+	CaptionFontSize string `json:"captionFontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=标题字号" l10n:"-"`
 
-	CaptionColor string `json:"captionColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+	CaptionColor string `json:"captionColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
 
-	CaptionAlign string `json:"captionAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=标题对齐"`
+	CaptionAlign string `json:"captionAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=标题对齐" l10n:"-"`
 
 	// 单元格内线：宽度 + 颜色 + 线型 + 线型范围。
 	// 表格外框归 core.AdvancedProps.Border（检查器「边框」页的通用外框），
 	// 这里只管单元格之间的内线，两者不争同一个属性。
-	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=border,label=单元格线宽"`
+	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=border,label=单元格线宽" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=border,label=单元格线色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=border,label=单元格线色" l10n:"-"`
 
-	BorderStyle string `json:"borderStyle,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=单元格线型"`
+	BorderStyle string `json:"borderStyle,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=单元格线型" l10n:"-"`
 
-	BorderMode string `json:"borderMode,omitempty" ct:"select,all=全部,horizontal=仅横线,vertical=仅竖线,none=无,sec=border,label=内线范围"`
+	BorderMode string `json:"borderMode,omitempty" ct:"select,all=全部,horizontal=仅横线,vertical=仅竖线,none=无,sec=border,label=内线范围" l10n:"-"`
 
 	// 行底色：斑马纹与悬停，空则用默认浅灰。
-	StripeColor string `json:"stripeColor,omitempty" ct:"color,maxlen=200,sec=hover,label=斑马纹颜色"`
+	StripeColor string `json:"stripeColor,omitempty" ct:"color,maxlen=200,sec=hover,label=斑马纹颜色" l10n:"-"`
 
-	HoverColor string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=hover,label=悬停颜色"`
+	HoverColor string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=hover,label=悬停颜色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -158,8 +158,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"caption", "headers", "rows"},
 	},
 }
 

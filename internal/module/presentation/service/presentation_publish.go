@@ -13,6 +13,7 @@ import (
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
 	"gorm.io/gorm"
@@ -105,6 +106,20 @@ type publishFreeze struct {
 	fingerprint instanceStateFingerprint
 
 	inputPersisted bool
+
+	// routes 是本批冻结的「实例 + 语种 → 规范路径」。
+	// 本地化 slug 一经审核就按它发布；未装配 l10n 时为 nil，回退站点语言规则。
+	routes *publish.RouteMapSnapshot
+}
+
+// pathForLang 解析本批某语种的访问路径：冻结路由优先，未覆写回退规则拼接。
+func (f *publishFreeze) pathForLang(inst *presentationmodel.InstanceEntity, lang string) (string, error) {
+	if f != nil && f.routes != nil && inst != nil {
+		if p, ok := f.routes.Path(l10n.EntityPresentation, inst.ID, lang); ok && strings.TrimSpace(p) != "" {
+			return p, nil
+		}
+	}
+	return pipeline.SitePath(f.rule, lang, f.logicalPath)
 }
 
 func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.InstanceEntity,
@@ -171,11 +186,21 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 	if logicalPath == "" {
 		logicalPath = s.instanceLogicalPath(ctx, inst)
 	}
+	var routes *publish.RouteMapSnapshot
+	if s.l10nRoutes != nil {
+		if own, rerr := s.l10nRoutes.RoutesFor(ctx, inst.ProjectID,
+			l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}, logicalPath, langs); rerr == nil {
+			if merged := publish.MergeRouteEntries(s.activeRouteEntries(ctx, inst.ProjectID, langs), own); len(merged) > 0 {
+				routes = publish.NewRouteMapSnapshot(merged)
+			}
+		}
+	}
 	return &publishFreeze{
 		references:  references,
 		langs:       langs,
 		rule:        pipeline.LangURLRuleForProject(ctx, s.project, inst.ProjectID),
 		logicalPath: logicalPath,
+		routes:      routes,
 		defaultLang: pipeline.DefaultLocale(ctx, s.project, inst.ProjectID),
 		tpl:         tpl,
 		mode:        intent.mode,
@@ -193,7 +218,7 @@ func (s *Service) compileLangs(ctx context.Context, inst *presentationmodel.Inst
 	ctx = pipeline.WithReferenceSnapshot(ctx, frozen.references)
 	results = make([]langBuildResult, 0, len(frozen.langs))
 	for _, lang := range frozen.langs {
-		accessPath, perr := pipeline.SitePath(frozen.rule, lang, frozen.logicalPath)
+		accessPath, perr := frozen.pathForLang(inst, lang)
 		if perr != nil {
 			return nil, work, perr
 		}

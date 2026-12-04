@@ -66,10 +66,10 @@ func stripCSSValueNoise(v string) string {
 }
 
 type Spacing struct {
-	Top    string `json:"top,omitempty"`
-	Right  string `json:"right,omitempty"`
-	Bottom string `json:"bottom,omitempty"`
-	Left   string `json:"left,omitempty"`
+	Top    string `json:"top,omitempty" l10n:"-"`
+	Right  string `json:"right,omitempty" l10n:"-"`
+	Bottom string `json:"bottom,omitempty" l10n:"-"`
+	Left   string `json:"left,omitempty" l10n:"-"`
 }
 
 func (s Spacing) IsEmpty() bool {
@@ -199,18 +199,18 @@ type AdvancedProps struct {
 	// 它们落在「基础样式」分组，检查器常规可见区就能改；customCss 仍是任意声明的兜底。
 	// 留空不产出任何声明，存量文档与 golden 产物保持不变。
 	FontSize        ResponsiveString `json:"fontSize,omitempty" ct:"rsize,min=0,max=300,sec=style,label=字号"`
-	FontFamily      string           `json:"fontFamily,omitempty" ct:"select,=跟随页面,heading=主题标题体,body=主题正文字体,sans=现代无衬线,serif=经典衬线体,mono=等宽代码体,sec=style,label=字体族"`
+	FontFamily      string           `json:"fontFamily,omitempty" ct:"select,=跟随页面,heading=主题标题体,body=主题正文字体,sans=现代无衬线,serif=经典衬线体,mono=等宽代码体,sec=style,label=字体族" l10n:"-"`
 	FontWeight      ResponsiveString `json:"fontWeight,omitempty" ct:"rselect,=默认,300=细体300,400=常规400,500=中等500,600=半粗600,700=粗体700,800=特粗800,900=重黑900,sec=style,label=字重"`
-	LetterSpacing   string           `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距"`
+	LetterSpacing   string           `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距" l10n:"-"`
 	Color           ResponsiveString `json:"color,omitempty" ct:"rtext,sec=style,label=文字颜色"`
 	BackgroundColor ResponsiveString `json:"backgroundColor,omitempty" ct:"rtext,sec=background,label=背景颜色"`
 	Overlay         ResponsiveString `json:"overlay,omitempty" ct:"rtext,sec=background,label=覆盖层颜色"`
 
-	AlignSelf string           `json:"alignSelf,omitempty" ct:"select,auto=默认,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,sec=layout,label=自对齐"`
+	AlignSelf string           `json:"alignSelf,omitempty" ct:"select,auto=默认,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,sec=layout,label=自对齐" l10n:"-"`
 	ColSpan   ResponsiveString `json:"colSpan,omitempty" ct:"rselect,=默认,2=跨2列,3=跨3列,4=跨4列,6=跨6列,8=跨8列,12=跨12列,full=占满整行,sec=layout,label=网格跨列"`
 	RowSpan   ResponsiveString `json:"rowSpan,omitempty" ct:"rselect,=默认,2=跨2行,3=跨3行,4=跨4行,sec=layout,label=网格跨行"`
 	Order     ResponsiveString `json:"order,omitempty" ct:"rselect,=默认,-1=置前(-1),0=标准(0),1=次序1,2=次序2,3=次序3,99=置后(99),sec=layout,label=排列次序"`
-	FlexGrow  string           `json:"flexGrow,omitempty" ct:"select,=默认,0=固定不放大(0),1=自适应撑满(1),2=双倍占比(2),sec=layout,label=弹性占比"`
+	FlexGrow  string           `json:"flexGrow,omitempty" ct:"select,=默认,0=固定不放大(0),1=自适应撑满(1),2=双倍占比(2),sec=layout,label=弹性占比" l10n:"-"`
 
 	// 定位与偏移：与 Elementor 的 Position + 水平/垂直方向与偏移同一套语义，所有组件共用。
 	// Position 为空时编译端一条声明都不输出，存量文档与 golden 产物因此保持不变。
@@ -230,11 +230,11 @@ type AdvancedProps struct {
 
 	Radius ResponsiveRadius `json:"radius,omitempty" ct:"group"`
 
-	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,sec=border,label=阴影"`
+	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,sec=border,label=阴影" l10n:"-"`
 
-	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,grain=微粒纹理,sec=border,label=表面质感"`
+	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,grain=微粒纹理,sec=border,label=表面质感" l10n:"-"`
 
-	TextGradient string `json:"textGradient,omitempty" ct:"safe,maxlen=300,sec=style,label=渐变文字"`
+	TextGradient string `json:"textGradient,omitempty" ct:"safe,maxlen=300,sec=style,label=渐变文字" l10n:"-"`
 
 	Opacity int `json:"opacity,omitempty" ct:"int,min=0,max=100,sec=layout,label=不透明度(%)"`
 
@@ -250,22 +250,22 @@ type AdvancedProps struct {
 	// 存白名单结构，不存表达式字符串；空规则不产出任何产物标记。
 	Workflow *Workflow `json:"workflow,omitempty" ct:"workflow,sec=logic,label=逻辑"`
 
-	TabletCSS string `json:"tabletCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=平板端样式覆盖"`
+	TabletCSS string `json:"tabletCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=平板端样式覆盖" l10n:"-"`
 
-	MobileCSS string `json:"mobileCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=手机端样式覆盖"`
+	MobileCSS string `json:"mobileCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=手机端样式覆盖" l10n:"-"`
 
 	// CustomCSS 作者自定义样式：只写声明（如 padding:20px; color:red），
 	// 作用域由编译端限定到当前节点，作者不需要也不应该写选择器。
-	CustomCSS string `json:"customCss,omitempty" ct:"cssdecls,maxlen=2000,sec=custom,label=自定义 CSS"`
+	CustomCSS string `json:"customCss,omitempty" ct:"cssdecls,maxlen=2000,sec=custom,label=自定义 CSS" l10n:"-"`
 }
 
 type BorderProps struct {
-	Side  string `json:"side,omitempty" ct:"select,=四边全包,bottom=仅下边,top=仅上边,left=仅左边,right=仅右边,y=上下两边,x=左右两边,sec=border,label=边框生效边"`
-	Width string `json:"width,omitempty" ct:"dimension,maxlen=20,sec=border,label=边框宽度"`
-	Style string `json:"style,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式"`
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色"`
+	Side  string `json:"side,omitempty" ct:"select,=四边全包,bottom=仅下边,top=仅上边,left=仅左边,right=仅右边,y=上下两边,x=左右两边,sec=border,label=边框生效边" l10n:"-"`
+	Width string `json:"width,omitempty" ct:"dimension,maxlen=20,sec=border,label=边框宽度" l10n:"-"`
+	Style string `json:"style,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式" l10n:"-"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色" l10n:"-"`
 
-	Gradient string `json:"gradient,omitempty" ct:"safe,maxlen=300,sec=border,label=渐变边框,placeholder=linear-gradient(90deg,#f43f5e,#3b82f6),help=流动动画仅支持 conic-gradient 渐变"`
+	Gradient string `json:"gradient,omitempty" ct:"safe,maxlen=300,sec=border,label=渐变边框,placeholder=linear-gradient(90deg,#f43f5e,#3b82f6),help=流动动画仅支持 conic-gradient 渐变" l10n:"-"`
 
 	Flow bool `json:"flow,omitempty" ct:"bool,sec=border,label=边框流动"`
 }
@@ -275,10 +275,10 @@ func (b BorderProps) IsSet() bool {
 }
 
 type RadiusProps struct {
-	TopLeft     string `json:"topLeft,omitempty" ct:"dimension,maxlen=20,sec=radius,label=左上圆角"`
-	TopRight    string `json:"topRight,omitempty" ct:"dimension,maxlen=20,sec=radius,label=右上圆角"`
-	BottomRight string `json:"bottomRight,omitempty" ct:"dimension,maxlen=20,sec=radius,label=右下圆角"`
-	BottomLeft  string `json:"bottomLeft,omitempty" ct:"dimension,maxlen=20,sec=radius,label=左下圆角"`
+	TopLeft     string `json:"topLeft,omitempty" ct:"dimension,maxlen=20,sec=radius,label=左上圆角" l10n:"-"`
+	TopRight    string `json:"topRight,omitempty" ct:"dimension,maxlen=20,sec=radius,label=右上圆角" l10n:"-"`
+	BottomRight string `json:"bottomRight,omitempty" ct:"dimension,maxlen=20,sec=radius,label=右下圆角" l10n:"-"`
+	BottomLeft  string `json:"bottomLeft,omitempty" ct:"dimension,maxlen=20,sec=radius,label=左下圆角" l10n:"-"`
 }
 
 func (r RadiusProps) IsEmpty() bool {

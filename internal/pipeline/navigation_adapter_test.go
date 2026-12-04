@@ -5,19 +5,18 @@ import (
 	"testing"
 
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 )
 
-type stubContentStore struct {
+type stubTranslator struct {
 	targets map[string]string
 }
 
-func (s *stubContentStore) LoadTargets(_ context.Context, lang string, hashes []string) (map[string]string, error) {
-	out := map[string]string{}
-	for _, h := range hashes {
-		key := i18n.ContentIndexKey(h, i18n.ContentContext("navigation", "label"))
-		if v, ok := s.targets[h+"|"+lang]; ok {
-			out[key] = v
+func (s *stubTranslator) TranslateSources(_ context.Context, _ string, lang string, items []l10n.SourceTranslation) (map[l10n.SourceTranslation]string, error) {
+	out := map[l10n.SourceTranslation]string{}
+	for _, it := range items {
+		if v, ok := s.targets[it.Source+"|"+lang]; ok {
+			out[it] = v
 		}
 	}
 	return out, nil
@@ -26,7 +25,7 @@ func (s *stubContentStore) LoadTargets(_ context.Context, lang string, hashes []
 func navFixture(lang string, targets map[string]string) (*NavigationAdapter, []core.NavigationItem) {
 	a := &NavigationAdapter{Lang: lang, Ctx: context.Background()}
 	if targets != nil {
-		a.ContentStore = &stubContentStore{targets: targets}
+		a.Translator = &stubTranslator{targets: targets}
 	}
 	items := []core.NavigationItem{
 		{Label: "首页", URL: "/"},
@@ -40,9 +39,9 @@ func navFixture(lang string, targets map[string]string) (*NavigationAdapter, []c
 
 func TestTranslateLabelsReplacesMenuLabels(t *testing.T) {
 	targets := map[string]string{
-		i18n.ContentHash("首页") + "|en-US": "Home",
-		i18n.ContentHash("商品") + "|en-US": "Shop",
-		i18n.ContentHash("新品") + "|en-US": "New arrivals",
+		"首页|en-US":   "Home",
+		"商品|en-US":   "Shop",
+		"新品|en-US":   "New arrivals",
 	}
 	a, items := navFixture("en-US", targets)
 	a.translateLabels(items, "")
@@ -64,7 +63,7 @@ func TestTranslateLabelsFallsBackToSource(t *testing.T) {
 
 func TestTranslateLabelsSkipsWhenNoLang(t *testing.T) {
 	a, items := navFixture("", map[string]string{
-		i18n.ContentHash("首页") + "|": "Home",
+		"首页|": "Home",
 	})
 	a.translateLabels(items, "")
 	if items[0].Label != "首页" {
@@ -73,11 +72,11 @@ func TestTranslateLabelsSkipsWhenNoLang(t *testing.T) {
 }
 
 func TestTranslateLabelsKeepsUntranslatable(t *testing.T) {
-	if i18n.ShouldTranslateContent("123") {
-		t.Skip("该值被 ShouldTranslateContent 认为可翻译，改用别的样例")
+	if l10n.ShouldTranslate("123") {
+		t.Skip("该值被 ShouldTranslate 认为可翻译，改用别的样例")
 	}
 	a, items := navFixture("en-US", map[string]string{
-		i18n.ContentHash("123") + "|en-US": "one-two-three",
+		"123|en-US": "one-two-three",
 	})
 	a.translateLabels(items, "")
 	if items[2].Label != "123" {

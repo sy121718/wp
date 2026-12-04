@@ -1,0 +1,34 @@
+package blockmodel
+
+import (
+	"context"
+	"time"
+
+	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
+)
+
+// L10nEntityRow 是翻译中心列表的一行实体事实（本模块表的只读投影）。
+type L10nEntityRow struct {
+	ID        string    `gorm:"column:id"`
+	Title     string    `gorm:"column:title"`
+	Path      string    `gorm:"column:path"`
+	UpdatedAt time.Time `gorm:"column:update_time"`
+}
+
+// ListL10nEntities 分页列举可翻译全局区块。
+func (m *Model) ListL10nEntities(ctx context.Context, projectID, keyword string, limit, offset int) (rows []L10nEntityRow, total int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Table("blocks").Where("project_id = ?", projectID)
+		if keyword != "" {
+			q = q.Where("name ILIKE ?", "%"+keyword+"%")
+		}
+		if cerr := q.Count(&total).Error; cerr != nil {
+			return cerr
+		}
+		return q.Select("id, name AS title, kind AS path, update_time").
+			Order("update_time DESC, id DESC").Limit(limit).Offset(offset).Scan(&rows).Error
+	})
+	return rows, total, err
+}

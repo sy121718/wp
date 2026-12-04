@@ -23,16 +23,16 @@ const (
 )
 
 type Props struct {
-	Mode         string `json:"mode,omitempty" ct:"select,inline=页内搜索框,modal=弹窗搜索入口,default=inline,sec=content,label=展示形态"`
-	TriggerLabel string `json:"triggerLabel,omitempty" ct:"text,maxlen=24,showif=mode:modal,sec=content,label=弹窗触发按钮文字"`
-	Placeholder  string `json:"placeholder,omitempty" ct:"text,maxlen=40,sec=content,label=占位提示"`
+	Mode         string `json:"mode,omitempty" ct:"select,inline=页内搜索框,modal=弹窗搜索入口,default=inline,sec=content,label=展示形态" l10n:"-"`
+	TriggerLabel string `json:"triggerLabel,omitempty" ct:"text,maxlen=24,showif=mode:modal,sec=content,label=弹窗触发按钮文字" l10n:"text"`
+	Placeholder  string `json:"placeholder,omitempty" ct:"text,maxlen=40,sec=content,label=占位提示" l10n:"text"`
 	Limit        int    `json:"limit,omitempty" ct:"int,min=1,max=20,default=8,sec=content,label=每类结果条数"`
 
-	InputBg     string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色"`
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角"`
-	BtnBg       string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色"`
-	BtnColor    string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
+	InputBg     string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色" l10n:"-"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	Radius      string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角" l10n:"-"`
+	BtnBg       string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色" l10n:"-"`
+	BtnColor    string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -47,8 +47,7 @@ var Widget = core.Atom[Props]{
 			"placeholder": "搜索站内内容",
 			"limit":       8,
 		},
-		TypeName:     Type,
-		Translatable: []string{"placeholder", "triggerLabel"},
+		TypeName: Type,
 	},
 }
 

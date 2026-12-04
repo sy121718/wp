@@ -20,18 +20,18 @@ const (
 )
 
 type Props struct {
-	DataMode        string `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=真实商品目录,default=static,sec=content,label=数据来源"`
-	Heading         string `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题"`
-	FilterPos       string `json:"filterPos,omitempty" ct:"select,sidebar=左侧常驻筛选栏,top=顶部横向筛选条,drawer=抽屉弹出筛选,default=sidebar,sec=content,label=筛选器位置"`
-	DefaultCols     string `json:"defaultCols,omitempty" ct:"select,2=2列网格,3=3列网格,4=4列网格,list=列表视图,default=3,sec=content,label=默认视图"`
-	Currency        string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号"`
+	DataMode        string `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=真实商品目录,default=static,sec=content,label=数据来源" l10n:"-"`
+	Heading         string `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题" l10n:"plain"`
+	FilterPos       string `json:"filterPos,omitempty" ct:"select,sidebar=左侧常驻筛选栏,top=顶部横向筛选条,drawer=抽屉弹出筛选,default=sidebar,sec=content,label=筛选器位置" l10n:"-"`
+	DefaultCols     string `json:"defaultCols,omitempty" ct:"select,2=2列网格,3=3列网格,4=4列网格,list=列表视图,default=3,sec=content,label=默认视图" l10n:"-"`
+	Currency        string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 	ShowPriceFilter bool   `json:"showPriceFilter,omitempty" ct:"bool,default=true,sec=content,label=显示价格区间筛选"`
 	ShowSaleOnly    bool   `json:"showSaleOnly,omitempty" ct:"bool,default=true,sec=content,label=显示特惠开关"`
 
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活高亮主色"`
-	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活高亮主色" l10n:"-"`
+	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -46,7 +46,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "商城多维筛选目录",
 		Hint:            "集成分类/品牌/价格/特惠筛选、已选条件清除条、排序与 2/3/4/列表视图切换",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"heading"},
 		DefaultProps: map[string]any{
 			"dataMode":        ModeStatic,
 			"heading":         "全部精选商品",

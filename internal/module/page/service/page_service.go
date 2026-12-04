@@ -14,6 +14,7 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
@@ -23,14 +24,30 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/database/retention"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
+
+// SetL10nEnqueuer 晚接自动预译入口：主语言保存/发布后由本地化服务决定是否派发。
+func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
+	if s == nil {
+		return
+	}
+	s.enqueuer = e
+}
+
+// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
+func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
+	if s == nil {
+		return
+	}
+	s.translator = t
+}
 
 var _ pagecontract.PageService = (*Service)(nil)
 
@@ -46,6 +63,7 @@ type Service struct {
 	buildQueue pagecontract.BuildQueueEnqueuer
 	routes     pubcontract.PublicationService
 	blocks     blockcontract.BlockService
+	enqueuer   l10ncontract.PreTranslateEnqueuer
 
 	blueprints blueprintcontract.BlueprintService
 	content    core.CollectionResolver
@@ -58,13 +76,15 @@ type Service struct {
 
 	media mediacontract.MediaService
 
+	// translator 是构建期内容译文读口（sys_localization 已审译文），由组合根晚接。
+	translator l10n.SourceTranslator
+
 	structureTemplates pipeline.StructureTemplatePort
 	actionInstances    presentationcontract.PublishedInstanceLocator
 
 	// templateCheck 是写事务内的模板存在性复核端口；文档引用结构模板时必需。
 	templateCheck contenttemplatecontract.TemplateExistenceTxReader
 
-	contentStore i18n.ContentStore
 
 	publisher *publish.Publisher
 	store     *publish.LocalStore
@@ -89,6 +109,9 @@ type Service struct {
 
 	// blockStaleInstances 是块变更失效传播的实例侧契约；装配期注入，运行期只读。
 	blockStaleInstances presentationcontract.PresentationService
+
+	// l10n 是构建期译文快照读口；装配期注入，只读 approved 值。
+	l10n l10ncontract.SnapshotReader
 }
 
 // NewService 接数据库句柄与本模块需要的跨模块契约：Model 在构造函数内部组合，
@@ -139,6 +162,9 @@ type PageLinkDeps struct {
 	// ArtifactOwners/I18nPeer 供只实现单个端口的调用方与测试使用。
 	ArtifactOwners func(ctx context.Context) ([]string, error)
 	I18nPeer       I18nStalePeer
+
+	// L10n 是构建期译文快照读口。
+	L10n l10ncontract.SnapshotReader
 }
 
 // Link 接齐 page 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -167,6 +193,9 @@ func (s *Service) Link(d PageLinkDeps) {
 	if d.I18nPeer != nil {
 		s.i18nPeer = d.I18nPeer
 	}
+	if d.L10n != nil {
+		s.l10n = d.L10n
+	}
 	if d.Presentation != nil {
 		s.externalArtifactOwners = d.Presentation.ListArtifactHashes
 		s.actionInstances = d.Presentation
@@ -193,17 +222,6 @@ func (s *Service) withPaths(paths []string, fn func() error) error {
 
 func (s *Service) withPath(path string, fn func() error) error {
 	return s.withPaths([]string{path}, fn)
-}
-
-func (s *Service) SetContentTranslationStore(store i18n.ContentStore) {
-	s.contentStore = store
-}
-
-func (s *Service) newContentTranslator(ctx context.Context, projectID, lang string, hashes []string) *i18n.ContentTranslator {
-	if s != nil && s.contentStore != nil {
-		return i18n.NewContentTranslatorScoped(ctx, projectID, s.contentStore, lang, hashes)
-	}
-	return i18n.NewContentTranslatorScoped(ctx, projectID, nil, lang, hashes)
 }
 
 func (s *Service) getExistingPage(ctx context.Context, id string) (page *pagemodel.PageEntity, err error) {
@@ -289,6 +307,7 @@ var (
 	ErrInvalidPath          = pageenums.Err(pageenums.ErrInvalidPath)
 	ErrDraftVersionConflict = pageenums.Err(pageenums.ErrDraftVersionConflict)
 	ErrPathOccupied         = pageenums.Err(pageenums.ErrPathOccupied)
+	ErrRedirectCycle        = pageenums.Err(pageenums.ErrRedirectLoop)
 	ErrNoStagedArtifact     = pageenums.Err(pageenums.ErrNoStagedArtifact)
 	ErrRollbackTargetMiss   = pageenums.Err(pageenums.ErrRollbackTargetMiss)
 	ErrRebuildRequired      = pageenums.Err(pageenums.ErrRebuildRequired)

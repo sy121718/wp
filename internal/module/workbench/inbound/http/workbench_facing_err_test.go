@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -17,7 +16,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
-	"go_wp/public/schema"
+	"go_wp/public/lang"
 )
 
 const (
@@ -45,23 +44,21 @@ var workbenchFacingKeys = []string{
 // seededFacingText 取某个 key 的 zh-CN 译文，作为对外文案的期望值。
 func seededFacingText(t *testing.T, key string) string {
 	t.Helper()
-	for _, m := range facingRowRe.FindAllStringSubmatch(readWorkbenchFacingSeed(t), -1) {
-		if m[1] == key && m[2] == "zh-CN" {
-			return m[3]
-		}
+	if entry, ok := readWorkbenchFacingSeed(t).Lookup(lang.LangZhCN, key); ok {
+		return entry.Value
 	}
 	t.Fatalf("%s 的 zh-CN 词条不在 public/schema 的系统数据里", key)
 	return ""
 }
 
-// readWorkbenchFacingSeed 读系统词条真源。
-func readWorkbenchFacingSeed(t *testing.T) string {
+// readWorkbenchFacingSeed 读系统词条真源：public/lang 的 zh-CN 条目。
+func readWorkbenchFacingSeed(t *testing.T) *i18n.Seed {
 	t.Helper()
-	raw := schema.TableDataSQL("sys_i18n")
-	if raw == "" {
-		t.Fatal("系统词条数据为空")
+	seed, err := lang.Load()
+	if err != nil {
+		t.Fatalf("装载词条失败: %v", err)
 	}
-	return raw
+	return seed
 }
 
 func TestPreviewCompileFacingKey(t *testing.T) {
@@ -177,22 +174,31 @@ func TestInstanceSaveFacingKey(t *testing.T) {
 	}
 }
 
-var facingRowRe = regexp.MustCompile(`\(\s*\d+,\s*'([A-Za-z][A-Za-z0-9]*)',\s*'(zh-CN|en-US)',\s*'([^']*)'`)
+// facingRowsOf 把种子条目投影成 [key, lang, value]，供覆盖度断言按行遍历。
+func facingRowsOf(seed *i18n.Seed) [][3]string {
+	out := make([][3]string, 0, 128)
+	for _, langCode := range seed.Langs() {
+		for _, entry := range seed.Entries(langCode) {
+			out = append(out, [3]string{entry.Key, langCode, entry.Value})
+		}
+	}
+	return out
+}
 
 func TestWorkbenchFacingFallbacksMatchSchema(t *testing.T) {
-	text := readWorkbenchFacingSeed(t)
+	seed := readWorkbenchFacingSeed(t)
 	wanted := map[string]bool{}
 	for _, key := range workbenchFacingKeys {
 		wanted[key] = true
 	}
 
 	zh, en := map[string]string{}, map[string]string{}
-	for _, m := range facingRowRe.FindAllStringSubmatch(text, -1) {
-		key, lang, value := m[1], m[2], m[3]
+	for _, m := range facingRowsOf(seed) {
+		key, langCode, value := m[0], m[1], m[2]
 		if !wanted[key] {
 			continue
 		}
-		switch lang {
+		switch langCode {
 		case "zh-CN":
 			zh[key] = value
 		case "en-US":
@@ -202,7 +208,7 @@ func TestWorkbenchFacingFallbacksMatchSchema(t *testing.T) {
 
 	for _, key := range workbenchFacingKeys {
 		if strings.TrimSpace(zh[key]) == "" {
-			t.Fatalf("%s 在 public/schema 里没有 zh-CN 词条（缺词条时用户会看到裸 key）", key)
+			t.Fatalf("%s 在 public/lang 里没有 zh-CN 词条（缺词条时用户会看到裸 key）", key)
 		}
 		if strings.TrimSpace(en[key]) == "" {
 			t.Fatalf("%s 缺 en-US 词条（英文站点会回落中文，且不会有任何报错）", key)
@@ -214,16 +220,15 @@ func TestWorkbenchFacingFallbacksMatchSchema(t *testing.T) {
 }
 
 func TestWorkbenchFacingFallbacksCoverExpectedKeys(t *testing.T) {
-	text := readWorkbenchFacingSeed(t)
 	seeded := map[string]bool{}
-	for _, m := range facingRowRe.FindAllStringSubmatch(text, -1) {
-		if m[2] == "zh-CN" {
-			seeded[m[1]] = true
+	for _, m := range facingRowsOf(readWorkbenchFacingSeed(t)) {
+		if m[1] == "zh-CN" {
+			seeded[m[0]] = true
 		}
 	}
 	for _, key := range workbenchFacingKeys {
 		if !seeded[key] {
-			t.Fatalf("%s 在 public/schema 里没有 zh-CN 词条（缺词条时用户会看到裸 key）", key)
+			t.Fatalf("%s 在 public/lang 里没有 zh-CN 词条（缺词条时用户会看到裸 key）", key)
 		}
 	}
 }

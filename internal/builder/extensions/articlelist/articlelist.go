@@ -108,46 +108,48 @@ const (
 
 // StaticArticle 是静态录入的一篇文章；字段与集合项同义，复用 buildCard。
 type StaticArticle struct {
-	Title         string `json:"title,omitempty"`
-	Slug          string `json:"slug,omitempty" ct:"text,maxlen=120,sec=content,label=链接 slug"`
-	FeaturedImage string `json:"featuredImage,omitempty" ct:"media,maxlen=400,sec=content,label=封面图"`
-	Excerpt       string `json:"excerpt,omitempty" ct:"text,maxlen=240,sec=content,label=摘要"`
-	Category      string `json:"category,omitempty" ct:"text,maxlen=60,sec=content,label=分类"`
-	Date          string `json:"date,omitempty" ct:"text,maxlen=40,sec=content,label=日期"`
-	Author        string `json:"author,omitempty" ct:"text,maxlen=60,sec=content,label=作者"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Title         string `json:"title,omitempty" l10n:"-"`
+	Slug          string `json:"slug,omitempty" ct:"text,maxlen=120,sec=content,label=链接 slug" l10n:"-"`
+	FeaturedImage string `json:"featuredImage,omitempty" ct:"media,maxlen=400,sec=content,label=封面图" l10n:"-"`
+	Excerpt       string `json:"excerpt,omitempty" ct:"text,maxlen=240,sec=content,label=摘要" l10n:"-"`
+	Category      string `json:"category,omitempty" ct:"text,maxlen=60,sec=content,label=分类" l10n:"-"`
+	Date          string `json:"date,omitempty" ct:"text,maxlen=40,sec=content,label=日期" l10n:"-"`
+	Author        string `json:"author,omitempty" ct:"text,maxlen=60,sec=content,label=作者" l10n:"-"`
 }
 
 type Props struct {
 	// DataMode 决定取数路径：static 走手工条目，collection 走集合源。
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式" l10n:"-"`
 
 	// StaticItems 是静态录入的文章条目；检查器原生重复项面板可增删改。
 	StaticItems []StaticArticle `json:"staticItems,omitempty"`
 
-	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:article=文章列表,default=content:article,sec=collection,label=数据源,showif=dataMode:collection"`
+	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:article=文章列表,default=content:article,sec=collection,label=数据源,showif=dataMode:collection" l10n:"-"`
 	CollectionLimit  int    `json:"collectionLimit,omitempty" ct:"slider,min=1,max=60,step=1,sec=collection,label=取几条"`
-	OrderBy          string `json:"orderBy,omitempty" ct:"select,=默认,newest=最新创建,oldest=最早创建,custom=自定义顺序,default=,sec=collection,label=排序"`
-	Category         string `json:"category,omitempty" ct:"text,maxlen=100,sec=collection,label=分类"`
-	PickedIDs        string `json:"pickedIds,omitempty" ct:"articlepicker,sec=collection,label=指定文章"`
-	Exclude          string `json:"exclude,omitempty" ct:"text,maxlen=200,sec=collection,label=排除"`
+	OrderBy          string `json:"orderBy,omitempty" ct:"select,=默认,newest=最新创建,oldest=最早创建,custom=自定义顺序,default=,sec=collection,label=排序" l10n:"-"`
+	Category         string `json:"category,omitempty" ct:"text,maxlen=100,sec=collection,label=分类" l10n:"-"`
+	PickedIDs        string `json:"pickedIds,omitempty" ct:"articlepicker,sec=collection,label=指定文章" l10n:"-"`
+	Exclude          string `json:"exclude,omitempty" ct:"text,maxlen=200,sec=collection,label=排除" l10n:"-"`
 	Offset           int    `json:"offset,omitempty" ct:"slider,min=0,max=100,step=1,sec=collection,label=偏移"`
 
-	Display       string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页网格,carousel=轮播,default=grid,sec=style,label=布局模式"`
-	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=桌面列数,showif=display:grid|paged"`
-	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,sec=style,label=平板列数,showif=display:grid|paged"`
-	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数,showif=display:grid|paged"`
-	CardGap       string `json:"cardGap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距,showif=display:grid|list|paged"`
-	TitleTag      string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
+	Display       string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页网格,carousel=轮播,default=grid,sec=style,label=布局模式" l10n:"-"`
+	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=桌面列数,showif=display:grid|paged" l10n:"-"`
+	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,sec=style,label=平板列数,showif=display:grid|paged" l10n:"-"`
+	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数,showif=display:grid|paged" l10n:"-"`
+	CardGap       string `json:"cardGap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距,showif=display:grid|list|paged" l10n:"-"`
+	TitleTag      string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级" l10n:"-"`
 	// Skin 的「默认」用空值选项：parseControlTag 把 default= 前缀当成控件默认值解析，
 	// 选项值写 default=默认 会被吃成 Default 而不是可选项。代码把 ""/default 都当默认皮肤。
-	Skin string `json:"skin,omitempty" ct:"select,=默认,hover=悬停放大,overlay=图文叠加,minimal=极简,chess=奇偶交错图文(WoodMart),editorial=杂志社论风,default=,sec=style,label=博客设计"`
+	Skin string `json:"skin,omitempty" ct:"select,=默认,hover=悬停放大,overlay=图文叠加,minimal=极简,chess=奇偶交错图文(WoodMart),editorial=杂志社论风,default=,sec=style,label=博客设计" l10n:"-"`
 
 	// 分页（display=paged）：数据仍全量静态渲染，组件自带脚本做页内切分。
 	PageSize int `json:"pageSize,omitempty" ct:"slider,min=1,max=48,step=1,sec=style,label=每页项目数,showif=display:paged"`
 
 	// 轮播（display=carousel）：字段与 core.imagecarousel 同义，取值也照抄，
 	// 这样两个组件的 DOM 契约完全重合，轮播脚本一行都不用改。
-	Effect         string  `json:"effect,omitempty" ct:"select,slide=平移,fade=淡入淡出,zoom=缩放淡入,cube=3D立方体,flip=立体翻转,coverflow=封面流,parallax=视差,stack=卡片堆叠,iris=圆形揭示,blinds=百叶窗,default=slide,sec=carousel,label=切换效果,help=立方体/翻转/封面流/视差/卡片堆叠只在每屏一张时生效，多张时按平移处理。"`
+	Effect         string  `json:"effect,omitempty" ct:"select,slide=平移,fade=淡入淡出,zoom=缩放淡入,cube=3D立方体,flip=立体翻转,coverflow=封面流,parallax=视差,stack=卡片堆叠,iris=圆形揭示,blinds=百叶窗,default=slide,sec=carousel,label=切换效果,help=立方体/翻转/封面流/视差/卡片堆叠只在每屏一张时生效，多张时按平移处理。" l10n:"-"`
 	PerViewDesktop int     `json:"perViewDesktop,omitempty" ct:"int,min=0,max=4,sec=carousel,label=桌面端每屏篇数,showif=display:carousel"`
 	PerViewTablet  int     `json:"perViewTablet,omitempty" ct:"int,min=0,max=4,sec=carousel,label=平板端每屏篇数,showif=display:carousel"`
 	PerViewMobile  int     `json:"perViewMobile,omitempty" ct:"int,min=0,max=4,sec=carousel,label=手机端每屏篇数,showif=display:carousel"`
@@ -156,29 +158,29 @@ type Props struct {
 	Loop           bool    `json:"loop,omitempty" ct:"bool,sec=carousel,label=循环播放,showif=display:carousel"`
 	ShowArrows     bool    `json:"showArrows,omitempty" ct:"bool,sec=carousel,label=显示箭头,showif=display:carousel"`
 	ShowDots       bool    `json:"showDots,omitempty" ct:"bool,sec=carousel,label=显示圆点,showif=display:carousel"`
-	Gap            string  `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=carousel,label=篇间距,showif=display:carousel"`
+	Gap            string  `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=carousel,label=篇间距,showif=display:carousel" l10n:"-"`
 	ArrowSize      int     `json:"arrowSize,omitempty" ct:"slider,min=8,max=80,default=40,sec=carousel,label=箭头尺寸(px),showif=display:carousel"`
-	ArrowStyle     string  `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=carousel,label=箭头样式,showif=display:carousel"`
-	ArrowPosition  string  `json:"arrowPosition,omitempty" ct:"select,inside=压在卡片上,outside=容器外两侧,default=inside,sec=carousel,label=箭头位置,showif=display:carousel"`
-	ArrowBg        string  `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=carousel,label=箭头底色,showif=display:carousel"`
+	ArrowStyle     string  `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=carousel,label=箭头样式,showif=display:carousel" l10n:"-"`
+	ArrowPosition  string  `json:"arrowPosition,omitempty" ct:"select,inside=压在卡片上,outside=容器外两侧,default=inside,sec=carousel,label=箭头位置,showif=display:carousel" l10n:"-"`
+	ArrowBg        string  `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=carousel,label=箭头底色,showif=display:carousel" l10n:"-"`
 
-	ShowImage    string `json:"showImage,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=封面图"`
-	ShowExcerpt  string `json:"showExcerpt,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=摘要"`
+	ShowImage    string `json:"showImage,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=封面图" l10n:"-"`
+	ShowExcerpt  string `json:"showExcerpt,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=摘要" l10n:"-"`
 	ExcerptLines int    `json:"excerptLines,omitempty" ct:"slider,min=0,max=6,step=1,sec=content,label=摘要行数"`
 	// 公开产物没有图片缩放端点（全仓无图片代理），ImageSize 只能改展示框的比例与裁切。
-	ImageSize string `json:"imageSize,omitempty" ct:"select,thumbnail=缩略图,medium=中图,large=大图,full=原图,default=large,sec=content,label=图片尺寸"`
-	ShowMeta           string `json:"showMeta,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=元信息"`
+	ImageSize          string `json:"imageSize,omitempty" ct:"select,thumbnail=缩略图,medium=中图,large=大图,full=原图,default=large,sec=content,label=图片尺寸" l10n:"-"`
+	ShowMeta           string `json:"showMeta,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=元信息" l10n:"-"`
 	ShowCategoryFilter bool   `json:"showCategoryFilter,omitempty" ct:"bool,sec=content,label=显示顶部分类筛选栏,showif=display:grid|list"`
 	ShowReadTime       bool   `json:"showReadTime,omitempty" ct:"bool,sec=content,label=显示预计阅读时长"`
 	ShowDateBadge      bool   `json:"showDateBadge,omitempty" ct:"bool,sec=content,label=封面左上角日期章"`
-	Label              string `json:"label,omitempty" ct:"text,maxlen=30,sec=content,label=链接文案"`
+	Label              string `json:"label,omitempty" ct:"text,maxlen=30,sec=content,label=链接文案" l10n:"text"`
 
-	LinkPrefix string `json:"linkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=链接前缀"`
-	EmptyText  string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
+	LinkPrefix string `json:"linkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=链接前缀" l10n:"-"`
+	EmptyText  string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案" l10n:"text"`
 
-	CardBg      string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色"`
-	CardRadius  string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	CardBg      string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色" l10n:"-"`
+	CardRadius  string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

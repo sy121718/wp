@@ -58,23 +58,23 @@ type Props struct {
 
 	ThousandsSep bool `json:"thousandsSep,omitempty" ct:"bool,sec=content,label=千分位逗号分隔"`
 
-	Prefix string `json:"prefix,omitempty" ct:"safe,maxlen=20,sec=content,label=前缀"`
+	Prefix string `json:"prefix,omitempty" ct:"safe,maxlen=20,sec=content,label=前缀" l10n:"plain"`
 
-	Suffix string `json:"suffix,omitempty" ct:"safe,maxlen=20,sec=content,label=后缀"`
+	Suffix string `json:"suffix,omitempty" ct:"safe,maxlen=20,sec=content,label=后缀" l10n:"plain"`
 
-	Label string `json:"label,omitempty" ct:"safe,maxlen=100,sec=content,label=标签"`
+	Label string `json:"label,omitempty" ct:"safe,maxlen=100,sec=content,label=标签" l10n:"plain"`
 
-	Sublabel string `json:"sublabel,omitempty" ct:"safe,maxlen=120,sec=content,label=副标题说明"`
+	Sublabel string `json:"sublabel,omitempty" ct:"safe,maxlen=120,sec=content,label=副标题说明" l10n:"plain"`
 
 	Duration float64 `json:"duration,omitempty" ct:"number,sec=content,label=动画时长(s)"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色" l10n:"-"`
 
-	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色"`
+	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色" l10n:"-"`
 
-	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号"`
+	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

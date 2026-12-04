@@ -32,7 +32,7 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Field    string             `json:"field,omitempty" ct:"text,maxlen=64,sec=content,label=区块ID字段(留空自动匹配)"`
+	Field    string             `json:"field,omitempty" ct:"text,maxlen=64,sec=content,label=区块ID字段(留空自动匹配)" l10n:"-"`
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 

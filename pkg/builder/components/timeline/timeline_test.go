@@ -58,18 +58,53 @@ func TestTimelineValidate(t *testing.T) {
 	if err := c.Validate(bad, map[string]bool{}); err == nil {
 		t.Fatal("非法形态应校验失败")
 	}
+
+	tunnel := &core.Node{
+		ID:    "tl3",
+		Type:  Type,
+		Props: []byte(`{"mode":"tunnel","items":[{"tag":"23:00","title":"Night","color":"#ff4fa3","badges":"序章, 吸顶","linkText":"进入","linkUrl":"#go"}]}`),
+	}
+	if err := c.Validate(tunnel, map[string]bool{}); err != nil {
+		t.Fatalf("合法 tunnel 时间线校验失败: %v", err)
+	}
+
+	badColor := &core.Node{
+		ID:    "tl4",
+		Type:  Type,
+		Props: []byte(`{"mode":"ring","items":[{"title":"A","color":"red;position:fixed"}]}`),
+	}
+	if err := c.Validate(badColor, map[string]bool{}); err == nil {
+		t.Fatal("非法节点颜色应被拒绝")
+	}
+
+	badLink := &core.Node{
+		ID:    "tl5",
+		Type:  Type,
+		Props: []byte(`{"mode":"ring","items":[{"title":"A","linkText":"点击","linkUrl":"javascript:alert(1)"}]}`),
+	}
+	if err := c.Validate(badLink, map[string]bool{}); err == nil {
+		t.Fatal("非法链接协议应被拒绝")
+	}
 }
 
 func TestTimelineModesCSSAndHTML(t *testing.T) {
 	items := []Item{
-		{Tag: "2024", Title: "Start", Desc: "Kickoff"},
-		{Tag: "2025", Title: "Scale", Desc: "Growth"},
+		{Tag: "2024", Title: "Start", Desc: "Kickoff", Color: "#ff4fa3", Badges: "Alpha, Beta", LinkText: "Explore", LinkURL: "#start"},
+		{Tag: "2025", Title: "Scale", Desc: "Growth", Color: "#22e6d5"},
 		{Tag: "2026", Title: "Global", Desc: "Worldwide"},
 	}
 
-	for _, mode := range []string{ModeTree, ModeRing, ModeTrack, ModeStory} {
+	for _, mode := range []string{ModeTree, ModeRing, ModeTrack, ModeStory, ModeTunnel} {
 		t.Run(mode, func(t *testing.T) {
-			p := &Props{Mode: mode, Items: items, ActiveIndex: 2}
+			p := &Props{
+				Mode:        mode,
+				Items:       items,
+				ActiveIndex: 2,
+				OrbitSpin:   true,
+				AmbientHalo: true,
+				ScrollCue:   "继续滚动",
+				SkipLabel:   "跳过",
+			}
 			var b core.CSSBuckets
 			compileCSS("tl1", p, &b)
 			css := b.String()
@@ -80,8 +115,27 @@ func TestTimelineModesCSSAndHTML(t *testing.T) {
 			if !strings.Contains(html, "sky-tl-"+mode) {
 				t.Fatalf("%s HTML 缺少形态类名: %s", mode, html)
 			}
-			if mode == ModeRing && !strings.Contains(html, "sky-tl-orbit") {
-				t.Fatalf("ring 模式缺少圆环轨道 DOM: %s", html)
+			switch mode {
+			case ModeRing:
+				for _, want := range []string{"sky-tl-orbit", "sky-tl-halo", `data-tl-spin="1"`, "Alpha", "Explore →"} {
+					if !strings.Contains(html, want) {
+						t.Fatalf("ring 模式缺少 %q:\n%s", want, html)
+					}
+				}
+			case ModeTunnel:
+				for _, want := range []string{"sky-tl-tunnel-track", "data-tl-counter", "data-tl-skip", "sky-tl-ring-circle", "Alpha"} {
+					if !strings.Contains(html, want) {
+						t.Fatalf("tunnel 模式缺少 %q:\n%s", want, html)
+					}
+				}
+				if strings.Contains(css, "container-type: inline-size") {
+					t.Fatalf("tunnel 模式外层不得含 container-type: inline-size（会破坏 position: sticky）:\n%s", css)
+				}
+				for _, wantCSS := range []string{"position: sticky", "perspective: 1000px"} {
+					if !strings.Contains(css, wantCSS) {
+						t.Fatalf("tunnel CSS 缺少 %q:\n%s", wantCSS, css)
+					}
+				}
 			}
 		})
 	}

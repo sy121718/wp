@@ -122,8 +122,8 @@ func (c *Component) Type() string { return Type }
 func (c *Component) PropsSpec() any { return &props{} }
 
 type props struct {
-	Slot    string               `json:"slot" ct:"string,maxlen=32,label=槽位"`
-	BlockID string               `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID"`
+	Slot    string               `json:"slot" ct:"string,maxlen=32,label=槽位" l10n:"-"`
+	BlockID string               `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID" l10n:"-"`
 	Header  *core.HeaderBehavior `json:"header,omitempty"`
 }
 

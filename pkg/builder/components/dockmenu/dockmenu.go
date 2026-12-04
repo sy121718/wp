@@ -66,18 +66,20 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Item struct {
-	Label string `json:"label,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label string `json:"label,omitempty" l10n:"plain"`
 
 	// Icon 取自唯一图标源（pkg/view/ui/icons）的图标名。
-	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=图标"`
+	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=图标" l10n:"-"`
 
-	URL string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接"`
+	URL string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接" l10n:"-"`
 }
 
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸"`
+	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸" l10n:"-"`
 
 	// Magnify 是悬停放大倍数，1.0 表示不放大。
 	Magnify float64 `json:"magnify,omitempty" ct:"number,sec=style,label=放大倍数"`
@@ -85,13 +87,13 @@ type Props struct {
 	// NeighborMagnify 是相邻图标的次级放大，形成「越近越大」的梯度。
 	NeighborMagnify float64 `json:"neighborMagnify,omitempty" ct:"number,sec=style,label=相邻放大倍数"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标间距" l10n:"-"`
 
-	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
+	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色" l10n:"-"`
 
-	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标底色"`
+	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标底色" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐" l10n:"-"`
 
 	ShowLabels bool `json:"showLabels,omitempty" ct:"bool,sec=style,label=常显底部文字标签"`
 

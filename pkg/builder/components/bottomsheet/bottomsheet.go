@@ -28,9 +28,11 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return []string{"title", "trigger", "content", "closeText"} }
-func (c *Component) PropsSpec() any         { return &Props{} }
+func (c *Component) Type() string { return Type }
+func (c *Component) Translatable() []string {
+	return []string{"title", "trigger", "content", "closeText"}
+}
+func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -45,27 +47,27 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=60,sec=content,label=触发按钮文字"`
+	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=60,sec=content,label=触发按钮文字" l10n:"text"`
 
 	HideTrigger bool `json:"hideTrigger,omitempty" ct:"bool,sec=content,label=隐藏自带触发按钮"`
 
-	ModalID string `json:"modalId,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗ID(供其他按钮打开)"`
+	ModalID string `json:"modalId,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗ID(供其他按钮打开)" l10n:"-"`
 
-	Title string `json:"title,omitempty" ct:"text,maxlen=60,sec=content,label=面板标题"`
+	Title string `json:"title,omitempty" ct:"text,maxlen=60,sec=content,label=面板标题" l10n:"text"`
 
-	Content string `json:"content,omitempty" ct:"text,maxlen=1000,sec=content,label=默认正文(无子组件时显示)"`
+	Content string `json:"content,omitempty" ct:"text,maxlen=1000,sec=content,label=默认正文(无子组件时显示)" l10n:"text"`
 
-	CloseText string `json:"closeText,omitempty" ct:"text,maxlen=20,sec=content,label=关闭按钮文字"`
+	CloseText string `json:"closeText,omitempty" ct:"text,maxlen=20,sec=content,label=关闭按钮文字" l10n:"text"`
 
 	Overlay bool `json:"overlay,omitempty" ct:"bool,sec=style,label=显示遮罩"`
 
-	SheetBg string `json:"sheetBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色"`
+	SheetBg string `json:"sheetBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色" l10n:"-"`
 
-	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色" l10n:"-"`
 
-	TriggerColor string `json:"triggerColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
+	TriggerColor string `json:"triggerColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

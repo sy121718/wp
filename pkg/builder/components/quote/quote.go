@@ -16,27 +16,27 @@ const (
 )
 
 type Props struct {
-	Text string `json:"text,omitempty" ct:"richtext,maxlen=1000,sec=content,label=引用内容"`
+	Text string `json:"text,omitempty" ct:"richtext,maxlen=1000,sec=content,label=引用内容" l10n:"html"`
 
-	Author string `json:"author,omitempty" ct:"text,maxlen=100,sec=content,label=作者"`
+	Author string `json:"author,omitempty" ct:"text,maxlen=100,sec=content,label=作者" l10n:"text"`
 
-	Role string `json:"role,omitempty" ct:"text,maxlen=100,sec=content,label=头衔/公司"`
+	Role string `json:"role,omitempty" ct:"text,maxlen=100,sec=content,label=头衔/公司" l10n:"text"`
 
-	Avatar string `json:"avatar,omitempty" ct:"media,sec=content,label=作者头像"`
+	Avatar string `json:"avatar,omitempty" ct:"media,sec=content,label=作者头像" l10n:"-"`
 
 	Rating int `json:"rating,omitempty" ct:"int,min=0,max=5,sec=content,label=星级(0不显示)"`
 
-	Source string `json:"source,omitempty" ct:"text,maxlen=500,sec=content,label=出处链接"`
+	Source string `json:"source,omitempty" ct:"text,maxlen=500,sec=content,label=出处链接" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,sec=style,label=对齐" l10n:"-"`
 
 	ShowQuoteIcon bool `json:"showQuoteIcon,omitempty" ct:"bool,sec=style,label=显示装饰引号"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框/竖线颜色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框/竖线颜色" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -53,8 +53,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"text", "author", "role"},
 	},
 }
 

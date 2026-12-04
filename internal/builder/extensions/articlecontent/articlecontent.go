@@ -16,15 +16,15 @@ const (
 )
 
 type Props struct {
-	DataMode       string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源"`
+	DataMode       string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
 	DropCap        bool   `json:"dropCap,omitempty" ct:"bool,default=false,sec=content,label=首字下沉"`
 	ShowReadingBar bool   `json:"showReadingBar,omitempty" ct:"bool,default=true,sec=content,label=顶部阅读进度条"`
-	DemoBody       string `json:"demoBody,omitempty" ct:"richtext,showif=dataMode:static,sec=content,label=示例文章正文"`
+	DemoBody       string `json:"demoBody,omitempty" ct:"richtext,showif=dataMode:static,sec=content,label=示例文章正文" l10n:"html"`
 
-	MaxWidth    string             `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=阅读栏最大宽度"`
-	FontSize    string             `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=正文字号"`
-	LineHeight  string             `json:"lineHeight,omitempty" ct:"string,maxlen=12,sec=style,label=行高"`
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=链接/进度条主色"`
+	MaxWidth    string             `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=阅读栏最大宽度" l10n:"-"`
+	FontSize    string             `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=正文字号" l10n:"-"`
+	LineHeight  string             `json:"lineHeight,omitempty" ct:"string,maxlen=12,sec=style,label=行高" l10n:"-"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=链接/进度条主色" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -39,7 +39,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "文章正文",
 		Hint:            "富文本深度排版容器，内置标题锚点间距、代码块与引用样式及顶部阅读进度条",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"demoBody"},
 		DefaultProps: map[string]any{
 			"dataMode":       ModeStatic,
 			"dropCap":        false,

@@ -43,11 +43,13 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Item struct {
-	Icon string `json:"icon,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Text string `json:"text,omitempty"`
+	Icon string `json:"icon,omitempty" l10n:"-"`
 
-	Link string `json:"link,omitempty"`
+	Text string `json:"text,omitempty" l10n:"plain"`
+
+	Link string `json:"link,omitempty" l10n:"-"`
 }
 
 type Style string
@@ -61,33 +63,33 @@ const (
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	Style Style `json:"style,omitempty" ct:"select,icon=图标,number=序号,dot=圆点,default=icon,sec=content,label=列表样式"`
+	Style Style `json:"style,omitempty" ct:"select,icon=图标,number=序号,dot=圆点,default=icon,sec=content,label=列表样式" l10n:"-"`
 
-	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
+	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色" l10n:"-"`
 
-	IconSize string `json:"iconSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸"`
+	IconSize string `json:"iconSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文本颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文本颜色" l10n:"-"`
 
-	TextSize string `json:"textSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=文本字号"`
+	TextSize string `json:"textSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=文本字号" l10n:"-"`
 
-	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style,label=链接颜色"`
+	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style,label=链接颜色" l10n:"-"`
 
-	LinkColorHover string `json:"linkColorHover,omitempty" ct:"color,maxlen=200,sec=style,label=链接悬停颜色"`
+	LinkColorHover string `json:"linkColorHover,omitempty" ct:"color,maxlen=200,sec=style,label=链接悬停颜色" l10n:"-"`
 
-	IconBgColor string `json:"iconBgColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标背景色"`
+	IconBgColor string `json:"iconBgColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标背景色" l10n:"-"`
 
-	IconBgColorHover string `json:"iconBgColorHover,omitempty" ct:"color,maxlen=200,sec=style,label=图标悬停背景色"`
+	IconBgColorHover string `json:"iconBgColorHover,omitempty" ct:"color,maxlen=200,sec=style,label=图标悬停背景色" l10n:"-"`
 
-	IconColorHover string `json:"iconColorHover,omitempty" ct:"color,maxlen=200,sec=style,label=图标悬停颜色"`
+	IconColorHover string `json:"iconColorHover,omitempty" ct:"color,maxlen=200,sec=style,label=图标悬停颜色" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=对齐" l10n:"-"`
 
-	Layout string `json:"layout,omitempty" ct:"select,=单列竖排,inline=横向内联,grid2=双列网格,grid3=三列网格,sec=style,label=排列方式"`
+	Layout string `json:"layout,omitempty" ct:"select,=单列竖排,inline=横向内联,grid2=双列网格,grid3=三列网格,sec=style,label=排列方式" l10n:"-"`
 
 	Divided bool `json:"divided,omitempty" ct:"bool,sec=style,label=显示底部分隔线"`
 
-	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距"`
+	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

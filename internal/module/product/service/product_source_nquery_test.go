@@ -11,7 +11,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 	"go_wp/public/test/support"
 )
 
@@ -20,14 +20,14 @@ type countingStore struct {
 	calls int
 }
 
-func (c *countingStore) LoadTargets(ctx context.Context, lang string, hashes []string) (map[string]string, error) {
+func (c *countingStore) TranslateSources(ctx context.Context, projectID, lang string, items []l10n.SourceTranslation) (map[l10n.SourceTranslation]string, error) {
 	c.mu.Lock()
 	c.calls++
 	c.mu.Unlock()
-	return map[string]string{}, nil
+	return map[l10n.SourceTranslation]string{}, nil
 }
 
-var _ i18n.ContentStore = (*countingStore)(nil)
+var _ l10n.SourceTranslator = (*countingStore)(nil)
 
 func TestCollectionRelatedTranslationQueryCountDoesNotGrowWithProducts(t *testing.T) {
 	counts := map[int]int{}

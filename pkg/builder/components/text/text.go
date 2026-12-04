@@ -23,34 +23,34 @@ const (
 )
 
 type Binding struct {
-	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段"`
-	Fallback string `json:"fallback,omitempty"`
+	Field    string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段" l10n:"-"`
+	Fallback string `json:"fallback,omitempty" l10n:"-"`
 }
 
 type Props struct {
 	// Mode 内容模式：richtext = 富文本（Trix 所见即所得），plaintext = 纯文本（多行输入）。
 	// 两者对作者是同一件事的两种编辑形态，所以默认给富文本（排版能力强），
 	// 纯文本只在需要「行内文字」时才有意义（见下面的 PlainTag）。
-	Mode string `json:"mode,omitempty" ct:"select,richtext=富文本,plaintext=纯文本,default=richtext,sec=content,label=内容模式"`
+	Mode string `json:"mode,omitempty" ct:"select,richtext=富文本,plaintext=纯文本,default=richtext,sec=content,label=内容模式" l10n:"-"`
 
 	// PlainTag 只对纯文本有意义：段落 = 独占一行（<p>），行内 = 与前后文字接排（<span>）。
 	// 富文本由编辑器自己产出段落，这一项不参与。
-	PlainTag string `json:"plainTag,omitempty" ct:"select,p=独占一段,span=接在前后的文字中间,default=p,sec=content,label=文字排布"`
+	PlainTag string `json:"plainTag,omitempty" ct:"select,p=独占一段,span=接在前后的文字中间,default=p,sec=content,label=文字排布" l10n:"-"`
 
-	Text string `json:"text,omitempty" ct:"richtext,maxlen=30000,sec=content"`
+	Text string `json:"text,omitempty" ct:"richtext,maxlen=30000,sec=content" l10n:"html"`
 
 	Binding *Binding `json:"binding,omitempty"`
 
 	Typography core.TextStyle `json:"typography,omitempty"`
 
-	ParagraphSpacing string `json:"paragraphSpacing,omitempty" ct:"dimension,maxlen=30,sec=style"`
+	ParagraphSpacing string `json:"paragraphSpacing,omitempty" ct:"dimension,maxlen=30,sec=style" l10n:"-"`
 
 	// Align 整块文字的对齐：三端各自可设，空 = 继承上一端。
 	Align Align `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style" l10n:"-"`
 
-	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style"`
+	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style" l10n:"-"`
 
 	LineClamp int `json:"lineClamp,omitempty" ct:"slider,min=0,max=10,step=1,sec=style"`
 
@@ -61,9 +61,9 @@ type Props struct {
 
 // Align 三端对齐值（left / center / right，空 = 继承）。
 type Align struct {
-	Desktop string `json:"desktop,omitempty"`
-	Tablet  string `json:"tablet,omitempty"`
-	Mobile  string `json:"mobile,omitempty"`
+	Desktop string `json:"desktop,omitempty" l10n:"-"`
+	Tablet  string `json:"tablet,omitempty" l10n:"-"`
+	Mobile  string `json:"mobile,omitempty" l10n:"-"`
 }
 
 var Widget = core.Atom[Props]{
@@ -82,8 +82,6 @@ var Widget = core.Atom[Props]{
 		ContentKeys: []string{"text"},
 
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"text"},
 	},
 }
 

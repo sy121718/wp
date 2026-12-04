@@ -1,6 +1,9 @@
 package contentdto
 
-import "go_wp/pkg/pagination"
+import (
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	"go_wp/pkg/pagination"
+)
 
 // OptionResp 是页面下拉项：只交标识与名称。
 type OptionResp struct {
@@ -82,6 +85,7 @@ type ArticleNewPageResp struct {
 // ArticleListRowResp 是文章列表行的渲染数据。
 type ArticleListRowResp struct {
 	ID        string
+	ProjectID string
 	Title     string
 	Slug      string
 	Excerpt   string
@@ -114,11 +118,17 @@ type ArticleListPageResp struct {
 
 	StaleImpact *StaleImpactResp
 
+	// ProjectID / Projects 是工程上下文：文章按工程隔离，
+	// 筛选卡与所有行内链接、删除表单都带这个值。
+	ProjectID string
+	Projects  []OptionResp
+
 	Pagination pagination.Page
 }
 
 // ArticleEditFormResp 是文章编辑表单的初值。
 type ArticleEditFormResp struct {
+	ProjectID        string
 	ID               string
 	Slug             string
 	Title            string
@@ -164,6 +174,9 @@ type ArticleEditPageResp struct {
 	TemplateEditURL string
 
 	Score any
+
+	// L10n 是编辑页的语种与槽位事实：非主语言时模板锁定非本地化字段，只渲染可翻译槽位。
+	L10n l10ncontract.EditFacts
 
 	ArticlePublishBlockResp
 	ArticleImportBlockResp

@@ -31,9 +31,3 @@ func TestSiteCompileOptions_WithPaths(t *testing.T) {
 		t.Fatalf("expected at least project + current path, got %d", len(opts))
 	}
 }
-
-func TestContentTranslationEnabled(t *testing.T) {
-	if ContentTranslationEnabled(context.Background(), nil, "", "zh-CN") {
-		t.Error("空工程 ID 时不应启用内容翻译")
-	}
-}

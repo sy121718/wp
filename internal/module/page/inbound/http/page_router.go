@@ -49,7 +49,6 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 	g.GET("/detail", handle.Detail)
 	g.POST("/draft/save", handle.SaveDraft)
 	// 译文保存是 JSON 写出口：写基座只对接 /api/ 端点（data-write-url 的契约）。
-	g.POST("/translations/save", pageview.HTMLFragment, adminHandle.SavePageTranslations)
 	g.GET("/revision/list", handle.ListRevisions)
 	g.POST("/build", handle.Build)
 	g.POST("/publish", handle.Publish)
@@ -99,8 +98,6 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 		adminPages.POST("/page-langs/restore", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRestore)
 
 		adminPages.POST("/page-langs/republish", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRepublish)
-
-		adminPages.GET("/pages/translations", mw.PageAuthz("/api/page/list"), adminHandle.PageTranslations)
 
 		adminPages.GET("/page-translation-misses", builtin.CasbinMiddlewareForPath("/api/page/list"),
 			adminHandle.TranslationMissesPage)

@@ -49,7 +49,9 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Item struct {
-	Title string `json:"title,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Title string `json:"title,omitempty" l10n:"plain"`
 
 	Open bool `json:"open,omitempty"`
 }
@@ -61,17 +63,17 @@ type Props struct {
 
 	Borderless bool `json:"borderless,omitempty" ct:"bool,sec=style,label=无边框"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=折叠项间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=折叠项间距" l10n:"-"`
 
-	TitleAlign string `json:"titleAlign,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=标题对齐"`
+	TitleAlign string `json:"titleAlign,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=标题对齐" l10n:"-"`
 
-	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=项背景色"`
+	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=项背景色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=项边框色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=项边框色" l10n:"-"`
 
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=展开态标题文字色"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=展开态标题文字色" l10n:"-"`
 
-	TitleSize string `json:"titleSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=标题字号"`
+	TitleSize string `json:"titleSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=标题字号" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

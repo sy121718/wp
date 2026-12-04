@@ -19,24 +19,24 @@ const (
 )
 
 type Props struct {
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页(无则兜底),default=static,sec=content,label=数据来源"`
-	Layout   string `json:"layout,omitempty" ct:"select,card=独立名片框,inline=简洁横排,default=card,sec=content,label=布局形态"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页(无则兜底),default=static,sec=content,label=数据来源" l10n:"-"`
+	Layout   string `json:"layout,omitempty" ct:"select,card=独立名片框,inline=简洁横排,default=card,sec=content,label=布局形态" l10n:"-"`
 
-	Name     string `json:"name,omitempty" ct:"string,maxlen=60,sec=content,label=作者名称(或兜底)"`
-	Role     string `json:"role,omitempty" ct:"string,maxlen=60,sec=content,label=头衔/职位"`
-	Bio      string `json:"bio,omitempty" ct:"textarea,maxlen=400,sec=content,label=个人简介"`
-	Avatar   string `json:"avatar,omitempty" ct:"media,sec=content,label=作者头像"`
-	LinkURL  string `json:"linkUrl,omitempty" ct:"url,maxlen=200,sec=content,label=主页链接"`
-	LinkText string `json:"linkText,omitempty" ct:"string,maxlen=24,sec=content,label=主页链接文字"`
+	Name     string `json:"name,omitempty" ct:"string,maxlen=60,sec=content,label=作者名称(或兜底)" l10n:"plain"`
+	Role     string `json:"role,omitempty" ct:"string,maxlen=60,sec=content,label=头衔/职位" l10n:"plain"`
+	Bio      string `json:"bio,omitempty" ct:"textarea,maxlen=400,sec=content,label=个人简介" l10n:"text"`
+	Avatar   string `json:"avatar,omitempty" ct:"media,sec=content,label=作者头像" l10n:"-"`
+	LinkURL  string `json:"linkUrl,omitempty" ct:"url,maxlen=200,sec=content,label=主页链接" l10n:"-"`
+	LinkText string `json:"linkText,omitempty" ct:"string,maxlen=24,sec=content,label=主页链接文字" l10n:"plain"`
 
 	ShowRole bool `json:"showRole,omitempty" ct:"bool,default=true,sec=content,label=显示头衔"`
 	ShowBio  bool `json:"showBio,omitempty" ct:"bool,default=true,sec=content,label=显示简介"`
 
-	BgColor     string             `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=名片背景色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=链接主色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=容器圆角"`
-	AvatarSize  string             `json:"avatarSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=头像尺寸"`
+	BgColor     string             `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=名片背景色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=链接主色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=容器圆角" l10n:"-"`
+	AvatarSize  string             `json:"avatarSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=头像尺寸" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -51,7 +51,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "作者信息框",
 		Hint:            "文章底部作者名片，含头像、头衔、简介与专栏主页跳转",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"name", "role", "bio", "linkText"},
 		DefaultProps: map[string]any{
 			"dataMode": ModeStatic,
 			"layout":   LayoutCard,

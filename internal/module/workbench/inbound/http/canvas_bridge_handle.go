@@ -96,7 +96,15 @@ func (h *Handle) PreviewDraft(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusConflict, "workbench", facing.New(workbenchenums.ErrDraftVersionStale))
 		return
 	}
-	h.renderPreview(c, document, page.ProjectID, page.DraftPath, true, previewQueryLang(c), workbenchservice.PreviewDocPage)
+	h.renderPreview(c, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
+}
+
+// previewLang 取本次预览的语种：表单字段优先（草稿预览），其次查询串（GET 预览）。
+func previewLang(c *gin.Context, formLang string) string {
+	if v := strings.TrimSpace(formLang); v != "" {
+		return v
+	}
+	return previewQueryLang(c)
 }
 
 // previewQueryLang 读预览写端点的查询串语言：语言不是表单字段，仍走统一查询绑定。

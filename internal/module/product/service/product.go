@@ -150,6 +150,7 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	}); err != nil {
 		return nil, err
 	}
+	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
 	return s.toResp(ctx, e)
 }
 
@@ -347,6 +348,7 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 		return nil, err
 	}
 
+	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
 	return s.toResp(ctx, e)
 }
 

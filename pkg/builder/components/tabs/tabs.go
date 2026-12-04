@@ -52,31 +52,33 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Tab struct {
-	Label string `json:"label,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Icon string `json:"icon,omitempty"`
+	Label string `json:"label,omitempty" l10n:"plain"`
+
+	Icon string `json:"icon,omitempty" l10n:"-"`
 }
 
 type Props struct {
 	Tabs []Tab `json:"tabs,omitempty"`
 
-	NavStyle string `json:"navStyle,omitempty" ct:"select,=经典卡片,underline=极简下划线,segmented=胶囊分段器(Segmented),pills=圆角胶囊组,stage=舞台展示(Stage),sec=style,label=导航栏预设"`
+	NavStyle string `json:"navStyle,omitempty" ct:"select,=经典卡片,underline=极简下划线,segmented=胶囊分段器(Segmented),pills=圆角胶囊组,stage=舞台展示(Stage),sec=style,label=导航栏预设" l10n:"-"`
 
 	Vertical bool `json:"vertical,omitempty" ct:"bool,sec=style,label=竖向页签"`
 
-	NavAlign string `json:"navAlign,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=标签对齐"`
+	NavAlign string `json:"navAlign,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=标签对齐" l10n:"-"`
 
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色" l10n:"-"`
 
-	InactiveColor string `json:"inactiveColor,omitempty" ct:"color,maxlen=200,sec=style,label=未激活文字色"`
+	InactiveColor string `json:"inactiveColor,omitempty" ct:"color,maxlen=200,sec=style,label=未激活文字色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=导航边框色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=导航边框色" l10n:"-"`
 
-	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板背景色"`
+	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板背景色" l10n:"-"`
 
-	PanelPadding string `json:"panelPadding,omitempty" ct:"margin,maxlen=30,sec=style,label=面板内边距"`
+	PanelPadding string `json:"panelPadding,omitempty" ct:"margin,maxlen=30,sec=style,label=面板内边距" l10n:"-"`
 
-	PanelRadius string `json:"panelRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=面板圆角"`
+	PanelRadius string `json:"panelRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=面板圆角" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -168,15 +170,15 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"activeColor":     p.ActiveColor,
 		"activeTextColor": activeTextColor,
 		"inactiveColor":   p.InactiveColor,
-		"panelBg":        p.PanelBg,
-		"panelPadding":   p.PanelPadding,
-		"panelRadius":    p.PanelRadius,
-		"hasIcon":        core.BoolVar(hasIcon),
-		"styleUnderline": core.BoolVar(p.NavStyle == "underline"),
-		"styleSegmented": core.BoolVar(p.NavStyle == "segmented"),
-		"stylePills":     core.BoolVar(p.NavStyle == "pills"),
-		"styleStage":     core.BoolVar(p.NavStyle == "stage"),
-		"vertical":       core.BoolVar(p.Vertical),
+		"panelBg":         p.PanelBg,
+		"panelPadding":    p.PanelPadding,
+		"panelRadius":     p.PanelRadius,
+		"hasIcon":         core.BoolVar(hasIcon),
+		"styleUnderline":  core.BoolVar(p.NavStyle == "underline"),
+		"styleSegmented":  core.BoolVar(p.NavStyle == "segmented"),
+		"stylePills":      core.BoolVar(p.NavStyle == "pills"),
+		"styleStage":      core.BoolVar(p.NavStyle == "stage"),
+		"vertical":        core.BoolVar(p.Vertical),
 	}
 	lists := map[string][]map[string]string{"tabs": tabs}
 	if err := core.ApplyComponentCSSTmplLists(b, sel, tabsCSS, vars, lists); err != nil {

@@ -36,29 +36,29 @@ var insetIconNames = map[string]string{
 }
 
 type Inset struct {
-	Kind string `json:"kind,omitempty" ct:"select,none=纯线,text=嵌入文本,icon=嵌入图标,default=none,sec=content,label=样式"`
+	Kind string `json:"kind,omitempty" ct:"select,none=纯线,text=嵌入文本,icon=嵌入图标,default=none,sec=content,label=样式" l10n:"-"`
 
-	Text string `json:"text,omitempty" ct:"text,maxlen=50,sec=content,label=文案,showif=kind:text"`
+	Text string `json:"text,omitempty" ct:"text,maxlen=50,sec=content,label=文案,showif=kind:text" l10n:"text"`
 
-	FontSize   string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号,showif=kind:text|icon"`
-	FontWeight string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重,showif=kind:text"`
-	Color      string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=嵌入颜色,showif=kind:text|icon"`
+	FontSize   string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号,showif=kind:text|icon" l10n:"-"`
+	FontWeight string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重,showif=kind:text" l10n:"-"`
+	Color      string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=嵌入颜色,showif=kind:text|icon" l10n:"-"`
 
-	IconName string `json:"iconName,omitempty" ct:"icon,sec=content,label=嵌入图标,showif=kind:icon"`
+	IconName string `json:"iconName,omitempty" ct:"icon,sec=content,label=嵌入图标,showif=kind:icon" l10n:"-"`
 
-	Position string `json:"position,omitempty" ct:"select,center=居中,left=靠左,right=靠右,default=center,sec=content,label=位置,showif=kind:text|icon"`
+	Position string `json:"position,omitempty" ct:"select,center=居中,left=靠左,right=靠右,default=center,sec=content,label=位置,showif=kind:text|icon" l10n:"-"`
 
-	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=间距,showif=kind:text|icon"`
+	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=间距,showif=kind:text|icon" l10n:"-"`
 }
 
 type Props struct {
-	Style string `json:"style,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,default=solid,sec=style,label=线型"`
+	Style string `json:"style,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,default=solid,sec=style,label=线型" l10n:"-"`
 
-	Weight string `json:"weight,omitempty" ct:"dimension,maxlen=20,sec=style,label=线粗"`
+	Weight string `json:"weight,omitempty" ct:"dimension,maxlen=20,sec=style,label=线粗" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐" l10n:"-"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=线条颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=线条颜色" l10n:"-"`
 
 	// group 让嵌入子字段（kind/text/iconName/…）进入检查器与组件 schema：
 	// 没有它时 ParseControls 会整块跳过嵌套结构，嵌入功能在编辑器里不可达，
@@ -79,8 +79,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"text"},
 	},
 }
 

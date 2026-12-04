@@ -107,12 +107,19 @@ var declarations = []Declaration{
 		Note:     "订单流转链是订单详情的一部分，而订单本身不删除 —— 日志因此随订单存续；将来若支持订单归档，应与归档同步搬运而不是单独清理",
 	},
 	{
-
-		Table: "sys_translation", TimeColumn: "",
+		Table: "sys_localization", TimeColumn: "",
 		Retain:   0,
-		Executor: "i18n 孤儿清理命令（cmd/i18n-orphan，显式触发；默认 dry run，-apply 才删）",
-		Kind:     CleanupOrphan,
-		Note:     "内容寻址译文（project_id, source_hash, context, lang，迁移 195）：改原文后旧译文成为孤儿。判据是**引用关系**而不是时间 —— (A) hash 与原文不符（永远不可能被命中）、(B) 该工程源文档已不再引用这个 (hash, context)，两条判据与清理入口见 pkg/i18n/content_orphan.go。**不做自动清理**：源数据可能只是暂时缺失，自动删会丢掉人工翻译；只清工程级行，全局行（project_id IS NULL）保留，且输出「检出 N 行、清理 M 行」",
+		Executor: "（无需清理）",
+		Kind:     CleanupNone,
+		Note:     "内容槽位译文按 (project_id, entity_type, entity_id, slot_path, lang) 寻址，实体删除与 Repeater 删项由 l10n.PurgeEntity/PurgeSlotPrefix 在同事务级联清理；草稿侧过期由审核入口替换。存量一致性用只读巡检 cmd/l10n-audit 查（完成度、孤儿槽位、残留伴随字段），不做时间驱动的自动删除",
+	},
+
+	{
+		Table: "sys_l10n_job", TimeColumn: "update_time",
+		Retain:   30 * 24 * time.Hour,
+		Executor: "l10n 每小时任务（PurgeRetention）",
+		Kind:     CleanupDelete,
+		Note:     "AI 预译作业是运行记录：pending/running 参与活动唯一索引，必须保留；终态行（done/failed/skipped/canceled）只用于排障，保留 30 天后按工程分批删除，删除走 rls.InProjectScope 逐工程作用域",
 	},
 
 	{

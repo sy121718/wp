@@ -1,0 +1,126 @@
+package l10ndto
+
+import "time"
+
+// SlotView 是槽位卡片的渲染事实（模板只做显示）。
+type SlotCard struct {
+	EntityType     string
+	EntityID       string
+	Title          string
+	SlotPath       string
+	Lang           string
+	Kind           string
+	Source         string
+	Approved       string
+	ApprovedSource string
+	Draft          string
+	DraftEngine    string
+	Version        int64
+	Missing        bool
+	Stale          bool
+	Synced         bool
+	DraftStale     bool
+	Suggestions    []Suggestion
+}
+
+// Suggestion 是翻译记忆建议的一行事实。
+type Suggestion struct {
+	SourceText string
+	Text       string
+	ApprovedAt time.Time
+}
+
+// ProjectOption 是工程下拉的一项。
+type ProjectOption struct {
+	ID   string
+	Name string
+}
+
+// EntityRowView 是列表页一行：实体事实 + 完成度计数。
+type EntityRowView struct {
+	ID         string
+	Title      string
+	Path       string
+	Slots      int
+	Missing    int
+	Stale      int
+	Synced     int
+	DraftReady int
+	DraftStale int
+}
+
+// ListPageView 是翻译中心列表页的渲染事实。
+type ListPageView struct {
+	ProjectID  string
+	EntityType string
+	Lang       string
+	Keyword    string
+	Sync       string
+	Draft      string
+
+	Projects   []ProjectOption
+	Langs      []string
+	Types      []string
+	TypeLabels map[string]string
+
+	Rows    []EntityRowView
+	Total   int64
+	Page    int
+	Limit   int
+	ReqPath string
+
+	// AIAvailable 表示组合根装配了槽位翻译器；Setting 是工程级预译设置。
+	AIAvailable bool
+	Setting     SettingView
+}
+
+// SettingView 是工程级 AI 预译设置的渲染事实。
+type SettingView struct {
+	ProjectID      string
+	AutoTranslate  bool
+	ProviderKey    string
+	Model          string
+	MaxConcurrency int
+	BatchLimit     int
+	Version        int64
+}
+
+// OpResult 是 AI 动作与设置保存的统一片段事实。
+type OpResult struct {
+	Count   int
+	Message string
+}
+
+// EditorRow 是工作台一行槽位（模板按 Kind 选控件）。
+type EditorRow struct {
+	Path           string
+	Kind           string
+	Source         string
+	Approved       string
+	ApprovedSource string
+	Draft          string
+	DraftEngine    string
+	Version        int64
+	Missing        bool
+	Stale          bool
+	Synced         bool
+	DraftStale     bool
+	Suggestions    []Suggestion
+}
+
+// EditorPageView 是翻译工作台的渲染事实。
+type EditorPageView struct {
+	ProjectID  string
+	EntityType string
+	EntityID   string
+	Title      string
+	Path       string
+	Lang       string
+	Langs      []string
+	Rows       []EditorRow
+}
+
+// ImportResult 是导入回执：写入的槽位数。
+type ImportResult struct {
+	Count int
+}

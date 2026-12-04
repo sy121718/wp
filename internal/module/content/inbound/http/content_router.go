@@ -14,9 +14,10 @@ import (
 	contentmcp "go_wp/internal/module/content/inbound/mcp"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
@@ -29,7 +30,7 @@ type ContentDeps struct {
 	Core *appcore.Core
 
 	Invalidator       contentcontract.DependencyInvalidator
-	Store             i18n.ContentStore
+	Translator        l10n.SourceTranslator
 	Templates         contenttemplatecontract.ContentTemplateService
 	Pages             ArticlePagePort
 	Instances         presentationcontract.PresentationService
@@ -50,15 +51,30 @@ type ContentModule struct {
 	instances         presentationcontract.PresentationService
 	searchEntities    contentcontract.EntitySearchSource
 	publishedEntities presentationcontract.PublishedEntityIndex
+
+	// l10n 是编辑页的本地化读口（组合根注入，nil 时编辑页只显示主语言）。
+	l10n l10ncontract.EditReader
+}
+
+// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
+func (m *ContentModule) SetSourceTranslator(t l10n.SourceTranslator) {
+	if m == nil {
+		return
+	}
+	m.Service.SetSourceTranslator(t)
+}
+
+// SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
+func (m *ContentModule) SetEditReader(r l10ncontract.EditReader) {
+	if m == nil {
+		return
+	}
+	m.l10n = r
 }
 
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(d ContentDeps) (*ContentModule, error) {
-	store := d.Store
-	if store == nil {
-		store = i18n.NewDBContentStore(d.Core.DB)
-	}
-	svc := contentservice.NewService(d.Core.DB, d.Invalidator, store)
+	svc := contentservice.NewService(d.Core.DB, d.Invalidator, d.Translator)
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err
@@ -109,8 +125,7 @@ func (m *ContentModule) Setup() {
 	}
 	p := m.core.Platform
 	registerContentAPI(p.API, m.Service, m.Collections)
-	registerContentPages(p.AdminPages, m.Service, m.core.Projects, m.templates, m.pages, m.instances,
-		i18n.NewContentWriter(m.core.DB))
+	registerContentPages(p.AdminPages, m.Service, m.core.Projects, m.templates, m.pages, m.instances, m.l10n)
 	setupContentPublicRoutes(p.Router,
 		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities))
 	if p.Tools != nil {
@@ -137,18 +152,17 @@ func registerContentAPI(api *mw.RouteGroup, svc contentcontract.ContentService,
 	g.POST("/delete", handle.Delete)
 }
 
-// registerContentPages 挂后台页面组；跨模块端口与译文写入器都是入参，只由 Setup 调用。
-//
-// translations 可为 nil —— 译文页此时不写译文（读取与管理照常）。
+// registerContentPages 挂后台页面组；跨模块端口与本地化读口都是入参，只由 Setup 调用。
 func registerContentPages(pages *gin.RouterGroup, contents contentcontract.ContentService,
 	projects ArticleProjectPort, templates contenttemplatecontract.ContentTemplateService,
 	pageSvc ArticlePagePort, instances presentationcontract.PresentationService,
-	translations *i18n.ContentWriter) {
+	l10nEditor l10ncontract.EditReader) {
 	if pages == nil {
 		return
 	}
 
 	articlePages := NewArticlePageHandle(contents, projects, templates, instances, pageSvc)
+	articlePages.l10n = l10nEditor
 
 	pages.GET("/articles",
 		mw.PageAuthz("/api/content/list"),
@@ -176,15 +190,6 @@ func registerContentPages(pages *gin.RouterGroup, contents contentcontract.Conte
 	pages.POST("/articles/delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete)
 
 	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete)
-
-	articleTranslations := NewArticleTranslationHandle(contents, translations)
-	pages.GET("/articles/translations",
-		mw.PageAuthz("/api/content/list"),
-		articleTranslations.ArticleTranslations)
-
-	pages.POST("/articles/translations/save",
-		builtin.CasbinMiddlewareForPath("/api/content/update"),
-		articleTranslations.SaveArticleTranslations)
 
 	pages.POST("/articles/score",
 		builtin.CasbinMiddlewareForPath("/api/content/list"),

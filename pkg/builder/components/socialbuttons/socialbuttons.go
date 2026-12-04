@@ -53,9 +53,11 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Item struct {
-	Platform string `json:"platform,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	URL string `json:"url,omitempty"`
+	Platform string `json:"platform,omitempty" l10n:"-"`
+
+	URL string `json:"url,omitempty" l10n:"-"`
 }
 
 type ColorMode string
@@ -78,21 +80,21 @@ const (
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	Color ColorMode `json:"color,omitempty" ct:"select,brand=品牌色,mono=灰色,custom=自定义,default=brand,sec=style,label=配色"`
+	Color ColorMode `json:"color,omitempty" ct:"select,brand=品牌色,mono=灰色,custom=自定义,default=brand,sec=style,label=配色" l10n:"-"`
 
-	Variant string `json:"variant,omitempty" ct:"select,solid=实心底,outline=描边,ghost=纯图标透明底,default=solid,sec=style,label=外观风格"`
+	Variant string `json:"variant,omitempty" ct:"select,solid=实心底,outline=描边,ghost=纯图标透明底,default=solid,sec=style,label=外观风格" l10n:"-"`
 
-	CustomColor string `json:"customColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
+	CustomColor string `json:"customColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色" l10n:"-"`
 
-	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮尺寸"`
+	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮尺寸" l10n:"-"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标间距" l10n:"-"`
 
-	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=横向,vertical=竖向,default=horizontal,sec=style,label=排列方向"`
+	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=横向,vertical=竖向,default=horizontal,sec=style,label=排列方向" l10n:"-"`
 
-	Shape string `json:"shape,omitempty" ct:"select,circle=圆形,rounded=圆角,square=方形,default=circle,sec=style,label=形状"`
+	Shape string `json:"shape,omitempty" ct:"select,circle=圆形,rounded=圆角,square=方形,default=circle,sec=style,label=形状" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=对齐" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

@@ -82,7 +82,6 @@ func TestBulkDeleteResultSentences(t *testing.T) {
 	}
 	for _, notice := range []pageMsg{
 		pagesLocalNoticeMissingID,
-		pagesLocalNoticeMissingPageID,
 		pagesLocalNoticeProjectNameRequired,
 		pagesLocalNoticePathRequired,
 	} {

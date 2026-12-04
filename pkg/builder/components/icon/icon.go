@@ -43,17 +43,17 @@ func iconPath(name string) (string, bool) {
 
 type Props struct {
 	// 取值是图标源（pkg/view/ui/icons，1867 个）里的图标名，由检查器的图标选择器点选。
-	IconName string `json:"iconName,omitempty" ct:"icon,default=star,sec=content,label=图标"`
+	IconName string `json:"iconName,omitempty" ct:"icon,default=star,sec=content,label=图标" l10n:"-"`
 
-	Link string `json:"link,omitempty" ct:"url,sec=content,label=跳转链接"`
+	Link string `json:"link,omitempty" ct:"url,sec=content,label=跳转链接" l10n:"-"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色" l10n:"-"`
 
-	BoxShape string `json:"boxShape,omitempty" ct:"select,=纯图标,circle=圆形底框,rounded=圆角方框,sec=style,label=外框形态"`
+	BoxShape string `json:"boxShape,omitempty" ct:"select,=纯图标,circle=圆形底框,rounded=圆角方框,sec=style,label=外框形态" l10n:"-"`
 
-	BoxBg string `json:"boxBg,omitempty" ct:"color,maxlen=200,sec=style,label=外框底色,showif=boxShape:circle|rounded"`
+	BoxBg string `json:"boxBg,omitempty" ct:"color,maxlen=200,sec=style,label=外框底色,showif=boxShape:circle|rounded" l10n:"-"`
 
-	BoxPadding string `json:"boxPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=外框内距,showif=boxShape:circle|rounded"`
+	BoxPadding string `json:"boxPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=外框内距,showif=boxShape:circle|rounded" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

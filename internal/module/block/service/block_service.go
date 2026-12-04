@@ -9,7 +9,9 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	blockmodel "go_wp/internal/module/block/model"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 )
 
@@ -25,6 +27,24 @@ type Service struct {
 	referenced func(ctx context.Context, blockID string) (bool, error)
 
 	usages func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
+
+	enqueuer l10ncontract.PreTranslateEnqueuer
+}
+
+// SetL10nEnqueuer 接主语言内容变更的异步预译端口。
+func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
+	if s == nil {
+		return
+	}
+	s.enqueuer = e
+}
+
+// enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
+func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
+	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
+		return
+	}
+	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityBlock, entityID)
 }
 
 // NewService 交出区块服务：库表在内部组合，工程与受控预设解析器是构造实参。

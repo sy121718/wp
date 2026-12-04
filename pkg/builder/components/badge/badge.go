@@ -19,7 +19,7 @@ const (
 const defaultColor = "var(--sky-c-primary, #2563eb)"
 
 type Props struct {
-	Text string `json:"text,omitempty" ct:"text,maxlen=50,sec=content,label=文字"`
+	Text string `json:"text,omitempty" ct:"text,maxlen=50,sec=content,label=文字" l10n:"text"`
 
 	Count int `json:"count,omitempty" ct:"int,min=0,max=99999,sec=content,label=数字计数(大于0时显示数字角标)"`
 
@@ -27,21 +27,21 @@ type Props struct {
 
 	Dot bool `json:"dot,omitempty" ct:"bool,sec=content,label=前置状态圆点"`
 
-	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=前置小图标"`
+	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=前置小图标" l10n:"-"`
 
-	Link string `json:"link,omitempty" ct:"url,sec=content,label=跳转链接"`
+	Link string `json:"link,omitempty" ct:"url,sec=content,label=跳转链接" l10n:"-"`
 
-	Variant string `json:"variant,omitempty" ct:"select,solid=实心,outline=描边,soft=浅底,default=solid,sec=style,label=风格"`
+	Variant string `json:"variant,omitempty" ct:"select,solid=实心,outline=描边,soft=浅底,default=solid,sec=style,label=风格" l10n:"-"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=主色调"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=主色调" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色覆盖"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色覆盖" l10n:"-"`
 
-	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号"`
+	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号" l10n:"-"`
 
-	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距"`
+	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -57,8 +57,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"text"},
 	},
 }
 

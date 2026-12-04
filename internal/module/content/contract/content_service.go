@@ -183,7 +183,7 @@ type ContentService interface {
 	Delete(ctx context.Context, req *contentdto.DeleteReq) (err error)
 
 	// BulkDeleteArticles 在一个事务里删除多篇文章：任一失败整批回滚。
-	BulkDeleteArticles(ctx context.Context, ids []string) error
+	BulkDeleteArticles(ctx context.Context, projectID string, ids []string) error
 
 	ResolverFor(ctx context.Context, entityType, entityID string) (r source.ContentResolver, err error)
 

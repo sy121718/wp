@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	src "go_wp/pkg/builder/source"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 )
 
@@ -66,9 +67,13 @@ type RenderContext struct {
 
 	Lang string
 
-	Translate func(key, fallback string) string
+	// L10n 是发布期冻结的实体译文快照：编译只读 approved 值，草稿不进入渲染。
+	L10n *publish.L10nSnapshot
 
-	ContentTranslate func(sourceText, contentContext string) string
+	// EntityStack 是渲染期的实体栈；空栈表示当前节点不属于任何可本地化实体。
+	EntityStack []l10n.EntityRef
+
+	Translate func(key, fallback string) string
 
 	Locales []LocaleLink
 
@@ -116,6 +121,8 @@ type LocaleLink struct {
 }
 
 func (c *RenderContext) Text(key, fallback string) string {
+	// 构建期取词的唯一入口（Jet 的 t 也指向这里）：登记后发布内核可按 key 精准失效。
+	c.RecordI18nKey(key)
 	if c != nil && c.Translate != nil {
 		if text := c.Translate(key, fallback); text != "" {
 			return text
@@ -290,6 +297,42 @@ type UsageRecorder interface {
 	UseNavigation(navigationID string)
 
 	UseBlock(blockID string)
+}
+
+// I18nKeyUsageRecorder 记录构建期实际取过词的系统词条 key。
+//
+// 用可选接口而不是往 UsageRecorder 加第四个方法：记录能力属于发布内核的
+// 依赖采集，不要求每个渲染桩都实现。实现了就记，没实现就只取词。
+type I18nKeyUsageRecorder interface {
+	UseI18nKey(key string)
+}
+
+// L10nUsageRecorder 记录构建期读过内容槽位的实体（sys_localization）。
+//
+// 与 I18nKeyUsageRecorder 同理：记录能力属于发布内核的依赖采集，
+// 渲染桩不实现就只取译文，不强制。
+type L10nUsageRecorder interface {
+	UseL10nEntity(entityType, entityID string)
+}
+
+// RecordL10nEntity 把一次槽位读取登记成构建依赖事实。
+func (c *RenderContext) RecordL10nEntity(entityType, entityID string) {
+	if c == nil || c.usage == nil || entityType == "" || entityID == "" {
+		return
+	}
+	if rec, ok := c.usage.(L10nUsageRecorder); ok {
+		rec.UseL10nEntity(entityType, entityID)
+	}
+}
+
+// RecordI18nKey 把一次取词登记成构建依赖事实。
+func (c *RenderContext) RecordI18nKey(key string) {
+	if c == nil || c.usage == nil || key == "" {
+		return
+	}
+	if rec, ok := c.usage.(I18nKeyUsageRecorder); ok {
+		rec.UseI18nKey(key)
+	}
 }
 
 // SetChildViewBuilder 将子节点接回本次编译的节点入口；派生上下文随值继承它。

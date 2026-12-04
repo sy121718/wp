@@ -47,7 +47,7 @@ const (
 type Props struct {
 	Speed float64 `json:"speed,omitempty" ct:"number,sec=content,label=速度(s)"`
 
-	Direction Direction `json:"direction,omitempty" ct:"select,left=向左,right=向右,default=left,sec=style,label=滚动方向"`
+	Direction Direction `json:"direction,omitempty" ct:"select,left=向左,right=向右,default=left,sec=style,label=滚动方向" l10n:"-"`
 
 	PauseOnHover bool `json:"pauseOnHover,omitempty" ct:"bool,sec=style,label=悬停暂停"`
 
@@ -55,15 +55,15 @@ type Props struct {
 
 	Tilt bool `json:"tilt,omitempty" ct:"bool,sec=style,label=斜向动感视角"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=间距" l10n:"-"`
 
-	Background string `json:"background,omitempty" ct:"color,maxlen=200,sec=style,label=背景色"`
+	Background string `json:"background,omitempty" ct:"color,maxlen=200,sec=style,label=背景色" l10n:"-"`
 
-	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距"`
+	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距" l10n:"-"`
 
-	ItemWidth string `json:"itemWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=单项固定宽度"`
+	ItemWidth string `json:"itemWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=单项固定宽度" l10n:"-"`
 
-	ItemHeight string `json:"itemHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=单项固定高度"`
+	ItemHeight string `json:"itemHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=单项固定高度" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

@@ -15,6 +15,7 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
@@ -57,7 +58,7 @@ func TestArticlesListTemplateRenders(t *testing.T) {
 		{ID: "a2", Slug: "second-post", Revision: 1, UpdatedAt: "2026-09-12 09:00",
 			Data: map[string]any{"title": "第二篇"}},
 	}
-	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, articleMsg{})
+	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, articleMsg{}, "", nil)
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -162,7 +163,7 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 			"seoTitle": "SEO 标题", "seoDescription": "SEO 描述",
 			"featuredImage": "/storage/image/cover.webp",
 		}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
+	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	data.ImportAvailable = true
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 	assertArticleFieldOrder(t, body)
@@ -379,7 +380,7 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
+	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	data.ArticleCopyListBlockResp = contentdto.ArticleCopyListBlockResp{
 		Visible: true,
 		Rows: []contentdto.ArticleCopyRowResp{
@@ -411,7 +412,7 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	}
 
 	// 未保存的文章不渲染该区块。
-	newData := articleEditPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "zh-CN", "")
+	newData := articleEditPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
 	if strings.Contains(bodyNew, `data-article-copies`) || strings.Contains(bodyNew, `tpl-article-visual`) {
 		t.Error("新建文章时不该渲染「转为可视化」入口")

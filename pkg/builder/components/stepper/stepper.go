@@ -67,8 +67,10 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Step struct {
-	Label string `json:"label,omitempty"`
-	Desc  string `json:"desc,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label string `json:"label,omitempty" l10n:"plain"`
+	Desc  string `json:"desc,omitempty" l10n:"plain"`
 }
 
 type Props struct {
@@ -77,17 +79,17 @@ type Props struct {
 	// Current 是当前进行到第几步（从 1 起）。小于它的是已完成、等于它是当前、大于它是未到达。
 	Current int `json:"current,omitempty" ct:"int,min=1,max=12,sec=content,label=当前步骤"`
 
-	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=横向,vertical=竖向,default=horizontal,sec=style,label=方向"`
+	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=横向,vertical=竖向,default=horizontal,sec=style,label=方向" l10n:"-"`
 
 	ShowNumbers bool `json:"showNumbers,omitempty" ct:"bool,sec=style,label=未完成显示序号"`
 
-	LabelPosition string `json:"labelPosition,omitempty" ct:"select,below=下方,right=右侧,hidden=隐藏,default=below,sec=style,label=文字位置"`
+	LabelPosition string `json:"labelPosition,omitempty" ct:"select,below=下方,right=右侧,hidden=隐藏,default=below,sec=style,label=文字位置" l10n:"-"`
 
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=进行中颜色"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=进行中颜色" l10n:"-"`
 
-	DoneColor string `json:"doneColor,omitempty" ct:"color,maxlen=200,sec=style,label=已完成颜色"`
+	DoneColor string `json:"doneColor,omitempty" ct:"color,maxlen=200,sec=style,label=已完成颜色" l10n:"-"`
 
-	LineColor string `json:"lineColor,omitempty" ct:"color,maxlen=200,sec=style,label=连接线颜色"`
+	LineColor string `json:"lineColor,omitempty" ct:"color,maxlen=200,sec=style,label=连接线颜色" l10n:"-"`
 
 	DotSize int `json:"dotSize,omitempty" ct:"int,min=16,max=64,sec=style,label=圆点尺寸(px)"`
 

@@ -16,22 +16,22 @@ const (
 )
 
 type Props struct {
-	DataMode  string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源"`
+	DataMode  string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
 	ShowThumb bool   `json:"showThumb,omitempty" ct:"bool,default=true,sec=content,label=显示缩略图"`
-	PrevLabel string `json:"prevLabel,omitempty" ct:"string,maxlen=24,sec=content,label=上一篇引导词"`
-	NextLabel string `json:"nextLabel,omitempty" ct:"string,maxlen=24,sec=content,label=下一篇引导词"`
+	PrevLabel string `json:"prevLabel,omitempty" ct:"string,maxlen=24,sec=content,label=上一篇引导词" l10n:"plain"`
+	NextLabel string `json:"nextLabel,omitempty" ct:"string,maxlen=24,sec=content,label=下一篇引导词" l10n:"plain"`
 
-	DemoPrevTitle string `json:"demoPrevTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例上一篇标题"`
-	DemoPrevURL   string `json:"demoPrevUrl,omitempty" ct:"url,maxlen=200,showif=dataMode:static,sec=content,label=示例上一篇链接"`
-	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例上一篇缩略图"`
-	DemoNextTitle string `json:"demoNextTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例下一篇标题"`
-	DemoNextURL   string `json:"demoNextUrl,omitempty" ct:"url,maxlen=200,showif=dataMode:static,sec=content,label=示例下一篇链接"`
-	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例下一篇缩略图"`
+	DemoPrevTitle string `json:"demoPrevTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例上一篇标题" l10n:"plain"`
+	DemoPrevURL   string `json:"demoPrevUrl,omitempty" ct:"url,maxlen=200,showif=dataMode:static,sec=content,label=示例上一篇链接" l10n:"-"`
+	DemoPrevThumb string `json:"demoPrevThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例上一篇缩略图" l10n:"-"`
+	DemoNextTitle string `json:"demoNextTitle,omitempty" ct:"string,maxlen=120,showif=dataMode:static,sec=content,label=示例下一篇标题" l10n:"plain"`
+	DemoNextURL   string `json:"demoNextUrl,omitempty" ct:"url,maxlen=200,showif=dataMode:static,sec=content,label=示例下一篇链接" l10n:"-"`
+	DemoNextThumb string `json:"demoNextThumb,omitempty" ct:"media,showif=dataMode:static,sec=content,label=示例下一篇缩略图" l10n:"-"`
 
-	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停主色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停主色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -46,7 +46,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "上下篇导航",
 		Hint:            "文章末尾前一篇/后一篇双栏卡片导航，支持缩略图与空态自适应",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"prevLabel", "nextLabel", "demoPrevTitle", "demoNextTitle"},
 		DefaultProps: map[string]any{
 			"dataMode":      ModeStatic,
 			"showThumb":     true,

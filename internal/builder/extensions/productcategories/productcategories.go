@@ -21,28 +21,30 @@ const (
 )
 
 type StaticCategory struct {
-	Name        string `json:"name,omitempty"`
-	Slug        string `json:"slug,omitempty"`
-	Image       string `json:"image,omitempty"`
-	Description string `json:"description,omitempty"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Name        string `json:"name,omitempty" l10n:"-"`
+	Slug        string `json:"slug,omitempty" l10n:"-"`
+	Image       string `json:"image,omitempty" l10n:"-"`
+	Description string `json:"description,omitempty" l10n:"-"`
 	Count       int    `json:"count,omitempty"`
-	Subcats     string `json:"subcats,omitempty"`
+	Subcats     string `json:"subcats,omitempty" l10n:"-"`
 }
 
 type Props struct {
-	DataMode  string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=读取真实商品分类,default=static,sec=content,label=数据来源"`
-	Heading   string           `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题"`
-	Style     string           `json:"style,omitempty" ct:"select,grid=卡片网格,circle=圆形图标,pills=轻量胶囊,mask-subcat=悬停遮罩二级分类,default=grid,sec=content,label=展示形态"`
+	DataMode  string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=读取真实商品分类,default=static,sec=content,label=数据来源" l10n:"-"`
+	Heading   string           `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题" l10n:"plain"`
+	Style     string           `json:"style,omitempty" ct:"select,grid=卡片网格,circle=圆形图标,pills=轻量胶囊,mask-subcat=悬停遮罩二级分类,default=grid,sec=content,label=展示形态" l10n:"-"`
 	Columns   int              `json:"columns,omitempty" ct:"int,min=2,max=6,default=4,sec=content,label=每行列数"`
 	Limit     int              `json:"limit,omitempty" ct:"int,min=1,max=24,default=8,sec=content,label=数量上限"`
 	ShowDesc  bool             `json:"showDesc,omitempty" ct:"bool,default=true,sec=content,label=显示分类简介"`
 	ShowCount bool             `json:"showCount,omitempty" ct:"bool,default=true,sec=content,label=显示商品数量角标"`
 	Items     []StaticCategory `json:"items,omitempty"`
 
-	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=高亮主色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=高亮主色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -75,7 +77,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "商品分类橱窗",
 		Hint:            "网格/圆图/胶囊/悬停子分类遮罩展示商品类目与数量角标",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"heading"},
 		DefaultProps: map[string]any{
 			"dataMode":  ModeStatic,
 			"heading":   "按品类选购",

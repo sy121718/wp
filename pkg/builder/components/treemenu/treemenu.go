@@ -48,8 +48,10 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Item struct {
-	Label string `json:"label,omitempty"`
-	URL   string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label string `json:"label,omitempty" l10n:"plain"`
+	URL   string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接" l10n:"-"`
 	// Children 是子菜单项；非空时该项变成可展开的枝。
 	Children []Item `json:"children,omitempty"`
 }
@@ -58,13 +60,13 @@ type Props struct {
 	Items []Item `json:"items,omitempty"`
 
 	// ActiveText 是当前项的标签（按文字匹配点亮路径），空表示不高亮。
-	ActiveText string `json:"activeText,omitempty" ct:"text,maxlen=40,sec=content,label=当前项文字"`
+	ActiveText string `json:"activeText,omitempty" ct:"text,maxlen=40,sec=content,label=当前项文字" l10n:"-"`
 
-	LineColor string `json:"lineColor,omitempty" ct:"color,maxlen=200,sec=style,label=枝杈线颜色"`
+	LineColor string `json:"lineColor,omitempty" ct:"color,maxlen=200,sec=style,label=枝杈线颜色" l10n:"-"`
 
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=菜单文字色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=菜单文字色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

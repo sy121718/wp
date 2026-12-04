@@ -3,6 +3,8 @@ package navigationhttp
 import (
 	"context"
 	"errors"
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/response"
 	"net/http"
 	"net/url"
@@ -15,8 +17,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/backpath"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 
@@ -70,6 +70,9 @@ type navigationPageHandle struct {
 	projects    projectcontract.ProjectLister
 
 	blocks BlockPanelPort
+
+	// l10n 是编辑页的语种与槽位读口（组合根注入）。
+	l10n l10ncontract.EditReader
 }
 
 func NewNavigationPageHandle(navigations navigationcontract.NavigationService,
@@ -167,6 +170,8 @@ func (h *navigationPageHandle) NavigationEditPage(c *gin.Context) {
 			PanelBlockID: panelID, PanelWidth: item.PanelWidth,
 		},
 		PanelAvail: panelAvail, PanelBlocks: blocks,
+
+		L10n: h.editFactsOf(c.Request.Context(), projectID, id, query.Lang),
 	})
 }
 
@@ -439,256 +444,19 @@ func panelBlockName(tr func(key, fallback string) string, kind, title string) st
 	return pos + "·" + t
 }
 
-type navigationTranslationHandle struct {
-	navigations navigationcontract.NavigationService
-	projects    projectcontract.ProjectLister
-	writer      *i18n.ContentWriter
-}
-
-type navigationTranslationSourceOpen interface {
-	OpenSourceIndex(ctx context.Context, projectID string) (navigationcontract.SourceIndex, error)
-}
-
-func (h *navigationTranslationHandle) sourceIndex(ctx context.Context, projectID string) (navigationcontract.SourceIndex, error) {
-	if h == nil || h.navigations == nil {
-		return nil, nil
-	}
-	opener, ok := h.navigations.(navigationTranslationSourceOpen)
-	if !ok {
-		return nil, nil
-	}
-	return opener.OpenSourceIndex(ctx, projectID)
-}
-
-func indexFailureFact(err error) navigationdto.NavigationLoadError {
-	return navigationLoadErrorOf(err)
-}
-
-func NewNavigationTranslationHandle(navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectLister, writer *i18n.ContentWriter) *navigationTranslationHandle {
-	return &navigationTranslationHandle{navigations: navigations, projects: projects, writer: writer}
-}
-
-func navigationTranslationContext() string {
-	return i18n.ContentContext("navigation", "label")
-}
-
-func (h *navigationTranslationHandle) NavigationTranslations(c *gin.Context) {
-	query, err := binding.ParseQuery[navigationdto.NavigationTranslationsQuery](c)
-	if err != nil {
-		pageview.FailParam(c, "navigation")
-		return
-	}
-	projectID := strings.TrimSpace(query.Project)
-	lang := strings.TrimSpace(query.Lang)
-	data := h.build(c.Request.Context(), projectID, lang, navTr(c))
-	data.Filter(strings.TrimSpace(query.Keyword))
-
-	data.LoadDegraded = data.AnyGroupFailed()
-	pageview.RenderPage(c, NavigationTranslationsTemplate, data)
-}
-
-func scopeProjectID(data *navigationdto.NavigationTranslationsPageResp, formProjectID string) string {
-	if data != nil && strings.TrimSpace(data.ProjectID) != "" {
-		return strings.TrimSpace(data.ProjectID)
-	}
-	return strings.TrimSpace(formProjectID)
-}
-
-func navigationTranslationFilteredLocation(projectID, lang, keyword string) string {
-	q := url.Values{"lang": {lang}}
-	if projectID != "" {
-		q.Set("project", projectID)
-	}
-	if keyword != "" {
-		q.Set("keyword", keyword)
-	}
-	return "/admin/navigations/translations?" + q.Encode()
-}
-
-func (h *navigationTranslationHandle) build(ctx context.Context, projectID, lang string,
-	tr func(key, fallback string) string) *navigationdto.NavigationTranslationsPageResp {
-	data := &navigationdto.NavigationTranslationsPageResp{
-
-		Title: navigationenums.TranslationHeading, ProjectID: projectID, Lang: lang,
-		Groups:    []navigationdto.NavigationTranslationGroup{},
-		NoProject: projectID == "" && h.projects == nil,
-	}
-	for _, code := range i18n.AvailableLangs() {
-		data.Langs = append(data.Langs, navigationdto.TranslationLangOption{Code: code, Label: code, Active: code == lang})
-	}
-	if h.projects != nil {
-		projects, perr := h.projects.List(ctx)
-		if perr != nil {
-			logger.Scene("navigation").Error(perr, "读取导航译文工程列表失败")
-			data.Errors = []string{tr(navigationenums.ErrProjectListFailed, "读取工程列表失败，请稍后重试")}
-			return data
-		}
-		data.NoProject = len(projects) == 0
-		if projectID == "" {
-			projectID = projectcontract.PickSelected("", projects)
-			data.ProjectID = projectID
-		}
-	}
-	if lang == "" || h.navigations == nil {
-		return data
-	}
-	if projectID == "" {
-		return data
-	}
-	index, ierr := h.sourceIndex(ctx, projectID)
-	if ierr != nil {
-
-		logger.Scene("navigation").With("project", projectID).Error(ierr, "读取导航来源索引失败")
-		fact := indexFailureFact(ierr)
-		data.Errors = []string{tr(fact.Key, fact.Fallback)}
-		return data
-	}
-	if index == nil {
-
-		logger.Scene("navigation").With("project", projectID).
-			Error(errors.New("导航来源索引未装配"), "导航译文工作台：来源索引端口缺失")
-		fact := navigationLoadErrorOf(errors.New("导航来源索引未装配"))
-		data.Errors = []string{tr(fact.Key, fact.Fallback)}
-		return data
-	}
-
-	failed := map[string]navigationdto.NavigationLoadError{}
-	for _, f := range index.KindErrors() {
-		if f.Kind == "" {
-			continue
-		}
-		failed[f.Kind] = navigationLoadErrorOf(f.Err)
-	}
-
-	seen := map[string]bool{}
-	hashes := make([]string, 0, 8)
-	type rowRef struct {
-		groupIdx int
-		rowIdx   int
-		hash     string
-	}
-	var refs []rowRef
-
-	groupOf := map[string]int{}
-	for _, kind := range navigationTranslationKinds() {
-
-		groupOf[kind] = len(data.Groups)
-		fact, ok := failed[kind]
-		data.Groups = append(data.Groups, navigationdto.NavigationTranslationGroup{
-			Kind: kind, Title: navKindTitleKey(kind), Rows: []navigationdto.NavigationTranslationRow{},
-			LoadFailed: ok, LoadError: fact,
-		})
-	}
-	for _, entry := range index.Entries() {
-		if seen[entry.Hash] {
-			continue
-		}
-
-		if !i18n.ShouldTranslateContent(entry.Source) {
-			continue
-		}
-		seen[entry.Hash] = true
-		hashes = append(hashes, entry.Hash)
-		home := translationRowKind(entry.Kinds)
-		gi, ok := groupOf[home]
-		if !ok {
-
-			continue
-		}
-		data.NoteHashKind(entry.Hash, home)
-		for _, k := range entry.Kinds {
-			if k == home {
-				continue
-			}
-			data.NoteHashKind(entry.Hash, k)
-		}
-		refs = append(refs, rowRef{groupIdx: gi, rowIdx: len(data.Groups[gi].Rows), hash: entry.Hash})
-		data.Groups[gi].Rows = append(data.Groups[gi].Rows, navigationdto.NavigationTranslationRow{
-			Context: entry.Context, Kind: home,
-			Path: indexEntryPath(index, entry), Source: entry.Source, SourceHash: entry.Hash,
-		})
-	}
-	for i := range data.Groups {
-		data.RowCount += len(data.Groups[i].Rows)
-	}
-	data.HasData = data.RowCount > 0
-	data.VisibleCount = data.RowCount
-	if h.writer != nil && len(hashes) > 0 {
-
-		targets, lerr := h.writer.LoadTargetsForProject(ctx, projectID, lang, hashes)
-		if lerr != nil {
-			logger.Scene("navigation").With("lang", lang).Error(lerr, "读取现有导航译文失败")
-		} else {
-			for _, r := range refs {
-				if t, ok := targets[i18n.ContentIndexKey(r.hash, navigationTranslationContext())]; ok && t != "" {
-					data.Groups[r.groupIdx].Rows[r.rowIdx].Target = t
-					data.Groups[r.groupIdx].Rows[r.rowIdx].Translated = true
-					data.Done++
-				}
-			}
-		}
-	}
-
-	data.SuccessURL = navigationTranslationFilteredLocation(data.ProjectID, data.Lang, data.Keyword)
-	return data
-}
-
-func navKindTitleKey(kind string) string {
-	switch kind {
-	case navKindHeaderMobile:
-		return navigationenums.KindHeaderMobile
-	case navKindFooter:
-		return navigationenums.KindFooter
-	case navKindFooterMobile:
-		return navigationenums.KindFooterMobile
-	default:
-		return navigationenums.KindHeader
-	}
-}
-
-func navigationTranslationKinds() []string {
-	return []string{navKindHeader, navKindHeaderMobile, navKindFooter, navKindFooterMobile}
-}
-
-func translationRowKind(kinds []string) string {
-	rank := map[string]int{}
-	for i, k := range navigationTranslationKinds() {
-		rank[k] = i
-	}
-	best, bestRank := "", len(rank)
-	for _, k := range kinds {
-		r, ok := rank[k]
-		if !ok {
-			continue
-		}
-		if r < bestRank {
-			best, bestRank = k, r
-		}
-	}
-	return best
-}
-
-func indexEntryPath(index navigationcontract.SourceIndex, entry navigationcontract.TranslationSourceEntry) string {
-	if nodes, ok := index.(navigationcontract.SourceIndexNodes); ok {
-		for _, n := range nodes.Nodes(entry.Hash) {
-			if p := strings.TrimSpace(n.Path); p != "" {
-				return p
-			}
-		}
-		return ""
-	}
-	return ""
-}
-
-func navigationLoadErrorOf(err error) navigationdto.NavigationLoadError {
-	if fact, ok := facing.FactOf(err); ok {
-		return navigationdto.NavigationLoadError{Key: fact.Key, Fallback: fact.Fallback}
-	}
-	return navigationdto.NavigationLoadError{Key: navigationenums.InternalKey, Fallback: "操作失败，请稍后重试（细节只进日志）"}
-}
-
 const navigationListPath = "/admin/navigations"
+
+// editFactsOf 取该导航在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
+func (h *navigationPageHandle) editFactsOf(ctx context.Context, projectID, id, lang string) l10ncontract.EditFacts {
+	if h.l10n == nil {
+		return l10ncontract.EditFacts{}
+	}
+	facts, err := h.l10n.EditFacts(ctx, projectID, l10n.EntityNavigation, id, lang)
+	if err != nil {
+		return l10ncontract.EditFacts{}
+	}
+	return facts
+}
 
 func navListBack(c *gin.Context) string {
 	return backpath.FromRequest(c.Request.URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind")

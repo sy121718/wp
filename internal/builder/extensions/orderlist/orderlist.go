@@ -19,21 +19,21 @@ const (
 )
 
 type Props struct {
-	Title string `json:"title,omitempty" ct:"string,maxlen=40,sec=content,label=标题"`
+	Title string `json:"title,omitempty" ct:"string,maxlen=40,sec=content,label=标题" l10n:"plain"`
 
 	ShowTitle bool `json:"showTitle,omitempty" ct:"bool,sec=content,label=显示标题"`
 
 	PageSize int `json:"pageSize,omitempty" ct:"int,min=1,max=50,default=10,sec=content,label=每页条数"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=强调色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=强调色" l10n:"-"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 
-	BtnRadius string `json:"btnRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角"`
+	BtnRadius string `json:"btnRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -59,8 +59,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 			"pageSize":  10,
 		},
 		TypeName: Type,
-
-		Translatable: []string{"title"},
 	},
 }}
 

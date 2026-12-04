@@ -16,9 +16,10 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contentmodel "go_wp/internal/module/content/model"
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/bulkids"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/richtext"
@@ -30,7 +31,9 @@ type Service struct {
 
 	invalidator contentcontract.DependencyInvalidator
 
-	contentStore i18n.ContentStore
+	translator l10n.SourceTranslator
+
+	enqueuer l10ncontract.PreTranslateEnqueuer
 }
 
 func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Entity) {
@@ -45,13 +48,37 @@ func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Enti
 	}
 }
 
-// NewService 构造内容服务：依赖失效端口与译文存储都是构造型依赖。
+// NewService 构造内容服务：依赖失效端口与内容译文读口都是构造型依赖。
 //
-// invalidator 由发布扇出实现（*publish.Fanout），store 是数据库译文存储；
-// 两者都可以为 nil —— 分别为「内容变更不标记待重建」与「不翻译」，业务写入照常。
+// invalidator 由发布扇出实现（*publish.Fanout），translator 读 sys_localization
+// 已审译文；两者都可以为 nil —— 分别为「内容变更不标记待重建」与「不翻译」，业务写入照常。
 func NewService(db *gorm.DB, invalidator contentcontract.DependencyInvalidator,
-	store i18n.ContentStore) *Service {
-	return &Service{m: contentmodel.NewModel(db), invalidator: invalidator, contentStore: store}
+	translator l10n.SourceTranslator) *Service {
+	return &Service{m: contentmodel.NewModel(db), invalidator: invalidator, translator: translator}
+}
+
+// SetL10nEnqueuer 接主语言内容变更的异步预译端口。
+func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
+	if s == nil {
+		return
+	}
+	s.enqueuer = e
+}
+
+// enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
+func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
+	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
+		return
+	}
+	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityArticle, entityID)
+}
+
+// SetSourceTranslator 晚接内容译文读口：模块先构造，本地化服务就绪后由组合根注入。
+func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
+	if s == nil {
+		return
+	}
+	s.translator = t
 }
 
 var _ contentcontract.ContentService = (*Service)(nil)
@@ -59,11 +86,11 @@ var _ contentcontract.ContentService = (*Service)(nil)
 var _ contentcontract.ContentDataSource = (*Service)(nil)
 
 func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *contentdto.ContentResp, err error) {
-	if req == nil || !contentcontract.IsValidType(req.EntityType) || req.Slug == "" {
+	if req == nil || !contentcontract.IsValidType(req.EntityType) || req.Slug == "" || uuid.Validate(req.ProjectID) != nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
-	if _, gerr := s.m.GetBySlug(ctx, req.EntityType, req.Slug); gerr == nil {
+	if _, gerr := s.m.GetBySlug(ctx, req.ProjectID, req.EntityType, req.Slug); gerr == nil {
 		return nil, contentenums.Err(contentenums.ErrSlugTaken)
 	} else if !errors.Is(gerr, gorm.ErrRecordNotFound) {
 		return nil, gerr
@@ -76,7 +103,7 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	raw, _ := json.Marshal(data)
 	now := time.Now().UTC()
 	e := &contentmodel.Entity{
-		ID: uuid.NewString(), EntityType: req.EntityType, Slug: req.Slug,
+		ID: uuid.NewString(), ProjectID: req.ProjectID, EntityType: req.EntityType, Slug: req.Slug,
 		Revision: 1, Data: raw, CreatedAt: now, UpdatedAt: now,
 	}
 	if err = s.m.Create(ctx, e); err != nil {
@@ -84,14 +111,15 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	}
 
 	s.notifyContentChanged(ctx, e)
+	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
 	return toResp(e, data), nil
 }
 
 func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *contentdto.ContentResp, err error) {
-	if req == nil || req.ID == "" {
+	if req == nil || req.ID == "" || uuid.Validate(req.ProjectID) != nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	e, err := s.m.Get(ctx, req.ID)
+	e, err := s.m.Get(ctx, req.ProjectID, req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, contentenums.Err(contentenums.ErrNotFound)
@@ -106,7 +134,7 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	now := time.Now().UTC()
 	// 锁内读改写在 model 里一次完成：并发的两次更新各自拿到递增后的 revision，
 	// 不会出现「读到同一个 revision、后提交者静默覆盖」。
-	revision, rows, uerr := s.m.UpdateDataTx(ctx, e.ID, raw, now)
+	revision, rows, uerr := s.m.UpdateDataTx(ctx, req.ProjectID, e.ID, raw, now)
 	if uerr != nil {
 		if errors.Is(uerr, gorm.ErrRecordNotFound) {
 			return nil, contentenums.Err(contentenums.ErrNotFound)
@@ -120,14 +148,15 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	e.Revision = revision
 	e.UpdatedAt = now
 	s.notifyContentChanged(ctx, e)
+	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
 	return toResp(e, data), nil
 }
 
 func (s *Service) Get(ctx context.Context, req *contentdto.GetReq) (res *contentdto.ContentResp, err error) {
-	if req == nil || req.ID == "" {
+	if req == nil || req.ID == "" || uuid.Validate(req.ProjectID) != nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	e, err := s.m.Get(ctx, req.ID)
+	e, err := s.m.Get(ctx, req.ProjectID, req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, contentenums.Err(contentenums.ErrNotFound)
@@ -165,7 +194,7 @@ func (s *Service) List(ctx context.Context, req *contentdto.ListReq) (list []*co
 	if req.Limit <= 0 || req.Limit > 100 {
 		req.Limit = 20
 	}
-	rows, err := s.m.List(ctx, entityType, keyword, req.Limit, req.Offset)
+	rows, err := s.m.List(ctx, req.ProjectID, entityType, keyword, req.Limit, req.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +217,7 @@ func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*c
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
-	total, err := s.m.Count(ctx, entityType, keyword)
+	total, err := s.m.Count(ctx, req.ProjectID, entityType, keyword)
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +230,7 @@ func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*c
 			Limit: limit,
 		}, nil
 	}
-	rows, err := s.m.List(ctx, entityType, keyword, limit, pagination.PageOffset(page, limit))
+	rows, err := s.m.List(ctx, req.ProjectID, entityType, keyword, limit, pagination.PageOffset(page, limit))
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +247,10 @@ func (s *Service) Count(ctx context.Context, req *contentdto.ListReq) (n int64, 
 	if err != nil {
 		return 0, err
 	}
-	return s.m.Count(ctx, entityType, keyword)
+	if req == nil || uuid.Validate(req.ProjectID) != nil {
+		return 0, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	return s.m.Count(ctx, req.ProjectID, entityType, keyword)
 }
 
 func normalizeListFilter(req *contentdto.ListReq) (entityType, keyword string, err error) {
@@ -232,17 +264,17 @@ func normalizeListFilter(req *contentdto.ListReq) (entityType, keyword string, e
 }
 
 func (s *Service) Delete(ctx context.Context, req *contentdto.DeleteReq) (err error) {
-	if req == nil || req.ID == "" {
+	if req == nil || req.ID == "" || uuid.Validate(req.ProjectID) != nil {
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	e, err := s.m.Get(ctx, req.ID)
+	e, err := s.m.Get(ctx, req.ProjectID, req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return contentenums.Err(contentenums.ErrNotFound)
 		}
 		return err
 	}
-	if err = s.m.Delete(ctx, req.ID); err != nil {
+	if err = s.m.Delete(ctx, req.ProjectID, req.ID); err != nil {
 		return err
 	}
 
@@ -289,7 +321,7 @@ func toResp(e *contentmodel.Entity, data map[string]any) *contentdto.ContentResp
 }
 
 func (s *Service) translateData(ctx context.Context, lang, entityType string, data map[string]any) map[string]any {
-	if len(data) == 0 {
+	if len(data) == 0 || s.translator == nil || lang == "" {
 		return data
 	}
 	fields := contentcontract.TranslatableFields(entityType)
@@ -297,37 +329,41 @@ func (s *Service) translateData(ctx context.Context, lang, entityType string, da
 		return data
 	}
 	type job struct {
-		field       string
-		source      string
-		contextName string
+		field  string
+		source string
 	}
 	jobs := make([]job, 0, len(fields))
-	hashes := make([]string, 0, len(fields))
+	items := make([]l10n.SourceTranslation, 0, len(fields))
 	for _, f := range fields {
 		v, ok := data[f]
 		if !ok {
 			continue
 		}
 		src, ok := v.(string)
-		if !ok || !i18n.ShouldTranslateContent(src) {
+		if !ok || !l10n.ShouldTranslate(src) {
 			continue
 		}
-		jobs = append(jobs, job{field: f, source: src, contextName: i18n.ContentContext(entityType, f)})
-		hashes = append(hashes, i18n.ContentHash(src))
+		jobs = append(jobs, job{field: f, source: src})
+		items = append(items, l10n.SourceTranslation{Field: f, Source: src})
 	}
 	if len(jobs) == 0 {
 		return data
 	}
 
-	tr := i18n.NewContentTranslatorScoped(ctx, core.BuildProjectID(ctx), s.contentStore, lang, hashes)
+	hits, err := s.translator.TranslateSources(ctx, core.BuildProjectID(ctx), lang, items)
+	if err != nil {
+		return data
+	}
 	out := make(map[string]any, len(data))
 	for k, v := range data {
 		out[k] = v
 	}
 	for _, j := range jobs {
-		target := tr.TranslateContent(j.source, j.contextName)
-
-		if target != j.source && contentcontract.IsRichTextField(entityType, j.field) {
+		target, ok := hits[l10n.SourceTranslation{Field: j.field, Source: j.source}]
+		if !ok || target == "" || target == j.source {
+			continue
+		}
+		if contentcontract.IsRichTextField(entityType, j.field) {
 			target = richtext.SanitizeRichHTML(target)
 		}
 		out[j.field] = target
@@ -338,7 +374,10 @@ func (s *Service) translateData(ctx context.Context, lang, entityType string, da
 // BulkDeleteArticles 在一个事务里删除多篇文章：任一失败整批回滚。
 //
 // 失效通知在提交后统一发出：回滚不应留下「已通知失效、库里却没有变化」的偏差。
-func (s *Service) BulkDeleteArticles(ctx context.Context, rawIDs []string) error {
+func (s *Service) BulkDeleteArticles(ctx context.Context, projectID string, rawIDs []string) error {
+	if uuid.Validate(projectID) != nil {
+		return contentenums.Err(contentenums.ErrInvalidParam)
+	}
 	// 归一（去重与上限）属于业务规则，归 service；控制器只交表单原始值。
 	ids, err := bulkids.Normalize(rawIDs)
 	if err != nil {
@@ -348,16 +387,16 @@ func (s *Service) BulkDeleteArticles(ctx context.Context, rawIDs []string) error
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	deleted := make([]*contentmodel.Entity, 0, len(ids))
-	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
 		for _, id := range ids {
-			e, gerr := s.m.GetTx(ctx, tx, id)
+			e, gerr := s.m.GetTx(ctx, tx, projectID, id)
 			if gerr != nil {
 				if errors.Is(gerr, gorm.ErrRecordNotFound) {
 					return contentenums.Err(contentenums.ErrNotFound)
 				}
 				return gerr
 			}
-			if derr := s.m.DeleteTx(ctx, tx, id); derr != nil {
+			if derr := s.m.DeleteTx(ctx, tx, projectID, id); derr != nil {
 				return derr
 			}
 			deleted = append(deleted, e)

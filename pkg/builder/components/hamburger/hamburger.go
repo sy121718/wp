@@ -53,26 +53,28 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Item struct {
-	Label string `json:"label,omitempty"`
-	URL   string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label string `json:"label,omitempty" l10n:"plain"`
+	URL   string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接" l10n:"-"`
 }
 
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	Label string `json:"label,omitempty" ct:"text,maxlen=20,sec=content,label=按钮读屏名"`
+	Label string `json:"label,omitempty" ct:"text,maxlen=20,sec=content,label=按钮读屏名" l10n:"text"`
 
 	Size int `json:"size,omitempty" ct:"int,min=32,max=72,sec=style,label=按钮尺寸(px)"`
 
-	BarColor string `json:"barColor,omitempty" ct:"color,maxlen=200,sec=style,label=横线颜色"`
+	BarColor string `json:"barColor,omitempty" ct:"color,maxlen=200,sec=style,label=横线颜色" l10n:"-"`
 
-	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色"`
+	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色" l10n:"-"`
 
-	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style,label=菜单文字色"`
+	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style,label=菜单文字色" l10n:"-"`
 
-	PanelWidth string `json:"panelWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=面板最小宽度"`
+	PanelWidth string `json:"panelWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=面板最小宽度" l10n:"-"`
 
-	PanelMode string `json:"panelMode,omitempty" ct:"select,dropdown=下拉面板,fullscreen=全屏大字,default=dropdown,sec=style,label=展开样式"`
+	PanelMode string `json:"panelMode,omitempty" ct:"select,dropdown=下拉面板,fullscreen=全屏大字,default=dropdown,sec=style,label=展开样式" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

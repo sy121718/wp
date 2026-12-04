@@ -23,7 +23,7 @@ import (
 	"go_wp/pkg/sqlsplit"
 )
 
-//go:embed base.sql defaults.sql order.txt tables/*.sql tables/sys_i18n/*.sql
+//go:embed base.sql defaults.sql order.txt tables/*.sql
 var assets embed.FS
 
 const watermarkTable = "sys_baseline"

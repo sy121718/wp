@@ -1,7 +1,11 @@
 {* editor/inspector_panel.html — 检查器面板片段（通用控件结构）。
    字段事实由 pkg/builder/editor 的检查器构建；文案由宿主按请求语言传入。 *}
-{{if .NodeID == ""}}
+{{if !isset(.NodeID) || .NodeID == ""}}
 <p class="wb-empty">{{ .["t"]("wbInspectorNil", "在画布或大纲树中选择组件") }}</p>
+{{else if isset(.L10nEnabled) && .L10nEnabled}}
+{* 非主语言：检查器只解锁可本地化槽位。卡片结构与翻译中心共用同一片段，
+   保存/审核/清空都走 /api/translations/save，与翻译中心同一套写入服务。 *}
+<div id="l10n-slots">{{include "/admin/l10n/components/slot_list.html" .}}</div>
 {{else}}
 {{range _, s := .Sections}}
 <details class="wb-inspector-group" data-wb-section="{{s.Key}}"{{if s.Open}} open{{end}}>

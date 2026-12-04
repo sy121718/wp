@@ -17,9 +17,11 @@ const (
 )
 
 type FaqItem struct {
-	Question string `json:"question"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	Answer string `json:"answer" ct:"richtext,maxlen=2000,label=答案"`
+	Question string `json:"question" l10n:"plain"`
+
+	Answer string `json:"answer" ct:"richtext,maxlen=2000,label=答案" l10n:"html"`
 
 	Open bool `json:"open,omitempty"`
 }
@@ -29,19 +31,19 @@ type Props struct {
 
 	OneOpen bool `json:"oneOpen,omitempty" ct:"bool,sec=style,label=互斥展开(同时只开一条)"`
 
-	Variant string `json:"variant,omitempty" ct:"select,=独立卡片,divider=极简底部分隔线,sec=style,label=外观形态"`
+	Variant string `json:"variant,omitempty" ct:"select,=独立卡片,divider=极简底部分隔线,sec=style,label=外观形态" l10n:"-"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=条目间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=条目间距" l10n:"-"`
 
-	ItemBg string `json:"itemBg,omitempty" ct:"color,maxlen=200,sec=style,label=条目底色"`
+	ItemBg string `json:"itemBg,omitempty" ct:"color,maxlen=200,sec=style,label=条目底色" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框/分隔线色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框/分隔线色" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=条目圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=条目圆角" l10n:"-"`
 
-	QuestionColor string `json:"questionColor,omitempty" ct:"color,maxlen=200,sec=style,label=问题颜色"`
+	QuestionColor string `json:"questionColor,omitempty" ct:"color,maxlen=200,sec=style,label=问题颜色" l10n:"-"`
 
-	AnswerColor string `json:"answerColor,omitempty" ct:"color,maxlen=200,sec=style,label=答案颜色"`
+	AnswerColor string `json:"answerColor,omitempty" ct:"color,maxlen=200,sec=style,label=答案颜色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -66,8 +68,6 @@ var Widget = core.Atom[Props]{
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
-
-		Translatable: []string{"question", "answer"},
 	},
 }
 

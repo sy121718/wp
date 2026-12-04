@@ -127,6 +127,9 @@ type NavigationEditQuery struct {
 	ID      string `form:"id"`
 	Project string `form:"project"`
 	Kind    string `form:"kind"`
+
+	// Lang 是当前编辑语种：非主语言时编辑页锁定非本地化字段、只解锁可翻译槽位。
+	Lang string `form:"lang"`
 }
 
 // NavigationTranslationsQuery 是导航译文工作台的查询串输入。

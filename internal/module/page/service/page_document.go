@@ -8,6 +8,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +29,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -259,7 +261,16 @@ func (s *Service) SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res
 	page.UpdatedAt = now
 
 	s.pruneRevisions(ctx, page.ProjectID, page.ID)
+	s.enqueueAutoL10n(ctx, page.ProjectID, page.ID)
 	return pageResp(page), nil
+}
+
+// enqueueAutoL10n 把主语言内容变更告知本地化预译（异步、受工程开关约束）。
+func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, pageID string) {
+	if s == nil || s.enqueuer == nil {
+		return
+	}
+	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityPage, pageID)
 }
 
 func (s *Service) ListRevisions(ctx context.Context, req *pagedto.RevisionReq) (res []pagedto.RevisionResp, err error) {
@@ -327,6 +338,9 @@ func validateDraft(rawPath string, rawDoc json.RawMessage) (path string, doc jso
 
 		return "", nil, fmt.Errorf("%w: %s", ErrInvalidDocument, pageDocumentDetail(err))
 	}
+
+	// 译文槽位按元素 ID 定位：保存时补齐一次，之后随文档持久化。
+	builder.EnsureRepeaterIDs(page)
 
 	doc, err = json.Marshal(page)
 	if err != nil {
@@ -775,7 +789,7 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		mediaProbe = s.media.ProbeImageVariants
 	}
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
-		Project: s.project, Navigation: s.navigation, MediaProbe: mediaProbe,
+		Project: s.project, Navigation: s.navigation, MediaProbe: mediaProbe, Translator: s.translator,
 
 		RoutePublished: publishScope(withPublishScope, func(accessPath string) bool {
 			state, ierr := s.publication.Inspect(accessPath)
@@ -783,8 +797,10 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		}),
 	}, pipeline.SiteCompileParams{
 		Ctx: ctx, ProjectID: projectID, Lang: lang, LogicalPath: currentPath,
-		CurrentPath: pipeline.HighlightPathWithDefault(ctx, s.project, projectID, compileDefaultLang(ctx, s.project, projectID, plan), lang, currentPath),
-		Plan:        plan,
+		CurrentPath: pipeline.CanonicalPath(plan, l10n.EntityRef{Type: l10n.EntityPage, ID: pageID}, lang,
+			pipeline.HighlightPathWithDefault(ctx, s.project, projectID, compileDefaultLang(ctx, s.project, projectID, plan), lang, currentPath)),
+		Plan:       plan,
+		L10nEntity: l10n.EntityRef{Type: l10n.EntityPage, ID: pageID},
 	})
 	if serr != nil {
 		return nil, fmt.Errorf("%w: %v", errCompileFailed, serr)
@@ -798,7 +814,7 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	slotRes, slotErr := pipeline.BuildStructureSlots(ctx, pipeline.StructureSlotInput{
 		Port: structurePort, ProjectID: projectID, Structure: page.Settings.Structure,
 		HeaderOverride: page.Settings.StructureOverride,
-		Inner: resolver, Mode: mode, Diagnostics: diags,
+		Inner:          resolver, Mode: mode, Diagnostics: diags,
 	})
 	if slotErr != nil {
 
@@ -806,11 +822,13 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	}
 	slotList, slotResolver := slotRes.Slots, slotRes.Resolver
 
-	var contentTranslator *i18n.ContentTranslator
-	var contentCandidates int
-	opts, contentTranslator, contentCandidates = pipeline.AppendContentTranslationFor(
-		opts, ctx, projectID, compileDefaultLang(ctx, s.project, projectID, plan), lang,
-		page, slotResolver.ResolveBlockRoot, s.newContentTranslator)
+	plan, lerr := s.withL10nPlan(ctx, projectID, pageID, lang, plan)
+	if lerr != nil {
+		return nil, lerr
+	}
+	if plan != nil && plan.L10n != nil {
+		opts = append(opts, builder.WithL10nSnapshot(plan.L10n))
+	}
 	opts = append(opts, pipeline.AnalyticsCompileOptions(ctx, s.project, projectID)...)
 	if len(slotList) > 0 {
 
@@ -840,9 +858,6 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		return nil, fmt.Errorf("%w: %w", errCompileFailed, err)
 	}
 
-	if contentTranslator != nil {
-		publish.LogContentTranslationMisses(lang, contentCandidates, contentTranslator.Misses())
-	}
 	doc, err := builder.RenderDocument(compiled)
 	if err != nil {
 		return nil, err
@@ -909,6 +924,44 @@ func (a *blockResolverAdapter) blockPage(blockID string) (*builder.Page, error) 
 		a.cache[blockID] = page
 	}
 	return page, nil
+}
+
+// withL10nPlan 冻结本次编译使用的译文快照；发布计划已带快照时直接复用。
+func (s *Service) withL10nPlan(ctx context.Context, projectID, pageID, lang string, plan *publish.PublicationPlan) (*publish.PublicationPlan, error) {
+	if s == nil || s.l10n == nil {
+		return plan, nil
+	}
+	if plan != nil && plan.L10n != nil {
+		return plan, nil
+	}
+	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(pageID) == "" || strings.TrimSpace(lang) == "" {
+		return plan, nil
+	}
+	refs := []l10n.EntityRef{{Type: l10n.EntityPage, ID: pageID}}
+	// 引用块的内联文本也走 l10n 槽位，快照必须覆盖递归引用的全部块实体。
+	if plan != nil && plan.References != nil {
+		ids := make([]string, 0, len(plan.References.Blocks))
+		for id := range plan.References.Blocks {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		for _, id := range ids {
+			refs = append(refs, l10n.EntityRef{Type: l10n.EntityBlock, ID: id})
+		}
+	}
+	snap, err := s.l10n.SnapshotFor(ctx, projectID, refs, []string{lang})
+	if err != nil {
+		return nil, err
+	}
+	if snap == nil {
+		return plan, nil
+	}
+	frozen := publish.PublicationPlan{}
+	if plan != nil {
+		frozen = plan.Normalize()
+	}
+	frozen.L10n = snap
+	return &frozen, nil
 }
 
 func planDefaultLang(plan *publish.PublicationPlan) string {

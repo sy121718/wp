@@ -90,6 +90,16 @@ func (m *Model) ListActivePaths(ctx context.Context, projectID string) (paths []
 	return paths, err
 }
 
+func (m *Model) ListRedirectPaths(ctx context.Context, projectID string) (paths []string, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&RouteEntity{}).
+			Where("project_id = ? AND route_kind = ?", projectID, RouteRedirect).
+			Order("path ASC").
+			Pluck("path", &paths).Error
+	})
+	return paths, err
+}
+
 func (m *Model) ListActiveRoutes(ctx context.Context, projectID string) (routes []RouteEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&RouteEntity{}).

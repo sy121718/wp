@@ -10,9 +10,9 @@ import (
 
 // ResponsiveString 只保存端级覆盖；空端依次继承桌面、平板。
 type ResponsiveString struct {
-	Desktop string `json:"desktop,omitempty"`
-	Tablet  string `json:"tablet,omitempty"`
-	Mobile  string `json:"mobile,omitempty"`
+	Desktop string `json:"desktop,omitempty" l10n:"-"`
+	Tablet  string `json:"tablet,omitempty" l10n:"-"`
+	Mobile  string `json:"mobile,omitempty" l10n:"-"`
 }
 
 func (r ResponsiveString) Values() []string { return []string{r.Desktop, r.Tablet, r.Mobile} }

@@ -9,6 +9,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -16,6 +17,7 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
@@ -48,6 +50,9 @@ type ProductHandle struct {
 // ProductPageHandle 是商品后台页面的控制器：页面读模型与跨模块端口都由构造实参给齐。
 type ProductPageHandle struct {
 	products productcontract.ProductService
+
+	// l10n 是编辑页的语种与槽位读口（组合根注入，nil 时编辑页只显示主语言）。
+	l10n l10ncontract.EditReader
 
 	reader productcontract.ProductPageReader
 
@@ -350,11 +355,24 @@ func (h *ProductPageHandle) ProductEditPage(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	pageview.RenderPage(c, ProductEditPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", facts.Product), pageview.Object("Categories", facts.Categories),
+	editFacts := h.editFactsOf(c.Request.Context(), scope.ProjectID, req.ProductID, req.Lang)
+	pageview.RenderPage(c, ProductEditPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", facts.Product), pageview.Object("L10n", editFacts), pageview.Object("Categories", facts.Categories),
 		pageview.Object("Brands", facts.Brands), pageview.Object("Tags", facts.Tags), pageview.Object("Attributes", facts.Attributes),
 		pageview.Object("WarehouseOptions", facts.WarehouseOptions), pageview.Object("WarehouseSKUOptions", facts.WarehouseSKUOptions), pageview.Object("TplPanel", facts.TplPanel),
 		pageview.Object("BundleItems", facts.BundleItems), pageview.Object("BundleCandidates", facts.BundleCandidates),
 		pageview.Object("SKUCatalog", facts.SKUCatalog), pageview.Object("BundleRows", facts.BundleRows)))
+}
+
+// editFactsOf 取该商品在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
+func (h *ProductPageHandle) editFactsOf(ctx context.Context, projectID, productID, lang string) l10ncontract.EditFacts {
+	if h.l10n == nil {
+		return l10ncontract.EditFacts{}
+	}
+	facts, err := h.l10n.EditFacts(ctx, projectID, l10n.EntityProduct, productID, lang)
+	if err != nil {
+		return l10ncontract.EditFacts{}
+	}
+	return facts
 }
 
 // ProductDetailPage 渲染商品详情页。

@@ -47,6 +47,10 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, er
 				return nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
 			}
 			val, err = ctx.ResolveEntityField(b.EntityType, entityID, field)
+			if err == nil {
+				// 绑定属性取被绑定实体的已审译文，组件不重复生成该属性的槽位。
+				val = ctx.BindL10n(b.EntityType, entityID, field, val)
+			}
 		} else {
 			if ctx == nil || ctx.Content == nil {
 				return nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)

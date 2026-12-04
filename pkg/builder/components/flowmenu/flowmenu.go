@@ -92,22 +92,24 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 
 // Item 是一条菜单行：文字 + 链接 + 可选悬停预览图。链接在发布时经站点链接解析器换算。
 type Item struct {
-	Label string `json:"label,omitempty" ct:"text,maxlen=24,sec=content,label=文字"`
+	ID string `json:"id,omitempty" l10n:"-"`
 
-	URL string `json:"url,omitempty" ct:"text,maxlen=300,sec=content,label=链接"`
+	Label string `json:"label,omitempty" ct:"text,maxlen=24,sec=content,label=文字" l10n:"text"`
 
-	PreviewImage string `json:"previewImage,omitempty" ct:"media,maxlen=500,sec=content,label=悬停预览图"`
+	URL string `json:"url,omitempty" ct:"text,maxlen=300,sec=content,label=链接" l10n:"text"`
+
+	PreviewImage string `json:"previewImage,omitempty" ct:"media,maxlen=500,sec=content,label=悬停预览图" l10n:"-"`
 }
 
 // Props 是流动菜单的可配置项。
 type Props struct {
 	Items []Item `json:"items,omitempty"`
 
-	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=40,sec=style,label=字号"`
+	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=40,sec=style,label=字号" l10n:"-"`
 
-	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=色带颜色"`
+	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=色带颜色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色" l10n:"-"`
 
 	// ScrollSpeed 越大滚动越快：每循环耗时 100/speed 秒。
 	ScrollSpeed float64 `json:"scrollSpeed,omitempty" ct:"number,min=2,max=50,step=1,help=数值越大滚动越快,sec=style,label=滚动速度"`

@@ -349,20 +349,56 @@ var testimonialsThreeCol = container('客户评价墙', {
     }))
 ]);
 
-var timelineRingPreset = container('环状闭环流程', {
-    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 32px', mobile: '40px 20px' } },
-    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } }
+var timelineRingPreset = container('环状氛围罗盘', {
+    box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 36px', mobile: '40px 20px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } },
+    visual: { bgColor: '#0c0d14', radius: '28px' },
+    advanced: { surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
 }, [
-    heading('环状流程标题', '四步闭环，持续验证与交付', '40px', '#111827', 'h2', true),
-    node('timeline', '闭环时间线', {
+    text('罗盘眉标', 'AMBIENT ORBIT · INTERACTIVE', '12px', '#22e6d5', true),
+    heading('环状罗盘标题', '选择风味灵感，切换整室氛围。', '40px', '#ffffff', 'h2', true),
+    text('罗盘说明', '外圈胶囊持续缓慢公转，鼠标悬停自动暂停方便精准点击；点击任一节点，中心光晕与核心卡片随主题色柔和渐变。', '15px', '#9ca3af', true),
+    node('timeline', '环状氛围时间线', {
         mode: 'ring',
         activeIndex: 1,
-        accentColor: '#2563eb',
+        orbitSpin: true,
+        ambientHalo: true,
+        accentColor: '#ff4fa3',
+        lineColor: 'rgba(248, 250, 252, 0.22)',
+        cardBg: 'rgba(18, 20, 30, 0.90)',
         items: [
-            { tag: '01', title: '洞察需求', desc: '梳理核心受众与页面转化目标，明确信息优先级。' },
-            { tag: '02', title: '视觉搭建', desc: '组合高频区块样板，快速落地品牌字体与色彩。' },
-            { tag: '03', title: '验证迭代', desc: '通过数据指标与多端真机检验，持续优化交互细节。' },
-            { tag: '04', title: '静态发布', desc: '一键编译生成轻量静态站点，全球节点高速访问。' }
+            { tag: '经典红苹', title: '红苹冷萃', desc: '双倍脆甜果香搭配冰凉尾韵，层次均衡耐品。', color: '#ff4fa3', badges: '温润, 饱满, 均衡', linkText: '查看详情', linkUrl: '#studio-create' },
+            { tag: '清冽唤醒', title: '极地薄荷', desc: '通透清凉穿透感十足，为高频切换场景提神定调。', color: '#22e6d5', badges: '冰爽, 锐利, 持久', linkText: '探索体验', linkUrl: '#studio-create' },
+            { tag: '热带浓醇', title: '熟酿芒香', desc: '绵密厚实的阳光果肉质感，带来舒缓松弛的氛围。', color: '#ff9a2e', badges: '浓醇, 顺滑, 热带', linkText: '了解风味', linkUrl: '#studio-create' },
+            { tag: '暗夜莓果', title: '暮色蓝莓', desc: '微酸清甜交织花果木调，适合安静深夜阅读。', color: '#4d8cff', badges: '清甜, 柔和, 深夜', linkText: '查看详情', linkUrl: '#studio-create' },
+            { tag: '幽香调和', title: '黑葡萄雾', desc: '深色浆果的圆润厚底，复配尾调带出丝绒质感。', color: '#b44cff', badges: '圆润, 浓郁, 复古', linkText: '查看详情', linkUrl: '#studio-create' },
+            { tag: '青柠微光', title: '青瓜柑橘', desc: '明亮活泼的青柠香气收尾，让整个空间轻盈通透。', color: '#c6ff2e', badges: '清新, 轻盈, 明亮', linkText: '查看详情', linkUrl: '#studio-create' }
+        ]
+    })
+]);
+
+var timelineTunnelPreset = container('光环隧道 · 3D 滚动叙事', {
+    tag: 'section',
+    box: { maxWidth: { desktop: '1280px' }, center: true, overflow: 'clip', padding: { desktop: '32px 24px', mobile: '20px 12px' } },
+    layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } },
+    visual: { bgColor: '#090a10', radius: '28px' },
+    advanced: { margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
+}, [
+    text('隧道眉标', 'SCROLL JOURNEY · 3D RINGS', '12px', '#ff4fa3', true),
+    heading('隧道叙事标题', '向下滚动，穿过时间的光环。', '40px', '#ffffff', 'h2', true),
+    text('隧道说明', '每一道同心光环代表一个关键阶段。保持原生滚动节奏，画面随视线逐层推进穿越。', '15px', '#9ca3af', true),
+    node('timeline', '3D 光环隧道', {
+        mode: 'tunnel',
+        activeIndex: 1,
+        accentColor: '#ff4fa3',
+        scrollCue: '向下滚动穿越下一道光环',
+        skipLabel: '跳过本段叙事',
+        items: [
+            { tag: '23:00', title: '序幕开启 · 夜色降临', desc: '所有同心光环沿纵深排列，等待访客沿时间线推进探索第一幕故事。', color: '#ff4fa3', badges: '序章, 沉浸吸顶, 原生滚动' },
+            { tag: '00:00', title: '规则与转折', desc: '穿透第一道品红光环后，焦点平滑切换至第二阶段，色彩与阶段读数同步响应。', color: '#ff9a2e', badges: '关键转折, 视差景深' },
+            { tag: '02:00', title: '打破边界 · 持续演进', desc: '即使外在限制收紧，我们用新的连接方式重新打开通道，在夜色里持续发光。', color: '#22e6d5', badges: '破局思路, 多维呈现' },
+            { tag: '04:00', title: '全天候在线直达', desc: '跨越空间约束的稳定交付网络，让体验在任何地点都能准时抵达。', color: '#c6ff2e', badges: '全时在线, 极速响应' },
+            { tag: '06:00', title: '破晓收口 · 从未打烊', desc: '最终白色光环定格视野中央，同时支持随时点击底部按钮直接跳过本段内容。', color: '#f6f4ff', badges: '完整闭环, 无障碍跳过', linkText: '继续探索下文', linkUrl: '#studio-create' }
         ]
     })
 ]);
@@ -437,7 +473,8 @@ export const starterPresets: LocalPreset[] = [
     { id: 'preset-bento-grid', label: '便当盒特性网格', category: '4 卡视觉对比 · 轻动效', document: [bentoGrid] },
     { id: 'preset-pricing-3col', label: '三档价格方案', category: '基础 / 推荐高亮 / 企业版', document: [pricingThreeCol] },
     { id: 'preset-testimonials-3col', label: '客户评价墙', category: '3 列星级引语 · 真实口碑', document: [testimonialsThreeCol] },
-    { id: 'preset-timeline-ring', label: '环状闭环流程', category: '旋转圆环 + 中心舞台 · 4 步闭环', document: [timelineRingPreset] },
+    { id: 'preset-timeline-ring', label: '环状氛围罗盘', category: '公转圆环 + 变色光晕舞台 · 悬停暂停', document: [timelineRingPreset] },
+    { id: 'preset-timeline-tunnel', label: '光环隧道 · 3D 滚动叙事', category: '吸顶 3D 视角 · 滚轮穿越同心光环', document: [timelineTunnelPreset] },
     { id: 'preset-timeline-tree', label: '品牌发展时间线', category: '交替树状线 · 滚动生长', document: [timelineTreePreset] },
     { id: 'preset-faq-split', label: '双栏常见问题 FAQ', category: '左引导右折叠 · 互斥展开', document: [faqSplitPreset] },
     { id: 'preset-cta-banner', label: '页尾转化横幅', category: '深色收口卡片 + 双行动按钮', document: [ctaBannerPreset] }

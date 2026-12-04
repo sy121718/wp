@@ -18,7 +18,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/money"
 	"go_wp/pkg/seo"
 )
@@ -1197,18 +1197,16 @@ func (s *Service) translateFields(ctx context.Context, lang string, entityType s
 }
 
 func (s *Service) translateFieldsBatch(ctx context.Context, lang, entityType string, batches []map[string]string) {
-	if lang == "" || s.contentStore == nil || len(batches) == 0 {
+	if lang == "" || s.translator == nil || len(batches) == 0 {
 		return
 	}
 	type workItem struct {
 		batchIdx int
 		field    string
-		context  string
 		source   string
 	}
 	work := make([]workItem, 0, len(batches)*4)
-	hashes := make([]string, 0, len(batches)*4)
-	seenHash := map[string]bool{}
+	items := make([]l10n.SourceTranslation, 0, len(batches)*4)
 	for i, values := range batches {
 		if len(values) == 0 {
 			continue
@@ -1218,31 +1216,30 @@ func (s *Service) translateFieldsBatch(ctx context.Context, lang, entityType str
 				continue
 			}
 			v, ok := values[f]
-			if !ok || !i18n.ShouldTranslateContent(v) {
+			if !ok || !l10n.ShouldTranslate(v) {
 				continue
 			}
-			h := i18n.ContentHash(v)
-			if !seenHash[h] {
-				seenHash[h] = true
-				hashes = append(hashes, h)
-			}
-			work = append(work, workItem{
-				batchIdx: i,
-				field:    f,
-				context:  productcontract.FieldContext(entityType, f),
-				source:   v,
-			})
+			work = append(work, workItem{batchIdx: i, field: f, source: v})
+			items = append(items, l10n.SourceTranslation{Field: f, Source: v})
 		}
 	}
-	if len(hashes) == 0 {
-
+	if len(items) == 0 {
 		applySEOAliases(entityType, batches)
 		return
 	}
 
-	tr := i18n.NewContentTranslatorScoped(ctx, core.BuildProjectID(ctx), s.contentStore, lang, hashes)
+	hits, err := s.translator.TranslateSources(ctx, core.BuildProjectID(ctx), lang, items)
+	if err != nil {
+		// 译文读失败降级为原文：构建不因本地化存储抖动而失败。
+		applySEOAliases(entityType, batches)
+		return
+	}
 	for _, item := range work {
-		batches[item.batchIdx][item.field] = tr.TranslateContent(item.source, item.context)
+		target, ok := hits[l10n.SourceTranslation{Field: item.field, Source: item.source}]
+		if !ok || target == "" {
+			continue
+		}
+		batches[item.batchIdx][item.field] = target
 	}
 	applySEOAliases(entityType, batches)
 }
@@ -1263,28 +1260,29 @@ func applySEOAliases(entityType string, batches []map[string]string) {
 
 func (s *Service) translateTexts(ctx context.Context, lang, contextName string, sources []string) map[string]string {
 	out := map[string]string{}
-	if lang == "" || s.contentStore == nil || contextName == "" || len(sources) == 0 {
+	if lang == "" || s.translator == nil || contextName == "" || len(sources) == 0 {
 		return out
 	}
-	hashes := make([]string, 0, len(sources))
-	uniq := make([]string, 0, len(sources))
+	field := l10n.ContextField(contextName)
+	items := make([]l10n.SourceTranslation, 0, len(sources))
 	seen := map[string]bool{}
 	for _, src := range sources {
-		if !i18n.ShouldTranslateContent(src) || seen[src] {
+		if !l10n.ShouldTranslate(src) || seen[src] {
 			continue
 		}
 		seen[src] = true
-		uniq = append(uniq, src)
-		hashes = append(hashes, i18n.ContentHash(src))
+		items = append(items, l10n.SourceTranslation{Field: field, Source: src})
 	}
-	if len(hashes) == 0 {
+	if len(items) == 0 {
 		return out
 	}
-
-	tr := i18n.NewContentTranslatorScoped(ctx, core.BuildProjectID(ctx), s.contentStore, lang, hashes)
-	for _, src := range uniq {
-		if target := tr.TranslateContent(src, contextName); target != src {
-			out[src] = target
+	hits, err := s.translator.TranslateSources(ctx, core.BuildProjectID(ctx), lang, items)
+	if err != nil {
+		return out
+	}
+	for _, item := range items {
+		if target := hits[item]; target != "" && target != item.Source {
+			out[item.Source] = target
 		}
 	}
 	return out
@@ -1333,7 +1331,7 @@ func (s *Service) localizeRelated(ctx context.Context, lang string, e *productmo
 	if e == nil {
 		return loc, nil
 	}
-	if lang == "" || s.contentStore == nil {
+	if lang == "" || s.translator == nil {
 		return loc, nil
 	}
 
@@ -1431,14 +1429,14 @@ func (s *Service) localizeRelatedWithPrecomputed(ctx context.Context, lang strin
 			loc.attrLabels[k] = v
 		}
 	}
-	if lang != "" && s.contentStore != nil {
+	if lang != "" && s.translator != nil {
 		loc.imageAlts = s.imageAltTranslations(ctx, lang, e)
 	}
 	return loc
 }
 
 func (s *Service) fillRelatedTexts(ctx context.Context, lang string, e *productmodel.ProductEntity, loc *relatedTexts, attrs []*productmodel.ProductAttributeEntity) *relatedTexts {
-	if lang == "" || s.contentStore == nil {
+	if lang == "" || s.translator == nil {
 		return loc
 	}
 	for id, row := range loc.categories {

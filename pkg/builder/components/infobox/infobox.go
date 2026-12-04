@@ -39,55 +39,55 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 type Props struct {
-	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=图标"`
+	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=图标" l10n:"-"`
 
-	MediaImage string `json:"mediaImage,omitempty" ct:"media,sec=content,label=图片"`
+	MediaImage string `json:"mediaImage,omitempty" ct:"media,sec=content,label=图片" l10n:"-"`
 
-	MediaAlt string `json:"mediaAlt,omitempty" ct:"text,maxlen=200,sec=content,label=图片替代文本"`
+	MediaAlt string `json:"mediaAlt,omitempty" ct:"text,maxlen=200,sec=content,label=图片替代文本" l10n:"text"`
 
-	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
+	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载" l10n:"-"`
 
-	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级"`
+	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级" l10n:"-"`
 
-	Title string `json:"title,omitempty" ct:"text,maxlen=200,sec=content,label=标题"`
+	Title string `json:"title,omitempty" ct:"text,maxlen=200,sec=content,label=标题" l10n:"text"`
 
-	Text string `json:"text,omitempty" ct:"richtext,maxlen=2000,sec=content,label=描述"`
+	Text string `json:"text,omitempty" ct:"richtext,maxlen=2000,sec=content,label=描述" l10n:"html"`
 
-	Link string `json:"link,omitempty" ct:"url,sec=content,label=链接"`
+	Link string `json:"link,omitempty" ct:"url,sec=content,label=链接" l10n:"url"`
 
-	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
+	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色" l10n:"-"`
 
-	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
 
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文本颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文本颜色" l10n:"-"`
 
-	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
+	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐" l10n:"-"`
 
-	IconPosition string `json:"iconPosition,omitempty" ct:"select,=顶部(随对齐),left=左侧横排,right=右侧横排,sec=style,label=图标/图片位置"`
+	IconPosition string `json:"iconPosition,omitempty" ct:"select,=顶部(随对齐),left=左侧横排,right=右侧横排,sec=style,label=图标/图片位置" l10n:"-"`
 
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色"`
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色" l10n:"-"`
 
-	IconSize string `json:"iconSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸"`
+	IconSize string `json:"iconSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸" l10n:"-"`
 
-	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距"`
+	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距" l10n:"-"`
 
-	Background string `json:"background,omitempty" ct:"color,maxlen=200,sec=style,label=背景色"`
+	Background string `json:"background,omitempty" ct:"color,maxlen=200,sec=style,label=背景色" l10n:"-"`
 
-	HoverBg string `json:"hoverBg,omitempty" ct:"color,maxlen=200,sec=style,label=悬停背景色"`
+	HoverBg string `json:"hoverBg,omitempty" ct:"color,maxlen=200,sec=style,label=悬停背景色" l10n:"-"`
 
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=圆角"`
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=30,sec=style,label=圆角" l10n:"-"`
 
-	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=200,sec=content,label=副标题"`
+	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=200,sec=content,label=副标题" l10n:"text"`
 
-	SubtitleColor string `json:"subtitleColor,omitempty" ct:"color,maxlen=200,sec=style,label=副标题颜色"`
+	SubtitleColor string `json:"subtitleColor,omitempty" ct:"color,maxlen=200,sec=style,label=副标题颜色" l10n:"-"`
 
-	IconBgColor string `json:"iconBgColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标背景色"`
+	IconBgColor string `json:"iconBgColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标背景色" l10n:"-"`
 
-	IconBorderColor string `json:"iconBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标边框色"`
+	IconBorderColor string `json:"iconBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标边框色" l10n:"-"`
 
-	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=H2,h3=H3,h4=H4,div=区块,default=h3,sec=style,label=标题标签"`
+	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=H2,h3=H3,h4=H4,div=区块,default=h3,sec=style,label=标题标签" l10n:"-"`
 
-	Label string `json:"label,omitempty" ct:"safe,maxlen=100,sec=content,label=按钮文字"`
+	Label string `json:"label,omitempty" ct:"safe,maxlen=100,sec=content,label=按钮文字" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

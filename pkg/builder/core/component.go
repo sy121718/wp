@@ -96,7 +96,7 @@ func Register(c Component, buildView NodeViewFunc) {
 	registry[typeName] = componentRegistration{component: c, buildView: buildView}
 
 	resetTranslatableFields(typeName)
-	resetTranslatableMetaByType(typeName)
+	resetFieldMetaByType(typeName)
 }
 
 func Lookup(typeName string) (c Component, err error) {

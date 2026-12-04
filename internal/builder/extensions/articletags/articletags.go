@@ -16,16 +16,16 @@ const (
 )
 
 type Props struct {
-	DataMode     string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源"`
-	TagsLabel    string `json:"tagsLabel,omitempty" ct:"string,maxlen=24,sec=content,label=标签前缀文案"`
+	DataMode     string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
+	TagsLabel    string `json:"tagsLabel,omitempty" ct:"string,maxlen=24,sec=content,label=标签前缀文案" l10n:"plain"`
 	ShowShare    bool   `json:"showShare,omitempty" ct:"bool,default=true,sec=content,label=显示分享链接栏"`
 	ShowCopyLink bool   `json:"showCopyLink,omitempty" ct:"bool,default=true,sec=content,label=显示复制链接按钮"`
-	DemoTags     string `json:"demoTags,omitempty" ct:"string,maxlen=200,showif=dataMode:static,sec=content,label=示例标签(逗号分隔)"`
+	DemoTags     string `json:"demoTags,omitempty" ct:"string,maxlen=200,showif=dataMode:static,sec=content,label=示例标签(逗号分隔)" l10n:"plain"`
 
-	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=主色"`
-	TagBg       string             `json:"tagBg,omitempty" ct:"color,maxlen=200,sec=style,label=标签底色"`
-	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
-	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=标签圆角"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=主色" l10n:"-"`
+	TagBg       string             `json:"tagBg,omitempty" ct:"color,maxlen=200,sec=style,label=标签底色" l10n:"-"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色" l10n:"-"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=标签圆角" l10n:"-"`
 	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -40,7 +40,6 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		DisplayName:     "文章标签与分享栏",
 		Hint:            "文章底部关键词标签胶囊组与零追踪社交分享/一键复制按钮",
 		ValidateExtra:   validateExtra,
-		Translatable:    []string{"tagsLabel", "demoTags"},
 		DefaultProps: map[string]any{
 			"dataMode":     ModeStatic,
 			"tagsLabel":    "标签：",

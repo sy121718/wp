@@ -7,6 +7,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/richtext"
 	seoutil "go_wp/pkg/seo"
@@ -162,7 +164,8 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		CanonicalPath: urlPath, Lang: lang, SourceHash: sourceHash, BuildInputHash: sourceHash,
 		References: references.Clone().Unwrap(),
 	}
-	html, err := s.renderHTML(ctx, entityType, entityID, urlPath, projectID, lang, targetLangs, tpl, usage,
+	routeRef := l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}
+	html, err := s.renderHTML(ctx, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, tpl, usage,
 		builder.CompileModePublish, diags, manifest.FormRecorder())
 	if err != nil {
 		return built, err
@@ -177,9 +180,18 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 	}
 
 	deps := presentationDependencies(entityType, entityID, tpl.TemplateID, projectID, collectionSources, usage)
-	deps = append(deps, publish.I18NDependency(i18n.Revision()))
-	if usage != nil && usage.ContentTranslation {
-		deps = append(deps, publish.I18NContentDependency(i18n.ContentRevisionForProject(ctx, projectID)))
+	// 逐 key 依赖：实例构建期实际取过词的 key 各写一行；没有逐 key 事实时退回整站粒度。
+	rev := i18n.Revision()
+	keys := usage.I18nKeyList()
+	if len(keys) == 0 {
+		deps = append(deps, publish.I18NDependency(rev))
+	}
+	for _, key := range keys {
+		deps = append(deps, publish.I18nKeyDependency(key, rev))
+	}
+	// 内容槽位依赖：实例构建期读过的实体逐条登记（与页面构建同一口径）。
+	for _, key := range usage.L10nEntityList() {
+		deps = append(deps, publish.Dependency{Kind: key.Kind, Key: key.Key})
 	}
 	manifest.Dependencies = append(deps, slotDeps...)
 	manifest.Diagnostics = diagnosticsOf(diags.Items())
@@ -194,7 +206,9 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 	return builtArtifact{Hash: artifact.Hash, Loc: loc, Manifest: artifact.Manifest}, nil
 }
 
-func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath, projectID, lang string,
+// entityPath 是实体的主语言逻辑路径；urlPath 是本语种的最终访问路径。两者分开，
+// 本地化 slug 生成才不会把 accessPath 反推成逻辑路径。
+func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
 	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
 	page, err := builder.ParsePage(tpl.Document)
@@ -214,8 +228,41 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 	}
 
 	buildCtx := core.WithBuildProjectID(core.WithBuildLang(ctx, lang), projectID)
-	logicalPath := pipeline.LogicalPathOf(ctx, s.project, projectID, urlPath)
-	highlightPath := pipeline.HighlightPath(ctx, s.project, projectID, lang, logicalPath)
+	logicalPath := strings.TrimSpace(entityPath)
+	if logicalPath == "" {
+		logicalPath = pipeline.LogicalPathOf(ctx, s.project, projectID, urlPath)
+	}
+
+	// 本地化 slug 以冻结路由为准：命中就用该语种的规范路径，未覆写时与规则拼接等价。
+	var routes *publish.RouteMapSnapshot
+	entityRef := l10n.EntityRef{Type: entityType, ID: entityID}
+	// 路径槽位属于发布实例本身（本地化 slug），内容槽位属于被绑定的业务实体。
+	if routeRef.Empty() {
+		routeRef = entityRef
+	}
+	if s.l10nRoutes != nil && strings.TrimSpace(logicalPath) != "" {
+		if langs := pipeline.EnabledLangs(ctx, s.project, projectID); len(langs) > 0 {
+			own, rerr := s.l10nRoutes.RoutesFor(ctx, projectID, routeRef, logicalPath, langs)
+			if rerr == nil {
+				// 与本页路径一起冻结全站激活路由：菜单与语言切换器要反查被引用的其他实体。
+				site := s.activeRouteEntries(ctx, projectID, langs)
+				if merged := publish.MergeRouteEntries(site, own); len(merged) > 0 {
+					routes = publish.NewRouteMapSnapshot(merged)
+				}
+			}
+		}
+	}
+	// accessPath 是本语种的最终路径（可能已带本地化 slug），从它反推逻辑路径会把
+	// 主语言路径也算成本地化的那段。逻辑路径以默认语言条目为准。
+	if routes != nil {
+		if def := pipeline.DefaultLocale(ctx, s.project, projectID); def != "" {
+			if p, ok := routes.Path(routeRef.Type, routeRef.ID, def); ok && strings.TrimSpace(p) != "" {
+				logicalPath = p
+			}
+		}
+	}
+	highlightPath := pipeline.CanonicalPathOf(routes, routeRef, lang,
+		pipeline.HighlightPath(ctx, s.project, projectID, lang, logicalPath))
 	if urlPath == "" {
 		highlightPath = ""
 	}
@@ -234,6 +281,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 
 	var blockAdapter core.BlockResolver = newBlockResolverAdapter(s.blocks, buildCtx, projectID)
 	var structurePort pipeline.StructureTemplatePort = s
+	var frozenBlocks map[string]publish.FrozenBlock
 	if mode == builder.CompileModePublish {
 		frozen := pipeline.ReferenceSnapshotFromContext(ctx, projectID)
 		if frozen == nil {
@@ -244,6 +292,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 		}
 		blockAdapter = frozen
 		structurePort = frozen
+		frozenBlocks = frozen.Blocks
 	}
 
 	archiveOpts := []builder.CompileOption{}
@@ -266,7 +315,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 	compileOpts = append(compileOpts, pipeline.LocaleCompileOptions(lang)...)
 
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
-		Project: s.project, Navigation: s.navigation, MediaProbe: s.mediaProbe,
+		Project: s.project, Navigation: s.navigation, MediaProbe: s.mediaProbe, Translator: s.translator,
 		RoutePublished: func(accessPath string) bool {
 			state, ierr := s.publication.Inspect(accessPath)
 			return ierr == nil && state != nil && state.Kind != "none"
@@ -275,6 +324,8 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 		Ctx: ctx, ProjectID: projectID, Lang: lang,
 		LogicalPath: logicalPath, CurrentPath: highlightPath,
 		TargetLangs: targetLangs,
+		Routes:      routes,
+		L10nEntity:  routeRef,
 	})
 	if serr != nil {
 		return nil, serr
@@ -298,10 +349,27 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 		return nil, slotErr
 	}
 	slotList, slotResolver := slotRes.Slots, slotRes.Resolver
-	var contentTranslator *i18n.ContentTranslator
-	var contentCandidates int
-	compileOpts, contentTranslator, contentCandidates = pipeline.AppendContentTranslation(
-		compileOpts, ctx, s.project, projectID, lang, page, slotResolver.ResolveBlockRoot, s.newContentTranslator)
+	if s.l10n != nil {
+		refs := []l10n.EntityRef{{Type: entityType, ID: entityID}}
+		// 引用块的内联文本也走 l10n 槽位，快照覆盖递归引用的全部块实体。
+		if len(frozenBlocks) > 0 {
+			ids := make([]string, 0, len(frozenBlocks))
+			for id := range frozenBlocks {
+				ids = append(ids, id)
+			}
+			sort.Strings(ids)
+			for _, id := range ids {
+				refs = append(refs, l10n.EntityRef{Type: l10n.EntityBlock, ID: id})
+			}
+		}
+		snap, lerr := s.l10n.SnapshotFor(ctx, projectID, refs, []string{lang})
+		if lerr != nil {
+			return nil, lerr
+		}
+		if snap != nil {
+			compileOpts = append(compileOpts, builder.WithL10nSnapshot(snap))
+		}
+	}
 
 	if s.collection != nil {
 		compileOpts = append(compileOpts, builder.WithCollectionResolver(s.collection))
@@ -327,13 +395,6 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 	compiled, err := builder.Compile(page, compileOpts...)
 	if err != nil {
 		return nil, err
-	}
-	if contentTranslator != nil {
-		publish.LogContentTranslationMisses(lang, contentCandidates, contentTranslator.Misses())
-	}
-
-	if usage != nil && contentCandidates > 0 {
-		usage.UseContentTranslation()
 	}
 	doc, err := builder.RenderDocument(compiled)
 	if err != nil {
@@ -836,4 +897,17 @@ func diagnosticsOf(items []builder.Degrade) []publish.Diagnostic {
 		})
 	}
 	return out
+}
+
+// activeRouteEntries 把本工程全部激活路由转成冻结条目。
+// 读失败按「只冻结本实体」处理并在编译诊断里体现，不阻断发布。
+func (s *Service) activeRouteEntries(ctx context.Context, projectID string, langs []string) []publish.RouteEntry {
+	if s == nil || s.routes == nil || strings.TrimSpace(projectID) == "" || len(langs) == 0 {
+		return nil
+	}
+	active, err := s.routes.ListActiveRoutes(ctx, projectID)
+	if err != nil {
+		return nil
+	}
+	return pipeline.RouteEntriesOfActive(pipeline.LangURLRuleForProject(ctx, s.project, projectID), langs, active)
 }

@@ -145,7 +145,7 @@
         function baseHidden(i: number): boolean {
             var opt = sel.options[i];
             var group = opt && opt.parentElement;
-            return !opt || opt.hidden || !!(group && group.tagName === 'OPTGROUP' &&
+            return !opt || Boolean(opt.hidden) || !!(group && group.tagName === 'OPTGROUP' &&
                 (group as HTMLOptGroupElement).hidden);
         }
         function baseAvailable(i: number): boolean {

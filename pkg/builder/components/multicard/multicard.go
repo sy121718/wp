@@ -72,16 +72,18 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 }
 
 type Card struct {
-	Label   string `json:"label,omitempty"`
-	Desc    string `json:"desc,omitempty" ct:"text,maxlen=80,sec=content,label=描述"`
-	Value   string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=提交值"`
+	ID string `json:"id,omitempty" l10n:"-"`
+
+	Label   string `json:"label,omitempty" l10n:"plain"`
+	Desc    string `json:"desc,omitempty" ct:"text,maxlen=80,sec=content,label=描述" l10n:"text"`
+	Value   string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=提交值" l10n:"-"`
 	Checked bool   `json:"checked,omitempty" ct:"bool,sec=content,label=默认选中"`
 }
 
 type Props struct {
 	Cards []Card `json:"cards,omitempty"`
 
-	Name string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名"`
+	Name string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名" l10n:"-"`
 
 	// 列数 1–6 三端可配：桌面为主值，平板/手机留空则继承上一端；
 	// 老文档的 columns（整数）仍作为桌面端回落，避免历史产物漂移。
@@ -90,16 +92,16 @@ type Props struct {
 	ColumnsMobile int `json:"columnsMobile,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,sec=style,label=手机列数"`
 
 	// LayoutMode 决定卡片的排布方式；分页模式的每页条数由 PageSize 控制。
-	LayoutMode string `json:"layoutMode,omitempty" ct:"select,grid=网格,carousel=轮播,paged=分页网格,fixed=固定数量列,default=grid,sec=style,label=布局模式"`
+	LayoutMode string `json:"layoutMode,omitempty" ct:"select,grid=网格,carousel=轮播,paged=分页网格,fixed=固定数量列,default=grid,sec=style,label=布局模式" l10n:"-"`
 	PageSize   int    `json:"pageSize,omitempty" ct:"slider,min=1,max=9,default=3,sec=style,label=每页卡片数,showif=layoutMode:paged"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距" l10n:"-"`
 
-	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 
-	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
+	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色" l10n:"-"`
 
-	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

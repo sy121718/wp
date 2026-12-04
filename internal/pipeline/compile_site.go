@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/seo"
 )
 
@@ -21,6 +22,9 @@ type SiteCompilePorts struct {
 	RoutePublished func(accessPath string) bool
 
 	MediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
+
+	// Translator 是菜单文案与内容数据的内容译文读口（sys_localization 已审译文）。
+	Translator l10n.SourceTranslator
 }
 
 type SiteCompileParams struct {
@@ -33,6 +37,12 @@ type SiteCompileParams struct {
 	TargetLangs []string
 
 	Plan *publish.PublicationPlan
+
+	// Routes 是本批冻结的路由表（不含完整计划的调用方用它）；Plan.Routes 优先于它。
+	Routes *publish.RouteMapSnapshot
+
+	// L10nEntity 是本次编译的主体实体；组件槽位按它寻址。
+	L10nEntity l10n.EntityRef
 }
 
 func siteLangInputsFor(ports SiteCompilePorts, p SiteCompileParams) (inputs SiteLangInputs, policy LangFallback, publishFact bool, err error) {
@@ -49,6 +59,14 @@ func siteLangInputsFor(ports SiteCompilePorts, p SiteCompileParams) (inputs Site
 	return in, policy, policy == LangFallbackForbidden, nil
 }
 
+// routesOfPlan 取冻结路由表：计划里的优先，其次调用方直传的快照；都没有则回退规则拼路径。
+func routesOfPlan(p SiteCompileParams) *publish.RouteMapSnapshot {
+	if p.Plan != nil && p.Plan.Routes != nil {
+		return p.Plan.Routes
+	}
+	return p.Routes
+}
+
 func publishLangScope(ports SiteCompilePorts, p SiteCompileParams) bool {
 	return ports.RoutePublished != nil &&
 		strings.TrimSpace(p.LogicalPath) != "" &&
@@ -57,6 +75,12 @@ func publishLangScope(ports SiteCompilePorts, p SiteCompileParams) bool {
 
 func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []builder.CompileOption, err error) {
 	opts = append(opts, builder.WithProjectID(p.ProjectID))
+	if !p.L10nEntity.Empty() {
+		opts = append(opts, builder.WithL10nEntity(p.L10nEntity))
+	}
+	if p.Plan != nil && p.Plan.L10n != nil {
+		opts = append(opts, builder.WithL10nSnapshot(p.Plan.L10n))
+	}
 	if cp := p.CurrentPath; cp != "" {
 		opts = append(opts, builder.WithCurrentPath(cp))
 	}
@@ -91,6 +115,13 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			ProjectID: p.ProjectID, Lang: p.Lang,
 
 			Rule: &rule, SiteLangs: inputs.SiteLangs,
+			Routes: routesOfPlan(p), Translator: ports.Translator,
+			// 菜单链接命中冻结路由时登记被引用实体：被引用页改 slug 后本页自动待重建。
+			OnRouteHit: func(entry publish.RouteEntry) {
+				if usage := publish.CompileUsageFromContext(p.Ctx); usage != nil {
+					usage.UseL10nEntity(entry.EntityType, entry.EntityID)
+				}
+			},
 		}))
 	}
 	if lp := p.LogicalPath; lp != "" {
@@ -123,6 +154,10 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			SiteLangs: inputs.SiteLangs, DefaultLang: inputs.DefaultLang, Rule: &rule,
 			SiteLangURLMode: string(mode),
 			LangFallback:    policy,
+
+			// 语言链接与 hreflang 只认本批冻结的路由，避免本地化 slug 被前缀替换猜错。
+			Routes: routesOfPlan(p),
+			Entity: p.L10nEntity,
 		})
 		if len(alts) > 1 {
 			opts = append(opts, builder.WithAlternates(alts))

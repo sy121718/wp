@@ -19,6 +19,7 @@ const (
 	taskStatusBadgePartialPath = "admin/partials/task_status_badge.html"
 	aiJobBadgePartialPath      = "admin/partials/ai_job_badge.html"
 	severityBadgePartialPath   = "admin/partials/severity_badge.html"
+	enumBadgePartialPath       = "admin/partials/enum_badge.html"
 	emptyStatePartialPath      = "admin/partials/empty_state.html"
 	csrfFieldPartialPath       = "admin/partials/csrf_field.html"
 	paginationPartialPath      = "admin/partials/pagination.html"
@@ -171,6 +172,14 @@ func taskBadgeGlobal(set *jet.Set) func(status any) jet.Renderer {
 func aiJobBadgeGlobal(set *jet.Set) func(state any) jet.Renderer {
 	return func(state any) jet.Renderer {
 		return renderPartial(set, aiJobBadgePartialPath, stringify(state))
+	}
+}
+
+// enumBadgeGlobal 是 {{ enumBadge(kind, value, label) }} 的入口：档位判断交给固定片段，
+// 业务层只给枚举取值与已取好词的文案。
+func enumBadgeGlobal(set *jet.Set) func(kind, value, label any) jet.Renderer {
+	return func(kind, value, label any) jet.Renderer {
+		return renderPartial(set, enumBadgePartialPath, ui.NewEnumBadge(stringify(kind), stringify(value), stringify(label)))
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	pubmodel "go_wp/internal/module/publication/model"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/seo"
 )
 
@@ -78,4 +79,61 @@ func (s *Service) groupSitemapEntries(ctx context.Context, projectID, baseURL st
 		out = append(out, seo.SitemapGroup{Name: name, Entries: byGroup[name]})
 	}
 	return out, nil
+}
+
+// sitemapEntriesWithRoutes 按实体归属把同一实体的多语种路径收成一组：
+// 同实体不同语种互为 alternate，不靠逻辑路径前缀猜测对应关系。
+func sitemapEntriesWithRoutes(baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string) []seo.SitemapEntry {
+	paths := routePaths(routes)
+	if !i18n.SiteLangURLsSeparated(i18n.SiteLangURLMode(siteLangMode)) || len(langs) < 2 {
+		return seo.EntriesFromPaths(baseURL, paths)
+	}
+	rule, ok := siteLangRule(langs, defaultLang, siteLangMode)
+	if !ok {
+		return seo.EntriesFromPaths(baseURL, paths)
+	}
+	ownerOf := make(map[string]string, len(routes))
+	for _, r := range routes {
+		switch {
+		case r.PageID != nil && strings.TrimSpace(*r.PageID) != "":
+			ownerOf[r.Path] = "page:" + strings.TrimSpace(*r.PageID)
+		case r.PresentationID != nil && strings.TrimSpace(*r.PresentationID) != "":
+			ownerOf[r.Path] = "pres:" + strings.TrimSpace(*r.PresentationID)
+		}
+	}
+	group := make(map[string]map[string]string, len(ownerOf))
+	for _, r := range routes {
+		owner, ok := ownerOf[r.Path]
+		if !ok {
+			continue
+		}
+		lang, _, ok := rule.Locate(r.Path, langs)
+		if !ok {
+			continue
+		}
+		if group[owner] == nil {
+			group[owner] = map[string]string{}
+		}
+		if _, exists := group[owner][lang]; !exists {
+			group[owner][lang] = r.Path
+		}
+	}
+	out := make([]seo.SitemapEntry, 0, len(paths))
+	for _, p := range paths {
+		entry := seo.EntryForPath(baseURL, p)
+		if owner, ok := ownerOf[p]; ok {
+			if g := group[owner]; len(g) > 1 {
+				for _, l := range langs {
+					if alt, exists := g[l]; exists {
+						entry.Alternates = append(entry.Alternates, seo.SitemapAlternate{Lang: l, Href: seo.JoinURL(baseURL, alt)})
+					}
+				}
+				if alt, exists := g[defaultLang]; exists {
+					entry.Alternates = append(entry.Alternates, seo.SitemapAlternate{Lang: "x-default", Href: seo.JoinURL(baseURL, alt)})
+				}
+			}
+		}
+		out = append(out, entry)
+	}
+	return out
 }

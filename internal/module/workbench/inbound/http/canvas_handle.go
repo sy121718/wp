@@ -3,6 +3,7 @@ package workbenchhttp
 import (
 	"bytes"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -63,13 +64,6 @@ func (h *Handle) Workbench(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", fail)
 		return
 	}
-	metaJSON, err := json.Marshal(meta)
-	if err != nil {
-
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).Error(err, "工作台编辑器元数据序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
-		return
-	}
 
 	schemas, err := componentsForCanvas()
 	if err != nil {
@@ -83,19 +77,45 @@ func (h *Handle) Workbench(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
 		return
 	}
+	langs, defaultLang, currentLang := h.canvasLangFacts(c, page.ProjectID, req.Lang)
+	meta.Lang = currentLang
+	metaJSON, ok := h.canvasMetaJSON(c, &meta)
+	if !ok {
+		return
+	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:       workbenchservice.WorkbenchTitle(page, workbenchTrFunc(c)),
-		PageID:      page.ID,
-		IsBlock:     false,
-		DraftPath:   page.DraftPath,
-		Version:     page.DraftVersion,
+		Title:     workbenchservice.WorkbenchTitle(page, workbenchTrFunc(c)),
+		PageID:    page.ID,
+		IsBlock:   false,
+		DraftPath: page.DraftPath,
+		Version:   page.DraftVersion,
+		Langs:     langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 		Document:    utils.JsonSafe(string(documentJSON)),
 		Meta:        utils.JsonSafe(string(metaJSON)),
 		Schemas:     utils.JsonSafe(string(schemasJSON)),
 		JSVer:       workbenchservice.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
-		PreviewURL:  "/workbench/preview?id=" + page.ID + "&editor=1",
+		PreviewURL:  "/workbench/preview?id=" + page.ID + "&editor=1&lang=" + url.QueryEscape(currentLang),
 	})
+}
+
+// canvasLangFacts 解析本次编辑语种：空值回退主语言，同时给顶栏切换器列出启用语种。
+func (h *Handle) canvasLangFacts(c *gin.Context, projectID, requested string) (langs []string, defaultLang, currentLang string) {
+	langs, defaultLang = h.svc.ProjectLangs(c.Request.Context(), projectID)
+	currentLang = strings.TrimSpace(requested)
+	if currentLang == "" {
+		currentLang = defaultLang
+	}
+	return langs, defaultLang, currentLang
+}
+
+// queryLang 读工作台页面查询串里的编辑语种。
+func queryLang(c *gin.Context) string {
+	req, err := binding.ParseQuery[workbenchdto.EditorQueryReq](c)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(req.Lang)
 }
 
 func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {
@@ -122,13 +142,6 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {
 	meta.Kind = new(block.Kind)
 	meta.Version = new(block.Version)
 	meta.ReturnURL = safepath.LocalReturnPath(returnURL)
-	metaJSON, err := json.Marshal(meta)
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("blockId", blockID).
-			Error(err, "工作台编辑器元数据序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
-		return
-	}
 	schemas, err := componentsForCanvas()
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("blockId", blockID).
@@ -143,17 +156,24 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
 		return
 	}
+	langs, defaultLang, currentLang := h.canvasLangFacts(c, block.ProjectID, queryLang(c))
+	meta.Lang = currentLang
+	metaJSON, ok := h.canvasMetaJSON(c, &meta)
+	if !ok {
+		return
+	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:       workbenchShortText(c, workbenchenums.TitleBlockPrefix) + block.Name,
-		PageID:      block.ID,
-		IsBlock:     true,
-		Version:     block.Version,
+		Title:   workbenchShortText(c, workbenchenums.TitleBlockPrefix) + block.Name,
+		PageID:  block.ID,
+		IsBlock: true,
+		Version: block.Version,
+		Langs:   langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 		Document:    utils.JsonSafe(string(documentJSON)),
 		Meta:        utils.JsonSafe(string(metaJSON)),
 		Schemas:     utils.JsonSafe(string(schemasJSON)),
 		JSVer:       workbenchservice.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
-		PreviewURL:  "/workbench/block/preview?id=" + block.ID + "&editor=1",
+		PreviewURL:  "/workbench/block/preview?id=" + block.ID + "&editor=1&lang=" + url.QueryEscape(currentLang),
 	})
 }
 
@@ -218,13 +238,6 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 	meta.EntityID = new(entityID)
 	meta.NoEntity = new(noEntity)
 	meta.Version = new(tpl.DraftVersion)
-	metaJSON, err := json.Marshal(meta)
-	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("templateId", templateID).
-			Error(err, "工作台编辑器元数据序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
-		return
-	}
 	schemas, err := componentsForCanvas()
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("templateId", templateID).
@@ -240,11 +253,18 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 		return
 	}
 	previewQS := workbenchservice.TemplatePreviewQuery(tpl.ID, entityType, entityID, projectID)
+	langs, defaultLang, currentLang := h.canvasLangFacts(c, projectID, queryLang(c))
+	meta.Lang = currentLang
+	metaJSON, ok := h.canvasMetaJSON(c, &meta)
+	if !ok {
+		return
+	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
 		Title:      workbenchShortText(c, workbenchenums.TitleTemplatePrefix) + tpl.Name,
 		PageID:     tpl.ID,
 		IsBlock:    false,
 		IsTemplate: true,
+		Langs:      langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 
 		IsStructureTemplate: noEntity,
 		Document:            utils.JsonSafe(string(documentJSON)),
@@ -255,6 +275,18 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 		EditorEntry:         workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
 		PreviewURL:          "/workbench/template/preview?" + previewQS,
 	})
+}
+
+// canvasMetaJSON 序列化画布元数据；失败走装配错误出口，控制器只判结果。
+func (h *Handle) canvasMetaJSON(c *gin.Context, meta *workbenchdto.CanvasMeta) ([]byte, bool) {
+	raw, err := json.Marshal(meta)
+	if err != nil {
+		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("pageId", meta.PageID).
+			Error(err, "工作台编辑器元数据序列化失败")
+		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
+		return nil, false
+	}
+	return raw, true
 }
 
 // canvasMeta 装配各宿主都提供的元数据，宿主专属字段由各入口设置。

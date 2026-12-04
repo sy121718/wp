@@ -321,7 +321,6 @@ INSERT INTO public.sys_permission VALUES
 	(273, 'mail:contact_tag', '批量打标签', 'mail', '/api/mail/contact/tag', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.018249+08', 0, '2026-11-15 20:36:56.018249+08'),
 	(274, 'mail:contact_save', '保存联系人', 'mail', '/api/mail/contact/save', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.018249+08', 0, '2026-11-15 20:36:56.018249+08'),
 	(275, 'block:bulk_delete', '批量删除区块', 'block', '/api/block/bulk-delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.138605+08', 0, '2026-11-15 20:36:56.138605+08'),
-	(276, 'navigation:translate', '导航译文写入', 'navigation', '/api/navigation/translations', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.647819+08', 0, '2026-11-15 20:36:56.647819+08'),
 	(277, 'navigation:sourceAdd', '来源加入导航', 'navigation', '/api/navigation/sources', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.647819+08', 0, '2026-11-15 20:36:56.647819+08'),
 	(278, 'navigation:move', '导航排序', 'navigation', '/api/navigation/move', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.647819+08', 0, '2026-11-15 20:36:56.647819+08'),
 	(279, 'navigation:deleteBulk', '导航批量删除', 'navigation', '/api/navigation/delete-bulk', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.647819+08', 0, '2026-11-15 20:36:56.647819+08'),
@@ -384,7 +383,6 @@ INSERT INTO public.sys_permission VALUES
 	(504, 'order:ship_form', '发货表单', 'order', '/api/order/shipment/form', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(505, 'order:shipment_list', '发货单列表', 'order', '/api/order/shipment/list', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(523, 'page:seo_patrol', 'SEO 合规巡检', 'page', '/api/page/seo/patrol', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
-	(524, 'page:translations_save', '保存页面译文', 'page', '/api/page/translations/save', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(545, 'product:attribute_bulk_delete', '属性组批量删除', 'product', '/api/product/attribute/bulk-delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(552, 'product:brand_bulk_delete', '商品品牌批量删除', 'product', '/api/product/brand/bulk-delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(557, 'product:brand_seo_score', '商品品牌 SEO 评分', 'product', '/api/product/brand/seo-score', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
@@ -404,7 +402,6 @@ INSERT INTO public.sys_permission VALUES
 	(587, 'product:rating_delete', '商品评分删除', 'product', '/api/product/rating/delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(588, 'product:seo_score', '商品 SEO 评分', 'product', '/api/product/seo-score', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(589, 'product:tag_bulk_delete', '商品标签批量删除', 'product', '/api/product/tag/bulk-delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
-	(598, 'product:translations_save', '商品译文保存', 'product', '/api/product/translations/save', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(603, 'product:variant_preview', '商品变体组合预览', 'product', '/api/product/variant/preview', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(604, 'product:variant_save', '变体清单保存', 'product', '/api/product/variant/save', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(628, 'sysconfig:get', '读取系统设置', 'sysconfig', '/api/sysconfig/get', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
@@ -565,6 +562,15 @@ INSERT INTO public.sys_permission VALUES
 (744, 'payment:webhook_list', '回调日志', 'payment', '/admin/payments/webhooks', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 (745, 'payment:settings_save', '保存支付设置', 'payment', '/admin/payments/settings/save', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 (746, 'payment:settings_test', '测试支付通道', 'payment', '/admin/payments/settings/test', 'POST', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_permission VALUES
+	(747, 'l10n:view', '多语言内容查看', 'l10n', '/api/translations/list', 'GET', 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00'),
+	(748, 'l10n:view', '多语言内容导出', 'l10n', '/api/translations/export', 'GET', 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00'),
+	(749, 'l10n:manage', '多语言内容写入', 'l10n', '/api/translations/save', 'POST', 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00'),
+	(750, 'l10n:manage', '多语言内容导入', 'l10n', '/api/translations/import', 'POST', 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00'),
+	(751, 'l10n:manage', 'AI 预译与批量审核', 'l10n', '/api/translations/ai', 'POST', 1, NULL, 0, '2026-12-05 02:40:00+00', 0, '2026-12-05 02:40:00+00'),
+	(752, 'l10n:manage', 'AI 预译设置', 'l10n', '/api/translations/settings', 'POST', 1, NULL, 0, '2026-12-05 02:40:00+00', 0, '2026-12-05 02:40:00+00')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_permission_id_seq', (SELECT MAX(id) FROM public.sys_permission), true);

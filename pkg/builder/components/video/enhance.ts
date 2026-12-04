@@ -117,7 +117,7 @@
             if (btn.dataset.videoAmbientBound === '1') return;
             btn.dataset.videoAmbientBound = '1';
             var frame = btn.closest('.sky-video-frame');
-            var video = frame ? frame.querySelector<HTMLVideoElement>('video') : null;
+            const video = frame ? frame.querySelector<HTMLVideoElement>('video') : null;
             if (!video) return;
 
             var pauseLabel = btn.dataset.pauseLabel || '暂停动画';

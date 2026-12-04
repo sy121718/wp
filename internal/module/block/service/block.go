@@ -21,7 +21,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
 )
 
@@ -59,6 +59,7 @@ func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blo
 		if lerr != nil {
 			return nil, lerr
 		}
+		s.enqueueAutoL10n(ctx, entity.ProjectID, entity.ID)
 		return blockRespPtr(entity), nil
 	}
 	if err = s.requireProject(ctx, req.ProjectID); err != nil {
@@ -71,6 +72,7 @@ func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blo
 	if err != nil {
 		return nil, err
 	}
+	s.enqueueAutoL10n(ctx, entity.ProjectID, entity.ID)
 	return blockRespPtr(entity), nil
 }
 
@@ -123,6 +125,7 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 		}
 		return nil, err
 	}
+	s.enqueueAutoL10n(ctx, entity.ProjectID, entity.ID)
 	return blockRespPtr(entity), nil
 }
 
@@ -174,7 +177,7 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 	// 否则检查通过到提交之间仍可能新增引用。
 	var affected int64
 	err = s.model.Transaction(ctx, entity.ProjectID, func(tx *gorm.DB) error {
-		if lerr := i18n.LockProjectContentWrite(ctx, tx, entity.ProjectID); lerr != nil {
+		if lerr := rls.LockProjectContentWrite(ctx, tx, entity.ProjectID); lerr != nil {
 			return lerr
 		}
 		if entity.ReuseMode == blockmodel.ReuseGlobal && reuseMode == blockmodel.ReuseTemplate {
@@ -196,6 +199,7 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 	entity.Version = int64(req.ExpectedVersion) + 1
 	entity.Name, entity.Kind, entity.Category, entity.ReuseMode, entity.Document, entity.UpdatedAt = name, kind, category, reuseMode, document, now
 	s.propagateStale(ctx, entity.ID, entity.ReuseMode)
+	s.enqueueAutoL10n(ctx, entity.ProjectID, entity.ID)
 	return blockRespPtr(entity), nil
 }
 
@@ -309,6 +313,8 @@ func validateDocument(raw json.RawMessage) (json.RawMessage, error) {
 	if err = builder.ValidatePage(page); err != nil {
 		return nil, blockcontract.ErrInvalidDoc
 	}
+	// 译文槽位按元素 ID 定位：保存时补齐一次，之后随文档持久化。
+	builder.EnsureRepeaterIDs(page)
 	out, err := json.Marshal(page)
 	if err != nil {
 		return nil, blockcontract.ErrInvalidDoc
@@ -450,7 +456,7 @@ func (s *Service) deleteTargetsTx(ctx context.Context, targets []blockTarget) ([
 			if serr := s.model.ScopeTx(tx, projectID); serr != nil {
 				return serr
 			}
-			if lerr := i18n.LockProjectContentWrite(ctx, tx, projectID); lerr != nil {
+			if lerr := rls.LockProjectContentWrite(ctx, tx, projectID); lerr != nil {
 				return lerr
 			}
 		}
