@@ -147,6 +147,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"httpclient": {}, // T51-A 统一安全出站 HTTP 客户端
 	"workflow":   {}, // T51-B 持久化长周期工作流引擎
 	"feature":    {}, // T52-A 工程与用户级特性开关
+	"storage":    {}, // T52-B 多磁盘文件存储抽象
 }
 
 var pendingPkgDirs = map[string]int{}
