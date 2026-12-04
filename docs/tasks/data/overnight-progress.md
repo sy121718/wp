@@ -24,3 +24,5 @@
 | T52-C | DONE | 43f45244a | `pkg/openapi` 契约生成器；7 用例 / build / vet / architecture 绿 |
 
 | T54-A1 | DONE | `b46af55f4` | 内化 Jet v6.3.3 至 pkg/view/engine（20 核心 .go + 测试 + testData + jettest/utils/loaders），全仓 75 处 import 换成本仓包，go.mod 移除外部依赖；上游测试/pkg/view/internal/templates/viewtest/architecture 全绿 |
+| T54-A2 | DONE | `200221101` | 引擎现代演化：ExecuteContext/RequestContext、结构化 TemplateError、iter.Seq 支持、dump 仅开发模式、LocalCache 适配、Diagnose/SourceSnippet、ioutil 与 interface{} 清理；渲染缓冲池化（2929→2766 ns/op，22→19 allocs） |
+| T54-A3 | PARTIAL | `6b4f0d9b8` | 块直出 ExecuteBlockContext/ExecuteBlocksContext、once/push/stack/attrs、cmd/jetcheck（语法+引用+短标签）；未实施 `??`/`?.` 与 DTO 字段对齐；jetcheck 报出 7 处既有 statusLabel 未注册缺陷 |
