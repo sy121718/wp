@@ -41,8 +41,6 @@ INSERT INTO public.sys_i18n VALUES
 	(10459, 'admin.comment.action.reject', 'zh-CN', '驳回', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
 	(10460, 'admin.comment.action.reject', 'en-US', 'Reject', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
 	(10461, 'admin.comment.empty', 'zh-CN', '没有符合条件的评论。', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
-	(10462, 'admin.comment.lastError', 'zh-CN', '上一次操作未完成：', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
-	(10463, 'admin.comment.lastError', 'en-US', 'The last action did not complete: ', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
 	(10464, 'admin.comment.confirmReject', 'zh-CN', '驳回选中的评论？驳回后它们不会出现在公开页面上。', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
 	(10465, 'admin.comment.confirmReject', 'en-US', 'Reject the selected comments? Rejected comments never appear on public pages.', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
 	(10466, 'admin.comment.replyBadge', 'zh-CN', '回复', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'admin', 'internal/templates/admin/comment/comments.html'),
@@ -92,16 +90,12 @@ INSERT INTO public.sys_i18n VALUES
 	(10510, 'comment.err.nothingSelected', 'en-US', 'No comments were selected.', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
 	(10511, 'comment.err.parentInvalid', 'zh-CN', '回复目标不存在或不属于这条内容。', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
 	(10512, 'comment.err.parentInvalid', 'en-US', 'The comment being replied to does not exist or belongs to different content.', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
-	(10513, 'comment.err.internal', 'zh-CN', '操作失败，请稍后重试（细节只进日志）。', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
-	(10514, 'comment.err.internal', 'en-US', 'The operation failed - please try again later (details are in the logs).', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
 	(10515, 'comment.msg.submitPending', 'zh-CN', '评论已提交，待审核。', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
 	(10516, 'comment.msg.submitPending', 'en-US', 'Your comment was submitted and will appear once it is reviewed.', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
 	(10517, 'comment.msg.reviewApproved', 'zh-CN', '已通过选中的评论。', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
 	(10518, 'comment.msg.reviewApproved', 'en-US', 'The selected comments were approved.', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
 	(10519, 'comment.msg.reviewRejected', 'zh-CN', '已驳回选中的评论。', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
-	(10520, 'comment.msg.reviewRejected', 'en-US', 'The selected comments were rejected.', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums'),
-	(12099, 'admin.comment.write.refresh', 'zh-CN', '刷新列表', 200, 1, '2026-11-15 20:36:56.151447+08', '2026-11-15 20:36:56.151447+08', 'admin', 'Comment review refresh entry'),
-	(12100, 'admin.comment.write.refresh', 'en-US', 'Refresh list', 200, 1, '2026-11-15 20:36:56.151447+08', '2026-11-15 20:36:56.151447+08', 'admin', 'Comment review refresh entry')
+	(10520, 'comment.msg.reviewRejected', 'en-US', 'The selected comments were rejected.', 200, 1, '2026-11-15 20:36:55.897821+08', '2026-11-15 20:36:55.897821+08', 'comment', 'internal/module/comment/enums')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_i18n VALUES
