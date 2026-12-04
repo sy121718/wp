@@ -23,10 +23,8 @@
     <div class="stat-grid">
         {{range _, s := .Sections}}
         <section class="card card-body">
-            <div class="card-head">
-                <h2>{{ s.Title }}</h2>
-                {{if s.Status == "ok"}}{{ badge("success", t("diagOk", "正常")) }}{{else}}{{ badge("mute", t("diagOff", "未启用")) }}{{end}}
-            </div>
+            <h2>{{ s.Title }}</h2>
+            <p>{{if s.Status == "ok"}}{{ badge("success", t("diagOk", "正常")) }}{{else}}{{ badge("mute", t("diagOff", "未启用")) }}{{end}}</p>
             {{if len(s.Metrics) > 0}}
             <dl class="kv">
                 {{range _, m := s.Metrics}}
