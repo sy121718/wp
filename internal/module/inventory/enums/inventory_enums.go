@@ -24,79 +24,79 @@ const (
 const (
 	ErrInvalidParam = "ErrInvalidParam"
 
-	ErrWarehouseNotFound        = "ErrWarehouseNotFound"
-	ErrWarehouseNameRequired    = "ErrWarehouseNameRequired"
-	ErrWarehouseCodeRequired    = "ErrWarehouseCodeRequired"
-	ErrWarehouseCodeInvalid     = "ErrWarehouseCodeInvalid"
-	ErrWarehouseCodeTaken       = "ErrWarehouseCodeTaken"
-	ErrWarehouseStatusInvalid   = "ErrWarehouseStatusInvalid"
-	ErrWarehouseIsDefault       = "ErrWarehouseIsDefault"
-	ErrWarehouseHasStock        = "ErrWarehouseHasStock"
-	ErrWarehouseDisabled        = "ErrWarehouseDisabled"
-	ErrWarehouseProjectMismatch = "ErrWarehouseProjectMismatch"
+	ErrWarehouseNotFound        = "ErrWhMissing"
+	ErrWarehouseNameRequired    = "ErrWhNameNeed"
+	ErrWarehouseCodeRequired    = "ErrWhCodeNeed"
+	ErrWarehouseCodeInvalid     = "ErrWhCodeBad"
+	ErrWarehouseCodeTaken       = "ErrWhCodeTaken"
+	ErrWarehouseStatusInvalid   = "ErrWhStatusBad"
+	ErrWarehouseIsDefault       = "ErrWhIsDefault"
+	ErrWarehouseHasStock        = "ErrWhHasStock"
+	ErrWarehouseDisabled        = "ErrWarehouseOff"
+	ErrWarehouseProjectMismatch = "ErrWhProjDiff"
 
 	ErrWarehouseDefaultMissing = "errNoDefaultWh"
 
-	ErrWarehouseTypeInvalid = "ErrWarehouseTypeInvalid"
+	ErrWarehouseTypeInvalid = "ErrWhTypeBad"
 
-	ErrWarehouseConfigInvalid = "ErrWarehouseConfigInvalid"
+	ErrWarehouseConfigInvalid = "ErrWhCfgInvalid"
 
-	ErrWarehouseCredentialInvalid = "ErrWarehouseCredentialInvalid"
+	ErrWarehouseCredentialInvalid = "ErrWhCredBad"
 
-	ErrWarehouseCredentialKeyMissing = "ErrWarehouseCredentialKeyMissing"
+	ErrWarehouseCredentialKeyMissing = "ErrWhNoCredKey"
 
-	ErrWarehouseTypeVirtualDefault = "ErrWarehouseTypeVirtualDefault"
+	ErrWarehouseTypeVirtualDefault = "ErrVirtWhDef"
 
-	ErrStockRemarkRequired = "ErrStockRemarkRequired"
+	ErrStockRemarkRequired = "ErrStkNeedNote"
 
-	ErrMovementTimeRangeInvalid = "ErrMovementTimeRangeInvalid"
+	ErrMovementTimeRangeInvalid = "ErrMoveBadRange"
 
-	ErrStockNotFound        = "ErrStockNotFound"
-	ErrStockVariantRequired = "ErrStockVariantRequired"
-	ErrStockWarehouseNeeded = "ErrStockWarehouseNeeded"
+	ErrStockNotFound        = "ErrStockMissing"
+	ErrStockVariantRequired = "ErrStockVarNeed"
+	ErrStockWarehouseNeeded = "ErrStkNeedWh"
 
-	ErrStockCostInvalid = "ErrStockCostInvalid"
+	ErrStockCostInvalid = "ErrStockCostBad"
 
-	ErrStockLinesRequired    = "ErrStockLinesRequired"
-	ErrStockLinesTooMany     = "ErrStockLinesTooMany"
-	ErrStockDirectionInvalid = "ErrStockDirectionInvalid"
-	ErrStockQuantityInvalid  = "ErrStockQuantityInvalid"
-	ErrStockProductRequired  = "ErrStockProductRequired"
-	ErrStockReasonRequired   = "ErrStockReasonRequired"
+	ErrStockLinesRequired    = "ErrStkNeedLines"
+	ErrStockLinesTooMany     = "ErrStkManyLines"
+	ErrStockDirectionInvalid = "ErrStockDirBad"
+	ErrStockQuantityInvalid  = "ErrStockQtyBad"
+	ErrStockProductRequired  = "ErrStockPrdNeed"
+	ErrStockReasonRequired   = "ErrStockWhyNeed"
 
-	ErrStockSKURequired = "ErrStockSKURequired"
+	ErrStockSKURequired = "ErrStockSKUNeed"
 
-	ErrStockInsufficient = "ErrStockInsufficient"
+	ErrStockInsufficient = "ErrStockLow"
 
 	ErrStockCachePortMissing = "ErrStockCachePortMissing"
 
-	ErrStockQuantityRequired = "ErrStockQuantityRequired"
+	ErrStockQuantityRequired = "ErrStockQtyNeed"
 
-	ErrStockUntrackedQuantity = "ErrStockUntrackedQuantity"
+	ErrStockUntrackedQuantity = "ErrStkQtyNoTrk"
 
-	ErrReasonNotFound          = "ErrReasonNotFound"
-	ErrReasonDirectionMismatch = "ErrReasonDirectionMismatch"
-	ErrReasonCodeRequired      = "ErrReasonCodeRequired"
-	ErrReasonCodeInvalid       = "ErrReasonCodeInvalid"
-	ErrReasonCodeTaken         = "ErrReasonCodeTaken"
-	ErrReasonNameRequired      = "ErrReasonNameRequired"
-	ErrReasonDirectionInvalid  = "ErrReasonDirectionInvalid"
-	ErrReasonBuiltin           = "ErrReasonBuiltin"
-	ErrReasonStatusInvalid     = "ErrReasonStatusInvalid"
+	ErrReasonNotFound          = "ErrReasonMiss"
+	ErrReasonDirectionMismatch = "ErrWhyDirDiff"
+	ErrReasonCodeRequired      = "ErrWhyCodeNeed"
+	ErrReasonCodeInvalid       = "ErrWhyCodeBad"
+	ErrReasonCodeTaken         = "ErrWhyCodeTaken"
+	ErrReasonNameRequired      = "ErrWhyNameNeed"
+	ErrReasonDirectionInvalid  = "ErrReasonDirBad"
+	ErrReasonBuiltin           = "ErrWhyBuiltin"
+	ErrReasonStatusInvalid     = "ErrWhyStatusBad"
 
-	ErrTransferNotFound         = "ErrTransferNotFound"
-	ErrTransferLinesRequired    = "ErrTransferLinesRequired"
-	ErrTransferSameWarehouse    = "ErrTransferSameWarehouse"
-	ErrItemNotInSourceWarehouse = "ErrItemNotInSourceWarehouse"
-	ErrTransferStatusInvalid    = "ErrTransferStatusInvalid"
+	ErrTransferNotFound         = "ErrTransferMiss"
+	ErrTransferLinesRequired    = "ErrTrfLinesNeed"
+	ErrTransferSameWarehouse    = "ErrTrfSameWh"
+	ErrItemNotInSourceWarehouse = "ErrSrcWhNoItem"
+	ErrTransferStatusInvalid    = "ErrTrfStatusBad"
 
 	// ErrTransferToWarehouseRequired 签收时必须给出目标仓（发起时可以不预设）。
 	ErrTransferToWarehouseRequired = "ErrTrToWhReq"
 
-	ErrTransferRejectReasonRequired = "ErrTransferRejectReasonRequired"
-	ErrTransferRejectReasonTooLong  = "ErrTransferRejectReasonTooLong"
+	ErrTransferRejectReasonRequired = "ErrTrRejectWhy"
+	ErrTransferRejectReasonTooLong  = "ErrTrWhyTooLong"
 
-	ErrAttachmentRequired = "ErrAttachmentRequired"
+	ErrAttachmentRequired = "ErrAttachNeed"
 
 	// 出库单 / 退货入库单
 	ErrOutboundNotFound        = "ErrOutboundNotFound"
@@ -110,22 +110,22 @@ const (
 
 	ErrAttachmentNotFound = "ErrAttachmentNotFound"
 
-	ErrStockNotEnough = "ErrStockNotEnough"
+	ErrStockNotEnough = "ErrStkTooLow"
 
-	ErrSKUSourceInvalid = "ErrSKUSourceInvalid"
+	ErrSKUSourceInvalid = "ErrSKUSourceBad"
 
-	ErrWarehouseSKURequired = "ErrWarehouseSKURequired"
+	ErrWarehouseSKURequired = "ErrWhSKUNeed"
 
-	ErrWarehouseSKUNotFound = "ErrWarehouseSKUNotFound"
+	ErrWarehouseSKUNotFound = "ErrWhSKUMissing"
 
-	ErrWarehouseSKUCodeTaken = "ErrWarehouseSKUCodeTaken"
+	ErrWarehouseSKUCodeTaken = "ErrWhSKUCodeDup"
 
 	// SKU 主档
 	ErrSKUInUse = "ErrSKUInUse"
 
-	ErrExternalSKUInvalid = "ErrExternalSKUInvalid"
+	ErrExternalSKUInvalid = "ErrExtSKUBad"
 
-	ErrExternalSKUProductConflict = "ErrExternalSKUProductConflict"
+	ErrExternalSKUProductConflict = "ErrExtSKUInUse"
 
 	ErrStockStatusInvalid = "ErrStockStatusInvalid"
 
@@ -138,7 +138,7 @@ const (
 	ErrStockRemarkTooLong  = "ErrStockRemarkTooLong"
 	ErrStockImageTooLong   = "ErrStockImageTooLong"
 
-	ErrReserveUnderflow = "ErrReserveUnderflow"
+	ErrReserveUnderflow = "ErrReserveLow"
 
 	// Excel 批量更新库存。
 	ErrImportFileEmpty       = "ErrImpFileEmpty"
@@ -258,12 +258,12 @@ func ErrDetail(key, detail string) error {
 }
 
 const (
-	DetailExternalSKUOwner = "admin.inventory.err.externalSkuOwner"
+	DetailExternalSKUOwner = "ErrExtSkuOwner"
 
-	DetailStockNameLimit    = "admin.inventory.err.stockNameLimit"
-	DetailStockBarcodeLimit = "admin.inventory.err.stockBarcodeLimit"
-	DetailStockRemarkLimit  = "admin.inventory.err.stockRemarkLimit"
-	DetailStockImageLimit   = "admin.inventory.err.stockImageLimit"
+	DetailStockNameLimit    = "ErrStockNameMax"
+	DetailStockBarcodeLimit = "ErrStkBarLimit"
+	DetailStockRemarkLimit  = "ErrStkNoteLimit"
+	DetailStockImageLimit   = "ErrStockImgMax"
 	DetailImportReserved    = "invErrReserved"
 )
 

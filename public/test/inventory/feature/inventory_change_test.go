@@ -108,7 +108,7 @@ func TestInventoryChangeOnTrueSourceWithRowLock(t *testing.T) {
 			VariantID: v.ID, ProductID: p.ID, SKUCode: v.SKUCode, WarehouseID: wh.ID, Quantity: 11,
 		}},
 	}); err == nil || err.Error() != inventoryenums.ErrStockInsufficient {
-		t.Fatalf("超扣应返回 ErrStockInsufficient，实际 %v", err)
+		t.Fatalf("超扣应返回 ErrStockLow，实际 %v", err)
 	}
 	if got := f.stockQty(t, v.ID, wh.ID); got != 10 {
 		t.Fatalf("超扣被拒后真源不应变化，实际 %d", got)
@@ -118,13 +118,13 @@ func TestInventoryChangeOnTrueSourceWithRowLock(t *testing.T) {
 		ProjectID: f.projectID, Direction: inventoryenums.DirectionIn, ReasonCode: "purchase_in",
 		Lines: []inventorydto.StockChangeLineReq{{VariantID: v.ID, WarehouseID: wh.ID, Quantity: 0}},
 	}); err == nil || err.Error() != inventoryenums.ErrStockQuantityInvalid {
-		t.Fatalf("入库数量 0 应返回 ErrStockQuantityInvalid，实际 %v", err)
+		t.Fatalf("入库数量 0 应返回 ErrStockQtyBad，实际 %v", err)
 	}
 	if _, err := f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{
 		ProjectID: f.projectID, Direction: "sideways", ReasonCode: "purchase_in",
 		Lines: []inventorydto.StockChangeLineReq{{VariantID: v.ID, WarehouseID: wh.ID, Quantity: 1}},
 	}); err == nil || err.Error() != inventoryenums.ErrStockDirectionInvalid {
-		t.Fatalf("非法方向应返回 ErrStockDirectionInvalid，实际 %v", err)
+		t.Fatalf("非法方向应返回 ErrStockDirBad，实际 %v", err)
 	}
 	if _, err := f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{ProjectID: f.projectID}); err == nil {
 		t.Fatalf("空清单应被拒绝")
@@ -375,7 +375,7 @@ func TestInventoryReasonDictionaryCoversDirections(t *testing.T) {
 			VariantID: v.ID, ProductID: p.ID, SKUCode: v.SKUCode, WarehouseID: wh.ID, Quantity: 1,
 		}},
 	}); err == nil || err.Error() != inventoryenums.ErrReasonNotFound {
-		t.Fatalf("字典外的自由文本原因应返回 ErrReasonNotFound，实际 %v", err)
+		t.Fatalf("字典外的自由文本原因应返回 ErrReasonMiss，实际 %v", err)
 	}
 
 	if _, err = f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{
@@ -384,7 +384,7 @@ func TestInventoryReasonDictionaryCoversDirections(t *testing.T) {
 			VariantID: v.ID, ProductID: p.ID, SKUCode: v.SKUCode, WarehouseID: wh.ID, Quantity: 1,
 		}},
 	}); err == nil || err.Error() != inventoryenums.ErrStockReasonRequired {
-		t.Fatalf("缺原因应返回 ErrStockReasonRequired，实际 %v", err)
+		t.Fatalf("缺原因应返回 ErrStockWhyNeed，实际 %v", err)
 	}
 
 	if _, err = f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{
@@ -393,7 +393,7 @@ func TestInventoryReasonDictionaryCoversDirections(t *testing.T) {
 			VariantID: v.ID, ProductID: p.ID, SKUCode: v.SKUCode, WarehouseID: wh.ID, Quantity: 1,
 		}},
 	}); err == nil || err.Error() != inventoryenums.ErrReasonDirectionMismatch {
-		t.Fatalf("原因方向不匹配应返回 ErrReasonDirectionMismatch，实际 %v", err)
+		t.Fatalf("原因方向不匹配应返回 ErrWhyDirDiff，实际 %v", err)
 	}
 
 	custom, err := f.inventory.CreateReason(ctx, &inventorydto.CreateReasonReq{
@@ -426,18 +426,18 @@ func TestInventoryReasonDictionaryCoversDirections(t *testing.T) {
 	if _, err = f.inventory.CreateReason(ctx, &inventorydto.CreateReasonReq{
 		ProjectID: f.projectID, Code: "vip_gift_out", Name: "重复", Direction: inventoryenums.DirectionOut,
 	}); err == nil || err.Error() != inventoryenums.ErrReasonCodeTaken {
-		t.Fatalf("重复 code 应返回 ErrReasonCodeTaken，实际 %v", err)
+		t.Fatalf("重复 code 应返回 ErrWhyCodeTaken，实际 %v", err)
 	}
 
 	if _, err = f.inventory.CreateReason(ctx, &inventorydto.CreateReasonReq{
 		ProjectID: f.projectID, Code: "含中文 code", Name: "非法", Direction: inventoryenums.DirectionOut,
 	}); err == nil || err.Error() != inventoryenums.ErrReasonCodeInvalid {
-		t.Fatalf("非法 code 应返回 ErrReasonCodeInvalid，实际 %v", err)
+		t.Fatalf("非法 code 应返回 ErrWhyCodeBad，实际 %v", err)
 	}
 	if _, err = f.inventory.CreateReason(ctx, &inventorydto.CreateReasonReq{
 		ProjectID: f.projectID, Code: "weird_dir", Name: "非法方向", Direction: "sideways",
 	}); err == nil || err.Error() != inventoryenums.ErrReasonDirectionInvalid {
-		t.Fatalf("非法方向应返回 ErrReasonDirectionInvalid，实际 %v", err)
+		t.Fatalf("非法方向应返回 ErrReasonDirBad，实际 %v", err)
 	}
 
 	builtinList, err := f.inventory.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: f.projectID})
@@ -453,7 +453,7 @@ func TestInventoryReasonDictionaryCoversDirections(t *testing.T) {
 	newName := "改名"
 	if _, err = f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{ID: builtinID, Name: &newName}); err == nil ||
 		err.Error() != inventoryenums.ErrReasonBuiltin {
-		t.Fatalf("内置原因不可改，应返回 ErrReasonBuiltin，实际 %v", err)
+		t.Fatalf("内置原因不可改，应返回 ErrWhyBuiltin，实际 %v", err)
 	}
 	disabled := "disabled"
 	updated, err := f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{ID: custom.ID, Status: &disabled})
@@ -624,16 +624,19 @@ func TestInventoryChangeHTTPAndAdminPage(t *testing.T) {
 	// 它由 TestInventoryReasonsPageRendersTranslatedNames 单独覆盖（不经过写操作）。
 	_ = reasonBody
 
-	var badName int64
-	if err := f.db.Raw("SELECT COUNT(*) FROM inventory_change_reasons WHERE name NOT LIKE 'inventory.reason.%'").Scan(&badName).Error; err != nil {
-		t.Fatalf("统计原因 name 失败: %v", err)
+	var linked int64
+	if err := f.db.Raw(`SELECT COUNT(*) FROM inventory_change_reasons
+		WHERE (is_builtin AND code = 'purchase_in' AND name = 'invReasonBuyIn')
+		   OR (project_id = ? AND code = 'gift_out' AND name = ?)`,
+		f.projectID, "inventory.reason.custom."+f.projectID+".gift_out").Scan(&linked).Error; err != nil {
+		t.Fatalf("核对采购入库与自定义原因的名称键失败: %v", err)
 	}
-	if badName != 0 {
-		t.Fatalf("变动原因的 name 应全部是 i18n key，实际有 %d 行不是", badName)
+	if linked != 2 {
+		t.Fatalf("采购入库与自定义原因应各有正确的名称键，实际 %d", linked)
 	}
 
 	var seeded int64
-	if err := f.db.Raw("SELECT COUNT(*) FROM sys_i18n WHERE item_key = 'inventory.reason.purchase_in'").Scan(&seeded).Error; err != nil {
+	if err := f.db.Raw("SELECT COUNT(*) FROM sys_i18n WHERE item_key = 'invReasonBuyIn'").Scan(&seeded).Error; err != nil {
 		t.Fatalf("查询内置原因词条失败: %v", err)
 	}
 	if seeded != 2 {

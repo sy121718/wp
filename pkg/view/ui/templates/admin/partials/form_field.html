@@ -5,7 +5,7 @@
 
    用法：
      {{import "../partials/form_field.html"}}
-     {{yield fieldOpen(id="warehouse-name", label=t("admin.inventory.label.name", "仓库名称"), required=true)}}
+     {{yield fieldOpen(id="warehouse-name", label=t("invLabelName", "仓库名称"), required=true)}}
      <input class="form-input" id="warehouse-name" type="text" name="name" required>
      {{yield fieldClose(help=t("whNameHint", "允许任意语言；短码另填。"))}}
 

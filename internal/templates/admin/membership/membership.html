@@ -14,18 +14,18 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
-{{listTitle := t("admin.membership.title", "会员等级与权益")}}{{if .HasTiers}}{{listTitle = sprintf("%s（%s）", listTitle, len(.Tiers))}}{{end}}
+{{listTitle := t("mbrTtl", "会员等级与权益")}}{{if .HasTiers}}{{listTitle = sprintf("%s（%s）", listTitle, len(.Tiers))}}{{end}}
 <div class="stack">
-    <noscript><p class="form-hint">{{t("admin.membership.write.noJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
+    <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
-    {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("admin.membership.loadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
+    {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("mbrLoadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
 
     {* ===== 列表 ===== *}
     {{yield listCardOpen(title=listTitle)}}
-        <a class="btn btn-sm btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("admin.membership.link.assignments", "会员归属") }}</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if isset(.Buttons["membership.tier_create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/membership/tiers/new?project={{selectedProject}}">＋ {{ t("admin.membership.tier.create", "新建等级") }}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/membership/tiers/new?project={{selectedProject}}">＋ {{ t("tierCreate", "新建等级") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/membership">
@@ -42,17 +42,17 @@
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>
-                <th>{{ t("admin.membership.tier.col.name", "等级") }}</th>
-                <th>{{ t("admin.membership.tier.col.threshold", "门槛（元）") }}</th>
-                <th>{{ t("admin.membership.tier.col.sort", "高低") }}</th>
-                <th>{{ t("admin.membership.tier.col.default", "默认") }}</th>
-                <th>{{ t("admin.membership.tier.col.entitlements", "权益") }}</th>
+                <th>{{ t("tierColName", "等级") }}</th>
+                <th>{{ t("tierColLimit", "门槛（元）") }}</th>
+                <th>{{ t("tierColSort", "高低") }}</th>
+                <th>{{ t("tierColDefault", "默认") }}</th>
+                <th>{{ t("tierEntitleCol", "权益") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr></thead>
             <tbody>
             {{if !.HasTiers}}
             <tr><td colspan="6" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("admin.membership.tier.emptyHeading", "这个工程还没有等级"))}}
+                {{include "../partials/empty_state.html" map("title", t("tierNilHeading", "这个工程还没有等级"))}}
             </td></tr>
             {{end}}
             {{range _, r := .Tiers}}
@@ -60,11 +60,11 @@
                 <td>{{r.Name}}{{if r.Remark != ""}}<br><span class="form-hint">{{r.Remark}}</span>{{end}}</td>
                 <td>{{money(r.ThresholdAmount, "")}}</td>
                 <td>{{r.SortOrder}}</td>
-                <td>{{if r.IsDefault}}{{ t("admin.membership.tier.defaultBadge", "默认等级") }}{{else}}—{{end}}</td>
+                <td>{{if r.IsDefault}}{{ t("tierDefBadge", "默认等级") }}{{else}}—{{end}}</td>
                 <td>
-                    {{if !r.HasEntitlement}}{{ t("admin.membership.entitlement.none", "未配置权益") }}{{end}}
-                    {{if r.FreeShipping}}{{ t("admin.membership.entitlement.kind.freeShipping", "免运费") }} {{end}}
-                    {{if r.HasDiscount}}{{ t("admin.membership.entitlement.kind.discount", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
+                    {{if !r.HasEntitlement}}{{ t("mbrEntNone", "未配置权益") }}{{end}}
+                    {{if r.FreeShipping}}{{ t("mbrEntShipFree", "免运费") }} {{end}}
+                    {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
                 </td>
                 <td class="col-actions">
                     <a class="btn btn-sm" href="/admin/membership/tiers/edit?project={{selectedProject}}&edit={{r.ID}}">{{ t("uiActionEdit", "编辑") }}</a>

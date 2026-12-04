@@ -22,7 +22,7 @@ import (
 
 func TestIsBusinessErrorRecognizesEnumKeys(t *testing.T) {
 	for _, msg := range []string{
-		"cart.err.outOfStock",
+		"ErrOutOfStock",
 		"order.err.alreadyPaid",
 		"page.err.pathOccupied",
 		"presentation.err.instanceNotFound",

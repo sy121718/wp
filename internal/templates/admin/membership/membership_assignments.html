@@ -6,7 +6,7 @@
    手工指定过的归属不会被日结按消费额覆盖，直到有人在这里解除锁定。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
-{{block topbarTitle()}}{{ t("admin.membership.assign.title", "会员归属") }}{{end}}
+{{block topbarTitle()}}{{ t("mbrAsnTitle", "会员归属") }}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -15,20 +15,20 @@
 {* 来源的**原始取值**：行上的显示名与「这一行能不能解除锁定」都按它判
    （与筛选栏同一份 tr key —— 同一个来源在列表列与下拉里显示成两个词是这类页面的常见不一致）。 *}
 {{sourceManual := .SourceManual}}
-{{listTitle := t("admin.membership.assign.title", "会员归属")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s）", t("admin.membership.assign.totalLead", "归属（"), .Total)}}{{end}}
+{{listTitle := t("mbrAsnTitle", "会员归属")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s）", t("mbrAsnTotalLead", "归属（"), .Total)}}{{end}}
 <div class="stack">
-    <noscript><p class="form-hint">{{t("admin.membership.write.noJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
+    <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
-    {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("admin.membership.loadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
+    {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("mbrLoadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
-    {{if !.RecalcAvailable}}<p class="badge" role="status">{{ t("admin.membership.assign.recalcUnavailable", "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。") }}</p>{{end}}
+    {{if !.RecalcAvailable}}<p class="badge" role="status">{{ t("mbrAsnRecalcNA", "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
     {{yield listFilterOpen()}}
         <form method="get" action="/admin/membership/assignments" class="filter-fields">
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div class="filter-field">
-                <label class="text-mute text-sm filter-axis-label" for="ma-f-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
+                <label class="text-mute text-sm filter-axis-label" for="ma-f-tier">{{ t("mbrAsnFieldTier", "等级") }}</label>
                 <select class="form-select" id="ma-f-tier" name="tierId">
                     <option value="">{{ t("uiFilterOptAll", "全部") }}</option>
                     {{range _, tier := .TierOptions}}
@@ -37,17 +37,17 @@
                 </select>
             </div>
             <div class="filter-field">
-                <label class="text-mute text-sm filter-axis-label" for="ma-f-source">{{ t("admin.membership.assign.col.source", "来源") }}</label>
+                <label class="text-mute text-sm filter-axis-label" for="ma-f-source">{{ t("mbrAsnColSource", "来源") }}</label>
                 <select class="form-select" id="ma-f-source" name="source">
                     {* 选项文案在模板里取词：handler 只给「有哪些取值 + 当前选中哪一个」。 *}
                     {{range _, s := .SourceOptions}}
-                    <option value="{{s.Value}}" {{if s.Selected}}selected{{end}}>{{if s.Value == sourceManual}}{{ t("admin.membership.assign.source.manual", "手工指定") }}{{else if s.Value != ""}}{{ t("admin.membership.assign.source.auto", "自动重算") }}{{else}}{{ t("uiFilterOptAll", "全部") }}{{end}}</option>
+                    <option value="{{s.Value}}" {{if s.Selected}}selected{{end}}>{{if s.Value == sourceManual}}{{ t("mbrAsnSrcManual", "手工指定") }}{{else if s.Value != ""}}{{ t("mbrAsnSrcAuto", "自动重算") }}{{else}}{{ t("uiFilterOptAll", "全部") }}{{end}}</option>
                     {{end}}
                 </select>
             </div>
             <div class="filter-field">
-                <label class="sr-only" for="ma-f-user">{{ t("admin.membership.assign.filter.user", "按访客 ID 查") }}</label>
-                <input type="text" class="form-input" id="ma-f-user" name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}" inputmode="numeric" placeholder="{{ t("admin.membership.assign.filter.user", "按访客 ID 查") }}">
+                <label class="sr-only" for="ma-f-user">{{ t("mbrAsnFltUser", "按访客 ID 查") }}</label>
+                <input type="text" class="form-input" id="ma-f-user" name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}" inputmode="numeric" placeholder="{{ t("mbrAsnFltUser", "按访客 ID 查") }}">
             </div>
             <div class="filter-actions">
                 <button type="submit" class="btn">{{ t("uiFilterSubmit", "筛选") }}</button>
@@ -58,9 +58,9 @@
 
     {* ===== 列表 ===== *}
     {{yield listCardOpen(title=listTitle)}}
-        <a class="btn btn-sm btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("admin.membership.link.tiers", "等级与权益") }}</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("mbrLinkTiers", "等级与权益") }}</a>
         {{if isset(.Buttons["membership.assign_set"])}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("admin.membership.assign.setTitle", "手工指定等级") }}">＋ {{ t("admin.membership.assign.setTitle", "手工指定等级") }}</button>
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("mbrAsnSetTitle", "手工指定等级") }}">＋ {{ t("mbrAsnSetTitle", "手工指定等级") }}</button>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/membership/assignments">
@@ -77,23 +77,23 @@
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>
-                <th>{{ t("admin.membership.assign.col.user", "访客账号") }}</th>
-                <th>{{ t("admin.membership.assign.col.tier", "等级") }}</th>
-                <th>{{ t("admin.membership.assign.col.source", "来源") }}</th>
-                <th>{{ t("admin.membership.assign.col.assignedAt", "生效时间") }}</th>
+                <th>{{ t("mbrAsnColUser", "访客账号") }}</th>
+                <th>{{ t("mbrAsnColTier", "等级") }}</th>
+                <th>{{ t("mbrAsnColSource", "来源") }}</th>
+                <th>{{ t("mbrAsnColAsnAt", "生效时间") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr></thead>
             <tbody>
             {{if len(.Rows) == 0}}
             <tr><td colspan="5" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("admin.membership.assign.emptyHeading", "还没有会员归属"))}}
+                {{include "../partials/empty_state.html" map("title", t("mbrAsnEmptyHead", "还没有会员归属"))}}
             </td></tr>
             {{end}}
             {{range _, r := .Rows}}
             <tr>
                 <td>{{r.UserID}}</td>
                 <td>{{r.TierName}}</td>
-                <td>{{if r.Source == sourceManual}}{{ t("admin.membership.assign.source.manual", "手工指定") }}{{else}}{{ t("admin.membership.assign.source.auto", "自动重算") }}{{end}}</td>
+                <td>{{if r.Source == sourceManual}}{{ t("mbrAsnSrcManual", "手工指定") }}{{else}}{{ t("mbrAsnSrcAuto", "自动重算") }}{{end}}</td>
                 <td>{{dateTime(r.AssignedAt)}}</td>
                 <td class="col-actions">
                     {{if r.Source == sourceManual}}
@@ -105,11 +105,11 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="userId" value="{{r.UserID}}">
-                        <button data-requires-js hidden type="submit" class="btn btn-sm">{{ t("admin.membership.assign.unlock", "解除锁定") }}</button>
+                        <button data-requires-js hidden type="submit" class="btn btn-sm">{{ t("mbrAsnUnlock", "解除锁定") }}</button>
                     </form>
                     {{end}}
                     {{else}}
-                    <span class="form-hint">{{ t("admin.membership.assign.autoHint", "随日结自动变化") }}</span>
+                    <span class="form-hint">{{ t("mbrAsnAutoHint", "随日结自动变化") }}</span>
                     {{end}}
                 </td>
             </tr>
@@ -133,11 +133,11 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div class="form-group">
-            <label class="form-label req" for="ma-user">{{ t("admin.membership.assign.field.user", "访客账号 ID") }}</label>
-            <input type="text" class="form-input" id="ma-user" name="userId" inputmode="numeric" required autocomplete="off" placeholder="{{ t("admin.membership.assign.field.userPh", "如 1024") }}">
+            <label class="form-label req" for="ma-user">{{ t("mbrAsnFieldUser", "访客账号 ID") }}</label>
+            <input type="text" class="form-input" id="ma-user" name="userId" inputmode="numeric" required autocomplete="off" placeholder="{{ t("mbrAsnUserPh", "如 1024") }}">
         </div>
         <div class="form-group">
-            <label class="form-label req" for="ma-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
+            <label class="form-label req" for="ma-tier">{{ t("mbrAsnFieldTier", "等级") }}</label>
             <select class="form-select" id="ma-tier" name="tierId" required>
                 {{range _, tier := .TierOptions}}
                 <option value="{{tier.Value}}">{{tier.Label}}</option>
@@ -145,7 +145,7 @@
             </select>
         </div>
         <div class="action-row">
-            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.membership.assign.set", "指定等级") }}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("mbrAsnSet", "指定等级") }}</button>
         </div>
     </form>
 </template>

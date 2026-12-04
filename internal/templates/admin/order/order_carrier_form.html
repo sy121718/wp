@@ -1,11 +1,11 @@
 {* admin/order/order_carrier_form.html — 承运商新建 / 编辑：单实体表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if .Carrier}}{{t("uiActionEdit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("admin.order.carriers.create", "新建承运商")}}{{end}}{{end}}
-{{block topbarTitle()}}{{t("admin.order.carriers.title", "承运商")}}{{end}}
+{{block pageTitle()}}{{if .Carrier}}{{t("uiActionEdit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("carrierCreate", "新建承运商")}}{{end}}{{end}}
+{{block topbarTitle()}}{{t("carrierTitle", "承运商")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{c := .Carrier}}
-{{formTitle := t("admin.order.carriers.create", "新建承运商")}}
+{{formTitle := t("carrierCreate", "新建承运商")}}
 {{if .Carrier}}{{formTitle = sprintf("%s %s", t("uiActionEdit", "编辑"), c.Name)}}{{end}}
 <div class="stack">
     <header class="page-head">
@@ -29,20 +29,20 @@
             {{if .Carrier}}<input type="hidden" name="id" value="{{c.ID}}">{{end}}
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label req" for="carrier-code">{{t("admin.order.carriers.col.code", "代码")}}</label>
-                    <input id="carrier-code" type="text" class="form-input" name="code" required maxlength="32" value="{{if .Carrier}}{{c.Code}}{{end}}" autocomplete="off" placeholder="{{t("admin.order.carriers.codePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
+                    <label class="form-label req" for="carrier-code">{{t("carrierColCode", "代码")}}</label>
+                    <input id="carrier-code" type="text" class="form-input" name="code" required maxlength="32" value="{{if .Carrier}}{{c.Code}}{{end}}" autocomplete="off" placeholder="{{t("carrierCodePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="carrier-name">{{t("admin.order.carriers.col.name", "名称")}}</label>
-                    <input id="carrier-name" type="text" class="form-input" name="name" required maxlength="64" value="{{if .Carrier}}{{c.Name}}{{end}}" autocomplete="off" placeholder="{{t("admin.order.carriers.namePh", "如 顺丰速运")}}">
+                    <label class="form-label req" for="carrier-name">{{t("carrierColName", "名称")}}</label>
+                    <input id="carrier-name" type="text" class="form-input" name="name" required maxlength="64" value="{{if .Carrier}}{{c.Name}}{{end}}" autocomplete="off" placeholder="{{t("carrierNamePh", "如 顺丰速运")}}">
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="carrier-tracking">{{t("admin.order.carriers.col.trackingUrl", "跟踪页模板")}}</label>
-                    <input id="carrier-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" value="{{if .Carrier}}{{c.TrackingURLTemplate}}{{end}}" autocomplete="off" placeholder="{{t("admin.order.carriers.trackingUrlPh", "如 https://example.com/track?no={tracking_no}")}}">
-                    <p class="hint">{{t("admin.order.carriers.trackingUrlHint", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")}}</p>
+                    <label class="form-label" for="carrier-tracking">{{t("carrierTrackUrl", "跟踪页模板")}}</label>
+                    <input id="carrier-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" value="{{if .Carrier}}{{c.TrackingURLTemplate}}{{end}}" autocomplete="off" placeholder="{{t("shipTrackURLPh", "如 https://example.com/track?no={tracking_no}")}}">
+                    <p class="hint">{{t("shipTrackHelp", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")}}</p>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="carrier-sort">{{t("admin.order.carriers.col.sort", "排序")}}</label>
+                    <label class="form-label" for="carrier-sort">{{t("carrierColSort", "排序")}}</label>
                     <input id="carrier-sort" type="number" class="form-input" name="sort" value="{{if .Carrier}}{{c.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
                 </div>
             </div>

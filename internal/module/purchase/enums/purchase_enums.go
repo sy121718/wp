@@ -44,22 +44,22 @@ const (
 	ErrPurchaseCodeTaken       = "ErrPurchaseCodeTaken"
 	ErrPurchaseSourceRequired  = "ErrPurchaseSourceRequired"
 	ErrPurchaseSourceDisabled  = "ErrPurchaseSourceDisabled"
-	ErrPurchaseLinesRequired   = "ErrPurchaseLinesRequired"
+	ErrPurchaseLinesRequired   = "ErrBuyLinesNeed"
 	ErrPurchaseLinesTooMany    = "ErrPurchaseLinesTooMany"
 	ErrPurchaseLineRequired    = "ErrPurchaseLineRequired"
 	ErrPurchaseLineDuplicate   = "ErrPurchaseLineDuplicate"
 	ErrPurchaseQuantityInvalid = "ErrPurchaseQuantityInvalid"
 	ErrPurchasePriceInvalid    = "ErrPurchasePriceInvalid"
-	ErrPurchaseStatusInvalid   = "ErrPurchaseStatusInvalid"
+	ErrPurchaseStatusInvalid   = "ErrBuyStatusBad"
 	ErrPurchaseLinesLocked     = "ErrPurchaseLinesLocked"
 	ErrPurchaseLineNotFound    = "ErrPurchaseLineNotFound"
 
-	ErrReceiptLinesRequired   = "ErrReceiptLinesRequired"
+	ErrReceiptLinesRequired   = "ErrRcptLinesReq"
 	ErrReceiptLineDuplicate   = "ErrReceiptLineDuplicate"
 	ErrReceiptQuantityInvalid = "ErrReceiptQuantityInvalid"
 
 	ErrReceiptOverReceive    = "ErrReceiptOverReceive"
-	ErrReceiptOrderDone      = "ErrReceiptOrderDone"
+	ErrReceiptOrderDone      = "ErrRcptOrdDone"
 	ErrReceiptRequestInvalid = "ErrReceiptRequestInvalid"
 
 	// 收货凭证：至少一张，且每张都在媒体库里存在。
@@ -67,19 +67,19 @@ const (
 	ErrAttachmentNotFound = "ErrAttachMissing"
 
 	ErrProductionSourceNotInternal = "ErrProductionSourceNotInternal"
-	ErrProductionVariantRequired   = "ErrProductionVariantRequired"
+	ErrProductionVariantRequired   = "ErrProdVarNeed"
 	ErrProductionCostInvalid       = "ErrProductionCostInvalid"
 
 	ErrVariantCostPortMissing = "ErrVariantCostPortMissing"
 
-	ErrPurchaseStatusNotFinishable    = "ErrPurchaseStatusNotFinishable"
-	ErrPurchaseStatusNotCancelable    = "ErrPurchaseStatusNotCancelable"
-	ErrPurchaseStatusNotPlaceable     = "ErrPurchaseStatusNotPlaceable"
-	ErrPurchaseStatusNotExceptionable = "ErrPurchaseStatusNotExceptionable"
-	ErrPurchaseStatusNotResumable     = "ErrPurchaseStatusNotResumable"
-	ErrPurchaseStatusNotReceivable    = "ErrPurchaseStatusNotReceivable"
+	ErrPurchaseStatusNotFinishable    = "ErrPurNoFinish"
+	ErrPurchaseStatusNotCancelable    = "ErrPurNoCancel"
+	ErrPurchaseStatusNotPlaceable     = "ErrPurNoPlace"
+	ErrPurchaseStatusNotExceptionable = "ErrPurNoExcept"
+	ErrPurchaseStatusNotResumable     = "ErrPurNoResume"
+	ErrPurchaseStatusNotReceivable    = "ErrPurNoReceive"
 
-	ErrStockSKURequired = "ErrStockSKURequired"
+	ErrStockSKURequired = "ErrStockSKUNeed"
 )
 
 const (
@@ -165,7 +165,7 @@ const (
 	PaymentStatusPaid    = "paid"
 )
 
-const ErrStockLinesTooMany = "ErrStockLinesTooMany"
+const ErrStockLinesTooMany = "ErrStkManyLines"
 
 const (
 	MovementSourcePurchaseOrder = "purchase_order"

@@ -35,7 +35,7 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("admin.order_new.heading", "代客建单") }}</h1>
+                <h1>{{ t("ordNewHeading", "代客建单") }}</h1>
                             </div>
         </div>
         <div class="page-actions">
@@ -49,17 +49,17 @@
                 </select>
             </form>
             {{end}}
-            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{ t("admin.order_new.action.back", "返回订单列表") }}</a>
+            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{ t("ordNewActBack", "返回订单列表") }}</a>
         </div>
     </header>
 
     {* 页级错误槽：service 拒绝的原因（规格不存在 / 库存不足 / 券不可用 …）落在这里；
        字段级的错误在各自字段下方，两者不互相替代。 *}
     {{if isset(.Err) && .Err != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("admin.order_new.err_prefix", "建单未完成：") }}{{.Err}}</p>
+    <p class="badge badge-warning" role="alert">{{ t("ordNewErrPrefix", "建单未完成：") }}{{.Err}}</p>
     {{end}}
     {{if .HasFieldError}}
-    <p class="badge badge-warning" role="alert">{{ t("admin.order_new.field_error_hint", "标红的字段需要修正后再提交，其余内容已经保留。") }}</p>
+    <p class="badge badge-warning" role="alert">{{ t("ordNewErrorHint", "标红的字段需要修正后再提交，其余内容已经保留。") }}</p>
     {{end}}
 
     {{if isset(.LoadFailed) && .LoadFailed}}
@@ -76,8 +76,8 @@
     {{if isset(.NoProject) && .NoProject}}
     <section class="card card-body">
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{ t("admin.orders.no_project.heading", "还没有站点工程") }}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{ t("admin.orders.no_project.link", "页面管理") }}</a></div>
+            <p class="empty-title">{{ t("ordNoPrjHeading", "还没有站点工程") }}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{ t("ordNoProjLink", "页面管理") }}</a></div>
         {{yield emptyStateClose()}}
     </section>
     {{end}}
@@ -88,20 +88,20 @@
        （每一行复用同一份候选）。代价是改关键词会重载本页 —— 所以它的位置在表单之前，
        先筛候选、再往上往下填。 *}
     <section class="card card-body">
-        <h2>{{ t("admin.order_new.candidate.heading", "候选 SKU 检索") }}
+        <h2>{{ t("ordPickHeading", "候选 SKU 检索") }}
                     </h2>
         <form method="get" action="/admin/orders/new" class="filter-fields">
             <input type="hidden" name="project" value="{{selectedProject}}">
             <input type="hidden" name="rows" value="{{len(rows)}}">
             <div class="filter-field">
-                <label for="order-new-candidate">{{ t("admin.order_new.candidate.keyword", "关键词（商品名）") }}</label>
-                <input type="text" class="form-input filter-search" id="order-new-candidate" name="keyword" value="{{candidateKeyword}}" placeholder="{{ t("admin.order_new.candidate.ph", "留空 = 该工程全部启用变体") }}" autocomplete="off">
+                <label for="order-new-candidate">{{ t("ordPickKeyword", "关键词（商品名）") }}</label>
+                <input type="text" class="form-input filter-search" id="order-new-candidate" name="keyword" value="{{candidateKeyword}}" placeholder="{{ t("ordPickPh", "留空 = 该工程全部启用变体") }}" autocomplete="off">
             </div>
             <div class="filter-actions">
-                <button type="submit" class="btn btn-sm">{{ t("admin.order_new.candidate.submit", "查询候选") }}</button>
+                <button type="submit" class="btn btn-sm">{{ t("ordPickSubmit", "查询候选") }}</button>
             </div>
         </form>
-        <p class="hint">{{ t("admin.order_new.candidate.count_lead", "候选 ") }}{{.CandidateCount}}{{ t("admin.order_new.candidate.count_tail", " 个变体") }}{{if .CandidateError != ""}} · {{.CandidateError}}{{end}}</p>
+        <p class="hint">{{ t("ordPickNumLead", "候选 ") }}{{.CandidateCount}}{{ t("ordPickNumTail", " 个变体") }}{{if .CandidateError != ""}} · {{.CandidateError}}{{end}}</p>
     </section>
 
     {* ===== 主表单（POST）===== *}
@@ -119,20 +119,20 @@
         <input type="hidden" name="candidateKeyword" value="{{candidateKeyword}}">
 
         <section class="card card-body">
-            <h2>{{ t("admin.order_new.section.customer", "客户") }}</h2>
+            <h2>{{ t("ordNewCustomer", "客户") }}</h2>
             <div class="form-grid">
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="order-new-email">{{ t("admin.order_new.field.email", "客户邮箱（必填）") }}</label>
-                    <input type="email" class="form-input" id="order-new-email" name="customerEmail" value="{{formValue(.Echo, "customerEmail", .Form.Email)}}" aria-invalid="{{if .FieldErrors["customerEmail"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.email", "客户联系用邮箱，如 customer@example.com") }}" autocomplete="off">
+                    <label class="form-label" for="order-new-email">{{ t("ordNewEmail", "客户邮箱（必填）") }}</label>
+                    <input type="email" class="form-input" id="order-new-email" name="customerEmail" value="{{formValue(.Echo, "customerEmail", .Form.Email)}}" aria-invalid="{{if .FieldErrors["customerEmail"]}}true{{end}}" placeholder="{{ t("ordNewPhEmail", "客户联系用邮箱，如 customer@example.com") }}" autocomplete="off">
                     {{if .FieldErrors["customerEmail"]}}<p class="form-error">{{.FieldErrors["customerEmail"]}}</p>{{end}}
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-name">{{ t("admin.order_new.field.customer_name", "客户姓名") }}</label>
-                    <input type="text" class="form-input" id="order-new-name" name="customerName" value="{{formValue(.Echo, "customerName", .Form.CustomerName)}}" aria-invalid="{{if .FieldErrors["customerName"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.customer_name", "电话单 / 线下单建议填上，列表的「客户」列才认得出人") }}" autocomplete="off">
+                    <label class="form-label" for="order-new-name">{{ t("ordNewCustName", "客户姓名") }}</label>
+                    <input type="text" class="form-input" id="order-new-name" name="customerName" value="{{formValue(.Echo, "customerName", .Form.CustomerName)}}" aria-invalid="{{if .FieldErrors["customerName"]}}true{{end}}" placeholder="{{ t("ordCustNamePh", "电话单 / 线下单建议填上，列表的「客户」列才认得出人") }}" autocomplete="off">
                     {{if .FieldErrors["customerName"]}}<p class="form-error">{{.FieldErrors["customerName"]}}</p>{{end}}
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-phone">{{ t("admin.order_new.field.customer_phone", "客户电话") }}</label>
+                    <label class="form-label" for="order-new-phone">{{ t("ordNewCustPhone", "客户电话") }}</label>
                     <input type="text" class="form-input" id="order-new-phone" name="customerPhone" value="{{formValue(.Echo, "customerPhone", .Form.CustomerPhone)}}" aria-invalid="{{if .FieldErrors["customerPhone"]}}true{{end}}" autocomplete="off">
                     {{if .FieldErrors["customerPhone"]}}<p class="form-error">{{.FieldErrors["customerPhone"]}}</p>{{end}}
                 </div>
@@ -140,26 +140,26 @@
         </section>
 
         <section class="card card-body">
-            <h2>{{ t("admin.order_new.section.items", "商品明细") }}</h2>
+            <h2>{{ t("ordNewItems", "商品明细") }}</h2>
             {* 空态表头约定：<table> 不放进 if 里，表头常驻，空态整行进 tbody。 *}
             <div class="table-wrap" tabindex="0">
                 <table class="data-table data-table-wide">
                     <thead>
-                    <tr><th>{{ t("admin.order_new.col.variant", "变体（商品 · SKU）") }}</th><th>{{ t("admin.order_new.col.quantity", "数量") }}</th></tr>
+                    <tr><th>{{ t("ordNewColVar", "变体（商品 · SKU）") }}</th><th>{{ t("ordNewColQty", "数量") }}</th></tr>
                     </thead>
                     <tbody>
                     {{range _, row := rows}}
                     <tr>
-                        <td data-label="{{t("admin.order_new.col.variant", "变体（商品 · SKU）")}}">
-                            <select class="form-select" name="variantId" aria-label="{{ t("admin.order_new.col.variant", "变体（商品 · SKU）") }}">
-                                <option value="">{{t("admin.order_new.option.choose", "请选择 SKU")}}</option>
+                        <td data-label="{{t("ordNewColVar", "变体（商品 · SKU）")}}">
+                            <select class="form-select" name="variantId" aria-label="{{ t("ordNewColVar", "变体（商品 · SKU）") }}">
+                                <option value="">{{t("ordNewOptChoose", "请选择 SKU")}}</option>
                                 {{range _, o := candidates}}
                                 <option value="{{o.ID}}" {{if o.ID == row.VariantID}}selected{{end}}>{{o.Label}}</option>
                                 {{end}}
                             </select>
                         </td>
-                        <td data-label="{{t("admin.order_new.col.quantity", "数量")}}">
-                            <input type="number" class="form-input" name="quantity" min="1" max="100000" value="{{row.Quantity}}" placeholder="1" aria-label="{{ t("admin.order_new.col.quantity", "数量") }}">
+                        <td data-label="{{t("ordNewColQty", "数量")}}">
+                            <input type="number" class="form-input" name="quantity" min="1" max="100000" value="{{row.Quantity}}" placeholder="1" aria-label="{{ t("ordNewColQty", "数量") }}">
                         </td>
                     </tr>
                     {{end}}
@@ -167,152 +167,152 @@
                 </table>
             </div>
             {{if len(candidates) == 0}}
-            <p class="hint">{{ t("admin.order_new.items.no_candidate", "当前关键词下没有可选的变体。") }}</p>
+            <p class="hint">{{ t("ordNoPickItems", "当前关键词下没有可选的变体。") }}</p>
             {{end}}
             {{if .FieldErrors["items"]}}<p class="form-error">{{.FieldErrors["items"]}}</p>{{end}}
             <div class="action-row">
             {{if len(rows) < .MaxRows}}
-            <a class="btn btn-sm btn-ghost" href="{{.RowAddURL}}">＋ {{ t("admin.order_new.items.add_row", "添加明细行") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{.RowAddURL}}">＋ {{ t("ordLinesAddRow", "添加明细行") }}</a>
             {{else}}
-            <span class="hint">{{ t("admin.order_new.items.row_limit_lead", "一次最多 ") }}{{.MaxRows}}{{ t("admin.order_new.items.row_limit_tail", " 行明细，需要更多请分单建立。") }}</span>
+            <span class="hint">{{ t("ordLineMaxLead", "一次最多 ") }}{{.MaxRows}}{{ t("ordLineMaxTail", " 行明细，需要更多请分单建立。") }}</span>
             {{end}}
             </div>
         </section>
 
         <section class="card card-body">
-            <h2>{{ t("admin.order_new.section.shipping", "收货地址") }}</h2>
+            <h2>{{ t("ordNewShipping", "收货地址") }}</h2>
             <div class="form-grid">
                 {* 国家/地区排在最前：地址书写从大到小，与订单详情页的展示顺序一致。
                    选项来自系统字典（handler 注入 ShipCountries，含首位「（不填写）」空项）。 *}
                 <div class="form-field">
-                    <label class="form-label" for="order-new-ship-country">{{ t("admin.order_new.field.country", "国家 / 地区") }}</label>
+                    <label class="form-label" for="order-new-ship-country">{{ t("ordNewCountry", "国家 / 地区") }}</label>
                     {{if isset(.ShipCountries)}}<select class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
                         {{range .ShipCountries}}<option value="{{.Code}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
                     </select>{{end}}
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-ship-name">{{ t("admin.order_new.field.ship_name", "收货人") }}</label>
+                    <label class="form-label" for="order-new-ship-name">{{ t("ordNewShipName", "收货人") }}</label>
                     <input type="text" class="form-input" id="order-new-ship-name" name="shipName" value="{{formValue(.Echo, "shipName", .Form.Ship.Name)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-ship-phone">{{ t("admin.order_new.field.ship_phone", "收货人电话") }}</label>
+                    <label class="form-label" for="order-new-ship-phone">{{ t("ordNewShipPhone", "收货人电话") }}</label>
                     <input type="text" class="form-input" id="order-new-ship-phone" name="shipPhone" value="{{formValue(.Echo, "shipPhone", .Form.Ship.Phone)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-ship-province">{{ t("admin.order_new.field.province", "省") }}</label>
+                    <label class="form-label" for="order-new-ship-province">{{ t("ordNewProvince", "省") }}</label>
                     <input type="text" class="form-input" id="order-new-ship-province" name="shipProvince" value="{{formValue(.Echo, "shipProvince", .Form.Ship.Province)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-ship-city">{{ t("admin.order_new.field.city", "市") }}</label>
+                    <label class="form-label" for="order-new-ship-city">{{ t("ordNewCity", "市") }}</label>
                     <input type="text" class="form-input" id="order-new-ship-city" name="shipCity" value="{{formValue(.Echo, "shipCity", .Form.Ship.City)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-ship-district">{{ t("admin.order_new.field.district", "区 / 县") }}</label>
+                    <label class="form-label" for="order-new-ship-district">{{ t("ordNewDistrict", "区 / 县") }}</label>
                     <input type="text" class="form-input" id="order-new-ship-district" name="shipDistrict" value="{{formValue(.Echo, "shipDistrict", .Form.Ship.District)}}" autocomplete="off">
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="order-new-ship-address">{{ t("admin.order_new.field.address", "详细地址") }}</label>
+                    <label class="form-label" for="order-new-ship-address">{{ t("ordNewAddress", "详细地址") }}</label>
                     <input type="text" class="form-input" id="order-new-ship-address" name="shipAddress" value="{{formValue(.Echo, "shipAddress", .Form.Ship.Address)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-ship-zip">{{ t("admin.order_new.field.zip", "邮编") }}</label>
+                    <label class="form-label" for="order-new-ship-zip">{{ t("ordNewZip", "邮编") }}</label>
                     <input type="text" class="form-input" id="order-new-ship-zip" name="shipZip" value="{{formValue(.Echo, "shipZip", .Form.Ship.Zip)}}" autocomplete="off">
                 </div>
             </div>
         </section>
 
         <section class="card card-body">
-            <h2>{{ t("admin.order_new.section.billing", "账单地址") }}</h2>
+            <h2>{{ t("ordNewBilling", "账单地址") }}</h2>
             <label class="checkbox" for="order-new-same-billing">
                 <input type="checkbox" id="order-new-same-billing" name="sameBilling" value="1" {{if formChecked(.Echo, "sameBilling", .Form.SameBilling)}}checked{{end}}>
-                <span>{{ t("admin.order_new.field.same_billing", "同收货地址（勾选后下面的账单地址不适用，服务端按收货地址落库）") }}</span>
+                <span>{{ t("ordSameBill", "同收货地址（勾选后下面的账单地址不适用，服务端按收货地址落库）") }}</span>
             </label>
             <div class="form-grid">
                 {* 与收货地址同一口径：同一份字典、同一顺序，只是选中项各自独立。 *}
                 <div class="form-field">
-                    <label class="form-label" for="order-new-bill-country">{{ t("admin.order_new.field.country", "国家 / 地区") }}</label>
+                    <label class="form-label" for="order-new-bill-country">{{ t("ordNewCountry", "国家 / 地区") }}</label>
                     {{if isset(.BillCountries)}}<select class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
                         {{range .BillCountries}}<option value="{{.Code}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
                     </select>{{end}}
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-bill-name">{{ t("admin.order_new.field.bill_name", "账单联系人") }}</label>
+                    <label class="form-label" for="order-new-bill-name">{{ t("ordNewBillName", "账单联系人") }}</label>
                     <input type="text" class="form-input" id="order-new-bill-name" name="billName" value="{{formValue(.Echo, "billName", .Form.Bill.Name)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-bill-phone">{{ t("admin.order_new.field.bill_phone", "账单电话") }}</label>
+                    <label class="form-label" for="order-new-bill-phone">{{ t("ordNewBillPhone", "账单电话") }}</label>
                     <input type="text" class="form-input" id="order-new-bill-phone" name="billPhone" value="{{formValue(.Echo, "billPhone", .Form.Bill.Phone)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-bill-province">{{ t("admin.order_new.field.province", "省") }}</label>
+                    <label class="form-label" for="order-new-bill-province">{{ t("ordNewProvince", "省") }}</label>
                     <input type="text" class="form-input" id="order-new-bill-province" name="billProvince" value="{{formValue(.Echo, "billProvince", .Form.Bill.Province)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-bill-city">{{ t("admin.order_new.field.city", "市") }}</label>
+                    <label class="form-label" for="order-new-bill-city">{{ t("ordNewCity", "市") }}</label>
                     <input type="text" class="form-input" id="order-new-bill-city" name="billCity" value="{{formValue(.Echo, "billCity", .Form.Bill.City)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-bill-district">{{ t("admin.order_new.field.district", "区 / 县") }}</label>
+                    <label class="form-label" for="order-new-bill-district">{{ t("ordNewDistrict", "区 / 县") }}</label>
                     <input type="text" class="form-input" id="order-new-bill-district" name="billDistrict" value="{{formValue(.Echo, "billDistrict", .Form.Bill.District)}}" autocomplete="off">
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="order-new-bill-address">{{ t("admin.order_new.field.address", "详细地址") }}</label>
+                    <label class="form-label" for="order-new-bill-address">{{ t("ordNewAddress", "详细地址") }}</label>
                     <input type="text" class="form-input" id="order-new-bill-address" name="billAddress" value="{{formValue(.Echo, "billAddress", .Form.Bill.Address)}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="order-new-bill-zip">{{ t("admin.order_new.field.zip", "邮编") }}</label>
+                    <label class="form-label" for="order-new-bill-zip">{{ t("ordNewZip", "邮编") }}</label>
                     <input type="text" class="form-input" id="order-new-bill-zip" name="billZip" value="{{formValue(.Echo, "billZip", .Form.Bill.Zip)}}" autocomplete="off">
                 </div>
             </div>
         </section>
 
         <section class="card card-body">
-            <h2>{{ t("admin.order_new.section.amount", "金额与优惠") }}
+            <h2>{{ t("ordNewAmount", "金额与优惠") }}
                             </h2>
             <div class="form-stack">
                 {* 币种（汇率快照见迁移 633，词条见迁移 675）：空 = 站点默认币。选成外币之后服务端会按当时汇率写一份快照，
                    汇率未配置时快照留空、报表里显示「未固化」——那是合法状态，不阻断下单。 *}
-                <label class="form-label" for="order-new-currency">{{ t("admin.order_new.field.currency", "订单币种") }}</label>
+                <label class="form-label" for="order-new-currency">{{ t("ordNewCurrency", "订单币种") }}</label>
                 {{if isset(.CurrencyOptions)}}<select class="form-select" id="order-new-currency" name="currency">
                     {{range .CurrencyOptions}}<option value="{{.Code}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
                 </select>{{end}}
-                <label class="form-label" for="order-new-shipping-total">{{ t("admin.order_new.field.shipping_total", "运费（单位：分）") }}</label>
-                <input type="number" class="form-input" id="order-new-shipping-total" name="shippingTotal" min="0" value="{{formValue(.Echo, "shippingTotal", .Form.ShippingTotal)}}" aria-invalid="{{if .FieldErrors["shippingTotal"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.shipping_total", "如 1500 表示 15.00 元；留空按 0") }}" autocomplete="off">
+                <label class="form-label" for="order-new-shipping-total">{{ t("ordNewShipTotal", "运费（单位：分）") }}</label>
+                <input type="number" class="form-input" id="order-new-shipping-total" name="shippingTotal" min="0" value="{{formValue(.Echo, "shippingTotal", .Form.ShippingTotal)}}" aria-invalid="{{if .FieldErrors["shippingTotal"]}}true{{end}}" placeholder="{{ t("ordNewPhShipSum", "如 1500 表示 15.00 元；留空按 0") }}" autocomplete="off">
                 {{if .FieldErrors["shippingTotal"]}}<p class="form-error">{{.FieldErrors["shippingTotal"]}}</p>{{end}}
-                <label class="form-label" for="order-new-coupon">{{ t("admin.order_new.field.coupon", "优惠码") }}</label>
-                <input type="text" class="form-input" id="order-new-coupon" name="couponCode" value="{{formValue(.Echo, "couponCode", .Form.CouponCode)}}" aria-invalid="{{if .FieldErrors["couponCode"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.coupon", "可选；填了以服务端试算为准") }}" autocomplete="off">
+                <label class="form-label" for="order-new-coupon">{{ t("ordNewCoupon", "优惠码") }}</label>
+                <input type="text" class="form-input" id="order-new-coupon" name="couponCode" value="{{formValue(.Echo, "couponCode", .Form.CouponCode)}}" aria-invalid="{{if .FieldErrors["couponCode"]}}true{{end}}" placeholder="{{ t("ordNewPhCoupon", "可选；填了以服务端试算为准") }}" autocomplete="off">
                 {{if .FieldErrors["couponCode"]}}<p class="form-error">{{.FieldErrors["couponCode"]}}</p>{{end}}
             </div>
         </section>
 
         <section class="card card-body">
-            <h2>{{ t("admin.order_new.section.payment", "支付与备注") }}</h2>
+            <h2>{{ t("ordNewPayment", "支付与备注") }}</h2>
             <div class="form-stack">
-                <label class="form-label" for="order-new-pay-method">{{ t("admin.order_new.field.pay_method", "支付方式（码）") }}</label>
-                <input type="text" class="form-input" id="order-new-pay-method" name="paymentMethod" value="{{formValue(.Echo, "paymentMethod", .Form.PayMethod)}}" aria-invalid="{{if .FieldErrors["paymentMethod"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.pay_method", "如 paypal") }}" autocomplete="off">
+                <label class="form-label" for="order-new-pay-method">{{ t("ordNewPayMethod", "支付方式（码）") }}</label>
+                <input type="text" class="form-input" id="order-new-pay-method" name="paymentMethod" value="{{formValue(.Echo, "paymentMethod", .Form.PayMethod)}}" aria-invalid="{{if .FieldErrors["paymentMethod"]}}true{{end}}" placeholder="{{ t("ordPayWayPh", "如 paypal") }}" autocomplete="off">
                 {{if .FieldErrors["paymentMethod"]}}<p class="form-error">{{.FieldErrors["paymentMethod"]}}</p>{{end}}
-                <label class="form-label" for="order-new-pay-title">{{ t("admin.order_new.field.pay_title", "支付方式（展示名）") }}</label>
-                <input type="text" class="form-input" id="order-new-pay-title" name="paymentMethodTitle" value="{{formValue(.Echo, "paymentMethodTitle", .Form.PayTitle)}}" aria-invalid="{{if .FieldErrors["paymentMethodTitle"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.pay_title", "如 PayPal（模拟）") }}" autocomplete="off">
+                <label class="form-label" for="order-new-pay-title">{{ t("ordNewPayTitle", "支付方式（展示名）") }}</label>
+                <input type="text" class="form-input" id="order-new-pay-title" name="paymentMethodTitle" value="{{formValue(.Echo, "paymentMethodTitle", .Form.PayTitle)}}" aria-invalid="{{if .FieldErrors["paymentMethodTitle"]}}true{{end}}" placeholder="{{ t("ordNewPhPayTtl", "如 PayPal（模拟）") }}" autocomplete="off">
                 {{if .FieldErrors["paymentMethodTitle"]}}<p class="form-error">{{.FieldErrors["paymentMethodTitle"]}}</p>{{end}}
-                <label class="form-label" for="order-new-remark">{{ t("admin.order_new.field.remark", "客户备注") }}</label>
-                <textarea class="form-input" id="order-new-remark" name="remark" rows="2" maxlength="500" aria-invalid="{{if .FieldErrors["remark"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.remark", "客户说的话（可选）") }}">{{formValue(.Echo, "remark", .Form.Remark)}}</textarea>
+                <label class="form-label" for="order-new-remark">{{ t("ordNewRemark", "客户备注") }}</label>
+                <textarea class="form-input" id="order-new-remark" name="remark" rows="2" maxlength="500" aria-invalid="{{if .FieldErrors["remark"]}}true{{end}}" placeholder="{{ t("ordNewPhRemark", "客户说的话（可选）") }}">{{formValue(.Echo, "remark", .Form.Remark)}}</textarea>
                 {{if .FieldErrors["remark"]}}<p class="form-error">{{.FieldErrors["remark"]}}</p>{{end}}
-                <label class="form-label" for="order-new-admin-note">{{ t("admin.order_new.field.admin_note", "后台备注") }}</label>
-                <textarea class="form-input" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" aria-invalid="{{if .FieldErrors["adminNote"]}}true{{end}}" placeholder="{{ t("admin.order_new.ph.admin_note", "这单的来龙去脉（如「电话单，客户要求顺丰」）") }}">{{formValue(.Echo, "adminNote", .Form.AdminNote)}}</textarea>
+                <label class="form-label" for="order-new-admin-note">{{ t("ordNewAdminNote", "后台备注") }}</label>
+                <textarea class="form-input" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" aria-invalid="{{if .FieldErrors["adminNote"]}}true{{end}}" placeholder="{{ t("ordAdminNotePh", "这单的来龙去脉（如「电话单，客户要求顺丰」）") }}">{{formValue(.Echo, "adminNote", .Form.AdminNote)}}</textarea>
                 {{if .FieldErrors["adminNote"]}}<p class="form-error">{{.FieldErrors["adminNote"]}}</p>{{end}}
             </div>
         </section>
 
         <section class="card card-body">
-            <h2>{{ t("admin.order_new.section.account", "客户账号") }}</h2>
+            <h2>{{ t("ordNewAccount", "客户账号") }}</h2>
             <label class="checkbox" for="order-new-provision">
                 <input type="checkbox" id="order-new-provision" name="provisionGuestAccount" value="1" {{if formChecked(.Echo, "provisionGuestAccount", .Form.ProvisionAccount)}}checked{{end}}>
-                <span>{{ t("admin.order_new.field.provision", "同时给客户开号，并把初始密码发到这个邮箱") }}</span>
+                <span>{{ t("ordNewProvision", "同时给客户开号，并把初始密码发到这个邮箱") }}</span>
             </label>
         </section>
 
         <div class="action-row">
-            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.order_new.action.submit", "创建订单") }}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("ordNewActSubmit", "创建订单") }}</button>
             <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{ t("uiActionCancel", "取消") }}</a>
         </div>
     </form>

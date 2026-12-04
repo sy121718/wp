@@ -173,8 +173,8 @@ INSERT INTO public.sys_menus VALUES
 	(125, 'mail:contact_save', '保存联系人', 123, 3, '', '', '', '', 1, 0, 0, 1, 68, NULL, 0, '2026-11-15 20:36:56.018249+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'mail.contact_save'),
 	(126, 'mail:contact_delete', '删除联系人', 123, 3, '', '', '', '', 1, 0, 0, 1, 69, NULL, 0, '2026-11-15 20:36:56.018249+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'mail.contact_delete'),
 	(127, 'mail:contact_tag', '批量打标签', 123, 3, '', '', '', '', 1, 0, 0, 1, 70, NULL, 0, '2026-11-15 20:36:56.018249+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'mail.contact_tag'),
-	(116, 'membership:tier_list', '会员等级与权益', 129, 2, '/admin/membership', 'view.membership', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.882563+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'admin.membership.menu.tiers'),
-	(117, 'membership:assign_list', '会员归属', 129, 2, '/admin/membership/assignments', 'view.membership_assignments', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.882563+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'admin.membership.menu.assignments'),
+	(116, 'membership:tier_list', '会员等级与权益', 129, 2, '/admin/membership', 'view.membership', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.882563+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'mbrMenuTiers'),
+	(117, 'membership:assign_list', '会员归属', 129, 2, '/admin/membership/assignments', 'view.membership_assignments', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.882563+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'mbrAssignMenu'),
 	(129, NULL, '客户', 0, 1, '', '', '', 'users', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.217957+08', NULL, NULL),
 	(45, 'product:category_update', '更新商品分类', 42, 3, '', '', '', '', 1, 0, 0, 1, 21, NULL, 0, '2026-11-15 20:36:55.202308+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'product.category_update'),
 	(46, 'product:category_delete', '删除商品分类', 42, 3, '', '', '', '', 1, 0, 0, 1, 22, NULL, 0, '2026-11-15 20:36:55.202308+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'product.category_delete'),
@@ -250,10 +250,10 @@ INSERT INTO public.sys_menus VALUES
 	(188, 'role:menu_list', '角色菜单查看', 100, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'role.menu_list'),
 	(189, 'role:update', '更新角色', 100, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'role.update'),
 	(190, 'seo:audit', '产物 SEO 体检', 111, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'seo.audit'),
-	(191, 'inventory:stock_list', '仓库商品 SKU', 2, 2, '/admin/inventory/skus', 'view.inventory.stock_skus', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:56.242741+08', 0, '2026-11-15 20:36:56.242741+08', NULL, 'admin.inventory.stock_skus.title'),
+	(191, 'inventory:stock_list', '仓库商品 SKU', 2, 2, '/admin/inventory/skus', 'view.inventory.stock_skus', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:56.242741+08', 0, '2026-11-15 20:36:56.242741+08', NULL, 'skuTtl'),
 	(192, 'inventory:stock_ensure', '新建仓库 SKU', 191, 3, '', '', '', '', 1, 0, 0, 1, 70, NULL, 0, '2026-11-15 20:36:56.242741+08', 0, '2026-11-15 20:36:56.242741+08', NULL, 'inventory.stock_create'),
 	(193, 'inventory:stock_change', '修改仓库 SKU', 191, 3, '', '', '', '', 1, 0, 0, 1, 71, NULL, 0, '2026-11-15 20:36:56.242741+08', 0, '2026-11-15 20:36:56.242741+08', NULL, 'inventory.stock_update'),
-	(194, 'inventory:movement_list', '库存流水', 2, 2, '/admin/inventory/movements', 'view.inventory.movements', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:56.249797+08', 0, '2026-11-15 20:36:56.249797+08', NULL, 'admin.inventory.movements.title'),
+	(194, 'inventory:movement_list', '库存流水', 2, 2, '/admin/inventory/movements', 'view.inventory.movements', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:56.249797+08', 0, '2026-11-15 20:36:56.249797+08', NULL, 'moveTitle'),
 	(195, 'product:list', '发布记录', 95, 2, '/admin/products/publish-records', 'view.products.publish_records', '', '', 1, 0, 0, 1, 7, NULL, 0, '2026-11-15 20:36:56.283713+08', 0, '2026-11-15 20:36:56.283713+08', NULL, 'admin.products.publish.title'),
 	(196, 'product:publish_attempts', '发布历史', 195, 3, '', '', '', '', 1, 0, 0, 1, 80, NULL, 0, '2026-11-15 20:36:56.299034+08', 0, '2026-11-15 20:36:56.299034+08', NULL, 'product.publish_attempts'),
 	(197, 'ai:provider_models_append', 'ai:provider_models_append', 240, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.provider_models_append'),
@@ -363,13 +363,13 @@ INSERT INTO public.sys_menus VALUES
 	(261, 'order:coupon_assign', '分配优惠码', 90, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'couponAssign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(262, 'inventory:purchase_assign', '分配采购单', 66, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'inventory.purchase_assign') ON CONFLICT DO NOTHING;
+	(262, 'inventory:purchase_assign', '分配采购单', 66, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'invPurchAssign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(263, 'contenttemplate:assign', '分配内容模板', 105, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'tplAssignTitle') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(264, 'inventory:transfer_list', '库存调拨', 2, 2, '/admin/inventory/transfers', '', '', '', 1, 0, 0, 1, 3, '仓库间移库：发起 / 审批 / 出货 / 签收', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'admin.inventory.transfers.title')
+	(264, 'inventory:transfer_list', '库存调拨', 2, 2, '/admin/inventory/transfers', '', '', '', 1, 0, 0, 1, 3, '仓库间移库：发起 / 审批 / 出货 / 签收', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'invTrTitle')
 	ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES

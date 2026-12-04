@@ -171,7 +171,7 @@ func TestTransferSameWarehouseRejected(t *testing.T) {
 		Lines: []inventorydto.TransferLineReq{{StockID: stockID, Quantity: 1}},
 	})
 	if !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)) {
-		t.Fatalf("源仓 = 目标仓应报 ErrTransferSameWarehouse，实际 %v", err)
+		t.Fatalf("源仓 = 目标仓应报 ErrTrfSameWh，实际 %v", err)
 	}
 }
 
@@ -193,7 +193,7 @@ func TestTransferItemMustBelongToSourceWarehouse(t *testing.T) {
 		Lines: []inventorydto.TransferLineReq{{StockID: toStockID, Quantity: 1}},
 	})
 	if !errors.Is(err, inventoryenums.Err(inventoryenums.ErrItemNotInSourceWarehouse)) {
-		t.Fatalf("明细里塞别的仓的 stock_id 应报 ErrItemNotInSourceWarehouse，实际 %v", err)
+		t.Fatalf("明细里塞别的仓的 stock_id 应报 ErrSrcWhNoItem，实际 %v", err)
 	}
 }
 
@@ -220,7 +220,7 @@ func TestTransferRejectsInsufficientAvailable(t *testing.T) {
 		Lines: []inventorydto.TransferLineReq{{StockID: stockID, Quantity: 5}},
 	})
 	if !errors.Is(err, inventoryenums.Err(inventoryenums.ErrStockNotEnough)) {
-		t.Fatalf("可售不足（10−8=2，要调 5）应报 ErrStockNotEnough，实际 %v", err)
+		t.Fatalf("可售不足（10−8=2，要调 5）应报 ErrStkTooLow，实际 %v", err)
 	}
 }
 
@@ -252,7 +252,7 @@ func TestTransferRequiresVoucherOnShipAndReceive(t *testing.T) {
 	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
 		ProjectID: f.projectID, ID: created.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)) {
-		t.Fatalf("无凭证出货应报 ErrAttachmentRequired，实际 %v", err)
+		t.Fatalf("无凭证出货应报 ErrAttachNeed，实际 %v", err)
 	}
 
 	detail, gerr := f.inventory.GetTransfer(ctx, &inventorydto.GetTransferReq{ProjectID: f.projectID, ID: created.ID})
@@ -279,7 +279,7 @@ func TestTransferRequiresVoucherOnShipAndReceive(t *testing.T) {
 	if _, err := f.inventory.ReceiveTransfer(ctx, &inventorydto.TransferReceiveReq{
 		ProjectID: f.projectID, ID: created.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)) {
-		t.Fatalf("无凭证签收应报 ErrAttachmentRequired，实际 %v", err)
+		t.Fatalf("无凭证签收应报 ErrAttachNeed，实际 %v", err)
 	}
 	detail, _ = f.inventory.GetTransfer(ctx, &inventorydto.GetTransferReq{ProjectID: f.projectID, ID: created.ID})
 	if detail.Transfer.Status != "in_transit" {
@@ -558,6 +558,6 @@ func TestTransferCancelOnlyPending(t *testing.T) {
 	if _, err := f.inventory.CancelTransfer(ctx, &inventorydto.TransferCancelReq{
 		ProjectID: f.projectID, ID: shipped.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)) {
-		t.Fatalf("in_transit 的单取消应报 ErrTransferStatusInvalid，实际 %v", err)
+		t.Fatalf("in_transit 的单取消应报 ErrTrfStatusBad，实际 %v", err)
 	}
 }

@@ -1,8 +1,8 @@
 {* admin/inventory/inventory_stock_skus.html — 仓库商品 SKU 工作台；新建 / 编辑 / 入库 / 出库 / 盘点调整 / 发起调拨都开远程抽屉。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.inventory.stock_skus.title", "仓库商品 SKU") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory.stock_skus.title", "仓库商品 SKU") }}{{end}}
+{{block pageTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
+{{block topbarTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
@@ -11,7 +11,7 @@
 {{filterWarehouse := .FilterWarehouse}}
 {{filterKeyword := .FilterKeyword}}
 {{filterStatus := .FilterStatus}}
-{{listTitle := sprintf("%s%s%s", t("admin.inventory.stock_skus.listLead", "仓库 SKU（"), len(rows), t("admin.inventory.list.titleTail", "）"))}}
+{{listTitle := sprintf("%s%s%s", t("skuListLead", "仓库 SKU（"), len(rows), t("invListTtlTail", "）"))}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -23,9 +23,9 @@
             <form method="get" action="/admin/inventory/skus" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
-                    <label for="sk-warehouse">{{ t("admin.inventory.sku.col.warehouse", "仓库") }}</label>
+                    <label for="sk-warehouse">{{ t("skuColWarehouse", "仓库") }}</label>
                     <select class="form-select" id="sk-warehouse" name="warehouseId">
-                        <option value="">{{ t("admin.inventory.filter.allWarehouses", "（全部）") }}</option>
+                        <option value="">{{ t("invAllWhs", "（全部）") }}</option>
                         {{range _, w := .Warehouses}}
                         <option value="{{w.ID}}" {{if w.ID == filterWarehouse}}selected{{end}}>{{w.Name}} ({{w.Code}})</option>
                         {{end}}
@@ -34,14 +34,14 @@
                 <div class="filter-field">
                     <label for="sk-keyword">{{ t("uiFieldKeyword", "关键词") }}</label>
                     <input type="text" class="form-input" id="sk-keyword" name="keyword" value="{{filterKeyword}}"
-                           placeholder="{{ t("admin.inventory.stock_skus.keywordPh", "SKU / 名称 / 条码 / 外部编码") }}" autocomplete="off">
+                           placeholder="{{ t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码") }}" autocomplete="off">
                 </div>
                 <div class="filter-field">
-                    <label for="sk-status">{{ t("admin.inventory.col.status", "状态") }}</label>
+                    <label for="sk-status">{{ t("invColStatus", "状态") }}</label>
                     <select class="form-select" id="sk-status" name="status">
-                        <option value="">{{ t("admin.inventory.filter.allStatus", "（全部）") }}</option>
+                        <option value="">{{ t("invFltAllStatus", "（全部）") }}</option>
                         {{range _, o := .StatusOptions}}
-                        <option value="{{o.Value}}" {{if o.Value == filterStatus}}selected{{end}}>{{if o.Value == "active"}}{{t("admin.inventory.status.active", "启用中")}}{{else if o.Value == "disabled"}}{{t("admin.inventory.status.disabled", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
+                        <option value="{{o.Value}}" {{if o.Value == filterStatus}}selected{{end}}>{{if o.Value == "active"}}{{t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{t("invStatusOff", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
@@ -58,7 +58,7 @@
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/skus/new?project={{selectedProject}}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                        data-drawer-title="{{ t("admin.inventory.stock_skus.create", "新建仓库 SKU") }}">＋ {{ t("admin.inventory.stock_skus.create", "新建仓库 SKU") }}</button>
+                        data-drawer-title="{{ t("skuCreate", "新建仓库 SKU") }}">＋ {{ t("skuCreate", "新建仓库 SKU") }}</button>
                 {{end}}
                 {{if isset(.Buttons["inventory.stock_change"])}}
                 <button type="button" class="btn btn-sm btn-ghost"
@@ -82,7 +82,7 @@
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                        data-drawer-title="{{ t("admin.inventory.transfers.create", "发起调拨单") }}">{{ t("admin.inventory.transfers.create", "发起调拨单") }}</button>
+                        data-drawer-title="{{ t("invTrCreate", "发起调拨单") }}">{{ t("invTrCreate", "发起调拨单") }}</button>
                 {{end}}
                 {{if isset(.Buttons["inventory.stock_change"])}}
                 <button type="button" class="btn btn-sm btn-ghost"
@@ -93,7 +93,7 @@
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/skus">
-                    <label class="sr-only" for="sk-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
+                    <label class="sr-only" for="sk-project">{{ t("invFieldProject", "站点工程") }}</label>
                     <select class="form-select" id="sk-project" name="project" onchange="this.form.submit()">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -108,59 +108,59 @@
         <table class="data-table data-table-wide">
             <thead>
             <tr>
-                <th>{{ t("admin.inventory.stock_skus.col.item", "货品") }}</th>
-                <th>{{ t("admin.inventory.sku.col.warehouse", "仓库") }}</th>
-                <th>{{ t("admin.inventory.sku.col.qty", "在库·可售·预占") }}</th>
+                <th>{{ t("skuColItem", "货品") }}</th>
+                <th>{{ t("skuColWarehouse", "仓库") }}</th>
+                <th>{{ t("skuColQty", "在库·可售·预占") }}</th>
                 <th>{{ t("invColAlert", "预警阈值") }}</th>
-                <th>{{ t("admin.inventory.stock_skus.col.cost", "成本 / 运费") }}</th>
-                <th>{{ t("admin.inventory.stock_skus.col.variants", "被商品引用") }}</th>
-                <th>{{ t("admin.inventory.col.status", "状态") }}</th>
+                <th>{{ t("skuColCost", "成本 / 运费") }}</th>
+                <th>{{ t("skuColVariants", "被商品引用") }}</th>
+                <th>{{ t("invColStatus", "状态") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
             <tbody>
             {{if len(rows) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("admin.inventory.stock_skus.emptyHeading", "这个仓里还没有货"))}}
+                {{include "../partials/empty_state.html" map("title", t("skuEmptyHeading", "这个仓里还没有货"))}}
             </td></tr>
             {{else}}
             {{range _, r := rows}}
             <tr>
-                <td data-label="{{ t("admin.inventory.stock_skus.col.item", "货品") }}">
+                <td data-label="{{ t("skuColItem", "货品") }}">
                     <div class="cell-stack">
                         {{if r.ImageURL}}<img class="cell-thumb" src="{{r.ImageURL}}" alt="" loading="lazy">{{end}}
                         {{if r.Name}}<span class="cell-title">{{r.Name}}</span>{{end}}
                         <code>{{r.SKUCode}}</code>
-                        {{if r.ExternalSKU}}<span class="move-meta">{{ t("admin.inventory.sku.col.externalSku", "外部编码") }} {{r.ExternalSKU}}</span>{{end}}
+                        {{if r.ExternalSKU}}<span class="move-meta">{{ t("skuColExtSku", "外部编码") }} {{r.ExternalSKU}}</span>{{end}}
                         {{if r.Barcode}}<span class="move-meta">{{r.Barcode}}</span>{{end}}
                     </div>
                 </td>
-                <td data-label="{{ t("admin.inventory.sku.col.warehouse", "仓库") }}">
+                <td data-label="{{ t("skuColWarehouse", "仓库") }}">
                     {{r.WarehouseName}} <code>{{r.WarehouseCode}}</code>
-                    {{if r.IsDefault}}{{badge("info", t("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}
+                    {{if r.IsDefault}}{{badge("info", t("invDefWarehouse", "默认仓"))}}{{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory.sku.col.qty", "在库·可售·预占") }}">
-                    {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("admin.inventory.stock.unlimited", "无限") }}{{end}}
-                    {{if r.TrackQuantity}}<span class="move-meta">{{ t("admin.inventory.sku.col.reserved", "预占") }} {{r.ReservedQuantity}} · {{ t("admin.inventory.sku.col.available", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
+                <td data-label="{{ t("skuColQty", "在库·可售·预占") }}">
+                    {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
+                    {{if r.TrackQuantity}}<span class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
                 </td>
                 <td data-label="{{ t("invColAlert", "预警阈值") }}">{{if r.AlertThreshold}}{{r.AlertThreshold}}{{else}}—{{end}}</td>
-                <td data-label="{{ t("admin.inventory.stock_skus.col.cost", "成本 / 运费") }}">
+                <td data-label="{{ t("skuColCost", "成本 / 运费") }}">
                     {{r.CostText}}
                     {{if r.CurrencyText}}<span class="move-meta">{{r.CurrencyText}}</span>{{end}}
-                    <span class="move-meta">{{ t("admin.inventory.stock_skus.col.freight", "运费") }} {{r.FreightText}}</span>
-                    {{if r.FXMissing}}{{badge("warning", t("admin.inventory.stock_skus.fxMissing", "汇率未固化"))}}{{end}}
+                    <span class="move-meta">{{ t("skuColFreight", "运费") }} {{r.FreightText}}</span>
+                    {{if r.FXMissing}}{{badge("warning", t("skuFxMissing", "汇率未固化"))}}{{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory.stock_skus.col.variants", "被商品引用") }}">
+                <td data-label="{{ t("skuColVariants", "被商品引用") }}">
                     {{if r.VariantCount == 0}}
-                    {{badge("mute", t("admin.inventory.stock_skus.noVariant", "暂无商品引用"))}}
+                    {{badge("mute", t("skuNoVariant", "暂无商品引用"))}}
                     {{else}}
                     {{range _, u := r.Variants}}<code class="move-meta">{{u.SKUCode}}</code> {{end}}
-                    {{if r.VariantCount > len(r.Variants)}}<span class="move-meta">{{ t("admin.inventory.stock_skus.variantMore", "等") }} {{r.VariantCount}} {{ t("admin.inventory.stock_skus.variantCount", "个变体") }}</span>{{end}}
+                    {{if r.VariantCount > len(r.Variants)}}<span class="move-meta">{{ t("skuVariantMore", "等") }} {{r.VariantCount}} {{ t("skuVariantCount", "个变体") }}</span>{{end}}
                     {{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory.col.status", "状态") }}">
-                    {{if r.Status == "disabled"}}{{badge("mute", t("admin.inventory.status.disabled", "已停用"))}}
-                    {{else}}{{badge("success", t("admin.inventory.status.active", "启用中"))}}{{end}}
+                <td data-label="{{ t("invColStatus", "状态") }}">
+                    {{if r.Status == "disabled"}}{{badge("mute", t("invStatusOff", "已停用"))}}
+                    {{else}}{{badge("success", t("invStatusActive", "启用中"))}}{{end}}
                 </td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.stock_update"])}}
@@ -179,7 +179,7 @@
                     {{end}}
                     {{if isset(.Buttons["inventory.stock_update"])}}
                     <button type="submit" form="sk-toggle-{{r.ID}}" class="btn btn-sm">
-                        {{if r.Status == "disabled"}}{{t("admin.inventory.stock_skus.enable", "启用")}}{{else}}{{t("admin.inventory.stock_skus.disable", "停用")}}{{end}}
+                        {{if r.Status == "disabled"}}{{t("skuEnable", "启用")}}{{else}}{{t("skuDisable", "停用")}}{{end}}
                     </button>
                     {{end}}
                 </td>

@@ -2,14 +2,14 @@
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.inventory.warehouses.title", "仓库管理") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory.warehouses.title", "仓库管理") }}{{end}}
+{{block pageTitle()}}{{ t("whTitle", "仓库管理") }}{{end}}
+{{block topbarTitle()}}{{ t("whTitle", "仓库管理") }}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
-{{listTitle := sprintf("%s%s%s", t("admin.inventory.list.titleLead", "仓库列表（"), len(.Warehouses), t("admin.inventory.list.titleTail", "）"))}}
+{{listTitle := sprintf("%s%s%s", t("invListTtlLead", "仓库列表（"), len(.Warehouses), t("invListTtlTail", "）"))}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -24,11 +24,11 @@
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/warehouses/new?project={{selectedProject}}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                        data-drawer-title="{{ t("admin.inventory.create.submit", "新建仓库") }}">＋ {{ t("admin.inventory.create.submit", "新建仓库") }}</button>
+                        data-drawer-title="{{ t("invCreateSubmit", "新建仓库") }}">＋ {{ t("invCreateSubmit", "新建仓库") }}</button>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
-                    <label class="sr-only" for="wh-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
+                    <label class="sr-only" for="wh-project">{{ t("invFieldProject", "站点工程") }}</label>
                     <select class="form-select" id="wh-project" name="project" onchange="this.form.submit()">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -44,7 +44,7 @@
             {{if isset(.Buttons["inventory.warehouse_delete"])}}{{if len(.Warehouses) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
-                        hx-confirm="{{t("admin.inventory.warehouses.bulkDeleteConfirm", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                        hx-confirm="{{t("whBulkDelAsk", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
             {{yield bulkBarClose()}}
             {{end}}{{end}}
             <div class="table-wrap table-scroll" tabindex="0">
@@ -54,15 +54,15 @@
                 <th class="col-check">
                     <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                 </th>
-                <th>{{ t("admin.inventory.label.name", "仓库名称") }}</th>
-                <th>{{ t("admin.inventory.label.code", "短码") }}</th>
+                <th>{{ t("invLabelName", "仓库名称") }}</th>
+                <th>{{ t("invLabelCode", "短码") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
             <tbody>
             {{if len(.Warehouses) == 0}}
             <tr><td colspan="4" class="cell-wrap">
-                {{emptyState(t("admin.inventory.list.emptyHeading", "还没有仓库"))}}
+                {{emptyState(t("invEmptyHeading", "还没有仓库"))}}
             </td></tr>
             {{else}}
             {{range _, w := .Warehouses}}
@@ -71,15 +71,15 @@
                     <input type="checkbox" name="ids" value="{{w.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                 </td>
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
-                <td data-label="{{ t("admin.inventory.label.name", "仓库名称") }}">
+                <td data-label="{{ t("invLabelName", "仓库名称") }}">
                     <div class="cell-stack">
-                        <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code>{{if w.IsDefault}} {{badge("info", t("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}</span>
+                        <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code>{{if w.IsDefault}} {{badge("info", t("invDefWarehouse", "默认仓"))}}{{end}}</span>
                         <span class="move-meta">
-                            {{if w.Type == "self"}}{{ t("admin.inventory.warehouse.type.self", "自营仓") }}{{else if w.Type == "third_party"}}{{ t("admin.inventory.warehouse.type.third_party", "第三方仓") }}{{else if w.Type == "virtual"}}{{ t("admin.inventory.warehouse.type.virtual", "虚拟仓") }}{{else}}{{w.Type}}{{end}}{{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}} · {{if w.Status == "active"}}{{ t("admin.inventory.status.active", "启用中") }}{{else if w.Status == "disabled"}}{{ t("admin.inventory.status.disabled", "已停用") }}{{else}}{{w.Status}}{{end}} · {{ t("admin.inventory.warehouse.col.deductPriority", "扣减优先级") }} {{w.DeductPriority}}
+                            {{if w.Type == "self"}}{{ t("whTypeSelf", "自营仓") }}{{else if w.Type == "third_party"}}{{ t("whThirdParty", "第三方仓") }}{{else if w.Type == "virtual"}}{{ t("whTypeVirtual", "虚拟仓") }}{{else}}{{w.Type}}{{end}}{{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}} · {{if w.Status == "active"}}{{ t("invStatusActive", "启用中") }}{{else if w.Status == "disabled"}}{{ t("invStatusOff", "已停用") }}{{else}}{{w.Status}}{{end}} · {{ t("whDeductOrder", "扣减优先级") }} {{w.DeductPriority}}
                         </span>
                     </div>
                 </td>
-                <td data-label="{{ t("admin.inventory.label.code", "短码") }}"><code>{{w.Code}}</code></td>
+                <td data-label="{{ t("invLabelCode", "短码") }}"><code>{{w.Code}}</code></td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}&amp;warehouseId={{w.ID}}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
                     {{if isset(.Buttons["inventory.warehouse_update"])}}
@@ -90,11 +90,11 @@
                             data-drawer-title="{{ t("uiActionEdit", "编辑") }}">{{ t("uiActionEdit", "编辑") }}</button>
                     {{end}}
                     {{if not w.IsDefault}}
-                    <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm">{{ t("admin.inventory.setDefault", "设为默认仓") }}</button>
+                    <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm">{{ t("invSetDefault", "设为默认仓") }}</button>
                     {{end}}
                     {{if isset(.Buttons["inventory.warehouse_delete"])}}
                     <button data-requires-js hidden type="submit" form="wh-del-{{w.ID}}" class="btn btn-sm btn-danger"
-                            data-confirm="{{ t("admin.inventory.list.deleteConfirm", "删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。") }}" data-confirm-danger>{{ t("admin.inventory.action.delete", "删除") }}</button>
+                            data-confirm="{{ t("invDelConfirm", "删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。") }}" data-confirm-danger>{{ t("invActionDelete", "删除") }}</button>
                     {{end}}
                 </td>
             </tr>

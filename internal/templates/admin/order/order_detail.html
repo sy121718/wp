@@ -1,8 +1,8 @@
 {* admin/order/order_detail.html — 订单详情页：只读事实 / 订单项 / 流转链。
    写动作由各阶段的抽屉承接。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{t("admin.orders.detail.heading", "订单详情")}}{{end}}
-{{block topbarTitle()}}{{t("admin.orders.heading", "订单管理")}}{{end}}
+{{block pageTitle()}}{{t("ordDtlHeading", "订单详情")}}{{end}}
+{{block topbarTitle()}}{{t("ordHeading", "订单管理")}}{{end}}
 {{block body()}}
 
 {{statusLabel := .OrderStatusLabel}}
@@ -11,7 +11,7 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{t("admin.orders.detail.heading", "订单详情")}}{{if .Order}} <code>{{.Order.Head.OrderNo}}</code>{{end}}</h1>
+                <h1>{{t("ordDtlHeading", "订单详情")}}{{if .Order}} <code>{{.Order.Head.OrderNo}}</code>{{end}}</h1>
                 {{if .Order}}{{badge(.Order.Head.StatusTone, statusLabel(.Order.Head.Status))}}{{end}}
             </div>
         </div>
@@ -41,7 +41,7 @@
     </header>
 
     {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.orders.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    <p class="badge badge-warning" role="alert">{{t("ordErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
     {{if .Order}}
@@ -49,47 +49,47 @@
     {{cur := currencyPrefix(head.Currency)}}
     <section class="card card-body">
         <dl class="kv">
-            <div class="kv-item"><dt>{{t("admin.orders.detail.customer", "客户")}}</dt><dd>{{joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.amount", "金额")}}</dt><dd><strong>{{money(head.Total, cur)}}</strong>{{t("admin.orders.detail.amount_total", " 合计 ")}}<span class="hint">{{t("admin.orders.detail.breakdown.subtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}{{t("admin.orders.detail.breakdown.discount", " · 优惠 ")}}{{money(head.DiscountTotal, cur)}}{{t("admin.orders.detail.breakdown.shipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}{{t("admin.orders.detail.breakdown.tax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{t("admin.orders.detail.breakdown.close", "）")}}</span></dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.pay", "支付")}}</dt><dd>{{if head.PaymentMethodTitle}}{{head.PaymentMethodTitle}}{{else}}{{head.PaymentMethod}}{{end}}{{t("admin.orders.detail.pay_txn", " · 通道流水号 ")}}{{head.TransactionID}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.created_at", "下单时间")}}</dt><dd>{{dateTime(head.CreateTime)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.paid_at", "付款时间")}}</dt><dd>{{dateTime(head.PaidAt)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.completed_at", "完成时间")}}</dt><dd>{{dateTime(head.CompletedAt)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.via", "入口")}}</dt><dd>{{if head.CreatedVia == "checkout"}}{{t("admin.orders.created_via.checkout", "访客结算")}}{{else if head.CreatedVia == "admin"}}{{t("admin.orders.created_via.admin", "后台自建")}}{{else if head.CreatedVia == "api"}}{{t("admin.orders.created_via.api", "接口")}}{{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.customer_note", "客户备注")}}</dt><dd>{{head.Remark}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.orders.detail.admin_note", "后台备注")}}</dt><dd>{{head.AdminNote}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlCustomer", "客户")}}</dt><dd>{{joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlAmount", "金额")}}</dt><dd><strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}<span class="hint">{{t("ordAmtSubtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}{{t("ordAmtDiscount", " · 优惠 ")}}{{money(head.DiscountTotal, cur)}}{{t("ordAmtShipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}{{t("ordAmtTax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{t("ordAmtClose", "）")}}</span></dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlPay", "支付")}}</dt><dd>{{if head.PaymentMethodTitle}}{{head.PaymentMethodTitle}}{{else}}{{head.PaymentMethod}}{{end}}{{t("ordDtlPayTxn", " · 通道流水号 ")}}{{head.TransactionID}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlCreatedAt", "下单时间")}}</dt><dd>{{dateTime(head.CreateTime)}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlPaidAt", "付款时间")}}</dt><dd>{{dateTime(head.PaidAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlDoneAt", "完成时间")}}</dt><dd>{{dateTime(head.CompletedAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlVia", "入口")}}</dt><dd>{{if head.CreatedVia == "checkout"}}{{t("ordViaCheckout", "访客结算")}}{{else if head.CreatedVia == "admin"}}{{t("ordViaAdmin", "后台自建")}}{{else if head.CreatedVia == "api"}}{{t("ordViaApi", "接口")}}{{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlCustNote", "客户备注")}}</dt><dd>{{head.Remark}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlAdminNote", "后台备注")}}</dt><dd>{{head.AdminNote}}</dd></div>
             {{if head.CancelReason}}
-            <div class="kv-item"><dt>{{t("admin.orders.detail.cancel_reason", "取消原因")}}</dt><dd>{{head.CancelReason}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlCancelWhy", "取消原因")}}</dt><dd>{{head.CancelReason}}</dd></div>
             {{end}}
-            <div class="kv-item kv-item--wide"><dt>{{t("admin.orders.detail.shipping_address", "收货地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{else}}{{t("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt>{{t("admin.orders.detail.billing_address", "账单地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{else}}{{t("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("ordShippingAddr", "收货地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("ordBillingAddr", "账单地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
         </dl>
     </section>
 
     <section class="card">
         <div class="card-header">
-            <h2>{{t("admin.orders.items.heading", "订单项")}}</h2>
+            <h2>{{t("ordItemsHeading", "订单项")}}</h2>
         </div>
         {{if len(.Order.Items) == 0}}
-        <p class="hint">{{t("admin.orders.items.empty", "这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。")}}</p>
+        <p class="hint">{{t("ordItemsEmpty", "这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。")}}</p>
         {{else}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide orders-page-table">
             <thead>
-            <tr><th>{{t("admin.orders.col.product", "商品")}}</th><th>{{t("admin.orders.col.variant", "规格")}}</th><th>SKU</th><th>{{t("admin.orders.col.unit_price", "单价")}}</th><th>{{t("admin.orders.col.quantity", "数量")}}</th><th>{{t("admin.orders.col.line_subtotal", "行小计")}}</th><th>{{t("admin.orders.col.line_discount", "优惠")}}</th><th>{{t("admin.orders.col.line_tax", "税")}}</th><th>{{t("admin.orders.col.line_total", "行合计")}}</th></tr>
+            <tr><th>{{t("ordColProduct", "商品")}}</th><th>{{t("ordColVariant", "规格")}}</th><th>SKU</th><th>{{t("ordColUnitPrice", "单价")}}</th><th>{{t("ordColQuantity", "数量")}}</th><th>{{t("ordColLineSub", "行小计")}}</th><th>{{t("ordLineDiscount", "优惠")}}</th><th>{{t("ordColLineTax", "税")}}</th><th>{{t("ordColLineTotal", "行合计")}}</th></tr>
             </thead>
             <tbody>
             {{range _, it := .Order.Items}}
             <tr>
-                <td data-label="{{t("admin.orders.col.product", "商品")}}">{{it.ProductName}}</td>
-                <td data-label="{{t("admin.orders.col.variant", "规格")}}">{{it.VariantLabel}}</td>
+                <td data-label="{{t("ordColProduct", "商品")}}">{{it.ProductName}}</td>
+                <td data-label="{{t("ordColVariant", "规格")}}">{{it.VariantLabel}}</td>
                 <td data-label="SKU"><code>{{it.SKU}}</code></td>
-                <td data-label="{{t("admin.orders.col.unit_price", "单价")}}">{{money(it.UnitPrice, cur)}}</td>
-                <td data-label="{{t("admin.orders.col.quantity", "数量")}}">{{it.Quantity}}</td>
-                <td data-label="{{t("admin.orders.col.line_subtotal", "行小计")}}">{{money(it.LineSubtotal, cur)}}</td>
-                <td data-label="{{t("admin.orders.col.line_discount", "优惠")}}">{{money(it.LineDiscount, cur)}}</td>
-                <td data-label="{{t("admin.orders.col.line_tax", "税")}}">{{money(it.LineTax, cur)}}</td>
-                <td data-label="{{t("admin.orders.col.line_total", "行合计")}}">{{money(it.LineTotal, cur)}}</td>
+                <td data-label="{{t("ordColUnitPrice", "单价")}}">{{money(it.UnitPrice, cur)}}</td>
+                <td data-label="{{t("ordColQuantity", "数量")}}">{{it.Quantity}}</td>
+                <td data-label="{{t("ordColLineSub", "行小计")}}">{{money(it.LineSubtotal, cur)}}</td>
+                <td data-label="{{t("ordLineDiscount", "优惠")}}">{{money(it.LineDiscount, cur)}}</td>
+                <td data-label="{{t("ordColLineTax", "税")}}">{{money(it.LineTax, cur)}}</td>
+                <td data-label="{{t("ordColLineTotal", "行合计")}}">{{money(it.LineTotal, cur)}}</td>
             </tr>
             {{end}}
             </tbody>
@@ -100,25 +100,25 @@
 
     <section class="card">
         <div class="card-header">
-            <h2>{{t("admin.orders.logs.heading", "状态流转链")}}</h2>
+            <h2>{{t("ordLogsHeading", "状态流转链")}}</h2>
         </div>
         {{if len(.Order.Logs) == 0}}
-        <p class="hint">{{t("admin.orders.logs.empty", "这一单还没有任何流转记录。")}}</p>
+        <p class="hint">{{t("ordLogsEmpty", "这一单还没有任何流转记录。")}}</p>
         {{else}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide orders-page-table">
             <thead>
-            <tr><th>{{t("admin.orders.col.time", "时间")}}</th><th>{{t("admin.orders.logs.col.from", "从")}}</th><th>{{t("admin.orders.logs.col.to", "到")}}</th><th>{{t("admin.orders.logs.col.operator_type", "操作人类型")}}</th><th>{{t("admin.orders.logs.col.operator", "操作人")}}</th><th>{{t("admin.orders.logs.col.remark", "备注")}}</th></tr>
+            <tr><th>{{t("ordColTime", "时间")}}</th><th>{{t("ordLogsColFrom", "从")}}</th><th>{{t("ordLogsColTo", "到")}}</th><th>{{t("ordLogsOperType", "操作人类型")}}</th><th>{{t("ordLogsColOper", "操作人")}}</th><th>{{t("ordLogsRemark", "备注")}}</th></tr>
             </thead>
             <tbody>
             {{range _, lg := .Order.Logs}}
             <tr>
-                <td data-label="{{t("admin.orders.col.time", "时间")}}">{{dateTime(lg.CreateTime)}}</td>
-                <td data-label="{{t("admin.orders.logs.col.from", "从")}}">{{if lg.FromStatus}}{{statusLabel(lg.FromStatus)}}{{else}}—{{end}}</td>
-                <td data-label="{{t("admin.orders.logs.col.to", "到")}}">{{statusLabel(lg.ToStatus)}}</td>
-                <td data-label="{{t("admin.orders.logs.col.operator_type", "操作人类型")}}">{{if lg.OperatorType == "admin"}}{{t("admin.orders.operator_type.admin", "后台")}}{{else if lg.OperatorType == "system"}}{{t("admin.orders.operator_type.system", "系统")}}{{else if lg.OperatorType == "customer" || lg.OperatorType == "user"}}{{t("admin.orders.operator_type.customer", "客户")}}{{else}}{{lg.OperatorType}}{{end}}</td>
-                <td data-label="{{t("admin.orders.logs.col.operator", "操作人")}}">{{lg.OperatorName}}</td>
-                <td data-label="{{t("admin.orders.logs.col.remark", "备注")}}">{{lg.Remark}}</td>
+                <td data-label="{{t("ordColTime", "时间")}}">{{dateTime(lg.CreateTime)}}</td>
+                <td data-label="{{t("ordLogsColFrom", "从")}}">{{if lg.FromStatus}}{{statusLabel(lg.FromStatus)}}{{else}}—{{end}}</td>
+                <td data-label="{{t("ordLogsColTo", "到")}}">{{statusLabel(lg.ToStatus)}}</td>
+                <td data-label="{{t("ordLogsOperType", "操作人类型")}}">{{if lg.OperatorType == "admin"}}{{t("ordOperAdmin", "后台")}}{{else if lg.OperatorType == "system"}}{{t("ordOperTypeSys", "系统")}}{{else if lg.OperatorType == "customer" || lg.OperatorType == "user"}}{{t("ordOperTypeCust", "客户")}}{{else}}{{lg.OperatorType}}{{end}}</td>
+                <td data-label="{{t("ordLogsColOper", "操作人")}}">{{lg.OperatorName}}</td>
+                <td data-label="{{t("ordLogsRemark", "备注")}}">{{lg.Remark}}</td>
             </tr>
             {{end}}
             </tbody>
@@ -180,10 +180,10 @@
         <h2 class="card-title">{{ t("oeFeeTitle", "费用与退款") }}</h2>
         {{if len(b.Fees) == 0}}<p class="hint">{{ t("oeFeeEmpty", "这一单还没有费用记录。") }}</p>{{else}}
         <table class="data-table">
-            <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("odRemark", "备注") }}</th><th>{{ t("admin.orders.logs.col.operator", "操作人") }}</th><th>{{ t("admin.orders.col.time", "时间") }}</th></tr></thead>
+            <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("odRemark", "备注") }}</th><th>{{ t("ordLogsColOper", "操作人") }}</th><th>{{ t("ordColTime", "时间") }}</th></tr></thead>
             <tbody>
             {{range _, f := b.Fees}}
-            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(f.Kind, f.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(f.Amount, cur) }}</td><td data-label="{{ t("odRemark", "备注") }}">{{f.Reason}}</td><td data-label="{{ t("admin.orders.logs.col.operator", "操作人") }}">{{f.OperatorName}}</td><td data-label="{{ t("admin.orders.col.time", "时间") }}">{{f.CreateTime}}</td></tr>
+            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(f.Kind, f.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(f.Amount, cur) }}</td><td data-label="{{ t("odRemark", "备注") }}">{{f.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{f.OperatorName}}</td><td data-label="{{ t("ordColTime", "时间") }}">{{f.CreateTime}}</td></tr>
             {{end}}
             </tbody>
         </table>
@@ -192,10 +192,10 @@
         <h2 class="card-title">{{ t("oeRetTitle", "售后（退货）") }}</h2>
         {{if len(b.Returns) == 0}}<p class="hint">{{ t("oeRetEmpty", "这一单没有售后记录。") }}</p>{{else}}
         <table class="data-table">
-            <thead><tr><th>{{ t("oeRetNo", "退货单号") }}</th><th>{{ t("odColStatus", "状态") }}</th><th>{{ t("odRefundAmount", "退款金额") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("admin.orders.col.time", "时间") }}</th></tr></thead>
+            <thead><tr><th>{{ t("oeRetNo", "退货单号") }}</th><th>{{ t("odColStatus", "状态") }}</th><th>{{ t("odRefundAmount", "退款金额") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("ordColTime", "时间") }}</th></tr></thead>
             <tbody>
             {{range _, r := b.Returns}}
-            <tr><td data-label="{{ t("oeRetNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td><td data-label="{{ t("odColStatus", "状态") }}">{{t(r.StatusKey, r.StatusFallback)}}</td><td data-label="{{ t("odRefundAmount", "退款金额") }}">{{ money(r.RefundAmount, cur) }}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{r.Reason}}</td><td data-label="{{ t("admin.orders.col.time", "时间") }}">{{r.CreateTime}}</td></tr>
+            <tr><td data-label="{{ t("oeRetNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td><td data-label="{{ t("odColStatus", "状态") }}">{{t(r.StatusKey, r.StatusFallback)}}</td><td data-label="{{ t("odRefundAmount", "退款金额") }}">{{ money(r.RefundAmount, cur) }}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{r.Reason}}</td><td data-label="{{ t("ordColTime", "时间") }}">{{r.CreateTime}}</td></tr>
             {{end}}
             </tbody>
         </table>
@@ -214,10 +214,10 @@
         <p class="page-sub">{{ t("oeAdjHint", "晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。") }}</p>
         {{if len(b.PostAdjustments) == 0}}<p class="hint">{{ t("oeAdjEmpty", "还没有调整单。") }}</p>{{else}}
         <table class="data-table">
-            <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("oeAdjDay", "记账日") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("admin.orders.logs.col.operator", "操作人") }}</th></tr></thead>
+            <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("oeAdjDay", "记账日") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("ordLogsColOper", "操作人") }}</th></tr></thead>
             <tbody>
             {{range _, a := b.PostAdjustments}}
-            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(a.Kind, a.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(a.Amount, cur) }}</td><td data-label="{{ t("oeAdjDay", "记账日") }}">{{a.AdjustDay}}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{a.Reason}}</td><td data-label="{{ t("admin.orders.logs.col.operator", "操作人") }}">{{a.OperatorName}}</td></tr>
+            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(a.Kind, a.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(a.Amount, cur) }}</td><td data-label="{{ t("oeAdjDay", "记账日") }}">{{a.AdjustDay}}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{a.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{a.OperatorName}}</td></tr>
             {{end}}
             </tbody>
         </table>

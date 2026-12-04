@@ -12,8 +12,8 @@
    不是货行的当前值 —— 流水是审计，主档后来改名换图都不改写历史。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.inventory.movements.title", "库存流水") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory.movements.title", "库存流水") }}{{end}}
+{{block pageTitle()}}{{ t("moveTitle", "库存流水") }}{{end}}
+{{block topbarTitle()}}{{ t("moveTitle", "库存流水") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
@@ -26,7 +26,7 @@
 {{filterReason := ""}}{{if isset(.FilterReason)}}{{filterReason = .FilterReason}}{{end}}
 {{filterTimeFrom := ""}}{{if isset(.FilterTimeFrom)}}{{filterTimeFrom = .FilterTimeFrom}}{{end}}
 {{filterTimeTo := ""}}{{if isset(.FilterTimeTo)}}{{filterTimeTo = .FilterTimeTo}}{{end}}
-{{listTitle := t("admin.inventory.movements.title", "库存流水")}}{{if len(rows) > 0}}{{listTitle = sprintf("%s%s%s", t("admin.inventory.movements.listLead", "库存流水（本页 "), len(rows), t("admin.inventory.list.titleTail", "）"))}}{{end}}
+{{listTitle := t("moveTitle", "库存流水")}}{{if len(rows) > 0}}{{listTitle = sprintf("%s%s%s", t("moveListLead", "库存流水（本页 "), len(rows), t("invListTtlTail", "）"))}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -38,32 +38,32 @@
             <form method="get" action="/admin/inventory/movements" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
-                    <label for="mv-sku">{{t("admin.inventory.change.labelSku", "SKU")}}</label>
+                    <label for="mv-sku">{{t("invChangeLblSku", "SKU")}}</label>
                     <input type="text" class="form-input" id="mv-sku" name="sku" value="{{filterSKU}}"
-                           placeholder="{{t("admin.inventory.ph.sku", "SKU 编码")}}" autocomplete="off">
+                           placeholder="{{t("invPhSku", "SKU 编码")}}" autocomplete="off">
                 </div>
                 <div class="filter-field">
-                    <label for="mv-warehouse">{{t("admin.inventory.change.labelWarehouse", "仓库")}}</label>
+                    <label for="mv-warehouse">{{t("invChangeLblWh", "仓库")}}</label>
                     <select class="form-select" id="mv-warehouse" name="warehouseId">
-                        <option value="">{{t("admin.inventory.filter.allWarehouses", "（全部）")}}</option>
+                        <option value="">{{t("invAllWhs", "（全部）")}}</option>
                         {{range _, w := .Warehouses}}
                         <option value="{{w.ID}}" {{if w.ID == filterWarehouse}}selected{{end}}>{{w.Name}} ({{w.Code}})</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="mv-direction">{{t("admin.inventory.moves.col.direction", "方向")}}</label>
+                    <label for="mv-direction">{{t("invMoveColDir", "方向")}}</label>
                     <select class="form-select" id="mv-direction" name="direction">
-                        <option value="">{{t("admin.inventory.filter.allDirections", "（全部）")}}</option>
+                        <option value="">{{t("invAllDirs", "（全部）")}}</option>
                         {{range _, d := .Directions}}
-                        <option value="{{d.Value}}" {{if d.Value == filterDirection}}selected{{end}}>{{if d.Value == "in"}}{{t("admin.inventory.direction.in", "入库")}}{{else if d.Value == "out"}}{{t("admin.inventory.direction.out", "出库")}}{{else if d.Value == "adjust"}}{{t("admin.inventory.direction.adjust", "调整")}}{{else}}{{d.Value}}{{end}}</option>
+                        <option value="{{d.Value}}" {{if d.Value == filterDirection}}selected{{end}}>{{if d.Value == "in"}}{{t("invDirectionIn", "入库")}}{{else if d.Value == "out"}}{{t("invDirectionOut", "出库")}}{{else if d.Value == "adjust"}}{{t("invDirectionAdj", "调整")}}{{else}}{{d.Value}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="mv-reason">{{t("admin.inventory.change.labelReason", "变动原因")}}</label>
+                    <label for="mv-reason">{{t("invChangeLblWhy", "变动原因")}}</label>
                     <select class="form-select" id="mv-reason" name="reasonCode">
-                        <option value="">{{t("admin.inventory.filter.allReasons", "（全部）")}}</option>
+                        <option value="">{{t("invAllReasons", "（全部）")}}</option>
                         {{range _, r := reasons}}
                         <option value="{{r.Code}}" {{if r.Code == filterReason}}selected{{end}}>{{r.Name}}</option>
                         {{end}}
@@ -87,7 +87,7 @@
     {{yield listCardOpen(title=listTitle)}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
-                    <label class="sr-only" for="mv-project">{{t("admin.inventory.field.project", "站点工程")}}</label>
+                    <label class="sr-only" for="mv-project">{{t("invFieldProject", "站点工程")}}</label>
                     <select class="form-select" id="mv-project" name="project" onchange="this.form.submit()">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -104,46 +104,46 @@
         <table class="data-table data-table-wide">
             <thead>
             <tr>
-                <th>{{t("admin.inventory.moves.col.time", "时间")}}</th>
-                <th>{{t("admin.inventory.movements.col.item", "货品")}}</th>
-                <th>{{t("admin.inventory.moves.col.warehouse", "仓库")}}</th>
-                <th>{{t("admin.inventory.moves.col.direction", "方向")}}</th>
-                <th>{{t("admin.inventory.moves.col.delta", "变动")}}</th>
-                <th>{{t("admin.inventory.moves.col.qtyChange", "数量变化")}}</th>
-                <th>{{t("admin.inventory.moves.col.reason", "原因")}}</th>
-                <th>{{t("admin.inventory.movements.col.source", "来源 / 操作人")}}</th>
+                <th>{{t("invMoveColTime", "时间")}}</th>
+                <th>{{t("moveColItem", "货品")}}</th>
+                <th>{{t("invMoveColWh", "仓库")}}</th>
+                <th>{{t("invMoveColDir", "方向")}}</th>
+                <th>{{t("invMoveColDelta", "变动")}}</th>
+                <th>{{t("invMoveQtyDiff", "数量变化")}}</th>
+                <th>{{t("invMoveColWhy", "原因")}}</th>
+                <th>{{t("moveColSource", "来源 / 操作人")}}</th>
             </tr>
             </thead>
             <tbody>
             {{if len(rows) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("admin.inventory.moves.emptyHeading", "没有符合条件的库存流水"))}}
+                {{include "../partials/empty_state.html" map("title", t("invMoveNilHead", "没有符合条件的库存流水"))}}
             </td></tr>
             {{else}}
             {{range _, m := rows}}
             <tr>
-                <td data-label="{{t("admin.inventory.moves.col.time", "时间")}}">{{formatTime(m.CreatedAt)}}</td>
-                <td data-label="{{t("admin.inventory.movements.col.item", "货品")}}">
+                <td data-label="{{t("invMoveColTime", "时间")}}">{{formatTime(m.CreatedAt)}}</td>
+                <td data-label="{{t("moveColItem", "货品")}}">
                     <div class="cell-stack">
                         {{if m.StockImageURL}}<img class="cell-thumb" src="{{m.StockImageURL}}" alt="" loading="lazy">{{end}}
                         <span class="cell-title">{{m.StockName}}</span>
                         <code>{{m.SKUCode}}</code>
                         {* 单价是变动时刻的成本留痕：空串 = 当时尚未核算（与 0 元严格区分）。 *}
-                        {{if m.UnitCostText}}<span class="move-meta">{{t("admin.inventory.movements.col.unitCost", "单价")}} {{m.UnitCostText}}</span>{{end}}
+                        {{if m.UnitCostText}}<span class="move-meta">{{t("moveColUnitCost", "单价")}} {{m.UnitCostText}}</span>{{end}}
                     </div>
                 </td>
-                <td data-label="{{t("admin.inventory.moves.col.warehouse", "仓库")}}">{{m.WarehouseName}} <code>{{m.WarehouseCode}}</code></td>
-                <td data-label="{{t("admin.inventory.moves.col.direction", "方向")}}">{{if m.Direction == "in"}}{{t("admin.inventory.direction.in", "入库")}}{{else if m.Direction == "out"}}{{t("admin.inventory.direction.out", "出库")}}{{else if m.Direction == "adjust"}}{{t("admin.inventory.direction.adjust", "调整")}}{{else}}{{m.Direction}}{{end}}</td>
-                <td data-label="{{t("admin.inventory.moves.col.delta", "变动")}}">
+                <td data-label="{{t("invMoveColWh", "仓库")}}">{{m.WarehouseName}} <code>{{m.WarehouseCode}}</code></td>
+                <td data-label="{{t("invMoveColDir", "方向")}}">{{if m.Direction == "in"}}{{t("invDirectionIn", "入库")}}{{else if m.Direction == "out"}}{{t("invDirectionOut", "出库")}}{{else if m.Direction == "adjust"}}{{t("invDirectionAdj", "调整")}}{{else}}{{m.Direction}}{{end}}</td>
+                <td data-label="{{t("invMoveColDelta", "变动")}}">
                     {* 符号由 service 给（movementRowResp 的 Delta）——
                        模板不做算术（template_logic_test.go）。 *}
                     {{if m.Delta > 0}}<span class="move-delta-in">+{{m.Delta}}</span>{{end}}
                     {{if m.Delta < 0}}<span class="move-delta-out">{{m.Delta}}</span>{{end}}
                     {{if m.Delta == 0}}<span class="move-delta-none">±0</span>{{end}}
                 </td>
-                <td data-label="{{t("admin.inventory.moves.col.qtyChange", "数量变化")}}">{{m.QuantityBefore}} → {{m.QuantityAfter}}</td>
-                <td data-label="{{t("admin.inventory.moves.col.reason", "原因")}}">{{t(m.ReasonName, m.ReasonCode)}} <span class="move-meta">{{m.ReasonCode}}</span></td>
-                <td data-label="{{t("admin.inventory.movements.col.source", "来源 / 操作人")}}">
+                <td data-label="{{t("invMoveQtyDiff", "数量变化")}}">{{m.QuantityBefore}} → {{m.QuantityAfter}}</td>
+                <td data-label="{{t("invMoveColWhy", "原因")}}">{{t(m.ReasonName, m.ReasonCode)}} <span class="move-meta">{{m.ReasonCode}}</span></td>
+                <td data-label="{{t("moveColSource", "来源 / 操作人")}}">
                     {{if m.SourceRef}}{{m.SourceRef}}{{else}}—{{end}}
                     {{if m.SourceType}}<span class="move-meta">{{m.SourceType}}</span>{{end}}
                     <span class="move-meta">{{if m.OperatorName}}{{m.OperatorName}}{{else if m.OperatorID}}{{m.OperatorID}}{{else}}—{{end}}</span>

@@ -159,17 +159,17 @@ func TestOrderRangeSummaryRejectsBadRequest(t *testing.T) {
 		{
 			name: "缺工程",
 			req:  &orderdto.OrderRangeSummaryReq{From: "2026-09-01", To: "2026-09-30"},
-			want: "order.err.projectRequired",
+			want: "ErrOrdProjNeed",
 		},
 		{
 			name: "窗口缺起始",
 			req:  &orderdto.OrderRangeSummaryReq{ProjectID: summaryProjectA, From: "", To: "2026-09-30"},
-			want: "order.err.invalidParam",
+			want: "ErrOrdBadParam",
 		},
 		{
 			name: "窗口反向",
 			req:  &orderdto.OrderRangeSummaryReq{ProjectID: summaryProjectA, From: "2026-09-30", To: "2026-09-01"},
-			want: "order.err.invalidParam",
+			want: "ErrOrdBadParam",
 		},
 	}
 	for _, tt := range tests {

@@ -1,33 +1,33 @@
 package purchaseenums
 
 const (
-	KeyStatusActive   = "admin.inventory.status.active"
-	KeyStatusDisabled = "admin.inventory.status.disabled"
+	KeyStatusActive   = "invStatusActive"
+	KeyStatusDisabled = "invStatusOff"
 
-	KeyWarehouseDefaultSuffix = "admin.inventory.change.warehouseDefaultSuffix"
+	KeyWarehouseDefaultSuffix = "invDefWhSuffix"
 
-	KeySourcesRelatedTypeDefault = "admin.inventory_sources.relatedTypeDefault"
-	KeySourcesTypeInternal       = "admin.inventory_sources.type.internal"
-	KeySourcesStatsExternal      = "admin.inventory_sources.stats.external"
-	KeySourcesStatsRelated       = "admin.inventory_sources.stats.related"
-	KeySourcesStatsUnrelated     = "admin.inventory_sources.stats.unrelated"
+	KeySourcesRelatedTypeDefault = "srcDefRelType"
+	KeySourcesTypeInternal       = "srcTypeInternal"
+	KeySourcesStatsExternal      = "srcStatsExt"
+	KeySourcesStatsRelated       = "srcHasRelation"
+	KeySourcesStatsUnrelated     = "srcNoRelation"
 
-	KeyPurchasesStatusDraft     = "admin.inventory_purchases.status.draft"
-	KeyPurchasesStatusOrdered   = "admin.inventory_purchases.status.ordered"
-	KeyPurchasesStatusPartial   = "admin.inventory_purchases.status.partial"
-	KeyPurchasesStatusReceived  = "admin.inventory_purchases.status.received"
-	KeyPurchasesStatusException = "admin.inventory_purchases.status.exception"
-	KeyPurchasesColReceived     = "admin.inventory_purchases.col.received"
-	KeyPurchasesColOutstanding  = "admin.inventory_purchases.col.outstanding"
-	KeyPurchasesKindPurchase    = "admin.inventory_purchases.kind.purchase"
-	KeyPurchasesProductionOpen  = "admin.inventory_purchases.production.open"
-	KeyPurchasesOptionCostLabel = "admin.inventory_purchases.option.costLabel"
-	KeyPurchasesStatusFinished  = "admin.inventory_purchases.status.finished"
-	KeyPurchasesStatusCancelled = "admin.inventory_purchases.status.cancelled"
-	KeyPurchasesOptionCostUnset = "admin.inventory_purchases.option.costUnset"
+	KeyPurchasesStatusDraft     = "purStatDraft"
+	KeyPurchasesStatusOrdered   = "purStatOrdered"
+	KeyPurchasesStatusPartial   = "purStatPartial"
+	KeyPurchasesStatusReceived  = "purStatReceived"
+	KeyPurchasesStatusException = "purHasException"
+	KeyPurchasesColReceived     = "purColReceived"
+	KeyPurchasesColOutstanding  = "purOutstanding"
+	KeyPurchasesKindPurchase    = "purKindPurchase"
+	KeyPurchasesProductionOpen  = "purProdOpen"
+	KeyPurchasesOptionCostLabel = "purOptCostLabel"
+	KeyPurchasesStatusFinished  = "purStatFinished"
+	KeyPurchasesStatusCancelled = "purStatCanceled"
+	KeyPurchasesOptionCostUnset = "purOptCostUnset"
 
-	KeyBulkSourcePartial = "admin.inventory.bulk.sourcePartial"
-	KeyBulkSourceDone    = "admin.inventory.bulk.sourceDone"
+	KeyBulkSourcePartial = "invBulkSrcPart"
+	KeyBulkSourceDone    = "invBulkSrcDone"
 )
 
 var ErrDetailFallbacks = map[string]string{}

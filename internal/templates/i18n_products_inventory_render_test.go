@@ -533,8 +533,8 @@ func TestGroupDEnglishSwitch(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"EN[admin.inventory_purchases.title]", "EN[admin.inventory_purchases.create.title]",
-		"EN[admin.inventory_purchases.noSources.heading]", "EN[admin.inventory_purchases.filter.submit]",
+		"EN[purTitle]", "EN[purCreateTitle]",
+		"EN[purNoSrcsHead]", "EN[purFilterSubmit]",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("inventory_purchases 空数据渲染缺少 %q", want)

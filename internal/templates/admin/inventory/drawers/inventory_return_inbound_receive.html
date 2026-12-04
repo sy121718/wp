@@ -13,7 +13,7 @@
         <table class="data-table">
             <thead><tr>
                 <th>SKU</th>
-                <th>{{ t("admin.orders.col.quantity", "数量") }}</th>
+                <th>{{ t("ordColQuantity", "数量") }}</th>
                 <th>{{ t("odRetDispo", "处置") }}</th>
                 <th>{{ t("odRetWh", "落仓（良品）") }}</th>
             </tr></thead>
@@ -21,7 +21,7 @@
             {{range _, it := o.Items}}
             <tr>
                 <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
-                <td data-label="{{ t("admin.orders.col.quantity", "数量") }}">{{it.Quantity}}</td>
+                <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
                 <td data-label="{{ t("odRetDispo", "处置") }}">
                     <select class="form-select" name="lineDisposition">
                         <option value="good">{{ t("odRetGood", "良品回库") }}</option>

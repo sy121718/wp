@@ -43,7 +43,7 @@ func TestTransferCreateLandsRequested(t *testing.T) {
 	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
 		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1},
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)) {
-		t.Fatalf("未审批出货应报 ErrTransferStatusInvalid，实际 %v", err)
+		t.Fatalf("未审批出货应报 ErrTrfStatusBad，实际 %v", err)
 	}
 }
 
@@ -86,7 +86,7 @@ func TestTransferApproveThenShip(t *testing.T) {
 	if _, err := f.inventory.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
 		ProjectID: f.projectID, ID: created.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)) {
-		t.Fatalf("重复审批应报 ErrTransferStatusInvalid，实际 %v", err)
+		t.Fatalf("重复审批应报 ErrTrfStatusBad，实际 %v", err)
 	}
 }
 
@@ -110,7 +110,7 @@ func TestTransferRejectRecordsReason(t *testing.T) {
 		if _, err := f.inventory.RejectTransfer(ctx, &inventorydto.TransferRejectReq{
 			ProjectID: f.projectID, ID: created.ID, Reason: reason,
 		}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferRejectReasonRequired)) {
-			t.Fatalf("理由 %q 应报 ErrTransferRejectReasonRequired，实际 %v", reason, err)
+			t.Fatalf("理由 %q 应报 ErrTrRejectWhy，实际 %v", reason, err)
 		}
 	}
 	rejected, err := f.inventory.RejectTransfer(ctx, &inventorydto.TransferRejectReq{
@@ -137,7 +137,7 @@ func TestTransferRejectRecordsReason(t *testing.T) {
 	if _, err := f.inventory.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
 		ProjectID: f.projectID, ID: created.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)) {
-		t.Fatalf("驳回后同意应报 ErrTransferStatusInvalid，实际 %v", err)
+		t.Fatalf("驳回后同意应报 ErrTrfStatusBad，实际 %v", err)
 	}
 }
 
@@ -171,7 +171,7 @@ func TestTransferApproveRechecksAvailable(t *testing.T) {
 	if _, err := f.inventory.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
 		ProjectID: f.projectID, ID: created.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrStockNotEnough)) {
-		t.Fatalf("可售不足时同意应报 ErrStockNotEnough，实际 %v", err)
+		t.Fatalf("可售不足时同意应报 ErrStkTooLow，实际 %v", err)
 	}
 }
 
@@ -195,7 +195,7 @@ func TestTransferApproveCanChangeTarget(t *testing.T) {
 	if _, err := f.inventory.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
 		ProjectID: f.projectID, ID: created.ID, ToWarehouseID: from.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)) {
-		t.Fatalf("改成源仓应报 ErrTransferSameWarehouse，实际 %v", err)
+		t.Fatalf("改成源仓应报 ErrTrfSameWh，实际 %v", err)
 	}
 	approved, err := f.inventory.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
 		ProjectID: f.projectID, ID: created.ID, ToWarehouseID: other.ID,

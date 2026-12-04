@@ -3,7 +3,7 @@
 {{import "../partials/form_shell.html"}}
 {{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{ t(.Row.Name, .Row.Code) }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}
+{{block topbarTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{cancelHref := queryURL("/admin/inventory/reasons", "project", selectedProject)}}
@@ -26,11 +26,11 @@
         <input type="hidden" name="builtin" value="{{if r.IsBuiltin}}1{{else}}0{{end}}">
         <div class="form-grid">
             {{if !r.IsBuiltin}}
-            {{yield fieldOpen(id="rs-edit-name", label=t("admin.inventory.reasons.labelName", "原因名称"), required=true)}}
+            {{yield fieldOpen(id="rs-edit-name", label=t("invWhyLabelName", "原因名称"), required=true)}}
             <input class="form-input" id="rs-edit-name" type="text" name="name" value="{{ t(r.Name, "") }}" required>
             {{yield fieldClose()}}
             {{end}}
-            {{yield fieldOpen(id="rs-edit-sort", label=t("admin.inventory.ph.sort", "排序"))}}
+            {{yield fieldOpen(id="rs-edit-sort", label=t("invPhSort", "排序"))}}
             <input class="form-input" id="rs-edit-sort" type="number" name="sort" value="{{r.Sort}}" step="1">
             {{yield fieldClose()}}
         </div>

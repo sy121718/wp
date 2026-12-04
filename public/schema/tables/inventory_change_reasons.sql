@@ -51,15 +51,15 @@ COMMENT ON TABLE public.inventory_change_reasons IS '库存变动原因字典（
 
 -- @phase data
 INSERT INTO public.inventory_change_reasons VALUES
-	(NULL, 'production_in', 'inventory.reason.production_in', 'in', true, 'active', 40, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 1),
-	(NULL, 'purchase_in', 'inventory.reason.purchase_in', 'in', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 2),
-	(NULL, 'transfer_in', 'inventory.reason.transfer_in', 'in', true, 'active', 30, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 3),
-	(NULL, 'transfer_out', 'inventory.reason.transfer_out', 'out', true, 'active', 30, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 4),
-	(NULL, 'damage_out', 'inventory.reason.damage_out', 'out', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 5),
-	(NULL, 'return_in', 'inventory.reason.return_in', 'in', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 6),
-	(NULL, 'manual_adjust', 'inventory.reason.manual_adjust', 'adjust', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 7),
-	(NULL, 'stocktake_adjust', 'inventory.reason.stocktake_adjust', 'adjust', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 8),
-	(NULL, 'sale_out', 'inventory.reason.sale_out', 'out', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 9),
+	(NULL, 'production_in', 'invReasonProdIn', 'in', true, 'active', 40, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 1),
+	(NULL, 'purchase_in', 'invReasonBuyIn', 'in', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 2),
+	(NULL, 'transfer_in', 'invReasonTrfIn', 'in', true, 'active', 30, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 3),
+	(NULL, 'transfer_out', 'invReasonTrfOut', 'out', true, 'active', 30, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 4),
+	(NULL, 'damage_out', 'invWhyDamage', 'out', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 5),
+	(NULL, 'return_in', 'invWhyReturn', 'in', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 6),
+	(NULL, 'manual_adjust', 'invWhyManual', 'adjust', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 7),
+	(NULL, 'stocktake_adjust', 'invWhyStocktake', 'adjust', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 8),
+	(NULL, 'sale_out', 'invWhySale', 'out', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 9),
 	(NULL, 'purchase_return', 'inventory.reason.purchase_return', 'out', true, 'active', 15, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 10) ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.inventory_change_reasons_id_new_seq', 10, true);

@@ -1,8 +1,8 @@
 {* admin/membership/membership_tier_edit.html — 会员等级编辑：基础字段 / 权益 / 危险操作。
    列表在 /admin/membership，本页只编辑一个等级。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.membership.tier.editTitle", "编辑等级") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.membership.title", "会员等级与权益") }}{{end}}
+{{block pageTitle()}}{{ t("tierEditTitle", "编辑等级") }}{{end}}
+{{block topbarTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
@@ -10,7 +10,7 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("admin.membership.tier.editTitle", "编辑等级") }}：{{ .Tier.Name }}</h1>
+                <h1>{{ t("tierEditTitle", "编辑等级") }}：{{ .Tier.Name }}</h1>
             </div>
         </div>
         <div class="page-actions">
@@ -29,20 +29,20 @@
             <input type="hidden" name="tierId" value="{{ .Tier.ID }}">
             <div class="form-row">
                 <div class="form-group">
-                    <label class="form-label req" for="tier-name">{{ t("admin.membership.tier.field.name", "等级名称") }}</label>
+                    <label class="form-label req" for="tier-name">{{ t("tierFieldName", "等级名称") }}</label>
                     <input type="text" class="form-input" id="tier-name" name="name" value="{{ .Tier.Name }}" maxlength="60" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="tier-threshold">{{ t("admin.membership.tier.field.threshold", "升级门槛（元）") }}</label>
+                    <label class="form-label" for="tier-threshold">{{ t("tierFieldLimit", "升级门槛（元）") }}</label>
                     <input type="text" class="form-input" id="tier-threshold" name="thresholdYuan" value="{{money(.Tier.ThresholdAmount, "")}}" inputmode="decimal" autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="tier-sort">{{ t("admin.membership.tier.field.sort", "等级高低") }}</label>
+                    <label class="form-label" for="tier-sort">{{ t("tierFieldSort", "等级高低") }}</label>
                     <input type="number" class="form-input" id="tier-sort" name="sortOrder" value="{{ .Tier.SortOrder }}" step="1" inputmode="numeric">
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="tier-remark">{{ t("admin.membership.tier.field.remark", "备注") }}</label>
+                <label class="form-label" for="tier-remark">{{ t("tierFieldRemark", "备注") }}</label>
                 <input type="text" class="form-input" id="tier-remark" name="remark" value="{{ .Tier.Remark }}" maxlength="200">
             </div>
             <div class="action-row">
@@ -53,7 +53,7 @@
     </section>
 
     <section class="card">
-        <div class="card-header"><span class="card-title">{{ t("admin.membership.entitlement.title", "权益") }}</span></div>
+        <div class="card-header"><span class="card-title">{{ t("mbrEntTitle", "权益") }}</span></div>
         <form data-write hx-post="/api/membership/entitlement/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
 
@@ -65,23 +65,23 @@
             <input type="hidden" name="tierId" value="{{ .Tier.ID }}">
             <div class="form-row">
                 <div class="form-group">
-                    <label class="form-label">{{ t("admin.membership.entitlement.freeShipping", "免运费") }}</label>
-                    <label class="checkbox"><input type="checkbox" name="freeShipping" value="1" {{if .Tier.FreeShipping}}checked{{end}}> {{ t("admin.membership.entitlement.freeShippingOn", "该等级结算时免运费") }}</label>
+                    <label class="form-label">{{ t("mbrShipWaiver", "免运费") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="freeShipping" value="1" {{if .Tier.FreeShipping}}checked{{end}}> {{ t("mbrFreeShipOn", "该等级结算时免运费") }}</label>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="tier-discount">{{ t("admin.membership.entitlement.percent", "折扣（%）") }}</label>
+                    <label class="form-label" for="tier-discount">{{ t("mbrEntPercent", "折扣（%）") }}</label>
                     {* 没有折扣权益时留空（而不是回填一个 0 —— 取值域是 1..100，0 会被当成越界）。 *}
                     <input type="number" class="form-input" id="tier-discount" name="discountPercent" value="{{if .Tier.HasDiscount}}{{.Tier.DiscountPercent}}{{end}}" min="1" max="100" step="1" inputmode="numeric">
                 </div>
             </div>
             <div class="action-row">
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.membership.entitlement.save", "保存权益") }}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("mbrEntSave", "保存权益") }}</button>
             </div>
         </form>
     </section>
 
     <section class="card">
-        <div class="card-header"><span class="card-title">{{ t("admin.membership.tier.dangerTitle", "危险操作") }}</span></div>
+        <div class="card-header"><span class="card-title">{{ t("tierDangerTitle", "危险操作") }}</span></div>
         <div class="action-row">
             {{if !.Tier.IsDefault}}
             {{if isset(.Buttons["membership.tier_update"])}}
@@ -93,14 +93,14 @@
                 <input type="hidden" name="isDefault" value="true">
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <input type="hidden" name="tierId" value="{{ .Tier.ID }}">
-                <button data-requires-js hidden type="submit" class="btn btn-sm">{{ t("admin.membership.tier.setDefault", "设为默认等级") }}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-sm">{{ t("tierSetDefault", "设为默认等级") }}</button>
             </form>
             {{end}}
             {{end}}
             {{if isset(.Buttons["membership.tier_delete"])}}
             <form data-write hx-post="/api/membership/tier/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
                   hx-sync="this:drop" data-write-reload
-                  hx-confirm="{{t("admin.membership.tier.deleteConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。")}}">
+                  hx-confirm="{{t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。")}}">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <div data-write-result></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
@@ -110,7 +110,7 @@
             </form>
             {{end}}
         </div>
-        <p class="form-hint">{{ t("admin.membership.tier.dangerHint", "等级上还挂着会员归属时不能删除；默认等级是工程必须保留的那一个（要让位请先把另一个等级设为默认）。") }}</p>
+        <p class="form-hint">{{ t("tierDangerHint", "等级上还挂着会员归属时不能删除；默认等级是工程必须保留的那一个（要让位请先把另一个等级设为默认）。") }}</p>
     </section>
 </div>
 {{end}}

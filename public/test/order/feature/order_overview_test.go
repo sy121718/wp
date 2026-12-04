@@ -232,7 +232,7 @@ func TestOrderOverviewRejectsBadRequest(t *testing.T) {
 				_, err := svc.DailySeries(ctx, &orderdto.OrderDailySeriesReq{From: "2026-09-01", To: "2026-09-05"})
 				return err
 			},
-			want: "order.err.projectRequired",
+			want: "ErrOrdProjNeed",
 		},
 		{
 			name: "趋势缺起始日",
@@ -240,7 +240,7 @@ func TestOrderOverviewRejectsBadRequest(t *testing.T) {
 				_, err := svc.DailySeries(ctx, &orderdto.OrderDailySeriesReq{ProjectID: summaryProjectA, To: "2026-09-05"})
 				return err
 			},
-			want: "order.err.invalidParam",
+			want: "ErrOrdBadParam",
 		},
 		{
 			name: "榜单缺工程",
@@ -248,7 +248,7 @@ func TestOrderOverviewRejectsBadRequest(t *testing.T) {
 				_, err := svc.TopProducts(ctx, &orderdto.OrderTopProductsReq{From: "2026-09-01", To: "2026-09-05"})
 				return err
 			},
-			want: "order.err.projectRequired",
+			want: "ErrOrdProjNeed",
 		},
 		{
 			name: "状态计数缺工程",
@@ -256,7 +256,7 @@ func TestOrderOverviewRejectsBadRequest(t *testing.T) {
 				_, err := svc.StatusCounts(ctx, &orderdto.OrderStatusCountsReq{})
 				return err
 			},
-			want: "order.err.projectRequired",
+			want: "ErrOrdProjNeed",
 		},
 	}
 	for _, tc := range cases {

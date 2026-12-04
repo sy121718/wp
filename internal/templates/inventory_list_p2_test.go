@@ -74,14 +74,14 @@ func TestInventoryMovementTitleOmitsZeroCount(t *testing.T) {
 		translations                          map[string]string
 	}{
 		{"中文词条", "zh-CN", "库存流水", "库存流水（本页 1）", map[string]string{
-			"admin.inventory.movements.title":    "库存流水",
-			"admin.inventory.movements.listLead": "库存流水（本页 ",
-			"admin.inventory.list.titleTail":     "）",
+			"moveTitle":    "库存流水",
+			"moveListLead": "库存流水（本页 ",
+			"invListTtlTail":     "）",
 		}},
 		{"英文词条", "en-US", "Stock ledger", "Stock ledger (this page 1)", map[string]string{
-			"admin.inventory.movements.title":    "Stock ledger",
-			"admin.inventory.movements.listLead": "Stock ledger (this page ",
-			"admin.inventory.list.titleTail":     ")",
+			"moveTitle":    "Stock ledger",
+			"moveListLead": "Stock ledger (this page ",
+			"invListTtlTail":     ")",
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

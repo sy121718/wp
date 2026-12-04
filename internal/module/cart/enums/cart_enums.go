@@ -12,48 +12,48 @@ const (
 )
 
 const (
-	MsgCallbackReceived    = "cart.msg.callbackReceived"
-	MsgCallbackApplied     = "cart.msg.callbackApplied"
-	MsgCallbackUnpaid      = "cart.msg.callbackUnpaid"
-	MsgCallbackNeedsReview = "cart.msg.callbackNeedsReview"
-	MsgCallbackAlreadyPaid = "cart.msg.callbackAlreadyPaid"
+	MsgCallbackReceived    = "MsgCartCbSeen"
+	MsgCallbackApplied     = "MsgCartCbDone"
+	MsgCallbackUnpaid      = "MsgCartCbUnpaid"
+	MsgCallbackNeedsReview = "MsgCartCbReview"
+	MsgCallbackAlreadyPaid = "MsgCbPaidBefore"
 )
 
 const (
-	ErrInvalidParam    = "cart.err.invalidParam"
-	ErrProjectRequired = "cart.err.projectRequired"
-	ErrVariantRequired = "cart.err.variantRequired"
-	ErrQuantityInvalid = "cart.err.quantityInvalid"
-	ErrQuantityTooMany = "cart.err.quantityTooMany"
-	ErrCartEmpty       = "cart.err.cartEmpty"
-	ErrCartFull        = "cart.err.cartFull"
-	ErrCartItemAbsent  = "cart.err.cartItemAbsent"
+	ErrInvalidParam    = "ErrCartBadParam"
+	ErrProjectRequired = "ErrCartProjNeed"
+	ErrVariantRequired = "ErrCartVarNeed"
+	ErrQuantityInvalid = "ErrCartQtyBad"
+	ErrQuantityTooMany = "ErrQtyTooMany"
+	ErrCartEmpty       = "ErrCartCartNil"
+	ErrCartFull        = "ErrCartCartFull"
+	ErrCartItemAbsent  = "ErrCartNoItem"
 )
 
 const (
-	ErrVariantNotFound = "cart.err.variantNotFound"
-	ErrOutOfStock      = "cart.err.outOfStock"
+	ErrVariantNotFound = "ErrCartVarMiss"
+	ErrOutOfStock      = "ErrOutOfStock"
 )
 
 const (
-	ErrEmailRequired   = "cart.err.emailRequired"
-	ErrEmailInvalid    = "cart.err.emailInvalid"
-	ErrNameRequired    = "cart.err.nameRequired"
-	ErrPhoneRequired   = "cart.err.phoneRequired"
-	ErrAddressRequired = "cart.err.addressRequired"
+	ErrEmailRequired   = "ErrCartEmailReq"
+	ErrEmailInvalid    = "ErrCartEmailBad"
+	ErrNameRequired    = "ErrCartNameNeed"
+	ErrPhoneRequired   = "ErrCartPhoneReq"
+	ErrAddressRequired = "ErrAddressNeed"
 )
 
 const (
 	ErrPaymentFailed = "cartPayFailed"
 
-	ErrCallbackSignature = "cart.err.callbackSignature"
+	ErrCallbackSignature = "ErrCartCbSign"
 
-	ErrCallbackOrderMissing = "cart.err.callbackOrderMissing"
+	ErrCallbackOrderMissing = "ErrCartCbNoOrd"
 
-	ErrCallbackAmountMismatch = "cart.err.callbackAmountMismatch"
+	ErrCallbackAmountMismatch = "ErrCartCbAmount"
 )
 
-const ErrInternal = "cart.err.internal"
+const ErrInternal = "ErrCartInternal"
 
 var UserFacingMessages = []string{
 	MsgCartUpdated, MsgCartCleared,

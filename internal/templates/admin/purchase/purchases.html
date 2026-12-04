@@ -2,8 +2,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}{{end}}
-{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}{{end}}
+{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
+{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/inventory/purchases"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
@@ -11,54 +11,54 @@
 {{filterStatus := .FilterStatus}}
 {{filterSource := .FilterSource}}
 {{filterKeyword := .FilterKeyword}}
-{{listTitle := t("admin.inventory_purchases.title", "采购入库")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myPurchaseTitle", "我的采购")}}{{end}}
+{{listTitle := t("purTitle", "采购入库")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myPurchaseTitle", "我的采购")}}{{end}}
 <div class="stack purchase-page">
     {{if isset(.Err) && .Err != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("admin.inventory_purchases.lastError", "上一次操作未完成：") }}{{.Err}}</p>
+    <p class="badge badge-warning" role="alert">{{ t("purLastError", "上一次操作未完成：") }}{{.Err}}</p>
     {{end}}
 
     {{yield listFilterOpen()}}
             <form method="get" action="{{base}}" class="filter-fields form-inline">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
-                    <label for="po-status">{{ t("admin.inventory_purchases.col.status", "单据状态") }}</label>
+                    <label for="po-status">{{ t("purColStatus", "单据状态") }}</label>
                     <select class="form-select" id="po-status" name="status">
-                        <option value="">{{ t("admin.inventory_purchases.filter.optionStatusAll", "（全部）") }}</option>
+                        <option value="">{{ t("purOptionAll", "（全部）") }}</option>
                         {{range _, s := .StatusOptions}}
-                        <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "draft"}}{{t("admin.inventory_purchases.status.draft", "草稿")}}{{else if s.Value == "ordered"}}{{t("admin.inventory_purchases.status.ordered", "已下单")}}{{else if s.Value == "partial"}}{{t("admin.inventory_purchases.status.partial", "部分到货")}}{{else if s.Value == "received"}}{{t("admin.inventory_purchases.status.received", "已到货")}}{{else if s.Value == "exception"}}{{t("admin.inventory_purchases.status.exception", "异常")}}{{else if s.Value == "finished"}}{{t("admin.inventory_purchases.status.finished", "已完结")}}{{else if s.Value == "cancelled"}}{{t("admin.inventory_purchases.status.cancelled", "已取消")}}{{else}}{{s.Value}}{{end}}</option>
+                        <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "draft"}}{{t("purStatDraft", "草稿")}}{{else if s.Value == "ordered"}}{{t("purStatOrdered", "已下单")}}{{else if s.Value == "partial"}}{{t("purStatPartial", "部分到货")}}{{else if s.Value == "received"}}{{t("purStatReceived", "已到货")}}{{else if s.Value == "exception"}}{{t("purHasException", "异常")}}{{else if s.Value == "finished"}}{{t("purStatFinished", "已完结")}}{{else if s.Value == "cancelled"}}{{t("purStatCanceled", "已取消")}}{{else}}{{s.Value}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="po-source">{{ t("admin.inventory_purchases.col.source", "货源") }}</label>
+                    <label for="po-source">{{ t("purColSource", "货源") }}</label>
                     <select class="form-select" id="po-source" name="sourceId">
-                        <option value="">{{ t("admin.inventory_purchases.filter.optionSourceAll", "（全部）") }}</option>
+                        <option value="">{{ t("purFltOptSrcAll", "（全部）") }}</option>
                         {{range _, s := .Sources}}
-                        <option value="{{s.ID}}" {{if s.ID == filterSource}}selected{{end}}>{{s.Name}}（{{s.Code}}）· {{if s.Type == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{s.Type}}{{end}}</option>
+                        <option value="{{s.ID}}" {{if s.ID == filterSource}}selected{{end}}>{{s.Name}}（{{s.Code}}）· {{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="po-keyword">{{ t("admin.inventory_purchases.filter.labelKeyword", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="po-keyword" name="keyword" value="{{filterKeyword}}" placeholder="{{ t("admin.inventory_purchases.filter.phKeyword", "单号 / 备注") }}" autocomplete="off">
+                    <label for="po-keyword">{{ t("purFilterLblKw", "关键词") }}</label>
+                    <input type="text" class="form-input filter-search" id="po-keyword" name="keyword" value="{{filterKeyword}}" placeholder="{{ t("purFltPhKeyword", "单号 / 备注") }}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("admin.inventory_purchases.filter.submit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{ t("admin.inventory_purchases.filter.reset", "重置") }}</a>
+                    <button type="submit" class="btn btn-sm">{{ t("purFilterSubmit", "筛选") }}</button>
+                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{ t("purFilterReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=listTitle)}}
         {{if isset(.Buttons["inventory.purchase_create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("admin.inventory_purchases.create.title", "新建采购单") }}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
         {{end}}
         {{if isset(.Buttons["inventory.purchase_production"])}}
-        <a class="btn btn-sm" href="/admin/inventory/purchases/production?project={{selectedProject}}">＋ {{ t("admin.inventory_purchases.production.open", "生产入库") }}</a>
+        <a class="btn btn-sm" href="/admin/inventory/purchases/production?project={{selectedProject}}">＋ {{ t("purProdOpen", "生产入库") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{base}}">
-            <label class="sr-only" for="po-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
+            <label class="sr-only" for="po-project">{{ t("invFieldProject", "站点工程") }}</label>
             <select class="form-select" id="po-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -73,13 +73,13 @@
         <table class="data-table data-table-wide purchase-page-table">
             <thead>
             <tr>
-                <th>{{ t("admin.inventory_purchases.col.code", "采购单号") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.source", "货源") }}</th>
-                <th>{{ t("admin.inventory_sources.stats.col.type", "类型") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.warehouse", "收货仓") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.status", "单据状态") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.progress", "收货进度") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}</th>
+                <th>{{ t("purColCode", "采购单号") }}</th>
+                <th>{{ t("purColSource", "货源") }}</th>
+                <th>{{ t("srcStatsColType", "类型") }}</th>
+                <th>{{ t("purColWarehouse", "收货仓") }}</th>
+                <th>{{ t("purColStatus", "单据状态") }}</th>
+                <th>{{ t("purColProgress", "收货进度") }}</th>
+                <th>{{ t("purColOrderedAt", "下单时间") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
@@ -90,18 +90,18 @@
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else}}
-                    <p class="empty-title">{{ t("admin.inventory_purchases.noSources.heading", "还没有启用中的货源") }}</p>
-                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_purchases.noSources.link", "货源管理") }}</a></div>
+                    <p class="empty-title">{{ t("purNoSrcsHead", "还没有启用中的货源") }}</p>
+                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("purNoSrcsLink", "货源管理") }}</a></div>
                     {{end}}
                 {{yield emptyStateClose()}}
             </td></tr>
             {{else if len(orders) == 0}}
             <tr><td colspan="8" class="cell-wrap">
                 {{yield emptyStateOpen()}}
-                    <p class="empty-title">{{ t("admin.inventory_purchases.list.emptyHeading", "没有符合条件的采购单") }}</p>
+                    <p class="empty-title">{{ t("purEmptyHeading", "没有符合条件的采购单") }}</p>
                     {{if isset(.Buttons["inventory.purchase_create"])}}
                     <div class="empty-actions">
-                        <a class="btn btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("admin.inventory_purchases.create.title", "新建采购单") }}</a>
+                        <a class="btn btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
                     </div>
                     {{end}}
                 {{yield emptyStateClose()}}
@@ -109,27 +109,27 @@
             {{else}}
             {{range _, o := .Orders}}
             <tr>
-                <td data-label="{{ t("admin.inventory_purchases.col.code", "采购单号") }}"><code>{{o.Code}}</code></td>
-                <td data-label="{{ t("admin.inventory_purchases.col.source", "货源") }}">{{o.SourceName}}</td>
-                <td data-label="{{ t("admin.inventory_sources.stats.col.type", "类型") }}">{{if o.SourceType == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>
-                <td data-label="{{ t("admin.inventory_purchases.col.warehouse", "收货仓") }}">{{o.WarehouseName}}</td>
-                <td data-label="{{ t("admin.inventory_purchases.col.status", "单据状态") }}">
+                <td data-label="{{ t("purColCode", "采购单号") }}"><code>{{o.Code}}</code></td>
+                <td data-label="{{ t("purColSource", "货源") }}">{{o.SourceName}}</td>
+                <td data-label="{{ t("srcStatsColType", "类型") }}">{{if o.SourceType == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>
+                <td data-label="{{ t("purColWarehouse", "收货仓") }}">{{o.WarehouseName}}</td>
+                <td data-label="{{ t("purColStatus", "单据状态") }}">
                     {{tone := "mute"}}{{if o.Status == "received"}}{{tone = "success"}}{{else if o.Status == "partial"}}{{tone = "warning"}}{{else if o.Status == "exception"}}{{tone = "danger"}}{{end}}
-                    {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = t("admin.inventory_purchases.status.draft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = t("admin.inventory_purchases.status.ordered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = t("admin.inventory_purchases.status.partial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = t("admin.inventory_purchases.status.received", "已到货")}}{{else if o.Status == "exception"}}{{statusText = t("admin.inventory_purchases.status.exception", "异常")}}{{else if o.Status == "finished"}}{{statusText = t("admin.inventory_purchases.status.finished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = t("admin.inventory_purchases.status.cancelled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
+                    {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = t("purStatDraft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = t("purStatOrdered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = t("purStatPartial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = t("purStatReceived", "已到货")}}{{else if o.Status == "exception"}}{{statusText = t("purHasException", "异常")}}{{else if o.Status == "finished"}}{{statusText = t("purStatFinished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = t("purStatCanceled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
                     {{badge(tone, statusText)}}
                 </td>
-                <td data-label="{{ t("admin.inventory_purchases.col.progress", "收货进度") }}">
-                    {{receivedText := t("admin.inventory_purchases.col.received", "已入库") + " " + o.ReceivedQuantity + " / " + o.TotalQuantity}}
-                    {{outstandingText := t("admin.inventory_purchases.col.outstanding", "未入库") + " " + o.OutstandingQuantity}}
+                <td data-label="{{ t("purColProgress", "收货进度") }}">
+                    {{receivedText := t("purColReceived", "已入库") + " " + o.ReceivedQuantity + " / " + o.TotalQuantity}}
+                    {{outstandingText := t("purOutstanding", "未入库") + " " + o.OutstandingQuantity}}
                     {{badge("mute", receivedText)}}
                     {{badge(o.OutstandingTone, outstandingText)}}
                     {{badge("mute", o.ProgressLabel)}}
                 </td>
-                <td data-label="{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
+                <td data-label="{{ t("purColOrderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                    <a class="btn btn-sm" href="/admin/inventory/purchases/detail?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.orders.action.view", "查看详情") }}</a>
+                    <a class="btn btn-sm" href="/admin/inventory/purchases/detail?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("ordActionView", "查看详情") }}</a>
                     {{if o.Status == "ordered" || o.Status == "partial"}}
-                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</button>
+                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
                     {{end}}
                 </td>
             </tr>

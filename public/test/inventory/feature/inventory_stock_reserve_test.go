@@ -68,7 +68,7 @@ func TestStockCreateAndDuplicateCode(t *testing.T) {
 		ProjectID: f.projectID, WarehouseID: wh.ID, SKUCode: "DRAWERSMOKE_001",
 		Quantity: 3, TrackQuantity: true,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrWarehouseSKUCodeTaken)) {
-		t.Fatalf("同仓同码应被拒为 ErrWarehouseSKUCodeTaken，实际 %v", err)
+		t.Fatalf("同仓同码应被拒为 ErrWhSKUCodeDup，实际 %v", err)
 	}
 
 	if got := createStock(t, f, wh.ID, "SZ_DRAWERSMOKE_002", 1, true); got.SKUCode != "DRAWERSMOKE_002" {
@@ -161,7 +161,7 @@ func TestReserveInsufficientRollsBackAllLines(t *testing.T) {
 		},
 	})
 	if !errors.Is(err, inventoryenums.Err(inventoryenums.ErrStockInsufficient)) {
-		t.Fatalf("第二行不足应报 ErrStockInsufficient，实际 %v", err)
+		t.Fatalf("第二行不足应报 ErrStockLow，实际 %v", err)
 	}
 	if got := f.stockReserved(t, v1.ID, wh.ID); got != 0 {
 		t.Fatalf("整单拒绝时第一行的预占必须回到原值 0，实际 %d", got)
@@ -208,7 +208,7 @@ func TestReleaseReservation(t *testing.T) {
 		ProjectID: f.projectID, SourceType: "order", SourceRef: "SO-release",
 		Lines: []inventorydto.ReserveStockLine{{VariantID: v.ID, Quantity: 1, WarehouseID: wh.ID}},
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrReserveUnderflow)) {
-		t.Fatalf("超释放应报 ErrReserveUnderflow，实际 %v", err)
+		t.Fatalf("超释放应报 ErrReserveLow，实际 %v", err)
 	}
 }
 
@@ -258,7 +258,7 @@ func TestDeleteWarehouseBlockedByOrphanStock(t *testing.T) {
 	if err := f.inventory.DeleteWarehouse(ctx, &inventorydto.DeleteWarehouseReq{
 		ID: wh.ID, ProjectID: f.projectID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrWarehouseHasStock)) {
-		t.Fatalf("仓里只有无归属存货时删仓应报 ErrWarehouseHasStock，实际 %v", err)
+		t.Fatalf("仓里只有无归属存货时删仓应报 ErrWhHasStock，实际 %v", err)
 	}
 }
 
@@ -273,7 +273,7 @@ func TestStockCreateRequiresTrackForQuantity(t *testing.T) {
 		Quantity: 3, TrackQuantity: false,
 	})
 	if !errors.Is(err, inventoryenums.Err(inventoryenums.ErrStockUntrackedQuantity)) {
-		t.Fatalf("有数量却不跟踪应被拒为 ErrStockUntrackedQuantity，实际 %v", err)
+		t.Fatalf("有数量却不跟踪应被拒为 ErrStkQtyNoTrk，实际 %v", err)
 	}
 }
 

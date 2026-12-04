@@ -1009,8 +1009,8 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 			Remark:     "未发货退货释放预占，订单 " + rt.OrderNo,
 			Lines:      reservedLines,
 		}); rerr != nil {
-			if strings.Contains(rerr.Error(), "ErrStockNotFound") ||
-				strings.Contains(rerr.Error(), "ErrReserveUnderflow") {
+			if strings.Contains(rerr.Error(), "ErrStockMissing") ||
+				strings.Contains(rerr.Error(), "ErrReserveLow") {
 				return nil
 			}
 			return mapStockError(rerr)

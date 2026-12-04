@@ -21,7 +21,7 @@
     </div>
 
     <div class="form-field">
-        <label class="form-label">{{ t("admin.product_brands.label.logo", "品牌 logo") }}</label>
+        <label class="form-label">{{ t("prdBrandLblLogo", "品牌 logo") }}</label>
         {{logoValue := entity.Logo}}
         {{yield mediaField(field="logo", key="brand", value=logoValue,
             pickLabel=t("uiMediaPick", "媒体库"),

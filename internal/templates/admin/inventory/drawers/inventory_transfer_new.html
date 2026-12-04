@@ -9,39 +9,39 @@
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <div class="form-grid">
         <div class="form-field">
-            <label class="form-label req" for="tr-from">{{t("admin.inventory.transfers.fromWarehouse", "源仓")}}</label>
+            <label class="form-label req" for="tr-from">{{t("invTrFromWh", "源仓")}}</label>
             <select class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
-                <option value="">{{t("admin.inventory.create.warehousePh", "选择仓库")}}</option>
+                <option value="">{{t("invCreateWhPh", "选择仓库")}}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                 {{end}}
             </select>
         </div>
         <div class="form-field">
-            <label class="form-label" for="tr-to">{{t("admin.inventory.transfers.toWarehouse", "目标仓")}}</label>
+            <label class="form-label" for="tr-to">{{t("invTrToWh", "目标仓")}}</label>
             <select class="form-select" id="tr-to" name="toWarehouseId">
                 <option value="">{{t("trToWhLater", "签收时再定")}}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                 {{end}}
             </select>
-            <p class="hint">{{t("admin.inventory.transfers.sameWarehouseHint", "可以不预设：谁签收谁定落货仓。预设时源仓与目标仓不能相同。")}}</p>
+            <p class="hint">{{t("invTrSameWhHint", "可以不预设：谁签收谁定落货仓。预设时源仓与目标仓不能相同。")}}</p>
         </div>
     </div>
     <div class="form-group">
-        <label class="form-label req">{{t("admin.inventory.transfers.lines", "调拨明细")}}</label>
+        <label class="form-label req">{{t("invTrLines", "调拨明细")}}</label>
         <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
             <div data-transfer-lines-body></div>
-            <p class="hint" data-transfer-lines-empty hidden>{{t("admin.inventory.transfers.linesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
-            <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("admin.inventory.transfers.lineAdd", "加一行")}}</button>
+            <p class="hint" data-transfer-lines-empty hidden>{{t("invTrLinesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
+            <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("invTrLineAdd", "加一行")}}</button>
         </div>
     </div>
     <div class="form-group">
-        <label class="form-label" for="tr-create-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
+        <label class="form-label" for="tr-create-remark">{{t("invTrRemark", "备注")}}</label>
         <input class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.createSubmit", "提交申请")}}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrCreateSend", "提交申请")}}</button>
     </div>
 </form>

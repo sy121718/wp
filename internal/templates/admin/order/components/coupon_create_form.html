@@ -18,33 +18,33 @@
                 {* 结果区：失败写在这儿（表单内容原样保留），成功后按表单声明的 data-write-next 整页回列表。 *}
                 <div data-write-result role="status"></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
-                <noscript><p class="form-hint">{{t("admin.coupons.write.noJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
+                <noscript><p class="form-hint">{{t("cpnWriteNoJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
                 <div class="form-inline">
-                    <input type="text" class="form-input" name="code" placeholder="{{t("admin.coupons.create.ph.code", "券码（工程内唯一，如 SAVE20）")}}"
+                    <input type="text" class="form-input" name="code" placeholder="{{t("cpnNewPhCode", "券码（工程内唯一，如 SAVE20）")}}"
                            required autocomplete="off" maxlength="64">
-                    <input type="text" class="form-input" name="name" placeholder="{{t("admin.coupons.create.ph.name", "名称（如 双十一全场券）")}}"
+                    <input type="text" class="form-input" name="name" placeholder="{{t("cpnNewPhName", "名称（如 双十一全场券）")}}"
                            autocomplete="off" maxlength="120">
                 </div>
                 <div class="form-inline">
                     <select class="form-select" name="discountType" required>
-                        <option value="percent" selected>{{t("admin.coupons.type.percent", "按比例（折扣力度 1..100）")}}</option>
-                        <option value="fixed">{{t("admin.coupons.type.fixed", "固定金额（单位：分）")}}</option>
+                        <option value="percent" selected>{{t("cpnTypePercent", "按比例（折扣力度 1..100）")}}</option>
+                        <option value="fixed">{{t("cpnTypeFixed", "固定金额（单位：分）")}}</option>
                     </select>
                     <span class="filter-field">
-                                                <input type="number" class="form-input" name="discountValue" placeholder="{{t("admin.coupons.create.ph.discount_value", "折扣值（必填）")}}"
+                                                <input type="number" class="form-input" name="discountValue" placeholder="{{t("cpnNewValHint", "折扣值（必填）")}}"
                                inputmode="numeric" step="1" min="1" required>
                     </span>
-                    <input type="number" class="form-input" name="minSubtotal" value="0" placeholder="{{t("admin.coupons.create.ph.min_subtotal", "使用门槛（分，0 = 无门槛）")}}"
+                    <input type="number" class="form-input" name="minSubtotal" value="0" placeholder="{{t("cpnNewMinHint", "使用门槛（分，0 = 无门槛）")}}"
                            inputmode="numeric" step="1" min="0">
                 </div>
                 <div class="form-inline">
-                    <input type="number" class="form-input" name="maxUses" value="0" placeholder="{{t("admin.coupons.ph.max_uses", "总次数上限（0 = 不限）")}}"
+                    <input type="number" class="form-input" name="maxUses" value="0" placeholder="{{t("cpnPhMaxUses", "总次数上限（0 = 不限）")}}"
                            inputmode="numeric" step="1" min="0">
-                    <input type="number" class="form-input" name="perUserLimit" value="0" placeholder="{{t("admin.coupons.ph.per_user_limit", "每人限次（0 = 不限）")}}"
+                    <input type="number" class="form-input" name="perUserLimit" value="0" placeholder="{{t("cpnPhPerUserMax", "每人限次（0 = 不限）")}}"
                            inputmode="numeric" step="1" min="0">
                     <select class="form-select" name="status">
-                        <option value="1" selected>{{t("admin.coupons.form.enabled", "启用")}}</option>
-                        <option value="0">{{t("admin.coupons.form.disabled", "停用")}}</option>
+                        <option value="1" selected>{{t("cpnFormEnabled", "启用")}}</option>
+                        <option value="0">{{t("cpnFormDisabled", "停用")}}</option>
                     </select>
                 </div>
                 {* 时间窗行用 form-row / form-group / form-label 结构：原生 datetime-local 不渲染 placeholder，
@@ -52,21 +52,21 @@
                 <div class="form-row">
                     <div class="form-group">
                         <div class="form-inline">
-                            <label class="form-label" for="coupon-create-starts-at">{{t("admin.coupons.ph.starts_at", "开始时间（留空 = 不限）")}}</label>
+                            <label class="form-label" for="coupon-create-starts-at">{{t("cpnPhStartsAt", "开始时间（留空 = 不限）")}}</label>
                                                     </div>
                         <input type="datetime-local" step="1" class="form-input" id="coupon-create-starts-at" name="startsAt">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="coupon-create-ends-at">{{t("admin.coupons.ph.ends_at", "结束时间（留空 = 不限）")}}</label>
+                        <label class="form-label" for="coupon-create-ends-at">{{t("cpnPhEndsAt", "结束时间（留空 = 不限）")}}</label>
                         <input type="datetime-local" step="1" class="form-input" id="coupon-create-ends-at" name="endsAt">
                     </div>
                 </div>
-                <input type="text" class="form-input" name="remark" placeholder="{{t("admin.coupons.ph.remark", "备注（活动说明 / 内部口径）")}}"
+                <input type="text" class="form-input" name="remark" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}"
                        autocomplete="off" maxlength="255">
                 <div class="action-row">
                     <a class="btn btn-ghost" href="{{.CancelHref}}">{{t("uiActionCancel", "取消")}}</a>
                     {* 无 JS 时写动作不可用，按钮是 hidden（有 JS 时由 json_write.js 的 [data-requires-js] 放出来）。 *}
-                    <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("admin.coupons.create.submit", "新建优惠码")}}</button>
+                    <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("cpnCreateSubmit", "新建优惠码")}}</button>
                 </div>
             </form>
         </div>

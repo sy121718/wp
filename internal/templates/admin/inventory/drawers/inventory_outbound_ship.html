@@ -18,7 +18,7 @@
             <thead><tr>
                 <th>{{ t("odColModel", "商品型号 / 口味") }}</th>
                 <th>{{ t("odColSku", "实际出库 SKU") }}</th>
-                <th>{{ t("admin.orders.col.quantity", "数量") }}</th>
+                <th>{{ t("ordColQuantity", "数量") }}</th>
                 <th>{{ t("odShipQty", "实发数量") }}</th>
                 <th>{{ t("odShipWh", "实发仓") }}</th>
             </tr></thead>
@@ -27,7 +27,7 @@
             <tr>
                 <td data-label="{{ t("odColModel", "商品型号 / 口味") }}">{{it.ProductName}} {{it.VariantLabel}}</td>
                 <td data-label="{{ t("odColSku", "实际出库 SKU") }}"><code>{{it.SKUCode}}</code></td>
-                <td data-label="{{ t("admin.orders.col.quantity", "数量") }}">{{it.Quantity}}</td>
+                <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
                 <td data-label="{{ t("odShipQty", "实发数量") }}"><input class="form-input" type="number" name="itemShipQty" value="{{it.Quantity}}" min="0" max="{{it.Quantity}}" step="1"></td>
                 <td data-label="{{ t("odShipWh", "实发仓") }}">
                     <select class="form-select" name="itemWarehouse" required>

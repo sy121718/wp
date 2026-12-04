@@ -144,7 +144,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 		ThirdParty: &inventorydto.WarehouseThirdPartyReq{APICredential: "sk-no-key"},
 	})
 	if err == nil || err.Error() != inventoryenums.ErrWarehouseCredentialKeyMissing {
-		t.Fatalf("无密钥时写明文凭据应返回 ErrWarehouseCredentialKeyMissing，实际 %v", err)
+		t.Fatalf("无密钥时写明文凭据应返回 ErrWhNoCredKey，实际 %v", err)
 	}
 	var noKeyRaw string
 	if qerr := f.db.Raw("SELECT config::text FROM inventory_warehouses WHERE id = ?", third.ID).Scan(&noKeyRaw).Error; qerr != nil {
@@ -173,7 +173,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 	if _, err = f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: f.projectID, Code: "BAD", Name: "非法类型", Type: "somewhere",
 	}); err == nil || err.Error() != inventoryenums.ErrWarehouseTypeInvalid {
-		t.Fatalf("非法类型应返回 ErrWarehouseTypeInvalid，实际 %v", err)
+		t.Fatalf("非法类型应返回 ErrWhTypeBad，实际 %v", err)
 	}
 	if _, err = f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: f.projectID, Code: "SELF2", Name: "自营仓带对接配置",
@@ -307,12 +307,12 @@ func TestMovementTimeFilterService(t *testing.T) {
 	if _, err = f.inventory.ListMovements(ctx, &inventorydto.ListMovementReq{
 		ProjectID: f.projectID, TimeFrom: "昨天",
 	}); err == nil || err.Error() != inventoryenums.ErrMovementTimeRangeInvalid {
-		t.Fatalf("非法时间应返回 ErrMovementTimeRangeInvalid，实际 %v", err)
+		t.Fatalf("非法时间应返回 ErrMoveBadRange，实际 %v", err)
 	}
 	if _, err = f.inventory.ListMovements(ctx, &inventorydto.ListMovementReq{
 		ProjectID: f.projectID, TimeFrom: "2026-01-02", TimeTo: "2026-01-01",
 	}); err == nil || err.Error() != inventoryenums.ErrMovementTimeRangeInvalid {
-		t.Fatalf("起始晚于截止应返回 ErrMovementTimeRangeInvalid，实际 %v", err)
+		t.Fatalf("起始晚于截止应返回 ErrMoveBadRange，实际 %v", err)
 	}
 }
 
@@ -332,7 +332,7 @@ func TestBuiltinReasonReadOnlyButDisableable(t *testing.T) {
 	for _, r := range reasons {
 		if r.IsBuiltin && r.Code == "damage_out" {
 			builtinID = r.ID
-			if !strings.HasPrefix(r.Name, "inventory.reason.") {
+			if r.Name != "invWhyDamage" {
 				t.Fatalf("内置原因的 name 应是 i18n key，实际 %q", r.Name)
 			}
 		}

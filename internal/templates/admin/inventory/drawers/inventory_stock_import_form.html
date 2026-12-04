@@ -9,9 +9,9 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
 
     <div class="form-field">
-        <label class="form-label req" for="imp-warehouse">{{ t("admin.inventory.sku.col.warehouse", "仓库") }}</label>
+        <label class="form-label req" for="imp-warehouse">{{ t("skuColWarehouse", "仓库") }}</label>
         <select class="form-select" id="imp-warehouse" name="warehouseId" required>
-            <option value="">{{ t("admin.inventory.create.warehousePh", "选择仓库") }}</option>
+            <option value="">{{ t("invCreateWhPh", "选择仓库") }}</option>
             {{range _, w := .Warehouses}}
             <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）</option>
             {{end}}
@@ -23,7 +23,7 @@
         <label class="form-label req">{{ t("impSheet", "表格文件") }}</label>
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
-            <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
+            <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
             <button type="button" class="btn btn-sm" data-attach-add>{{ t("impSheetPick", "从媒体库选表格") }}</button>
             {* 只接受一张表：attachmentId 单值。 *}
             <div data-attach-values data-attach-name="attachmentId"></div>

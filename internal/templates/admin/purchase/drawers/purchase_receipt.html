@@ -15,12 +15,12 @@
 
     <p class="perm-intro">
         <code>{{ o.Code }}</code>
-        {{ t("admin.inventory_purchases.detail.orderedLead", "下单时间 ") }}{{ o.OrderedAt }}
-        {{if o.Remark}} {{ t("admin.inventory_purchases.detail.remarkLead", " · 备注 ") }}{{ o.Remark }}{{end}}
+        {{ t("purOrderedLead", "下单时间 ") }}{{ o.OrderedAt }}
+        {{if o.Remark}} {{ t("purNoteLead", " · 备注 ") }}{{ o.Remark }}{{end}}
     </p>
 
     {{if len(o.Lines) == 0}}
-    <p class="hint">{{ t("admin.inventory_purchases.receipt.noLines", "这张采购单没有采购行。") }}</p>
+    <p class="hint">{{ t("purRcptNoLines", "这张采购单没有采购行。") }}</p>
     {{else}}
 
     <div class="form-group">
@@ -28,7 +28,7 @@
         <select class="form-select" id="prc-warehouse" name="warehouseId">
             <option value="">{{ t("prWhKeep", "沿用采购单上的仓") }}</option>
             {{range _, w := .Warehouses}}
-            <option value="{{ w.ID }}">{{ w.Name }}（{{ w.Code }}）{{ if w.IsDefault }}· {{ t("admin.inventory.defaultWarehouse", "默认仓") }}{{ end }}</option>
+            <option value="{{ w.ID }}">{{ w.Name }}（{{ w.Code }}）{{ if w.IsDefault }}· {{ t("invDefWarehouse", "默认仓") }}{{ end }}</option>
             {{end}}
         </select>
     </div>
@@ -38,30 +38,30 @@
             <thead>
             <tr>
                 <th>{{ t("poColSku", "SKU") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.qty", "采购数量") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.received", "已入库") }}</th>
-                <th>{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}</th>
-                <th>{{ t("admin.inventory_purchases.receipt.phQty", "本次数量") }}</th>
-                <th>{{ t("admin.inventory_purchases.receipt.phUnitPrice", "本次到货价") }}</th>
+                <th>{{ t("purColQty", "采购数量") }}</th>
+                <th>{{ t("purColReceived", "已入库") }}</th>
+                <th>{{ t("purOutstanding", "未入库") }}</th>
+                <th>{{ t("purReceiptPhQty", "本次数量") }}</th>
+                <th>{{ t("purRecvCostHint", "本次到货价") }}</th>
             </tr>
             </thead>
             <tbody>
             {{range _, l := o.Lines}}
             <tr>
                 <td data-label="{{ t("poColSku", "SKU") }}"><code>{{ l.SKUCode }}</code></td>
-                <td data-label="{{ t("admin.inventory_purchases.col.qty", "采购数量") }}">{{ l.Quantity }}</td>
-                <td data-label="{{ t("admin.inventory_purchases.col.received", "已入库") }}">{{ l.ReceivedQuantity }}</td>
-                <td data-label="{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}">{{ l.OutstandingQuantity }}</td>
-                <td data-label="{{ t("admin.inventory_purchases.receipt.phQty", "本次数量") }}">
+                <td data-label="{{ t("purColQty", "采购数量") }}">{{ l.Quantity }}</td>
+                <td data-label="{{ t("purColReceived", "已入库") }}">{{ l.ReceivedQuantity }}</td>
+                <td data-label="{{ t("purOutstanding", "未入库") }}">{{ l.OutstandingQuantity }}</td>
+                <td data-label="{{ t("purReceiptPhQty", "本次数量") }}">
                     <input type="hidden" name="lineId" value="{{ l.ID }}">
                     {{if l.Open}}
                     <input type="number" class="form-input" name="quantity" value="{{ l.OutstandingQuantity }}"
                            inputmode="numeric" step="1" min="0" max="{{ l.OutstandingQuantity }}">
                     {{else}}
-                    <span class="move-meta">{{ t("admin.inventory_purchases.receipt.full", "已收满") }}</span>
+                    <span class="move-meta">{{ t("purReceiptFull", "已收满") }}</span>
                     {{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory_purchases.receipt.phUnitPrice", "本次到货价") }}">
+                <td data-label="{{ t("purRecvCostHint", "本次到货价") }}">
                     {{if l.Open}}
                     <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ l.UnitPrice }}"
                            inputmode="decimal" step="0.01" min="0.01">
@@ -77,8 +77,8 @@
         <label class="form-label">{{ t("prVoucher", "收货凭证") }}</label>
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
-            <p class="attach-empty" data-attach-empty>{{ t("admin.inventory.transfers.attachEmpty", "还没有选凭证") }}</p>
-            <button type="button" class="btn btn-sm" data-attach-add>{{ t("admin.inventory.transfers.attachAdd", "从媒体库选凭证") }}</button>
+            <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
+            <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
@@ -88,11 +88,11 @@
         <input class="form-input" id="prc-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
 
-    <p class="hint">{{ t("admin.inventory_purchases.receipt.submitHint", "本次到货默认填满剩余量；留 0 的行本次不收。整单运费/税费/其他费按本批件数摊进单位成本。") }}</p>
+    <p class="hint">{{ t("purRcptSendHint", "本次到货默认填满剩余量；留 0 的行本次不收。整单运费/税费/其他费按本批件数摊进单位成本。") }}</p>
 
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("admin.inventory_purchases.receipt.submitAll", "确认收货") }}</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("purRcptSendAll", "确认收货") }}</button>
     </div>
     {{end}}
 </form>

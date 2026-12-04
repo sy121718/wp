@@ -1,8 +1,8 @@
 {* 生产入库页（自家工厂）：无采购单，成本价手工填。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{block pageTitle()}}{{ t("admin.inventory_purchases.production.title", "生产入库（自家工厂）") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}
+{{block pageTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
+{{block topbarTitle()}}{{ t("purTitle", "采购入库") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
@@ -10,7 +10,7 @@
     <header class="page-head">
         <div class="page-head-main">
             {{include "../partials/page_title.html" map(
-                "title", t("admin.inventory_purchases.production.title", "生产入库（自家工厂）"))}}
+                "title", t("purProdTitle", "生产入库（自家工厂）"))}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="/admin/inventory/purchases?project={{selectedProject}}">← {{ t("pdBack", "返回列表") }}</a>
@@ -20,8 +20,8 @@
     <section class="card card-body">
         {{if len(.InternalSources) == 0}}
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{ t("admin.inventory_purchases.noInternal.heading", "还没有启用中的内部货源") }}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_sources.title", "货源管理") }}</a></div>
+            <p class="empty-title">{{ t("purNoInnerTitle", "还没有启用中的内部货源") }}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("srcTitle", "货源管理") }}</a></div>
         {{yield emptyStateClose()}}
         {{else}}
         <form data-write method="post" class="form-stack" hx-target="find [data-write-result]"
@@ -34,42 +34,42 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label req" for="prod-source">{{ t("admin.inventory_purchases.production.labelSource", "生产来源") }}</label>
+                    <label class="form-label req" for="prod-source">{{ t("purProdLabelSrc", "生产来源") }}</label>
                     <select class="form-select" id="prod-source" name="sourceId" required>
-                        <option value="">{{ t("admin.inventory_purchases.production.optionSource", "（选择内部货源）") }}</option>
+                        <option value="">{{ t("purProdOptSrc", "（选择内部货源）") }}</option>
                         {{range _, s := .InternalSources}}
                         <option value="{{s.ID}}">{{s.Name}}（{{s.Code}}）</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="prod-sku">{{ t("admin.inventory_purchases.production.labelSku", "SKU 编码") }}</label>
+                    <label class="form-label req" for="prod-sku">{{ t("purProdLabelSku", "SKU 编码") }}</label>
                     <select class="form-select" id="prod-sku" name="lineSku" required>
-                        <option value="">{{ t("admin.inventory_purchases.production.optionSku", "（选择 SKU）") }}</option>
+                        <option value="">{{ t("purProdOptSku", "（选择 SKU）") }}</option>
                         {{range _, o := .VariantOptions}}
-                        <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">{{o.Label}}{{if o.Cost}} {{ t("admin.inventory_purchases.option.cost", "（成本") }}{{o.Cost}}{{ t("admin.inventory_purchases.option.costTail", "）") }}{{else}} {{ t("admin.inventory_purchases.option.costUnset", "（成本未填）") }}{{end}}</option>
+                        <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">{{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="prod-warehouse">{{ t("admin.inventory_purchases.create.optionWarehouse", "收货仓") }}</label>
+                    <label class="form-label" for="prod-warehouse">{{ t("purCreateOptWh", "收货仓") }}</label>
                     <select class="form-select" id="prod-warehouse" name="warehouseId">
-                        <option value="">{{ t("admin.inventory_purchases.create.optionWarehouse", "（默认仓）") }}</option>
+                        <option value="">{{ t("purCreateOptWh", "（默认仓）") }}</option>
                         {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）{{if w.IsDefault}} {{ t("admin.inventory_purchases.option.warehouseDefaultSuffix", "· 默认仓") }}{{end}}</option>
+                        <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）{{if w.IsDefault}} {{ t("purDefWhSuffix", "· 默认仓") }}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="prod-qty">{{ t("admin.inventory_purchases.production.labelQuantity", "本次入库数量") }}</label>
+                    <label class="form-label req" for="prod-qty">{{ t("purProdLabelQty", "本次入库数量") }}</label>
                     <input class="form-input" id="prod-qty" type="number" name="quantity" inputmode="numeric" step="1" min="1" required>
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="prod-cost">{{ t("admin.inventory_purchases.production.labelCost", "单元成本价") }}</label>
+                    <label class="form-label req" for="prod-cost">{{ t("purProdLblCost", "单元成本价") }}</label>
                     <input class="form-input" id="prod-cost" type="number" name="unitCost" inputmode="decimal" step="0.01" min="0" required>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="prod-remark">{{ t("admin.inventory_purchases.ph.remark", "备注") }}</label>
+                    <label class="form-label" for="prod-remark">{{ t("purPhRemark", "备注") }}</label>
                     <input class="form-input" id="prod-remark" type="text" name="remark" autocomplete="off">
                 </div>
             </div>
@@ -77,7 +77,7 @@
                 "form", "",
                 "cancelHref", .CancelHref,
                 "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("admin.inventory_purchases.production.submit", "登记生产入库"),
+                "saveLabel", t("purProdSubmit", "登记生产入库"),
                 "allowed", isset(.Buttons["inventory.purchase_production"]))}}
         </form>
         {{end}}

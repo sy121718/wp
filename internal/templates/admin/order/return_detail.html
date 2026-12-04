@@ -1,8 +1,8 @@
 {* admin/order/return_detail.html — 退货详情：只读事实 / 明细 / 订单摘要。
    审核、拒绝、收货、补退款各是独立动作页，本页只给入口。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{t("admin.returns.detail.heading", "退货单详情")}}{{end}}
-{{block topbarTitle()}}{{t("admin.returns.heading", "退货入库")}}{{end}}
+{{block pageTitle()}}{{t("retDtlHeading", "退货单详情")}}{{end}}
+{{block topbarTitle()}}{{t("retHeading", "退货入库")}}{{end}}
 {{block body()}}
 
 {{returnLabels := .ReturnStatusLabels}}
@@ -12,83 +12,83 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{t("admin.returns.detail.heading", "退货单详情")}}{{if .Detail}} <code>{{.Detail.Return.ReturnNo}}</code>{{end}}</h1>
+                <h1>{{t("retDtlHeading", "退货单详情")}}{{if .Detail}} <code>{{.Detail.Return.ReturnNo}}</code>{{end}}</h1>
                 {{if .Detail}}{{label := returnLabels[.Detail.Return.Status]}}{{badge(.Detail.Return.StatusTone, t(label.Key, label.Fallback))}}{{end}}
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{listHref}}">{{t("admin.returns.action.back", "返回列表")}}</a>
+            <a class="btn btn-ghost" href="{{listHref}}">{{t("retActionBack", "返回列表")}}</a>
             {{if .Detail}}{{if .Detail.Order}}
-            <a class="btn btn-ghost" href="/admin/orders/detail?project={{.SelectedProject}}&amp;orderId={{.Detail.Return.OrderID}}">{{t("admin.returns.detail.view_order", "查看订单")}}</a>
+            <a class="btn btn-ghost" href="/admin/orders/detail?project={{.SelectedProject}}&amp;orderId={{.Detail.Return.OrderID}}">{{t("retDtlViewOrder", "查看订单")}}</a>
             {{end}}{{end}}
             {{if .CanRefund}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", true, "csrf_token", .["csrf_token"])}}{{end}}
             {{if .CanCancel}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", false, "csrf_token", .["csrf_token"])}}{{end}}
             {{if .CanApprove}}{{if isset(.Buttons["order.return_approve"])}}
-            <a class="btn btn-primary" href="{{.ApproveURL}}">{{t("admin.returns.action.approve", "同意退货")}}</a>
+            <a class="btn btn-primary" href="{{.ApproveURL}}">{{t("retActApprove", "同意退货")}}</a>
             {{end}}{{end}}
             {{if .CanReject}}{{if isset(.Buttons["order.return_reject"])}}
-            <a class="btn btn-danger" href="{{.RejectURL}}">{{t("admin.returns.action.reject", "拒绝申请")}}</a>
+            <a class="btn btn-danger" href="{{.RejectURL}}">{{t("retActionReject", "拒绝申请")}}</a>
             {{end}}{{end}}
             {{if .CanReceive}}{{if isset(.Buttons["order.return_receive"])}}
-            <a class="btn btn-primary" href="{{.ReceiveURL}}">{{t("admin.returns.action.receive", "确认收货并退货（先入库、后退款）")}}</a>
+            <a class="btn btn-primary" href="{{.ReceiveURL}}">{{t("retActReceive", "确认收货并退货（先入库、后退款）")}}</a>
             {{end}}{{end}}
             {{if .CanRetryRefund}}{{if isset(.Buttons["order.return_receive"])}}
-            <a class="btn btn-primary" href="{{.RetryRefundURL}}">{{t("admin.returns.action.retry_refund", "补退款")}}</a>
+            <a class="btn btn-primary" href="{{.RetryRefundURL}}">{{t("retActRetryRfd", "补退款")}}</a>
             {{end}}{{end}}
         </div>
     </header>
 
     {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.returns.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    <p class="badge badge-warning" role="alert">{{t("retErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
     {{if .Detail}}
     {{d := .Detail}}{{r := d.Return}}{{o := d.Order}}
     <section class="card card-body">
         <dl class="kv">
-            <div class="kv-item"><dt>{{t("admin.returns.detail.order", "订单")}}</dt><dd><a href="/admin/orders/detail?project={{.SelectedProject}}&amp;orderId={{r.OrderID}}"><code>{{r.OrderNo}}</code></a></dd></div>
+            <div class="kv-item"><dt>{{t("retDtlOrder", "订单")}}</dt><dd><a href="/admin/orders/detail?project={{.SelectedProject}}&amp;orderId={{r.OrderID}}"><code>{{r.OrderNo}}</code></a></dd></div>
             {{if r.Unified}}
             <div class="kv-item"><dt>{{t("owAsType", "售后类型")}}</dt><dd>{{include "components/aftersale_type.html" r.ServiceType}}</dd></div>
             <div class="kv-item"><dt>{{t("owAsStage", "来源阶段")}}</dt><dd>{{if r.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</dd></div>
             {{end}}
-            <div class="kv-item"><dt>{{t("admin.returns.detail.customer", "客户")}}</dt><dd>{{r.CustomerName}} · {{r.CustomerEmail}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.warehouse", "原发货仓")}}</dt><dd>{{if r.OriginalWarehouseName != ""}}{{r.OriginalWarehouseName}}{{else}}—{{end}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.pending_lines", "待入库行数")}}</dt><dd>{{r.PendingInboundLines}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.created_at", "申请时间")}}</dt><dd>{{dateTime(r.CreateTime)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.reason", "退货原因")}}</dt><dd>{{r.Reason}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.reviewer", "审核人")}}</dt><dd>{{r.ReviewerName}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.reviewed_at", "审核时间")}}</dt><dd>{{dateTime(r.ReviewedAt)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.received_at", "入库时间")}}</dt><dd>{{dateTime(r.ReceivedAt)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.refunded_at", "退款时间")}}</dt><dd>{{dateTime(r.RefundedAt)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.refund_total", "退款合计")}}</dt><dd><strong>{{r.RefundLabel}}</strong></dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.detail.txn", "退款流水号")}}</dt><dd>{{r.TransactionID}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt>{{t("admin.returns.detail.admin_note", "审核意见")}}</dt><dd>{{r.AdminNote}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlCustomer", "客户")}}</dt><dd>{{r.CustomerName}} · {{r.CustomerEmail}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlWarehouse", "原发货仓")}}</dt><dd>{{if r.OriginalWarehouseName != ""}}{{r.OriginalWarehouseName}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlPendLines", "待入库行数")}}</dt><dd>{{r.PendingInboundLines}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlCreatedAt", "申请时间")}}</dt><dd>{{dateTime(r.CreateTime)}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlReason", "退货原因")}}</dt><dd>{{r.Reason}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlReviewer", "审核人")}}</dt><dd>{{r.ReviewerName}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlReviewAt", "审核时间")}}</dt><dd>{{dateTime(r.ReviewedAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlRecvdAt", "入库时间")}}</dt><dd>{{dateTime(r.ReceivedAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlRfdAt", "退款时间")}}</dt><dd>{{dateTime(r.RefundedAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlRefundSum", "退款合计")}}</dt><dd><strong>{{r.RefundLabel}}</strong></dd></div>
+            <div class="kv-item"><dt>{{t("retDtlTxn", "退款流水号")}}</dt><dd>{{r.TransactionID}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("retDtlAdminNote", "审核意见")}}</dt><dd>{{r.AdminNote}}</dd></div>
         </dl>
     </section>
 
     <section class="card">
         <div class="card-header">
-            <h2>{{t("admin.returns.items.heading", "退货明细")}}</h2>
+            <h2>{{t("retItemsHeading", "退货明细")}}</h2>
         </div>
         {{if len(r.Items) == 0}}
-        <p class="hint">{{t("admin.returns.items.empty", "这张退货单没有明细行 —— 正常提交不会出现这种情况，请人工核查。")}}</p>
+        <p class="hint">{{t("retItemsEmpty", "这张退货单没有明细行 —— 正常提交不会出现这种情况，请人工核查。")}}</p>
         {{else}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead>
-            <tr><th>{{t("admin.returns.col.product", "商品")}}</th><th>{{t("admin.returns.col.variant", "规格")}}</th><th>SKU</th><th>{{t("admin.returns.col.unit_price", "单价")}}</th><th>{{t("admin.returns.col.quantity", "申请数量")}}</th><th>{{t("admin.returns.col.received_quantity", "已入库数量")}}</th><th>{{t("admin.returns.col.line_refund", "行退款额")}}</th><th>{{t("admin.returns.col.returnable", "可退数量")}}</th></tr>
+            <tr><th>{{t("retColProduct", "商品")}}</th><th>{{t("retColVariant", "规格")}}</th><th>SKU</th><th>{{t("retColUnitPrice", "单价")}}</th><th>{{t("retColQuantity", "申请数量")}}</th><th>{{t("retColRecvdQty", "已入库数量")}}</th><th>{{t("retColLineRfd", "行退款额")}}</th><th>{{t("retReturnable", "可退数量")}}</th></tr>
             </thead>
             <tbody>
             {{range _, it := r.Items}}
             <tr>
-                <td data-label="{{t("admin.returns.col.product", "商品")}}">{{it.ProductName}}</td>
-                <td data-label="{{t("admin.returns.col.variant", "规格")}}">{{it.VariantLabel}}</td>
+                <td data-label="{{t("retColProduct", "商品")}}">{{it.ProductName}}</td>
+                <td data-label="{{t("retColVariant", "规格")}}">{{it.VariantLabel}}</td>
                 <td data-label="SKU"><code>{{it.SKU}}</code></td>
-                <td data-label="{{t("admin.returns.col.unit_price", "单价")}}">{{it.UnitPriceLabel}}</td>
-                <td data-label="{{t("admin.returns.col.quantity", "申请数量")}}">{{it.Quantity}}</td>
-                <td data-label="{{t("admin.returns.col.received_quantity", "已入库数量")}}">{{it.ReceivedQuantity}}</td>
-                <td data-label="{{t("admin.returns.col.line_refund", "行退款额")}}">{{it.RefundLabel}}</td>
-                <td data-label="{{t("admin.returns.col.returnable", "可退数量")}}">{{it.Returnable}}</td>
+                <td data-label="{{t("retColUnitPrice", "单价")}}">{{it.UnitPriceLabel}}</td>
+                <td data-label="{{t("retColQuantity", "申请数量")}}">{{it.Quantity}}</td>
+                <td data-label="{{t("retColRecvdQty", "已入库数量")}}">{{it.ReceivedQuantity}}</td>
+                <td data-label="{{t("retColLineRfd", "行退款额")}}">{{it.RefundLabel}}</td>
+                <td data-label="{{t("retReturnable", "可退数量")}}">{{it.Returnable}}</td>
             </tr>
             {{end}}
             </tbody>
@@ -98,20 +98,20 @@
     </section>
 
     <section class="card card-body">
-        <h2>{{t("admin.returns.order_summary.heading", "订单摘要")}}</h2>
+        <h2>{{t("retOrdHeading", "订单摘要")}}</h2>
         {{if o}}
         <dl class="kv">
-            <div class="kv-item"><dt>{{t("admin.returns.detail.order", "订单")}}</dt><dd><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{badge(o.StatusTone, t(label.Key, label.Fallback))}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.order_summary.total", "订单总额")}}</dt><dd>{{money(o.Total, currencyPrefix(o.Currency))}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.order_summary.created_at", "下单时间")}}</dt><dd>{{dateTime(o.CreateTime)}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.order_summary.customer", "客户")}}</dt><dd>{{o.CustomerName}} · {{o.CustomerEmail}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.returns.order_summary.ship_to", "收货人")}}</dt><dd>{{joinNonEmpty(" ", o.ShipName, o.ShipPhone)}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlOrder", "订单")}}</dt><dd><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{badge(o.StatusTone, t(label.Key, label.Fallback))}}</dd></div>
+            <div class="kv-item"><dt>{{t("retOrdTotal", "订单总额")}}</dt><dd>{{money(o.Total, currencyPrefix(o.Currency))}}</dd></div>
+            <div class="kv-item"><dt>{{t("retOrdCreatedAt", "下单时间")}}</dt><dd>{{dateTime(o.CreateTime)}}</dd></div>
+            <div class="kv-item"><dt>{{t("retOrdCustomer", "客户")}}</dt><dd>{{o.CustomerName}} · {{o.CustomerEmail}}</dd></div>
+            <div class="kv-item"><dt>{{t("retOrdShipTo", "收货人")}}</dt><dd>{{joinNonEmpty(" ", o.ShipName, o.ShipPhone)}}</dd></div>
             {{if o.ShipAddress}}
-            <div class="kv-item kv-item--wide"><dt>{{t("admin.returns.order_summary.ship_address", "收货地址")}}</dt><dd>{{joinNonEmpty(" ", .CountryLabel(o.ShipCountry), o.ShipProvince, o.ShipCity, o.ShipDistrict, o.ShipAddress, o.ShipZip)}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("retOrdShipAddr", "收货地址")}}</dt><dd>{{joinNonEmpty(" ", .CountryLabel(o.ShipCountry), o.ShipProvince, o.ShipCity, o.ShipDistrict, o.ShipAddress, o.ShipZip)}}</dd></div>
             {{end}}
         </dl>
         {{else}}
-        <p class="hint">{{t("admin.returns.order_summary.missing", "取不到订单摘要（订单可能已被删除）—— 审核前请人工核对，不要凭这一屏就放行。")}}</p>
+        <p class="hint">{{t("retOrdMissing", "取不到订单摘要（订单可能已被删除）—— 审核前请人工核对，不要凭这一屏就放行。")}}</p>
         {{end}}
     </section>
     {{end}}

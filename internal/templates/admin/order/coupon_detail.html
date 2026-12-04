@@ -2,8 +2,8 @@
    编辑仍是列表页抽屉；本页只回答「这张券是什么、被谁用过」。 *}
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
-{{block pageTitle()}}{{t("admin.coupons.redemptions.heading", "核销记录")}}{{end}}
-{{block topbarTitle()}}{{t("admin.coupons.heading", "优惠码")}}{{end}}
+{{block pageTitle()}}{{t("cpnUseHeading", "核销记录")}}{{end}}
+{{block topbarTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block body()}}
 
 {{listHref := .ListHref}}
@@ -11,12 +11,12 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{t("admin.coupons.redemptions.heading", "核销记录")}}{{if .Coupon}} <code>{{.Coupon.Code}}</code>{{end}}</h1>
+                <h1>{{t("cpnUseHeading", "核销记录")}}{{if .Coupon}} <code>{{.Coupon.Code}}</code>{{end}}</h1>
                 {{if .Coupon}}{{yield badgeOpen(tone=.Coupon.StateTone)}}{{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}{{yield badgeClose()}}{{end}}
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{listHref}}">{{t("admin.coupons.action.back", "返回列表")}}</a>
+            <a class="btn btn-ghost" href="{{listHref}}">{{t("cpnActionBack", "返回列表")}}</a>
             {{if .Coupon}}{{if isset(.Buttons["order.coupon_assign"])}}
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/coupons/assign-form?projectId={{.SelectedProject}}&amp;recordId={{.Coupon.ID}}"
@@ -27,44 +27,44 @@
     </header>
 
     {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.coupons.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    <p class="badge badge-warning" role="alert">{{t("cpnErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
     {{if .Coupon}}
     {{cp := .Coupon}}
     <section class="card card-body">
         <dl class="kv">
-            <div class="kv-item"><dt>{{t("admin.coupons.col.code", "优惠码")}}</dt><dd><code>{{cp.Code}}</code></dd></div>
-            <div class="kv-item"><dt>{{t("admin.coupons.col.name", "名称")}}</dt><dd>{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.coupons.col.discount", "优惠")}}</dt><dd><strong>{{cp.DiscountLabel}}</strong></dd></div>
-            <div class="kv-item"><dt>{{t("admin.coupons.col.min_subtotal", "最低消费")}}</dt><dd>{{if cp.MinSubtotalLabel}}{{cp.MinSubtotalLabel}}{{else}}—{{end}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.coupons.col.used", "已用 / 上限")}}</dt><dd>{{cp.UsedCount}} / {{if cp.MaxUses}}{{cp.MaxUses}}{{else}}{{t("admin.coupons.list.unlimited", "不限")}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.coupons.col.per_user", "每人限用")}}</dt><dd>{{if cp.PerUserLimit}}{{cp.PerUserLimit}}{{else}}{{t("admin.coupons.list.unlimited", "不限")}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{t("admin.coupons.col.window", "有效期")}}</dt><dd>{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("admin.coupons.list.unlimited", "不限")}}{{end}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt>{{t("admin.coupons.col.remark", "备注")}}</dt><dd>{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt>{{t("cpnColCode", "优惠码")}}</dt><dd><code>{{cp.Code}}</code></dd></div>
+            <div class="kv-item"><dt>{{t("cpnColName", "名称")}}</dt><dd>{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt>{{t("cpnColDiscount", "优惠")}}</dt><dd><strong>{{cp.DiscountLabel}}</strong></dd></div>
+            <div class="kv-item"><dt>{{t("cpnColMinSubtot", "最低消费")}}</dt><dd>{{if cp.MinSubtotalLabel}}{{cp.MinSubtotalLabel}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt>{{t("cpnColUsed", "已用 / 上限")}}</dt><dd>{{cp.UsedCount}} / {{if cp.MaxUses}}{{cp.MaxUses}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
+            <div class="kv-item"><dt>{{t("cpnColPerUser", "每人限用")}}</dt><dd>{{if cp.PerUserLimit}}{{cp.PerUserLimit}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
+            <div class="kv-item"><dt>{{t("cpnColWindow", "有效期")}}</dt><dd>{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("cpnColRemark", "备注")}}</dt><dd>{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</dd></div>
         </dl>
     </section>
 
     <section class="card">
         <div class="card-header">
-            <h2>{{t("admin.coupons.redemptions.heading", "核销记录")}}</h2>
+            <h2>{{t("cpnUseHeading", "核销记录")}}</h2>
         </div>
         {{if len(.Redemptions) == 0}}
-        <p class="hint">{{t("admin.coupons.redemptions.empty", "这张券还没有被核销过。")}}</p>
+        <p class="hint">{{t("cpnUseEmpty", "这张券还没有被核销过。")}}</p>
         {{else}}
-        <p class="hint">{{t("admin.coupons.redemptions.total_lead", "共 ")}}{{.RedemptionTotal}}{{t("admin.coupons.redemptions.total_mid", " 条，下面列出最近 ")}}{{.RedemptionLimit}}{{t("admin.coupons.redemptions.total_tail", " 条。")}}</p>
+        <p class="hint">{{t("cpnUseTotalLead", "共 ")}}{{.RedemptionTotal}}{{t("cpnUseTotalMid", " 条，下面列出最近 ")}}{{.RedemptionLimit}}{{t("cpnUseTotalTail", " 条。")}}</p>
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide coupons-page-table">
             <thead>
-            <tr><th>{{t("admin.coupons.redemptions.col.time", "核销时间")}}</th><th>{{t("admin.coupons.redemptions.col.order_no", "订单号")}}</th><th>{{t("admin.coupons.redemptions.col.user", "核销人 userId")}}</th><th>{{t("admin.coupons.redemptions.col.discount", "抵扣金额")}}</th></tr>
+            <tr><th>{{t("cpnUseColTime", "核销时间")}}</th><th>{{t("cpnUseOrderNo", "订单号")}}</th><th>{{t("cpnUseColUser", "核销人 userId")}}</th><th>{{t("cpnUseDiscount", "抵扣金额")}}</th></tr>
             </thead>
             <tbody>
             {{range _, rd := .Redemptions}}
             <tr>
-                <td data-label="{{t("admin.coupons.redemptions.col.time", "核销时间")}}">{{dateTime(rd.CreateTime)}}</td>
-                <td data-label="{{t("admin.coupons.redemptions.col.order_no", "订单号")}}"><code>{{rd.OrderNo}}</code></td>
-                <td data-label="{{t("admin.coupons.redemptions.col.user", "核销人 userId")}}">{{if rd.UserID}}{{rd.UserID}}{{else}}{{t("admin.coupons.redemption.anonymous", "匿名访客")}}{{end}}</td>
-                <td data-label="{{t("admin.coupons.redemptions.col.discount", "抵扣金额")}}">{{fill(t("admin.coupons.discount.yuan", "{value} 元"), "value", money(rd.DiscountAmount, ""))}}</td>
+                <td data-label="{{t("cpnUseColTime", "核销时间")}}">{{dateTime(rd.CreateTime)}}</td>
+                <td data-label="{{t("cpnUseOrderNo", "订单号")}}"><code>{{rd.OrderNo}}</code></td>
+                <td data-label="{{t("cpnUseColUser", "核销人 userId")}}">{{if rd.UserID}}{{rd.UserID}}{{else}}{{t("cpnGuestUse", "匿名访客")}}{{end}}</td>
+                <td data-label="{{t("cpnUseDiscount", "抵扣金额")}}">{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(rd.DiscountAmount, ""))}}</td>
             </tr>
             {{end}}
             </tbody>

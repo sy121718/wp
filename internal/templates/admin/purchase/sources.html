@@ -4,8 +4,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.inventory_sources.title", "货源管理") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory_sources.title", "货源管理") }}{{end}}
+{{block pageTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
+{{block topbarTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -17,57 +17,57 @@
 {{filterKeyword := .FilterKeyword}}
 <div class="stack source-page">
     {{if isset(.Err) && .Err != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("admin.inventory_sources.lastError", "上一次操作未完成：") }}{{.Err}}</p>
+    <p class="badge badge-warning" role="alert">{{ t("srcLastError", "上一次操作未完成：") }}{{.Err}}</p>
     {{end}}
 
     {{yield listFilterOpen()}}
             <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
-                    <label for="src-type">{{ t("admin.inventory_sources.filter.labelType", "类型") }}</label>
+                    <label for="src-type">{{ t("srcFltLabelType", "类型") }}</label>
                     <select class="form-select" id="src-type" name="type">
-                        <option value="">{{ t("admin.inventory_sources.filter.optionTypeAll", "（全部）") }}</option>
+                        <option value="">{{ t("srcOptionAll", "（全部）") }}</option>
                         {{range _, typeOpt := .TypeOptions}}
-                        <option value="{{typeOpt.Value}}" {{if typeOpt.Value == filterType}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）")}}{{else if typeOpt.Value == "external"}}{{t("admin.inventory_sources.stats.external", "外部供应商")}}{{else}}{{typeOpt.Value}}{{end}}</option>
+                        <option value="{{typeOpt.Value}}" {{if typeOpt.Value == filterType}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if typeOpt.Value == "external"}}{{t("srcStatsExt", "外部供应商")}}{{else}}{{typeOpt.Value}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="src-related">{{ t("admin.inventory_sources.filter.labelRelated", "关联方") }}</label>
+                    <label for="src-related">{{ t("srcRelated", "关联方") }}</label>
                     <select class="form-select" id="src-related" name="relatedParty">
-                        <option value="">{{ t("admin.inventory_sources.filter.optionRelatedAll", "（全部）") }}</option>
-                        <option value="true" {{if filterRelated == "true"}}selected{{end}}>{{ t("admin.inventory_sources.filter.onlyRelated", "仅关联方") }}</option>
-                        <option value="false" {{if filterRelated == "false"}}selected{{end}}>{{ t("admin.inventory_sources.filter.onlyUnrelated", "仅非关联方") }}</option>
+                        <option value="">{{ t("srcRelAllOpt", "（全部）") }}</option>
+                        <option value="true" {{if filterRelated == "true"}}selected{{end}}>{{ t("srcOnlyRelated", "仅关联方") }}</option>
+                        <option value="false" {{if filterRelated == "false"}}selected{{end}}>{{ t("srcOnlyUnlinked", "仅非关联方") }}</option>
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="src-status">{{ t("admin.inventory_sources.filter.labelStatus", "状态") }}</label>
+                    <label for="src-status">{{ t("srcFltLblStatus", "状态") }}</label>
                     <select class="form-select" id="src-status" name="status">
-                        <option value="">{{ t("admin.inventory_sources.filter.optionStatusActive", "（启用中）") }}</option>
+                        <option value="">{{ t("srcOptionActive", "（启用中）") }}</option>
                         {{range _, s := .StatusOptions}}
-                        <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "active"}}{{t("admin.inventory_sources.status.active", "启用中")}}{{else if s.Value == "disabled"}}{{t("admin.inventory_sources.status.disabled", "已停用")}}{{else}}{{s.Value}}{{end}}</option>
+                        <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "active"}}{{t("srcStatusActive", "启用中")}}{{else if s.Value == "disabled"}}{{t("srcStatusOff", "已停用")}}{{else}}{{s.Value}}{{end}}</option>
                         {{end}}
-                        <option value="{{.FilterStatusAll}}" {{if filterStatus == .FilterStatusAll}}selected{{end}}>{{ t("admin.inventory_sources.filter.allWithDisabled", "全部（含停用）") }}</option>
+                        <option value="{{.FilterStatusAll}}" {{if filterStatus == .FilterStatusAll}}selected{{end}}>{{ t("srcAllWithOff", "全部（含停用）") }}</option>
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="src-keyword">{{ t("admin.inventory_sources.filter.labelKeyword", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="src-keyword" name="keyword" value="{{filterKeyword}}" placeholder="{{ t("admin.inventory_sources.filter.phKeyword", "名称 / 编码") }}" autocomplete="off">
+                    <label for="src-keyword">{{ t("srcFilterLblKw", "关键词") }}</label>
+                    <input type="text" class="form-input filter-search" id="src-keyword" name="keyword" value="{{filterKeyword}}" placeholder="{{ t("srcFltPhKeyword", "名称 / 编码") }}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("admin.inventory_sources.filter.submit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_sources.filter.reset", "重置") }}</a>
+                    <button type="submit" class="btn btn-sm">{{ t("srcFilterSubmit", "筛选") }}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("srcFilterReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.inventory_sources.title", "货源管理"))}}
+    {{yield listCardOpen(title=t("srcTitle", "货源管理"))}}
         {{if isset(.Buttons["inventory.source_create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("admin.inventory_sources.create.title", "新建货源") }}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/inventory/sources">
-            <label class="sr-only" for="src-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
+            <label class="sr-only" for="src-project">{{ t("invFieldProject", "站点工程") }}</label>
             <select class="form-select" id="src-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -84,7 +84,7 @@
         <div data-write-result></div>
             {{if isset(.Buttons["inventory.source_delete"])}}{{if len(.Sources) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.inventory_sources.bulkDeleteConfirm", "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。"), danger=true)}}
+                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("srcBulkDelAsk", "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}{{end}}
             <div class="table-wrap table-scroll" tabindex="0">
@@ -94,12 +94,12 @@
                 <th class="col-check">
                     <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                 </th>
-                <th>{{ t("admin.inventory_sources.col.name", "名称") }}</th>
-                <th>{{ t("admin.inventory_sources.col.code", "编码") }}</th>
-                <th>{{ t("admin.inventory_sources.stats.col.type", "类型") }}</th>
-                <th>{{ t("admin.inventory_sources.stats.col.related", "关联方") }}</th>
-                <th>{{ t("admin.inventory_sources.col.status", "状态") }}</th>
-                <th>{{ t("admin.inventory_sources.col.settlePrice", "结算价") }}</th>
+                <th>{{ t("srcColName", "名称") }}</th>
+                <th>{{ t("srcColCode", "编码") }}</th>
+                <th>{{ t("srcStatsColType", "类型") }}</th>
+                <th>{{ t("srcStatsRelated", "关联方") }}</th>
+                <th>{{ t("srcColStatus", "状态") }}</th>
+                <th>{{ t("srcSettlePrice", "结算价") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
@@ -110,15 +110,15 @@
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
-                    <p class="empty-title">{{ t("admin.inventory_sources.list.emptyHeading", "没有符合条件的货源") }}</p>
+                    <p class="empty-title">{{ t("srcEmptyHeading", "没有符合条件的货源") }}</p>
                     <div class="empty-actions">
-                        <a class="btn" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_sources.filter.reset", "重置") }}</a>
+                        <a class="btn" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("srcFilterReset", "重置") }}</a>
                     </div>
                     {{else}}
-                    <p class="empty-title">{{ t("admin.inventory_sources.list.emptyTitle", "还没有货源") }}</p>
+                    <p class="empty-title">{{ t("srcListEmptyTtl", "还没有货源") }}</p>
                     {{if isset(.Buttons["inventory.source_create"])}}
                     <div class="empty-actions">
-                        <a class="btn btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("admin.inventory_sources.create.title", "新建货源") }}</a>
+                        <a class="btn btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
                     </div>
                     {{end}}
                     {{end}}
@@ -130,25 +130,25 @@
                 <td class="col-check">
                     <input type="checkbox" name="ids" value="{{s.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                 </td>
-                <td data-label="{{ t("admin.inventory_sources.col.name", "名称") }}"><strong>{{s.Name}}</strong></td>
-                <td data-label="{{ t("admin.inventory_sources.col.code", "编码") }}"><code>{{s.Code}}</code></td>
-                <td data-label="{{ t("admin.inventory_sources.stats.col.type", "类型") }}">{{yield badgeOpen(tone="mute")}}{{if s.Type == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{s.Type}}{{end}}{{yield badgeClose()}}</td>
-                <td data-label="{{ t("admin.inventory_sources.stats.col.related", "关联方") }}">
-                    {{if s.RelatedParty}}{{badge("info", t("admin.inventory_sources.stats.related", "关联方"))}}
-                    {{else}}{{badge("mute", t("admin.inventory_sources.stats.unrelated", "非关联方"))}}{{end}}
+                <td data-label="{{ t("srcColName", "名称") }}"><strong>{{s.Name}}</strong></td>
+                <td data-label="{{ t("srcColCode", "编码") }}"><code>{{s.Code}}</code></td>
+                <td data-label="{{ t("srcStatsColType", "类型") }}">{{yield badgeOpen(tone="mute")}}{{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}{{yield badgeClose()}}</td>
+                <td data-label="{{ t("srcStatsRelated", "关联方") }}">
+                    {{if s.RelatedParty}}{{badge("info", t("srcHasRelation", "关联方"))}}
+                    {{else}}{{badge("mute", t("srcNoRelation", "非关联方"))}}{{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory_sources.col.status", "状态") }}">
-                    {{if s.Status == "disabled"}}{{badge("warning", t("admin.inventory_sources.status.disabled", "已停用"))}}
-                    {{else}}{{badge("success", t("admin.inventory_sources.status.active", "启用中"))}}{{end}}
+                <td data-label="{{ t("srcColStatus", "状态") }}">
+                    {{if s.Status == "disabled"}}{{badge("warning", t("srcStatusOff", "已停用"))}}
+                    {{else}}{{badge("success", t("srcStatusActive", "启用中"))}}{{end}}
                 </td>
-                <td data-label="{{ t("admin.inventory_sources.col.settlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
+                <td data-label="{{ t("srcSettlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.source_update"])}}
                     <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources/edit?project={{selectedProject}}&amp;id={{s.ID}}">{{ t("uiActionEdit", "编辑") }}</a>
                     {{end}}
                     {{if isset(.Buttons["inventory.source_delete"])}}
                     <button data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"
-                            data-confirm="{{ t("admin.inventory_sources.list.deleteConfirm", "删除该货源？此操作不可撤销。") }}" data-confirm-danger>{{ t("admin.inventory.action.delete", "删除") }}</button>
+                            data-confirm="{{ t("srcDelConfirm", "删除该货源？此操作不可撤销。") }}" data-confirm-danger>{{ t("invActionDelete", "删除") }}</button>
                     {{end}}
                 </td>
             </tr>
@@ -174,26 +174,26 @@
     {{if .HasSummary}}
     <details class="section-fold card">
         <summary>
-            <span class="fold-title">{{ t("admin.inventory_sources.stats.title", "关联方报表区分（类型 × 关联方）") }}</span>
+            <span class="fold-title">{{ t("srcStatsTitle", "关联方报表区分（类型 × 关联方）") }}</span>
         </summary>
         <div class="fold-body">
         <div class="source-stats">
-            <div class="source-stat"><span class="source-stat-num">{{summary.Total}}</span><span class="source-stat-label">{{ t("admin.inventory_sources.stats.total", "货源总数") }}</span></div>
-            <div class="source-stat"><span class="source-stat-num">{{summary.Internal}}</span><span class="source-stat-label">{{ t("admin.inventory_sources.stats.internal", "内部货源") }}</span></div>
-            <div class="source-stat"><span class="source-stat-num">{{summary.External}}</span><span class="source-stat-label">{{ t("admin.inventory_sources.stats.external", "外部供应商") }}</span></div>
-            <div class="source-stat"><span class="source-stat-num">{{summary.RelatedParty}}</span><span class="source-stat-label">{{ t("admin.inventory_sources.stats.related", "关联方") }}</span></div>
-            <div class="source-stat"><span class="source-stat-num">{{summary.Unrelated}}</span><span class="source-stat-label">{{ t("admin.inventory_sources.stats.unrelated", "非关联方") }}</span></div>
-            <div class="source-stat"><span class="source-stat-num">{{summary.SettlePriced}}</span><span class="source-stat-label">{{ t("admin.inventory_sources.stats.settlePriced", "已设结算价") }}</span></div>
+            <div class="source-stat"><span class="source-stat-num">{{summary.Total}}</span><span class="source-stat-label">{{ t("srcStatsTotal", "货源总数") }}</span></div>
+            <div class="source-stat"><span class="source-stat-num">{{summary.Internal}}</span><span class="source-stat-label">{{ t("srcStatsInner", "内部货源") }}</span></div>
+            <div class="source-stat"><span class="source-stat-num">{{summary.External}}</span><span class="source-stat-label">{{ t("srcStatsExt", "外部供应商") }}</span></div>
+            <div class="source-stat"><span class="source-stat-num">{{summary.RelatedParty}}</span><span class="source-stat-label">{{ t("srcHasRelation", "关联方") }}</span></div>
+            <div class="source-stat"><span class="source-stat-num">{{summary.Unrelated}}</span><span class="source-stat-label">{{ t("srcNoRelation", "非关联方") }}</span></div>
+            <div class="source-stat"><span class="source-stat-num">{{summary.SettlePriced}}</span><span class="source-stat-label">{{ t("srcHasSettle", "已设结算价") }}</span></div>
         </div>
         {{if len(summary.Groups) > 0}}
         <div class="table-wrap" tabindex="0">
         <table class="data-table data-table-wide source-page-table">
-            <thead><tr><th>{{ t("admin.inventory_sources.stats.col.type", "类型") }}</th><th>{{ t("admin.inventory_sources.stats.col.related", "关联方") }}</th><th>{{ t("admin.inventory_sources.stats.col.count", "数量") }}</th></tr></thead>
+            <thead><tr><th>{{ t("srcStatsColType", "类型") }}</th><th>{{ t("srcStatsRelated", "关联方") }}</th><th>{{ t("srcStatsColNum", "数量") }}</th></tr></thead>
             <tbody>
             {{range _, g := summary.Groups}}
             <tr>
-                <td>{{if g.Type == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if g.Type == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{g.Type}}{{end}} <span class="source-meta">{{g.Type}}</span></td>
-                <td>{{if g.RelatedParty}}{{ t("admin.inventory_sources.stats.related", "关联方") }}{{else}}{{ t("admin.inventory_sources.stats.unrelated", "非关联方") }}{{end}}</td>
+                <td>{{if g.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if g.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{g.Type}}{{end}} <span class="source-meta">{{g.Type}}</span></td>
+                <td>{{if g.RelatedParty}}{{ t("srcHasRelation", "关联方") }}{{else}}{{ t("srcNoRelation", "非关联方") }}{{end}}</td>
                 <td>{{g.Count}}</td>
             </tr>
             {{end}}

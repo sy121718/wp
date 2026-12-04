@@ -1,14 +1,14 @@
 {* admin/membership/membership_tier_form.html — 会员等级新建：单实体表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.membership.tier.create", "新建等级") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.membership.title", "会员等级与权益") }}{{end}}
+{{block pageTitle()}}{{ t("tierCreate", "新建等级") }}{{end}}
+{{block topbarTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.membership.tier.create", "新建等级"))}}
+            {{include "../partials/page_title.html" map("title", t("tierCreate", "新建等级"))}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("uiActionBack", "返回列表") }}</a>
@@ -27,39 +27,39 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <div class="form-row">
                 <div class="form-group">
-                    <label class="form-label req" for="tier-name">{{ t("admin.membership.tier.field.name", "等级名称") }}</label>
-                    <input type="text" class="form-input" id="tier-name" name="name" maxlength="60" required autocomplete="off" placeholder="{{ t("admin.membership.tier.ph.name", "如 白银会员") }}">
+                    <label class="form-label req" for="tier-name">{{ t("tierFieldName", "等级名称") }}</label>
+                    <input type="text" class="form-input" id="tier-name" name="name" maxlength="60" required autocomplete="off" placeholder="{{ t("tierPhName", "如 白银会员") }}">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="tier-threshold">{{ t("admin.membership.tier.field.threshold", "升级门槛（元）") }}</label>
+                    <label class="form-label" for="tier-threshold">{{ t("tierFieldLimit", "升级门槛（元）") }}</label>
                     <input type="text" class="form-input" id="tier-threshold" name="thresholdYuan" value="0" inputmode="decimal" autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="tier-sort">{{ t("admin.membership.tier.field.sort", "等级高低") }}</label>
+                    <label class="form-label" for="tier-sort">{{ t("tierFieldSort", "等级高低") }}</label>
                     <input type="number" class="form-input" id="tier-sort" name="sortOrder" value="0" step="1" inputmode="numeric">
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="tier-remark">{{ t("admin.membership.tier.field.remark", "备注") }}</label>
+                <label class="form-label" for="tier-remark">{{ t("tierFieldRemark", "备注") }}</label>
                 <input type="text" class="form-input" id="tier-remark" name="remark" maxlength="200" autocomplete="off">
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label class="checkbox"><input type="checkbox" name="isDefault" value="1"> {{ t("admin.membership.tier.field.isDefault", "设为默认等级") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="isDefault" value="1"> {{ t("tierFieldIsDef", "设为默认等级") }}</label>
                 </div>
                 <div class="form-group">
-                    <label class="checkbox"><input type="checkbox" name="freeShipping" value="1"> {{ t("admin.membership.entitlement.freeShipping", "免运费") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="freeShipping" value="1"> {{ t("mbrShipWaiver", "免运费") }}</label>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="tier-discount">{{ t("admin.membership.entitlement.percent", "折扣（%）") }}</label>
-                    <input type="number" class="form-input" id="tier-discount" name="discountPercent" min="1" max="100" step="1" inputmode="numeric" placeholder="{{ t("admin.membership.entitlement.percentHintShort", "留空 = 不设折扣") }}">
+                    <label class="form-label" for="tier-discount">{{ t("mbrEntPercent", "折扣（%）") }}</label>
+                    <input type="number" class="form-input" id="tier-discount" name="discountPercent" min="1" max="100" step="1" inputmode="numeric" placeholder="{{ t("mbrPctShortHint", "留空 = 不设折扣") }}">
                 </div>
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "membership-tier-form",
                 "cancelHref", .CancelHref,
                 "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("admin.membership.tier.create", "新建等级"),
+                "saveLabel", t("tierCreate", "新建等级"),
                 "allowed", true)}}
         </form>
     </section>

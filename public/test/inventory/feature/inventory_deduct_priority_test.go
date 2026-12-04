@@ -109,7 +109,7 @@ func TestCrossWarehouseInsufficientRollsBack(t *testing.T) {
 	changeIn(t, f, p, v, b.ID, 3, "purchase_in")
 
 	if err := deductAcross(t, f, p, v, 6); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrStockInsufficient)) {
-		t.Fatalf("总可售 5 件要出 6 件应报 ErrStockInsufficient，实际 %v", err)
+		t.Fatalf("总可售 5 件要出 6 件应报 ErrStockLow，实际 %v", err)
 	}
 	if got := f.stockQty(t, v.ID, a.ID); got != 2 {
 		t.Fatalf("整单拒绝时 A 仓不该变（期望 2），实际 %d", got)
@@ -210,7 +210,7 @@ func TestPurchaseTerminalStates(t *testing.T) {
 	if _, err := f.purchase.FinishPurchaseOrder(ctx, &purchasedto.PurchaseStatusReq{
 		ProjectID: f.projectID, ID: order.ID,
 	}); !errors.Is(err, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotFinishable)) {
-		t.Fatalf("pending 的单提前关单应报 ErrPurchaseStatusNotFinishable，实际 %v", err)
+		t.Fatalf("pending 的单提前关单应报 ErrPurNoFinish，实际 %v", err)
 	}
 
 	// 阶段 C：收齐即自动完结冻结，提前关单只能发生在未收齐的 partial 单上。

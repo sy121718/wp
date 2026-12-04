@@ -171,7 +171,7 @@ func TestInventoryStockCostExplicitWritesAndUntouched(t *testing.T) {
 				Quantity: 1, CostPrice: floatPtr(bad),
 			}},
 		}); err == nil || err.Error() != inventoryenums.ErrStockCostInvalid {
-			t.Fatalf("显式成本 %v 应返回 ErrStockCostInvalid，实际 %v", bad, err)
+			t.Fatalf("显式成本 %v 应返回 ErrStockCostBad，实际 %v", bad, err)
 		}
 	}
 	nan := 0.0
@@ -183,7 +183,7 @@ func TestInventoryStockCostExplicitWritesAndUntouched(t *testing.T) {
 			Quantity: 1, CostPrice: &nan,
 		}},
 	}); err == nil || err.Error() != inventoryenums.ErrStockCostInvalid {
-		t.Fatalf("NaN 显式成本应返回 ErrStockCostInvalid，实际 %v", err)
+		t.Fatalf("NaN 显式成本应返回 ErrStockCostBad，实际 %v", err)
 	}
 	mustStockCost(t, f, v.ID, wh.ID, 0)
 	if got := f.stockQty(t, v.ID, wh.ID); got != 8 {
@@ -358,7 +358,7 @@ func TestInventoryStockCostI18nSeeded(t *testing.T) {
 	}
 	keys := []string{
 		inventoryenums.ErrStockCostInvalid,
-		"admin.inventory.cost.unknown",
+		"invCostUnknown",
 	}
 	for _, key := range keys {
 		for _, lang := range []string{"zh-CN", "en-US"} {
@@ -387,7 +387,7 @@ func TestInventoryWarehouseDefaultUndeletable(t *testing.T) {
 		ID: fallback.ID, ProjectID: f.projectID,
 	})
 	if err == nil || err.Error() != inventoryenums.ErrWarehouseIsDefault {
-		t.Fatalf("删除默认仓应返回 ErrWarehouseIsDefault，实际 %v", err)
+		t.Fatalf("删除默认仓应返回 ErrWhIsDefault，实际 %v", err)
 	}
 	if _, gerr := f.inventory.GetWarehouse(ctx, &inventorydto.GetWarehouseReq{
 		ID: fallback.ID, ProjectID: f.projectID,

@@ -383,7 +383,7 @@ func stockReasons(r inventorycontract.StockReader) mcp.Tool {
 
 func reasonName(it *inventorydto.ReasonResp) string {
 	name := strings.TrimSpace(it.Name)
-	if !strings.HasPrefix(name, "inventory.reason.") {
+	if !it.IsBuiltin && !strings.HasPrefix(name, "inventory.reason.custom.") {
 		return name
 	}
 

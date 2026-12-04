@@ -49,7 +49,7 @@
     </div>
 
     <div class="form-field">
-        <label class="form-label">{{t("admin.product_categories.label.image", "分类图")}}</label>
+        <label class="form-label">{{t("prdCatLabelImg", "分类图")}}</label>
         {{imgValue := entity.Image}}
         {{yield mediaField(field="image", key="cat", value=imgValue,
             pickLabel=t("uiMediaPick", "媒体库"),

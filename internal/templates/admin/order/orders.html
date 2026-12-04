@@ -25,11 +25,11 @@
 {{orders := .Orders}}
 {{listQuery := .ListQuery}}
 {{statusLabel := .OrderStatusLabel}}
-{{listTitle := t("admin.orders.heading", "订单管理")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myOrdersTitle", "我的订单")}}{{end}}
+{{listTitle := t("ordHeading", "订单管理")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myOrdersTitle", "我的订单")}}{{end}}
 <div class="stack orders-page">
     {{if isset(.WorkbenchCards)}}{{include "components/order_workbench_cards.html" .}}{{end}}
     {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.orders.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    <p class="badge badge-warning" role="alert">{{t("ordErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
     {* ===== 筛选工具行 ===== *}
@@ -39,7 +39,7 @@
                选中项用 ✓ 前缀 + is-active 做形态区分（不只靠颜色深浅），并对读屏标注 aria-current。 *}
             {{allCount := 0}}{{range _, v := .Counts}}{{allCount = allCount + v}}{{end}}
             <div class="filter-row">
-                <span class="text-mute text-sm">{{t("admin.orders.col.status", "状态")}}</span>
+                <span class="text-mute text-sm">{{t("ordColStatus", "状态")}}</span>
                 {{range _, tab := .StatusTabs}}
                 {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
@@ -49,7 +49,7 @@
                 {{if sv == ""}}
                 {* 已成交口径：与销售概览同一组状态（已付款 / 已发货 / 已完成）。
                    点它进入概览默认口径；点任一具体状态则清掉这层口径。 *}
-                <a class="badge badge-success{{if .FilterSales}} is-active{{end}}" href="{{base}}?{{listQuery}}&status=&fulfillment={{.FilterFulfillment}}&sales=1" {{if .FilterSales}}aria-current="page"{{end}}>{{if .FilterSales}}✓ {{end}}{{t("admin.orders.filter.sales", "已成交")}} {{.SalesCount}}</a>
+                <a class="badge badge-success{{if .FilterSales}} is-active{{end}}" href="{{base}}?{{listQuery}}&status=&fulfillment={{.FilterFulfillment}}&sales=1" {{if .FilterSales}}aria-current="page"{{end}}>{{if .FilterSales}}✓ {{end}}{{t("ordFilterSales", "已成交")}} {{.SalesCount}}</a>
                 {{end}}
                 {{end}}
             </div>
@@ -57,7 +57,7 @@
                计数只受工程约束（与服务端 CountByFulfillment 同口径），不受状态筛选影响。
                分档（Kind）与文案（FulfillmentLabels）都由服务端给，模板不拿字典反查颜色。 *}
             <div class="filter-row">
-                <span class="text-mute text-sm">{{t("admin.orders.col.fulfillment", "履约")}}</span>
+                <span class="text-mute text-sm">{{t("ordColFul", "履约")}}</span>
                 {{fcAll := 0}}{{range _, v := .FulfillmentCounts}}{{fcAll = fcAll + v}}{{end}}
                 {* 「全部」= 清掉履约筛选（与状态行的「全部」同一形态），计数是各履约状态之和。 *}
                 <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}{{if .FilterSales}}&sales=1{{end}}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("ordtaball", "全部")}} {{fcAll}}</a>
@@ -93,21 +93,21 @@
                 {* 来源维度（B7）：有对应事实的维度才落到筛选条上 —— orders.created_via 是真的列，
                    团队 / 站点 / 销售 / 同步站点在 go_wp 没有实体，故不在此处。 *}
                 <div class="filter-field">
-                    <label for="orders-filter-created-via">{{t("admin.orders.col.created_via", "来源")}}</label>
+                    <label for="orders-filter-created-via">{{t("ordCreatedVia", "来源")}}</label>
                     <select class="form-select" id="orders-filter-created-via" name="createdVia">
                         {{range _, cv := .CreatedViaValues}}
                         {{cvFact := .CreatedViaLabels[cv]}}
-                        <option value="{{cv}}" {{if cv == .FilterCreatedVia}}selected{{end}}>{{if cv == ""}}{{t("admin.orders.filter.created_via_all", "全部来源")}}{{else}}{{t(cvFact.Key, cvFact.Fallback)}}{{end}}</option>
+                        <option value="{{cv}}" {{if cv == .FilterCreatedVia}}selected{{end}}>{{if cv == ""}}{{t("ordAllSources", "全部来源")}}{{else}}{{t(cvFact.Key, cvFact.Fallback)}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="orders-filter-payment">{{t("admin.orders.col.payment", "支付方式")}}</label>
-                    <input type="text" class="form-input" id="orders-filter-payment" name="paymentMethod" value="{{.FilterPayment}}" placeholder="{{t("admin.orders.ph.payment_short", "如 paypal")}}" autocomplete="off">
+                    <label for="orders-filter-payment">{{t("ordColPayment", "支付方式")}}</label>
+                    <input type="text" class="form-input" id="orders-filter-payment" name="paymentMethod" value="{{.FilterPayment}}" placeholder="{{t("ordPhPayShort", "如 paypal")}}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{t("admin.orders.filter.submit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.orders.filter.reset", "重置")}}</a>
+                    <button type="submit" class="btn btn-sm">{{t("ordFilterSubmit", "筛选")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("ordFilterReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -115,7 +115,7 @@
     {{yield listCardOpen(title=listTitle)}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{base}}">
-            <label class="sr-only" for="orders-project">{{t("admin.orders.field.project", "站点工程")}}</label>
+            <label class="sr-only" for="orders-project">{{t("ordFieldProject", "站点工程")}}</label>
             <select class="form-select" id="orders-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -124,10 +124,10 @@
         </form>
         {{end}}
         {{if isset(.Buttons["order.create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("admin.orders.action.create", "代客建单")}}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("ordActionCreate", "代客建单")}}</a>
         {{end}}
         {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
-        <a class="btn btn-sm btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{t("admin.order.sales.title", "销售概览")}}</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -142,13 +142,13 @@
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(orders) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("admin.orders.bulk.target", "目标状态")}}">
+                <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("ordBulkTarget", "目标状态")}}">
                     {* 通用流转的三个目标：取消与退款各有独立用例（走通用入口必被拒绝）。 *}
                     <option value="paid">{{statusLabel("paid")}}</option>
                     <option value="shipped">{{statusLabel("shipped")}}</option>
                     <option value="completed">{{statusLabel("completed")}}</option>
                 </select>
-                <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{t("admin.orders.ph.bulk_remark", "备注（可选；批量取消时作为取消原因，必填）")}}">
+                <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{t("ordPhBulkRemark", "备注（可选；批量取消时作为取消原因，必填）")}}">
                 {* 两个批量动作是真实写入：data-write 交给写基座做 CSRF、HTML/状态校验与迟到隔离。
                    批量动作是 action-only（只有勾选与备注，没有需要保留的编辑表单），失败由基座
                    toast 提示；它们的共同祖先在 list form 内，host 级 status 会被 closest('form')
@@ -158,13 +158,13 @@
                         hx-post="/api/order/status" hx-include="#ord-list-form, #ord-bulk-status-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("admin.orders.bulkStatusConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{t("admin.orders.bulk.status", "批量流转")}}</button>
+                        hx-confirm="{{t("ordBulkConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{t("ordBulkStatus", "批量流转")}}</button>
                 <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
                         form="ord-bulk-cancel-form"
                         hx-post="/api/order/cancel" hx-include="#ord-list-form, #ord-bulk-cancel-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("admin.orders.bulkCancelConfirm", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("admin.orders.bulk.cancel", "批量取消")}}</button>
+                        hx-confirm="{{t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("ordBulkCancel", "批量取消")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
             {* 批量结果区（两个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。
@@ -178,11 +178,11 @@
                 <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             </form>
             <div id="ord-bulk-result" role="status"></div>
-            <noscript><p class="form-hint">{{t("admin.orders.write.noJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
+            <noscript><p class="form-hint">{{t("ordWriteNoJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide orders-page-table">
             <thead>
-            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.orders.col.order_no", "订单号")}}</th><th>{{t("admin.orders.col.status", "状态")}}</th><th>{{t("admin.orders.col.fulfillment", "履约")}}</th><th>{{t("admin.orders.col.created_via", "来源")}}</th><th>{{t("admin.orders.col.customer", "客户")}}</th><th>{{t("admin.orders.col.amount", "金额")}}</th><th>{{t("admin.orders.col.payment", "支付方式")}}</th><th>{{t("admin.orders.col.created_at", "下单时间")}}</th><th class="col-actions">{{t("admin.orders.col.actions", "操作")}}</th></tr>
+            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("ordColOrderNo", "订单号")}}</th><th>{{t("ordColStatus", "状态")}}</th><th>{{t("ordColFul", "履约")}}</th><th>{{t("ordCreatedVia", "来源")}}</th><th>{{t("ordColCustomer", "客户")}}</th><th>{{t("ordColAmount", "金额")}}</th><th>{{t("ordColPayment", "支付方式")}}</th><th>{{t("ordColCreatedAt", "下单时间")}}</th><th class="col-actions">{{t("ordColActions", "操作")}}</th></tr>
             </thead>
             <tbody>
             {{if len(orders) == 0}}
@@ -191,19 +191,19 @@
                 {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
                 {{else if len(.Projects) == 0}}
                 {{yield emptyStateOpen()}}
-                    <p class="empty-title">{{t("admin.orders.no_project.heading", "还没有站点工程")}}</p>
-                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("admin.orders.no_project.link", "页面管理")}}</a></div>
+                    <p class="empty-title">{{t("ordNoPrjHeading", "还没有站点工程")}}</p>
+                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("ordNoProjLink", "页面管理")}}</a></div>
                 {{yield emptyStateClose()}}
                 {{else}}
                 {{yield emptyStateOpen()}}
-                    <p class="empty-title">{{if selectedProject}}{{t("admin.orders.list.empty_project", "这个工程还没有订单")}}{{else}}{{t("admin.orders.list.empty_no_project", "还没有站点工程")}}{{end}}</p>
+                    <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
                     {{if isset(.Buttons["order.create"]) || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
                     <div class="empty-actions">
                         {{if isset(.Buttons["order.create"])}}
-                        <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("admin.orders.action.create", "代客建单")}}</a>
+                        <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("ordActionCreate", "代客建单")}}</a>
                         {{end}}
                         {{if .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
-                        <a class="btn" href="{{base}}?project={{selectedProject}}">{{t("admin.orders.filter.reset", "重置")}}</a>
+                        <a class="btn" href="{{base}}?project={{selectedProject}}">{{t("ordFilterReset", "重置")}}</a>
                         {{end}}
                     </div>
                     {{end}}
@@ -213,18 +213,18 @@
             {{else}}
             {{range _, o := orders}}
             <tr>
-                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-                <td data-label="{{t("admin.orders.col.order_no", "订单号")}}"><a class="row-title-link" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
-                <td data-label="{{t("admin.orders.col.status", "状态")}}">{{badge(o.StatusTone, statusLabel(o.Status))}}</td>
+                <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
+                <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
+                <td data-label="{{t("ordColStatus", "状态")}}">{{badge(o.StatusTone, statusLabel(o.Status))}}</td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}
-                <td data-label="{{t("admin.orders.col.fulfillment", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{badge(o.FulfillmentTone, t(ffact.Key, ffact.Fallback))}}</td>
-                <td data-label="{{t("admin.orders.col.created_via", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>
-                <td data-label="{{t("admin.orders.col.customer", "客户")}}">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
-                <td data-label="{{t("admin.orders.col.amount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>
-                <td data-label="{{t("admin.orders.col.payment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
-                <td data-label="{{t("admin.orders.col.created_at", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
-                <td class="col-actions" data-label="{{t("admin.orders.col.actions", "操作")}}">
-                    <a class="btn btn-sm" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}">{{t("admin.orders.action.view", "查看详情")}}</a>
+                <td data-label="{{t("ordColFul", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{badge(o.FulfillmentTone, t(ffact.Key, ffact.Fallback))}}</td>
+                <td data-label="{{t("ordCreatedVia", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>
+                <td data-label="{{t("ordColCustomer", "客户")}}">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
+                <td data-label="{{t("ordColAmount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>
+                <td data-label="{{t("ordColPayment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
+                <td data-label="{{t("ordColCreatedAt", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
+                <td class="col-actions" data-label="{{t("ordColActions", "操作")}}">
+                    <a class="btn btn-sm" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}">{{t("ordActionView", "查看详情")}}</a>
                 </td>
             </tr>
             {{end}}

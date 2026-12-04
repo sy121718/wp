@@ -62,6 +62,6 @@ func TranslateLiveLabels(text func(string, string) string) LiveLabels {
 		Out:         text("stockout", "暂时缺货"),
 		Low:         text("stocklow", "仅剩 %d 件"),
 		In:          text("stockin", "库存充足"),
-		Unavailable: text("cart.err.variantNotFound", "规格不存在或已下架"),
+		Unavailable: text("ErrCartVarMiss", "规格不存在或已下架"),
 	}
 }

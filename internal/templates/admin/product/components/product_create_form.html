@@ -12,7 +12,7 @@
             <div class="form-hint" data-write-status role="status" hidden></div>
             <div data-write-result></div>
             {{if len(cfWarehouses) == 0}}
-            <p class="form-hint">{{t("errNoDefaultWh", "该工程没有默认仓可兜底，请先建一个仓库并设为默认仓")}} {{if isset(.Buttons["inventory.warehouse_create"])}}<a href="{{queryURL("/admin/inventory/warehouses", "project", cfProject)}}" target="_blank" rel="noopener">{{t("admin.inventory.warehouses.title", "仓库管理")}}</a>{{end}}</p>
+            <p class="form-hint">{{t("errNoDefaultWh", "该工程没有默认仓可兜底，请先建一个仓库并设为默认仓")}} {{if isset(.Buttons["inventory.warehouse_create"])}}<a href="{{queryURL("/admin/inventory/warehouses", "project", cfProject)}}" target="_blank" rel="noopener">{{t("whTitle", "仓库管理")}}</a>{{end}}</p>
             {{end}}
             <input type="text" class="form-input" name="name" placeholder="{{ t("pNamePh", "商品名称") }}" required>
             <input type="text" class="form-input" name="slug" placeholder="{{ t("pSlugPh", "URL 段（留空自动生成）") }}">

@@ -37,7 +37,7 @@ const (
 )
 
 const (
-	PricingSkipCostMissing = "PricingSkipCostMissing"
+	PricingSkipCostMissing = "MsgSkipNoCost"
 
-	PricingSkipOutOfRange = "PricingSkipOutOfRange"
+	PricingSkipOutOfRange = "MsgSkipBadRange"
 )

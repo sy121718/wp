@@ -274,8 +274,8 @@ func TestTradePagesI18nValuesAreActuallyUpdated(t *testing.T) {
 	assertI18nValueEquals(t, db, "admin.customers.action.enable", "en-US", "Enable")
 
 	for _, key := range []string{
-		"admin.returns.note.requested", "admin.returns.note.approved", "admin.returns.note.received",
-		"admin.returns.note.completed", "admin.returns.note.rejected", "admin.returns.note.cancelled",
+		"retAskedNote", "retNoteApproved", "retNoteReceived",
+		"retDoneNote", "retNoteRejected", "retNoteCanceled",
 	} {
 		for _, lang := range []string{"zh-CN", "en-US"} {
 			if got := i18nValue(db, key, lang); got == "" {

@@ -24,68 +24,68 @@
                     {* 结果区：失败写在这儿（表单内容原样保留），成功后按表单声明的 data-write-next 整页回列表。 *}
                     <div data-write-result role="status"></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
-                        <noscript><p class="form-hint">{{t("admin.coupons.write.noJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
+                        <noscript><p class="form-hint">{{t("cpnWriteNoJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
                     <div class="form-row">
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-code">{{t("admin.coupons.detail.code_aria", "券码（不可修改）")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-code">{{t("cpnCodeAria", "券码（不可修改）")}}</label>
                             <input type="text" class="form-input" id="coupon-{{id}}-code" value="{{cp.Code}}" readonly>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-name">{{t("admin.coupons.detail.ph.name", "名称")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-name">{{t("cpnEditPhName", "名称")}}</label>
                             <input type="text" class="form-input" id="coupon-{{id}}-name" name="name" value="{{cp.Name}}" maxlength="120" autocomplete="off">
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-discount-type">{{t("admin.coupons.col.discount", "折扣")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-discount-type">{{t("cpnColDiscount", "折扣")}}</label>
                             <select class="form-select" id="coupon-{{id}}-discount-type" name="discountType" required>
-                                <option value="percent" {{if cp.DiscountType == "percent"}}selected{{end}}>{{t("admin.coupons.type.percent", "按比例（折扣力度 1..100）")}}</option>
-                                <option value="fixed" {{if cp.DiscountType == "fixed"}}selected{{end}}>{{t("admin.coupons.type.fixed", "固定金额（单位：分）")}}</option>
+                                <option value="percent" {{if cp.DiscountType == "percent"}}selected{{end}}>{{t("cpnTypePercent", "按比例（折扣力度 1..100）")}}</option>
+                                <option value="fixed" {{if cp.DiscountType == "fixed"}}selected{{end}}>{{t("cpnTypeFixed", "固定金额（单位：分）")}}</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-status">{{t("admin.coupons.col.status", "状态")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-status">{{t("cpnColStatus", "状态")}}</label>
                             <select class="form-select" id="coupon-{{id}}-status" name="status">
-                                <option value="1" {{if cp.Status == 1}}selected{{end}}>{{t("admin.coupons.form.enabled", "启用")}}</option>
-                                <option value="0" {{if cp.Status == 0}}selected{{end}}>{{t("admin.coupons.form.disabled", "停用")}}</option>
+                                <option value="1" {{if cp.Status == 1}}selected{{end}}>{{t("cpnFormEnabled", "启用")}}</option>
+                                <option value="0" {{if cp.Status == 0}}selected{{end}}>{{t("cpnFormDisabled", "停用")}}</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-min-subtotal">{{t("admin.coupons.detail.ph.min_subtotal", "使用门槛（分）")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-min-subtotal">{{t("cpnEditMinHint", "使用门槛（分）")}}</label>
                             <input type="number" class="form-input" id="coupon-{{id}}-min-subtotal" name="minSubtotal" value="{{cp.MinSubtotal}}" inputmode="numeric" step="1" min="0">
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-discount-value">{{t("admin.coupons.detail.ph.discount_value", "折扣值")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-discount-value">{{t("cpnEditValHint", "折扣值")}}</label>
                             <input type="number" class="form-input" id="coupon-{{id}}-discount-value" name="discountValue" value="{{cp.DiscountValue}}" inputmode="numeric" step="1" min="1" required>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-max-uses">{{t("admin.coupons.detail.ph.max_uses", "总次数上限（0 = 不限）")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-max-uses">{{t("cpnMaxUsesHint", "总次数上限（0 = 不限）")}}</label>
                             <input type="number" class="form-input" id="coupon-{{id}}-max-uses" name="maxUses" value="{{cp.MaxUses}}" inputmode="numeric" step="1" min="0">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-per-user-limit">{{t("admin.coupons.detail.ph.per_user_limit", "每人限次（0 = 不限）")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-per-user-limit">{{t("cpnUserCapHint", "每人限次（0 = 不限）")}}</label>
                             <input type="number" class="form-input" id="coupon-{{id}}-per-user-limit" name="perUserLimit" value="{{cp.PerUserLimit}}" inputmode="numeric" step="1" min="0">
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-starts-at">{{t("admin.coupons.detail.ph.starts_at", "开始时间（留空 = 不限）")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-starts-at">{{t("cpnStartAtHint", "开始时间（留空 = 不限）")}}</label>
                             <input type="datetime-local" step="1" class="form-input" id="coupon-{{id}}-starts-at" name="startsAt" value="{{dateTimeLocal(cp.StartsAt)}}">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="coupon-{{id}}-ends-at">{{t("admin.coupons.detail.ph.ends_at", "结束时间（留空 = 不限）")}}</label>
+                            <label class="form-label" for="coupon-{{id}}-ends-at">{{t("cpnEditPhEndsAt", "结束时间（留空 = 不限）")}}</label>
                             <input type="datetime-local" step="1" class="form-input" id="coupon-{{id}}-ends-at" name="endsAt" value="{{dateTimeLocal(cp.EndsAt)}}">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="coupon-{{id}}-remark">{{t("admin.coupons.detail.ph.remark", "备注")}}</label>
-                        <input type="text" class="form-input" id="coupon-{{id}}-remark" name="remark" value="{{cp.Remark}}" maxlength="255" autocomplete="off" placeholder="{{t("admin.coupons.ph.remark", "备注（活动说明 / 内部口径）")}}">
+                        <label class="form-label" for="coupon-{{id}}-remark">{{t("cpnEditPhRemark", "备注")}}</label>
+                        <input type="text" class="form-input" id="coupon-{{id}}-remark" name="remark" value="{{cp.Remark}}" maxlength="255" autocomplete="off" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}">
                     </div>
                     <div class="action-row">
                         <a class="btn btn-ghost" href="{{.CancelHref}}">{{t("uiActionCancel", "取消")}}</a>
                         {* 无 JS 时写动作不可用，按钮是 hidden（有 JS 时由 json_write.js 的 [data-requires-js] 放出来）。 *}
-                        <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("admin.coupons.detail.submit", "保存修改")}}</button>
+                        <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("cpnDetailSubmit", "保存修改")}}</button>
                     </div>
                 </form>

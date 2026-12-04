@@ -8,93 +8,93 @@ import (
 )
 
 const (
-	MsgCreateSuccess = "order.msg.createSuccess"
-	MsgStatusChanged = "order.msg.statusChanged"
-	MsgCancelled     = "order.msg.cancelled"
+	MsgCreateSuccess = "MsgOrdCreateOk"
+	MsgStatusChanged = "MsgOrdChanged"
+	MsgCancelled     = "MsgOrdCancelled"
 
-	MsgRefunded    = "order.msg.refunded"
-	MsgPaid        = "order.msg.paid"
-	MsgNoteUpdated = "order.msg.noteUpdated"
+	MsgRefunded    = "MsgOrdRefunded"
+	MsgPaid        = "MsgOrdPaid"
+	MsgNoteUpdated = "MsgNoteUpdated"
 )
 
 const (
-	ErrInvalidParam          = "order.err.invalidParam"
-	ErrProjectRequired       = "order.err.projectRequired"
-	ErrItemsRequired         = "order.err.itemsRequired"
-	ErrItemLimitExceeded     = "order.err.itemLimitExceeded"
-	ErrQuantityInvalid       = "order.err.quantityInvalid"
-	ErrCustomerEmailRequired = "order.err.customerEmailRequired"
-	ErrCustomerEmailInvalid  = "order.err.customerEmailInvalid"
-	ErrOrderNoInvalid        = "order.err.orderNoInvalid"
-	ErrStatusInvalid         = "order.err.statusInvalid"
+	ErrInvalidParam          = "ErrOrdBadParam"
+	ErrProjectRequired       = "ErrOrdProjNeed"
+	ErrItemsRequired         = "ErrOrdItemsNeed"
+	ErrItemLimitExceeded     = "ErrItemLimitHit"
+	ErrQuantityInvalid       = "ErrOrdQtyBad"
+	ErrCustomerEmailRequired = "ErrCustEmailReq"
+	ErrCustomerEmailInvalid  = "ErrCustEmailBad"
+	ErrOrderNoInvalid        = "ErrOrderNoBad"
+	ErrStatusInvalid         = "ErrOrdStatusBad"
 
-	ErrCurrencyUnknown = "order.err.currencyUnknown"
+	ErrCurrencyUnknown = "ErrOrdCurrUnk"
 
-	ErrNoteTooLong = "order.err.noteTooLong"
+	ErrNoteTooLong = "ErrNoteTooLong"
 )
 
 const (
-	ErrOrderNotFound = "order.err.orderNotFound"
-	ErrOrderNoTaken  = "order.err.orderNoTaken"
+	ErrOrderNotFound = "ErrOrdOrderMiss"
+	ErrOrderNoTaken  = "ErrOrderNoTaken"
 
-	ErrOrderHasNoItems = "order.err.orderHasNoItems"
+	ErrOrderHasNoItems = "ErrOrdNoLines"
 
 	ErrOrderFrozen = "order.err.orderFrozen"
 )
 
 const (
-	ErrStatusTransition     = "order.err.statusTransition"
-	ErrOrderNotCancellable  = "order.err.orderNotCancellable"
-	ErrOrderNotRefundable   = "order.err.orderNotRefundable"
-	ErrAlreadyCancelled     = "order.err.alreadyCancelled"
-	ErrAlreadyRefunded      = "order.err.alreadyRefunded"
-	ErrCancelReasonRequired = "order.err.cancelReasonRequired"
+	ErrStatusTransition     = "ErrTransition"
+	ErrOrderNotCancellable  = "ErrOrdNoCancel"
+	ErrOrderNotRefundable   = "ErrOrdNoRefund"
+	ErrAlreadyCancelled     = "ErrOrdWasVoid"
+	ErrAlreadyRefunded      = "ErrAlreadyRfd"
+	ErrCancelReasonRequired = "ErrCancelWhyReq"
 )
 
 const (
-	ErrPaymentMethodRequired = "order.err.paymentMethodRequired"
+	ErrPaymentMethodRequired = "ErrPayMethodReq"
 
-	ErrPaymentChannelFailed = "order.err.paymentChannelFailed"
+	ErrPaymentChannelFailed = "ErrOrdPayChan"
 )
 
 const (
-	MsgReturnRequested = "order.msg.returnRequested"
-	MsgReturnApproved  = "order.msg.returnApproved"
-	MsgReturnRejected  = "order.msg.returnRejected"
-	MsgReturnReceived  = "order.msg.returnReceived"
-	MsgReturnCancelled = "order.msg.returnCancelled"
+	MsgReturnRequested = "MsgRetRequested"
+	MsgReturnApproved  = "MsgReturnAppr"
+	MsgReturnRejected  = "MsgReturnReject"
+	MsgReturnReceived  = "MsgReturnRecvd"
+	MsgReturnCancelled = "MsgRetCanceled"
 
-	ErrReturnNotFound             = "order.err.returnNotFound"
-	ErrReturnItemsRequired        = "order.err.returnItemsRequired"
-	ErrReturnQuantityInvalid      = "order.err.returnQuantityInvalid"
-	ErrReturnQuantityExceeded     = "order.err.returnQuantityExceeded"
-	ErrReturnReasonRequired       = "order.err.returnReasonRequired"
-	ErrReturnNotCancellable       = "order.err.returnNotCancellable"
-	ErrReturnOrderNotReturnable   = "order.err.returnOrderNotReturnable"
-	ErrReturnNotReviewable        = "order.err.returnNotReviewable"
-	ErrReturnNotReceivable        = "order.err.returnNotReceivable"
-	ErrReturnRejectReasonRequired = "order.err.returnRejectReasonRequired"
+	ErrReturnNotFound             = "ErrReturnMiss"
+	ErrReturnItemsRequired        = "ErrRetNeedItems"
+	ErrReturnQuantityInvalid      = "ErrReturnQtyBad"
+	ErrReturnQuantityExceeded     = "ErrReturnQtyHit"
+	ErrReturnReasonRequired       = "ErrReturnWhyReq"
+	ErrReturnNotCancellable       = "ErrRetNoCancel"
+	ErrReturnOrderNotReturnable   = "ErrOrdNoReturn"
+	ErrReturnNotReviewable        = "ErrRetNoReview"
+	ErrReturnNotReceivable        = "ErrRetNoReceive"
+	ErrReturnRejectReasonRequired = "ErrRetNeedWhy"
 	ErrReturnRequestConflict      = "ErrRetReqClash"
 )
 
 const (
-	ErrVariantNotFound   = "order.err.variantNotFound"
-	ErrStockInsufficient = "order.err.stockInsufficient"
-	ErrStockUnavailable  = "order.err.stockUnavailable"
+	ErrVariantNotFound   = "ErrOrdVarMiss"
+	ErrStockInsufficient = "ErrOrdStockLow"
+	ErrStockUnavailable  = "ErrOrdStockNA"
 )
 
 const (
-	ErrOrderNotShippable      = "order.err.orderNotShippable"
-	ErrShipQuantityExceeded   = "order.err.shipQuantityExceeded"
-	ErrShipLinesRequired      = "order.err.shipLinesRequired"
-	ErrShipRequestKeyConflict = "order.err.shipRequestKeyConflict"
-	ErrShipWarehouseRequired  = "order.err.shipWarehouseRequired"
+	ErrOrderNotShippable      = "ErrOrdNoShip"
+	ErrShipQuantityExceeded   = "ErrShipQtyHit"
+	ErrShipLinesRequired      = "ErrShipLinesReq"
+	ErrShipRequestKeyConflict = "ErrShipKeyClash"
+	ErrShipWarehouseRequired  = "ErrOrdShipWhReq"
 
-	ErrCarrierNotFound  = "order.err.carrierNotFound"
-	ErrCarrierCodeTaken = "order.err.carrierCodeTaken"
+	ErrCarrierNotFound  = "ErrCarrierMiss"
+	ErrCarrierCodeTaken = "ErrCarrierDup"
 
-	ErrCarrierTemplateInvalid = "order.err.carrierTemplateInvalid"
-	ErrCarrierStatusInvalid   = "order.err.carrierStatusInvalid"
+	ErrCarrierTemplateInvalid = "ErrShipTplBad"
+	ErrCarrierStatusInvalid   = "ErrCarrierBad"
 )
 
 const (
@@ -158,44 +158,44 @@ var UserFacingMessages = []string{
 }
 
 const (
-	MsgCouponCreated = "order.msg.couponCreated"
-	MsgCouponUpdated = "order.msg.couponUpdated"
-	MsgCouponDeleted = "order.msg.couponDeleted"
+	MsgCouponCreated = "MsgCpnCreated"
+	MsgCouponUpdated = "MsgCpnUpdated"
+	MsgCouponDeleted = "MsgCpnDeleted"
 
-	ErrCouponNotFound      = "order.err.couponNotFound"
-	ErrCouponCodeRequired  = "order.err.couponCodeRequired"
-	ErrCouponCodeTaken     = "order.err.couponCodeTaken"
-	ErrCouponTypeInvalid   = "order.err.couponTypeInvalid"
-	ErrCouponValueInvalid  = "order.err.couponValueInvalid"
-	ErrCouponWindowInvalid = "order.err.couponWindowInvalid"
-	ErrCouponDisabled      = "order.err.couponDisabled"
-	ErrCouponNotStarted    = "order.err.couponNotStarted"
-	ErrCouponExpired       = "order.err.couponExpired"
-	ErrCouponExhausted     = "order.err.couponExhausted"
-	ErrCouponUserLimit     = "order.err.couponUserLimit"
-	ErrCouponMinSubtotal   = "order.err.couponMinSubtotal"
-	ErrCouponInUse         = "order.err.couponInUse"
+	ErrCouponNotFound      = "ErrCouponMiss"
+	ErrCouponCodeRequired  = "ErrCpnNeedCode"
+	ErrCouponCodeTaken     = "ErrCpnCodeDup"
+	ErrCouponTypeInvalid   = "ErrCpnBadType"
+	ErrCouponValueInvalid  = "ErrCpnBadVal"
+	ErrCouponWindowInvalid = "ErrCpnBadWindow"
+	ErrCouponDisabled      = "ErrOrdCouponOff"
+	ErrCouponNotStarted    = "ErrCpnNotYet"
+	ErrCouponExpired       = "ErrOrdCouponExp"
+	ErrCouponExhausted     = "ErrCouponUsedUp"
+	ErrCouponUserLimit     = "ErrCpnUserCap"
+	ErrCouponMinSubtotal   = "ErrCouponMinSub"
+	ErrCouponInUse         = "ErrCouponInUse"
 )
 
 const (
-	BulkNoneSelected = "order.bulk.noneSelected"
-	BulkAllDone      = "order.bulk.allDone"
-	BulkAllSkipped   = "order.bulk.allSkipped"
-	BulkPartial      = "order.bulk.partial"
+	BulkNoneSelected = "ordBulkNoneSel"
+	BulkAllDone      = "ordBulkAllDone"
+	BulkAllSkipped   = "ordBulkSkipAll"
+	BulkPartial      = "ordBulkPartial"
 
-	BulkVerbFlowed    = "order.bulk.verb.flowed"
-	BulkVerbCancelled = "order.bulk.verb.cancelled"
-	BulkVerbApproved  = "order.bulk.verb.approved"
-	BulkVerbRejected  = "order.bulk.verb.rejected"
-	BulkVerbDeleted   = "order.bulk.verb.deleted"
-	BulkVerbDisabled  = "order.bulk.verb.disabled"
-	BulkVerbEnabled   = "order.bulk.verb.enabled"
+	BulkVerbFlowed    = "ordVerbFlowed"
+	BulkVerbCancelled = "ordVerbCanceled"
+	BulkVerbApproved  = "ordVerbApproved"
+	BulkVerbRejected  = "ordVerbRejected"
+	BulkVerbDeleted   = "ordVerbDeleted"
+	BulkVerbDisabled  = "ordVerbDisabled"
+	BulkVerbEnabled   = "ordVerbEnabled"
 
-	BulkNounOrder  = "order.bulk.noun.order"
-	BulkNounReturn = "order.bulk.noun.return"
-	BulkNounCoupon = "order.bulk.noun.coupon"
+	BulkNounOrder  = "ordNounOrder"
+	BulkNounReturn = "ordNounReturn"
+	BulkNounCoupon = "ordNounCoupon"
 
-	BulkCouponTargetInvalid = "order.bulk.couponTargetInvalid"
+	BulkCouponTargetInvalid = "ErrCpnBadTarget"
 
 	BulkCancelReasonRequired = "ErrOrdCancelWhy"
 
@@ -240,24 +240,20 @@ func OrderStatusTone(status string) string {
 	}
 }
 
-const CreatedViaKeyPrefix = "admin.orders.created_via."
-
 func CreatedViaLabel(v string) (key, fallback string) {
 	switch strings.TrimSpace(v) {
 	case "checkout":
-		return CreatedViaKeyPrefix + "checkout", "访客结算"
+		return "ordViaCheckout", "访客结算"
 	case "admin":
-		return CreatedViaKeyPrefix + "admin", "后台自建"
+		return "ordViaAdmin", "后台自建"
 	case "api":
-		return CreatedViaKeyPrefix + "api", "接口"
+		return "ordViaApi", "接口"
 	case "":
 		return "", "—"
 	default:
 		return "", v
 	}
 }
-
-const FulfillmentKeyPrefix = "admin.orders.fulfillment."
 
 var FulfillmentStatuses = []string{
 	"pending", "paid", "partial", "shipped", "received", "returned",
@@ -267,29 +263,29 @@ var FulfillmentStatuses = []string{
 func FulfillmentLabel(v string) (key, fallback string) {
 	switch strings.TrimSpace(v) {
 	case "pending":
-		return FulfillmentKeyPrefix + "pending", "待履约"
+		return "ordFulPending", "待履约"
 	case "paid":
-		return FulfillmentKeyPrefix + "paid", "待发货"
+		return "ordFulPaid", "待发货"
 	case "partial":
-		return FulfillmentKeyPrefix + "partial", "部分发货"
+		return "ordFulPartial", "部分发货"
 	case "shipped":
-		return FulfillmentKeyPrefix + "shipped", "已发货"
+		return "ordFulShipped", "已发货"
 	case "received":
-		return FulfillmentKeyPrefix + "received", "已收货"
+		return "ordFulReceived", "已收货"
 	case "returned":
-		return FulfillmentKeyPrefix + "returned", "已退货"
+		return "ordFulReturned", "已退货"
 	case "return_done":
-		return FulfillmentKeyPrefix + "return_done", "退货完成"
+		return "ordFulRetDone", "退货完成"
 	case "reship":
-		return FulfillmentKeyPrefix + "reship", "换货补发"
+		return "ordFulReship", "换货补发"
 	case "exception":
-		return FulfillmentKeyPrefix + "exception", "履约异常"
+		return "ordFulException", "履约异常"
 	case "failed":
-		return FulfillmentKeyPrefix + "failed", "履约失败"
+		return "ordFulFailed", "履约失败"
 	case "cancelled":
-		return FulfillmentKeyPrefix + "cancelled", "已取消"
+		return "ordFulCancelled", "已取消"
 	case "refunded":
-		return FulfillmentKeyPrefix + "refunded", "已退款"
+		return "ordFulRefunded", "已退款"
 	case "":
 		return "", "—"
 	default:
@@ -313,12 +309,12 @@ func FulfillmentTone(v string) string {
 }
 
 const (
-	ReturnStatusKeyRequested = "admin.returns.status.requested"
-	ReturnStatusKeyApproved  = "admin.returns.status.approved"
-	ReturnStatusKeyReceived  = "admin.returns.status.received"
-	ReturnStatusKeyCompleted = "admin.returns.status.completed"
-	ReturnStatusKeyRejected  = "admin.returns.status.rejected"
-	ReturnStatusKeyCancelled = "admin.returns.status.cancelled"
+	ReturnStatusKeyRequested = "retStatusAsked"
+	ReturnStatusKeyApproved  = "retStatApproved"
+	ReturnStatusKeyReceived  = "retStatReceived"
+	ReturnStatusKeyCompleted = "retStatusDone"
+	ReturnStatusKeyRejected  = "retStatRejected"
+	ReturnStatusKeyCancelled = "retStatCanceled"
 )
 
 func ReturnStatusLabel(status string) (key, fallback string) {
@@ -364,15 +360,15 @@ const (
 func CouponStateLabel(state string) (key, fallback string) {
 	switch strings.TrimSpace(state) {
 	case CouponStateEnabled:
-		return "admin.coupons.status.enabled", "生效中"
+		return "cpnStatusOn", "生效中"
 	case CouponStateDisabled:
-		return "admin.coupons.status.disabled", "已停用"
+		return "cpnStatusOff", "已停用"
 	case CouponStateExpired:
-		return "admin.coupons.status.expired", "已过期"
+		return "cpnStatusExp", "已过期"
 	case CouponStateNotStarted:
-		return "admin.coupons.status.not_started", "未开始"
+		return "cpnNotStarted", "未开始"
 	case CouponStateExhausted:
-		return "admin.coupons.status.exhausted", "已用完"
+		return "cpnStatusUsedUp", "已用完"
 	case "":
 		return "", "—"
 	default:
@@ -394,37 +390,37 @@ func CouponStateTone(state string) string {
 }
 
 const (
-	OrderNewOptionAvailable = "admin.order_new.option.available"
+	OrderNewOptionAvailable = "ordNewOptAvail"
 
-	CouponsHeading  = "admin.coupons.heading"
-	OrdersHeading   = "admin.orders.heading"
-	ReturnsHeading  = "admin.returns.heading"
-	OrderSalesTitle = "admin.order.sales.title"
+	CouponsHeading  = "cpnHeading"
+	OrdersHeading   = "ordHeading"
+	ReturnsHeading  = "retHeading"
+	OrderSalesTitle = "ordDtlSalesTtl"
 
-	PendingShipTitle = "admin.order.pendingShip.title"
+	PendingShipTitle = "ordPendingShip"
 
 	// 阶段 E：订单设置 / 订单概览 / 商品概览。
 	OrderSettingsTitle   = "oeSetTitle"
 	OrderOverviewTitle   = "oeOvTitle"
 	ProductOverviewTitle = "poOvTitle"
-	OrderCarriersTitle   = "admin.order.carriers.title"
+	OrderCarriersTitle   = "carrierTitle"
 
-	OrderActionTransitionTitle = "admin.orders.action.transition"
-	OrderActionCancelTitle     = "admin.orders.action.cancel"
-	OrderActionRefundTitle     = "admin.orders.action.refund"
-	OrderActionNoteTitle       = "admin.orders.note.heading"
+	OrderActionTransitionTitle = "ordTransition"
+	OrderActionCancelTitle     = "ordActionCancel"
+	OrderActionRefundTitle     = "ordActionRefund"
+	OrderActionNoteTitle       = "ordNoteHeading"
 
-	ReturnActionApproveTitle     = "admin.returns.action.approve"
-	ReturnActionRejectTitle      = "admin.returns.action.reject"
-	ReturnActionReceiveTitle     = "admin.returns.action.receive"
-	ReturnActionRetryRefundTitle = "admin.returns.action.retry_refund"
+	ReturnActionApproveTitle     = "retActApprove"
+	ReturnActionRejectTitle      = "retActionReject"
+	ReturnActionReceiveTitle     = "retActReceive"
+	ReturnActionRetryRefundTitle = "retActRetryRfd"
 
-	CouponFormInvalidID      = "admin.coupons.form.invalid_id"
-	CouponFormForeignProject = "admin.coupons.form.foreign_project"
+	CouponFormInvalidID      = "cpnFormBadId"
+	CouponFormForeignProject = "cpnForeignProj"
 
-	OrderNewFieldCountryNone = "admin.order_new.field.country_none"
+	OrderNewFieldCountryNone = "ordNoCountry"
 
-	OrderNewFieldCurrency    = "admin.order_new.field.currency"
-	OrderNewFieldCurrencyUse = "admin.order_new.field.currency_default"
-	OrderNewHintCurrency     = "admin.order_new.hint.currency"
+	OrderNewFieldCurrency    = "ordNewCurrency"
+	OrderNewFieldCurrencyUse = "ordNewCurrDef"
+	OrderNewHintCurrency     = "ordNewHintCurr"
 )

@@ -8,44 +8,44 @@ import (
 )
 
 const (
-	MsgTierCreated      = "membership.msg.tierCreated"
-	MsgTierUpdated      = "membership.msg.tierUpdated"
-	MsgTierDeleted      = "membership.msg.tierDeleted"
-	MsgEntitlementSaved = "membership.msg.entitlementSaved"
-	MsgAssignSet        = "membership.msg.assignSet"
-	MsgAssignUnlocked   = "membership.msg.assignUnlocked"
+	MsgTierCreated      = "MsgTierCreated"
+	MsgTierUpdated      = "MsgTierUpdated"
+	MsgTierDeleted      = "MsgTierDeleted"
+	MsgEntitlementSaved = "MsgMbrEntSaved"
+	MsgAssignSet        = "MsgMbrAssignSet"
+	MsgAssignUnlocked   = "MsgMbrUnlocked"
 )
 
 const (
-	ErrInvalidParam = "membership.err.invalidParam"
+	ErrInvalidParam = "ErrMbrBadParam"
 
-	ErrNotFound = "membership.err.notFound"
+	ErrNotFound = "ErrMbrNotFound"
 
-	ErrTierNameTaken = "membership.err.tierNameTaken"
+	ErrTierNameTaken = "ErrMbrTierDup"
 
-	ErrThresholdTaken = "membership.err.thresholdTaken"
+	ErrThresholdTaken = "ErrLimitTaken"
 
-	ErrDefaultTierExists = "membership.err.defaultTierExists"
+	ErrDefaultTierExists = "ErrMbrDefDup"
 
-	ErrDefaultTierRequired = "membership.err.defaultTierRequired"
+	ErrDefaultTierRequired = "ErrDefTierNeed"
 
-	ErrDefaultTierMissing = "membership.err.defaultTierMissing"
+	ErrDefaultTierMissing = "ErrDefTierMiss"
 
-	ErrTierInUse = "membership.err.tierInUse"
+	ErrTierInUse = "ErrMbrTierInUse"
 
-	ErrEntitlementKind = "membership.err.entitlementKind"
+	ErrEntitlementKind = "ErrMbrEntKind"
 
-	ErrEntitlementValue = "membership.err.entitlementValue"
+	ErrEntitlementValue = "ErrMbrEntValue"
 
-	ErrThresholdInvalid = "membership.err.thresholdInvalid"
+	ErrThresholdInvalid = "ErrMbrLimitBad"
 
-	ErrUserRequired = "membership.err.userRequired"
+	ErrUserRequired = "ErrMbrUserNeed"
 
-	ErrProjectRequired = "membership.err.projectRequired"
+	ErrProjectRequired = "ErrMbrProjNeed"
 
-	ErrManualNotLocked = "membership.err.manualNotLocked"
+	ErrManualNotLocked = "ErrMbrNotLocked"
 
-	ErrRecalcUnavailable = "membership.err.recalcUnavailable"
+	ErrRecalcUnavailable = "ErrMbrRecalcNA"
 )
 
 const (
@@ -61,8 +61,8 @@ const (
 )
 
 const (
-	PageTiersTitle       = "admin.membership.title"
-	PageAssignmentsTitle = "admin.membership.assign.title"
+	PageTiersTitle       = "mbrTtl"
+	PageAssignmentsTitle = "mbrAsnTitle"
 )
 
 var EntitlementKinds = []string{KindFreeShipping, KindDiscount}

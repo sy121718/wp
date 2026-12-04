@@ -9,6 +9,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
 )
 
@@ -260,8 +261,11 @@ func TestChangeResultTextWarnsOnCacheMiss(t *testing.T) {
 }
 
 func TestReasonsTextMarksBuiltinAndDirection(t *testing.T) {
+	const key = "invReasonBuyIn"
+	i18n.InjectForTest(map[string]map[string]string{key: {i18n.GetDefaultLang(): "采购入库"}}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	stub := &stubStock{reasons: []*inventorydto.ReasonResp{
-		{Code: "purchase_in", Name: "采购入库", IsBuiltin: true},
+		{Code: "purchase_in", Name: key, IsBuiltin: true},
 		{Code: "my_custom", Name: "自定义原因"},
 	}}
 	tools := mustWriteTools(t, stub)
@@ -320,9 +324,9 @@ func TestStockChangeIsIdempotent(t *testing.T) {
 }
 
 func TestReasonNameNeverLeaksI18nKey(t *testing.T) {
-	builtin := &inventorydto.ReasonResp{Code: "purchase_in", Name: "inventory.reason.purchase_in", IsBuiltin: true}
+	builtin := &inventorydto.ReasonResp{Code: "purchase_in", Name: "invReasonBuyIn", IsBuiltin: true}
 	got := reasonName(builtin)
-	if strings.Contains(got, "inventory.reason.") {
+	if got == builtin.Name {
 		t.Errorf("内置原因名不该是裸 i18n key：%q", got)
 	}
 	if got != "purchase_in" && got != "采购入库" {
@@ -338,7 +342,7 @@ func TestReasonNameNeverLeaksI18nKey(t *testing.T) {
 func TestReasonsTextCarriesID(t *testing.T) {
 	list := []*inventorydto.ReasonResp{
 		{ID: "10", Code: "store_pickup_out", Name: "门店自提出库", Direction: "out"},
-		{ID: "3", Code: "sale_out", Name: "inventory.reason.sale_out", Direction: "out", IsBuiltin: true},
+		{ID: "3", Code: "sale_out", Name: "invWhySale", Direction: "out", IsBuiltin: true},
 	}
 	text := reasonsText("out", list)
 	if !strings.Contains(text, "id=10") || !strings.Contains(text, "id=3") {

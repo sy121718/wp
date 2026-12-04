@@ -280,11 +280,11 @@ func couponPageData() map[string]any {
 
 		"StatusValues": []string{"enabled", "disabled", "expired", "exhausted"},
 		"StateLabels": map[string]map[string]any{
-			"enabled":     {"Key": "admin.coupons.status.enabled", "Fallback": "生效中"},
-			"disabled":    {"Key": "admin.coupons.status.disabled", "Fallback": "已停用"},
-			"expired":     {"Key": "admin.coupons.status.expired", "Fallback": "已过期"},
-			"not_started": {"Key": "admin.coupons.status.not_started", "Fallback": "未开始"},
-			"exhausted":   {"Key": "admin.coupons.status.exhausted", "Fallback": "已用完"},
+			"enabled":     {"Key": "cpnStatusOn", "Fallback": "生效中"},
+			"disabled":    {"Key": "cpnStatusOff", "Fallback": "已停用"},
+			"expired":     {"Key": "cpnStatusExp", "Fallback": "已过期"},
+			"not_started": {"Key": "cpnNotStarted", "Fallback": "未开始"},
+			"exhausted":   {"Key": "cpnStatusUsedUp", "Fallback": "已用完"},
 		},
 		"FilterStatus": "", "FilterStatusValid": false,
 		"LoadErr": "",

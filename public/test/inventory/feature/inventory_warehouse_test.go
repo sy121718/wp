@@ -218,17 +218,17 @@ func TestWarehouseCreateAndDefaultFallback(t *testing.T) {
 
 	if err = f.inventory.DeleteWarehouse(ctx, &inventorydto.DeleteWarehouseReq{ID: sh.ID}); err == nil ||
 		err.Error() != inventoryenums.ErrWarehouseIsDefault {
-		t.Fatalf("删除默认仓应返回 ErrWarehouseIsDefault，实际 %v", err)
+		t.Fatalf("删除默认仓应返回 ErrWhIsDefault，实际 %v", err)
 	}
 	disabled := inventoryenums.StatusDisabled
 	if _, err = f.inventory.UpdateWarehouse(ctx, &inventorydto.UpdateWarehouseReq{ID: sh.ID, Status: &disabled}); err == nil ||
 		err.Error() != inventoryenums.ErrWarehouseIsDefault {
-		t.Fatalf("停用默认仓应返回 ErrWarehouseIsDefault，实际 %v", err)
+		t.Fatalf("停用默认仓应返回 ErrWhIsDefault，实际 %v", err)
 	}
 	no := false
 	if _, err = f.inventory.UpdateWarehouse(ctx, &inventorydto.UpdateWarehouseReq{ID: sh.ID, IsDefault: &no}); err == nil ||
 		err.Error() != inventoryenums.ErrWarehouseIsDefault {
-		t.Fatalf("取消默认标记应返回 ErrWarehouseIsDefault，实际 %v", err)
+		t.Fatalf("取消默认标记应返回 ErrWhIsDefault，实际 %v", err)
 	}
 
 	if err = f.inventory.DeleteWarehouse(ctx, &inventorydto.DeleteWarehouseReq{ID: sz.ID}); err != nil {
@@ -238,13 +238,13 @@ func TestWarehouseCreateAndDefaultFallback(t *testing.T) {
 	if _, err = f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: f.projectID, Code: "sh", Name: "重复短码",
 	}); err == nil || err.Error() != inventoryenums.ErrWarehouseCodeTaken {
-		t.Fatalf("重复短码应返回 ErrWarehouseCodeTaken，实际 %v", err)
+		t.Fatalf("重复短码应返回 ErrWhCodeTaken，实际 %v", err)
 	}
 	for _, bad := range []string{"S_1", "苏州", "TOOLONGCODE"} {
 		if _, err = f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 			ProjectID: f.projectID, Code: bad, Name: "非法短码",
 		}); err == nil || err.Error() != inventoryenums.ErrWarehouseCodeInvalid {
-			t.Fatalf("非法短码 %q 应返回 ErrWarehouseCodeInvalid，实际 %v", bad, err)
+			t.Fatalf("非法短码 %q 应返回 ErrWhCodeBad，实际 %v", bad, err)
 		}
 	}
 

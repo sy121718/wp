@@ -159,7 +159,7 @@ func TestTrackedStockKeepsExistingBehavior(t *testing.T) {
 
 	err := changeOut(f, p, v, wh.ID, 6, "SO-OVER")
 	if err == nil || err.Error() != inventoryenums.ErrStockInsufficient {
-		t.Fatalf("跟踪行超卖应报 ErrStockInsufficient，实际 %v", err)
+		t.Fatalf("跟踪行超卖应报 ErrStockLow，实际 %v", err)
 	}
 	if got := f.stockQty(t, v.ID, wh.ID); got != 5 {
 		t.Fatalf("超卖被拒后数量应保持 5，实际 %d", got)
@@ -180,7 +180,7 @@ func TestTrackedStockKeepsExistingBehavior(t *testing.T) {
 
 	if err := changeOut(f, p, v, wh.ID, 1, "SO-AGAIN"); err == nil ||
 		err.Error() != inventoryenums.ErrStockInsufficient {
-		t.Fatalf("卖光的跟踪行再出库应报 ErrStockInsufficient，实际 %v", err)
+		t.Fatalf("卖光的跟踪行再出库应报 ErrStockLow，实际 %v", err)
 	}
 }
 
@@ -511,14 +511,14 @@ func TestTrackQuantityI18nSeeded(t *testing.T) {
 		return
 	}
 	keys := []string{
-		"ErrStockQuantityRequired",
-		"ErrStockUntrackedQuantity",
-		"admin.inventory.stock.unlimited",
-		"admin.inventory.stock.notStocked",
-		"admin.inventory.stock.track",
-		"admin.inventory.stock.col.tracking",
-		"admin.inventory.stock.qtyPh",
-		"admin.inventory.stock.save",
+		"ErrStockQtyNeed",
+		"ErrStkQtyNoTrk",
+		"stkUnlimited",
+		"stkNotStocked",
+		"stkTrack",
+		"stkColTracking",
+		"stkQtyPh",
+		"stkSave",
 	}
 	for _, key := range keys {
 		var n int
@@ -531,7 +531,7 @@ func TestTrackQuantityI18nSeeded(t *testing.T) {
 	}
 	var value string
 	if err := f.db.Raw("SELECT item_value FROM sys_i18n WHERE item_key = ? AND lang = 'zh-CN'",
-		"admin.inventory.stock.unlimited").Scan(&value).Error; err != nil {
+		"stkUnlimited").Scan(&value).Error; err != nil {
 		t.Fatalf("读中文词条失败: %v", err)
 	}
 	if strings.TrimSpace(value) == "" || strings.Contains(value, "admin.inventory") {

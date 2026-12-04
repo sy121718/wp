@@ -10,37 +10,37 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="form-grid">
         <div class="form-field">
-            <label class="form-label req" for="sku-new-warehouse">{{ t("admin.inventory.sku.col.warehouse", "仓库") }}</label>
+            <label class="form-label req" for="sku-new-warehouse">{{ t("skuColWarehouse", "仓库") }}</label>
             <select class="form-select" id="sku-new-warehouse" name="warehouseId" required>
-                <option value="">{{ t("admin.inventory.create.warehousePh", "选择仓库") }}</option>
+                <option value="">{{ t("invCreateWhPh", "选择仓库") }}</option>
                 {{range _, w := .Warehouses}}
                 <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                 {{end}}
             </select>
         </div>
         <div class="form-field">
-            <label class="form-label req" for="sku-new-code">{{ t("admin.inventory.stock_skus.skuCode", "仓库 SKU 编码") }}</label>
-            <input class="form-input" id="sku-new-code" type="text" name="skuCode" required autocomplete="off" placeholder="{{ t("admin.inventory.stock_skus.skuCodePh", "这个仓里的货号（不带仓码前缀）") }}">
-            <p class="hint">{{ t("admin.inventory.stock_skus.skuCodeHint", "同一仓里编码唯一。带不带仓码前缀都可以，服务端会归一（剥掉前缀后按「仓 + 编码」判重）。") }}</p>
+            <label class="form-label req" for="sku-new-code">{{ t("skuSkuCode", "仓库 SKU 编码") }}</label>
+            <input class="form-input" id="sku-new-code" type="text" name="skuCode" required autocomplete="off" placeholder="{{ t("skuSkuCodePh", "这个仓里的货号（不带仓码前缀）") }}">
+            <p class="hint">{{ t("skuSkuCodeHint", "同一仓里编码唯一。带不带仓码前缀都可以，服务端会归一（剥掉前缀后按「仓 + 编码」判重）。") }}</p>
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-name">{{ t("admin.inventory.stock_skus.name", "商品名称") }}</label>
-            <input class="form-input" id="sku-new-name" type="text" name="name" autocomplete="off" maxlength="200" placeholder="{{ t("admin.inventory.stock_skus.namePh", "运营看得懂的名字（如 红茶 500ml）") }}">
+            <label class="form-label" for="sku-new-name">{{ t("skuName", "商品名称") }}</label>
+            <input class="form-input" id="sku-new-name" type="text" name="name" autocomplete="off" maxlength="200" placeholder="{{ t("skuNamePh", "运营看得懂的名字（如 红茶 500ml）") }}">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-external">{{ t("admin.inventory.sku.col.externalSku", "外部编码") }}</label>
-            <input class="form-input" id="sku-new-external" type="text" name="externalSku" autocomplete="off" maxlength="128" placeholder="{{ t("admin.inventory.sku.externalSku.ph", "留空 = 该仓用我们的 SKU") }}">
+            <label class="form-label" for="sku-new-external">{{ t("skuColExtSku", "外部编码") }}</label>
+            <input class="form-input" id="sku-new-external" type="text" name="externalSku" autocomplete="off" maxlength="128" placeholder="{{ t("skuExtSkuPh", "留空 = 该仓用我们的 SKU") }}">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-barcode">{{ t("admin.inventory.stock_skus.barcode", "条码") }}</label>
+            <label class="form-label" for="sku-new-barcode">{{ t("skuBarcode", "条码") }}</label>
             <input class="form-input" id="sku-new-barcode" type="text" name="barcode" autocomplete="off" maxlength="64">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-image">{{ t("admin.inventory.stock_skus.imageUrl", "图片地址") }}</label>
+            <label class="form-label" for="sku-new-image">{{ t("skuImageUrl", "图片地址") }}</label>
             <input class="form-input" id="sku-new-image" type="text" name="imageUrl" autocomplete="off" maxlength="512">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-qty">{{ t("admin.inventory.stock_skus.initialQty", "初始数量") }}</label>
+            <label class="form-label" for="sku-new-qty">{{ t("skuInitialQty", "初始数量") }}</label>
             <input class="form-input" id="sku-new-qty" type="number" name="quantity" value="0" inputmode="numeric" step="1" min="0">
         </div>
         <div class="form-field">
@@ -49,43 +49,43 @@
             <p class="hint">{{ t("invAlertHint", "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。") }}</p>
         </div>
         <div class="form-field">
-            <label class="checkbox"><input type="checkbox" name="trackQuantity" value="1" checked> {{ t("admin.inventory.stock.track", "按数量跟踪（不勾 = 无限库存）") }}</label>
+            <label class="checkbox"><input type="checkbox" name="trackQuantity" value="1" checked> {{ t("stkTrack", "按数量跟踪（不勾 = 无限库存）") }}</label>
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-cost">{{ t("admin.inventory.stock_skus.cost", "成本价") }}</label>
-            <input class="form-input" id="sku-new-cost" type="text" name="costPrice" inputmode="decimal" autocomplete="off" placeholder="{{ t("admin.inventory.stock_skus.costPh", "留空 = 尚未核算（不是 0）") }}">
+            <label class="form-label" for="sku-new-cost">{{ t("skuCost", "成本价") }}</label>
+            <input class="form-input" id="sku-new-cost" type="text" name="costPrice" inputmode="decimal" autocomplete="off" placeholder="{{ t("skuCostPh", "留空 = 尚未核算（不是 0）") }}">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-freight">{{ t("admin.inventory.stock_skus.col.freight", "运费") }}</label>
+            <label class="form-label" for="sku-new-freight">{{ t("skuColFreight", "运费") }}</label>
             <input class="form-input" id="sku-new-freight" type="text" name="freightPrice" inputmode="decimal" autocomplete="off" placeholder="70">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-currency">{{ t("admin.inventory.stock_skus.costCurrency", "成本币种") }}</label>
+            <label class="form-label" for="sku-new-currency">{{ t("skuCostCurrency", "成本币种") }}</label>
             <input class="form-input" id="sku-new-currency" type="text" name="costCurrency" autocomplete="off" placeholder="CNY" maxlength="8">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-base">{{ t("admin.inventory.stock_skus.costBaseCurrency", "基准币种") }}</label>
-            <input class="form-input" id="sku-new-base" type="text" name="costBaseCurrency" autocomplete="off" placeholder="{{ t("admin.inventory.stock_skus.baseCurrencyPh", "留空 = 与成本币种相同") }}" maxlength="8">
+            <label class="form-label" for="sku-new-base">{{ t("skuCostBaseCurr", "基准币种") }}</label>
+            <input class="form-input" id="sku-new-base" type="text" name="costBaseCurrency" autocomplete="off" placeholder="{{ t("skuBaseCurrPh", "留空 = 与成本币种相同") }}" maxlength="8">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-fx">{{ t("admin.inventory.stock_skus.fxRate", "汇率") }}</label>
-            <input class="form-input" id="sku-new-fx" type="text" name="costFxRate" inputmode="decimal" autocomplete="off" placeholder="{{ t("admin.inventory.stock_skus.fxRatePh", "两币不同才需要；留空 = 未固化，不要填 0") }}">
+            <label class="form-label" for="sku-new-fx">{{ t("skuFxRate", "汇率") }}</label>
+            <input class="form-input" id="sku-new-fx" type="text" name="costFxRate" inputmode="decimal" autocomplete="off" placeholder="{{ t("skuFxRatePh", "两币不同才需要；留空 = 未固化，不要填 0") }}">
         </div>
         <div class="form-field">
-            <label class="form-label" for="sku-new-status">{{ t("admin.inventory.col.status", "状态") }}</label>
+            <label class="form-label" for="sku-new-status">{{ t("invColStatus", "状态") }}</label>
             <select class="form-select" id="sku-new-status" name="status">
                 {{range _, o := .StatusOptions}}
-                <option value="{{o.Value}}">{{if o.Value == "active"}}{{t("admin.inventory.status.active", "启用中")}}{{else if o.Value == "disabled"}}{{t("admin.inventory.status.disabled", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
+                <option value="{{o.Value}}">{{if o.Value == "active"}}{{t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{t("invStatusOff", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
                 {{end}}
             </select>
         </div>
         <div class="form-field form-field--wide">
-            <label class="form-label" for="sku-new-remark">{{ t("admin.inventory.stock_skus.remark", "备注") }}</label>
+            <label class="form-label" for="sku-new-remark">{{ t("skuRemark", "备注") }}</label>
             <textarea class="form-textarea" id="sku-new-remark" name="remark" rows="2" maxlength="500"></textarea>
         </div>
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        {{if isset(.Buttons["inventory.stock_create"])}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.inventory.stock_skus.createSubmit", "新建") }}</button>{{end}}
+        {{if isset(.Buttons["inventory.stock_create"])}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("skuCreateSubmit", "新建") }}</button>{{end}}
     </div>
 </form>

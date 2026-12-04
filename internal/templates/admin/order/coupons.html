@@ -28,15 +28,15 @@
 {{base := "/admin/coupons"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{coupons := .Coupons}}
 {{listQuery := .ListQuery}}
-{{unlimited := t("admin.coupons.list.footer.strong_unlimited", "不限")}}
+{{unlimited := t("cpnNoLimitBold", "不限")}}
 {{canCreate := isset(.Buttons["order.coupon_create"])}}
 {{canUpdate := isset(.Buttons["order.coupon_update"])}}
-{{listTitle := t("admin.coupons.list.heading", "优惠码")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s%d%s", listTitle, t("admin.coupons.list.total_lead", "（共 "), .Total, t("admin.coupons.list.total_tail", " 张）"))}}{{end}}
+{{listTitle := t("cpnListHeading", "优惠码")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s%d%s", listTitle, t("cpnListSumLead", "（共 "), .Total, t("cpnListSumTail", " 张）"))}}{{end}}
 <div class="stack coupons-page">
     {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
        而真正的原因就在这一条里。 *}
     {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.coupons.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    <p class="badge badge-warning" role="alert">{{t("cpnErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
     {{if selectedProject}}
@@ -44,14 +44,14 @@
             <form method="get" action="{{base}}" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
-                    <label for="coupons-filter-status">{{t("admin.coupons.col.status", "状态")}}</label>
+                    <label for="coupons-filter-status">{{t("cpnColStatus", "状态")}}</label>
                     <select class="form-select" id="coupons-filter-status" name="status">
-                        <option value="">{{t("admin.coupons.status.all_option", "（状态：全部）")}}</option>
+                        <option value="">{{t("cpnStatusAllOpt", "（状态：全部）")}}</option>
                         {* 白名单外的 status 必须原样回显：service 会以「参数不合法」拒绝这次筛选（页顶有提示），
                            若控件退回「（状态：全部）」而空态写着「这个状态下没有优惠码」，用户既不知道
                            筛了什么、也不知道该清掉什么。合法值由 controller 归一成白名单里的写法再回显。 *}
                         {{if .FilterStatus != "" && !.FilterStatusValid}}
-                        <option value="{{.FilterStatus}}" selected>{{t("admin.coupons.status.unknown_lead", "（未知状态：")}}{{.FilterStatus}}{{t("admin.coupons.status.unknown_tail", "）")}}</option>
+                        <option value="{{.FilterStatus}}" selected>{{t("cpnUnknownLead", "（未知状态：")}}{{.FilterStatus}}{{t("cpnUnknownTail", "）")}}</option>
                         {{end}}
                         {{range _, v := .StatusValues}}
                         <option value="{{v}}" {{if v == .FilterStatus}}selected{{end}}>{{f := .StateLabels[v]}}{{t(f.Key, f.Fallback)}}</option>
@@ -61,11 +61,11 @@
                 <div class="filter-field">
                     <label for="coupons-filter-keyword">{{t("uiFieldKeyword", "关键词")}}</label>
                     <input type="text" class="form-input filter-search" id="coupons-filter-keyword" name="keyword" value="{{.FilterKeyword}}"
-                           placeholder="{{t("admin.coupons.ph.keyword_short", "券码 / 名称")}}" autocomplete="off">
+                           placeholder="{{t("cpnPhKwShort", "券码 / 名称")}}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{t("admin.coupons.filter.submit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.coupons.filter.reset", "重置")}}</a>
+                    <button type="submit" class="btn btn-sm">{{t("cpnFilterSubmit", "筛选")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("cpnFilterReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -83,7 +83,7 @@
         </form>
         {{end}}
         {{if selectedProject}}{{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
         {{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -98,9 +98,9 @@
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(coupons) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                <select class="form-select" name="status" form="cp-bulk-toggle-form" aria-label="{{t("admin.coupons.bulk.target", "目标状态")}}">
-                    <option value="1">{{t("admin.coupons.form.enabled", "启用")}}</option>
-                    <option value="0">{{t("admin.coupons.form.disabled", "停用")}}</option>
+                <select class="form-select" name="status" form="cp-bulk-toggle-form" aria-label="{{t("cpnBulkTarget", "目标状态")}}">
+                    <option value="1">{{t("cpnFormEnabled", "启用")}}</option>
+                    <option value="0">{{t("cpnFormDisabled", "停用")}}</option>
                 </select>
                 {* 批量启停与批量删除的端点不同：各自一个表单承载字段，按钮用 hx-include
                    把勾选行所在的列表表单一起带上。 *}
@@ -109,13 +109,13 @@
                         hx-post="/api/order/coupon/update" hx-include="#cp-list-form, #cp-bulk-toggle-form"
                         hx-target="#cp-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("admin.coupons.bulkToggleConfirm", "把选中的优惠码改成上面选的状态？")}}">{{t("admin.coupons.bulk.toggle", "批量启停")}}</button>
+                        hx-confirm="{{t("cpnBulkFlipAsk", "把选中的优惠码改成上面选的状态？")}}">{{t("cpnBulkToggle", "批量启停")}}</button>
                 <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                         form="cp-bulk-delete-form"
                         hx-post="/api/order/coupon/delete" hx-include="#cp-list-form, #cp-bulk-delete-form"
                         hx-target="#cp-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("admin.coupons.bulkDeleteConfirm", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("admin.coupons.bulk.delete", "批量删除")}}</button>
+                        hx-confirm="{{t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("cpnBulkDelete", "批量删除")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
             {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 hx-include 带上勾选行。 *}
@@ -126,14 +126,14 @@
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
             </form>
             <div id="cp-bulk-result" role="status"></div>
-            <noscript><p class="form-hint">{{t("admin.coupons.write.noJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.coupons.list.heading", "优惠码")}}">
+            <noscript><p class="form-hint">{{t("cpnWriteNoJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
+            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("cpnListHeading", "优惠码")}}">
             <table class="data-table data-table-wide coupons-page-table">
             <thead>
             <tr>
                 <th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>
-                <th>{{t("admin.coupons.col.code", "券码")}}</th><th>{{t("admin.coupons.col.name", "名称")}}</th><th>{{t("admin.coupons.col.discount", "折扣")}}</th><th>{{t("admin.coupons.col.min_subtotal", "门槛")}}</th><th>{{t("admin.coupons.col.usage", "已用 / 上限")}}</th>
-                <th>{{t("admin.coupons.col.per_user", "每人限次")}}</th><th>{{t("admin.coupons.col.window", "时间窗")}}</th><th>{{t("admin.coupons.col.status", "状态")}}</th><th>{{t("admin.coupons.col.remark", "备注")}}</th><th class="col-actions">{{t("admin.coupons.col.actions", "操作")}}</th>
+                <th>{{t("cpnColCode", "券码")}}</th><th>{{t("cpnColName", "名称")}}</th><th>{{t("cpnColDiscount", "折扣")}}</th><th>{{t("cpnColMinSubtot", "门槛")}}</th><th>{{t("cpnColUsage", "已用 / 上限")}}</th>
+                <th>{{t("cpnColPerUser", "每人限次")}}</th><th>{{t("cpnColWindow", "时间窗")}}</th><th>{{t("cpnColStatus", "状态")}}</th><th>{{t("cpnColRemark", "备注")}}</th><th class="col-actions">{{t("cpnColActions", "操作")}}</th>
             </tr>
             </thead>
             <tbody>
@@ -143,16 +143,16 @@
         {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else}}
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{if !selectedProject}}{{t("admin.coupons.list.empty_no_project", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("admin.coupons.list.empty_no_match_lead", "没有匹配「")}}{{.FilterKeyword}}{{t("admin.coupons.list.empty_no_match_tail", "」的优惠码")}}{{else if .FilterStatus}}{{t("admin.coupons.list.empty_by_status", "这个状态下没有优惠码")}}{{else}}{{t("admin.coupons.list.empty_project", "这个工程还没有优惠码")}}{{end}}</p>
+            <p class="empty-title">{{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("cpnNoMatchLead", "没有匹配「")}}{{.FilterKeyword}}{{t("cpnNoMatchTail", "」的优惠码")}}{{else if .FilterStatus}}{{t("cpnNilByStatus", "这个状态下没有优惠码")}}{{else}}{{t("cpnListEmptyPrj", "这个工程还没有优惠码")}}{{end}}</p>
             <div class="empty-actions">
                 {{if !selectedProject}}
-                <a class="btn btn-primary" href="/admin/pages">{{t("admin.coupons.no_project.link", "页面管理")}}</a>
+                <a class="btn btn-primary" href="/admin/pages">{{t("cpnNoProjLink", "页面管理")}}</a>
                 {{else}}
                 {{if canCreate}}
-                <a class="btn btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</a>
+                <a class="btn btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
-                <a class="btn btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.coupons.filter.clear", "清掉筛选")}}</a>
+                <a class="btn btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("cpnFilterClear", "清掉筛选")}}</a>
                 {{end}}
                 {{end}}
             </div>
@@ -162,31 +162,31 @@
             {{else}}
             {{range _, cp := coupons}}
             <tr>
-                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-                <td data-label="{{t("admin.coupons.col.code", "券码")}}"><code>{{cp.Code}}</code></td>
-                <td data-label="{{t("admin.coupons.col.name", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
+                <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
+                <td data-label="{{t("cpnColCode", "券码")}}"><code>{{cp.Code}}</code></td>
+                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
-                <td data-label="{{t("admin.coupons.col.discount", "折扣")}}">{{if cp.DiscountType == "percent"}}{{fill(t("admin.coupons.discount.percent", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("admin.coupons.discount.fixed", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
-                <td data-label="{{t("admin.coupons.col.min_subtotal", "门槛")}}">{{fill(t("admin.coupons.discount.yuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</td>
-                <td data-label="{{t("admin.coupons.col.usage", "已用 / 上限")}}">{{cp.UsedCount}} / {{if cp.MaxUses > 0}}{{cp.MaxUses}}{{else}}{{unlimited}}{{end}}</td>
-                <td data-label="{{t("admin.coupons.col.per_user", "每人限次")}}">{{if cp.PerUserLimit > 0}}{{cp.PerUserLimit}}{{else}}{{unlimited}}{{end}}</td>
+                <td data-label="{{t("cpnColDiscount", "折扣")}}">{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
+                <td data-label="{{t("cpnColMinSubtot", "门槛")}}">{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</td>
+                <td data-label="{{t("cpnColUsage", "已用 / 上限")}}">{{cp.UsedCount}} / {{if cp.MaxUses > 0}}{{cp.MaxUses}}{{else}}{{unlimited}}{{end}}</td>
+                <td data-label="{{t("cpnColPerUser", "每人限次")}}">{{if cp.PerUserLimit > 0}}{{cp.PerUserLimit}}{{else}}{{unlimited}}{{end}}</td>
                 {* 两端都不限时只说一次「不限」，不做「不限 ~ 不限」这种噪音。 *}
-                <td data-label="{{t("admin.coupons.col.window", "时间窗")}}">{{if cp.StartsAt || cp.EndsAt}}{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}{{unlimited}}{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{unlimited}}{{end}}{{else}}{{unlimited}}{{end}}</td>
+                <td data-label="{{t("cpnColWindow", "时间窗")}}">{{if cp.StartsAt || cp.EndsAt}}{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}{{unlimited}}{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{unlimited}}{{end}}{{else}}{{unlimited}}{{end}}</td>
                 {* 徽章颜色按**口径值**判（不是展示文案）：文案会随词条与语言变，拿它当键等于
                    「后台改一句词条 → 徽章静默变灰」。 *}
-                <td data-label="{{t("admin.coupons.col.status", "状态")}}">{{yield badgeOpen(tone=cp.StateTone)}}{{if cp.State}}{{f := .StateLabels[cp.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}{{yield badgeClose()}}</td>
-                <td data-label="{{t("admin.coupons.col.remark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
-                <td class="col-actions" data-label="{{t("admin.coupons.col.actions", "操作")}}">
+                <td data-label="{{t("cpnColStatus", "状态")}}">{{yield badgeOpen(tone=cp.StateTone)}}{{if cp.State}}{{f := .StateLabels[cp.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}{{yield badgeClose()}}</td>
+                <td data-label="{{t("cpnColRemark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
+                <td class="col-actions" data-label="{{t("cpnColActions", "操作")}}">
                     {{if canUpdate}}
-                    <a class="btn btn-sm" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{t("admin.coupons.action.edit", "修改")}}</a>
+                    <a class="btn btn-sm" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{t("cpnActionEdit", "修改")}}</a>
                     {{end}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/coupons/detail?{{listQuery}}&id={{cp.ID}}">{{t("admin.coupons.action.redemptions", "核销记录")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="/admin/coupons/detail?{{listQuery}}&id={{cp.ID}}">{{t("cpnRedemptions", "核销记录")}}</a>
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
                        服务端是整体更新，漏送的字段会被写成零值（把门槛悄悄清零）。
                        表单在表格外用 form="<id>" 关联，避免行内嵌套 form。 *}
-                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" class="btn btn-sm">{{if cp.Status == 1}}{{t("admin.coupons.form.disabled", "停用")}}{{else}}{{t("admin.coupons.form.enabled", "启用")}}{{end}}</button>
-                    <button data-requires-js hidden type="submit" form="coupon-del-{{cp.ID}}" class="btn btn-sm btn-danger">{{t("admin.coupons.action.delete", "删除")}}</button>
+                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" class="btn btn-sm">{{if cp.Status == 1}}{{t("cpnFormDisabled", "停用")}}{{else}}{{t("cpnFormEnabled", "启用")}}{{end}}</button>
+                    <button data-requires-js hidden type="submit" form="coupon-del-{{cp.ID}}" class="btn btn-sm btn-danger">{{t("cpnActionDelete", "删除")}}</button>
                 </td>
             </tr>
             {{end}}
@@ -226,7 +226,7 @@
     <form id="coupon-del-{{cp.ID}}" class="hidden-form" data-write
           hx-post="/api/order/coupon/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
-          hx-confirm="{{t("admin.coupons.list.deleteConfirm", "删除该优惠码？有核销记录的券会被拒绝，请改用停用。")}}">
+          hx-confirm="{{t("cpnDelConfirm", "删除该优惠码？有核销记录的券会被拒绝，请改用停用。")}}">
         <input type="hidden" name="id" value="{{cp.ID}}">
     </form>
     {{end}}

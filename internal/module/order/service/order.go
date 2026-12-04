@@ -607,9 +607,9 @@ func mapStockError(err error) error {
 	}
 	msg := err.Error()
 	switch {
-	case strings.Contains(msg, "ErrStockInsufficient"):
+	case strings.Contains(msg, "ErrStockLow"):
 		return orderenums.Err(orderenums.ErrStockInsufficient)
-	case strings.Contains(msg, "ErrReserveUnderflow"):
+	case strings.Contains(msg, "ErrReserveLow"):
 
 		return orderenums.Err(orderenums.ErrStockUnavailable)
 	case strings.HasPrefix(msg, "Err") || strings.HasPrefix(msg, "order.err."):
@@ -1270,8 +1270,8 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 		SourceType: "order", SourceRef: e.OrderNo, Remark: remark, Lines: lines,
 	}); rerr != nil {
 
-		if strings.Contains(rerr.Error(), "ErrStockNotFound") ||
-			strings.Contains(rerr.Error(), "ErrReserveUnderflow") {
+		if strings.Contains(rerr.Error(), "ErrStockMissing") ||
+			strings.Contains(rerr.Error(), "ErrReserveLow") {
 			return nil
 		}
 		return mapStockError(rerr)

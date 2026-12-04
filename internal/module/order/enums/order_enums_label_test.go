@@ -57,18 +57,18 @@ func TestFulfillmentLabelKeyAndFallback(t *testing.T) {
 	cases := []struct {
 		status, key, fallbackOut string
 	}{
-		{"pending", FulfillmentKeyPrefix + "pending", "待履约"},
-		{"paid", FulfillmentKeyPrefix + "paid", "待发货"},
-		{"partial", FulfillmentKeyPrefix + "partial", "部分发货"},
-		{"shipped", FulfillmentKeyPrefix + "shipped", "已发货"},
-		{"received", FulfillmentKeyPrefix + "received", "已收货"},
-		{"returned", FulfillmentKeyPrefix + "returned", "已退货"},
-		{"return_done", FulfillmentKeyPrefix + "return_done", "退货完成"},
-		{"reship", FulfillmentKeyPrefix + "reship", "换货补发"},
-		{"exception", FulfillmentKeyPrefix + "exception", "履约异常"},
-		{"failed", FulfillmentKeyPrefix + "failed", "履约失败"},
-		{"cancelled", FulfillmentKeyPrefix + "cancelled", "已取消"},
-		{"refunded", FulfillmentKeyPrefix + "refunded", "已退款"},
+		{"pending", "ordFulPending", "待履约"},
+		{"paid", "ordFulPaid", "待发货"},
+		{"partial", "ordFulPartial", "部分发货"},
+		{"shipped", "ordFulShipped", "已发货"},
+		{"received", "ordFulReceived", "已收货"},
+		{"returned", "ordFulReturned", "已退货"},
+		{"return_done", "ordFulRetDone", "退货完成"},
+		{"reship", "ordFulReship", "换货补发"},
+		{"exception", "ordFulException", "履约异常"},
+		{"failed", "ordFulFailed", "履约失败"},
+		{"cancelled", "ordFulCancelled", "已取消"},
+		{"refunded", "ordFulRefunded", "已退款"},
 		{"", "", "—"},
 		{"zzbogus", "", "zzbogus"},
 	}
@@ -101,9 +101,9 @@ func TestCreatedViaLabelKeyAndFallback(t *testing.T) {
 	cases := []struct {
 		via, key, fallbackOut string
 	}{
-		{"checkout", CreatedViaKeyPrefix + "checkout", "访客结算"},
-		{"admin", CreatedViaKeyPrefix + "admin", "后台自建"},
-		{"api", CreatedViaKeyPrefix + "api", "接口"},
+		{"checkout", "ordViaCheckout", "访客结算"},
+		{"admin", "ordViaAdmin", "后台自建"},
+		{"api", "ordViaApi", "接口"},
 		{"", "", "—"},
 		{"zzbogus", "", "zzbogus"},
 	}
@@ -120,11 +120,11 @@ func TestCouponStateLabelKeyAndFallback(t *testing.T) {
 	cases := []struct {
 		state, key, fallbackOut string
 	}{
-		{CouponStateEnabled, "admin.coupons.status.enabled", "生效中"},
-		{CouponStateDisabled, "admin.coupons.status.disabled", "已停用"},
-		{CouponStateExpired, "admin.coupons.status.expired", "已过期"},
-		{CouponStateNotStarted, "admin.coupons.status.not_started", "未开始"},
-		{CouponStateExhausted, "admin.coupons.status.exhausted", "已用完"},
+		{CouponStateEnabled, "cpnStatusOn", "生效中"},
+		{CouponStateDisabled, "cpnStatusOff", "已停用"},
+		{CouponStateExpired, "cpnStatusExp", "已过期"},
+		{CouponStateNotStarted, "cpnNotStarted", "未开始"},
+		{CouponStateExhausted, "cpnStatusUsedUp", "已用完"},
 		{"", "", "—"},
 		{"zzbogus", "", "zzbogus"},
 	}

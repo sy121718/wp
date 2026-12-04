@@ -21,7 +21,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{queryURL("/admin/orders", "project", selectedProject, "from", .From, "to", .To)}}">{{ t("admin.order.sales.toOrders", "订单列表") }}</a>
+            <a class="btn btn-ghost" href="{{queryURL("/admin/orders", "project", selectedProject, "from", .From, "to", .To)}}">{{ t("ordSalesBack", "订单列表") }}</a>
             <a class="btn btn-ghost" href="/admin/products/overview?project={{selectedProject}}">{{ t("poOvTitle", "商品概览") }}</a>
         </div>
     </header>
@@ -94,7 +94,7 @@
                 <thead><tr><th>{{ t("oeOvSource", "来源") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
                 <tbody>
                 {{range _, r := .BySource}}
-                <tr><td data-label="{{ t("oeOvSource", "来源") }}">{{if r.Key == "checkout"}}{{ t("admin.orders.created_via.checkout", "访客结算") }}{{else if r.Key == "admin"}}{{ t("admin.orders.created_via.admin", "后台自建") }}{{else if r.Key == "api"}}{{ t("admin.orders.created_via.api", "接口") }}{{else}}{{r.Label}}{{end}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(r.Sales, cur) }}</td></tr>
+                <tr><td data-label="{{ t("oeOvSource", "来源") }}">{{if r.Key == "checkout"}}{{ t("ordViaCheckout", "访客结算") }}{{else if r.Key == "admin"}}{{ t("ordViaAdmin", "后台自建") }}{{else if r.Key == "api"}}{{ t("ordViaApi", "接口") }}{{else}}{{r.Label}}{{end}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(r.Sales, cur) }}</td></tr>
                 {{end}}
                 </tbody>
             </table>

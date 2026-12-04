@@ -67,7 +67,7 @@ func renderMembershipPage(t *testing.T, tpl string, over map[string]any) string 
 
 func tiersPageFixture(over map[string]any) map[string]any {
 	data := map[string]any{
-		"title": "admin.membership.title", "menu": "membership",
+		"title": "mbrTtl", "menu": "membership",
 		"Projects":        []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}},
 		"SelectedProject": "p-1",
 		"Tiers": []membershipdto.MembershipTierRow{
@@ -87,7 +87,7 @@ func tiersPageFixture(over map[string]any) map[string]any {
 
 func tierEditFixture(over map[string]any) map[string]any {
 	data := map[string]any{
-		"title": "admin.membership.title", "menu": "membership",
+		"title": "mbrTtl", "menu": "membership",
 		"SelectedProject":       "p-1",
 		"KindFreeShippingValue": "free_shipping", "KindDiscountValue": "discount",
 		"ListHref": "/admin/membership?project=p-1",
@@ -187,7 +187,7 @@ func TestMembershipTiersPageEmptyAndLoadFailed(t *testing.T) {
 
 func assignmentsPageFixture(over map[string]any) map[string]any {
 	data := map[string]any{
-		"title": "admin.membership.assign.title", "menu": "membership-assignments",
+		"title": "mbrAsnTitle", "menu": "membership-assignments",
 		"Projects":        []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}},
 		"SelectedProject": "p-1",
 		"TierOptions": []gin.H{

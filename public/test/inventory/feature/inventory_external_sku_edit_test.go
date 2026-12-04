@@ -169,7 +169,7 @@ func TestExternalSKUEditRejectsInvalidCode(t *testing.T) {
 			rec := postExternalSKU(engine, f.projectID, wh.ID, v.ID, v.SKUCode, tc.code)
 
 			assertInventoryJump(t, rec, "err", "外部编码不合法")
-			if strings.Contains(rec.Body.String(), "ErrExternalSKUInvalid") {
+			if strings.Contains(rec.Body.String(), "ErrExtSKUBad") {
 				t.Fatalf("提示页不该出现裸 i18n key：%s", rec.Body.String())
 			}
 
@@ -194,7 +194,7 @@ func TestExternalSKUEditCrossProductConflict(t *testing.T) {
 
 	rec := postExternalSKU(engine, f.projectID, wh.ID, vb.ID, vb.SKUCode, "EXT-SHARED")
 	assertInventoryJump(t, rec, "err", "该外部编码在本仓已挂在另一个商品上")
-	if strings.Contains(rec.Body.String(), "ErrExternalSKUProductConflict") {
+	if strings.Contains(rec.Body.String(), "ErrExtSKUInUse") {
 		t.Fatalf("提示页不该出现裸 i18n key：%s", rec.Body.String())
 	}
 
@@ -331,9 +331,9 @@ func TestExternalSKUEditI18nSeeded(t *testing.T) {
 		return
 	}
 	for _, key := range []string{
-		"admin.inventory.sku.externalSku.ph",
-		"admin.inventory.sku.externalSku.save",
-		"admin.inventory.sku.externalSku.actionHint",
+		"skuExtSkuPh",
+		"skuExtSkuSave",
+		"skuExtSkuHint",
 	} {
 		var count int
 		if err := f.db.Raw("SELECT COUNT(*) FROM sys_i18n WHERE item_key = ?", key).Scan(&count).Error; err != nil {
@@ -346,7 +346,7 @@ func TestExternalSKUEditI18nSeeded(t *testing.T) {
 
 	var value string
 	if err := f.db.Raw("SELECT item_value FROM sys_i18n WHERE item_key = ? AND lang = 'zh-CN'",
-		"admin.inventory.sku.externalSku.save").Scan(&value).Error; err != nil {
+		"skuExtSkuSave").Scan(&value).Error; err != nil {
 		t.Fatalf("读中文词条失败: %v", err)
 	}
 	if strings.TrimSpace(value) == "" || strings.Contains(value, "admin.inventory") {

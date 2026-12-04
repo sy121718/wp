@@ -22,14 +22,14 @@
 {{orderLabels := .OrderStatusLabels}}
 <div class="stack returns-page">
     {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.returns.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    <p class="badge badge-warning" role="alert">{{t("retErrPrefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
     {* 顶部待办提示：把「有人在等」的两类数字单独拎出来说一句。两类都为 0 时不渲染。 *}
     {{pendingCount := .Counts["requested"]}}{{refundCount := .Counts["received"]}}
     {* 文案复用列表页脚注那条现成词条（两个 {name} 占位符由 fill 填）：数字是变量，
        而句子的语序随语言变 —— 把中文句子焊在模板里，英文界面恒中文。 *}
     {{if pendingCount > 0 || refundCount > 0}}
-    <p class="badge badge-warning" role="status"><strong>{{fill(t("admin.returns.filter.pending_hint", "当前有 {pending} 单待审核、{refund} 单已入库待退款 —— 这两个状态是有人在等着处理的。"), "pending", pendingCount, "refund", refundCount)}}</strong></p>
+    <p class="badge badge-warning" role="status"><strong>{{fill(t("retFltPendHint", "当前有 {pending} 单待审核、{refund} 单已入库待退款 —— 这两个状态是有人在等着处理的。"), "pending", pendingCount, "refund", refundCount)}}</strong></p>
     {{end}}
 
     {* ===== 状态计数 + 条件筛选（工具行） ===== *}
@@ -54,16 +54,16 @@
                 <input type="hidden" name="status" value="{{.FilterStatus}}">
                 <div class="filter-field">
                     <label for="returns-filter-keyword">{{t("uiFieldKeyword", "关键词")}}</label>
-                    <input type="text" class="form-input filter-search" id="returns-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{t("admin.returns.ph.keyword_short", "退货单号 / 订单号 / 客户邮箱")}}" autocomplete="off">
+                    <input type="text" class="form-input filter-search" id="returns-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{t("retPhKwShort", "退货单号 / 订单号 / 客户邮箱")}}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{t("admin.returns.filter.submit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/returns?project={{selectedProject}}">{{t("admin.returns.filter.reset", "重置")}}</a>
+                    <button type="submit" class="btn btn-sm">{{t("retFilterSubmit", "筛选")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/returns?project={{selectedProject}}">{{t("retFilterReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.returns.heading", "退货入库"))}}
+    {{yield listCardOpen(title=t("retHeading", "退货入库"))}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/returns">
             <label class="sr-only" for="returns-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -79,8 +79,8 @@
 
         {{if .FilterOrderID > 0}}
         <p class="hint">
-            {{t("admin.returns.order_filter.lead", "正在筛选订单")}} <strong>{{t("admin.returns.order_filter.strong_id", "ID ")}}{{.FilterOrderID}}</strong>{{t("admin.returns.order_filter.mid", " 的退货申请 —— 列表为空通常就是这个筛选在起作用（这个订单没有退货申请，或申请不在当前状态筛选里）。")}}
-            <a href="/admin/returns?{{listQuery}}">{{t("admin.returns.order_filter.clear", "清除该筛选")}}</a>
+            {{t("retOrderFltLead", "正在筛选订单")}} <strong>{{t("retFilterIDBold", "ID ")}}{{.FilterOrderID}}</strong>{{t("retOrderFltMid", " 的退货申请 —— 列表为空通常就是这个筛选在起作用（这个订单没有退货申请，或申请不在当前状态筛选里）。")}}
+            <a href="/admin/returns?{{listQuery}}">{{t("retOrderClear", "清除该筛选")}}</a>
         </p>
         {{end}}
 
@@ -94,19 +94,19 @@
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(returns) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                <input type="text" class="form-input" name="remark" form="ret-bulk-approve-form" autocomplete="off" placeholder="{{t("admin.returns.ph.bulk_remark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")}}">
-                <input type="text" class="form-input" name="remark" form="ret-bulk-reject-form" autocomplete="off" placeholder="{{t("admin.returns.ph.bulk_reject_remark", "批量拒绝理由（必填）")}}" hidden>
+                <input type="text" class="form-input" name="remark" form="ret-bulk-approve-form" autocomplete="off" placeholder="{{t("retPhBulkRemark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")}}">
+                <input type="text" class="form-input" name="remark" form="ret-bulk-reject-form" autocomplete="off" placeholder="{{t("retBulkDenyPh", "批量拒绝理由（必填）")}}" hidden>
                 <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
                         form="ret-bulk-approve-form"
                         hx-post="/api/order/return/approve" hx-include="#ret-list-form, #ret-bulk-approve-form"
                         hx-target="#ret-bulk-result" hx-swap="innerHTML"
-                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">{{t("admin.returns.bulk.approve", "批量同意")}}</button>
+                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">{{t("retBulkApprove", "批量同意")}}</button>
                 <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                         form="ret-bulk-reject-form"
                         hx-post="/api/order/return/reject" hx-include="#ret-list-form, #ret-bulk-reject-form"
                         hx-target="#ret-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("admin.returns.bulkRejectConfirm", "拒绝选中的退货申请？客户会看到拒绝结果，拒绝理由请先填在备注框里。")}}">{{t("admin.returns.bulk.reject", "批量拒绝")}}</button>
+                        hx-confirm="{{t("retBulkDenyAsk", "拒绝选中的退货申请？客户会看到拒绝结果，拒绝理由请先填在备注框里。")}}">{{t("retBulkReject", "批量拒绝")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
             {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 hx-include 带上勾选行。 *}
@@ -117,11 +117,11 @@
                 <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             </form>
             <div id="ret-bulk-result" role="status"></div>
-            <noscript><p class="form-hint">{{t("admin.returns.write.noJs", "本页的审核、收货与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
+            <noscript><p class="form-hint">{{t("retWriteNoJs", "本页的审核、收货与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide">
             <thead>
-            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.returns.col.return_no", "退货单号")}}</th><th>{{t("admin.returns.col.order_no", "订单号")}}</th><th>{{t("admin.returns.col.customer", "客户")}}</th><th>{{t("admin.returns.col.warehouse", "原发货仓")}}</th><th>{{t("admin.returns.col.status", "状态")}}</th><th>{{t("admin.returns.col.pending_lines", "待入库行数")}}</th><th>{{t("admin.returns.col.refund_amount", "退款金额")}}</th><th>{{t("admin.returns.col.created_at", "申请时间")}}</th><th class="col-actions">{{t("admin.returns.col.actions", "操作")}}</th></tr>
+            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("retColReturnNo", "退货单号")}}</th><th>{{t("retColOrderNo", "订单号")}}</th><th>{{t("retColCustomer", "客户")}}</th><th>{{t("retColWarehouse", "原发货仓")}}</th><th>{{t("retColStatus", "状态")}}</th><th>{{t("retColPendLines", "待入库行数")}}</th><th>{{t("retColRfdAmount", "退款金额")}}</th><th>{{t("retColCreatedAt", "申请时间")}}</th><th class="col-actions">{{t("retColActions", "操作")}}</th></tr>
             </thead>
             <tbody>
             {{if len(returns) == 0}}
@@ -130,16 +130,16 @@
         {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else if len(.Projects) == 0}}
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{t("admin.returns.list.empty_no_project", "还没有站点工程")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("admin.returns.no_project.link", "页面管理")}}</a></div>
+            <p class="empty-title">{{t("retListNilNoPrj", "还没有站点工程")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("retNoProjLink", "页面管理")}}</a></div>
         {{yield emptyStateClose()}}
         {{else}}
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{if selectedProject}}{{t("admin.returns.list.empty_project", "这个工程还没有退货申请")}}{{else}}{{t("admin.returns.list.empty_no_project", "还没有站点工程")}}{{end}}</p>
+            <p class="empty-title">{{if selectedProject}}{{t("retListEmptyPrj", "这个工程还没有退货申请")}}{{else}}{{t("retListNilNoPrj", "还没有站点工程")}}{{end}}</p>
             {{if .FilterOrderID > 0 || .FilterStatus != ""}}
             <div class="empty-actions">
-                {{if .FilterOrderID > 0}}<a class="btn" href="/admin/returns?{{listQuery}}">{{t("admin.returns.order_filter.clear", "清除该筛选")}}</a>{{end}}
-                {{if .FilterStatus != ""}}<a class="btn" href="/admin/returns?{{listQuery}}&status=">{{t("admin.returns.col.status", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
+                {{if .FilterOrderID > 0}}<a class="btn" href="/admin/returns?{{listQuery}}">{{t("retOrderClear", "清除该筛选")}}</a>{{end}}
+                {{if .FilterStatus != ""}}<a class="btn" href="/admin/returns?{{listQuery}}&status=">{{t("retColStatus", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
             </div>
             {{end}}
         {{yield emptyStateClose()}}
@@ -148,18 +148,18 @@
             {{else}}
             {{range _, rt := returns}}
             <tr>
-                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{rt.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-                <td data-label="{{t("admin.returns.col.return_no", "退货单号")}}"><a class="row-title-link" href="/admin/returns/detail?{{listQuery}}&returnId={{rt.ID}}"><code>{{rt.ReturnNo}}</code></a></td>
-                <td data-label="{{t("admin.returns.col.order_no", "订单号")}}"><code>{{rt.OrderNo}}</code></td>
-                <td data-label="{{t("admin.returns.col.customer", "客户")}}">{{rt.CustomerName}} <span class="hint">{{rt.CustomerEmail}}</span></td>
+                <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{rt.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
+                <td data-label="{{t("retColReturnNo", "退货单号")}}"><a class="row-title-link" href="/admin/returns/detail?{{listQuery}}&returnId={{rt.ID}}"><code>{{rt.ReturnNo}}</code></a></td>
+                <td data-label="{{t("retColOrderNo", "订单号")}}"><code>{{rt.OrderNo}}</code></td>
+                <td data-label="{{t("retColCustomer", "客户")}}">{{rt.CustomerName}} <span class="hint">{{rt.CustomerEmail}}</span></td>
                 {* 仓库视角（B6-b）：货原本从哪个仓出去，就该收回哪个仓。没有这个事实时显示「—」。 *}
-                <td data-label="{{t("admin.returns.col.warehouse", "原发货仓")}}">{{if rt.OriginalWarehouseName != ""}}{{rt.OriginalWarehouseName}}{{else}}—{{end}}</td>
-                <td data-label="{{t("admin.returns.col.status", "状态")}}">{{label := returnLabels[rt.Status]}}{{badge(rt.StatusTone, t(label.Key, label.Fallback))}}</td>
-                <td data-label="{{t("admin.returns.col.pending_lines", "待入库行数")}}">{{if rt.PendingInboundLines > 0}}<strong>{{rt.PendingInboundLines}}</strong>{{else}}0{{end}}</td>
-                <td data-label="{{t("admin.returns.col.refund_amount", "退款金额")}}"><strong>{{rt.RefundLabel}}</strong></td>
-                <td data-label="{{t("admin.returns.col.created_at", "申请时间")}}">{{dateTime(rt.CreateTime)}}</td>
-                <td data-label="{{t("admin.returns.col.actions", "操作")}}" class="col-actions">
-                    <a class="btn btn-sm" href="/admin/returns/detail?{{listQuery}}&returnId={{rt.ID}}">{{t("admin.returns.action.view", "查看 / 审核")}}</a>
+                <td data-label="{{t("retColWarehouse", "原发货仓")}}">{{if rt.OriginalWarehouseName != ""}}{{rt.OriginalWarehouseName}}{{else}}—{{end}}</td>
+                <td data-label="{{t("retColStatus", "状态")}}">{{label := returnLabels[rt.Status]}}{{badge(rt.StatusTone, t(label.Key, label.Fallback))}}</td>
+                <td data-label="{{t("retColPendLines", "待入库行数")}}">{{if rt.PendingInboundLines > 0}}<strong>{{rt.PendingInboundLines}}</strong>{{else}}0{{end}}</td>
+                <td data-label="{{t("retColRfdAmount", "退款金额")}}"><strong>{{rt.RefundLabel}}</strong></td>
+                <td data-label="{{t("retColCreatedAt", "申请时间")}}">{{dateTime(rt.CreateTime)}}</td>
+                <td data-label="{{t("retColActions", "操作")}}" class="col-actions">
+                    <a class="btn btn-sm" href="/admin/returns/detail?{{listQuery}}&returnId={{rt.ID}}">{{t("retActionView", "查看 / 审核")}}</a>
                 </td>
             </tr>
             {{end}}

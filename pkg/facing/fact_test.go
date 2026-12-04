@@ -9,7 +9,7 @@ import (
 )
 
 func TestFactOfHalfWidthColonStillWorks(t *testing.T) {
-	const key = "order.err.returnQuantityExceeded"
+	const key = "ErrReturnQtyHit"
 	fact, ok := facing.FactOf(fmt.Errorf("%s: %s", key, "detail"))
 	if !ok || fact.Key != key || fact.Tail != "detail" {
 		t.Fatalf("半角冒号形态应仍然成立，实际 ok=%v fact=%+v", ok, fact)
@@ -17,7 +17,7 @@ func TestFactOfHalfWidthColonStillWorks(t *testing.T) {
 }
 
 func TestFactOfSeparatorIsTheFirstOne(t *testing.T) {
-	const key = "order.err.returnQuantityExceeded"
+	const key = "ErrReturnQtyHit"
 	fact, ok := facing.FactOf(fmt.Errorf("%s: 见 https://example.test/a:b", key))
 	if !ok || fact.Key != key {
 		t.Fatalf("应认出 key，实际 ok=%v key=%q", ok, fact.Key)

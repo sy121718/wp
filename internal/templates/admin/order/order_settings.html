@@ -20,7 +20,7 @@
 
     {{if len(.Projects) > 1}}
     <form class="page-context" method="get" action="/admin/orders/settings">
-        <label class="sr-only" for="oe-set-project">{{ t("admin.orders.field.project", "站点工程") }}</label>
+        <label class="sr-only" for="oe-set-project">{{ t("ordFieldProject", "站点工程") }}</label>
         <select class="form-select" id="oe-set-project" name="project" onchange="this.form.submit()">
             {{range _, p := .Projects}}
             <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>

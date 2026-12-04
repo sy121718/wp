@@ -1,7 +1,7 @@
 {* 货源编辑页：单实体表单，服务端带出当前事实。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ .Row.Name }}{{end}}
-{{block topbarTitle()}}{{ t("admin.inventory_sources.title", "货源管理") }}{{end}}
+{{block topbarTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
@@ -29,39 +29,39 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label req" for="src-edit-name">{{ t("admin.inventory_sources.label.name", "货源名称") }}</label>
+                    <label class="form-label req" for="src-edit-name">{{ t("srcLabelName", "货源名称") }}</label>
                     <input class="form-input" id="src-edit-name" type="text" name="name" value="{{s.Name}}" required>
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="src-edit-code">{{ t("admin.inventory_sources.label.code", "货源编码") }}</label>
+                    <label class="form-label req" for="src-edit-code">{{ t("srcLabelCode", "货源编码") }}</label>
                     <input class="form-input" id="src-edit-code" type="text" name="code" value="{{s.Code}}" required autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="src-edit-type">{{ t("admin.inventory_sources.stats.col.type", "类型") }}</label>
+                    <label class="form-label" for="src-edit-type">{{ t("srcStatsColType", "类型") }}</label>
                     <select class="form-select" id="src-edit-type" name="type">
                         {{range _, typeOpt := .TypeOptions}}
-                        <option value="{{typeOpt.Value}}" {{if typeOpt.Value == s.Type}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if typeOpt.Value == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{typeOpt.Value}}{{end}}</option>
+                        <option value="{{typeOpt.Value}}" {{if typeOpt.Value == s.Type}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if typeOpt.Value == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{typeOpt.Value}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="src-edit-related">{{ t("admin.inventory_sources.stats.col.related", "关联方") }}</label>
+                    <label class="form-label" for="src-edit-related">{{ t("srcStatsRelated", "关联方") }}</label>
                     <select class="form-select" id="src-edit-related" name="relatedParty">
-                        <option value="">{{ t("admin.inventory_sources.update.optionKeep", "（不改 / 按类型默认）") }}</option>
-                        <option value="true" {{if s.RelatedParty}}selected{{end}}>{{ t("admin.inventory_sources.stats.related", "关联方") }}</option>
-                        <option value="false" {{if not s.RelatedParty}}selected{{end}}>{{ t("admin.inventory_sources.stats.unrelated", "非关联方") }}</option>
+                        <option value="">{{ t("srcEditOptKeep", "（不改 / 按类型默认）") }}</option>
+                        <option value="true" {{if s.RelatedParty}}selected{{end}}>{{ t("srcHasRelation", "关联方") }}</option>
+                        <option value="false" {{if not s.RelatedParty}}selected{{end}}>{{ t("srcNoRelation", "非关联方") }}</option>
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="src-edit-status">{{ t("admin.inventory_sources.col.status", "状态") }}</label>
+                    <label class="form-label" for="src-edit-status">{{ t("srcColStatus", "状态") }}</label>
                     <select class="form-select" id="src-edit-status" name="status">
                         {{range _, st := .StatusOptions}}
-                        <option value="{{st.Value}}" {{if st.Value == s.Status}}selected{{end}}>{{if st.Value == "active"}}{{ t("admin.inventory_sources.status.active", "启用中") }}{{else if st.Value == "disabled"}}{{ t("admin.inventory_sources.status.disabled", "已停用") }}{{else}}{{st.Value}}{{end}}</option>
+                        <option value="{{st.Value}}" {{if st.Value == s.Status}}selected{{end}}>{{if st.Value == "active"}}{{ t("srcStatusActive", "启用中") }}{{else if st.Value == "disabled"}}{{ t("srcStatusOff", "已停用") }}{{else}}{{st.Value}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="src-edit-price">{{ t("admin.inventory_sources.update.phSettlePrice", "内部结算价（留空 = 无）") }}</label>
+                    <label class="form-label" for="src-edit-price">{{ t("srcEditSettlePh", "内部结算价（留空 = 无）") }}</label>
                     <input class="form-input" id="src-edit-price" type="number" name="settlePrice" value="{{if s.HasSettlePrice}}{{s.SettlePrice}}{{end}}" inputmode="decimal" step="0.01" min="0">
                 </div>
                 <div class="form-field">
@@ -81,11 +81,11 @@
                     <input class="form-input" id="src-new-phone" type="text" name="contactPhone" value="{{s.ContactPhone}}" maxlength="32" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="src-edit-sort">{{ t("admin.inventory.ph.sort", "排序") }}</label>
+                    <label class="form-label" for="src-edit-sort">{{ t("invPhSort", "排序") }}</label>
                     <input class="form-input" id="src-edit-sort" type="number" name="sort" value="{{s.Sort}}" inputmode="numeric" step="1">
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="src-edit-config">{{ t("admin.inventory_sources.update.phConfig", "对接配置（JSON 对象）") }}</label>
+                    <label class="form-label" for="src-edit-config">{{ t("srcEditPhConfig", "对接配置（JSON 对象）") }}</label>
                     <textarea class="form-textarea" id="src-edit-config" name="config" rows="3">{{s.Config}}</textarea>
                 </div>
             </div>
@@ -93,7 +93,7 @@
                 "form", "source-edit-form",
                 "cancelHref", .CancelHref,
                 "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("admin.inventory_sources.list.save", "保存货源"),
+                "saveLabel", t("srcListSave", "保存货源"),
                 "allowed", isset(.Buttons["inventory.source_update"]))}}
         </form>
     </section>
