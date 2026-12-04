@@ -11,15 +11,15 @@ import (
 func TestAdminEmptyActionI18nKeysSeeded(t *testing.T) {
 
 	wantKeys := map[string]string{
-		"rolePermNilAct":                   "grant_menu_tree.html",
-		"trfGoOverview":                                   "seo.html",
-		"trfGoPages":                                      "traffic/overview.html",
-		"admin.mail.automation_run.timeline.empty.action": "mail_automation_run.html",
-		"admin.mail.campaign.empty.action":                "mail_campaign.html",
-		"redirNilAction":                     "page_redirects.html",
-		"redirPickPrjTtl":               "page_redirects.html",
-		"redirPickPrjAct":              "page_redirects.html",
-		"admin.mail.marketing.contacts.empty.clear":       "mail_contacts.html",
+		"rolePermNilAct":  "grant_menu_tree.html",
+		"trfGoOverview":   "seo.html",
+		"trfGoPages":      "traffic/overview.html",
+		"mlRunTimeTry":    "mail_automation_run.html",
+		"mlCampEmptyAct":  "mail_campaign.html",
+		"redirNilAction":  "page_redirects.html",
+		"redirPickPrjTtl": "page_redirects.html",
+		"redirPickPrjAct": "page_redirects.html",
+		"mlCtsEmptyClear": "mail_contacts.html",
 	}
 
 	src := schema.TableDataSQL("sys_i18n")

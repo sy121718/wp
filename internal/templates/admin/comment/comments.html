@@ -16,23 +16,23 @@
 
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.comment.menu", "评论审核") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.comment.menu", "评论审核") }}{{end}}
+{{block pageTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
+{{block topbarTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{listTitle := t("admin.comment.menu", "评论审核")}}{{if .Total > 0}}{{listTitle = sprintf("%s（%s）", listTitle, .Total)}}{{end}}
+{{listTitle := t("cmtMenu", "评论审核")}}{{if .Total > 0}}{{listTitle = sprintf("%s（%s）", listTitle, .Total)}}{{end}}
 <div class="stack">
     {* 审核结论显示在 JSON 写表单的结果槽，此处仅显示读取失败。 *}
-    {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ t("admin.comment.load_failed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
-    {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("admin.comment.no_project", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
+    {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ t("cmtLoadFailed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
+    {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("cmtNoProject", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
     {{yield listFilterOpen()}}
     <form method="get" action="/admin/comments" class="filter-fields">
         <input type="hidden" name="project" value="{{selectedProject}}">
         <div class="filter-field">
-            <label class="sr-only" for="cm-f-status">{{ t("admin.comment.filter.status", "状态") }}</label>
+            <label class="sr-only" for="cm-f-status">{{ t("cmtFilterStatus", "状态") }}</label>
             <select class="form-select" id="cm-f-status" name="status">
                 {{range _, o := .StatusOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
@@ -40,7 +40,7 @@
             </select>
         </div>
         <div class="filter-field">
-            <label class="sr-only" for="cm-f-entity">{{ t("admin.comment.filter.entity_type", "实体类型") }}</label>
+            <label class="sr-only" for="cm-f-entity">{{ t("cmtEntityType", "实体类型") }}</label>
             <select class="form-select" id="cm-f-entity" name="entityType">
                 {{range _, o := .EntityOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
@@ -48,13 +48,13 @@
             </select>
         </div>
         <div class="filter-field">
-            <label class="sr-only" for="cm-f-keyword">{{ t("admin.comment.filter.keyword", "关键词") }}</label>
+            <label class="sr-only" for="cm-f-keyword">{{ t("cmtFilterKeyw", "关键词") }}</label>
             <input type="text" class="form-input" id="cm-f-keyword" name="keyword" value="{{.FilterKeyword}}"
-                   placeholder="{{ t("admin.comment.filter.keyword", "关键词") }}">
+                   placeholder="{{ t("cmtFilterKeyw", "关键词") }}">
         </div>
         <div class="filter-actions">
-            <button type="submit" class="btn">{{ t("admin.comment.filter.search", "筛选") }}</button>
-            <a class="btn btn-ghost" href="/admin/comments?project={{selectedProject}}">{{ t("admin.comment.filter.reset", "重置") }}</a>
+            <button type="submit" class="btn">{{ t("cmtFilterSearch", "筛选") }}</button>
+            <a class="btn btn-ghost" href="/admin/comments?project={{selectedProject}}">{{ t("cmtFilterReset", "重置") }}</a>
         </div>
     </form>
     {{yield listFilterClose()}}
@@ -80,27 +80,27 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if isset(.Buttons["comment.review"])}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("admin.comment.action.approve", "通过")}}</button>
+                <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>
                 <button type="submit" class="btn btn-sm" name="status" value="rejected" data-requires-js hidden
-                        hx-post="/api/comment/review" hx-confirm="{{t("admin.comment.confirmReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("admin.comment.action.reject", "驳回")}}</button>
+                        hx-post="/api/comment/review" hx-confirm="{{t("cmtAskReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("cmtActionReject", "驳回")}}</button>
             {{yield bulkBarClose()}}
-            <noscript><p class="form-hint">{{t("admin.comment.write.noJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
+            <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
             {{end}}
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide">
                 <thead><tr>
                     {{if isset(.Buttons["comment.review"])}}<th class="col-check"><span class="sr-only">{{ t("uiSelectAllRows", "全选") }}</span></th>{{end}}
-                    <th>{{ t("admin.comment.col.body", "内容") }}</th>
-                    <th>{{ t("admin.comment.col.entity", "评论对象") }}</th>
-                    <th>{{ t("admin.comment.col.author", "评论人") }}</th>
-                    <th>{{ t("admin.comment.col.status", "状态") }}</th>
-                    <th>{{ t("admin.comment.col.time", "提交时间") }}</th>
-                    <th class="col-actions">{{ t("admin.comment.col.actions", "操作") }}</th>
+                    <th>{{ t("cmtColBody", "内容") }}</th>
+                    <th>{{ t("cmtColEntity", "评论对象") }}</th>
+                    <th>{{ t("cmtColAuthor", "评论人") }}</th>
+                    <th>{{ t("cmtColStatus", "状态") }}</th>
+                    <th>{{ t("cmtColTime", "提交时间") }}</th>
+                    <th class="col-actions">{{ t("cmtColActions", "操作") }}</th>
                 </tr></thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="{{if isset(.Buttons["comment.review"])}}7{{else}}6{{end}}" class="cell-wrap">
-                    {{include "../partials/empty_state.html" map("title", t("admin.comment.empty", "没有符合条件的评论。"))}}
+                    {{include "../partials/empty_state.html" map("title", t("cmtNoComments", "没有符合条件的评论。"))}}
                 </td></tr>
                 {{end}}
                 {{range _, r := .Rows}}
@@ -109,7 +109,7 @@
                     <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
                     {{end}}
                     <td class="cell-wrap">
-                        {{if r.IsReply}}<span class="badge">{{ t("admin.comment.replyBadge", "回复") }}</span>{{end}}
+                        {{if r.IsReply}}<span class="badge">{{ t("cmtReplyBadge", "回复") }}</span>{{end}}
                         <div class="cell-body">{{r.Body}}</div>
                     </td>
                     <td class="cell-wrap">

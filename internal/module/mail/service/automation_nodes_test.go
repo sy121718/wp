@@ -215,12 +215,12 @@ func TestDetailKeysRegisteredForNewNodes(t *testing.T) {
 		registered[k] = true
 	}
 	for _, k := range []string{
-		"admin.mail.detail.outletMissing",
-		"admin.mail.detail.needVariants",
-		"admin.mail.detail.variantDuplicate",
-		"admin.mail.detail.variantWeightBad",
-		"admin.mail.detail.needWebhookURL",
-		"admin.mail.detail.webhookDenied",
+		"ErrMlOutletMiss",
+		"ErrMlNeedVars",
+		"ErrMlVariantDup",
+		"ErrMlVarWeight",
+		"ErrMlNeedWhURL",
+		"ErrMlWhDenied",
 	} {
 		if !registered[k] {
 			t.Errorf("detail key %s 没进 enums.DetailKeys：读侧会把它当未登记而丢掉", k)

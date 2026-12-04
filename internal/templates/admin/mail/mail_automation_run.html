@@ -5,20 +5,20 @@
      · 空数据用 .empty-state；状态用徽章并保留文字。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{block pageTitle()}}{{ t("admin.mail.automation_run.heading", "实例排障") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.automation_run.heading", "实例排障") }}{{end}}
+{{block pageTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
+{{block topbarTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
 {{block body()}}
 {{d := .D}}
 <div class="stack">
   <header class="page-head">
     <div class="page-head-main">
       <div class="page-title-row">
-        <h1>{{ t("admin.mail.automation_run.heading", "实例排障") }}</h1>
+        <h1>{{ t("mlRunUIHeading", "实例排障") }}</h1>
               </div>
       {{if d.Explain != ""}}<p class="page-sub"><strong>{{d.Explain}}</strong></p>{{end}}
     </div>
     <div class="page-actions">
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">← {{ t("admin.mail.automation_run.back", "返回列表") }}</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">← {{ t("mlRunUIBack", "返回列表") }}</a>
     </div>
   </header>
 
@@ -28,23 +28,23 @@
   {* 基本信息是键值汇总（行数固定、不分页），不是滚动列表 → 用 .card-body 的整块内边距，
      撑满视口的滚动区留给下面的时间线。 *}
   <section class="card card-body">
-    <h2>{{ t("admin.mail.automation_run.basic_heading", "基本信息") }}</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t("admin.mail.automation_run.basic_heading", "基本信息") }}">
+    <h2>{{ t("mlRunBasicHead", "基本信息") }}</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t("mlRunBasicHead", "基本信息") }}">
       <table class="data-table">
       <tbody>
-        <tr><th>{{ t("admin.mail.automation_run.row.contact", "联系人") }}</th><td>{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.automation", "流程") }}</th><td>{{d.AutomationName}}</td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.status", "状态") }}</th><td>
+        <tr><th>{{ t("mlRunUIRowCt", "联系人") }}</th><td>{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</td></tr>
+        <tr><th>{{ t("mlRunUIRowAuto", "流程") }}</th><td>{{d.AutomationName}}</td></tr>
+        <tr><th>{{ t("mlRunUIRowSt", "状态") }}</th><td>
           {{if d.Run.Status == "failed"}}{{badge("warning", d.Run.Status)}}
           {{else if d.Run.Status == "completed"}}{{badge("success", d.Run.Status)}}
           {{else}}{{badge("mute", d.Run.Status)}}{{end}}
         </td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.node", "当前 / 下一节点") }}</th><td>{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.next_run", "下次继续") }}</th><td>{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.trigger", "由什么触发") }}</th><td>{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.span", "开始 / 结束") }}</th><td>{{if d.Run.StartedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.StartedAt}}{{end}} → {{if d.Run.FinishedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.FinishedAt}}{{end}}</td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.error", "错误") }}</th><td>{{if d.Run.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.ErrorMessage}}{{end}}</td></tr>
-        <tr><th>{{ t("admin.mail.automation_run.row.progress", "进度") }}</th><td>{{ t("admin.mail.automation_run.progress.done", "已执行") }} {{d.DoneNodes}}{{ t("admin.mail.automation_run.progress.mid", " / 流程共") }} {{d.TotalNodes}}{{ t("admin.mail.automation_run.progress.tail", " 个节点") }}</td></tr>
+        <tr><th>{{ t("mlRunUIRowNode", "当前 / 下一节点") }}</th><td>{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</td></tr>
+        <tr><th>{{ t("mlRunNextAt", "下次继续") }}</th><td>{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</td></tr>
+        <tr><th>{{ t("mlRunUIRowTrig", "由什么触发") }}</th><td>{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</td></tr>
+        <tr><th>{{ t("mlRunUIRowSpan", "开始 / 结束") }}</th><td>{{if d.Run.StartedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.StartedAt}}{{end}} → {{if d.Run.FinishedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.FinishedAt}}{{end}}</td></tr>
+        <tr><th>{{ t("mlRunUIRowError", "错误") }}</th><td>{{if d.Run.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.ErrorMessage}}{{end}}</td></tr>
+        <tr><th>{{ t("mlRunUIRowProg", "进度") }}</th><td>{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</td></tr>
       </tbody>
       </table>
     </div>
@@ -52,23 +52,23 @@
 
   <section class="card list-card">
     <div class="card-header">
-      <span class="card-title">{{ t("admin.mail.automation_run.timeline.heading", "节点时间线") }}</span>
+      <span class="card-title">{{ t("mlRunTimeHead", "节点时间线") }}</span>
     </div>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.automation_run.timeline.heading", "节点时间线") }}">
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlRunTimeHead", "节点时间线") }}">
       <table class="data-table">
-      <thead><tr><th>{{ t("admin.mail.automation_run.col.time", "时间") }}</th><th>{{ t("admin.mail.automation_run.col.node", "节点") }}</th><th>{{ t("admin.mail.automation_run.col.type", "类型") }}</th><th>{{ t("admin.mail.automation_run.col.result", "结果") }}</th><th>{{ t("admin.mail.automation_run.col.detail", "详情") }}</th></tr></thead>
+      <thead><tr><th>{{ t("mlRunUIColTime", "时间") }}</th><th>{{ t("mlRunUIColNode", "节点") }}</th><th>{{ t("mlRunUIColType", "类型") }}</th><th>{{ t("mlRunUIResult", "结果") }}</th><th>{{ t("mlRunUIDetail", "详情") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 5：
          时间 / 节点 / 类型 / 结果 / 详情）。 *}
       {{if len(.D.Timeline) == 0}}
       <tr><td colspan="5" class="cell-wrap">
     {{yield emptyStateOpen()}}
-      <p class="empty-title">{{ t("admin.mail.automation_run.timeline.empty.title", "还没有执行记录") }}</p>
+      <p class="empty-title">{{ t("mlRunTimeEmpty", "还没有执行记录") }}</p>
       {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
          所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。
          href="" 由浏览器解析为当前文档 URL（含 ?id=），即原地重载，不需要任何 JS。 *}
       <div class="empty-actions">
-        <a class="btn" href="">{{ t("admin.mail.automation_run.timeline.empty.action", "刷新") }}</a>
+        <a class="btn" href="">{{ t("mlRunTimeTry", "刷新") }}</a>
       </div>
     {{yield emptyStateClose()}}
       </td></tr>

@@ -37,7 +37,7 @@ func TestEntityTypeAndActionLabels(t *testing.T) {
 
 func TestFieldLabelLookup(t *testing.T) {
 	p := FieldLabel(EntityProductVariant, "sku_code")
-	if p.Key != "admin.masterdata.field.product_variant.sku_code" || p.Fallback != "SKU 编码" {
+	if p.Key != "mdVarSkuCode" || p.Fallback != "SKU 编码" {
 		t.Fatalf("sku_code 的标签不对：%+v", p)
 	}
 	if p := FieldLabel(EntityProduct, "not_a_field"); p.Key != "" || p.Fallback != "not_a_field" {

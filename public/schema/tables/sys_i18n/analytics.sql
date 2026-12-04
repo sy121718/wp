@@ -2,12 +2,12 @@
 
 -- @phase data
 INSERT INTO public.sys_i18n VALUES
-	(7395, 'ErrAnalyticsInternal', 'zh-CN', '统计服务内部错误，请稍后重试', 500, 1, '2026-11-15 20:36:55.697385+08', '2026-11-15 20:36:55.697385+08', 'analytics', 'analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）'),
-	(7396, 'ErrAnalyticsInternal', 'en-US', 'Analytics service internal error, please try again later', 500, 1, '2026-11-15 20:36:55.697385+08', '2026-11-15 20:36:55.697385+08', 'analytics', 'analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）'),
+	(7395, 'ErrAnaInternal', 'zh-CN', '统计服务内部错误，请稍后重试', 500, 1, '2026-11-15 20:36:55.697385+08', '2026-11-15 20:36:55.697385+08', 'analytics', 'analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）'),
+	(7396, 'ErrAnaInternal', 'en-US', 'Analytics service internal error, please try again later', 500, 1, '2026-11-15 20:36:55.697385+08', '2026-11-15 20:36:55.697385+08', 'analytics', 'analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）'),
 	(7527, 'ErrInvalidRange', 'zh-CN', '时间范围不合法：开始日期不能晚于结束日期，且跨度不超过 366 天', 400, 1, '2026-11-15 20:36:55.729161+08', '2026-11-15 20:36:55.729161+08', 'analytics', 'internal/module/analytics/enums/analytics_enums.go: 白名单已登记但无词条，命中时页面曾显示裸 key'),
 	(7528, 'ErrInvalidRange', 'en-US', 'Invalid date range: the start date cannot be later than the end date, and the span cannot exceed 366 days', 400, 1, '2026-11-15 20:36:55.729161+08', '2026-11-15 20:36:55.729161+08', 'analytics', 'internal/module/analytics/enums/analytics_enums.go: whitelisted but had no i18n entry; the page used to show the bare key'),
-	(7613, 'MsgCollectAccepted', 'zh-CN', '打点已受理', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'analytics', 'internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted 此前无 zh-CN / en-US 词条'),
-	(7614, 'MsgCollectAccepted', 'en-US', 'Analytics event accepted.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'analytics', 'internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted had no i18n entry in any language')
+	(7613, 'MsgCollectOk', 'zh-CN', '打点已受理', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'analytics', 'internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted 此前无 zh-CN / en-US 词条'),
+	(7614, 'MsgCollectOk', 'en-US', 'Analytics event accepted.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'analytics', 'internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted had no i18n entry in any language')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_i18n VALUES

@@ -9,15 +9,15 @@ const (
 )
 
 const (
-	ErrTokenNotFound = "ai.err.tokenNotFound"
+	ErrTokenNotFound = "ErrAITokenMiss"
 
-	ErrTokenInvalid = "ai.err.tokenInvalid"
+	ErrTokenInvalid = "ErrAITokenBad"
 
-	ErrTokenNameRequired = "ai.err.tokenNameRequired"
+	ErrTokenNameRequired = "ErrAINeedTokNm"
 
-	ErrTokenScopeRequired = "ai.err.tokenScopeRequired"
+	ErrTokenScopeRequired = "ErrAINeedScopes"
 
-	ErrTokenScopeUnknown = "ai.err.tokenScopeUnknown"
+	ErrTokenScopeUnknown = "ErrAITokScope"
 
-	ErrTokenExpiredInPast = "ai.err.tokenExpiredInPast"
+	ErrTokenExpiredInPast = "ErrAITokExpPast"
 )

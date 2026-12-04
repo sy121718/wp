@@ -62,39 +62,39 @@ const (
 )
 
 const (
-	ErrInvalidParam = "comment.err.invalidParam"
+	ErrInvalidParam = "ErrCmtBadParam"
 
-	ErrProjectRequired = "comment.err.projectRequired"
+	ErrProjectRequired = "ErrCmtNeedProj"
 
-	ErrEntityTypeUnknown = "comment.err.entityTypeUnknown"
+	ErrEntityTypeUnknown = "ErrCmtEntTypUnk"
 
-	ErrEntityIDInvalid = "comment.err.entityIDInvalid"
+	ErrEntityIDInvalid = "ErrCmtBadEntID"
 
-	ErrBodyRequired = "comment.err.bodyRequired"
+	ErrBodyRequired = "ErrCmtBodyNeed"
 
-	ErrBodyTooLong = "comment.err.bodyTooLong"
+	ErrBodyTooLong = "ErrCmtLongBody"
 
-	ErrRateLimited = "comment.err.rateLimited"
+	ErrRateLimited = "ErrCmtRateLimit"
 
-	ErrNotAllowed = "comment.err.notAllowed"
+	ErrNotAllowed = "ErrCmtDenied"
 
-	ErrLoginRequired = "comment.err.loginRequired"
+	ErrLoginRequired = "ErrCmtLoginNeed"
 
-	ErrCSRFRequired = "comment.err.csrfRequired"
+	ErrCSRFRequired = "ErrCmtCsrfNeed"
 
-	ErrUnavailable = "comment.err.unavailable"
+	ErrUnavailable = "ErrCmtUnavail"
 
-	ErrNothingSelected = "comment.err.nothingSelected"
+	ErrNothingSelected = "ErrCmtNoneSel"
 
-	ErrParentInvalid = "comment.err.parentInvalid"
+	ErrParentInvalid = "ErrCmtParentBad"
 )
 
 const (
-	MsgSubmitPending = "comment.msg.submitPending"
+	MsgSubmitPending = "MsgCmtSendPend"
 
-	MsgReviewApproved = "comment.msg.reviewApproved"
+	MsgReviewApproved = "MsgCmtApproved"
 
-	MsgReviewRejected = "comment.msg.reviewRejected"
+	MsgReviewRejected = "MsgCmtRejected"
 )
 
 func ErrDetail(key, detail string) error {
@@ -115,10 +115,10 @@ type LabelPair struct {
 }
 
 const (
-	LabelKeyStatusPending  = "admin.comment.status.pending"
-	LabelKeyStatusApproved = "admin.comment.status.approved"
-	LabelKeyStatusRejected = "admin.comment.status.rejected"
-	LabelKeyStatusSpam     = "admin.comment.status.spam"
+	LabelKeyStatusPending  = "cmtStatusPend"
+	LabelKeyStatusApproved = "cmtStApproved"
+	LabelKeyStatusRejected = "cmtStRejected"
+	LabelKeyStatusSpam     = "cmtStatusSpam"
 
 	LabelStatusPending  = "待审核"
 	LabelStatusApproved = "已通过"
@@ -142,37 +142,37 @@ func StatusLabel(status string) LabelPair {
 }
 
 const (
-	MsgPageTitle = "admin.comment.menu"
+	MsgPageTitle = "cmtMenu"
 
-	LabelKeyColBody     = "admin.comment.col.body"
-	LabelKeyColEntity   = "admin.comment.col.entity"
-	LabelKeyColEntityID = "admin.comment.col.entity_id"
-	LabelKeyColAuthor   = "admin.comment.col.author"
-	LabelKeyColStatus   = "admin.comment.col.status"
-	LabelKeyColTime     = "admin.comment.col.time"
-	LabelKeyColActions  = "admin.comment.col.actions"
+	LabelKeyColBody     = "cmtColBody"
+	LabelKeyColEntity   = "cmtColEntity"
+	LabelKeyColEntityID = "cmtColEntityId"
+	LabelKeyColAuthor   = "cmtColAuthor"
+	LabelKeyColStatus   = "cmtColStatus"
+	LabelKeyColTime     = "cmtColTime"
+	LabelKeyColActions  = "cmtColActions"
 
-	LabelKeyFilterStatus     = "admin.comment.filter.status"
-	LabelKeyFilterEntityType = "admin.comment.filter.entity_type"
-	LabelKeyFilterKeyword    = "admin.comment.filter.keyword"
-	LabelKeyFilterAll        = "admin.comment.filter.all"
-	LabelKeyFilterSearch     = "admin.comment.filter.search"
-	LabelKeyFilterReset      = "admin.comment.filter.reset"
+	LabelKeyFilterStatus     = "cmtFilterStatus"
+	LabelKeyFilterEntityType = "cmtEntityType"
+	LabelKeyFilterKeyword    = "cmtFilterKeyw"
+	LabelKeyFilterAll        = "cmtFilterAll"
+	LabelKeyFilterSearch     = "cmtFilterSearch"
+	LabelKeyFilterReset      = "cmtFilterReset"
 
-	LabelKeyActionApprove = "admin.comment.action.approve"
-	LabelKeyActionReject  = "admin.comment.action.reject"
+	LabelKeyActionApprove = "cmtApprove"
+	LabelKeyActionReject  = "cmtActionReject"
 
-	LabelKeyEmpty     = "admin.comment.empty"
-	LabelKeyEmptyHint = "admin.comment.empty_hint"
-	LabelKeyHint      = "admin.comment.hint"
+	LabelKeyEmpty     = "cmtNoComments"
+	LabelKeyEmptyHint = "cmtEmptyHint"
+	LabelKeyHint      = "cmtHint"
 
 	LabelKeyDoneApproved = "cmtDoneApprove"
 	LabelKeyDoneRejected = "cmtDoneReject"
 
-	LabelKeyErrNothingSelected = "admin.comment.err.nothing_selected"
-	LabelKeyProjectRequired    = "admin.comment.project_required"
-	LabelKeyNoProject          = "admin.comment.no_project"
-	LabelKeyLoadFailed         = "admin.comment.load_failed"
+	LabelKeyErrNothingSelected = "ErrCmtNoPick"
+	LabelKeyProjectRequired    = "cmtProjectNeed"
+	LabelKeyNoProject          = "cmtNoProject"
+	LabelKeyLoadFailed         = "cmtLoadFailed"
 )
 
 var PageTitle = LabelPair{MsgPageTitle, "评论审核"}

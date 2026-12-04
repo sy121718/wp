@@ -1,12 +1,12 @@
 {* admin/mail/mail_account_form.html — 发信账号新建 / 编辑：单实体表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if .Account}}{{t("admin.mail.accounts.action.edit_full", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("admin.mail.account_form.new", "新建发信账号")}}{{end}}{{end}}
-{{block topbarTitle()}}{{t("admin.mail.heading", "邮箱设置")}}{{end}}
+{{block pageTitle()}}{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}{{end}}
+{{block topbarTitle()}}{{t("mlHeading", "邮箱设置")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{a := .Account}}
-{{formTitle := t("admin.mail.account_form.new", "新建发信账号")}}
-{{if .Account}}{{formTitle = sprintf("%s%s", t("admin.mail.accounts.action.edit_full", "编辑发信账号："), a.Name)}}{{end}}
+{{formTitle := t("mlAccFormNew", "新建发信账号")}}
+{{if .Account}}{{formTitle = sprintf("%s%s", t("mlAccEditFull", "编辑发信账号："), a.Name)}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
@@ -27,7 +27,7 @@
             <input type="hidden" name="id" value="{{if .Account}}{{a.ID}}{{else}}0{{end}}">
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label" for="acc-name">{{t("admin.mail.account_form.name", "名称") }}</label>
+                    <label class="form-label" for="acc-name">{{t("mlAccFormName", "名称") }}</label>
                     <input class="form-input" id="acc-name" type="text" name="name" value="{{if .Account}}{{a.Name}}{{end}}" required autocomplete="off">
                 </div>
                 <div class="form-field">
@@ -38,50 +38,50 @@
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="acc-purpose">{{t("admin.mail.account_form.purpose", "用途") }}</label>
+                    <label class="form-label" for="acc-purpose">{{t("mlAccPurpose", "用途") }}</label>
                     <select class="form-select" id="acc-purpose" name="purpose">
-                        <option value="transactional"{{if .Account}}{{if a.Purpose == "transactional"}} selected{{end}}{{end}}>{{t("admin.mail.account_form.purpose.transactional", "事务邮件")}}</option>
-                        <option value="marketing"{{if .Account}}{{if a.Purpose == "marketing"}} selected{{end}}{{end}}>{{t("admin.mail.account_form.purpose.marketing", "营销邮件")}}</option>
+                        <option value="transactional"{{if .Account}}{{if a.Purpose == "transactional"}} selected{{end}}{{end}}>{{t("mlAccPurposeTx", "事务邮件")}}</option>
+                        <option value="marketing"{{if .Account}}{{if a.Purpose == "marketing"}} selected{{end}}{{end}}>{{t("mlAccPurposeMkt", "营销邮件")}}</option>
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="acc-fromname">{{t("admin.mail.account_form.from_name", "发件人名称") }}</label>
+                    <label class="form-label" for="acc-fromname">{{t("mlAccFormFromNm", "发件人名称") }}</label>
                     <input class="form-input" id="acc-fromname" type="text" name="from_name" value="{{if .Account}}{{a.FromName}}{{end}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="acc-fromemail">{{t("admin.mail.account_form.from_email", "发件邮箱") }}</label>
+                    <label class="form-label" for="acc-fromemail">{{t("mlAccFromEmail", "发件邮箱") }}</label>
                     <input class="form-input" id="acc-fromemail" type="email" name="from_email" value="{{if .Account}}{{a.FromEmail}}{{end}}" required autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="acc-reply">{{t("admin.mail.account_form.reply_to", "回复地址") }}</label>
+                    <label class="form-label" for="acc-reply">{{t("mlAccReplyTo", "回复地址") }}</label>
                     <input class="form-input" id="acc-reply" type="email" name="reply_to" value="{{if .Account}}{{a.ReplyTo}}{{end}}" autocomplete="off">
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-host">{{t("admin.mail.account_form.host", "服务器") }}</label>
+                    <label class="form-label" for="acc-host">{{t("mlAccFormHost", "服务器") }}</label>
                     <input class="form-input" id="acc-host" type="text" name="host" value="{{if .Account}}{{a.Host}}{{end}}" placeholder="mail.example.com" required autocomplete="off">
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-port">{{t("admin.mail.account_form.port", "端口") }}</label>
+                    <label class="form-label" for="acc-port">{{t("mlAccFormPort", "端口") }}</label>
                     <input class="form-input" id="acc-port" type="number" name="port" value="{{if .Account}}{{a.Port}}{{else}}587{{end}}" inputmode="numeric">
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-enc">{{t("admin.mail.account_form.encryption", "加密") }}</label>
+                    <label class="form-label" for="acc-enc">{{t("mlAccFormCrypto", "加密") }}</label>
                     <select class="form-select" id="acc-enc" name="encryption">
                         <option value="starttls"{{if .Account}}{{if a.Encryption == "starttls"}} selected{{end}}{{else}} selected{{end}}>STARTTLS (587)</option>
                         <option value="ssl"{{if .Account}}{{if a.Encryption == "ssl"}} selected{{end}}{{end}}>SSL (465)</option>
-                        <option value="none"{{if .Account}}{{if a.Encryption == "none"}} selected{{end}}{{end}}>{{t("admin.mail.account_form.encryption.none", "不加密")}}</option>
+                        <option value="none"{{if .Account}}{{if a.Encryption == "none"}} selected{{end}}{{end}}>{{t("mlAccNoCrypto", "不加密")}}</option>
                     </select>
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-user">{{t("admin.mail.account_form.username", "用户名") }}</label>
+                    <label class="form-label" for="acc-user">{{t("mlAccFormUser", "用户名") }}</label>
                     <input class="form-input" id="acc-user" type="text" name="username" value="{{if .Account}}{{a.Username}}{{end}}" autocomplete="off">
                 </div>
                 <div class="form-field" data-show-if-field="provider" data-show-if-value="smtp">
-                    <label class="form-label" for="acc-pass">{{t("admin.mail.account_form.password", "密码") }}</label>
-                    <input class="form-input" id="acc-pass" type="password" name="password" placeholder="{{t("admin.mail.account_form.ph.password", "更新时留空表示不改")}}" autocomplete="new-password">
+                    <label class="form-label" for="acc-pass">{{t("mlAccFormPwd", "密码") }}</label>
+                    <input class="form-input" id="acc-pass" type="password" name="password" placeholder="{{t("mlAccFormPhPwd", "更新时留空表示不改")}}" autocomplete="new-password">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="acc-rate">{{t("admin.mail.account_form.rate", "每小时上限") }}</label>
+                    <label class="form-label" for="acc-rate">{{t("mlAccFormRate", "每小时上限") }}</label>
                     <input class="form-input" id="acc-rate" type="number" name="rate_per_hour" value="{{if .Account}}{{a.RatePerHour}}{{else}}0{{end}}" inputmode="numeric">
                 </div>
                 <div class="form-field">
@@ -123,7 +123,7 @@
                 "form", "mail-account-form",
                 "cancelHref", .CancelHref,
                 "cancelLabel", t("uiActionCancel", "取消"),
-                "saveLabel", t("admin.mail.account_form.save", "保存账号"),
+                "saveLabel", t("mlAccFormSave", "保存账号"),
                 "allowed", true)}}
         </form>
     </section>

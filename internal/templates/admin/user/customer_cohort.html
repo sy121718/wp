@@ -21,17 +21,17 @@
         "hint", .Range.From + " ~ " + .Range.To)}}
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.customer.cohort.title", "群组留存"))}}
+    {{yield listCardOpen(title=t("custCohTitle", "群组留存"))}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-scroll">
             <table class="data-table cohort-table">
                 <thead>
                     <tr>
-                        <th>{{ t("admin.customer.cohort.col.cohort", "首单月份") }}</th>
-                        <th class="col-num">{{ t("admin.customer.cohort.col.size", "人数") }}</th>
+                        <th>{{ t("custCohColCoh", "首单月份") }}</th>
+                        <th class="col-num">{{ t("custCohColSize", "人数") }}</th>
                         {{range _, c := .Columns}}
-                        <th class="col-num">{{if c.Index == 0}}{{ t("admin.customer.cohort.col.first", "首月") }}{{else}}+{{c.Index}}{{ t("admin.customer.cohort.col.monthSuffix", "月") }}{{end}}</th>
+                        <th class="col-num">{{if c.Index == 0}}{{ t("custCohColFirst", "首月") }}{{else}}+{{c.Index}}{{ t("custCohMonthSfx", "月") }}{{end}}</th>
                         {{end}}
                     </tr>
                 </thead>
@@ -40,9 +40,9 @@
                     {* 查询失败：表头仍然保留（用户能看见这一页有哪些列），原因放进正文。 *}
                     <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t(.ErrKey, .ErrFallback) }}</td></tr>
                     {{else if !.CohortReady}}
-                    <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t("admin.customer.cohort.empty", "这段时间里没有新客户：可能是还没有站点工程，也可能确实没有新客户在这里下过单。换个时间段试试。") }}</td></tr>
+                    <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t("custCohEmpty", "这段时间里没有新客户：可能是还没有站点工程，也可能确实没有新客户在这里下过单。换个时间段试试。") }}</td></tr>
                     {{else if len(rows) == 0}}
-                    <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t("admin.customer.cohort.noRows", "这段时间里没有新客户：没有人的第一单落在这里。") }}</td></tr>
+                    <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t("custCohNoRows", "这段时间里没有新客户：没有人的第一单落在这里。") }}</td></tr>
                     {{end}}
                     {{range _, r := rows}}
                     <tr>
@@ -64,7 +64,7 @@
     {{yield listCardClose()}}
 
     {{if .CohortReady}}
-    <p class="text-mute text-sm">{{ t("admin.customer.cohort.scope", "区间：") }}{{.Range.From}} ~ {{.Range.To}} · {{ t("admin.customer.cohort.totals", "群数") }} {{.Cohorts}} · {{ t("admin.customer.cohort.totalCustomers", "新客户合计") }} {{.Customers}}</p>
+    <p class="text-mute text-sm">{{ t("custCohScope", "区间：") }}{{.Range.From}} ~ {{.Range.To}} · {{ t("custCohTotals", "群数") }} {{.Cohorts}} · {{ t("custCohCustNum", "新客户合计") }} {{.Customers}}</p>
     {{end}}
 </div>
 {{end}}

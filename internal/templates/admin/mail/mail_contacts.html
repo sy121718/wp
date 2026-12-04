@@ -4,8 +4,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{end}}
+{{block pageTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
+{{block topbarTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -18,47 +18,47 @@
 <div class="stack" data-write-host>
 
   {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{ t("admin.mail.marketing.err_prefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
+  <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
   {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/mail/contacts">
         <div class="filter-field">
-          <label for="mk-keyword">{{ t("admin.mail.marketing.filter.keyword", "关键词") }}</label>
-          <input class="form-input filter-search" id="mk-keyword" type="text" name="keyword" value="{{if isset(.Keyword)}}{{.Keyword}}{{end}}" placeholder="{{ t("admin.mail.marketing.ph.keyword", "邮箱或姓名") }}">
+          <label for="mk-keyword">{{ t("mlMktFilterKeyw", "关键词") }}</label>
+          <input class="form-input filter-search" id="mk-keyword" type="text" name="keyword" value="{{if isset(.Keyword)}}{{.Keyword}}{{end}}" placeholder="{{ t("mlMktPhKeyword", "邮箱或姓名") }}">
         </div>
         <div class="filter-field">
-          <label for="mk-status">{{ t("admin.mail.marketing.filter.status", "状态") }}</label>
+          <label for="mk-status">{{ t("mlMktFilterSt", "状态") }}</label>
           <select class="form-select" id="mk-status" name="status">
-            <option value="">{{ t("admin.mail.marketing.status.all", "全部状态") }}</option>
-            <option value="pending"{{if .Status == "pending"}} selected{{end}}>{{ t("admin.mail.marketing.status.pending", "待确认") }}</option>
-            <option value="subscribed"{{if .Status == "subscribed"}} selected{{end}}>{{ t("admin.mail.marketing.status.subscribed", "已订阅") }}</option>
-            <option value="unsubscribed"{{if .Status == "unsubscribed"}} selected{{end}}>{{ t("admin.mail.marketing.status.unsubscribed", "已退订") }}</option>
-            <option value="bounced"{{if .Status == "bounced"}} selected{{end}}>{{ t("admin.mail.marketing.status.bounced", "硬退信") }}</option>
-            <option value="complained"{{if .Status == "complained"}} selected{{end}}>{{ t("admin.mail.marketing.status.complained", "投诉") }}</option>
+            <option value="">{{ t("mlMktStatusAll", "全部状态") }}</option>
+            <option value="pending"{{if .Status == "pending"}} selected{{end}}>{{ t("mlMktStatusPend", "待确认") }}</option>
+            <option value="subscribed"{{if .Status == "subscribed"}} selected{{end}}>{{ t("mlMktStatusSub", "已订阅") }}</option>
+            <option value="unsubscribed"{{if .Status == "unsubscribed"}} selected{{end}}>{{ t("mlMktStUnsub", "已退订") }}</option>
+            <option value="bounced"{{if .Status == "bounced"}} selected{{end}}>{{ t("mlMktStBounced", "硬退信") }}</option>
+            <option value="complained"{{if .Status == "complained"}} selected{{end}}>{{ t("mlMktComplained", "投诉") }}</option>
           </select>
         </div>
         <div class="filter-field">
-          <label for="mk-tags">{{ t("admin.mail.marketing.filter.tags", "标签") }}</label>
-          <input class="form-input filter-search" id="mk-tags" type="text" name="tags" value="{{if isset(.Tags)}}{{.Tags}}{{end}}" list="mk-tag-options" placeholder="{{ t("admin.mail.marketing.ph.tags", "例如 vip（多个用逗号分隔）") }}">
+          <label for="mk-tags">{{ t("mlMktFilterTags", "标签") }}</label>
+          <input class="form-input filter-search" id="mk-tags" type="text" name="tags" value="{{if isset(.Tags)}}{{.Tags}}{{end}}" list="mk-tag-options" placeholder="{{ t("mlMktPhTags", "例如 vip（多个用逗号分隔）") }}">
           {{if isset(.TagOptions)}}
           <datalist id="mk-tag-options">{{range _, tg := tagOptions}}<option value="{{tg}}"></option>{{end}}</datalist>
           {{end}}
         </div>
         <div class="filter-actions">
-          <button type="submit" class="btn btn-sm btn-primary">{{ t("admin.mail.marketing.action.filter", "查询") }}</button>
+          <button type="submit" class="btn btn-sm btn-primary">{{ t("mlMktFilter", "查询") }}</button>
           <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts">{{ t("uiActionReset", "重置") }}</a>
         </div>
     </form>
   {{yield listFilterClose()}}
 
-  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("admin.mail.marketing.contacts.heading", "联系人"), t("admin.mail.marketing.contacts.total_lead", "（共 "), .ContactTotal, t("admin.mail.marketing.contacts.total_tail", " 人）")))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}</a>
+  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("mlMktCtHeading", "联系人"), t("mlCtsNumLead", "（共 "), .ContactTotal, t("mlCtsNumTail", " 人）")))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveContact}}
-      <a class="btn btn-sm btn-primary" href="/admin/mail/contacts/new">＋ {{ t("admin.mail.marketing.contact_form.new", "新建联系人") }}</a>
+      <a class="btn btn-sm btn-primary" href="/admin/mail/contacts/new">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
       {{end}}
       {{if canImportContact}}
-      <a class="btn btn-sm" href="/admin/mail/contacts/import">＋ {{ t("admin.mail.marketing.import.heading", "导入联系人") }}</a>
+      <a class="btn btn-sm" href="/admin/mail/contacts/import">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
       {{end}}
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
@@ -70,51 +70,51 @@
       {{if canUpdateContact || canDeleteContact || canTagContact}}{{if len(.Contacts) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         {{if canUpdateContact}}
-        <select class="form-select" name="status" aria-label="{{ t("admin.mail.marketing.contact_status.target", "目标状态") }}" required>
-          <option value="">{{ t("admin.mail.marketing.contact_status.pick", "（选择目标状态）") }}</option>
-          <option value="subscribed">{{ t("admin.mail.marketing.contact_status.subscribe", "订阅") }}</option>
-          <option value="pending">{{ t("admin.mail.marketing.status.pending", "待确认") }}</option>
-          <option value="unsubscribed">{{ t("admin.mail.marketing.contact_status.unsubscribe", "退订") }}</option>
+        <select class="form-select" name="status" aria-label="{{ t("mlCtStTarget", "目标状态") }}" required>
+          <option value="">{{ t("mlCtStPick", "（选择目标状态）") }}</option>
+          <option value="subscribed">{{ t("mlCtStSubscribe", "订阅") }}</option>
+          <option value="pending">{{ t("mlMktStatusPend", "待确认") }}</option>
+          <option value="unsubscribed">{{ t("mlCtStUnsub", "退订") }}</option>
         </select>
         <button type="submit" class="btn btn-sm" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.marketing.bulk_status_confirm", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")}}">{{t("admin.mail.marketing.bulk_status_submit", "批量改状态")}}</button>
+                hx-confirm="{{t("mlMktBulkStAsk", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")}}">{{t("mlMktBulkStSend", "批量改状态")}}</button>
         {{end}}
         {{if canDeleteContact}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                 hx-post="/api/mail/contact/delete"
-                hx-confirm="{{t("admin.mail.marketing.bulk_delete_confirm", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                hx-confirm="{{t("mlMktBulkDelAsk", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{end}}
         {{if canTagContact}}
-        <input class="form-input" type="text" name="add" aria-label="{{ t("admin.mail.marketing.bulk_tag.add", "加上标签") }}" placeholder="{{ t("admin.mail.marketing.bulk_tag.add.ph", "加上标签：vip,华南") }}">
-        <input class="form-input" type="text" name="remove" aria-label="{{ t("admin.mail.marketing.bulk_tag.remove", "去掉标签") }}" placeholder="{{ t("admin.mail.marketing.bulk_tag.remove.ph", "去掉标签：vip") }}">
+        <input class="form-input" type="text" name="add" aria-label="{{ t("mlMktBulkTagAdd", "加上标签") }}" placeholder="{{ t("mlBulkTagAddPh", "加上标签：vip,华南") }}">
+        <input class="form-input" type="text" name="remove" aria-label="{{ t("mlMktBulkTagRm", "去掉标签") }}" placeholder="{{ t("mlBulkTagDelPh", "去掉标签：vip") }}">
         <button type="submit" class="btn btn-sm" data-requires-js hidden
                 hx-post="/api/mail/contact/tag"
-                hx-confirm="{{t("admin.mail.marketing.bulk_tag_confirm", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")}}">{{t("admin.mail.marketing.bulk_tag_submit", "批量打标签")}}</button>
+                hx-confirm="{{t("mlMktBulkTagAsk", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")}}">{{t("mlBulkTagApply", "批量打标签")}}</button>
         {{end}}
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <p class="form-hint" data-write-status role="status" hidden></p>
-      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.marketing.contacts.heading", "联系人") }}">
+      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlMktCtHeading", "联系人") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.marketing.contacts.col.email", "邮箱") }}</th><th>{{ t("admin.mail.marketing.contacts.col.name", "姓名") }}</th><th>{{ t("admin.mail.marketing.contacts.col.status", "状态") }}</th><th>{{ t("admin.mail.marketing.contacts.col.tags", "标签") }}</th><th>{{ t("admin.mail.marketing.contacts.col.source", "来源") }}</th><th>{{ t("admin.mail.marketing.contacts.col.consent_source", "同意来源") }}</th><th class="col-actions">{{ t("admin.mail.marketing.contacts.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("mlMktCtColEmail", "邮箱") }}</th><th>{{ t("mlMktCtColName", "姓名") }}</th><th>{{ t("mlMktCtColSt", "状态") }}</th><th>{{ t("mlMktCtColTags", "标签") }}</th><th>{{ t("mlMktCtColSrc", "来源") }}</th><th>{{ t("mlMktCtConsSrc", "同意来源") }}</th><th class="col-actions">{{ t("mlMktCtColActs", "操作") }}</th></tr></thead>
       <tbody>
       {{if len(.Contacts) == 0}}
       <tr><td colspan="8" class="cell-wrap">
     {{yield emptyStateOpen()}}
       {{if .Keyword != "" || .Status != ""}}
-      <p class="empty-title">{{ t("admin.mail.marketing.contacts.empty.title", "没有匹配的联系人") }}</p>
+      <p class="empty-title">{{ t("mlCtsNoMatch", "没有匹配的联系人") }}</p>
       <div class="empty-actions">
-        <a class="btn" href="/admin/mail/contacts">{{ t("admin.mail.marketing.contacts.empty.clear", "清空筛选看全部") }}</a>
+        <a class="btn" href="/admin/mail/contacts">{{ t("mlCtsEmptyClear", "清空筛选看全部") }}</a>
       </div>
       {{else}}
-      <p class="empty-title">{{ t("admin.mail.marketing.contacts.empty.initial.title", "还没有联系人") }}</p>
+      <p class="empty-title">{{ t("mlCtsNoneYet", "还没有联系人") }}</p>
       {{if canSaveContact || canImportContact}}
       <div class="empty-actions">
         {{if canSaveContact}}
-        <a class="btn btn-primary" href="/admin/mail/contacts/new">{{ t("admin.mail.marketing.contact_form.new", "新建联系人") }}</a>
+        <a class="btn btn-primary" href="/admin/mail/contacts/new">{{ t("mlCtFormNew", "新建联系人") }}</a>
         {{end}}
         {{if canImportContact}}
-        <a class="btn{{if canSaveContact}} btn-ghost{{else}} btn-primary{{end}}" href="/admin/mail/contacts/import">{{ t("admin.mail.marketing.import.heading", "导入联系人") }}</a>
+        <a class="btn{{if canSaveContact}} btn-ghost{{else}} btn-primary{{end}}" href="/admin/mail/contacts/import">{{ t("mlImportHeading", "导入联系人") }}</a>
         {{end}}
       </div>
       {{end}}
@@ -128,9 +128,9 @@
         <td>{{c.Email}}</td>
         <td>{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
         <td>
-          {{if c.Status == "subscribed"}}{{badge("success", t("admin.mail.marketing.status.subscribed", "已订阅"))}}
-          {{else if c.Status == "pending"}}{{badge("mute", t("admin.mail.marketing.status.pending", "待确认"))}}
-          {{else if c.Status == "unsubscribed"}}{{badge("mute", t("admin.mail.marketing.contact_status.unsubscribe", "退订"))}}
+          {{if c.Status == "subscribed"}}{{badge("success", t("mlMktStatusSub", "已订阅"))}}
+          {{else if c.Status == "pending"}}{{badge("mute", t("mlMktStatusPend", "待确认"))}}
+          {{else if c.Status == "unsubscribed"}}{{badge("mute", t("mlCtStUnsub", "退订"))}}
           {{else}}{{badge("warning", c.Status)}}{{end}}
         </td>
         <td>{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}{{badge("mute", tg)}} {{end}}{{end}}</td>
@@ -138,10 +138,10 @@
         <td class="text-sm">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td class="col-actions">
           {{if canSaveContact}}
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts/edit?id={{c.ID}}">{{t("admin.mail.marketing.contact_form.edit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts/edit?id={{c.ID}}">{{t("mlCtFormEdit", "编辑")}}</a>
           {{end}}
           {{if canDeleteContact}}
-          <button type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden>{{t("admin.mail.action.delete", "删除")}}</button>
+          <button type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden>{{t("mlActionDelete", "删除")}}</button>
           {{end}}
         </td>
       </tr>
@@ -158,7 +158,7 @@
   {{if canDeleteContact}}
   <form id="contact-del-{{c.ID}}" class="hidden-form" data-write hx-post="/api/mail/contact/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("admin.mail.marketing.contact_delete_confirm", "删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">
+        hx-confirm="{{t("mlCtDelAsk", "删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">
     <div data-write-result></div>
     <input type="hidden" name="id" value="{{c.ID}}">
   </form>

@@ -7,47 +7,47 @@ import (
 )
 
 const (
-	MsgSendSuccess       = "mail.msg.sendSuccess"
-	MsgSaveSuccess       = "mail.msg.saveSuccess"
-	MsgDeleteSuccess     = "mail.msg.deleteSuccess"
-	MsgImportSuccess     = "mail.msg.importSuccess"
-	MsgTestSent          = "mail.msg.testSent"
-	MsgCampaignStarted   = "mail.msg.campaignStarted"
-	MsgAutomationStarted = "mail.msg.automationStarted"
+	MsgSendSuccess       = "MsgMlSendOk"
+	MsgSaveSuccess       = "MsgMlSaveOk"
+	MsgDeleteSuccess     = "MsgMlDeleteOk"
+	MsgImportSuccess     = "MsgMlImpSuccess"
+	MsgTestSent          = "MsgMlTestSent"
+	MsgCampaignStarted   = "MsgMlCampStart"
+	MsgAutomationStarted = "MsgMlAutoStart"
 )
 
 const (
-	ErrInvalidParam       = "mail.err.invalidParam"
-	ErrAccountNotFound    = "mail.err.accountNotFound"
-	ErrTemplateNotFound   = "mail.err.templateNotFound"
-	ErrContactNotFound    = "mail.err.contactNotFound"
-	ErrCampaignNotFound   = "mail.err.campaignNotFound"
-	ErrAccountDisabled    = "mail.err.accountDisabled"
-	ErrAccountIncomplete  = "mail.err.accountIncomplete"
-	ErrSuppressed         = "mail.err.suppressed"
-	ErrEmailRequired      = "mail.err.emailRequired"
-	ErrEmailInvalid       = "mail.err.emailInvalid"
-	ErrContactEmailExists = "mail.err.contactEmailExists"
-	ErrContactTagEmpty    = "mail.err.contactTagEmpty"
+	ErrInvalidParam       = "ErrMlBadParam"
+	ErrAccountNotFound    = "ErrMlAccMissing"
+	ErrTemplateNotFound   = "ErrMlTplMissing"
+	ErrContactNotFound    = "ErrMlCtMissing"
+	ErrCampaignNotFound   = "ErrMlCampMiss"
+	ErrAccountDisabled    = "ErrMlAccountOff"
+	ErrAccountIncomplete  = "ErrMlAccPartial"
+	ErrSuppressed         = "ErrMlSuppressed"
+	ErrEmailRequired      = "ErrMlEmailNeed"
+	ErrEmailInvalid       = "ErrMlEmailBad"
+	ErrContactEmailExists = "ErrMlCtMailUsed"
+	ErrContactTagEmpty    = "ErrMlCtTagEmpty"
 
-	ErrConsentSourceRequired    = "mail.err.consentSourceRequired"
-	ErrImportEmpty              = "mail.err.importEmpty"
-	ErrImportTooLarge           = "mail.err.importTooLarge"
+	ErrConsentSourceRequired    = "ErrMlNeedCons"
+	ErrImportEmpty              = "ErrMlImpEmpty"
+	ErrImportTooLarge           = "ErrMlImportSize"
 	ErrImportCsvBad             = "mailCsvBad"
-	ErrCampaignNotDraft         = "mail.err.campaignNotDraft"
-	ErrCampaignNoRecipient      = "mail.err.campaignNoRecipient"
-	ErrCipherSecretMissing      = "mail.err.cipherSecretMissing"
-	ErrCipherUnavailable        = "mail.err.cipherUnavailable"
-	ErrTemplateSyntax           = "mail.err.templateSyntax"
-	ErrCampaignSending          = "mail.err.campaignSending"
-	ErrAutomationNotFound       = "mail.err.automationNotFound"
-	ErrAutomationTriggerInvalid = "mail.err.automationTriggerInvalid"
-	ErrAutomationGraphInvalid   = "mail.err.automationGraphInvalid"
-	ErrAutomationRunExists      = "mail.err.automationRunExists"
-	ErrAutomationRunNotFound    = "mail.err.automationRunNotFound"
+	ErrCampaignNotDraft         = "ErrMlCampLocked"
+	ErrCampaignNoRecipient      = "ErrMlCampNoRcpt"
+	ErrCipherSecretMissing      = "ErrMlNoCryptKey"
+	ErrCipherUnavailable        = "ErrMlCipherNA"
+	ErrTemplateSyntax           = "ErrMlTplSyntax"
+	ErrCampaignSending          = "ErrMlCampSends"
+	ErrAutomationNotFound       = "ErrMlAutoMiss"
+	ErrAutomationTriggerInvalid = "ErrMlBadTrigger"
+	ErrAutomationGraphInvalid   = "ErrMlBadGraph"
+	ErrAutomationRunExists      = "ErrMlRunExists"
+	ErrAutomationRunNotFound    = "ErrMlRunMissing"
 
-	ErrTrackLinkInvalid       = "mail.err.trackLinkInvalid"
-	ErrUnsubscribeLinkInvalid = "mail.err.unsubscribeLinkInvalid"
+	ErrTrackLinkInvalid       = "ErrMlBadTrkLink"
+	ErrUnsubscribeLinkInvalid = "ErrMlBadUnsub"
 
 	// ErrNoSiteBaseURL 是营销发送缺少进程级站点基址（WP_SITE_BASE_URL）的业务错误。
 	ErrNoSiteBaseURL = "mailNoBaseURL"
@@ -68,33 +68,33 @@ const (
 	// ErrCaptchaInvalid 是公共订阅验证码错误或已过期。
 	ErrCaptchaInvalid = "mailCaptchaBad"
 
-	MsgUnsubscribeDoneTitle = "mail.msg.unsubscribeDoneTitle"
-	MsgUnsubscribeDoneBody  = "mail.msg.unsubscribeDoneBody"
-	MsgUnsubscribeDoneNote  = "mail.msg.unsubscribeDoneNote"
+	MsgUnsubscribeDoneTitle = "MsgMlUnsubTitle"
+	MsgUnsubscribeDoneBody  = "MsgMlUnsubBody"
+	MsgUnsubscribeDoneNote  = "MsgMlUnsubNote"
 
 	ErrBatchReject = "mailBatchReject"
 
-	ErrInternal = "mail.err.internal"
+	ErrInternal = "ErrMlInternal"
 )
 
 const (
-	NoticeBulkAllDone    = "mail.bulk.allDone"
-	NoticeBulkAllSkipped = "mail.bulk.allSkipped"
-	NoticeBulkPartial    = "mail.bulk.partial"
+	NoticeBulkAllDone    = "MsgMlAllDone"
+	NoticeBulkAllSkipped = "MsgMlAllSkipped"
+	NoticeBulkPartial    = "MsgMlPartial"
 
-	NoticeAutomationTick = "mail.msg.automationTick"
+	NoticeAutomationTick = "MsgMlAutoTick"
 
-	NoticeTemplateListFailed = "mail.page.templateListFailed"
+	NoticeTemplateListFailed = "MsgMlTplFailed"
 
-	NoticeContactStatusBad = "mail.page.contactStatusBad"
+	NoticeContactStatusBad = "MsgMlCtStBad"
 
-	NoticeCampaignIDRequired = "mail.page.campaignIDRequired"
-	NoticeRunIDRequired      = "mail.page.runIDRequired"
+	NoticeCampaignIDRequired = "MsgMlCampIDNeed"
+	NoticeRunIDRequired      = "MsgMlRunIDNeed"
 )
 
 const (
-	TestMailSubject = "mail.test.mailSubject"
-	TestMailText    = "mail.test.mailText"
+	TestMailSubject = "mlTestMailSubj"
+	TestMailText    = "mlTestMailText"
 )
 
 // errStatuses 是业务错误的 HTTP 语义声明：缺失 404、冲突 409、参数 400、内部 500。

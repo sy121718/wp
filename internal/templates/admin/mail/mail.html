@@ -14,8 +14,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.mail.accounts.heading", "发信账号") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.accounts.heading", "发信账号") }}{{end}}
+{{block pageTitle()}}{{ t("mlAccHeading", "发信账号") }}{{end}}
+{{block topbarTitle()}}{{ t("mlAccHeading", "发信账号") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -29,14 +29,14 @@
   {* Err 只来自**取数失败**分支（写动作的结论由表单自己的 data-write 结果区承担）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
   {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{ t("admin.mail.err_prefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
+  <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listCardOpen(title=t("admin.mail.accounts.heading", "发信账号"))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/templates">{{ t("admin.mail.templates.heading", "邮件模板") }}</a>
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("admin.mail.related.automation", "自动化流程") }}</a>
+  {{yield listCardOpen(title=t("mlAccHeading", "发信账号"))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/templates">{{ t("mlTplHeading", "邮件模板") }}</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("mlRelAutomation", "自动化流程") }}</a>
       {{if canSaveAccount}}
-      <a class="btn btn-sm btn-primary" href="/admin/mail/accounts/new">＋ {{ t("admin.mail.account_form.new", "新建发信账号") }}</a>
+      <a class="btn btn-sm btn-primary" href="/admin/mail/accounts/new">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       {{end}}
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
@@ -50,22 +50,22 @@
       {{if canDeleteAccount}}{{if len(.Accounts) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.accounts.bulk_delete_confirm", "删除选中的发信账号？此操作不可撤销。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                hx-confirm="{{t("mlAccBulkDelAsk", "删除选中的发信账号？此操作不可撤销。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
-      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.accounts.heading", "发信账号") }}">
+      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlAccHeading", "发信账号") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.accounts.col.name", "名称") }}</th><th>{{ t("admin.mail.accounts.col.purpose", "用途") }}</th><th>{{ t("admin.mail.accounts.col.from", "发件人") }}</th><th>{{ t("admin.mail.accounts.col.host", "服务器") }}</th><th>{{ t("admin.mail.accounts.col.password", "密码") }}</th><th>{{ t("admin.mail.accounts.col.last_check", "上次检测") }}</th><th class="col-actions">{{ t("admin.mail.accounts.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("mlAccColName", "名称") }}</th><th>{{ t("mlAccColPurpose", "用途") }}</th><th>{{ t("mlAccColFrom", "发件人") }}</th><th>{{ t("mlAccColHost", "服务器") }}</th><th>{{ t("mlAccColPwd", "密码") }}</th><th>{{ t("mlAccLastCheck", "上次检测") }}</th><th class="col-actions">{{ t("mlAccColActions", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 8：
          勾选 / 名称 / 用途 / 发件人 / 服务器 / 密码 / 上次检测 / 操作）。 *}
       {{if len(.Accounts) == 0}}
       <tr><td colspan="8" class="cell-wrap">
     {{yield emptyStateOpen()}}
-      <p class="empty-title">{{ t("admin.mail.accounts.empty.title", "还没有发信账号") }}</p>
+      <p class="empty-title">{{ t("mlAccEmptyTitle", "还没有发信账号") }}</p>
       {{if canSaveAccount}}
       <div class="empty-actions">
-        <a class="btn btn-primary" href="/admin/mail/accounts/new">＋ {{ t("admin.mail.account_form.new", "新建发信账号") }}</a>
+        <a class="btn btn-primary" href="/admin/mail/accounts/new">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       </div>
       {{end}}
     {{yield emptyStateClose()}}
@@ -74,27 +74,27 @@
       {{range _, a := .Accounts}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-        <td>{{if canSaveAccount}}<a class="row-title-link" href="/admin/mail/accounts/edit?id={{a.ID}}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("admin.mail.accounts.default_badge", "默认"))}}{{end}}</td>
+        <td>{{if canSaveAccount}}<a class="row-title-link" href="/admin/mail/accounts/edit?id={{a.ID}}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}</td>
         <td>{{a.Purpose}}</td>
         <td>{{a.FromEmail}}</td>
         <td class="text-mute text-sm">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
-        <td>{{if a.HasPassword}}{{t("admin.mail.accounts.password_set", "已配置")}}{{else}}{{badge("warning", t("admin.mail.accounts.password_unset", "未配置"))}}{{end}}</td>
+        <td>{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}{{badge("warning", t("mlAccPwdUnset", "未配置"))}}{{end}}</td>
         <td>
           {{if a.LastCheckError != ""}}{{badge("warning", a.LastCheckError)}}
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
         </td>
         <td class="col-actions">
           {{if canSaveAccount}}
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/accounts/edit?id={{a.ID}}">{{t("admin.mail.accounts.action.edit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="/admin/mail/accounts/edit?id={{a.ID}}">{{t("mlAccActionEdit", "编辑")}}</a>
           {{end}}
-          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("admin.mail.accounts.action.test", "测试发送")}} · {{a.Name}}">{{t("admin.mail.accounts.action.test", "测试发送")}}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("mlAccActionTest", "测试发送")}} · {{a.Name}}">{{t("mlAccActionTest", "测试发送")}}</button>
           {{if not a.IsDefault}}
-          <button data-requires-js hidden type="submit" form="account-default-{{a.ID}}" class="btn btn-sm">{{t("admin.mail.accounts.action.set_default", "设为默认")}}</button>
+          <button data-requires-js hidden type="submit" form="account-default-{{a.ID}}" class="btn btn-sm">{{t("mlAccSetDefault", "设为默认")}}</button>
           {{end}}
           {{if a.PauseReason != ""}}
           <button data-requires-js hidden type="submit" form="account-resume-{{a.ID}}" class="btn btn-sm">{{t("mailAccResume", "恢复发送")}}</button>
           {{end}}
-          <button data-requires-js hidden type="submit" form="account-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admin.mail.action.delete", "删除")}}</button>
+          <button data-requires-js hidden type="submit" form="account-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
         </td>
       </tr>
       {{end}}
@@ -126,7 +126,7 @@
   </form>
   <form id="account-del-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("admin.mail.accounts.confirm.delete", "删除该发信账号？正在用它发信的邮件会失败。")}}">
+        hx-confirm="{{t("mlAccAskDelete", "删除该发信账号？正在用它发信的邮件会失败。")}}">
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{a.ID}}">
@@ -138,13 +138,13 @@
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       <input type="hidden" name="id" value="{{a.ID}}">
       <div class="form-field">
-        <label class="form-label" for="acc-test-{{a.ID}}">{{t("admin.mail.accounts.ph.recipient", "收件人")}}</label>
+        <label class="form-label" for="acc-test-{{a.ID}}">{{t("mlAccPhRcpt", "收件人")}}</label>
         <input class="form-input" id="acc-test-{{a.ID}}" type="email" name="to_email" placeholder="you@example.com" required>
       </div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="action-row">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.mail.accounts.action.test", "测试发送")}}</button>
+        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("mlAccActionTest", "测试发送")}}</button>
       </div>
     </form>
   </template>

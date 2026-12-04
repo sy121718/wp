@@ -1,15 +1,15 @@
 {* admin/mail/mail_contact_import.html — 导入联系人：单任务页，成功回列表。
    勾选「这批人已同意」才会置为已订阅并记来源；同意声明与批量标签同屏完成。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.mail.marketing.import.heading", "导入联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{end}}
+{{block pageTitle()}}{{ t("mlImportHeading", "导入联系人") }}{{end}}
+{{block topbarTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
   <header class="page-head">
     <div class="page-head-main">
       {{include "../partials/page_title.html" map(
-          "title", t("admin.mail.marketing.import.heading", "导入联系人"))}}
+          "title", t("mlImportHeading", "导入联系人"))}}
     </div>
     <div class="page-actions">
       <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
@@ -25,29 +25,29 @@
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       <div class="form-grid">
         <div class="form-field">
-          <label class="form-label" for="mk-import-tags">{{ t("admin.mail.marketing.import.tags", "批量标签（逗号分隔）") }}</label>
-          <input class="form-input" id="mk-import-tags" type="text" name="tags" placeholder="{{ t("admin.mail.marketing.import.tags.ph", "vip,华南") }}">
+          <label class="form-label" for="mk-import-tags">{{ t("mlImportTags", "批量标签（逗号分隔）") }}</label>
+          <input class="form-input" id="mk-import-tags" type="text" name="tags" placeholder="{{ t("mlImportTagsPh", "vip,华南") }}">
         </div>
         <div class="form-field">
-          <label class="form-label" for="mk-import-consent-source">{{ t("admin.mail.marketing.import.consent_source", "同意来源") }}</label>
-          <input class="form-input" id="mk-import-consent-source" type="text" name="consent_source" placeholder="{{ t("admin.mail.marketing.import.ph.consent_source", "例如：2026-09 线下展会收集，已获口头同意") }}">
+          <label class="form-label" for="mk-import-consent-source">{{ t("mlImportConsSrc", "同意来源") }}</label>
+          <input class="form-input" id="mk-import-consent-source" type="text" name="consent_source" placeholder="{{ t("mlImpConsSrcPh", "例如：2026-09 线下展会收集，已获口头同意") }}">
         </div>
       </div>
       <div class="form-field">
-        <label class="checkbox"><input type="checkbox" name="consent_declared" value="1"> {{ t("admin.mail.marketing.import.consent.lead", "这批人") }}<strong>{{ t("admin.mail.marketing.import.consent.strong", "已同意") }}</strong>{{ t("admin.mail.marketing.import.consent.tail", "接收营销邮件（勾选后置为「已订阅」并记录来源）") }}</label>
+        <label class="checkbox"><input type="checkbox" name="consent_declared" value="1"> {{ t("mlImpConsLead", "这批人") }}<strong>{{ t("mlImpConsStrong", "已同意") }}</strong>{{ t("mlImpConsTail", "接收营销邮件（勾选后置为「已订阅」并记录来源）") }}</label>
       </div>
       <div class="form-field">
-        <label class="checkbox"><input type="checkbox" name="update_existing" value="1"> {{ t("admin.mail.marketing.import.update_existing.lead", "已存在的联系人更新标签（") }}<strong>{{ t("admin.mail.marketing.import.update_existing.strong", "不会") }}</strong>{{ t("admin.mail.marketing.import.update_existing.tail", "改动他们的同意状态）") }}</label>
+        <label class="checkbox"><input type="checkbox" name="update_existing" value="1"> {{ t("mlImpUpdLead", "已存在的联系人更新标签（") }}<strong>{{ t("mlImpUpdStrong", "不会") }}</strong>{{ t("mlImpUpdTail", "改动他们的同意状态）") }}</label>
       </div>
       <div class="form-field form-field--wide">
-        <label class="form-label" for="mk-import-content">{{ t("admin.mail.marketing.import.content", "内容") }}</label>
-        <textarea class="form-textarea" id="mk-import-content" name="content" rows="10" placeholder="{{ t("admin.mail.marketing.import.content.ph", "a@example.com&#10;b@example.com&#10;或 CSV：email,name,tags") }}"></textarea>
+        <label class="form-label" for="mk-import-content">{{ t("mlImportContent", "内容") }}</label>
+        <textarea class="form-textarea" id="mk-import-content" name="content" rows="10" placeholder="{{ t("mlImportCntPh", "a@example.com&#10;b@example.com&#10;或 CSV：email,name,tags") }}"></textarea>
       </div>
       {{include "../partials/form_actions.html" map(
           "form", "contact-import-form",
           "cancelHref", .CancelHref,
           "cancelLabel", t("uiActionCancel", "取消"),
-          "saveLabel", t("admin.mail.marketing.import.submit", "导入"),
+          "saveLabel", t("mlImportSubmit", "导入"),
           "allowed", isset(.Buttons["mail.contact_import"]))}}
     </form>
   </section>

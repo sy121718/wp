@@ -32,36 +32,36 @@
                其余（含「全部」）落 mute —— 原先「全部」没有色调类，与列表页的「全部」长得不一样。 *}
             {{yield customerRfmSegmentTab(tab=tab)}}
             {{end}}
-            <span class="text-mute text-sm">{{ t("admin.customer.rfm.scope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
+            <span class="text-mute text-sm">{{ t("custRfmScope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
         </div>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.customer.rfm.title", "RFM 分析"))}}
+    {{yield listCardOpen(title=t("custRfmTitle", "RFM 分析"))}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-scroll">
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>{{ t("admin.customer.rfm.col.customer", "客户") }}</th>
-                        <th>{{ t("admin.customer.rfm.col.lastOrder", "最近下单") }}</th>
-                        <th>{{ t("admin.customer.rfm.col.recency", "距今") }}</th>
-                        <th>{{ t("admin.customer.rfm.col.frequency", "区间单数") }}</th>
-                        <th>{{ t("admin.customer.rfm.col.monetary", "区间消费") }}</th>
-                        <th>{{ t("admin.customer.rfm.col.scores", "R / F / M") }}</th>
-                        <th>{{ t("admin.customer.rfm.col.total", "总分") }}</th>
-                        <th>{{ t("admin.customer.rfm.col.segment", "分段") }}</th>
+                        <th>{{ t("custRfmColCust", "客户") }}</th>
+                        <th>{{ t("custRfmLastOrd", "最近下单") }}</th>
+                        <th>{{ t("custRfmRecency", "距今") }}</th>
+                        <th>{{ t("custRfmColFreq", "区间单数") }}</th>
+                        <th>{{ t("custRfmMonetary", "区间消费") }}</th>
+                        <th>{{ t("custRfmScores", "R / F / M") }}</th>
+                        <th>{{ t("custRfmColTotal", "总分") }}</th>
+                        <th>{{ t("custRfmColSeg", "分段") }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {{range _, r := rows}}
                     <tr>
                         <td>
-                            <a href="/admin/customers/detail?id={{r.UserID}}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("admin.customer.rfm.unnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
+                            <a href="/admin/customers/detail?id={{r.UserID}}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("custRfmUnnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
                             {{if r.Email != ""}}<div class="text-mute text-sm">{{r.Email}}</div>{{end}}
                         </td>
                         <td>{{r.LastOrderAt}}</td>
-                        <td>{{r.RecencyDays}}{{ t("admin.customer.rfm.daysBefore", " 天前") }}</td>
+                        <td>{{r.RecencyDays}}{{ t("custRfmDaysAgo", " 天前") }}</td>
                         <td class="col-num">{{r.Frequency}}</td>
                         <td class="col-num">{{r.MonetaryLabel}}</td>
                         <td class="col-num">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>
@@ -70,7 +70,7 @@
                            不渲染成空白 —— 口径变了而模板没跟上时，一个陌生的英文词
                            比一个空单元格更容易被发现。 *}
                         {{segment := r.Segment}}
-                        {{if segment == "vip"}}{{segment = t("admin.customer.rfm.segment.vip", "高价值")}}{{else if segment == "potential"}}{{segment = t("admin.customer.rfm.segment.potential", "潜力")}}{{else if segment == "low_value"}}{{segment = t("admin.customer.rfm.segment.lowValue", "一般")}}{{end}}
+                        {{if segment == "vip"}}{{segment = t("custRfmSegVip", "高价值")}}{{else if segment == "potential"}}{{segment = t("custRfmPossible", "潜力")}}{{else if segment == "low_value"}}{{segment = t("custRfmLowValue", "一般")}}{{end}}
                         <td>{{segment}}</td>
                     </tr>
                     {{end}}
@@ -78,9 +78,9 @@
                     {* 查询失败：仍然保留表头（用户能看见这一页有哪些列），把原因放进正文。 *}
                     <tr><td colspan="8" class="cell-wrap">{{ t(.ErrKey, .ErrFallback) }}</td></tr>
                     {{else if !.RfmReady}}
-                    <tr><td colspan="8" class="cell-wrap">{{ t("admin.customer.rfm.empty", "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</td></tr>
+                    <tr><td colspan="8" class="cell-wrap">{{ t("custRfmEmpty", "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</td></tr>
                     {{else if len(rows) == 0}}
-                    <tr><td colspan="8" class="cell-wrap">{{ t("admin.customer.rfm.noRows", "这个分段在这段时间里没有客户。") }}</td></tr>
+                    <tr><td colspan="8" class="cell-wrap">{{ t("custRfmNoRows", "这个分段在这段时间里没有客户。") }}</td></tr>
                     {{end}}
                 </tbody>
             </table>

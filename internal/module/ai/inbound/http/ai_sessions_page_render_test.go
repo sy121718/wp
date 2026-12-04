@@ -254,7 +254,7 @@ func TestAISessionsPageMainListFailureReturnsJSON(t *testing.T) {
 		t.Errorf("失败响应应带归口文案：%s", body)
 	}
 
-	for _, forbidden := range []string{rawErrText, html.EscapeString(rawErrText), "ai.err.internal"} {
+	for _, forbidden := range []string{rawErrText, html.EscapeString(rawErrText), "ErrAIInternal"} {
 		if strings.Contains(body, forbidden) {
 			t.Errorf("失败响应不应出现 %q", forbidden)
 		}
@@ -301,7 +301,7 @@ func TestAISessionsPageMainListFailureFallsBackWhenTermMissing(t *testing.T) {
 	if !strings.Contains(body, "系统内部错误，请稍后重试") {
 		t.Errorf("缺词条时应落中文兜底：%s", body)
 	}
-	for _, forbidden := range []string{"ai.err.internal", rawErrText, html.EscapeString(rawErrText)} {
+	for _, forbidden := range []string{"ErrAIInternal", rawErrText, html.EscapeString(rawErrText)} {
 		if strings.Contains(body, forbidden) {
 			t.Errorf("缺词条时不应出现 %q", forbidden)
 		}

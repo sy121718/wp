@@ -6,39 +6,39 @@
    与后台整页壳的「一屏一卡」假设冲突。这是与既有设计系统一致的例外，
    与画布页（mail_automation_canvas.html）同一取舍。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.mail.template_editor.title", "模板编辑器") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.template_editor.title", "模板编辑器") }}{{end}}
+{{block pageTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
+{{block topbarTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <link rel="stylesheet" href="/static/css/template_editor.css?v={{.jsVer}}">
 <div class="tpl-editor">
   <header class="tpl-editor-bar">
-    <strong>{{ t("admin.mail.template_editor.heading", "模板编辑器") }}</strong>
+    <strong>{{ t("mlTplEdHeading", "模板编辑器") }}</strong>
     <label class="tpl-field">
-      <span>{{ t("admin.mail.template_editor.field.key", "标识") }}</span>
+      <span>{{ t("mlTplEdFieldKey", "标识") }}</span>
       <input type="text" id="tplKey" class="form-input" value="{{.T.TemplateKey}}" required>
     </label>
     <label class="tpl-field">
-      <span>{{ t("admin.mail.template_editor.field.locale", "语言") }}</span>
-      <input type="text" id="tplLocale" class="form-input" value="{{.T.Locale}}" placeholder="{{ t("admin.mail.template_editor.ph.locale", "留空 = 通用") }}">
+      <span>{{ t("mlTplEdLocale", "语言") }}</span>
+      <input type="text" id="tplLocale" class="form-input" value="{{.T.Locale}}" placeholder="{{ t("mlTplEdPhLocale", "留空 = 通用") }}">
     </label>
     <label class="tpl-field tpl-field--wide">
-      <span>{{ t("admin.mail.template_editor.field.subject", "主题") }}</span>
+      <span>{{ t("mlTplEdSubject", "主题") }}</span>
       <input type="text" id="tplSubject" class="form-input" value="{{.T.Subject}}" required>
     </label>
     <label class="tpl-field">
-      <span>{{ t("admin.mail.template_editor.field.name", "名称") }}</span>
+      <span>{{ t("mlTplEdFieldNm", "名称") }}</span>
       <input type="text" id="tplName" class="form-input" value="{{.T.Name}}">
     </label>
     <label class="tpl-field">
-      <span>{{ t("admin.mail.template_editor.field.vars", "变量") }}</span>
+      <span>{{ t("mlTplEdVars", "变量") }}</span>
       <input type="text" id="tplVars" class="form-input" value="{{range _, v := .T.Variables}}{{v}},{{end}}" placeholder="name,email">
     </label>
     <span class="tpl-spacer"></span>
-    <button type="button" id="tplUndo" class="btn btn-sm" title="{{ t("admin.mail.template_editor.undo", "撤销（Ctrl+Z）") }}">↶</button>
-    <button type="button" id="tplRedo" class="btn btn-sm" title="{{ t("admin.mail.template_editor.redo", "重做（Ctrl+Shift+Z）") }}">↷</button>
-    <button type="button" id="tplSave" class="btn btn-primary">{{ t("admin.mail.template_editor.save", "保存并更新预览") }}</button>
-    <a class="btn btn-sm btn-ghost" href="/admin/mail/templates">{{ t("admin.mail.template_editor.back", "返回模板列表") }}</a>
+    <button type="button" id="tplUndo" class="btn btn-sm" title="{{ t("mlTplEdUndo", "撤销（Ctrl+Z）") }}">↶</button>
+    <button type="button" id="tplRedo" class="btn btn-sm" title="{{ t("mlTplEdRedo", "重做（Ctrl+Shift+Z）") }}">↷</button>
+    <button type="button" id="tplSave" class="btn btn-primary">{{ t("mlTplEdSave", "保存并更新预览") }}</button>
+    <a class="btn btn-sm btn-ghost" href="/admin/mail/templates">{{ t("mlTplEdBack", "返回模板列表") }}</a>
   </header>
 
   {* 保存结论 / 编译错误都在这里（aria-live：读屏会念出来）。编译失败时后端回带
@@ -47,30 +47,30 @@
 
   <div class="tpl-grid">
     <section class="tpl-pane">
-      <h2 class="tpl-pane-title">{{ t("admin.mail.template_editor.pane.tree", "结构") }}</h2>
+      <h2 class="tpl-pane-title">{{ t("mlTplEdPaneTree", "结构") }}</h2>
       <div id="tplTree" class="tpl-tree" role="tree"
-           aria-label="{{ t("admin.mail.template_editor.tree.aria", "模板块树") }}"></div>
+           aria-label="{{ t("mlTplEdTreeAria", "模板块树") }}"></div>
     </section>
 
     <section class="tpl-pane">
-      <h2 class="tpl-pane-title">{{ t("admin.mail.template_editor.pane.canvas", "画布") }}</h2>
+      <h2 class="tpl-pane-title">{{ t("mlTplCanvasPane", "画布") }}</h2>
       <div id="tplCanvas" class="tpl-canvas"
-           aria-label="{{ t("admin.mail.template_editor.canvas.aria", "选中块的子块") }}"></div>
+           aria-label="{{ t("mlTplCanvasAria", "选中块的子块") }}"></div>
     </section>
 
     <section class="tpl-pane">
-      <h2 class="tpl-pane-title">{{ t("admin.mail.template_editor.pane.attrs", "属性") }}</h2>
+      <h2 class="tpl-pane-title">{{ t("mlTplAttrsPane", "属性") }}</h2>
       <div id="tplAttrs" class="tpl-attrs"></div>
     </section>
 
     <section class="tpl-pane tpl-pane--preview">
-      <h2 class="tpl-pane-title">{{ t("admin.mail.template_editor.pane.preview", "预览") }}</h2>
+      <h2 class="tpl-pane-title">{{ t("mlTplPrevPane", "预览") }}</h2>
       {* 预览是后端编译产物：sandbox 只给 allow-same-origin（不需要脚本），
          邮件正文里不该有 JS，而万一有也不该在这里执行。 *}
-      <iframe id="tplPreview" class="tpl-preview" title="{{ t("admin.mail.template_editor.preview.title", "邮件预览") }}"
+      <iframe id="tplPreview" class="tpl-preview" title="{{ t("mlTplPrevHead", "邮件预览") }}"
               sandbox="allow-same-origin"></iframe>
       <details class="tpl-preview-text">
-        <summary>{{ t("admin.mail.template_editor.preview.text", "纯文本正文") }}</summary>
+        <summary>{{ t("mlTplPrevText", "纯文本正文") }}</summary>
         <pre id="tplPreviewText" class="tpl-preview-pre"></pre>
       </details>
     </section>

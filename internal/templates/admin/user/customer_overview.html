@@ -8,7 +8,7 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("admin.customer.overview.title", "客户概览") }}</h1>
+                <h1>{{ t("custOvTitle", "客户概览") }}</h1>
                             </div>
         </div>
     </header>
@@ -33,33 +33,33 @@
     {{else if !.GrowthReady}}
     {* 空态与错误分开：没有工程 / 区间内确实没人下单，都不是「出错了」。
        但也有可能只是没接线 —— 上面那条 Err 已经覆盖了那种情况。 *}
-    <p class="empty-state">{{ t("admin.customer.overview.empty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p>
+    <p class="empty-state">{{ t("custOvEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p>
     {{else}}
     <div class="stat-grid">
         <div class="card stat-card">
-            <div class="stat-label">{{ t("admin.customer.overview.ordering", "区间下单客户") }}</div>
+            <div class="stat-label">{{ t("custOvOrdering", "区间下单客户") }}</div>
             <div class="stat-value">{{.OrderingCustomers}}</div>
-            <div class="stat-note">{{ t("admin.customer.overview.orderingNote", "这段时间里有已付款订单的人数") }}</div>
+            <div class="stat-note">{{ t("custBuyersNote", "这段时间里有已付款订单的人数") }}</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("admin.customer.overview.new", "新客") }}</div>
+            <div class="stat-label">{{ t("custOvNew", "新客") }}</div>
             <div class="stat-value">{{.NewCustomers}}</div>
-            <div class="stat-note">{{ t("admin.customer.overview.newNote", "首次下单落在这段时间") }}</div>
+            <div class="stat-note">{{ t("custOvNewNote", "首次下单落在这段时间") }}</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("admin.customer.overview.returning", "回头客") }}</div>
+            <div class="stat-label">{{ t("custOvReturning", "回头客") }}</div>
             <div class="stat-value">{{.ReturningCustomers}}</div>
-            <div class="stat-note">{{ t("admin.customer.overview.returningNote", "首单在这段时间之前") }}</div>
+            <div class="stat-note">{{ t("custReturnNote", "首单在这段时间之前") }}</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("admin.customer.overview.repurchasers", "复购客户") }}</div>
+            <div class="stat-label">{{ t("custOvRebuyers", "复购客户") }}</div>
             <div class="stat-value">{{.Repurchasers}}</div>
-            <div class="stat-note">{{ t("admin.customer.overview.repurchasersNote", "其中新客：") }}{{.NewRepurchasers}}</div>
+            <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}}</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("admin.customer.overview.repurchaseRate", "复购率") }}</div>
+            <div class="stat-label">{{ t("custOvRebuyRate", "复购率") }}</div>
             <div class="stat-value">{{.RepurchaseRateLabel}}</div>
-            <div class="stat-note">{{ t("admin.customer.overview.repurchaseRateNote", "复购人数 ÷ 区间下单客户") }}</div>
+            <div class="stat-note">{{ t("custRebuyRtNote", "复购人数 ÷ 区间下单客户") }}</div>
         </div>
     </div>
     {{end}}

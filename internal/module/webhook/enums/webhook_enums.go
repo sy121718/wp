@@ -22,26 +22,26 @@ const (
 )
 
 const (
-	MsgSaveSuccess   = "webhook.msg.saveSuccess"
-	MsgDeleteSuccess = "webhook.msg.deleteSuccess"
-	MsgStatusSuccess = "webhook.msg.statusSuccess"
-	MsgRetryQueued   = "webhook.msg.retryQueued"
+	MsgSaveSuccess   = "MsgWhSaveOk"
+	MsgDeleteSuccess = "MsgWhDeleteOk"
+	MsgStatusSuccess = "MsgWhStSuccess"
+	MsgRetryQueued   = "MsgWhRetryQueue"
 
-	ErrInvalidParam      = "webhook.err.invalidParam"
-	ErrEndpointNotFound  = "webhook.err.endpointNotFound"
-	ErrEventTypeRequired = "webhook.err.eventTypeRequired"
-	ErrTargetURLRequired = "webhook.err.targetUrlRequired"
-	ErrSecretRequired    = "webhook.err.secretRequired"
+	ErrInvalidParam      = "ErrWhBadParam"
+	ErrEndpointNotFound  = "ErrWhNoEndpoint"
+	ErrEventTypeRequired = "ErrWhNeedEvtTyp"
+	ErrTargetURLRequired = "ErrWhTgtUrlNeed"
+	ErrSecretRequired    = "ErrWhSecretNeed"
 
-	ErrURLMalformed         = "webhook.err.urlMalformed"
-	ErrURLSchemeUnsupported = "webhook.err.urlSchemeUnsupported"
-	ErrURLHostMissing       = "webhook.err.urlHostMissing"
-	ErrURLUnresolvable      = "webhook.err.urlUnresolvable"
-	ErrURLDenied            = "webhook.err.urlDenied"
+	ErrURLMalformed         = "ErrWhUrlBad"
+	ErrURLSchemeUnsupported = "ErrWhURLScheme"
+	ErrURLHostMissing       = "ErrWhNoURLHost"
+	ErrURLUnresolvable      = "ErrWhUrlNoDNS"
+	ErrURLDenied            = "ErrWhUrlDenied"
 
-	ErrDeliveryNotFound   = "webhook.err.deliveryNotFound"
-	ErrDeliveryNotFailed  = "webhook.err.deliveryNotFailed"
-	ErrDeliveryNotPending = "webhook.err.deliveryNotPending"
+	ErrDeliveryNotFound   = "ErrWhDlvMissing"
+	ErrDeliveryNotFailed  = "ErrWhDlvNotFail"
+	ErrDeliveryNotPending = "ErrWhDlvNotPend"
 )
 
 func Err(key string) error { return facing.New(key) }

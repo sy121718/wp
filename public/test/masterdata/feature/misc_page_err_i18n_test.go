@@ -7,13 +7,13 @@ import (
 )
 
 var miscPageErrI18nKeys = []string{
-	"admin.masterdata.loadFailed.lead",
-	"admin.masterdata.loadFailed.title",
-	"admin.masterdata.loadFailed.desc",
+	"mdLoadFailLead",
+	"mdLoadFailTitle",
+	"mdLoadFailDesc",
 	"tplLoadFailTtl",
 	"tplLoadFailed",
 	"tplImpactFail",
-	"ErrAnalyticsInternal",
+	"ErrAnaInternal",
 }
 
 func TestMiscPageErrI18nSeededAndIdempotent(t *testing.T) {

@@ -1,38 +1,38 @@
 package mailenums
 
 const (
-	DetailGraphEmptyDefinition = "admin.mail.detail.graphEmpty"
+	DetailGraphEmptyDefinition = "ErrMlGraphEmpty"
 
-	DetailGraphRequestNotJSON = "admin.mail.detail.requestNotJSON"
+	DetailGraphRequestNotJSON = "ErrMlGraphJSON"
 
-	DetailGraphNotGraph = "admin.mail.detail.notGraph"
+	DetailGraphNotGraph = "ErrMlNotGraph"
 
-	DetailGraphNoNode         = "admin.mail.detail.noNode"
-	DetailGraphNodeKeyMissing = "admin.mail.detail.nodeKeyMissing"
-	DetailGraphNodeKeyDup     = "admin.mail.detail.nodeKeyDuplicate"
+	DetailGraphNoNode         = "ErrMlNoNode"
+	DetailGraphNodeKeyMissing = "ErrMlNoNodeKey"
+	DetailGraphNodeKeyDup     = "ErrMlNodeKeyDup"
 
-	DetailGraphNeedMinutes    = "admin.mail.detail.needMinutes"
-	DetailGraphNeedTemplate   = "admin.mail.detail.needTemplate"
-	DetailGraphNeedTwoArms    = "admin.mail.detail.needTwoArms"
-	DetailGraphNeedCondition  = "admin.mail.detail.needCondition"
-	DetailGraphNeedTagAction  = "admin.mail.detail.needTagAction"
-	DetailGraphUnknownNodeTyp = "admin.mail.detail.unknownNodeType"
+	DetailGraphNeedMinutes    = "ErrMlNeedMins"
+	DetailGraphNeedTemplate   = "ErrMlNeedTpl"
+	DetailGraphNeedTwoArms    = "ErrMlNeed2Arms"
+	DetailGraphNeedCondition  = "ErrMlNeedCond"
+	DetailGraphNeedTagAction  = "ErrMlNeedTagAct"
+	DetailGraphUnknownNodeTyp = "ErrMlNodeTypUnk"
 
-	DetailGraphUnknownOutlet = "admin.mail.detail.unknownOutlet"
-	DetailGraphBadCondition  = "admin.mail.detail.badCondition"
+	DetailGraphUnknownOutlet = "ErrMlUnkOutlet"
+	DetailGraphBadCondition  = "ErrMlBadCond"
 
-	DetailGraphOutletMissing    = "admin.mail.detail.outletMissing"
-	DetailGraphNeedVariants     = "admin.mail.detail.needVariants"
-	DetailGraphVariantDup       = "admin.mail.detail.variantDuplicate"
-	DetailGraphVariantWeightBad = "admin.mail.detail.variantWeightBad"
-	DetailGraphNeedWebhookURL   = "admin.mail.detail.needWebhookURL"
-	DetailGraphWebhookDenied    = "admin.mail.detail.webhookDenied"
+	DetailGraphOutletMissing    = "ErrMlOutletMiss"
+	DetailGraphNeedVariants     = "ErrMlNeedVars"
+	DetailGraphVariantDup       = "ErrMlVariantDup"
+	DetailGraphVariantWeightBad = "ErrMlVarWeight"
+	DetailGraphNeedWebhookURL   = "ErrMlNeedWhURL"
+	DetailGraphWebhookDenied    = "ErrMlWhDenied"
 
-	DetailGraphEntryMissing      = "admin.mail.detail.entryMissing"
-	DetailGraphEntryNotExist     = "admin.mail.detail.entryNotExist"
-	DetailGraphEdgeTargetMissing = "admin.mail.detail.edgeTargetMissing"
-	DetailGraphCycle             = "admin.mail.detail.cycle"
-	DetailGraphUnreachable       = "admin.mail.detail.unreachable"
+	DetailGraphEntryMissing      = "ErrMlEntryMiss"
+	DetailGraphEntryNotExist     = "ErrMlBadEntry"
+	DetailGraphEdgeTargetMissing = "ErrMlEdgeNoTgt"
+	DetailGraphCycle             = "ErrMlCycle"
+	DetailGraphUnreachable       = "ErrMlNoRoute"
 )
 
 var DetailKeys = []string{

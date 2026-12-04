@@ -3,7 +3,7 @@
   <p>{{t("chkorderno", "订单号：")}}<strong data-checkout-order>{{.OrderNo}}</strong></p>
   <p>{{t("chktotal", "合计：")}}<strong data-checkout-total>{{money(.Total, currencyPrefix(.Currency))}}</strong></p>
   {{if .PaymentError}}<p>{{t("cartPayFailed", "支付未成功，订单已创建，请稍后在订单中继续支付")}}</p>{{end}}
-  {{if .AccountMailed}}<p>{{t("user.register_done.queued", "邮件已受理，请稍后查收。")}}</p>{{end}}
+  {{if .AccountMailed}}<p>{{t("usrRegQueued", "邮件已受理，请稍后查收。")}}</p>{{end}}
 {{if .Action}}
   {{if .Action.Instructions}}<p>{{.Action.Instructions}}</p>{{end}}
   {{if .Action.BankDetails}}<dl>{{range key, value := .Action.BankDetails}}<dt>{{key}}</dt><dd>{{value}}</dd>{{end}}</dl>{{end}}

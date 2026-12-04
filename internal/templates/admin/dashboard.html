@@ -38,17 +38,17 @@
        面板恒展开（不是 hidden），因为在这个页面上它本身就是主内容。
        本页有它的时候，全局悬浮球会自动隐藏（同一段会话的两个入口不该同时出现）。 *}
     <section class="dash-ai" data-ai-fab data-ai-fab-dock
-             data-think-label="{{ t("admin.ai.fab.thinkLabel", "思考过程") }}"
-             data-thinking-label="{{ t("admin.ai.fab.thinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
-             data-error-label="{{ t("admin.ai.fab.failed", "这次没能拿到回答，请稍后再试。") }}"
-             data-image-remove-label="{{ t("admin.ai.fab.imageRemove", "移除这张图") }}"
+             data-think-label="{{ t("aiFabThought", "思考过程") }}"
+             data-thinking-label="{{ t("aiFabThinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
+             data-error-label="{{ t("aiFabFail", "这次没能拿到回答，请稍后再试。") }}"
+             data-image-remove-label="{{ t("aiFabImageRm", "移除这张图") }}"
              aria-label="{{ t("dashAiTitle", "问 AI（经营数据）") }}">
         <div class="dash-ai-inner">
             <div class="dash-ai-head">
                 <span class="dash-ai-title"><span aria-hidden="true">✦</span>{{ t("dashAiTitle", "问 AI（经营数据）") }}</span>
                 {* 一行说明：用户第一次看到这个框时的唯一提示 —— 设计稿把它放在徽章右边。
                    aria-hidden 不给：它是这页的主要能力说明，读屏用户也该听到。 *}
-                <a class="dash-ai-more" href="/admin/ai/sessions">{{ t("admin.ai.fab.history", "全部会话") }}</a>
+                <a class="dash-ai-more" href="/admin/ai/sessions">{{ t("aiFabHistory", "全部会话") }}</a>
                 {* 收起回答：把这一页交还给概览数据（清空轮次 + 去掉 .is-asking，
                    那三块数据随之展开回来）。它只在提问之后显示 —— 没有回答时
                    没有可关的东西。会话不删，再问一句就是接着上一轮。 *}
@@ -67,18 +67,18 @@
                    把下面的卡片整个挤出了视口。 *}
                 <div class="dash-ai-row">
                     <button type="button" class="ai-fab-pick" data-ai-fab-pick
-                            title="{{ t("admin.ai.fab.pickImage", "加图片") }}"
-                            aria-label="{{ t("admin.ai.fab.pickImage", "加图片") }}"><span aria-hidden="true">📎</span></button>
+                            title="{{ t("aiFabPickImage", "加图片") }}"
+                            aria-label="{{ t("aiFabPickImage", "加图片") }}"><span aria-hidden="true">📎</span></button>
                     <input type="file" accept="image/*" multiple hidden data-ai-fab-file
                            aria-hidden="true" tabindex="-1">
                     <textarea class="form-textarea dash-ai-input" name="input" rows="1" required
                               data-ai-fab-input
                               placeholder="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"
                               aria-label="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"></textarea>
-                    <button type="button" class="btn btn-primary" data-ai-fab-send>{{ t("admin.ai.fab.send", "发送") }}</button>
+                    <button type="button" class="btn btn-primary" data-ai-fab-send>{{ t("aiFabSend", "发送") }}</button>
                 </div>
                 <div class="ai-fab-actions">
-                    <button type="button" class="btn" data-ai-fab-stop hidden>{{ t("admin.ai.fab.stop", "停止") }}</button>
+                    <button type="button" class="btn" data-ai-fab-stop hidden>{{ t("aiFabStop", "停止") }}</button>
                 </div>
                 {* 快捷提问（设计稿的 .suggestions）。四条都对应真实存在的工具，
                    点了就填进输入框（不直接提交 —— 用户应当能改措辞再发）。 *}

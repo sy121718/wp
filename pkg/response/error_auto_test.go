@@ -29,13 +29,13 @@ func TestIsBusinessErrorRecognizesEnumKeys(t *testing.T) {
 		"mail.err.sendFailed",
 		"page.err.rebuildRequired|3",
 
-		"masterdata.err.invalidParam",
-		"masterdata.err.entityTypeInvalid",
-		"masterdata.err.actionInvalid",
-		"masterdata.err.entityIDRequired",
-		"masterdata.err.projectRequired",
-		"masterdata.err.timeRangeInvalid",
-		"masterdata.msg.listSuccess",
+		"ErrMDBadParam",
+		"ErrMDBadEntType",
+		"ErrMDActionBad",
+		"ErrMDNeedEntID",
+		"ErrMDNeedProj",
+		"ErrMDBadTimeRng",
+		"MsgMDListOk",
 	} {
 		if !IsBusinessError(errors.New(msg)) {
 			t.Errorf("%q 是业务错误（enums key 或业务文案形态），应判为可展示", msg)
@@ -297,7 +297,7 @@ var legacyEnumKeyCases = []struct {
 }{
 	{"旧枚举常量", "inventory", "ErrSourceFilterInvalid"},
 	{"旧枚举常量-附件", "media", "ErrAttMissing"},
-	{"三段式 err key", "masterdata", "masterdata.err.invalidParam"},
+	{"三段式 err key", "masterdata", "ErrMDBadParam"},
 }
 
 func TestErrorAutoShowsWordForEveryKeyShape(t *testing.T) {
@@ -309,15 +309,15 @@ func TestErrorAutoShowsWordForEveryKeyShape(t *testing.T) {
 	const mediaWord = "附件不存在"
 	const masterdataWord = "参数不合法"
 	i18n.InjectForTest(map[string]map[string]string{
-		"ErrSourceFilterInvalid":      {"zh-CN": inventoryWord},
-		"ErrAttMissing":       {"zh-CN": mediaWord},
-		"masterdata.err.invalidParam": {"zh-CN": masterdataWord},
+		"ErrSourceFilterInvalid": {"zh-CN": inventoryWord},
+		"ErrAttMissing":          {"zh-CN": mediaWord},
+		"ErrMDBadParam":          {"zh-CN": masterdataWord},
 	}, nil)
 
 	want := map[string]string{
-		"ErrSourceFilterInvalid":      inventoryWord,
-		"ErrAttMissing":       mediaWord,
-		"masterdata.err.invalidParam": masterdataWord,
+		"ErrSourceFilterInvalid": inventoryWord,
+		"ErrAttMissing":          mediaWord,
+		"ErrMDBadParam":          masterdataWord,
 	}
 
 	for _, tc := range legacyEnumKeyCases {

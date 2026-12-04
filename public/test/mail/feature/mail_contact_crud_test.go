@@ -192,7 +192,7 @@ func TestMailContactCrudSaveDuplicateEmailIsReadable(t *testing.T) {
 	ctx := context.Background()
 	router := newMailContactCrudRouter(t, f.svc, nil)
 	injectMailWords(t, map[string]map[string]string{
-		"mail.err.contactEmailExists": {"zh-CN": "该邮箱已存在", "en-US": "already exists"},
+		"ErrMlCtMailUsed": {"zh-CN": "该邮箱已存在", "en-US": "already exists"},
 	})
 	if err := f.seedContact(ctx, "qa.taken@example.invalid", "占位", mailmodel.ContactStatusPending, ""); err != nil {
 		t.Fatal(err)
@@ -325,7 +325,7 @@ func TestMailContactCrudDeleteMissingRowIsNotReportedAsSuccess(t *testing.T) {
 	m := mailmodel.NewMailModel(f.db)
 	router := newMailContactCrudRouter(t, f.svc, nil)
 	injectMailWords(t, map[string]map[string]string{
-		"mail.err.contactNotFound": {"zh-CN": "联系人不存在", "en-US": "not found"},
+		"ErrMlCtMissing": {"zh-CN": "联系人不存在", "en-US": "not found"},
 	})
 
 	var maxID uint64
@@ -380,7 +380,7 @@ func TestMailContactCrudStatusMissingIDIsNotReportedAsSuccess(t *testing.T) {
 	contactsBefore, supBefore := countOf("mail_contacts"), countOf("mail_suppressions")
 
 	injectMailWords(t, map[string]map[string]string{
-		"mail.err.contactNotFound": {"zh-CN": "联系人不存在", "en-US": "not found"},
+		"ErrMlCtMissing": {"zh-CN": "联系人不存在", "en-US": "not found"},
 	})
 
 	rec := mailCrudPagePost(t, router, "/admin/mail/contact/status", url.Values{
@@ -663,7 +663,7 @@ func TestMailContactCrudBulkTagEmptyDeltaIsReadable(t *testing.T) {
 	m := mailmodel.NewMailModel(f.db)
 	router := newMailContactCrudRouter(t, f.svc, nil)
 	injectMailWords(t, map[string]map[string]string{
-		"mail.err.contactTagEmpty": {"zh-CN": "请至少填一个标签", "en-US": "tag required"},
+		"ErrMlCtTagEmpty": {"zh-CN": "请至少填一个标签", "en-US": "tag required"},
 	})
 	if err := f.seedContact(ctx, "qa.tagempty@example.invalid", "标签空", mailmodel.ContactStatusPending, "vip"); err != nil {
 		t.Fatal(err)

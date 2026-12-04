@@ -5,8 +5,8 @@
      · 三张表都是标准表格 + .table-scroll（撑满视口的滚动列表），空数据用 .empty-state。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{block pageTitle()}}{{ t("admin.mail.campaign.heading", "活动报表") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.campaign.heading", "活动报表") }}{{end}}
+{{block pageTitle()}}{{ t("mlCampHeading", "活动报表") }}{{end}}
+{{block topbarTitle()}}{{ t("mlCampHeading", "活动报表") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{r := .R}}
@@ -17,10 +17,10 @@
       <div class="page-title-row">
         <h1>{{c.Name}}</h1>
               </div>
-      <p class="page-sub">{{ t("admin.mail.campaign.status_label", "状态：") }}{{c.Status}} · {{ t("admin.mail.campaign.subject_label", "主题：") }}{{c.Subject}}</p>
+      <p class="page-sub">{{ t("mlCampStLabel", "状态：") }}{{c.Status}} · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}</p>
     </div>
     <div class="page-actions">
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">← {{ t("admin.mail.campaign.back", "返回群发活动") }}</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">← {{ t("mlCampBack", "返回群发活动") }}</a>
       {{if isset(.Buttons["mail.campaign_assign"])}}
       <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
               hx-get="/admin/mail-campaigns/assign-form?recordId={{c.ID}}"
@@ -36,21 +36,21 @@
   {* 投递与互动是 10 行指标汇总（行数固定、不分页），不是滚动列表 → 用 .card-body；
      撑满视口的滚动区留给下面两张真正的列表。 *}
   <section class="card card-body">
-    <h2>{{ t("admin.mail.campaign.delivery_heading", "投递与互动") }}</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t("admin.mail.campaign.delivery_heading", "投递与互动") }}">
+    <h2>{{ t("mlCampDlvHead", "投递与互动") }}</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t("mlCampDlvHead", "投递与互动") }}">
       <table class="data-table">
-      <thead><tr><th>{{ t("admin.mail.campaign.col.metric", "指标") }}</th><th>{{ t("admin.mail.campaign.col.value", "数值") }}</th><th>{{ t("admin.mail.campaign.col.rate", "比率") }}</th></tr></thead>
+      <thead><tr><th>{{ t("mlCampColMetric", "指标") }}</th><th>{{ t("mlCampColValue", "数值") }}</th><th>{{ t("mlCampColRate", "比率") }}</th></tr></thead>
       <tbody>
-        <tr><td>{{ t("admin.mail.campaign.metric.target", "目标人数") }}</td><td>{{r.Target}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.sent", "已送达") }}</td><td>{{r.Sent}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.failed", "失败") }}</td><td>{{r.Failed}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.opened", "打开人数") }}</td><td>{{r.Opened}}</td><td>{{r.OpenRate}}%<span class="text-mute">（{{ t("admin.mail.campaign.estimate_short", "估算") }}）</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.clicked", "点击人数") }}</td><td>{{r.Clicked}}</td><td>{{r.ClickRate}}%</td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.unsubscribed", "退订") }}</td><td>{{r.Unsubscribed}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.complained", "投诉") }}</td><td>{{r.Complained}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.bounced", "退信") }}</td><td>{{r.Bounced}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.open_events", "打开次数") }}</td><td>{{r.OpenEvents}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("admin.mail.campaign.metric.click_events", "点击次数") }}</td><td>{{r.ClickEvents}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampMetTarget", "目标人数") }}</td><td>{{r.Target}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampMetSent", "已送达") }}</td><td>{{r.Sent}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampMetFailed", "失败") }}</td><td>{{r.Failed}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampMetOpened", "打开人数") }}</td><td>{{r.Opened}}</td><td>{{r.OpenRate}}%<span class="text-mute">（{{ t("mlCampEstShort", "估算") }}）</span></td></tr>
+        <tr><td>{{ t("mlCampMetClick", "点击人数") }}</td><td>{{r.Clicked}}</td><td>{{r.ClickRate}}%</td></tr>
+        <tr><td>{{ t("mlCampMetUnsub", "退订") }}</td><td>{{r.Unsubscribed}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampComplaint", "投诉") }}</td><td>{{r.Complained}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampBounced", "退信") }}</td><td>{{r.Bounced}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampOpenEvts", "打开次数") }}</td><td>{{r.OpenEvents}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td>{{ t("mlCampClickEvts", "点击次数") }}</td><td>{{r.ClickEvents}}</td><td><span class="text-mute">—</span></td></tr>
       </tbody>
       </table>
     </div>
@@ -58,23 +58,23 @@
 
   <section class="card list-card">
     <div class="card-header">
-      <span class="card-title">{{ t("admin.mail.campaign.links_heading", "链接点击排行") }}</span>
+      <span class="card-title">{{ t("mlCampLinksHead", "链接点击排行") }}</span>
     </div>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.campaign.links_heading", "链接点击排行") }}">
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampLinksHead", "链接点击排行") }}">
       <table class="data-table">
-      <thead><tr><th>{{ t("admin.mail.campaign.col.link", "链接") }}</th><th>{{ t("admin.mail.campaign.col.contacts", "点击人数") }}</th><th>{{ t("admin.mail.campaign.col.total_clicks", "点击次数") }}</th></tr></thead>
+      <thead><tr><th>{{ t("mlCampColLink", "链接") }}</th><th>{{ t("mlCampColCts", "点击人数") }}</th><th>{{ t("mlCampAllClicks", "点击次数") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：
          链接 / 点击人数 / 点击次数）。 *}
       {{if len(r.Links) == 0}}
       <tr><td colspan="3" class="cell-wrap">
     {{yield emptyStateOpen()}}
-      <p class="empty-title">{{ t("admin.mail.campaign.links_empty.title", "还没有点击数据") }}</p>
+      <p class="empty-title">{{ t("mlCampNoLinks", "还没有点击数据") }}</p>
       {* 空态动作：链接排行与投递明细一起为空，九成是活动还没启动（启动在群发活动页）。
          所以下一步是回群发活动页看活动状态 / 启动群发，不是一个本页的「刷新」。
          文案由迁移 523 改写库值；键已存在时 fallback 不生效，此处与库值保持逐字一致。 *}
       <div class="empty-actions">
-        <a class="btn" href="/admin/mail/campaigns">{{ t("admin.mail.campaign.empty.action", "回群发活动页启动") }}</a>
+        <a class="btn" href="/admin/mail/campaigns">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
       </div>
     {{yield emptyStateClose()}}
       </td></tr>
@@ -90,21 +90,21 @@
 
   <section class="card list-card">
     <div class="card-header">
-      <span class="card-title">{{ t("admin.mail.campaign.recipients_heading", "收件人明细") }}{{ t("admin.mail.campaign.recipients_total_lead", "（共 ") }}{{r.Total}}{{ t("admin.mail.campaign.recipients_total_tail", " 条）") }}</span>
+      <span class="card-title">{{ t("mlCampRcptsHead", "收件人明细") }}{{ t("mlRcptNumLead", "（共 ") }}{{r.Total}}{{ t("mlRcptNumTail", " 条）") }}</span>
     </div>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.campaign.recipients_heading", "收件人明细") }}">
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampRcptsHead", "收件人明细") }}">
       <table class="data-table">
-      <thead><tr><th>{{ t("admin.mail.campaign.col.email", "邮箱") }}</th><th>{{ t("admin.mail.campaign.col.name", "姓名") }}</th><th>{{ t("admin.mail.campaign.col.status", "状态") }}</th><th>{{ t("admin.mail.campaign.col.sent_at", "发送时间") }}</th><th>{{ t("admin.mail.campaign.col.opened", "打开") }}</th><th>{{ t("admin.mail.campaign.col.clicked", "点击") }}</th><th>{{ t("admin.mail.campaign.col.error", "错误") }}</th></tr></thead>
+      <thead><tr><th>{{ t("mlCampColEmail", "邮箱") }}</th><th>{{ t("mlCampColName", "姓名") }}</th><th>{{ t("mlCampColStatus", "状态") }}</th><th>{{ t("mlCampColSentAt", "发送时间") }}</th><th>{{ t("mlCampColOpened", "打开") }}</th><th>{{ t("mlCampColClick", "点击") }}</th><th>{{ t("mlCampColError", "错误") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
          邮箱 / 姓名 / 状态 / 发送时间 / 打开 / 点击 / 错误）。 *}
       {{if len(r.Recipients) == 0}}
       <tr><td colspan="7" class="cell-wrap">
     {{yield emptyStateOpen()}}
-      <p class="empty-title">{{ t("admin.mail.campaign.recipients_empty.title", "还没有投递记录") }}</p>
+      <p class="empty-title">{{ t("mlCampNoRcpts", "还没有投递记录") }}</p>
       {* 空态动作同上：收件人明细要等活动启动后才会分批展开。 *}
       <div class="empty-actions">
-        <a class="btn" href="/admin/mail/campaigns">{{ t("admin.mail.campaign.empty.action", "回群发活动页启动") }}</a>
+        <a class="btn" href="/admin/mail/campaigns">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
       </div>
     {{yield emptyStateClose()}}
       </td></tr>

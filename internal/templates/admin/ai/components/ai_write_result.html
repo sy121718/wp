@@ -1,4 +1,4 @@
 {* admin/ai/components/ai_write_result.html — AI 写操作的成功结论片段。
    句子只在 Jet 里：key 是 Controller 交的业务事实；兜底文案与 key 写在同一次 t/tn 调用，
    既避免词库缺词时把裸 key 交给界面，也让「未 key 化文案」门禁按取词形状识别。 *}
-<p role="status" data-write-result>{{if isset(.Named)}}{{if .Key == "ai.msg.saved"}}{{t(.Key, "已保存", .Named)}}{{else if .Key == "ai.msg.deleted"}}{{t(.Key, "已删除", .Named)}}{{else if .Key == "ai.msg.modelsAppended"}}{{t(.Key, "已添加模型。", .Named)}}{{else}}{{t(.Key, "", .Named)}}{{end}}{{else}}{{if .Key == "ai.msg.saved"}}{{t(.Key, "已保存")}}{{else if .Key == "ai.msg.deleted"}}{{t(.Key, "已删除")}}{{else if .Key == "ai.msg.modelsAppended"}}{{t(.Key, "已添加模型。")}}{{else}}{{t(.Key, "")}}{{end}}{{end}}</p>
+<p role="status" data-write-result>{{if isset(.Named)}}{{if .Key == "MsgAISaved"}}{{t(.Key, "已保存", .Named)}}{{else if .Key == "MsgAIDeleted"}}{{t(.Key, "已删除", .Named)}}{{else if .Key == "MsgAIModelsAdd"}}{{t(.Key, "已添加模型。", .Named)}}{{else}}{{t(.Key, "", .Named)}}{{end}}{{else}}{{if .Key == "MsgAISaved"}}{{t(.Key, "已保存")}}{{else if .Key == "MsgAIDeleted"}}{{t(.Key, "已删除")}}{{else if .Key == "MsgAIModelsAdd"}}{{t(.Key, "已添加模型。")}}{{else}}{{t(.Key, "")}}{{end}}{{end}}</p>

@@ -9,17 +9,17 @@
     <td>{{r.Name}}</td>
     <td><code>{{r.Prefix}}…</code></td>
     <td>{{range i, sc := r.Scopes}}{{if i > 0}}、{{end}}{{sc}}{{end}}</td>
-    <td>{{if r.Status == 1}}{{t("admin.ai.mcp.token.status.active", "启用")}}{{else}}{{t("admin.ai.mcp.token.status.revoked", "已撤销")}}{{end}}</td>
-    <td>{{if r.LastUsed}}{{dateTime(r.LastUsed)}}{{else}}{{t("admin.ai.mcp.token.never", "从未使用")}}{{end}}</td>
-    <td>{{if r.ExpiresAt}}{{dateTime(r.ExpiresAt)}}{{else}}{{t("admin.ai.mcp.token.noExpiry", "不过期")}}{{end}}</td>
+    <td>{{if r.Status == 1}}{{t("aiTokStatusLive", "启用")}}{{else}}{{t("aiTokStRevoked", "已撤销")}}{{end}}</td>
+    <td>{{if r.LastUsed}}{{dateTime(r.LastUsed)}}{{else}}{{t("aiTokNever", "从未使用")}}{{end}}</td>
+    <td>{{if r.ExpiresAt}}{{dateTime(r.ExpiresAt)}}{{else}}{{t("aiTokNoExpiry", "不过期")}}{{end}}</td>
     <td>
         {{if !r.Revoked}}
         {* 撤销成功后这一行换回「已撤销」事实：写端点回的是同一份行模板。 *}
         <form data-write hx-post="/api/ai/token/revoke" hx-target="#mcp-token-row-{{r.ID}}" hx-swap="outerHTML"
-              hx-sync="this:drop" hx-confirm="{{t("admin.ai.mcp.token.revokeConfirm", "确定撤销这把令牌？撤销后立刻失效且无法恢复。")}}">
+              hx-sync="this:drop" hx-confirm="{{t("aiTokRevokeAsk", "确定撤销这把令牌？撤销后立刻失效且无法恢复。")}}">
             <input type="hidden" name="csrf_token" value="{{.csrf_token}}">
             <input type="hidden" name="id" value="{{r.ID}}">
-            <button type="submit" data-requires-js hidden disabled class="btn btn-danger btn-sm">{{t("admin.ai.mcp.token.revoke", "撤销")}}</button>
+            <button type="submit" data-requires-js hidden disabled class="btn btn-danger btn-sm">{{t("aiTokRevoke", "撤销")}}</button>
         </form>
         {{end}}
     </td>

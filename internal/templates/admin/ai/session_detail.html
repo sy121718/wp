@@ -1,6 +1,6 @@
 {* admin/ai/session_detail.html — AI 会话独立详情：只读事实 + 事件时间线。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{t("admin.ai.detail.title", "会话详情")}} #{{.Detail.ID}}{{end}}
+{{block pageTitle()}}{{t("aiDetailTitle", "会话详情")}} #{{.Detail.ID}}{{end}}
 {{block topbarTitle()}}{{if .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
 {{block body()}}
 {{f := .Filter}}
@@ -12,7 +12,7 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{t("admin.ai.detail.title", "会话详情")}} #{{.Detail.ID}}</h1>
+                <h1>{{t("aiDetailTitle", "会话详情")}} #{{.Detail.ID}}</h1>
             </div>
         </div>
         <div class="page-actions">
@@ -24,26 +24,26 @@
         <div class="stack">
             <div class="stat-grid">
                 <div class="stat-card">
-                    <div class="stat-label">{{t("admin.ai.detail.provider", "供应商 / 模型")}}</div>
+                    <div class="stat-label">{{t("aiDetailProv", "供应商 / 模型")}}</div>
                     <div class="stat-value stat-value-sm">{{.Detail.ProviderKey}}{{if .Detail.ModelID != ""}} / {{.Detail.ModelID}}{{end}}</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">{{t("admin.ai.detail.events", "事件条数")}}</div>
+                    <div class="stat-label">{{t("aiDetailEvents", "事件条数")}}</div>
                     <div class="stat-value">{{.Detail.EventCount}}</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">{{t("admin.ai.detail.visible", "当前上下文")}}</div>
+                    <div class="stat-label">{{t("aiDetailVisible", "当前上下文")}}</div>
                     <div class="stat-value">{{.Detail.VisibleTokens}}</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">{{t("admin.ai.detail.compacts", "已折叠")}}</div>
+                    <div class="stat-label">{{t("aiCompacts", "已折叠")}}</div>
                     <div class="stat-value">{{.Detail.CompactCount}}</div>
                 </div>
             </div>
 
-            <h2 class="card-title">{{t("admin.ai.detail.timeline", "事件时间线")}}</h2>
+            <h2 class="card-title">{{t("aiTimeline", "事件时间线")}}</h2>
             {{if len(.Events) == 0}}
-            <p class="form-hint">{{t("admin.ai.detail.noEvents", "这个会话还没有任何事件。")}}</p>
+            <p class="form-hint">{{t("aiNoEvents", "这个会话还没有任何事件。")}}</p>
             {{end}}
             <div class="event-list">
                 {{range _, e := .Events}}

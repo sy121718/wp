@@ -11,8 +11,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.mail.templates.heading", "邮件模板") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.templates.heading", "邮件模板") }}{{end}}
+{{block pageTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
+{{block topbarTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -26,14 +26,14 @@
   {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
   {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{ t("admin.mail.err_prefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
+  <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listCardOpen(title=t("admin.mail.templates.heading", "邮件模板"))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail">{{ t("admin.mail.accounts.heading", "发信账号") }}</a>
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}</a>
+  {{yield listCardOpen(title=t("mlTplHeading", "邮件模板"))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail">{{ t("mlAccHeading", "发信账号") }}</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveTemplate}}
-      <a class="btn btn-sm btn-primary" href="/admin/mail/templates/editor">＋ {{ t("admin.mail.template_form.new", "新建模板") }}</a>
+      <a class="btn btn-sm btn-primary" href="/admin/mail/templates/editor">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       {{end}}
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
@@ -47,22 +47,22 @@
       {{if canDeleteTemplate}}{{if len(.Templates) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.templates.bulk_delete_confirm", "删除选中的邮件模板？用到它们的邮件会发不出去。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                hx-confirm="{{t("mlTplBulkDelAsk", "删除选中的邮件模板？用到它们的邮件会发不出去。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
-      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.templates.heading", "邮件模板") }}">
+      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlTplHeading", "邮件模板") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.templates.col.key", "标识") }}</th><th>{{ t("admin.mail.templates.col.locale", "语言") }}</th><th>{{ t("admin.mail.templates.col.name", "名称") }}</th><th>{{ t("admin.mail.templates.col.subject", "主题") }}</th><th>{{ t("admin.mail.templates.col.variables", "变量") }}</th><th class="col-actions">{{ t("admin.mail.templates.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("mlTplColKey", "标识") }}</th><th>{{ t("mlTplColLocale", "语言") }}</th><th>{{ t("mlTplColName", "名称") }}</th><th>{{ t("mlTplColSubject", "主题") }}</th><th>{{ t("mlTplVariables", "变量") }}</th><th class="col-actions">{{ t("mlTplColActions", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
          勾选 / 标识 / 语言 / 名称 / 主题 / 变量 / 操作）。 *}
       {{if len(.Templates) == 0}}
       <tr><td colspan="7" class="cell-wrap">
     {{yield emptyStateOpen()}}
-      <p class="empty-title">{{ t("admin.mail.templates.empty.title", "还没有邮件模板") }}</p>
+      <p class="empty-title">{{ t("mlTplEmptyTitle", "还没有邮件模板") }}</p>
       {{if canSaveTemplate}}
       <div class="empty-actions">
-        <a class="btn btn-primary" href="/admin/mail/templates/editor">＋ {{ t("admin.mail.template_form.new", "新建模板") }}</a>
+        <a class="btn btn-primary" href="/admin/mail/templates/editor">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       </div>
       {{end}}
     {{yield emptyStateClose()}}
@@ -72,15 +72,15 @@
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
         <td><code>{{tp.TemplateKey}}</code></td>
-        <td>{{if tp.Locale == ""}}{{t("admin.mail.templates.locale_common", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
+        <td>{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
         <td>{{if canSaveTemplate}}<a class="row-title-link" href="/admin/mail/templates/editor?templateKey={{tp.TemplateKey}}&amp;locale={{tp.Locale}}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
         <td>{{tp.Subject}}</td>
         <td>{{if len(tp.Variables) == 0}}<span class="text-mute">—</span>{{else}}{{range _, v := tp.Variables}}{{badge("mute", v)}} {{end}}{{end}}</td>
         <td class="col-actions">
           {{if canSaveTemplate}}
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/templates/editor?templateKey={{tp.TemplateKey}}&amp;locale={{tp.Locale}}">{{t("admin.mail.accounts.action.edit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="/admin/mail/templates/editor?templateKey={{tp.TemplateKey}}&amp;locale={{tp.Locale}}">{{t("mlAccActionEdit", "编辑")}}</a>
           {{end}}
-          <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger">{{t("admin.mail.action.delete", "删除")}}</button>
+          <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
         </td>
       </tr>
       {{end}}
@@ -97,7 +97,7 @@
   {{range _, tp := .Templates}}
   <form id="template-del-{{tp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/template/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("admin.mail.templates.confirm.delete", "删除该模板？用到它的邮件会发不出去。")}}">
+        hx-confirm="{{t("mlTplAskDelete", "删除该模板？用到它的邮件会发不出去。")}}">
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="template_key" value="{{tp.TemplateKey}}">

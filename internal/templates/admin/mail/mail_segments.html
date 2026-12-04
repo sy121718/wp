@@ -11,7 +11,7 @@
     </div>
   </header>
   {{if isset(.Err)}}{{if .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{t("admin.mail.marketing.err_prefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
+  <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}{{end}}
   <section class="card card-body">
     <h2>{{ t("mailSegNew", "新建分群") }}</h2>
@@ -46,7 +46,7 @@
     <div class="card-header"><span class="card-title">{{ t("mailSegHead", "联系人分群") }}</span></div>
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mailSegHead", "联系人分群") }}">
       <table class="data-table">
-      <thead><tr><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th><th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th></tr></thead>
       <tbody>
       {{if len(.Segments) == 0}}
       <tr><td colspan="3" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("mailSegEmpty", "还没有分群"))}}</td></tr>
@@ -61,7 +61,7 @@
             <div data-write-result></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{sg.ID}}">
-            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden>{{ t("admin.mail.action.delete", "删除") }}</button>
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden>{{ t("mlActionDelete", "删除") }}</button>
           </form>
         </td>
       </tr>

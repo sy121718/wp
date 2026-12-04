@@ -12,8 +12,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.mail.automation.heading", "自动化流程") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.automation.heading", "自动化流程") }}{{end}}
+{{block pageTitle()}}{{ t("mlAutoHeading", "自动化流程") }}{{end}}
+{{block topbarTitle()}}{{ t("mlAutoHeading", "自动化流程") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -30,9 +30,9 @@
   <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("admin.mail.automation.list_heading", "流程"), t("admin.mail.automation.list_total_lead", "（共 "), .AutoTotal, t("admin.mail.automation.list_total_tail", " 条）")))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}</a>
-      <a class="btn btn-sm btn-primary" href="/admin/mail/automation/canvas">＋ {{ t("admin.mail.automation.new_link", "新建流程") }}</a>
+  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("mlAutoListHead", "流程"), t("mlAutoTotalLead", "（共 "), .AutoTotal, t("mlAutoTotalTail", " 条）")))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("mlAutoRunsHead", "运行实例（排障）") }}</a>
+      <a class="btn btn-sm btn-primary" href="/admin/mail/automation/canvas">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
     {* 批量删除 form：勾选框提交流程主键 id，handler 逐条走单条删除路径
@@ -45,21 +45,21 @@
       {{if canDeleteAutomation}}{{if len(.Automations) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.automation.bulk_delete_confirm", "删除选中的流程？进行中的实例会先停止。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                hx-confirm="{{t("mlAutoBulkDelQ", "删除选中的流程？进行中的实例会先停止。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
-      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.automation.list_heading", "流程") }}">
+      <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlAutoListHead", "流程") }}">
         <table class="data-table">
-        <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.automation.col.name", "名称") }}</th><th>{{ t("admin.mail.automation.col.trigger", "触发方式") }}</th><th>{{ t("admin.mail.automation.col.status", "状态") }}</th><th>{{ t("admin.mail.automation.col.version", "版本") }}</th><th class="col-actions">{{ t("admin.mail.automation.col.actions", "操作") }}</th></tr></thead>
+        <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("mlAutoColName", "名称") }}</th><th>{{ t("mlAutoColTrig", "触发方式") }}</th><th>{{ t("mlAutoColStatus", "状态") }}</th><th>{{ t("mlAutoVersion", "版本") }}</th><th class="col-actions">{{ t("mlAutoColActs", "操作") }}</th></tr></thead>
         <tbody>
         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
            勾选 / 名称 / 触发方式 / 状态 / 版本 / 操作）。 *}
         {{if len(.Automations) == 0}}
         <tr><td colspan="6" class="cell-wrap">
       {{yield emptyStateOpen()}}
-        <p class="empty-title">{{ t("admin.mail.automation.empty.title", "还没有流程") }}</p>
+        <p class="empty-title">{{ t("mlAutoEmptyHead", "还没有流程") }}</p>
         <div class="empty-actions">
-          <a class="btn btn-primary" href="/admin/mail/automation/canvas">＋ {{ t("admin.mail.automation.new_link", "新建流程") }}</a>
+          <a class="btn btn-primary" href="/admin/mail/automation/canvas">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
         </div>
       {{yield emptyStateClose()}}
         </td></tr>
@@ -71,21 +71,21 @@
             {{a.Name}}
             {{if a.Description != ""}}<br><span class="text-mute text-sm">{{a.Description}}</span>{{end}}
           </td>
-          <td class="text-sm">{{if a.TriggerType == "manual"}}{{t("admin.mail.automation.trigger.manual", "手工添加（后台选人加入）")}}{{else if a.TriggerType == "contact_created"}}{{t("admin.mail.automation.trigger.contact_created", "新联系人产生")}}{{else if a.TriggerType == "contact_subscribed"}}{{t("admin.mail.automation.trigger.contact_subscribed", "变为已订阅")}}{{else if a.TriggerType == "email_opened"}}{{t("admin.mail.automation.trigger.email_opened", "打开过营销邮件")}}{{else if a.TriggerType == "email_clicked"}}{{t("admin.mail.automation.trigger.email_clicked", "点击过营销链接")}}{{else if a.TriggerType == "tag_added"}}{{t("admin.mail.automation.trigger.tag_added", "被打上某个标签")}}{{else}}{{a.TriggerType}}{{end}}</td>
+          <td class="text-sm">{{if a.TriggerType == "manual"}}{{t("mlTrigManual", "手工添加（后台选人加入）")}}{{else if a.TriggerType == "contact_created"}}{{t("mlTrigCtCreated", "新联系人产生")}}{{else if a.TriggerType == "contact_subscribed"}}{{t("mlTrigCtSub", "变为已订阅")}}{{else if a.TriggerType == "email_opened"}}{{t("mlTrigEmailOpen", "打开过营销邮件")}}{{else if a.TriggerType == "email_clicked"}}{{t("mlTrigMailClick", "点击过营销链接")}}{{else if a.TriggerType == "tag_added"}}{{t("mlTrigTagAdded", "被打上某个标签")}}{{else}}{{a.TriggerType}}{{end}}</td>
           <td>
-            {{if a.Status == "active"}}{{badge("success", t("admin.mail.automation.status.active", "启用中"))}}
-            {{else if a.Status == "paused"}}{{badge("warning", t("admin.mail.automation.status.paused", "已暂停"))}}
-            {{else}}{{badge("mute", t("admin.mail.automation.status.draft", "草稿"))}}{{end}}
+            {{if a.Status == "active"}}{{badge("success", t("mlAutoStActive", "启用中"))}}
+            {{else if a.Status == "paused"}}{{badge("warning", t("mlAutoStPaused", "已暂停"))}}
+            {{else}}{{badge("mute", t("mlAutoStDraft", "草稿"))}}{{end}}
           </td>
           <td>v{{a.Version}}</td>
           <td class="col-actions">
             <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/canvas?id={{a.ID}}">{{t("uiActionEdit", "编辑")}}</a>
             {{if a.Status == "active"}}
-            <button data-requires-js hidden type="submit" form="automation-status-{{a.ID}}-pause" class="btn btn-sm">{{t("admin.mail.automation.action.pause", "暂停")}}</button>
+            <button data-requires-js hidden type="submit" form="automation-status-{{a.ID}}-pause" class="btn btn-sm">{{t("mlAutoPause", "暂停")}}</button>
             {{else}}
-            <button data-requires-js hidden type="submit" form="automation-status-{{a.ID}}-active" class="btn btn-sm">{{t("admin.mail.automation.action.enable", "启用")}}</button>
+            <button data-requires-js hidden type="submit" form="automation-status-{{a.ID}}-active" class="btn btn-sm">{{t("mlAutoActionOn", "启用")}}</button>
             {{end}}
-            <button data-requires-js hidden type="submit" form="automation-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admin.mail.automation.action.delete", "删除")}}</button>
+            <button data-requires-js hidden type="submit" form="automation-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("mlAutoDelete", "删除")}}</button>
           </td>
         </tr>
         {{end}}
@@ -118,7 +118,7 @@
   {{end}}
   <form id="automation-del-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/automation/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("admin.mail.automation.confirm.delete", "删除流程？进行中的实例会先停止。")}}">
+        hx-confirm="{{t("mlAutoAskDelete", "删除流程？进行中的实例会先停止。")}}">
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{a.ID}}">

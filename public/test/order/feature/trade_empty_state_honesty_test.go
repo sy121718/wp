@@ -264,14 +264,14 @@ func TestTradePagesI18nValuesAreActuallyUpdated(t *testing.T) {
 		t.Fatalf("载入 schema 失败: %v", err)
 	}
 
-	assertI18nValueEquals(t, db, "admin.customers.list.empty_heading", "zh-CN", "还没有客户")
-	assertI18nValueContains(t, db, "admin.customers.list.empty_desc", "zh-CN", "后台不能直接新建")
+	assertI18nValueEquals(t, db, "custEmptyHead", "zh-CN", "还没有客户")
+	assertI18nValueContains(t, db, "custEmptyDesc", "zh-CN", "后台不能直接新建")
 
-	assertI18nValueEquals(t, db, "admin.customers.field.registered_at", "zh-CN", "注册时间（起）")
-	assertI18nValueEquals(t, db, "admin.customers.field.registered_to", "zh-CN", "注册时间（止）")
+	assertI18nValueEquals(t, db, "custFieldRegAt", "zh-CN", "注册时间（起）")
+	assertI18nValueEquals(t, db, "custFieldRegTo", "zh-CN", "注册时间（止）")
 
-	assertI18nValueEquals(t, db, "admin.customers.action.disable", "zh-CN", "停用")
-	assertI18nValueEquals(t, db, "admin.customers.action.enable", "en-US", "Enable")
+	assertI18nValueEquals(t, db, "custActionOff", "zh-CN", "停用")
+	assertI18nValueEquals(t, db, "custActionOn", "en-US", "Enable")
 
 	for _, key := range []string{
 		"retAskedNote", "retNoteApproved", "retNoteReceived",

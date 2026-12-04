@@ -22,15 +22,12 @@ const (
 )
 
 var (
-	mailI18nGuardUsedRe = regexp.MustCompile(`"(admin\.mail\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)"`)
+	mailI18nGuardUsedRe = regexp.MustCompile(`"((?:ml|ErrMl|MsgMl)[A-Z][A-Za-z0-9]*)"`)
 
-	mailI18nGuardSeedRe = regexp.MustCompile(`'(admin\.mail\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)'`)
+	mailI18nGuardSeedRe = regexp.MustCompile(`'((?:ml|ErrMl|MsgMl)[A-Z][A-Za-z0-9]*)'`)
 )
 
 func mailI18nGuardTrim(hit string) string {
-	if idx := strings.Index(hit, "admin.mail."); idx >= 0 {
-		hit = hit[idx:]
-	}
 	return strings.Trim(strings.TrimSpace(hit), `"'`)
 }
 
@@ -124,7 +121,7 @@ func TestMailI18nUsedKeysAreSeeded(t *testing.T) {
 	}
 	if len(missing) > 0 {
 		sort.Strings(missing)
-		t.Errorf("以下 %d 个 admin.mail.* 键在模板/模块代码里用了，但 public/schema 里没有种值：\n  %s",
+		t.Errorf("以下 %d 个邮件词条键在模板/模块代码里用了，但 public/schema 里没有种值：\n  %s",
 			len(missing), strings.Join(missing, "\n  "))
 	}
 	t.Logf("扫描完成：取词侧 %d 个键，种值侧 %d 个键", len(used), len(seeded))
@@ -132,12 +129,12 @@ func TestMailI18nUsedKeysAreSeeded(t *testing.T) {
 
 func TestMailI18nKeyGuardIsNotVacuous(t *testing.T) {
 	const usedSample = `
-		<h1>{{ t("admin.mail.accounts.heading", "发信账号") }}</h1>
-		<p>{{ t("admin.mail.never.seeded.key", "只有兜底") }}</p>
+		<h1>{{ t("mlAccHeading", "发信账号") }}</h1>
+		<p>{{ t("mlNeverSeeded", "只有兜底") }}</p>
 	`
 	const seededSample = `
 		INSERT INTO sys_i18n (item_key, lang, item_value) VALUES
-		('admin.mail.accounts.heading', 'zh-CN', '发信账号');
+		('mlAccHeading', 'zh-CN', '发信账号');
 	`
 
 	usedKeys := mailI18nGuardUsedKeys(usedSample)
@@ -145,7 +142,7 @@ func TestMailI18nKeyGuardIsNotVacuous(t *testing.T) {
 		t.Fatalf("取词侧样本应抽出 2 个键，实际 %v", usedKeys)
 	}
 	seededKeys := mailI18nGuardSeededKeys(seededSample)
-	if len(seededKeys) != 1 || seededKeys[0] != "admin.mail.accounts.heading" {
+	if len(seededKeys) != 1 || seededKeys[0] != "mlAccHeading" {
 		t.Fatalf("种值侧样本应抽出 1 个键，实际 %v", seededKeys)
 	}
 
@@ -153,22 +150,22 @@ func TestMailI18nKeyGuardIsNotVacuous(t *testing.T) {
 	for _, key := range seededKeys {
 		seededSet[key] = true
 	}
-	if !seededSet["admin.mail.accounts.heading"] {
+	if !seededSet["mlAccHeading"] {
 		t.Error("已种值的键被判成缺失：抽取逻辑错了")
 	}
-	if seededSet["admin.mail.never.seeded.key"] {
+	if seededSet["mlNeverSeeded"] {
 		t.Error("人造键被判成已种值：差集判据失效，守卫会永远通过")
 	}
 }
 
 var mailI18nMigratedFallbacks = map[string]string{
-	"admin.mail.marketing.contacts.empty.initial.title": "还没有联系人",
-	"admin.mail.campaign.back":                          "返回群发活动",
-	"admin.mail.automation.bulk_delete_confirm":         "删除选中的流程？进行中的实例会先停止。",
-	"admin.mail.campaign.empty.action":                  "回群发活动页启动",
+	"mlCtsNoneYet":   "还没有联系人",
+	"mlCampBack":     "返回群发活动",
+	"mlAutoBulkDelQ": "删除选中的流程？进行中的实例会先停止。",
+	"mlCampEmptyAct": "回群发活动页启动",
 }
 
-var mailI18nGuardFallbackRe = regexp.MustCompile(`"(admin\.mail\.[A-Za-z0-9_.]+)"\s*,\s*"([^"]*)"`)
+var mailI18nGuardFallbackRe = regexp.MustCompile(`"(ml[A-Z][A-Za-z0-9]*)"\s*,\s*"([^"]*)"`)
 
 func mailI18nGuardFallbackPairs(src string) map[string][]string {
 	out := map[string][]string{}
@@ -251,16 +248,16 @@ func TestMailI18nTemplateFallbackMatchesMigratedValue(t *testing.T) {
 
 func TestMailI18nFallbackGuardIsNotVacuous(t *testing.T) {
 	pairs := mailI18nGuardFallbackPairs(
-		`{{ t("admin.mail.campaign.back", "返回营销页") }}` + "\n" +
-			`{{ t("admin.mail.campaign.empty.action", "回营销页启动群发") }}`)
+		`{{ t("mlCampBack", "返回营销页") }}` + "\n" +
+			`{{ t("mlCampEmptyAct", "回营销页启动群发") }}`)
 
-	if got := pairs["admin.mail.campaign.back"]; len(got) != 1 || got[0] != "返回营销页" {
+	if got := pairs["mlCampBack"]; len(got) != 1 || got[0] != "返回营销页" {
 		t.Fatalf("抽取结果 = %v，期望一条「返回营销页」", got)
 	}
-	if got := pairs["admin.mail.campaign.empty.action"]; len(got) != 1 || got[0] != "回营销页启动群发" {
+	if got := pairs["mlCampEmptyAct"]; len(got) != 1 || got[0] != "回营销页启动群发" {
 		t.Fatalf("tr 形态抽取结果 = %v，期望一条「回营销页启动群发」", got)
 	}
-	if pairs["admin.mail.campaign.back"][0] == mailI18nMigratedFallbacks["admin.mail.campaign.back"] {
+	if pairs["mlCampBack"][0] == mailI18nMigratedFallbacks["mlCampBack"] {
 		t.Error("旧文案被人造样本判成合法值：比对判据失效")
 	}
 }

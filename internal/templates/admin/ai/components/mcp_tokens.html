@@ -7,21 +7,21 @@
 
 {{csrf := .csrf_token}}
 <section id="mcp-token-panel" class="card"{{if isset(.oob)}}{{if .oob}} hx-swap-oob="outerHTML"{{end}}{{end}}>
-    <div class="card-header"><h2 class="card-title">{{t("admin.ai.mcp.token.section", "访问令牌")}}</h2></div>
+    <div class="card-header"><h2 class="card-title">{{t("aiTokSection", "访问令牌")}}</h2></div>
 
     <div class="card-body">
-        <p class="form-hint" id="mcp-token-empty"{{if .Tokens}} hidden{{end}}>{{t("admin.ai.mcp.token.empty", "还没有令牌。")}}</p>
+        <p class="form-hint" id="mcp-token-empty"{{if .Tokens}} hidden{{end}}>{{t("aiTokEmpty", "还没有令牌。")}}</p>
 
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.ai.mcp.token.section", "访问令牌")}}" id="mcp-token-table"{{if not .Tokens}} hidden{{end}}>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiTokSection", "访问令牌")}}" id="mcp-token-table"{{if not .Tokens}} hidden{{end}}>
             <table class="data-table">
                 <thead><tr>
-                    <th>{{t("admin.ai.mcp.token.col.name", "用途")}}</th>
-                    <th>{{t("admin.ai.mcp.token.col.prefix", "令牌前缀")}}</th>
-                    <th>{{t("admin.ai.mcp.token.col.scopes", "权限点")}}</th>
-                    <th>{{t("admin.ai.mcp.token.col.status", "状态")}}</th>
-                    <th>{{t("admin.ai.mcp.token.col.lastUsed", "最近使用")}}</th>
-                    <th>{{t("admin.ai.mcp.token.col.expires", "过期")}}</th>
-                    <th><span class="sr-only">{{t("admin.ai.mcp.token.col.actions", "操作")}}</span></th>
+                    <th>{{t("aiTokColName", "用途")}}</th>
+                    <th>{{t("aiTokColPrefix", "令牌前缀")}}</th>
+                    <th>{{t("aiTokColScopes", "权限点")}}</th>
+                    <th>{{t("aiTokColStatus", "状态")}}</th>
+                    <th>{{t("aiTokLastUsed", "最近使用")}}</th>
+                    <th>{{t("aiTokColExpires", "过期")}}</th>
+                    <th><span class="sr-only">{{t("aiTokColActions", "操作")}}</span></th>
                 </tr></thead>
                 <tbody id="mcp-token-rows">
                 {{range _, tok := .Tokens}}

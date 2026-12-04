@@ -33,9 +33,9 @@ const (
 )
 
 const (
-	LabelKeyProduct         = "admin.masterdata.entity.product"
-	LabelKeyProductVariant  = "admin.masterdata.entity.product_variant"
-	LabelKeyInventorySource = "admin.masterdata.entity.inventory_source"
+	LabelKeyProduct         = "mdEntityProduct"
+	LabelKeyProductVariant  = "mdEntityPrdVar"
+	LabelKeyInventorySource = "mdEntityInvSrc"
 )
 
 const (
@@ -45,9 +45,9 @@ const (
 )
 
 const (
-	LabelKeyActionCreate = "admin.masterdata.action.create"
-	LabelKeyActionUpdate = "admin.masterdata.action.update"
-	LabelKeyActionDelete = "admin.masterdata.action.delete"
+	LabelKeyActionCreate = "mdActionCreate"
+	LabelKeyActionUpdate = "mdActionUpdate"
+	LabelKeyActionDelete = "mdActionDelete"
 )
 
 const (
@@ -62,21 +62,21 @@ type LabelPair struct {
 }
 
 const (
-	ErrInvalidParam = "masterdata.err.invalidParam"
+	ErrInvalidParam = "ErrMDBadParam"
 
-	ErrEntityTypeInvalid = "masterdata.err.entityTypeInvalid"
+	ErrEntityTypeInvalid = "ErrMDBadEntType"
 
-	ErrActionInvalid = "masterdata.err.actionInvalid"
+	ErrActionInvalid = "ErrMDActionBad"
 
-	ErrEntityIDRequired = "masterdata.err.entityIDRequired"
+	ErrEntityIDRequired = "ErrMDNeedEntID"
 
-	ErrProjectRequired = "masterdata.err.projectRequired"
+	ErrProjectRequired = "ErrMDNeedProj"
 
-	ErrTimeRangeInvalid = "masterdata.err.timeRangeInvalid"
+	ErrTimeRangeInvalid = "ErrMDBadTimeRng"
 )
 
 const (
-	MsgListSuccess = "masterdata.msg.listSuccess"
+	MsgListSuccess = "MsgMDListOk"
 )
 
 func EntityTypeLabel(entityType string) LabelPair {
@@ -132,30 +132,30 @@ func IsValidAction(action string) bool {
 }
 
 var fieldLabelPairs = map[string]LabelPair{
-	EntityProduct + ".name":          {"admin.masterdata.field.product.name", "商品名"},
-	EntityProduct + ".slug":          {"admin.masterdata.field.product.slug", "URL 段"},
-	EntityProduct + ".status":        {"admin.masterdata.field.product.status", "上下架状态"},
-	EntityProduct + ".default_price": {"admin.masterdata.field.product.default_price", "商品级默认售价"},
-	EntityProduct + ".brand_id":      {"admin.masterdata.field.product.brand_id", "品牌"},
+	EntityProduct + ".name":          {"mdPrdName", "商品名"},
+	EntityProduct + ".slug":          {"mdPrdSlug", "URL 段"},
+	EntityProduct + ".status":        {"mdPrdStatus", "上下架状态"},
+	EntityProduct + ".default_price": {"mdPrdDefPrice", "商品级默认售价"},
+	EntityProduct + ".brand_id":      {"mdPrdBrandId", "品牌"},
 
-	EntityProductVariant + ".sku_code":            {"admin.masterdata.field.product_variant.sku_code", "SKU 编码"},
-	EntityProductVariant + ".barcode":             {"admin.masterdata.field.product_variant.barcode", "条码"},
-	EntityProductVariant + ".price":               {"admin.masterdata.field.product_variant.price", "售价"},
-	EntityProductVariant + ".compare_price":       {"admin.masterdata.field.product_variant.compare_price", "划线价"},
-	EntityProductVariant + ".cost_price":          {"admin.masterdata.field.product_variant.cost_price", "成本价"},
-	EntityProductVariant + ".enabled":             {"admin.masterdata.field.product_variant.enabled", "启用状态"},
-	EntityProductVariant + ".option_values":       {"admin.masterdata.field.product_variant.option_values", "规格组合"},
-	EntityProductVariant + ".home_warehouse_id":   {"admin.masterdata.field.product_variant.home_warehouse_id", "默认发货仓"},
-	EntityProductVariant + ".home_warehouse_code": {"admin.masterdata.field.product_variant.home_warehouse_code", "默认发货仓短码"},
+	EntityProductVariant + ".sku_code":            {"mdVarSkuCode", "SKU 编码"},
+	EntityProductVariant + ".barcode":             {"mdVarBarcode", "条码"},
+	EntityProductVariant + ".price":               {"mdVarPrice", "售价"},
+	EntityProductVariant + ".compare_price":       {"mdVarCmpPrice", "划线价"},
+	EntityProductVariant + ".cost_price":          {"mdVarCostPrice", "成本价"},
+	EntityProductVariant + ".enabled":             {"mdVarEnabled", "启用状态"},
+	EntityProductVariant + ".option_values":       {"mdVarValues", "规格组合"},
+	EntityProductVariant + ".home_warehouse_id":   {"mdVarHomeWhId", "默认发货仓"},
+	EntityProductVariant + ".home_warehouse_code": {"mdVarHomeWhCode", "默认发货仓短码"},
 
-	EntityInventorySource + ".code":          {"admin.masterdata.field.inventory_source.code", "货源编码"},
-	EntityInventorySource + ".name":          {"admin.masterdata.field.inventory_source.name", "货源名称"},
-	EntityInventorySource + ".type":          {"admin.masterdata.field.inventory_source.type", "货源类型"},
-	EntityInventorySource + ".related_party": {"admin.masterdata.field.inventory_source.related_party", "关联方"},
-	EntityInventorySource + ".settle_price":  {"admin.masterdata.field.inventory_source.settle_price", "内部结算价"},
-	EntityInventorySource + ".status":        {"admin.masterdata.field.inventory_source.status", "货源状态"},
-	EntityInventorySource + ".config":        {"admin.masterdata.field.inventory_source.config", "对接配置"},
-	EntityInventorySource + ".sort":          {"admin.masterdata.field.inventory_source.sort", "排序"},
+	EntityInventorySource + ".code":          {"mdInvCode", "货源编码"},
+	EntityInventorySource + ".name":          {"mdInvName", "货源名称"},
+	EntityInventorySource + ".type":          {"mdInvType", "货源类型"},
+	EntityInventorySource + ".related_party": {"mdInvRelParty", "关联方"},
+	EntityInventorySource + ".settle_price":  {"mdInvSettlePrc", "内部结算价"},
+	EntityInventorySource + ".status":        {"mdInvStatus", "货源状态"},
+	EntityInventorySource + ".config":        {"mdInvConfig", "对接配置"},
+	EntityInventorySource + ".sort":          {"mdInvSort", "排序"},
 }
 
 const MsgMasterDataChangesTitle = "MsgMasterChgs"

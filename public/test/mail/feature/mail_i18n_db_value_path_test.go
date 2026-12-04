@@ -53,14 +53,14 @@ func TestMailPagesRenderDBValueInsteadOfFallback(t *testing.T) {
 		{
 			name:     "联系人页空态标题",
 			path:     "/admin/mail/contacts?keyword=definitely-no-such-contact",
-			key:      "admin.mail.marketing.contacts.empty.title",
+			key:      "mlCtsNoMatch",
 			sentinel: sentinelContactsEmpty,
 			fallback: "没有匹配的联系人",
 		},
 		{
 			name:     "活动报表页返回按钮",
 			path:     "/admin/mail/campaign?id=" + itoa(campaignID),
-			key:      "admin.mail.campaign.back",
+			key:      "mlCampBack",
 			sentinel: sentinelCampaignBack,
 			fallback: "返回群发活动",
 		},
@@ -68,7 +68,7 @@ func TestMailPagesRenderDBValueInsteadOfFallback(t *testing.T) {
 
 			name:     "活动报表页空态动作",
 			path:     "/admin/mail/campaign?id=" + itoa(campaignID),
-			key:      "admin.mail.campaign.empty.action",
+			key:      "mlCampEmptyAct",
 			sentinel: sentinelCampaignAction,
 			fallback: "回群发活动页启动",
 		},

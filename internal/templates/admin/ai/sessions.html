@@ -21,26 +21,26 @@
             {{yield listFilterOpen()}}
             <form method="get" action="{{if isset(.SessionsAction)}}{{.SessionsAction}}{{else}}/admin/ai/sessions{{end}}" class="filter-fields">
                     <div class="filter-field">
-                        <input class="form-input filter-search" type="search" name="keyword" value="{{f.Keyword}}" placeholder="{{t("admin.ai.session.search.ph", "搜索标题或会话标识")}}" aria-label="{{t("admin.ai.session.search.ph", "搜索标题或会话标识")}}">
+                        <input class="form-input filter-search" type="search" name="keyword" value="{{f.Keyword}}" placeholder="{{t("aiSessSearchPh", "搜索标题或会话标识")}}" aria-label="{{t("aiSessSearchPh", "搜索标题或会话标识")}}">
                     </div>
                     <div class="filter-field">
-                        <select class="form-select" name="status" aria-label="{{t("admin.ai.session.col.status", "状态")}}">
-                            <option value="-1"{{if f.Status == -1}} selected{{end}}>{{t("admin.ai.session.status.all", "全部状态")}}</option>
-                            <option value="1"{{if f.Status == 1}} selected{{end}}>{{t("admin.ai.session.status.active", "进行中")}}</option>
-                            <option value="0"{{if f.Status == 0}} selected{{end}}>{{t("admin.ai.session.status.archived", "已归档")}}</option>
+                        <select class="form-select" name="status" aria-label="{{t("aiSessColStatus", "状态")}}">
+                            <option value="-1"{{if f.Status == -1}} selected{{end}}>{{t("aiSessStatusAll", "全部状态")}}</option>
+                            <option value="1"{{if f.Status == 1}} selected{{end}}>{{t("aiSessStActive", "进行中")}}</option>
+                            <option value="0"{{if f.Status == 0}} selected{{end}}>{{t("aiSessStArch", "已归档")}}</option>
                         </select>
                     </div>
                     <div class="filter-field">
-                        <select class="form-select" name="provider" aria-label="{{t("admin.ai.session.col.provider", "供应商")}}">
-                            <option value="">{{t("admin.ai.session.filter.allProvider", "全部供应商")}}</option>
+                        <select class="form-select" name="provider" aria-label="{{t("aiSessColProv", "供应商")}}">
+                            <option value="">{{t("aiSessAllProv", "全部供应商")}}</option>
                             {{range _, p := .FilterOptions.Providers}}
                             <option value="{{p}}"{{if f.ProviderKey == p}} selected{{end}}>{{p}}</option>
                             {{end}}
                         </select>
                     </div>
                     <div class="filter-field">
-                        <select class="form-select" name="model" aria-label="{{t("admin.ai.session.col.model", "模型")}}">
-                            <option value="">{{t("admin.ai.session.filter.allModel", "全部模型")}}</option>
+                        <select class="form-select" name="model" aria-label="{{t("aiSessColModel", "模型")}}">
+                            <option value="">{{t("aiSessAllModel", "全部模型")}}</option>
                             {{range _, m := .FilterOptions.Models}}
                             <option value="{{m}}"{{if f.ModelID == m}} selected{{end}}>{{m}}</option>
                             {{end}}
@@ -51,8 +51,8 @@
                        「我的会话」已由服务端固定创建人，不再给这个筛选。 *}
                     {{if !isset(.MineOnly) || !.MineOnly}}
                     <div class="filter-field">
-                        <select class="form-select" name="user" aria-label="{{t("admin.ai.session.filter.user", "创建人")}}">
-                            <option value="">{{t("admin.ai.session.filter.allUser", "全部创建人")}}</option>
+                        <select class="form-select" name="user" aria-label="{{t("aiSessUser", "创建人")}}">
+                            <option value="">{{t("aiSessAllUser", "全部创建人")}}</option>
                             {{range _, uid := .FilterOptions.Creators}}
                             <option value="{{uid}}"{{if f.CreateBy == uid}} selected{{end}}>#{{uid}}</option>
                             {{end}}
@@ -75,31 +75,31 @@
             </form>
             {{yield listFilterClose()}}
 
-            {{yield listCardOpen(title=t("admin.ai.session.list.title", "会话列表"))}}
-                <span class="badge">{{t("admin.ai.session.list.total", "共")}} {{.Total}}</span>
+            {{yield listCardOpen(title=t("aiSessListTitle", "会话列表"))}}
+                <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
                 {{if !isset(.MineOnly) || !.MineOnly}}
-                <a class="btn btn-sm btn-ghost" href="{{queryURL("/admin/ai/overview", "from", f.From, "to", f.To)}}">{{t("admin.ai.overview.link", "用量概览")}}</a>
+                <a class="btn btn-sm btn-ghost" href="{{queryURL("/admin/ai/overview", "from", f.From, "to", f.To)}}">{{t("aiOverviewLink", "用量概览")}}</a>
                 {{end}}
                 {{yield listCardTools()}}
             {{yield listCardHeadClose()}}
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.ai.session.list.title", "会话列表")}}">
+                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiSessListTitle", "会话列表")}}">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>{{t("admin.ai.session.col.title", "标题")}}</th>
-                            <th>{{t("admin.ai.session.col.provider", "供应商")}}</th>
-                            <th>{{t("admin.ai.session.col.model", "模型")}}</th>
-                            <th>{{t("admin.ai.session.col.status", "状态")}}</th>
-                            <th>{{t("admin.ai.session.col.events", "事件数")}}</th>
-                            <th>{{t("admin.ai.session.col.tokens", "上下文 token")}}</th>
-                            <th>{{t("admin.ai.session.col.updated", "最后更新")}}</th>
+                            <th>{{t("aiSessColTitle", "标题")}}</th>
+                            <th>{{t("aiSessColProv", "供应商")}}</th>
+                            <th>{{t("aiSessColModel", "模型")}}</th>
+                            <th>{{t("aiSessColStatus", "状态")}}</th>
+                            <th>{{t("aiSessColEvents", "事件数")}}</th>
+                            <th>{{t("aiSessColTokens", "上下文 token")}}</th>
+                            <th>{{t("aiSessUpdated", "最后更新")}}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {{if len(.Rows) == 0}}
                         <tr>
                             <td colspan="7" class="cell-wrap">
-                                {{emptyState(t("admin.ai.session.empty", "还没有任何会话。"))}}
+                                {{emptyState(t("aiSessEmpty", "还没有任何会话。"))}}
                             </td>
                         </tr>
                         {{else}}
@@ -110,7 +110,7 @@
                             <td class="cell-wrap"><a class="row-title-link" href="{{detailHref}}">{{r.Title}}</a><br>{{badge("mute", r.SessionKey)}}</td>
                             <td>{{if r.ProviderKey}}{{r.ProviderKey}}{{else}}—{{end}}</td>
                             <td>{{if r.ModelID}}{{r.ModelID}}{{else}}—{{end}}</td>
-                            <td>{{if r.Status == 1}}{{badge("success", t("admin.ai.session.status.active", "进行中"))}}{{else}}{{badge("mute", t("admin.ai.session.status.archived", "已归档"))}}{{end}}</td>
+                            <td>{{if r.Status == 1}}{{badge("success", t("aiSessStActive", "进行中"))}}{{else}}{{badge("mute", t("aiSessStArch", "已归档"))}}{{end}}</td>
                             <td>{{r.EventCount}}</td>
                             {* token 单元格是这一页的信息入口：总量本身没多少信息量，
                                「哪家供应商 / 哪个模型消耗的」才是要回答的问题。
@@ -124,20 +124,20 @@
                                 <span data-wb-hover>
                                     <button type="button" class="wb-hover-trigger">{{r.ContextTokens}}</button>
                                     <template class="wb-hover-panel">
-                                        <div class="card-title">{{t("admin.ai.session.usage.breakdown", "Token 消耗（按供应商 / 模型）")}}</div>
+                                        <div class="card-title">{{t("aiUsageParts", "Token 消耗（按供应商 / 模型）")}}</div>
                                         <table class="data-table">
                                             <thead>
                                                 <tr>
-                                                    <th>{{t("admin.ai.session.col.provider", "供应商")}}</th>
-                                                    <th>{{t("admin.ai.session.col.model", "模型")}}</th>
-                                                    <th>{{t("admin.ai.session.col.events", "事件数")}}</th>
-                                                    <th>{{t("admin.ai.session.col.tokens", "上下文 token")}}</th>
+                                                    <th>{{t("aiSessColProv", "供应商")}}</th>
+                                                    <th>{{t("aiSessColModel", "模型")}}</th>
+                                                    <th>{{t("aiSessColEvents", "事件数")}}</th>
+                                                    <th>{{t("aiSessColTokens", "上下文 token")}}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {{range _, u := row.Usage}}
                                                 <tr>
-                                                    <td>{{if u.Unrecorded}}{{badge("mute", t("admin.ai.session.usage.unrecorded", "未记录"))}}{{else}}{{u.ProviderKey}}{{end}}</td>
+                                                    <td>{{if u.Unrecorded}}{{badge("mute", t("aiUsageNotSaved", "未记录"))}}{{else}}{{u.ProviderKey}}{{end}}</td>
                                                     <td>{{if u.Unrecorded}}—{{else if u.ModelID}}{{u.ModelID}}{{else}}—{{end}}</td>
                                                     <td>{{u.Events}}</td>
                                                     <td>{{tokens(u.Tokens)}}</td>
@@ -150,17 +150,17 @@
                                            只显示最近若干条（见 service 的 sessionCallPreview），总数另行给出，
                                            读的人才知道自己看到的是全部还是片段。 *}
                                         {{if len(row.Calls.Rows) > 0}}
-                                        <div class="card-title">{{t("admin.ai.session.calls.title", "最近调用")}}
-                                            {{badge("mute", sprintf("%v %v %v", t("admin.ai.session.calls.total", "共"), row.Calls.Total, t("admin.ai.session.calls.unit", "次调用")))}}
+                                        <div class="card-title">{{t("aiCallsTitle", "最近调用")}}
+                                            {{badge("mute", sprintf("%v %v %v", t("aiCallsTotal", "共"), row.Calls.Total, t("aiCallsUnit", "次调用")))}}
                                         </div>
                                         <table class="data-table">
                                             <thead>
                                                 <tr>
-                                                    <th>{{t("admin.ai.session.calls.col.time", "时间")}}</th>
-                                                    <th>{{t("admin.ai.session.col.model", "模型")}}</th>
-                                                    <th>{{t("admin.ai.session.calls.col.latency", "耗时")}}</th>
-                                                    <th>{{t("admin.ai.session.calls.col.tokens", "Token")}}</th>
-                                                    <th>{{t("admin.ai.session.calls.col.status", "状态")}}</th>
+                                                    <th>{{t("aiCallsColTime", "时间")}}</th>
+                                                    <th>{{t("aiSessColModel", "模型")}}</th>
+                                                    <th>{{t("aiCallsColLat", "耗时")}}</th>
+                                                    <th>{{t("aiCallsTokens", "Token")}}</th>
+                                                    <th>{{t("aiCallsColSt", "状态")}}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -173,7 +173,7 @@
                                                     {* 失败那一格按错误 key 取词（缺词落「调用失败」兜底），
                                                        排查时要知道是「供应商不存在」还是「上游非 2xx」——
                                                        service 只交 key，文案在这里取。 *}
-                                                    <td>{{if c.OK}}{{badge("success", t("admin.ai.session.calls.ok", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, "调用失败"))}}{{end}}</td>
+                                                    <td>{{if c.OK}}{{badge("success", t("aiCallsOk", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, "调用失败"))}}{{end}}</td>
                                                 </tr>
                                                 {{end}}
                                             </tbody>
@@ -201,7 +201,7 @@
         {* 没有会话权限：直接访问 URL 时给一句说明比空白页清楚。 *}
         {{if !canViewSessions}}
         <section class="card list-card">
-            {{emptyState(t("admin.ai.noAccess", "你没有任何 AI 功能的访问权限，请联系管理员。"))}}
+            {{emptyState(t("aiNoAccess", "你没有任何 AI 功能的访问权限，请联系管理员。"))}}
         </section>
         {{end}}
     </div>

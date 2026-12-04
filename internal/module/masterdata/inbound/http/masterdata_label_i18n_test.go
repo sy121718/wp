@@ -24,7 +24,7 @@ func TestChangeRowLabelsCarryKeyAndFallback(t *testing.T) {
 	if got.ActionKey != masterdataenums.LabelKeyActionUpdate || got.ActionFallback != "修改" {
 		t.Fatalf("动作应同时带 key 与兜底：%q / %q", got.ActionKey, got.ActionFallback)
 	}
-	if got.FieldKey != "admin.masterdata.field.product_variant.sku_code" || got.FieldFallback != "SKU 编码" {
+	if got.FieldKey != "mdVarSkuCode" || got.FieldFallback != "SKU 编码" {
 		t.Fatalf("字段应同时带 key 与兜底：%q / %q", got.FieldKey, got.FieldFallback)
 	}
 }

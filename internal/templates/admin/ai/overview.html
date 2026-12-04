@@ -1,7 +1,7 @@
 {* admin/ai/overview.html — AI 用量概览：统计卡 + Token 趋势，点击跳到会话列表并带时间/供应商/模型筛选。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{t("admin.ai.overview.title", "AI 用量概览")}}{{end}}
-{{block topbarTitle()}}{{t("admin.ai.overview.title", "AI 用量概览")}}{{end}}
+{{block pageTitle()}}{{t("aiOverviewTitle", "AI 用量概览")}}{{end}}
+{{block topbarTitle()}}{{t("aiOverviewTitle", "AI 用量概览")}}{{end}}
 {{block body()}}
 {{u := .Usage}}
 {{f := .Filter}}
@@ -9,10 +9,10 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            <h1>{{t("admin.ai.overview.title", "AI 用量概览")}}</h1>
+            <h1>{{t("aiOverviewTitle", "AI 用量概览")}}</h1>
         </div>
         <div class="page-actions">
-            <a class="btn btn-sm" href="{{sessionsHref}}">{{t("admin.ai.session.list.title", "会话列表")}}</a>
+            <a class="btn btn-sm" href="{{sessionsHref}}">{{t("aiSessListTitle", "会话列表")}}</a>
         </div>
     </header>
 
@@ -33,50 +33,50 @@
 
     <div class="stat-grid stat-grid-six">
         <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
-            <div class="stat-label">{{t("admin.ai.session.stat.sessions", "会话数")}}</div>
+            <div class="stat-label">{{t("aiStatSessions", "会话数")}}</div>
             <div class="stat-value">{{u.Sessions}}</div>
         </a>
         <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
-            <div class="stat-label">{{t("admin.ai.session.stat.events", "事件数")}}</div>
+            <div class="stat-label">{{t("aiStatEvents", "事件数")}}</div>
             <div class="stat-value">{{u.Events}}</div>
         </a>
         <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
-            <div class="stat-label">{{t("admin.ai.session.stat.tokens", "累计 token")}}</div>
+            <div class="stat-label">{{t("aiStatTokens", "累计 token")}}</div>
             <div class="stat-value">{{tokens(u.Tokens)}}</div>
-            <div class="stat-note">{{t("admin.ai.session.stat.tokens.note", "按事件正文估算，非当前上下文")}}</div>
+            <div class="stat-note">{{t("aiTokenStatNote", "按事件正文估算，非当前上下文")}}</div>
         </a>
         <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
-            <div class="stat-label">{{t("admin.ai.session.stat.hitRate", "前缀缓存命中率")}}</div>
+            <div class="stat-label">{{t("aiStatHitRate", "前缀缓存命中率")}}</div>
             <div class="stat-value">{{if u.HitRateReady}}{{percent(u.HitRatePct, 1)}}{{else}}—{{end}}</div>
             <div class="stat-note">
                 {{if u.HitRateReady}}
-                {{t("admin.ai.session.stat.hitRate.note", "命中 / 上报缓存的调用输入；健康区间 95–97%")}}
+                {{t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%")}}
                 {{else}}
-                {{t("admin.ai.session.stat.hitRate.noData", "供应商没有上报缓存字段，算不出命中率")}}
+                {{t("aiHitRateEmpty", "供应商没有上报缓存字段，算不出命中率")}}
                 {{end}}
             </div>
         </a>
         <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
-            <div class="stat-label">{{t("admin.ai.session.stat.compactCost", "摘要占用上下文")}}</div>
+            <div class="stat-label">{{t("aiStatCtxCost", "摘要占用上下文")}}</div>
             <div class="stat-value">{{if u.Tokens > 0}}{{percent(u.CompactCostPct, 1)}}{{else}}—{{end}}</div>
-            <div class="stat-note">{{t("admin.ai.session.stat.compactCost.note", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")}}</div>
+            <div class="stat-note">{{t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")}}</div>
         </a>
         <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
-            <div class="stat-label">{{t("admin.ai.session.stat.cachedCalls", "上报缓存的调用")}}</div>
+            <div class="stat-label">{{t("aiStatCacheHits", "上报缓存的调用")}}</div>
             <div class="stat-value">{{u.CachedCalls}}</div>
-            <div class="stat-note">{{t("admin.ai.session.stat.cachedCalls.note", "分母：命中率只在这些调用上成立，未上报的不计入")}}</div>
+            <div class="stat-note">{{t("aiCacheHitsNote", "分母：命中率只在这些调用上成立，未上报的不计入")}}</div>
         </a>
     </div>
 
     <section class="card card-body">
-        <h2 class="card-title">{{t("admin.ai.session.trend.title", "Token 用量趋势")}}</h2>
+        <h2 class="card-title">{{t("aiTrendTitle", "Token 用量趋势")}}</h2>
         {{if len(.Trend.Series) == 0}}
-        <p class="form-hint">{{t("admin.ai.session.trend.empty", "这段时间还没有事件。")}}</p>
+        <p class="form-hint">{{t("aiTrendEmpty", "这段时间还没有事件。")}}</p>
         {{else}}
         <div class="chart-trend">
             <svg class="chart-trend-svg" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img"
                  data-trend-svg data-trend-peak="{{.Trend.Peak}}"
-                 aria-label="{{t("admin.ai.session.trend.title", "Token 用量趋势")}} {{.Trend.From}} – {{.Trend.To}}"></svg>
+                 aria-label="{{t("aiTrendTitle", "Token 用量趋势")}} {{.Trend.From}} – {{.Trend.To}}"></svg>
         </div>
         <ul class="chart-trend-legend" data-trend-legend>
             {{range i, s := .Trend.Series}}
@@ -85,8 +85,8 @@
                 <a class="chart-trend-legend-link" href="{{if s.ProviderKey != ""}}{{queryURL(sessionsHref, "provider", s.ProviderKey, "model", s.ModelID)}}{{else}}{{sessionsHref}}{{end}}">
                     <span class="chart-trend-swatch" style="background: var(--chart-c{{tone(i)}})"></span>
                     <span class="chart-trend-legend-label">
-                        {{if s.OtherCount > 0}}{{t("admin.ai.session.trend.other", "其他")}}（{{s.OtherCount}}）
-                        {{else if s.ProviderKey == ""}}{{t("admin.ai.session.usage.unrecorded", "未记录")}}
+                        {{if s.OtherCount > 0}}{{t("aiTrendOther", "其他")}}（{{s.OtherCount}}）
+                        {{else if s.ProviderKey == ""}}{{t("aiUsageNotSaved", "未记录")}}
                         {{else}}{{s.ProviderKey}}{{if s.ModelID != ""}} / {{s.ModelID}}{{end}}{{end}}
                     </span>
                     <span class="chart-trend-legend-value">{{tokens(s.Total)}}</span>
@@ -96,7 +96,7 @@
         </ul>
         <p class="form-hint">
             {{.Trend.From}} – {{.Trend.To}}
-            · {{t("admin.ai.session.trend.peak", "峰值")}}：{{tokens(.Trend.Peak)}}
+            · {{t("aiTrendPeak", "峰值")}}：{{tokens(.Trend.Peak)}}
         </p>
         {{end}}
     </section>

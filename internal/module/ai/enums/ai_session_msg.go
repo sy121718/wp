@@ -1,34 +1,34 @@
 package aienums
 
 const (
-	MsgSessionAppended = "ai.msg.sessionAppended"
-	MsgSessionRenamed  = "ai.msg.sessionRenamed"
-	MsgSessionFolded   = "ai.msg.sessionFolded"
+	MsgSessionAppended = "MsgAISessAdded"
+	MsgSessionRenamed  = "MsgAISessRename"
+	MsgSessionFolded   = "MsgAISessFolded"
 
-	MsgSessionSent = "ai.msg.sessionSent"
+	MsgSessionSent = "MsgAISessSent"
 
-	ErrSessionNotFound   = "ai.err.sessionNotFound"
-	ErrSessionKeyMissing = "ai.err.sessionKeyMissing"
-	ErrSessionArchived   = "ai.err.sessionArchived"
-	ErrSessionConflict   = "ai.err.sessionConflict"
+	ErrSessionNotFound   = "ErrAISessMiss"
+	ErrSessionKeyMissing = "ErrAINeedSess"
+	ErrSessionArchived   = "ErrAISessArch"
+	ErrSessionConflict   = "ErrAISessClash"
 
-	ErrSessionProviderMismatch = "ai.err.sessionProviderMismatch"
-	ErrEventKindInvalid        = "ai.err.eventKindInvalid"
-	ErrEventContentEmpty       = "ai.err.eventContentEmpty"
-	ErrFoldRangeInvalid        = "ai.err.foldRangeInvalid"
-	ErrFoldSummaryEmpty        = "ai.err.foldSummaryEmpty"
+	ErrSessionProviderMismatch = "ErrAISessProv"
+	ErrEventKindInvalid        = "ErrAIBadEvtKind"
+	ErrEventContentEmpty       = "ErrAIEmptyEvent"
+	ErrFoldRangeInvalid        = "ErrAIBadFoldRng"
+	ErrFoldSummaryEmpty        = "ErrAIFoldEmpty"
 
-	ErrSessionChatUnavailable = "ai.err.sessionChatUnavailable"
+	ErrSessionChatUnavailable = "ErrAISessChatNA"
 
-	ErrSessionChatInputRequired = "ai.err.sessionChatInputRequired"
+	ErrSessionChatInputRequired = "ErrAINeedInput"
 
-	ErrSessionChatModelRequired = "ai.err.sessionChatModelRequired"
+	ErrSessionChatModelRequired = "ErrAINeedChatMD"
 
-	ErrSessionChatEmptyReply = "ai.err.sessionChatEmptyReply"
+	ErrSessionChatEmptyReply = "ErrAIEmptyReply"
 
-	ErrSessionToolRoundsExceeded = "ai.err.sessionToolRoundsExceeded"
+	ErrSessionToolRoundsExceeded = "ErrAIToolRounds"
 
-	ErrToolForbidden = "ai.err.toolForbidden"
+	ErrToolForbidden = "ErrAIToolDenied"
 
-	ErrToolRunFailed = "ai.err.toolRunFailed"
+	ErrToolRunFailed = "ErrAIToolRun"
 )

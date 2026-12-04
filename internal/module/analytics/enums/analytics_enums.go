@@ -13,7 +13,7 @@ const (
 
 	ErrInvalidRange = "ErrInvalidRange"
 
-	ErrAnalyticsInternal = "ErrAnalyticsInternal"
+	ErrAnalyticsInternal = "ErrAnaInternal"
 )
 
 // StatusOf 声明每个 analytics 业务错误对应的 HTTP 状态码。
@@ -62,5 +62,5 @@ func ErrDetail(key, detail string) error {
 }
 
 const (
-	MsgCollectAccepted = "MsgCollectAccepted"
+	MsgCollectAccepted = "MsgCollectOk"
 )

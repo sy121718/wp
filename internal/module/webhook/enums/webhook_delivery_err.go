@@ -16,11 +16,11 @@ type deliveryErrPayload struct {
 const DeliveryErrArgHTTP = "http"
 
 const (
-	DeliveryErrEndpointMissing = "webhook.delivery.err.endpointMissing"
+	DeliveryErrEndpointMissing = "ErrWhEndpMiss"
 
-	DeliveryErrRemoteStatus = "webhook.delivery.err.remoteStatus"
+	DeliveryErrRemoteStatus = "ErrWhRmtStatus"
 
-	DeliveryErrCipherUnavailable = "webhook.delivery.err.cipherUnavailable"
+	DeliveryErrCipherUnavailable = "ErrWhCipherNA"
 )
 
 var deliveryErrFallbacks = map[string]string{

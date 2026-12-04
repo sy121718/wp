@@ -63,9 +63,9 @@ const (
 	ThemeSettingsStructureCurrent = "thmCurStruct"
 	ThemeSettingsBlockUnset       = "themeBlockUnset"
 
-	SEOScoreIssueFormat    = "admin.seo.score.issueFormat"
-	SEOScoreSerpTitleEmpty = "admin.seo.score.serpTitleEmpty"
-	SEOScoreSerpDescEmpty  = "admin.seo.score.serpDescEmpty"
+	SEOScoreIssueFormat    = "seoIssueFmt"
+	SEOScoreSerpTitleEmpty = "seoSerpNoTitle"
+	SEOScoreSerpDescEmpty  = "seoSerpNoDesc"
 
 	ThemeSettingsOKSaved         = "themeOkSaved"
 	ThemeSettingsErrFieldInvalid = "ErrFieldInvalid"

@@ -1,13 +1,13 @@
 {* admin/mail/mail_contact_new.html — 新建联系人：单实体表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.mail.marketing.contact_form.new", "新建联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{end}}
+{{block pageTitle()}}{{ t("mlCtFormNew", "新建联系人") }}{{end}}
+{{block topbarTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
   <header class="page-head">
     <div class="page-head-main">
-      {{include "../partials/page_title.html" map("title", t("admin.mail.marketing.contact_form.new", "新建联系人"))}}
+      {{include "../partials/page_title.html" map("title", t("mlCtFormNew", "新建联系人"))}}
     </div>
     <div class="page-actions">
       <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
@@ -24,37 +24,37 @@
       <input type="hidden" name="id" value="0">
       <div class="form-grid">
         <div class="form-field">
-          <label class="form-label req" for="cn-email">{{t("admin.mail.marketing.contact_form.email", "邮箱") }}</label>
-          <input class="form-input" id="cn-email" type="email" name="email" required placeholder="{{t("admin.mail.marketing.contact_form.email.ph", "name@example.com")}}">
+          <label class="form-label req" for="cn-email">{{t("mlCtFormEmail", "邮箱") }}</label>
+          <input class="form-input" id="cn-email" type="email" name="email" required placeholder="{{t("mlCtFormEmailPh", "name@example.com")}}">
         </div>
         <div class="form-field">
-          <label class="form-label" for="cn-name">{{t("admin.mail.marketing.contact_form.name", "姓名") }}</label>
+          <label class="form-label" for="cn-name">{{t("mlCtFormName", "姓名") }}</label>
           <input class="form-input" id="cn-name" type="text" name="name">
         </div>
         <div class="form-field">
-          <label class="form-label" for="cn-tags">{{t("admin.mail.marketing.contact_form.tags", "标签（逗号分隔）") }}</label>
-          <input class="form-input" id="cn-tags" type="text" name="tags" {{if isset(.TagOptions)}}list="cn-tag-options"{{end}} placeholder="{{ t("admin.mail.marketing.import.tags.ph", "vip,华南") }}">
+          <label class="form-label" for="cn-tags">{{t("mlCtFormTags", "标签（逗号分隔）") }}</label>
+          <input class="form-input" id="cn-tags" type="text" name="tags" {{if isset(.TagOptions)}}list="cn-tag-options"{{end}} placeholder="{{ t("mlImportTagsPh", "vip,华南") }}">
           {{if isset(.TagOptions)}}<datalist id="cn-tag-options">{{range _, tg := .TagOptions}}<option value="{{tg}}"></option>{{end}}</datalist>{{end}}
         </div>
         <div class="form-field">
-          <label class="form-label" for="cn-status">{{t("admin.mail.marketing.contact_form.status", "同意状态") }}</label>
+          <label class="form-label" for="cn-status">{{t("mlCtFormStatus", "同意状态") }}</label>
           <select class="form-select" id="cn-status" name="status">
-            <option value="pending" selected>{{t("admin.mail.marketing.status.pending", "待确认")}}</option>
-            <option value="subscribed">{{t("admin.mail.marketing.contact_status.subscribe", "订阅")}}</option>
-            <option value="unsubscribed">{{t("admin.mail.marketing.contact_status.unsubscribe", "退订")}}</option>
+            <option value="pending" selected>{{t("mlMktStatusPend", "待确认")}}</option>
+            <option value="subscribed">{{t("mlCtStSubscribe", "订阅")}}</option>
+            <option value="unsubscribed">{{t("mlCtStUnsub", "退订")}}</option>
           </select>
-          <p class="form-hint">{{t("admin.mail.marketing.contact_form.status_hint", "待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。")}}</p>
+          <p class="form-hint">{{t("mlCtFormStHint", "待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。")}}</p>
         </div>
         <div class="form-field">
-          <label class="form-label" for="cn-consent">{{t("admin.mail.marketing.contact_form.consent_source", "同意来源") }}</label>
-          <input class="form-input" id="cn-consent" type="text" name="consent_source" placeholder="{{t("admin.mail.marketing.contact_form.consent_source.ph", "例如：本人在官网表单勾选同意")}}">
+          <label class="form-label" for="cn-consent">{{t("mlCtFormConsSrc", "同意来源") }}</label>
+          <input class="form-input" id="cn-consent" type="text" name="consent_source" placeholder="{{t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")}}">
         </div>
       </div>
       {{include "../partials/form_actions.html" map(
           "form", "contact-new-form",
           "cancelHref", .CancelHref,
           "cancelLabel", t("uiActionCancel", "取消"),
-          "saveLabel", t("admin.mail.marketing.contact_form.save", "保存"),
+          "saveLabel", t("mlCtFormSave", "保存"),
           "allowed", isset(.Buttons["mail.contact_save"]))}}
     </form>
   </section>

@@ -37,7 +37,7 @@
     {{end}}
     {{if .CapabilityMissing}}
     <p class="badge badge-warning" role="alert">
-        {{ t("admin.customers.capability_missing", "客户管理能力没有接进来（装配问题），下面只有页面框架。请联系开发确认用户模块的后台契约是否已注入 —— 页面本身没有问题。") }}
+        {{ t("custListNoCap", "客户管理能力没有接进来（装配问题），下面只有页面框架。请联系开发确认用户模块的后台契约是否已注入 —— 页面本身没有问题。") }}
     </p>
     {{end}}
 
@@ -61,51 +61,51 @@
                 <div class="filter-field">
                     <label for="customers-filter-keyword">{{ t("uiFieldKeyword", "关键词") }}</label>
                     <input type="text" class="form-input filter-search" id="customers-filter-keyword" name="keyword" value="{{fKeyword}}"
-                           placeholder="{{ t("admin.customers.ph.keyword_short", "邮箱 / 用户名 / 昵称 / 展示名") }}" autocomplete="off">
+                           placeholder="{{ t("custPhKeywShort", "邮箱 / 用户名 / 昵称 / 展示名") }}" autocomplete="off">
                 </div>
                 {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
                 <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
                 <div class="filter-field">
-                    <label for="customers-filter-segment">{{ t("admin.customers.field.segment", "消费分段") }}</label>
+                    <label for="customers-filter-segment">{{ t("custFieldSeg", "消费分段") }}</label>
                     <select class="form-select" id="customers-filter-segment" name="segment">
-                        <option value=""{{if fSegment == ""}} selected{{end}}>{{ t("admin.customers.segment.all", "全部客户") }}</option>
-                        <option value="new"{{if fSegment == "new"}} selected{{end}}>{{ t("admin.customers.segment.new", "新客") }}</option>
-                        <option value="returning"{{if fSegment == "returning"}} selected{{end}}>{{ t("admin.customers.segment.returning", "回头客") }}</option>
-                        <option value="repurchasing"{{if fSegment == "repurchasing"}} selected{{end}}>{{ t("admin.customers.segment.repurchasing", "复购客户") }}</option>
+                        <option value=""{{if fSegment == ""}} selected{{end}}>{{ t("custSegmentAll", "全部客户") }}</option>
+                        <option value="new"{{if fSegment == "new"}} selected{{end}}>{{ t("custSegmentNew", "新客") }}</option>
+                        <option value="returning"{{if fSegment == "returning"}} selected{{end}}>{{ t("custSegReturn", "回头客") }}</option>
+                        <option value="repurchasing"{{if fSegment == "repurchasing"}} selected{{end}}>{{ t("custSegRebuy", "复购客户") }}</option>
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="customers-filter-minOrders">{{ t("admin.customers.field.min_orders", "复购次数") }}</label>
+                    <label for="customers-filter-minOrders">{{ t("custMinOrders", "复购次数") }}</label>
                     <select class="form-select" id="customers-filter-minOrders" name="minOrders">
-                        <option value=""{{if fMinOrders == ""}} selected{{end}}>{{ t("admin.customers.minOrders.any", "不限次数") }}</option>
-                        <option value="2"{{if fMinOrders == "2"}} selected{{end}}>{{ t("admin.customers.minOrders.2", "下过 ≥2 单") }}</option>
-                        <option value="3"{{if fMinOrders == "3"}} selected{{end}}>{{ t("admin.customers.minOrders.3", "下过 ≥3 单") }}</option>
-                        <option value="5"{{if fMinOrders == "5"}} selected{{end}}>{{ t("admin.customers.minOrders.5", "下过 ≥5 单") }}</option>
-                        <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("admin.customers.minOrders.10", "下过 ≥10 单") }}</option>
+                        <option value=""{{if fMinOrders == ""}} selected{{end}}>{{ t("custMinOrdAny", "不限次数") }}</option>
+                        <option value="2"{{if fMinOrders == "2"}} selected{{end}}>{{ t("custMinOrders2", "下过 ≥2 单") }}</option>
+                        <option value="3"{{if fMinOrders == "3"}} selected{{end}}>{{ t("custMinOrders3", "下过 ≥3 单") }}</option>
+                        <option value="5"{{if fMinOrders == "5"}} selected{{end}}>{{ t("custMinOrders5", "下过 ≥5 单") }}</option>
+                        <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("custMinOrders10", "下过 ≥10 单") }}</option>
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="customers-filter-rfm">{{ t("admin.customers.field.rfm", "RFM 分段") }}</label>
+                    <label for="customers-filter-rfm">{{ t("custFieldRfm", "RFM 分段") }}</label>
                     <select class="form-select" id="customers-filter-rfm" name="rfm">
-                        <option value=""{{if fRfm == ""}} selected{{end}}>{{ t("admin.customers.rfm.all", "不限分段") }}</option>
-                        <option value="vip"{{if fRfm == "vip"}} selected{{end}}>{{ t("admin.customers.rfm.vip", "高价值") }}</option>
-                        <option value="potential"{{if fRfm == "potential"}} selected{{end}}>{{ t("admin.customers.rfm.potential", "潜力") }}</option>
-                        <option value="low_value"{{if fRfm == "low_value"}} selected{{end}}>{{ t("admin.customers.rfm.low_value", "一般") }}</option>
+                        <option value=""{{if fRfm == ""}} selected{{end}}>{{ t("custRfmAll", "不限分段") }}</option>
+                        <option value="vip"{{if fRfm == "vip"}} selected{{end}}>{{ t("custRfmVip", "高价值") }}</option>
+                        <option value="potential"{{if fRfm == "potential"}} selected{{end}}>{{ t("custRfmPromis", "潜力") }}</option>
+                        <option value="low_value"{{if fRfm == "low_value"}} selected{{end}}>{{ t("custRfmLow", "一般") }}</option>
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="customers-filter-tier">{{ t("admin.customers.field.tier", "会员等级") }}</label>
+                    <label for="customers-filter-tier">{{ t("custFieldTier", "会员等级") }}</label>
                     <select class="form-select" id="customers-filter-tier" name="tier">
-                        <option value=""{{if fTier == ""}} selected{{end}}>{{ t("admin.customers.tier.none", "不限等级") }}</option>
+                        <option value=""{{if fTier == ""}} selected{{end}}>{{ t("custTierNone", "不限等级") }}</option>
                         {{range _, tier := tiers}}
                         <option value="{{tier.ID}}"{{if fTier == tier.ID}} selected{{end}}>{{tier.Name}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <span class="text-mute text-sm filter-axis-label">{{ t("admin.customers.field.order_window", "下单时间") }}</span>
+                    <span class="text-mute text-sm filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
                     {{include "../partials/date_filter.html" map(
 
                         "idPrefix", "seg",
@@ -117,7 +117,7 @@
                         "showActions", "0")}}
                 </div>
                 <div class="filter-field">
-                    <span class="text-mute text-sm filter-axis-label">{{ t("admin.customers.field.register_window", "注册时间") }}</span>
+                    <span class="text-mute text-sm filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
                     {{include "../partials/date_filter.html" map(
 
                         "idPrefix", "reg",
@@ -131,7 +131,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.customers.heading", "客户管理"))}}
+    {{yield listCardOpen(title=t("custHeading", "客户管理"))}}
  <p data-write-status role="status" aria-live="polite"></p>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -145,7 +145,7 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
- <noscript><p>{{t("admin.customers.write.noJs", "修改客户状态和解除锁定需要 JavaScript。")}}</p></noscript>
+ <noscript><p>{{t("custWriteNoJs", "修改客户状态和解除锁定需要 JavaScript。")}}</p></noscript>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             {* 状态字段仅进 JSON 请求体，刷新仍使用当前筛选 URL。 *}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
@@ -154,15 +154,15 @@
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
                     解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1"
-                        hx-confirm="{{t("admin.customers.bulk.enableConfirm", "批量启用选中的客户？")}}">{{t("admin.customers.bulk.enable", "批量启用")}}</button>
+                        hx-confirm="{{t("custBulkOnAsk", "批量启用选中的客户？")}}">{{t("custBulkEnable", "批量启用")}}</button>
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="0"
-                        hx-confirm="{{t("admin.customers.bulk.disableConfirm", "批量停用选中的客户？")}}">{{t("admin.customers.bulk.disable", "批量停用")}}</button>
+                        hx-confirm="{{t("custBulkOffAsk", "批量停用选中的客户？")}}">{{t("custBulkDisable", "批量停用")}}</button>
                 <button data-requires-js hidden type="submit" class="btn btn-sm"
                         hx-post="/api/customer/bulk-unlock"
-                        hx-confirm="{{t("admin.customers.bulk.unlockConfirm", "批量解除锁定选中的客户？")}}">{{t("admin.customers.bulk.unlock", "批量解除锁定")}}</button>
+                        hx-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.customers.list.aria", "客户列表") }}">
+            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("custListAria", "客户列表") }}">
             {* 状态列的三种解释（待激活 / 已锁定 / 失败次数未清零）挂在**表头**的 .help 里，
                不再逐行插一整行 colspan 说明行：那样同一句话会随行数重复，把表格切成一段段正文
                （说明进 .help，见 02-J §2.1）。挂表头而不是行内角标的原因见 .help-pop 定位 ——
@@ -172,7 +172,7 @@
                 <thead>
                 <tr>
                     <th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>
-                    <th>{{ t("admin.customers.col.customer", "客户") }}</th><th>{{ t("admin.customers.col.email", "邮箱") }}</th><th>{{ t("admin.customers.col.status", "状态") }}</th><th>{{ t("admin.customers.col.last_login", "最近登录") }}</th><th>{{ t("admin.customers.col.registered_at", "注册时间") }}</th><th class="col-actions">{{ t("admin.customers.col.actions", "操作") }}</th>
+                    <th>{{ t("custColCustomer", "客户") }}</th><th>{{ t("custColEmail", "邮箱") }}</th><th>{{ t("custColStatus", "状态") }}</th><th>{{ t("custLastLogin", "最近登录") }}</th><th>{{ t("custColRegAt", "注册时间") }}</th><th class="col-actions">{{ t("custColActions", "操作") }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -182,15 +182,15 @@
                 <tr><td colspan="7" class="cell-wrap">
         {{yield emptyStateOpen()}}
             {{if .FilterActive}}
-            <p class="empty-title">{{ t("admin.customers.list.empty_filtered_heading", "该筛选条件下暂时没有账号") }}</p>
+            <p class="empty-title">{{ t("custFilterNone", "该筛选条件下暂时没有账号") }}</p>
             {{else}}
-            <p class="empty-title">{{ t("admin.customers.list.empty_heading", "还没有客户") }}</p>
+            <p class="empty-title">{{ t("custEmptyHead", "还没有客户") }}</p>
             {{end}}
             {* 主行动只在真的带着筛选时才给：无筛选时「重置」指向本页自己（href == 当前 URL），
                点了 URL 与页面逐字不变 —— 那是死按钮，比没有按钮更让人怀疑页面坏了。
                与上面 desc 的两个分叉同一个判据（handler 算好的 FilterActive）。 *}
             {{if .FilterActive}}
-            <div class="empty-actions"><a class="btn" href="/admin/customers">{{ t("admin.customers.filter.reset", "重置") }}</a></div>
+            <div class="empty-actions"><a class="btn" href="/admin/customers">{{ t("custFilterReset", "重置") }}</a></div>
             {{end}}
         {{yield emptyStateClose()}}
                 </td></tr>
@@ -200,7 +200,7 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                     </td>
-                    <td data-label="{{t("admin.customers.col.customer", "客户")}}">
+                    <td data-label="{{t("custColCustomer", "客户")}}">
                     {* 展示名三级回退（展示名 → 昵称 → 登录名）在模板里做：三个原值都由服务端给，挑哪一个、
                        都空时显示什么属于展示判断（都空落「—」）。判空走 trimSpace —— "   " 也算没填，
                        否则空白串挡住整条回退链；被挑中的值原样显示（同移走前的 customerDisplayLabel）。 *}
@@ -209,9 +209,9 @@
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Username}}{{end}}
                     {{if trimSpace(displayName) == ""}}{{displayName = "—"}}{{end}}
                     <a class="row-title-link" href="/admin/customers/detail?id={{r.ID}}">{{displayName}}</a>
-                    <div class="hint">{{t("admin.customers.field.username", "登录名")}} {{r.Username}}</div>
+                    <div class="hint">{{t("custFieldUser", "登录名")}} {{r.Username}}</div>
                 </td>
-                <td data-label="{{t("admin.customers.col.email", "邮箱")}}">
+                <td data-label="{{t("custColEmail", "邮箱")}}">
                     {{r.Email}}
                     <div class="hint">
                         {* 邮箱验证徽章的 key 与兜底都由服务端给（userenums.EmailVerifiedLabel），
@@ -221,28 +221,28 @@
                         {{yield customerVerifyBadge(verified=r.EmailVerified, labelKey=r.EmailVerifiedKey, labelFallback=r.EmailVerifiedFallback)}}
                     </div>
                 </td>
-                <td data-label="{{t("admin.customers.col.status", "状态")}}">
+                <td data-label="{{t("custColStatus", "状态")}}">
                     {* 状态档与标签在 customer_badges.html 的 customerStatusBadge（详情页同一份）：
                        服务端只给状态值与「标签 key + 兜底」，未知取值落 mute。 *}
                     {{yield customerStatusBadge(status=r.Status, labelKey=r.StatusLabelKey, labelFallback=r.StatusLabelFallback)}}
                     {{if r.Locked}}
-                    <div class="hint">{{badge("warning", t("admin.customers.status.locked", "已锁定"))}}{{t("admin.customers.status.locked_until", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
+                    <div class="hint">{{badge("warning", t("custStLocked", "已锁定"))}}{{t("custLockedUntil", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
                     {{end}}
                 </td>
-                <td data-label="{{t("admin.customers.col.last_login", "最近登录")}}">
+                <td data-label="{{t("custLastLogin", "最近登录")}}">
                     {{lastLogin := dateTime(r.LastLoginTime)}}{{if lastLogin == ""}}{{lastLogin = "—"}}{{end}}{{lastLogin}}
                     <div class="hint">{{r.LastLoginIP}}{{if r.LastLoginLocation}} · {{r.LastLoginLocation}}{{end}}</div>
                 </td>
-                <td data-label="{{t("admin.customers.col.registered_at", "注册时间")}}">
+                <td data-label="{{t("custColRegAt", "注册时间")}}">
                     {{registeredAt := dateTime(r.RegisteredAt)}}{{if registeredAt == ""}}{{registeredAt = "—"}}{{end}}{{registeredAt}}
                     <div class="hint">{{r.RegisterIP}}{{if r.RegisterLocation}} · {{r.RegisterLocation}}{{end}}</div>
                 </td>
-                <td class="col-actions" data-label="{{t("admin.customers.col.actions", "操作")}}">
+                <td class="col-actions" data-label="{{t("custColActions", "操作")}}">
                     {{if r.Actionable}}
                     <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{t(r.StatusActionKey, r.StatusActionLabel)}}</button>
                     {{end}}
                     {{if r.Locked}}
-                    <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm">{{t("admin.customers.action.unlock", "解除锁定")}}</button>
+                    <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm">{{t("custUnlock", "解除锁定")}}</button>
                     {{end}}
                 </td>
             </tr>

@@ -1,7 +1,7 @@
 package aienums
 
 const (
-	MsgModelsAppended = "ai.msg.modelsAppended"
+	MsgModelsAppended = "MsgAIModelsAdd"
 
-	ErrNoModelSelected = "ai.err.noModelSelected"
+	ErrNoModelSelected = "ErrAINoModelSel"
 )

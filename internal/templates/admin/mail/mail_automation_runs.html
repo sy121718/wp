@@ -12,8 +12,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}{{end}}
+{{block pageTitle()}}{{ t("mlAutoRunsHead", "运行实例（排障）") }}{{end}}
+{{block topbarTitle()}}{{ t("mlAutoRunsHead", "运行实例（排障）") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -30,41 +30,41 @@
   {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/mail/automation/runs">
         <div class="filter-field">
-          <label for="au-filter-id">{{ t("admin.mail.automation.filter.by_id", "流程 id") }}</label>
+          <label for="au-filter-id">{{ t("mlAutoById", "流程 id") }}</label>
           <input class="form-input" id="au-filter-id" type="text" name="automationId" value="{{.FilterID}}" size="6" inputmode="numeric">
         </div>
         <div class="filter-field">
-          <label for="au-filter-status">{{ t("admin.mail.automation.filter.by_status", "状态") }}</label>
+          <label for="au-filter-status">{{ t("mlAutoByStatus", "状态") }}</label>
           <select class="form-select" id="au-filter-status" name="runStatus">
-            <option value="">{{ t("admin.mail.automation.filter.all", "全部") }}</option>
-            <option value="running"{{if .FilterRun == "running"}} selected{{end}}>{{ t("admin.mail.automation.count.running", "运行中") }}</option>
-            <option value="waiting"{{if .FilterRun == "waiting"}} selected{{end}}>{{ t("admin.mail.automation.count.waiting", "等待中") }}</option>
-            <option value="completed"{{if .FilterRun == "completed"}} selected{{end}}>{{ t("admin.mail.automation.count.completed", "已完成") }}</option>
-            <option value="failed"{{if .FilterRun == "failed"}} selected{{end}}>{{ t("admin.mail.automation.count.failed", "失败") }}</option>
-            <option value="stopped"{{if .FilterRun == "stopped"}} selected{{end}}>{{ t("admin.mail.automation.count.stopped", "已停止") }}</option>
+            <option value="">{{ t("mlAutoFilterAll", "全部") }}</option>
+            <option value="running"{{if .FilterRun == "running"}} selected{{end}}>{{ t("mlAutoNumRun", "运行中") }}</option>
+            <option value="waiting"{{if .FilterRun == "waiting"}} selected{{end}}>{{ t("mlAutoNumWait", "等待中") }}</option>
+            <option value="completed"{{if .FilterRun == "completed"}} selected{{end}}>{{ t("mlAutoNumDone", "已完成") }}</option>
+            <option value="failed"{{if .FilterRun == "failed"}} selected{{end}}>{{ t("mlAutoNumFailed", "失败") }}</option>
+            <option value="stopped"{{if .FilterRun == "stopped"}} selected{{end}}>{{ t("mlAutoNumStop", "已停止") }}</option>
           </select>
         </div>
         <div class="filter-actions">
-          <button type="submit" class="btn btn-sm btn-primary">{{ t("admin.mail.automation.action.filter", "查询") }}</button>
+          <button type="submit" class="btn btn-sm btn-primary">{{ t("mlAutoFilter", "查询") }}</button>
           <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("uiActionReset", "重置") }}</a>
         </div>
     </form>
   {{yield listFilterClose()}}
 
-  {{yield listCardOpen(title=t("admin.mail.automation.runs.heading", "运行实例（排障）"))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("admin.mail.automation.heading", "自动化流程") }}</a>
-      <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary">{{ t("admin.mail.automation.action.tick", "补投到点实例") }}</button>
+  {{yield listCardOpen(title=t("mlAutoRunsHead", "运行实例（排障）"))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("mlAutoHeading", "自动化流程") }}</a>
+      <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary">{{ t("mlAutoTick", "补投到点实例") }}</button>
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
     <div class="list-toolbar">
       {* 计数键同样经 isset 包裹：模板也用于单测渲染，那时这些键不存在。 *}
       {{if isset(.CountRunning)}}
       <span class="text-mute text-sm">
-        {{ t("admin.mail.automation.count.running", "运行中") }} {{.CountRunning}} ·
-        {{ t("admin.mail.automation.count.waiting", "等待中") }} {{.CountWaiting}} ·
-        {{ t("admin.mail.automation.count.completed", "已完成") }} {{.CountCompleted}} ·
-        {{ t("admin.mail.automation.count.failed", "失败") }} {{.CountFailed}} ·
-        {{ t("admin.mail.automation.count.stopped", "已停止") }} {{.CountStopped}}
+        {{ t("mlAutoNumRun", "运行中") }} {{.CountRunning}} ·
+        {{ t("mlAutoNumWait", "等待中") }} {{.CountWaiting}} ·
+        {{ t("mlAutoNumDone", "已完成") }} {{.CountCompleted}} ·
+        {{ t("mlAutoNumFailed", "失败") }} {{.CountFailed}} ·
+        {{ t("mlAutoNumStop", "已停止") }} {{.CountStopped}}
       </span>
       {{end}}
     </div>
@@ -72,16 +72,16 @@
     {* 可选键一律 isset 包裹：直接渲染模板的单测 / 实例查询失败时该键不存在，
        直接 {{if .Runs}} 会让整页在此中断（HTTP 仍 200，后面的内容整块消失）。 *}
     {{if isset(.Runs)}}
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}">
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlAutoRunsHead", "运行实例（排障）") }}">
       <table class="data-table">
-      <thead><tr><th>{{ t("admin.mail.automation.col.email", "邮箱") }}</th><th>{{ t("admin.mail.automation.col.status", "状态") }}</th><th>{{ t("admin.mail.automation.col.node", "当前 / 下一节点") }}</th><th>{{ t("admin.mail.automation.col.next_run", "下次继续") }}</th><th>{{ t("admin.mail.automation.col.trigger_event", "触发") }}</th><th>{{ t("admin.mail.automation.col.detail", "说明") }}</th><th class="col-actions">{{ t("admin.mail.automation.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th>{{ t("mlAutoColEmail", "邮箱") }}</th><th>{{ t("mlAutoColStatus", "状态") }}</th><th>{{ t("mlAutoColNode", "当前 / 下一节点") }}</th><th>{{ t("mlAutoNextRun", "下次继续") }}</th><th>{{ t("mlAutoTrigEvent", "触发") }}</th><th>{{ t("mlAutoColDetail", "说明") }}</th><th class="col-actions">{{ t("mlAutoColActs", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
          邮箱 / 状态 / 当前 · 下一节点 / 下次继续 / 触发 / 说明 / 操作）。 *}
       {{if len(.Runs) == 0}}
       <tr><td colspan="7" class="cell-wrap">
     {{yield emptyStateOpen()}}
-      <p class="empty-title">{{ t("admin.mail.automation.runs.empty.title", "还没有实例") }}</p>
+      <p class="empty-title">{{ t("mlAutoRunsEmpty", "还没有实例") }}</p>
       {{if .FilterID != "" || .FilterRun != ""}}
       <div class="empty-actions">
         <a class="btn btn-ghost" href="/admin/mail/automation/runs">{{ t("uiActionReset", "重置") }}</a>
@@ -103,7 +103,7 @@
         <td class="text-mute text-sm">{{if ri.TriggerEvent == ""}}—{{else}}{{ri.TriggerEvent}}{{end}}</td>
         <td class="text-sm">{{if ri.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{ri.ErrorMessage}}{{end}}</td>
         <td class="col-actions">
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/run?id={{ri.ID}}">{{t("admin.mail.automation.run_link", "排障")}}</a>
+          <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/run?id={{ri.ID}}">{{t("mlAutoRunLink", "排障")}}</a>
         </td>
       </tr>
       {{end}}
@@ -111,7 +111,7 @@
       </tbody>
       </table>
     </div>
-    <div class="card-header"><span class="text-mute text-sm">{{ t("admin.mail.automation.runs.total_prefix", "共 ") }}{{.RunTotal}}{{ t("admin.mail.automation.runs.total_suffix", " 个实例。") }}</span></div>
+    <div class="card-header"><span class="text-mute text-sm">{{ t("mlRunNumLead", "共 ") }}{{.RunTotal}}{{ t("mlRunNumTail", " 个实例。") }}</span></div>
     {{end}}
     {* 实例表的分页条（基地址带上筛选：翻页时不能丢掉「在看哪个流程 / 哪个状态」）。 *}
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
