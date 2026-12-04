@@ -34,7 +34,7 @@
         <div class="page-actions">
             {{badge("mute", sprintf("%v%v%v%v%v", t("admin.navigation_translations.summary_lead", "共 "), .RowCount, t("admin.navigation_translations.summary_mid", " 条菜单文字，已翻译 "), .Done, t("admin.navigation_translations.summary_tail", " 条。")))}}
             <form class="page-context" method="get" action="/admin/navigations/translations">
-                <label class="sr-only" for="nav-tr-lang">{{ t("admin.navigation_translations.lang_label", "语言") }}</label>
+                <label class="sr-only" for="nav-tr-lang">{{ t("navTrLangLabel", "语言") }}</label>
                 <input type="hidden" name="project" value="{{projectID}}">
                 <input type="hidden" name="keyword" value="{{keyword}}">
                 <select class="form-select" id="nav-tr-lang" name="lang" onchange="this.form.submit()">
@@ -56,13 +56,13 @@
         <input type="hidden" name="lang" value="{{lang}}">
         <div class="filter-fields">
             <div class="filter-field">
-                <label for="nav-tr-keyword">{{t("admin.navigation_translations.filter_keyword", "关键词")}}</label>
-                <input id="nav-tr-keyword" class="form-input filter-search" type="search" name="keyword" value="{{keyword}}" placeholder="{{t("admin.navigation_translations.filter_placeholder", "菜单文字 / 链接")}}">
+                <label for="nav-tr-keyword">{{t("navTrFltKeyword", "关键词")}}</label>
+                <input id="nav-tr-keyword" class="form-input filter-search" type="search" name="keyword" value="{{keyword}}" placeholder="{{t("navTrFilterHint", "菜单文字 / 链接")}}">
             </div>
         </div>
         <div class="filter-actions">
-            <button type="submit" class="btn btn-primary">{{t("admin.common.filter.submit", "筛选")}}</button>
-            <a class="btn" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{t("admin.common.action.reset", "重置")}}</a>
+            <button type="submit" class="btn btn-primary">{{t("uiFilterSubmit", "筛选")}}</button>
+            <a class="btn" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{t("uiActionReset", "重置")}}</a>
         </div>
     </form>
     {{end}}
@@ -79,14 +79,14 @@
     <section class="card list-card">
         {{yield emptyStateOpen()}}
             {{if .["NoProject"]}}
-            <p class="empty-title">{{t("admin.navigation_translations.no_project.title", "还没有站点工程")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("admin.navigation_translations.no_project.action", "去页面管理")}}</a></div>
+            <p class="empty-title">{{t("navTrNoPrjTitle", "还没有站点工程")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("navTrNoProjAct", "去页面管理")}}</a></div>
             {{else if keyword != "" && .["HasData"]}}
-            <p class="empty-title">{{t("admin.navigation_translations.no_match.title", "没有匹配的菜单文字")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{t("admin.navigation_translations.no_match.action", "清除筛选")}}</a></div>
+            <p class="empty-title">{{t("navTrNoMatchTtl", "没有匹配的菜单文字")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{t("navTrNoMatchAct", "清除筛选")}}</a></div>
             {{else}}
-            <p class="empty-title">{{t("admin.navigation_translations.empty.title", "没有可翻译的菜单文字")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations?project={{projectID}}">{{t("admin.navigation_translations.empty.action", "去导航菜单")}}</a></div>
+            <p class="empty-title">{{t("navTrEmptyTitle", "没有可翻译的菜单文字")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations?project={{projectID}}">{{t("navTrNilAction", "去导航菜单")}}</a></div>
             {{end}}
         {{yield emptyStateClose()}}
     </section>

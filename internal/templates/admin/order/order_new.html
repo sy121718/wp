@@ -41,7 +41,7 @@
         <div class="page-actions">
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/orders/new">
-                <label class="sr-only" for="order-new-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+                <label class="sr-only" for="order-new-project">{{ t("uiFieldProject", "站点工程") }}</label>
                 <select class="form-select" id="order-new-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -70,7 +70,7 @@
        「空态吃掉了表头」，而那条判据针对的是**列表页**在空数据时不渲染表头的情形。
        平行结构下每个空态都是独立段落，语义也更清楚。 *}
     <section class="card card-body">
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
+        {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
     </section>
     {{end}}
     {{if isset(.NoProject) && .NoProject}}
@@ -313,7 +313,7 @@
 
         <div class="action-row">
             <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.order_new.action.submit", "创建订单") }}</button>
-            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{ t("admin.common.action.cancel", "取消") }}</a>
+            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{ t("uiActionCancel", "取消") }}</a>
         </div>
     </form>
     {{end}}

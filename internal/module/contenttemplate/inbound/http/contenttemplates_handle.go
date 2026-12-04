@@ -222,7 +222,7 @@ func newContentTemplatesView(req *contenttemplatedto.ContentTemplatesPageQueryRe
 	entityType := strings.TrimSpace(req.EntityType)
 	category := strings.TrimSpace(req.Category)
 	return &contenttemplatedto.ContentTemplatesPageResp{
-		Title: "MsgContentTemplatesTitle", Projects: projects, SelectedProject: selected,
+		Title: "MsgContentTpls", Projects: projects, SelectedProject: selected,
 		EntityType: entityType,
 		Category:   category,
 

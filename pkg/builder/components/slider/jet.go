@@ -49,11 +49,11 @@ type DotItem struct {
 }
 
 const (
-	TextKeyPrev = "site.component.slider.prev"
+	TextKeyPrev = "siteSliderPrev"
 
-	TextKeyNext = "site.component.slider.next"
+	TextKeyNext = "siteSliderNext"
 
-	TextKeySlideLabel = "site.component.slider.slide_label"
+	TextKeySlideLabel = "siteSlideLabel"
 )
 
 const (

@@ -48,7 +48,7 @@
     {{else if loadFailed}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{t(loadError.Key, loadError.Fallback, loadError.Args)}}</p>
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
+        {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
     </section>
     {{else}}
 

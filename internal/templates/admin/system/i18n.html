@@ -10,8 +10,8 @@
 {{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把词条 key 上屏（换语言也不会变）。 *}
-{{block pageTitle()}}{{ t("admin.i18n.title", "文案词条") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.i18n.title", "文案词条") }}{{end}}
+{{block pageTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
+{{block topbarTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
 {{block body()}}
 {{entries := .Entries}}
 {{cats := .Categories}}
@@ -28,9 +28,9 @@
 <div class="stack">
     {{yield listFilterOpen()}}
     <form method="get" action="/admin/i18n" class="filter-fields">
-                <input type="text" class="form-input filter-search" name="keyword" value="{{.Keyword}}" placeholder="{{ t("admin.i18n.ph.keyword", "key 或内容关键词") }}" autocomplete="off" aria-label="{{ t("admin.i18n.ph.keyword", "key 或内容关键词") }}">
-                <select name="lang" class="form-select" aria-label="{{ t("admin.i18n.label.lang", "语言") }}">
-                    <option value="">{{ t("admin.i18n.option.all_langs", "全部语言") }}</option>
+                <input type="text" class="form-input filter-search" name="keyword" value="{{.Keyword}}" placeholder="{{ t("lngPhKeyword", "key 或内容关键词") }}" autocomplete="off" aria-label="{{ t("lngPhKeyword", "key 或内容关键词") }}">
+                <select name="lang" class="form-select" aria-label="{{ t("lngLabelLang", "语言") }}">
+                    <option value="">{{ t("lngOptAllLangs", "全部语言") }}</option>
                     {* 语言来自字典（sys_dict type='language' 且 enabled），不再写死两条 ——
                        写死时已收录的其它语言在页面上完全选不到，只能手输 URL 参数。
                        筛选项**不**展示「已有译文」标记：这里筛的是已有词条，标记只是噪音。 *}
@@ -38,19 +38,19 @@
                     <option value="{{o.Code}}"{{if o.Code == langFilter}} selected{{end}}>{{o.Code}}</option>
                     {{end}}{{end}}
                 </select>
-                <select name="category" class="form-select" aria-label="{{ t("admin.i18n.label.category", "分类") }}">
-                    <option value="">{{ t("admin.i18n.option.all_cats", "全部分类") }}</option>
+                <select name="category" class="form-select" aria-label="{{ t("lngLblCategory", "分类") }}">
+                    <option value="">{{ t("lngOptAllCats", "全部分类") }}</option>
                     {{range _, cat := cats}}
                     <option value="{{cat}}"{{if cat == catFilter}} selected{{end}}>{{cat}}</option>
                     {{end}}
                 </select>
-                <button type="submit" class="btn">{{ t("admin.i18n.action.filter", "筛选") }}</button>
-                {{if hasFilter}}<a class="btn btn-ghost" href="/admin/i18n">{{ t("admin.common.action.reset", "重置") }}</a>{{end}}
+                <button type="submit" class="btn">{{ t("lngActionFilter", "筛选") }}</button>
+                {{if hasFilter}}<a class="btn btn-ghost" href="/admin/i18n">{{ t("uiActionReset", "重置") }}</a>{{end}}
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.i18n.title", "文案词条"))}}
-        {{if canCreate}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("admin.common.action.create", "新建") }}</a>{{end}}
+    {{yield listCardOpen(title=t("lngTitle", "文案词条"))}}
+        {{if canCreate}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("uiActionCreate", "新建") }}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -68,14 +68,14 @@
             <div data-write-result></div>
             {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
             {{if canManage}}{{if len(entries) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-                <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+                <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{t("uiBulkDelete", "批量删除")}}</button>
             {{yield bulkBarClose()}}
             {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">
                 <thead>
-                    <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>key</th><th>{{ t("admin.i18n.label.lang", "语言") }}</th><th>{{ t("admin.i18n.label.value", "内容") }}</th><th>{{ t("admin.i18n.label.category", "分类") }}</th><th>{{ t("admin.i18n.label.updated_at", "更新时间") }}</th><th class="col-actions">{{ t("admin.i18n.col.actions", "操作") }}</th></tr>
+                    <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>key</th><th>{{ t("lngLabelLang", "语言") }}</th><th>{{ t("lngLabelValue", "内容") }}</th><th>{{ t("lngLblCategory", "分类") }}</th><th>{{ t("lngLblUpdatedAt", "更新时间") }}</th><th class="col-actions">{{ t("lngColActions", "操作") }}</th></tr>
                 </thead>
                 <tbody>
                     {{if len(entries) == 0}}
@@ -83,9 +83,9 @@
                        勾选列在本表无条件渲染，所以没有「±1」的第二种形态。 *}
                     <tr><td colspan="7" class="cell-wrap">
                         {{yield emptyStateOpen()}}
-                            <p class="empty-title">{{ t("admin.i18n.list.empty_title", "没有匹配的词条") }}</p>
+                            <p class="empty-title">{{ t("lngListEmptyTtl", "没有匹配的词条") }}</p>
                             {{if hasFilter}}
-                            <div class="empty-actions"><a class="btn" href="/admin/i18n">{{ t("admin.common.action.reset", "重置") }}</a></div>
+                            <div class="empty-actions"><a class="btn" href="/admin/i18n">{{ t("uiActionReset", "重置") }}</a></div>
                             {{end}}
                         {{yield emptyStateClose()}}
                     </td></tr>
@@ -93,7 +93,7 @@
                     {{range i, e := entries}}
                     <tr>
                         <td class="col-check">
-                            <input type="checkbox" name="ids" value="{{e.Key}}|{{e.Lang}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
+                            <input type="checkbox" name="ids" value="{{e.Key}}|{{e.Lang}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                         </td>
                         <td>{{if canManage}}<a class="row-title-link" href="{{queryURL("/admin/i18n/edit", "key", e.Key, "lang", e.Lang)}}"><code>{{e.Key}}</code></a>{{else}}<code>{{e.Key}}</code>{{end}}</td>
                         <td>{{e.Lang}}</td>
@@ -103,10 +103,10 @@
                         <td class="col-actions">
                             {* 编辑是独立页面：按精确 key+lang 进入，不在这里展开表单。 *}
                             {{if canManage}}
-                            <a class="btn btn-ghost" href="{{queryURL("/admin/i18n/edit", "key", e.Key, "lang", e.Lang)}}">{{t("admin.i18n.action.edit", "编辑")}}</a>
+                            <a class="btn btn-ghost" href="{{queryURL("/admin/i18n/edit", "key", e.Key, "lang", e.Lang)}}">{{t("lngActionEdit", "编辑")}}</a>
                             {{end}}
                             {{if canManage}}
-                            <button data-requires-js hidden type="submit" form="i18n-del-{{i}}" class="btn btn-sm btn-danger">{{t("admin.i18n.action.delete", "删除")}}</button>
+                            <button data-requires-js hidden type="submit" form="i18n-del-{{i}}" class="btn btn-sm btn-danger">{{t("lngActionDelete", "删除")}}</button>
                             {{end}}
                         </td>
                     </tr>

@@ -36,8 +36,8 @@ func TestPageErrI18nSeeded(t *testing.T) {
 		return
 	}
 	keys := []string{
-		"admin.common.list.loadFailedTitle",
-		"admin.common.list.loadFailedDesc",
+		"uiLoadFailTitle",
+		"uiLoadFailDesc",
 		"tplDepsMiss",
 		"uiInternalErr",
 	}

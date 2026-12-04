@@ -3,7 +3,7 @@
 #
 # 为什么需要一条脚本：layout.html 用点号取字段写死标题 ——
 #
-#     <title>{{.title}} — go_wp {{ .["t"]("shell.brand", "管理后台") }}</title>
+#     <title>{{.title}} — go_wp {{ .["t"]("navBrand", "管理后台") }}</title>
 #
 # 而 shell.Prepare 只补外壳所需的键（lang / t / csrf_token / PermSet / NavGroups …），
 # **不注入 title**：title 必须由每个页面 handler 自己放进 gin.H。

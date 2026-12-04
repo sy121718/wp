@@ -38,7 +38,7 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 		func(c *gin.Context) {
 			// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
 			data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
-				Title: "MsgThemeSettingsTitle", ThemeID: "t-1", ThemeName: "默认主题",
+				Title: "MsgThemeCfg", ThemeID: "t-1", ThemeName: "默认主题",
 				Groups: buildThemeGroups(map[string]any{
 					"colors": map[string]any{"primary": "not-a-color"},
 				}),

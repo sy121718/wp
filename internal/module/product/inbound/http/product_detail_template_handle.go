@@ -194,4 +194,4 @@ func (h *ProductPageHandle) ProductDetailTemplatePreview(c *gin.Context) {
 	response.Success(c, res)
 }
 
-const MsgProductsTitle = "MsgProductsTitle"
+const MsgProductsTitle = "MsgProductsTtl"

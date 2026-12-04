@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	ErrActionTargetInUse = "page.err.actionTargetInUse"
+	ErrActionTargetInUse = "ErrActTgtInUse"
 
 	ErrPageLangExcluded = "ErrPageLangExcluded"
 

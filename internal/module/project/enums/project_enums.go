@@ -35,7 +35,7 @@ const (
 const (
 	ErrThemeIDRequired = "ErrThemeIDRequired"
 
-	MsgThemeSettingsInvalid = "MsgThemeSettingsInvalid"
+	MsgThemeSettingsInvalid = "MsgThemeCfgBad"
 
 	MsgThemeSettingsRefreshFailed = "MsgThemeSettingsRefreshFailed"
 
@@ -50,7 +50,7 @@ const (
 	ErrShippingBaseFeeInvalid       = "ErrShippingBaseFeeInvalid"
 	ErrShippingFreeThresholdInvalid = "ErrShippingFreeThresholdInvalid"
 
-	MsgSiteSettingsSaved = "MsgSiteSettingsSaved"
+	MsgSiteSettingsSaved = "MsgSiteCfgSaved"
 )
 
 const (
@@ -70,7 +70,7 @@ const (
 	ThemeSettingsOKSaved         = "admin.theme_settings.ok.saved"
 	ThemeSettingsErrFieldInvalid = "admin.theme_settings.err.fieldInvalid"
 
-	SiteLocalesSaved = "admin.settings.locales.saved"
+	SiteLocalesSaved = "cfgLocalesSaved"
 )
 
 func Err(key string) error { return facing.New(key) }

@@ -195,9 +195,9 @@ func TestInventoryPaginationI18nSeeded(t *testing.T) {
 		return
 	}
 	keys := []string{
-		"shell.pagination.info",
-		"shell.pagination.prev",
-		"shell.pagination.next",
+		"pagerPageInfo",
+		"pagerPrevPage",
+		"pagerNextPage",
 	}
 	for _, lang := range []string{"zh-CN", "en-US"} {
 		var n int64

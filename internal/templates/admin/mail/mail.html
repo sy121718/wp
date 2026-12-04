@@ -48,14 +48,14 @@
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canDeleteAccount}}{{if len(.Accounts) > 0}}
-      {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.accounts.bulk_delete_confirm", "删除选中的发信账号？此操作不可撤销。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+                hx-confirm="{{t("admin.mail.accounts.bulk_delete_confirm", "删除选中的发信账号？此操作不可撤销。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.accounts.heading", "发信账号") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.accounts.col.name", "名称") }}</th><th>{{ t("admin.mail.accounts.col.purpose", "用途") }}</th><th>{{ t("admin.mail.accounts.col.from", "发件人") }}</th><th>{{ t("admin.mail.accounts.col.host", "服务器") }}</th><th>{{ t("admin.mail.accounts.col.password", "密码") }}</th><th>{{ t("admin.mail.accounts.col.last_check", "上次检测") }}</th><th class="col-actions">{{ t("admin.mail.accounts.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.accounts.col.name", "名称") }}</th><th>{{ t("admin.mail.accounts.col.purpose", "用途") }}</th><th>{{ t("admin.mail.accounts.col.from", "发件人") }}</th><th>{{ t("admin.mail.accounts.col.host", "服务器") }}</th><th>{{ t("admin.mail.accounts.col.password", "密码") }}</th><th>{{ t("admin.mail.accounts.col.last_check", "上次检测") }}</th><th class="col-actions">{{ t("admin.mail.accounts.col.actions", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 8：
          勾选 / 名称 / 用途 / 发件人 / 服务器 / 密码 / 上次检测 / 操作）。 *}
@@ -73,7 +73,7 @@
       {{else}}
       {{range _, a := .Accounts}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
+        <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
         <td>{{if canSaveAccount}}<a class="row-title-link" href="/admin/mail/accounts/edit?id={{a.ID}}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("admin.mail.accounts.default_badge", "默认"))}}{{end}}</td>
         <td>{{a.Purpose}}</td>
         <td>{{a.FromEmail}}</td>
@@ -143,7 +143,7 @@
       </div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="action-row">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.mail.accounts.action.test", "测试发送")}}</button>
       </div>
     </form>

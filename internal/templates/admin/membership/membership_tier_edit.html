@@ -14,7 +14,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.ListHref}}">← {{ t("admin.common.action.back", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{.ListHref}}">← {{ t("uiActionBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -46,8 +46,8 @@
                 <input type="text" class="form-input" id="tier-remark" name="remark" value="{{ .Tier.Remark }}" maxlength="200">
             </div>
             <div class="action-row">
-                <a class="btn btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("admin.common.action.cancel", "取消") }}</a>
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.common.action.save", "保存") }}</button>
+                <a class="btn btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("uiActionCancel", "取消") }}</a>
+                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>
             </div>
         </form>
     </section>
@@ -106,7 +106,7 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <input type="hidden" name="tierId" value="{{ .Tier.ID }}">
-                <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("admin.common.action.delete", "删除") }}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("uiActionDelete", "删除") }}</button>
             </form>
             {{end}}
         </div>

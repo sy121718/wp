@@ -14,7 +14,7 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
+        <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
 
@@ -42,9 +42,9 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if isset(.Buttons["inventory.warehouse_delete"])}}{{if len(.Warehouses) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
-                        hx-confirm="{{t("admin.inventory.warehouses.bulkDeleteConfirm", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+                        hx-confirm="{{t("admin.inventory.warehouses.bulkDeleteConfirm", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
             {{yield bulkBarClose()}}
             {{end}}{{end}}
             <div class="table-wrap table-scroll" tabindex="0">
@@ -52,11 +52,11 @@
             <thead>
             <tr>
                 <th class="col-check">
-                    <input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}">
+                    <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                 </th>
                 <th>{{ t("admin.inventory.label.name", "仓库名称") }}</th>
                 <th>{{ t("admin.inventory.label.code", "短码") }}</th>
-                <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
+                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
             <tbody>
@@ -68,7 +68,7 @@
             {{range _, w := .Warehouses}}
             <tr>
                 <td class="col-check">
-                    <input type="checkbox" name="ids" value="{{w.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
+                    <input type="checkbox" name="ids" value="{{w.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                 </td>
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
                 <td data-label="{{ t("admin.inventory.label.name", "仓库名称") }}">
@@ -80,14 +80,14 @@
                     </div>
                 </td>
                 <td data-label="{{ t("admin.inventory.label.code", "短码") }}"><code>{{w.Code}}</code></td>
-                <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}&amp;warehouseId={{w.ID}}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
                     {{if isset(.Buttons["inventory.warehouse_update"])}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
                             hx-get="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                            data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
+                            data-drawer-title="{{ t("uiActionEdit", "编辑") }}">{{ t("uiActionEdit", "编辑") }}</button>
                     {{end}}
                     {{if not w.IsDefault}}
                     <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm">{{ t("admin.inventory.setDefault", "设为默认仓") }}</button>

@@ -232,7 +232,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	core.DeclareViewFeatures(&view, ctx)
 	if view.IsLightbox {
-		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
+		view.CloseLabel = ctx.Text("navActClose", "关闭")
 	}
 	if view.Skeleton {
 		view.Class = core.ImageSkeletonClass(classStr, true)

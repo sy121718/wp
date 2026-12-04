@@ -16,7 +16,7 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
+        <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
     {{yield listFilterOpen()}}
@@ -32,7 +32,7 @@
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="sk-keyword">{{ t("admin.common.field.keyword", "关键词") }}</label>
+                    <label for="sk-keyword">{{ t("uiFieldKeyword", "关键词") }}</label>
                     <input type="text" class="form-input" id="sk-keyword" name="keyword" value="{{filterKeyword}}"
                            placeholder="{{ t("admin.inventory.stock_skus.keywordPh", "SKU / 名称 / 条码 / 外部编码") }}" autocomplete="off">
                 </div>
@@ -46,8 +46,8 @@
                     </select>
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("admin.common.filter.submit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}">{{ t("admin.common.filter.reset", "重置") }}</a>
+                    <button type="submit" class="btn btn-sm">{{ t("uiFilterSubmit", "筛选") }}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}">{{ t("uiFilterReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -115,7 +115,7 @@
                 <th>{{ t("admin.inventory.stock_skus.col.cost", "成本 / 运费") }}</th>
                 <th>{{ t("admin.inventory.stock_skus.col.variants", "被商品引用") }}</th>
                 <th>{{ t("admin.inventory.col.status", "状态") }}</th>
-                <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
+                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
             <tbody>
@@ -162,13 +162,13 @@
                     {{if r.Status == "disabled"}}{{badge("mute", t("admin.inventory.status.disabled", "已停用"))}}
                     {{else}}{{badge("success", t("admin.inventory.status.active", "启用中"))}}{{end}}
                 </td>
-                <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.stock_update"])}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
                             hx-get="/admin/inventory/skus/edit?project={{selectedProject}}&amp;id={{r.ID}}&amp;warehouseId={{r.WarehouseID}}&amp;sku={{r.SKUCode}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                            data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
+                            data-drawer-title="{{ t("uiActionEdit", "编辑") }}">{{ t("uiActionEdit", "编辑") }}</button>
                     {{end}}
                     {{if isset(.Buttons["inventory.stock_update"])}}
                     <button type="button" class="btn btn-sm btn-ghost"

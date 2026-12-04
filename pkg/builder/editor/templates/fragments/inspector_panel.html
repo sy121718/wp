@@ -1,7 +1,7 @@
 {* editor/inspector_panel.html — 检查器面板片段（通用控件结构）。
    字段事实由 pkg/builder/editor 的检查器构建；文案由宿主按请求语言传入。 *}
 {{if .NodeID == ""}}
-<p class="wb-empty">{{ .["t"]("workbench.ui.inspector.empty", "在画布或大纲树中选择组件") }}</p>
+<p class="wb-empty">{{ .["t"]("wbInspectorNil", "在画布或大纲树中选择组件") }}</p>
 {{else}}
 {{range _, s := .Sections}}
 <details class="wb-inspector-group" data-wb-section="{{s.Key}}"{{if s.Open}} open{{end}}>
@@ -25,18 +25,18 @@
     <div class="wb-field wb-field-seg">
         <label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} data-wb-native hidden tabindex="-1" aria-hidden="true">
-            {{if f.SegmentDefault}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</option>{{end}}
+            {{if f.SegmentDefault}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("wbDefaultOption", "（默认）") }}</option>{{end}}
             {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{o.Label}}</option>{{end}}
         </select>
         <div class="wb-seg" role="radiogroup" aria-label="{{f.Label}}">
-            {{if f.SegmentDefault}}<button type="button" class="wb-seg-btn{{if f.Value == ""}} is-active{{end}}" role="radio" aria-checked="{{if f.Value == ""}}true{{else}}false{{end}}" data-wb-seg-value="">{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</button>{{end}}
+            {{if f.SegmentDefault}}<button type="button" class="wb-seg-btn{{if f.Value == ""}} is-active{{end}}" role="radio" aria-checked="{{if f.Value == ""}}true{{else}}false{{end}}" data-wb-seg-value="">{{ .["t"]("wbDefaultOption", "（默认）") }}</button>{{end}}
             {{range _, o := f.Options}}<button type="button" class="wb-seg-btn{{if o.Selected}} is-active{{end}}" role="radio" aria-checked="{{if o.Selected}}true{{else}}false{{end}}" data-wb-seg-value="{{o.Value}}">{{o.Label}}</button>{{end}}
         </div>
     </div>
     {{else if f.UI == "select"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} aria-label="{{f.Label}}">
-            {{if f.SegmentDefault || f.Value == ""}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</option>{{end}}
+            {{if f.SegmentDefault || f.Value == ""}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("wbDefaultOption", "（默认）") }}</option>{{end}}
             {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{o.Label}}</option>{{end}}
         </select>
         {{if f.Extra}}
@@ -82,20 +82,20 @@
         <div class="wb-range-rows">
             {{range _, r := f.Rows}}
             <div class="wb-range-row">
-                <input type="text" data-wb-range="min" value="{{r.Min}}" placeholder="{{ .["t"]("workbench.ui.inspector.rangeMin", "起") }}">
+                <input type="text" data-wb-range="min" value="{{r.Min}}" placeholder="{{ .["t"]("wbInsRangeMin", "起") }}">
                 <span class="wb-range-sep">—</span>
-                <input type="text" data-wb-range="max" value="{{r.Max}}" placeholder="{{ .["t"]("workbench.ui.inspector.rangeMax", "止（留空 = 以上）") }}">
+                <input type="text" data-wb-range="max" value="{{r.Max}}" placeholder="{{ .["t"]("wbInsRangeMax", "止（留空 = 以上）") }}">
             </div>
             {{end}}
         </div>
-        <p class="wb-hint">{{ .["t"]("workbench.ui.inspector.rangeHint", "每行一个档位；上限留空表示「以上」（如 799+）") }}</p>
+        <p class="wb-hint">{{ .["t"]("wbInsRangeHint", "每行一个档位；上限留空表示「以上」（如 799+）") }}</p>
     </div>
     {{else if f.UI == "textarea"}}
     <div class="wb-field"><label>{{f.Label}}</label><textarea rows="4" data-wb-path="{{f.Key}}" data-wb-kind="text">{{f.Value}}</textarea></div>
     {{else if f.UI == "cssdecls"}}
     <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="cssdecls" placeholder="{{f.Placeholder}}">{{f.Value}}</textarea></div>
     {{else if f.UI == "mediaList"}}
-    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ .["t"]("workbench.ui.inspector.mediaListPlaceholder", "每行一个图片地址") }}">{{f.Value}}</textarea></div>
+    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ .["t"]("wbMediaListHint", "每行一个图片地址") }}">{{f.Value}}</textarea></div>
     {{else if f.UI == "datetime"}}
     <div class="wb-field"><label>{{f.Label}} (UTC)<input type="datetime-local" data-wb-path="{{f.Key}}" data-wb-kind="datetime" value="{{f.Value}}" step="0.001" aria-label="{{f.Label}} (UTC)"></label></div>
     {{else if f.UI == "slider"}}
@@ -107,7 +107,7 @@
     {{else if f.UI == "media"}}
     <div class="wb-field wb-field-media"><label>{{f.Label}}</label>
         <input type="text" data-wb-path="{{f.Key}}" data-wb-kind="media" value="{{f.Value}}">
-        <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-wb-media-pick="{{f.Key}}">{{ .["t"]("workbench.ui.inspector.pickMedia", "选择") }}</button>
+        <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-wb-media-pick="{{f.Key}}">{{ .["t"]("wbInsPickMedia", "选择") }}</button>
     </div>
     {{else if f.UI == "spacing"}}
     <div class="wb-field wb-field-dims"><label>{{f.Label}}</label>

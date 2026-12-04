@@ -71,7 +71,7 @@
             {{yield richEditor(field="body", key="article-new", value=form.Body)}}
         </section>
 
-        {{include "../partials/form_actions.html" map("form", "article-new-form", "cancelHref", "/admin/articles", "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.article.new.submit", "保存并继续编辑"), "allowed", true)}}
+        {{include "../partials/form_actions.html" map("form", "article-new-form", "cancelHref", "/admin/articles", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.article.new.submit", "保存并继续编辑"), "allowed", true)}}
     </form>
 </div>
 <script src="/static/vendor/trix/trix.umd.min.js"></script>

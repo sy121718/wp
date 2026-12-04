@@ -24,7 +24,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	initAdminPolicyTest(t, db)
 	var words []struct{ ItemKey, Lang, ItemValue string }
-	if err := db.Table("sys_i18n").Where("item_key IN ?", []string{"admin.datarules.editor.domain_conflict", "admin.datarules.editor.load_failed", "admin.datarules.editor.loading"}).Find(&words).Error; err != nil {
+	if err := db.Table("sys_i18n").Where("item_key IN ?", []string{"ruleEdDomClash", "ruleEdLoadFail", "ruleEdLoading"}).Find(&words).Error; err != nil {
 		t.Fatal(err)
 	}
 	lexicon := map[string]map[string]string{}

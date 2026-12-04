@@ -17,31 +17,31 @@ const (
 	ErrRateLimited           = "ErrRateLimited"
 	ErrRequestEntityTooLarge = "sysErrTooLarge"
 
-	ErrEnvironmentAbnormal = "ErrEnvironmentAbnormal"
-	ErrAuthUnavailable     = "ErrAuthUnavailable"
+	ErrEnvironmentAbnormal = "ErrEnvAbnormal"
+	ErrAuthUnavailable     = "ErrAuthUnavail"
 	ErrForcedLogout        = "ErrForcedLogout"
-	ErrSessionExpired      = "ErrSessionExpired"
-	ErrUserInfoMissing     = "ErrUserInfoMissing"
-	ErrAuthzNotReady       = "ErrAuthzNotReady"
+	ErrSessionExpired      = "ErrSessExpired"
+	ErrUserInfoMissing     = "ErrUserInfoMiss"
+	ErrAuthzNotReady       = "ErrAuthzUnready"
 	ErrAuthzFailed         = "ErrAuthzFailed"
 )
 
 const (
 	ErrUserNotFound    = "ErrUserNotFound"
 	ErrUserExists      = "ErrUserExists"
-	ErrInvalidPassword = "ErrInvalidPassword"
+	ErrInvalidPassword = "ErrBadPassword"
 )
 
 const (
-	ErrUploadSystemError      = "ErrUploadSystemError"
-	ErrUploadNotInitialized   = "ErrUploadNotInitialized"
-	ErrUploadProviderNotFound = "ErrUploadProviderNotFound"
-	ErrUploadConfigMissing    = "ErrUploadConfigMissing"
-	ErrUploadConfigInvalid    = "ErrUploadConfigInvalid"
-	ErrUploadFileEmpty        = "ErrUploadFileEmpty"
-	ErrUploadFileNameRequired = "ErrUploadFileNameRequired"
-	ErrUploadWriteFailed      = "ErrUploadWriteFailed"
-	ErrUploadRequestFailed    = "ErrUploadRequestFailed"
-	ErrUploadTokenFailed      = "ErrUploadTokenFailed"
-	ErrUploadResponseInvalid  = "ErrUploadResponseInvalid"
+	ErrUploadSystemError      = "ErrUplSystemErr"
+	ErrUploadNotInitialized   = "ErrUplNotInit"
+	ErrUploadProviderNotFound = "ErrUplProvMiss"
+	ErrUploadConfigMissing    = "ErrUplCfgMiss"
+	ErrUploadConfigInvalid    = "ErrUplConfigBad"
+	ErrUploadFileEmpty        = "ErrUplFileEmpty"
+	ErrUploadFileNameRequired = "ErrUplNameReq"
+	ErrUploadWriteFailed      = "ErrUplWriteFail"
+	ErrUploadRequestFailed    = "ErrUplReqFailed"
+	ErrUploadTokenFailed      = "ErrUplTokenFail"
+	ErrUploadResponseInvalid  = "ErrUplRespBad"
 )

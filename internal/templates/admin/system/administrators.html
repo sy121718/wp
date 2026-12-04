@@ -13,16 +13,16 @@
 <div class="stack">
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/administrators">
-        <input type="text" name="name" value="{{.["FilterName"]}}" placeholder="{{ t("admin.admins.ph.name", "姓名") }}" aria-label="{{ t("admin.admins.ph.name", "姓名") }}" class="form-input">
-        <input type="text" name="email" value="{{.["FilterEmail"]}}" placeholder="{{ t("admin.admins.ph.email", "邮箱") }}" aria-label="{{ t("admin.admins.ph.email", "邮箱") }}" class="form-input">
-        <button type="submit" class="btn">{{ t("admin.admins.action.filter", "筛选") }}</button>
-        <a class="btn btn-ghost" href="/admin/administrators">{{ t("admin.admins.action.reset", "重置") }}</a>
+        <input type="text" name="name" value="{{.["FilterName"]}}" placeholder="{{ t("admPhName", "姓名") }}" aria-label="{{ t("admPhName", "姓名") }}" class="form-input">
+        <input type="text" name="email" value="{{.["FilterEmail"]}}" placeholder="{{ t("admPhEmail", "邮箱") }}" aria-label="{{ t("admPhEmail", "邮箱") }}" class="form-input">
+        <button type="submit" class="btn">{{ t("admActionFilter", "筛选") }}</button>
+        <a class="btn btn-ghost" href="/admin/administrators">{{ t("admActionReset", "重置") }}</a>
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s %s%s", t("admin.admins.list.heading", "管理员列表（共"), .Total, t("admin.admins.list.headingClose", "）")))}}
+    {{yield listCardOpen(title=sprintf("%s %s%s", t("admListHeading", "管理员列表（共"), .Total, t("admListClose", "）")))}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="/admin/administrators/new">＋ {{ t("admin.admins.action.create", "新建管理员") }}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/administrators/new">＋ {{ t("admActionCreate", "新建管理员") }}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -30,23 +30,23 @@
         <form method="post" action="/admin/administrators/bulk-delete">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {{if canDelete}}{{if len(.Rows) > 0}}
-        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-            {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.admins.confirm.delete", "确认删除？"), danger=true)}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admConfirmDel", "确认删除？"), danger=true)}}
         {{yield bulkBarClose()}}
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table">
                 <thead>
-                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>{{end}}<th>ID</th><th>{{ t("admin.admins.col.username", "用户名") }}</th><th>{{ t("admin.admins.col.name", "姓名") }}</th><th>{{ t("admin.admins.col.email", "邮箱") }}</th><th>{{ t("admin.admins.col.phone", "手机号") }}</th><th>{{ t("admin.admins.col.status", "状态") }}</th><th class="col-actions">{{ t("admin.admins.col.actions", "操作") }}</th></tr>
+                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>ID</th><th>{{ t("admColUsername", "用户名") }}</th><th>{{ t("admColName", "姓名") }}</th><th>{{ t("admColEmail", "邮箱") }}</th><th>{{ t("admColPhone", "手机号") }}</th><th>{{ t("admColStatus", "状态") }}</th><th class="col-actions">{{ t("admColActions", "操作") }}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="{{if canDelete}}8{{else}}7{{end}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        <p class="empty-title">{{ t("admin.admins.empty.title", "还没有管理员") }}</p>
+                        <p class="empty-title">{{ t("admEmptyTitle", "还没有管理员") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/administrators/new">＋ {{ t("admin.admins.action.create", "新建管理员") }}</a>
+                            <a class="btn btn-primary" href="/admin/administrators/new">＋ {{ t("admActionCreate", "新建管理员") }}</a>
                         </div>
                         {{end}}
                     {{yield emptyStateClose()}}
@@ -54,23 +54,23 @@
                 {{else}}
                 {{range _, a := .Rows}}
                 <tr data-filter-text="{{a.ID}} {{a.Username}} {{if a.Name}}{{a.Name}}{{end}} {{if a.Email}}{{a.Email}}{{end}} {{if a.Phone}}{{a.Phone}}{{end}}">
-                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
+                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 <td class="text-mute">{{a.ID}}</td>
                 <td>{{if isset(.Buttons["admin.edit"])}}<a class="row-title-link" href="/admin/administrators/edit?id={{a.ID}}">{{a.Username}}</a>{{else}}{{a.Username}}{{end}}</td>
                 <td>{{if a.Name}}{{a.Name}}{{end}}</td>
                 <td>{{if a.Email}}{{a.Email}}{{end}}</td>
                 <td>{{if a.Phone}}{{a.Phone}}{{end}}</td>
                 <td>
-                    {{if a.Status == 1}}{{badge("success", t("admin.admins.status.enabled", "启用"))}}
-                    {{else if a.Status == 2}}{{badge("danger", t("admin.admins.status.disabled", "禁用"))}}
-                    {{else if a.Status == 3}}{{badge("danger", t("admin.admins.status.banned", "封禁"))}}
-                    {{else}}{{badge("mute", t("admin.admins.status.unknown", "未知"))}}{{end}}
+                    {{if a.Status == 1}}{{badge("success", t("admStatusOn", "启用"))}}
+                    {{else if a.Status == 2}}{{badge("danger", t("admStatusOff", "禁用"))}}
+                    {{else if a.Status == 3}}{{badge("danger", t("admStatusBanned", "封禁"))}}
+                    {{else}}{{badge("mute", t("admStatusUnk", "未知"))}}{{end}}
                 </td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["admin.role_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.admins.role.title", "分配角色：")}}{{a.Username}}">{{t("admin.admins.role.action", "分配角色")}}</button>{{end}}
-                    {{if isset(.Buttons["admin.menu_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.admins.menu.title", "菜单权限：")}}{{a.Username}}">{{t("admin.admins.menu.action", "菜单权限")}}</button>{{end}}
-                    {{if isset(.Buttons["admin.edit"])}}<a class="btn btn-sm btn-ghost" href="/admin/administrators/edit?id={{a.ID}}">{{t("admin.admins.action.edit", "编辑")}}</a>{{end}}
-                    {{if canDelete}}<button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admin.admins.action.delete", "删除")}}</button>{{end}}
+                    {{if isset(.Buttons["admin.role_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admRoleTitle", "分配角色：")}}{{a.Username}}">{{t("admRoleAction", "分配角色")}}</button>{{end}}
+                    {{if isset(.Buttons["admin.menu_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admMenuTitle", "菜单权限：")}}{{a.Username}}">{{t("admMenuAction", "菜单权限")}}</button>{{end}}
+                    {{if isset(.Buttons["admin.edit"])}}<a class="btn btn-sm btn-ghost" href="/admin/administrators/edit?id={{a.ID}}">{{t("admActionEdit", "编辑")}}</a>{{end}}
+                    {{if canDelete}}<button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admActionDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -85,7 +85,7 @@
     {{range _, a := .Rows}}
     {{if canDelete}}
     <form id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" class="hidden-form"
-          data-confirm="{{t("admin.admins.confirm.delete", "确认删除？")}}" data-confirm-danger>
+          data-confirm="{{t("admConfirmDel", "确认删除？")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{a.ID}}">
     </form>

@@ -43,14 +43,14 @@
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canDeleteAutomation}}{{if len(.Automations) > 0}}
-      {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.automation.bulk_delete_confirm", "删除选中的流程？进行中的实例会先停止。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+                hx-confirm="{{t("admin.mail.automation.bulk_delete_confirm", "删除选中的流程？进行中的实例会先停止。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.automation.list_heading", "流程") }}">
         <table class="data-table">
-        <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.automation.col.name", "名称") }}</th><th>{{ t("admin.mail.automation.col.trigger", "触发方式") }}</th><th>{{ t("admin.mail.automation.col.status", "状态") }}</th><th>{{ t("admin.mail.automation.col.version", "版本") }}</th><th class="col-actions">{{ t("admin.mail.automation.col.actions", "操作") }}</th></tr></thead>
+        <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.automation.col.name", "名称") }}</th><th>{{ t("admin.mail.automation.col.trigger", "触发方式") }}</th><th>{{ t("admin.mail.automation.col.status", "状态") }}</th><th>{{ t("admin.mail.automation.col.version", "版本") }}</th><th class="col-actions">{{ t("admin.mail.automation.col.actions", "操作") }}</th></tr></thead>
         <tbody>
         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
            勾选 / 名称 / 触发方式 / 状态 / 版本 / 操作）。 *}
@@ -66,7 +66,7 @@
         {{else}}
         {{range _, a := .Automations}}
         <tr>
-          <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
+          <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
           <td>
             {{a.Name}}
             {{if a.Description != ""}}<br><span class="text-mute text-sm">{{a.Description}}</span>{{end}}
@@ -79,7 +79,7 @@
           </td>
           <td>v{{a.Version}}</td>
           <td class="col-actions">
-            <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/canvas?id={{a.ID}}">{{t("admin.common.action.edit", "编辑")}}</a>
+            <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/canvas?id={{a.ID}}">{{t("uiActionEdit", "编辑")}}</a>
             {{if a.Status == "active"}}
             <button data-requires-js hidden type="submit" form="automation-status-{{a.ID}}-pause" class="btn btn-sm">{{t("admin.mail.automation.action.pause", "暂停")}}</button>
             {{else}}

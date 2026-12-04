@@ -20,17 +20,17 @@
    「槽」注释行是逐字节兼容的缩进标记，改缩进会改页面字节 —— 先跑
    internal/templates 的分页渲染用例。 *}
 {{if .Present}}{{pg := .Pager()}}{{if pg.HasPagination()}}
-<nav class="pagination" aria-label="{{t("shell.pagination.label", "分页") }}">
-    <div class="pagination-info">{{sprintf(t("shell.pagination.info", "共 %s 条，第 %s-%s 条"), pg.Total, pg.Start, pg.End)}}</div>
+<nav class="pagination" aria-label="{{t("pagerLabel", "分页") }}">
+    <div class="pagination-info">{{sprintf(t("pagerPageInfo", "共 %s 条，第 %s-%s 条"), pg.Total, pg.Start, pg.End)}}</div>
     <div class="pagination-pages">
         {*槽*}
-        {{if pg.HasPrev()}}<a class="pagination-btn" href="{{pg.PrevURL()}}">{{t("shell.pagination.prev", "上一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("shell.pagination.prev", "上一页") }}</span>{{end}}
+        {{if pg.HasPrev()}}<a class="pagination-btn" href="{{pg.PrevURL()}}">{{t("pagerPrevPage", "上一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("pagerPrevPage", "上一页") }}</span>{{end}}
         {{range _, it := pg.Items()}}{{if it.Gap}}
         <span class="pagination-btn is-disabled">…</span>
         {{else if it.Page == pg.Page}}<span class="pagination-btn is-active">{{it.Page}}</span>
         {{else}}<a class="pagination-btn" href="{{it.URL}}">{{it.Page}}</a>{{end}}{{end}}
         {*槽*}
-        {{if pg.HasNext()}}<a class="pagination-btn" href="{{pg.NextURL()}}">{{t("shell.pagination.next", "下一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("shell.pagination.next", "下一页") }}</span>{{end}}
+        {{if pg.HasNext()}}<a class="pagination-btn" href="{{pg.NextURL()}}">{{t("pagerNextPage", "下一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("pagerNextPage", "下一页") }}</span>{{end}}
     </div>
 </nav>
 {{end}}

@@ -31,7 +31,7 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
+        <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
     {{yield listFilterOpen()}}

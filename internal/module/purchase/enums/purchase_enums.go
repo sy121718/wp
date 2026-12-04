@@ -178,9 +178,9 @@ const (
 )
 
 const (
-	MsgInventorySourcesTitle = "MsgInventorySourcesTitle"
+	MsgInventorySourcesTitle = "MsgInvSrcsTitle"
 
-	MsgInventoryPurchasesTitle = "MsgInventoryPurchasesTitle"
+	MsgInventoryPurchasesTitle = "MsgInvPurchList"
 )
 
 var errStatuses = map[string]int{

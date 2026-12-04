@@ -27,7 +27,7 @@
                     <input type="text" class="form-input" id="project-new-name" name="name" placeholder="{{t("admin.pages.project_name_placeholder", "站点工程名称，如：官网")}}" required>
                 </div>
             </div>
-            {{include "../partials/form_actions.html" map("form", "project-new-form", "cancelHref", "/admin/pages", "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.pages.create_project_submit", "创建工程"), "allowed", true)}}
+            {{include "../partials/form_actions.html" map("form", "project-new-form", "cancelHref", "/admin/pages", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.pages.create_project_submit", "创建工程"), "allowed", true)}}
         </form>
     </section>
 </div>

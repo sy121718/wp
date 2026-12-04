@@ -64,7 +64,7 @@ const (
 	MsgCustomerNotLocked = "user.msg.customerNotLocked"
 
 	MsgCustomerFailuresCleared = "user.msg.customerFailuresCleared"
-	MsgCustomerBulkUnlock      = "user.msg.customerBulkUnlock"
+	MsgCustomerBulkUnlock      = "MsgCustsUnlock"
 
 	ErrCustomerStatusInvalid = "user.err.customerStatusInvalid"
 )

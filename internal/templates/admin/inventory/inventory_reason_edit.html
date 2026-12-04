@@ -34,6 +34,6 @@
             <input class="form-input" id="rs-edit-sort" type="number" name="sort" value="{{r.Sort}}" step="1">
             {{yield fieldClose()}}
         </div>
-    {{yield formClose(cancelHref=cancelHref, cancelLabel=t("admin.common.action.cancel", "取消"), saveLabel=t("admin.common.action.save", "保存"), allowed=isset(.Buttons["inventory.reason_update"]))}}
+    {{yield formClose(cancelHref=cancelHref, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("uiActionSave", "保存"), allowed=isset(.Buttons["inventory.reason_update"]))}}
 </div>
 {{end}}

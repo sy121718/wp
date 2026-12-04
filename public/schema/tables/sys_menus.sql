@@ -354,19 +354,19 @@ INSERT INTO public.sys_menus VALUES
 	(258, 'ai:my_tokens', '我的访问令牌', 208, 2, '/admin/my/ai-tokens', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'myAiTokens') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(259, 'order:assign', '分配订单', 89, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'order.assign') ON CONFLICT DO NOTHING;
+	(259, 'order:assign', '分配订单', 89, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'ordAssignTitle') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(260, 'product:assign', '分配商品', 36, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'product.assign') ON CONFLICT DO NOTHING;
+	(260, 'product:assign', '分配商品', 36, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'prodAssignTitle') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(261, 'order:coupon_assign', '分配优惠码', 90, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'order.coupon_assign') ON CONFLICT DO NOTHING;
+	(261, 'order:coupon_assign', '分配优惠码', 90, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'couponAssign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(262, 'inventory:purchase_assign', '分配采购单', 66, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'inventory.purchase_assign') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(263, 'contenttemplate:assign', '分配内容模板', 105, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'contenttemplate.assign') ON CONFLICT DO NOTHING;
+	(263, 'contenttemplate:assign', '分配内容模板', 105, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'tplAssignTitle') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(264, 'inventory:transfer_list', '库存调拨', 2, 2, '/admin/inventory/transfers', '', '', '', 1, 0, 0, 1, 3, '仓库间移库：发起 / 审批 / 出货 / 签收', 0, '2026-12-01 00:00:00+00', 0, '2026-12-01 00:00:00+00', NULL, 'admin.inventory.transfers.title')

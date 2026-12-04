@@ -448,9 +448,9 @@ func pageCountFor(total, perView, step int) int {
 
 // 复用 core.slider 已登记的词条：同一个语义（上一张 / 下一张），不新造 key。
 const (
-	TextKeyPrev       = "site.component.slider.prev"
-	TextKeyNext       = "site.component.slider.next"
-	TextKeySlideLabel = "site.component.slider.slide_label"
+	TextKeyPrev       = "siteSliderPrev"
+	TextKeyNext       = "siteSliderNext"
+	TextKeySlideLabel = "siteSlideLabel"
 )
 
 const (

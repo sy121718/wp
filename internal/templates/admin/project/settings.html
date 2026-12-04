@@ -7,16 +7,16 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../../ui/textarea.jet"}}
-{{block topbarTitle()}}{{ t("admin.settings.title", "站点设置") }}{{end}}
+{{block topbarTitle()}}{{ t("cfgTitle", "站点设置") }}{{end}}
 {{block body()}}
 
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card card-body">
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{ t("admin.settings.title", "站点设置") }}</p>
+            <p class="empty-title">{{ t("cfgTitle", "站点设置") }}</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/pages">{{ t("admin.settings.empty.action", "去页面管理") }}</a>
+                <a class="btn btn-primary" href="/admin/pages">{{ t("cfgEmptyAction", "去页面管理") }}</a>
             </div>
         {{yield emptyStateClose()}}
     </section>
@@ -25,13 +25,13 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("admin.settings.title", "站点设置") }}</h1>
+                <h1>{{ t("cfgTitle", "站点设置") }}</h1>
                             </div>
         </div>
         {{if isset(.Projects)}}{{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/settings">
-                <label class="sr-only" for="settings-project">{{ t("admin.settings.field.project", "站点工程") }}</label>
+                <label class="sr-only" for="settings-project">{{ t("cfgFieldProject", "站点工程") }}</label>
                 <select class="form-select" id="settings-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == .Selected}}selected{{end}}>{{p.Name}}</option>
@@ -59,40 +59,40 @@
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="projectId" value="{{.Selected}}">
 
-        <h2>{{ t("admin.settings.section.site", "站点信息") }}</h2>
+        <h2>{{ t("cfgSectionSite", "站点信息") }}</h2>
         <div class="form-grid">
             <div class="form-field">
-                <div class="field-label-row"><label for="set-name">{{ t("admin.settings.field.name", "站点名称（工程名）") }}</label></div>
+                <div class="field-label-row"><label for="set-name">{{ t("cfgFieldName", "站点名称（工程名）") }}</label></div>
                 <input type="text" class="form-input" id="set-name" name="name" value="{{.Name}}" maxlength="200" required>
             </div>
             <div class="form-field">
-                <div class="field-label-row"><label for="set-site-name">{{ t("admin.settings.field.site_name", "站点显示名") }}</label>
+                <div class="field-label-row"><label for="set-site-name">{{ t("cfgSiteName", "站点显示名") }}</label>
                                     </div>
-                <input type="text" class="form-input" id="set-site-name" name="siteName" value="{{.SiteName}}" maxlength="200" placeholder="{{ t("admin.settings.ph.site_name", "前台站名") }}">
+                <input type="text" class="form-input" id="set-site-name" name="siteName" value="{{.SiteName}}" maxlength="200" placeholder="{{ t("cfgPhSiteName", "前台站名") }}">
             </div>
             <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-site-desc">{{ t("admin.settings.field.site_desc", "站点简介") }}</label></div>
-                {{yield nativeTextarea(name="siteDesc", id="set-site-desc", value=.SiteDesc, className="form-textarea", rows=2, placeholder=t("admin.settings.ph.site_desc", "一句话描述站点"))}}
+                <div class="field-label-row"><label for="set-site-desc">{{ t("cfgSiteDesc", "站点简介") }}</label></div>
+                {{yield nativeTextarea(name="siteDesc", id="set-site-desc", value=.SiteDesc, className="form-textarea", rows=2, placeholder=t("cfgPhSiteDesc", "一句话描述站点"))}}
             </div>
             <div class="form-field">
-                <div class="field-label-row"><label for="set-contact-email">{{ t("admin.settings.field.contact_email", "联系邮箱") }}</label></div>
+                <div class="field-label-row"><label for="set-contact-email">{{ t("cfgFieldCtEmail", "联系邮箱") }}</label></div>
                 <input type="email" class="form-input" id="set-contact-email" name="contactEmail" value="{{.ContactEmail}}" maxlength="200" placeholder="business@example.com">
             </div>
         </div>
 
-        <h2>{{ t("admin.settings.section.integrations", "搜索引擎与统计集成") }}</h2>
+        <h2>{{ t("cfgSectionInteg", "搜索引擎与统计集成") }}</h2>
         <div class="form-grid">
             {* 统计代码（BIZ-8）：GA4 测量 ID 留空即不注入 —— 产物里一个字节都不多。
                 形状不合法的值在保存时就被拒绝（构建期注入是同一份判据，不会出现「存了却不生效」）。 *}
             <div class="form-field">
-                <div class="field-label-row"><label for="set-ga4">{{ t("admin.settings.field.ga4_measurement_id", "Google Analytics 4 测量 ID") }}</label>
+                <div class="field-label-row"><label for="set-ga4">{{ t("cfgGa4MeasureId", "Google Analytics 4 测量 ID") }}</label>
                                     </div>
                 <input type="text" class="form-input" id="set-ga4" name="ga4MeasurementId" value="{{.GA4MeasurementID}}" maxlength="32" pattern="[Gg]-[A-Za-z0-9]{4,20}" placeholder="G-XXXXXXXXXX">
             </div>
             <div class="form-field">
-                <div class="field-label-row"><label for="set-indexnow">{{ t("admin.settings.field.indexnow_key", "IndexNow 密钥") }}</label>
+                <div class="field-label-row"><label for="set-indexnow">{{ t("cfgIndexnowKey", "IndexNow 密钥") }}</label>
                                     </div>
-                <input type="text" class="form-input" id="set-indexnow" name="indexNowKey" value="{{.IndexNowKey}}" maxlength="128" placeholder="{{ t("admin.settings.ph.indexnow_key", "留空则不 ping") }}">
+                <input type="text" class="form-input" id="set-indexnow" name="indexNowKey" value="{{.IndexNowKey}}" maxlength="128" placeholder="{{ t("cfgIndexNowHint", "留空则不 ping") }}">
             </div>
             {* 站点验证（SEO-009）：GSC 的 HTML 标记验证 token 留空即不注入 —— 产物里一个字节都不多。
                 token 大小写敏感（base64url），保存时按字符集校验，非法值直接被拒绝。 *}
@@ -104,9 +104,9 @@
                 </select>
             </div>
             <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-gsc">{{ t("admin.settings.field.gsc_token", "Google Search Console 验证 token") }}</label>
+                <div class="field-label-row"><label for="set-gsc">{{ t("cfgGscToken", "Google Search Console 验证 token") }}</label>
                                     </div>
-                <input type="text" class="form-input" id="set-gsc" name="searchConsoleVerification" value="{{.SearchConsoleVerification}}" maxlength="128" pattern="[A-Za-z0-9_-]{8,128}" placeholder="{{ t("admin.settings.ph.gsc_token", "Search Console 给的 content 值（约 43 位）") }}">
+                <input type="text" class="form-input" id="set-gsc" name="searchConsoleVerification" value="{{.SearchConsoleVerification}}" maxlength="128" pattern="[A-Za-z0-9_-]{8,128}" placeholder="{{ t("cfgPhGscToken", "Search Console 给的 content 值（约 43 位）") }}">
             </div>
             {* 自定义代码注入（PIPE-8）：管理员配置的第三方统计与营销片段，构建期原样注入
                 </head> 之前与 </body> 之前（各独占一行，不进任何属性或 JSON 上下文）。
@@ -154,27 +154,27 @@
         {* 高级项：自定义 404 与 URL 结构都是「配一次就不再动」的，默认收起。 *}
         <details class="section-fold">
             <summary>
-                <span class="fold-title">{{ t("admin.settings.section.advanced", "高级") }}</span>
-                <span class="fold-note">{{ t("admin.settings.section.advanced_note", "自定义 404 页 · 详情页 URL 结构") }}</span>
+                <span class="fold-title">{{ t("cfgAdvanced", "高级") }}</span>
+                <span class="fold-note">{{ t("cfgAdvancedNote", "自定义 404 页 · 详情页 URL 结构") }}</span>
             </summary>
             <div class="fold-body">
                 {* 自定义 404 页（SEO-013）：内容随站点级产物一起发布到站点根 404.html，
                     访问面未命中任何路径时以 404 状态码返回它。留空即不配置（并删除既有 404.html）。
                     存的是一份完整 HTML 文档，不套页面构建管线。 *}
                 <div class="form-field">
-                    <div class="field-label-row"><label for="set-404">{{ t("admin.settings.field.not_found_html", "自定义 404 页（HTML）") }}</label>
+                    <div class="field-label-row"><label for="set-404">{{ t("cfgNotFoundHtml", "自定义 404 页（HTML）") }}</label>
                                             </div>
-                    <textarea class="form-textarea" id="set-404" name="notFoundHtml" rows="6" maxlength="32768" placeholder="{{ t("admin.settings.ph.not_found_html", "留空即不配置。粘贴一份完整的 404 页面 HTML，例如以 &lt;!doctype html&gt; 开头。") }}">{{.NotFoundHTML}}</textarea>
+                    <textarea class="form-textarea" id="set-404" name="notFoundHtml" rows="6" maxlength="32768" placeholder="{{ t("cfg404HTMLHint", "留空即不配置。粘贴一份完整的 404 页面 HTML，例如以 &lt;!doctype html&gt; 开头。") }}">{{.NotFoundHTML}}</textarea>
                 </div>
                 {* URL 规则（WP 固定链接的等价物）：各实体类型详情页的路径模式。
                     留空 = 用默认模式（placeholder 里显示默认值）；派生值只是表单预填，
                     发布时显式填的路径优先，且路径一旦发布就独立于内容。 *}
                 <div class="form-field form-field--wide">
-                    <div class="field-label-row"><label>{{ t("admin.settings.field.url_structure", "URL 结构（详情页路径）") }}</label>
+                    <div class="field-label-row"><label>{{ t("cfgUrlStructure", "URL 结构（详情页路径）") }}</label>
                                             </div>
                     <div class="table-wrap" tabindex="0">
                     <table class="data-table">
-                        <thead><tr><th>{{ t("admin.settings.col.kind", "类型") }}</th><th>{{ t("admin.settings.col.pattern", "路径模式") }}</th><th>{{ t("admin.settings.col.default", "默认") }}</th></tr></thead>
+                        <thead><tr><th>{{ t("cfgColKind", "类型") }}</th><th>{{ t("cfgColPattern", "路径模式") }}</th><th>{{ t("cfgColDefault", "默认") }}</th></tr></thead>
                         <tbody>
                         {{range _, p := .URLPatterns}}
                         <tr>
@@ -198,7 +198,7 @@
         </details>
 
         <div class="action-row">
-            <button type="submit" class="btn btn-primary">{{ t("admin.settings.action.save", "保存设置") }}</button>
+            <button type="submit" class="btn btn-primary">{{ t("cfgActionSave", "保存设置") }}</button>
         </div>
     </form>
 
@@ -211,8 +211,8 @@
         默认语言，页面不会报错，只是没有别的语言可选）。 *}
     <details class="section-fold card" open>
         <summary>
-            <span class="fold-title">{{ t("admin.settings.locales.title", "语言") }}</span>
-            <span class="fold-note">{{ t("admin.settings.locales.summary_note", "站点语言清单与访问路径方案") }}</span>
+            <span class="fold-title">{{ t("cfgLocalesTitle", "语言") }}</span>
+            <span class="fold-note">{{ t("cfgLocalesNote", "站点语言清单与访问路径方案") }}</span>
         </summary>
         <div class="fold-body">
         {{if isset(.LocaleError)}}{{if .LocaleError}}
@@ -228,8 +228,8 @@
                 {{include "../partials/locale_rows.html"}}
             </div>
             <div class="locale-add">
-                <input type="text" class="form-input" name="newLang" maxlength="35" list="sky-locale-options" placeholder="{{ t("admin.settings.locales.ph.new_lang", "新增语言码，如 ja / fr-CA") }}">
-                <button type="button" class="btn btn-sm" hx-post="/admin/settings/locales/rows" hx-vals='"action":"add"' hx-include="#locale-form" hx-target="#locale-rows" hx-swap="innerHTML">{{ t("admin.settings.locales.action.add", "添加语言") }}</button>
+                <input type="text" class="form-input" name="newLang" maxlength="35" list="sky-locale-options" placeholder="{{ t("cfgNewLangHint", "新增语言码，如 ja / fr-CA") }}">
+                <button type="button" class="btn btn-sm" hx-post="/admin/settings/locales/rows" hx-vals='"action":"add"' hx-include="#locale-form" hx-target="#locale-rows" hx-swap="innerHTML">{{ t("cfgAddLocale", "添加语言") }}</button>
             </div>
             {{if isset(.LangURLMode)}}
             <div class="locale-add">
@@ -250,9 +250,9 @@
     <option value="{{o.Code}}">{{o.Label}}</option>
     {{end}}
 </datalist>{{end}}
-            <span class="field-label-row">{{ t("admin.settings.locales.rules_label", "清单规则") }}
+            <span class="field-label-row">{{ t("cfgLocaleRules", "清单规则") }}
                             </span>
-            <button type="submit" class="btn btn-primary">{{ t("admin.settings.locales.action.save", "保存语言清单") }}</button>
+            <button type="submit" class="btn btn-primary">{{ t("cfgSaveLocales", "保存语言清单") }}</button>
         </form>
         </div>
     </details>

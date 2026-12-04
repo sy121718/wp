@@ -144,11 +144,11 @@ func TestTemplatePreviewFacingKey(t *testing.T) {
 	}{
 		{"ErrBuildFailed: ErrFieldBindingInvalid: 字段绑定 product.name 不属于 article 数据源",
 			workbenchenums.ErrTemplateFieldBindingInvalid, true},
-		{"ErrTemplateTypeMismatch", workbenchenums.ErrTemplateEntityTypeMismatch, true},
+		{"ErrTplTypeDiff", workbenchenums.ErrTemplateEntityTypeMismatch, true},
 		{"ErrProjectRequired", workbenchenums.ErrTemplateProjectScope, true},
 		{"ErrProjectNotFound", workbenchenums.ErrTemplateProjectScope, true},
 
-		{"ErrRegistryMissing", "", false},
+		{"ErrRegistryMiss", "", false},
 		{"实例构建失败: 模板片段解析失败", "", false},
 	}
 	for _, tc := range cases {
@@ -177,7 +177,7 @@ func TestInstanceSaveFacingKey(t *testing.T) {
 	}
 }
 
-var facingRowRe = regexp.MustCompile(`\(\s*\d+,\s*'(workbench\.err\.[A-Za-z]+)',\s*'(zh-CN|en-US)',\s*'([^']*)'`)
+var facingRowRe = regexp.MustCompile(`\(\s*\d+,\s*'([A-Za-z][A-Za-z0-9]*)',\s*'(zh-CN|en-US)',\s*'([^']*)'`)
 
 func TestWorkbenchFacingFallbacksMatchSchema(t *testing.T) {
 	text := readWorkbenchFacingSeed(t)

@@ -58,7 +58,7 @@
                 </div>
                 {{end}}
             </div>
-            {{include "../partials/form_actions.html" map("form", "page-new-form", "cancelHref", backURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.pages.create_page_submit", "创建页面"), "allowed", true)}}
+            {{include "../partials/form_actions.html" map("form", "page-new-form", "cancelHref", backURL, "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.pages.create_page_submit", "创建页面"), "allowed", true)}}
         </form>
     </section>
     {{end}}

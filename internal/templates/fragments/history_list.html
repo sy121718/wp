@@ -8,14 +8,14 @@
 {{if .Error.Key != "" || .Error.Fallback != ""}}
 <p class="wb-empty">{{t(.Error.Key, .Error.Fallback, .Error.Args)}}</p>
 {{else if len(.Revisions) == 0}}
-<p class="wb-empty">{{t("workbench.ui.history.empty", "还没有修订历史。每次保存草稿都会生成一条快照。")}}</p>
+<p class="wb-empty">{{t("wbHistoryEmpty", "还没有修订历史。每次保存草稿都会生成一条快照。")}}</p>
 {{else}}
 {{range _, r := .Revisions}}
 <div class="wb-history-row">
     <div class="wb-history-head">
         <strong>v{{r.Version}}</strong>
         <span class="wb-history-info">{{r.Path}} · {{dateTime(r.CreatedAt)}}</span>
-        <button type="button" class="btn btn-secondary btn-sm" data-wb-restore="{{r.Version}}">{{t("workbench.ui.history.restore", "恢复")}}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-wb-restore="{{r.Version}}">{{t("wbRestore", "恢复")}}</button>
     </div>
 </div>
 {{end}}

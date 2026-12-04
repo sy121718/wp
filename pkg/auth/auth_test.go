@@ -89,7 +89,7 @@ func TestVerifyCookieSessionFastPathAndFallback(t *testing.T) {
 
 	// 2) UserID 与服务端索引不匹配时立即拒绝。
 	if _, fk, _ := VerifyCookieSession(ctx, &CookieSession{SessionID: sid, UserID: 100}); fk != enums.ErrSessionExpired {
-		t.Fatalf("UserID 不匹配应返回 ErrSessionExpired, got=%q", fk)
+		t.Fatalf("UserID 不匹配应返回 ErrSessExpired, got=%q", fk)
 	}
 
 	// 3) 旧 Cookie 未携带 UserID（0）兼容路径。

@@ -17,7 +17,7 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
+        <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
 
@@ -40,14 +40,14 @@
         <form data-write method="post" action="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if isset(.Buttons["inventory.reason_update"])}}{{if len(.Reasons) > 0}}
-        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="active">{{ t("admin.inventory.reasons.enable", "启用") }}</button>
             <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="disabled">{{ t("admin.inventory.reasons.disable", "停用") }}</button>
         {{yield bulkBarClose()}}
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
-            <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.inventory.reasons.col.direction", "方向") }}</th><th>{{ t("admin.inventory.reasons.col.name", "名称") }}</th><th>code</th><th>{{ t("admin.inventory.reasons.col.origin", "来源") }}</th><th>{{ t("admin.inventory.reasons.col.state", "状态") }}</th><th>{{ t("admin.inventory.ph.sort", "排序") }}</th><th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th></tr></thead>
+            <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.inventory.reasons.col.direction", "方向") }}</th><th>{{ t("admin.inventory.reasons.col.name", "名称") }}</th><th>code</th><th>{{ t("admin.inventory.reasons.col.origin", "来源") }}</th><th>{{ t("admin.inventory.reasons.col.state", "状态") }}</th><th>{{ t("admin.inventory.ph.sort", "排序") }}</th><th class="col-actions">{{ t("uiColActions", "操作") }}</th></tr></thead>
             <tbody>
             {{if len(.Reasons) == 0}}
             <tr><td colspan="8" class="cell-wrap">
@@ -56,16 +56,16 @@
             {{else}}
             {{range _, r := .Reasons}}
             <tr>
-                <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
+                <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
                 <td>{{if r.Direction == "in"}}{{ t("admin.inventory.direction.in", "入库") }}{{else if r.Direction == "out"}}{{ t("admin.inventory.direction.out", "出库") }}{{else if r.Direction == "adjust"}}{{ t("admin.inventory.direction.adjust", "调整") }}{{else}}{{r.Direction}}{{end}}</td>
                 <td>{{ t(r.Name, r.Code) }}</td>
                 <td><code>{{r.Code}}</code></td>
                 <td>{{if r.IsBuiltin}}{{ t("admin.inventory.reasons.builtin", "内置") }}{{else}}{{ t("admin.inventory.reasons.custom", "自定义") }}{{end}}</td>
                 <td>{{if r.Status == "active"}}{{ t("admin.inventory.status.active", "启用中") }}{{else if r.Status == "disabled"}}{{ t("admin.inventory.status.disabled", "已停用") }}{{else}}{{r.Status}}{{end}}</td>
                 <td>{{r.Sort}}</td>
-                <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.reason_update"])}}
-                    <a class="btn btn-sm" href="/admin/inventory/reasons/edit?project={{selectedProject}}&amp;id={{r.ID}}">{{ t("admin.common.action.edit", "编辑") }}</a>
+                    <a class="btn btn-sm" href="/admin/inventory/reasons/edit?project={{selectedProject}}&amp;id={{r.ID}}">{{ t("uiActionEdit", "编辑") }}</a>
                     {{if r.Status == "active"}}
                     <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">{{ t("admin.inventory.reasons.disable", "停用") }}</button>
                     {{else}}

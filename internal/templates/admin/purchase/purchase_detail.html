@@ -19,7 +19,7 @@
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/inventory/purchases/assign-form?projectId={{selectedProject}}&amp;recordId={{o.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{t("admin.assign.title", "分配")}}">{{t("admin.assign.action", "分配")}}</button>
+                    data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
             {{end}}
         </div>
     </header>
@@ -118,7 +118,7 @@
     </section>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("admin.common.col.actions", "操作") }}</h2>
+        <h2 class="card-title">{{ t("uiColActions", "操作") }}</h2>
         {{hasAction := .CanPlace || .CanReceipt || .CanFinish || .CanCancel || .CanException || .CanResume}}
         {{if !hasAction}}
         <p class="hint">{{ t("admin.inventory_purchases.detail.tail", "这张单据已进入终态，没有可执行的动作。") }}</p>

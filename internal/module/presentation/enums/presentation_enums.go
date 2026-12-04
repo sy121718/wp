@@ -9,21 +9,21 @@ import (
 )
 
 const (
-	ErrActionTargetInUse = "presentation.err.actionTargetInUse"
+	ErrActionTargetInUse = "ErrPresTgtInUse"
 	MsgCreateSuccess     = "MsgCreateSuccess"
-	MsgRebuildSuccess    = "MsgRebuildSuccess"
+	MsgRebuildSuccess    = "MsgRebuildOk"
 	MsgListSuccess       = "MsgListSuccess"
 	MsgDetailSuccess     = "MsgDetailSuccess"
 	MsgDeleteSuccess     = "MsgDeleteSuccess"
 
-	MsgPreviewSuccess = "MsgPreviewSuccess"
+	MsgPreviewSuccess = "MsgPrevSuccess"
 
-	MsgUpdateURLSuccess = "MsgUpdateURLSuccess"
+	MsgUpdateURLSuccess = "MsgUpdateURLOk"
 
 	ErrInvalidParam  = "ErrInvalidParam"
 	ErrNotFound      = "ErrNotFound"
 	ErrNoTemplate    = "ErrNoTemplate"
-	ErrEntityMissing = "ErrEntityMissing"
+	ErrEntityMissing = "ErrEntityMiss"
 	ErrBuildFailed   = "ErrBuildFailed"
 
 	ErrSiteFormRateLimited   = "presentation.err.siteFormRateLimited"
@@ -36,9 +36,9 @@ const (
 
 	ErrProjectNotFound = "ErrProjectNotFound"
 
-	ErrRegistryMissing = "ErrRegistryMissing"
+	ErrRegistryMissing = "ErrRegistryMiss"
 
-	ErrTemplateTypeMismatch = "ErrTemplateTypeMismatch"
+	ErrTemplateTypeMismatch = "ErrTplTypeDiff"
 
 	ErrInvalidPath = "ErrInvalidPath"
 
@@ -46,13 +46,13 @@ const (
 
 	ErrPathOccupied = "ErrPathOccupied"
 
-	ErrDetachConfirmRequired = "presentation.err.detachConfirmRequired"
+	ErrDetachConfirmRequired = "ErrPresDetachOK"
 
-	ErrRollbackTargetMiss = "presentation.err.rollbackTargetMiss"
+	ErrRollbackTargetMiss = "ErrUndoTgtMiss"
 
-	ErrRollbackFailed = "presentation.err.rollbackFailed"
+	ErrRollbackFailed = "ErrPresUndoFail"
 
-	ErrSnapshotMismatch = "presentation.err.snapshotMismatch"
+	ErrSnapshotMismatch = "ErrPresSnapDiff"
 
 	ErrInputMoved = "presentation.err.inputMoved"
 )

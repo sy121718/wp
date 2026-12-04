@@ -109,7 +109,7 @@ func TestPageTranslationsMissingPageIDReturns400WithParamText(t *testing.T) {
 	paramText := i18n.Translate(pageenums.MsgTrPageId, pagesLocalNoticeMissingPageIDGet.Fallback, "zh-CN")
 	body := assertTranslationsFailureJSON(t, rec, http.StatusBadRequest, []string{paramText}, nil)
 
-	loadFailedTitle := i18n.Translate("admin.common.list.loadFailedTitle", "这一页的数据没能读出来", "zh-CN")
+	loadFailedTitle := i18n.Translate("uiLoadFailTitle", "这一页的数据没能读出来", "zh-CN")
 	if strings.Contains(body, loadFailedTitle) {
 		t.Fatalf("参数缺失档误用了取数失败的文案 %q：%s", loadFailedTitle, body)
 	}

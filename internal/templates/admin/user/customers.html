@@ -59,7 +59,7 @@
                             </div>
             <form method="get" action="/admin/customers" class="filter-fields">
                 <div class="filter-field">
-                    <label for="customers-filter-keyword">{{ t("admin.common.field.keyword", "关键词") }}</label>
+                    <label for="customers-filter-keyword">{{ t("uiFieldKeyword", "关键词") }}</label>
                     <input type="text" class="form-input filter-search" id="customers-filter-keyword" name="keyword" value="{{fKeyword}}"
                            placeholder="{{ t("admin.customers.ph.keyword_short", "邮箱 / 用户名 / 昵称 / 展示名") }}" autocomplete="off">
                 </div>
@@ -150,7 +150,7 @@
             {* 状态字段仅进 JSON 请求体，刷新仍使用当前筛选 URL。 *}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(rows) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
                     解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1"
@@ -171,7 +171,7 @@
             <table class="data-table data-table-wide customers-page-table">
                 <thead>
                 <tr>
-                    <th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>
+                    <th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>
                     <th>{{ t("admin.customers.col.customer", "客户") }}</th><th>{{ t("admin.customers.col.email", "邮箱") }}</th><th>{{ t("admin.customers.col.status", "状态") }}</th><th>{{ t("admin.customers.col.last_login", "最近登录") }}</th><th>{{ t("admin.customers.col.registered_at", "注册时间") }}</th><th class="col-actions">{{ t("admin.customers.col.actions", "操作") }}</th>
                 </tr>
                 </thead>
@@ -198,7 +198,7 @@
                 {{range _, r := rows}}
                 <tr>
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
+                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                     </td>
                     <td data-label="{{t("admin.customers.col.customer", "客户")}}">
                     {* 展示名三级回退（展示名 → 昵称 → 登录名）在模板里做：三个原值都由服务端给，挑哪一个、

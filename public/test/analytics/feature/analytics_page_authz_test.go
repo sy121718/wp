@@ -153,7 +153,7 @@ func TestAnalyticsPagesReturnJSON403WithoutPolicy(t *testing.T) {
 		if strings.Contains(body, "<html") {
 			t.Errorf("%s：无权时不该渲染页面：%s", target, body)
 		}
-		for _, bad := range []string{"sysErrNoPerm", "ErrUserInfoMissing", "admin.err."} {
+		for _, bad := range []string{"sysErrNoPerm", "ErrUserInfoMiss", "admin.err."} {
 			if strings.Contains(body, bad) {
 				t.Errorf("%s：不该把裸 key 交给前端（%q）：%s", target, bad, body)
 			}

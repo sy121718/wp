@@ -71,13 +71,13 @@ func ErrDetail(key, detail string) error {
 const (
 	TranslationHeading = "admin.navigation_translations.heading"
 
-	ErrRowCountMismatch   = "admin.navigation_translations.err.rowCountMismatch"
-	ErrStorageUnavailable = "admin.navigation_translations.err.storageUnavailable"
-	ErrContextInvalid     = "admin.navigation_translations.err.contextInvalid"
-	ErrSourceChanged      = "admin.navigation_translations.err.sourceChanged"
-	ErrNotTranslatable    = "admin.navigation_translations.err.notTranslatable"
-	ErrSaveFailed         = "admin.navigation_translations.err.saveFailed"
-	ErrProjectListFailed  = "admin.navigation_translations.err.projectListFailed"
+	ErrRowCountMismatch   = "ErrRowCountDiff"
+	ErrStorageUnavailable = "ErrStoreUnavail"
+	ErrContextInvalid     = "ErrContextBad"
+	ErrSourceChanged      = "ErrSrcChanged"
+	ErrNotTranslatable    = "ErrNavTrBlocked"
+	ErrSaveFailed         = "ErrSaveFailed"
+	ErrProjectListFailed  = "ErrProjListFail"
 
 	Heading      = "admin.navigations.heading"
 	ActionDone   = "admin.navigations.actionDone"

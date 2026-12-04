@@ -58,7 +58,7 @@ var adminTitledPages = []adminTitledPage{
 	{template: "admin/system/permissions.html", key: "permTitle", zh: "权限资源", en: "Permissions"},
 	{template: "admin/system/datarules.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules"},
 	{template: "admin/system/datarule_form.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules", hasDetail: true},
-	{template: "admin/system/i18n.html", key: "admin.i18n.title", zh: "文案词条", en: "Text entries"},
+	{template: "admin/system/i18n.html", key: "lngTitle", zh: "文案词条", en: "Text entries"},
 }
 
 var (

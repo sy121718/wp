@@ -99,7 +99,7 @@ func dataLanguage(data any) string {
 func TestTranslateFuncFallbackChain(t *testing.T) {
 
 	tf := TranslateFunc("en-US")
-	if got := tf("shell.brand", "管理后台"); got != "管理后台" {
+	if got := tf("navBrand", "管理后台"); got != "管理后台" {
 		t.Fatalf("缺 key 应回退原文，实际 %q", got)
 	}
 
@@ -111,7 +111,7 @@ func TestTranslateFuncFallbackChain(t *testing.T) {
 		t.Fatalf("空 key 应返回 fallback，实际 %q", got)
 	}
 
-	if got := TranslateFunc("")("shell.brand", "管理后台"); got != "管理后台" {
+	if got := TranslateFunc("")("navBrand", "管理后台"); got != "管理后台" {
 		t.Fatalf("空 lang 应回退原文，实际 %q", got)
 	}
 }
@@ -196,15 +196,15 @@ func TestAdminShellTemplatesRender(t *testing.T) {
 		enData[k] = v
 	}
 	en := map[string]string{
-		"shell.brand":                 "Admin Console",
-		"shell.action.toggle_theme":   "Toggle theme",
-		"shell.action.close":          "Close",
-		"shell.login.title":           "Sign in",
-		"shell.login.username":        "Username",
-		"shell.login.password":        "Password",
-		"shell.login.captcha":         "Captcha",
-		"shell.login.submit":          "Sign in",
-		"shell.login.captcha_refresh": "Click to refresh",
+		"navBrand":                 "Admin Console",
+		"navActFlipTheme":   "Toggle theme",
+		"navActClose":          "Close",
+		"loginTitle":           "Sign in",
+		"loginUsername":        "Username",
+		"loginPassword":        "Password",
+		"loginCaptcha":         "Captcha",
+		"loginSubmit":          "Sign in",
+		"loginCaptRetry": "Click to refresh",
 	}
 	enData["t"] = func(key, fallback string) string {
 		if v, ok := en[key]; ok {
@@ -287,12 +287,12 @@ func TestShellSidebarPartialsRender(t *testing.T) {
 	}
 
 	en := map[string]string{
-		"shell.sidebar.pin_title":     "Keep the sidebar open when clicking outside",
-		"shell.sidebar.pinned":        "Pinned",
-		"shell.sidebar.pin":           "Pin sidebar",
-		"shell.sidebar.pinned_hint":   "Stays open when clicking outside",
-		"shell.sidebar.unpinned_hint": "Collapses when clicking outside",
-		"shell.nav.toggle_children":   "Expand / collapse submenu",
+		"sidebarPinTitle":     "Keep the sidebar open when clicking outside",
+		"sidebarPinned":        "Pinned",
+		"sidebarPin":           "Pin sidebar",
+		"sidePinnedHint":   "Stays open when clicking outside",
+		"sideUnpinHint": "Collapses when clicking outside",
+		"navFlipChildren":   "Expand / collapse submenu",
 	}
 	enData := map[string]any{}
 	for k, v := range base {
@@ -365,7 +365,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 		"Buttons": map[string]bool{"i18n.manage": true},
 		"Keyword": "", "LangFilter": "", "CatFilter": "",
 		"Entries": []i18n.Entry{{
-			Key: "site.component.gallery.prev", Lang: "en-US", Value: "Previous",
+			Key: "siteGalleryPrev", Lang: "en-US", Value: "Previous",
 			Category: "ui", UpdateTime: "2026-09-14 10:00",
 		}},
 		"Categories": []string{"ui", "shell"},
@@ -378,12 +378,12 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	for _, want := range []string{
 		"文案词条", "list-card-head", "filter-card",
 		"table-scroll", "data-table",
-		"site.component.gallery.prev", "Previous",
+		"siteGalleryPrev", "Previous",
 		`hx-post="/api/i18n/save"`, `data-write="bulk"`,
 		"data-write-reload", "data-write-status", "data-write-result", `name="action" value="bulkDelete"`,
 		`name="action" value="delete"`,
 		`href="/admin/i18n/new"`,
-		`href="/admin/i18n/edit?key=site.component.gallery.prev&amp;lang=en-US"`,
+		`href="/admin/i18n/edit?key=siteGalleryPrev&amp;lang=en-US"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("词条页缺少 %q（模板可能中途中断）", want)
@@ -424,7 +424,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	if strings.Contains(out, "data-drawer-open") {
 		t.Fatalf("无 i18n:manage 权限时不应出现编辑 / 新建抽屉入口")
 	}
-	if !strings.Contains(out, "filter-bar") || !strings.Contains(out, "site.component.gallery.prev") {
+	if !strings.Contains(out, "filter-bar") || !strings.Contains(out, "siteGalleryPrev") {
 		t.Fatalf("无管理权限时列表与筛选仍应渲染")
 	}
 }

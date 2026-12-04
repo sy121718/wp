@@ -53,7 +53,7 @@
                    点了「筛选」就会被弹回全部状态。 *}
                 <input type="hidden" name="status" value="{{.FilterStatus}}">
                 <div class="filter-field">
-                    <label for="returns-filter-keyword">{{t("admin.common.field.keyword", "关键词")}}</label>
+                    <label for="returns-filter-keyword">{{t("uiFieldKeyword", "关键词")}}</label>
                     <input type="text" class="form-input filter-search" id="returns-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{t("admin.returns.ph.keyword_short", "退货单号 / 订单号 / 客户邮箱")}}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
@@ -66,7 +66,7 @@
     {{yield listCardOpen(title=t("admin.returns.heading", "退货入库"))}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/returns">
-            <label class="sr-only" for="returns-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <label class="sr-only" for="returns-project">{{t("uiFieldProject", "站点工程")}}</label>
             <select class="form-select" id="returns-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -93,7 +93,7 @@
         <form method="post" id="ret-list-form">
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(returns) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <input type="text" class="form-input" name="remark" form="ret-bulk-approve-form" autocomplete="off" placeholder="{{t("admin.returns.ph.bulk_remark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")}}">
                 <input type="text" class="form-input" name="remark" form="ret-bulk-reject-form" autocomplete="off" placeholder="{{t("admin.returns.ph.bulk_reject_remark", "批量拒绝理由（必填）")}}" hidden>
                 <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
@@ -121,13 +121,13 @@
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide">
             <thead>
-            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th><th>{{t("admin.returns.col.return_no", "退货单号")}}</th><th>{{t("admin.returns.col.order_no", "订单号")}}</th><th>{{t("admin.returns.col.customer", "客户")}}</th><th>{{t("admin.returns.col.warehouse", "原发货仓")}}</th><th>{{t("admin.returns.col.status", "状态")}}</th><th>{{t("admin.returns.col.pending_lines", "待入库行数")}}</th><th>{{t("admin.returns.col.refund_amount", "退款金额")}}</th><th>{{t("admin.returns.col.created_at", "申请时间")}}</th><th class="col-actions">{{t("admin.returns.col.actions", "操作")}}</th></tr>
+            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.returns.col.return_no", "退货单号")}}</th><th>{{t("admin.returns.col.order_no", "订单号")}}</th><th>{{t("admin.returns.col.customer", "客户")}}</th><th>{{t("admin.returns.col.warehouse", "原发货仓")}}</th><th>{{t("admin.returns.col.status", "状态")}}</th><th>{{t("admin.returns.col.pending_lines", "待入库行数")}}</th><th>{{t("admin.returns.col.refund_amount", "退款金额")}}</th><th>{{t("admin.returns.col.created_at", "申请时间")}}</th><th class="col-actions">{{t("admin.returns.col.actions", "操作")}}</th></tr>
             </thead>
             <tbody>
             {{if len(returns) == 0}}
             <tr><td colspan="10" class="cell-wrap">
         {{if .LoadErr != ""}}
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
+        {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else if len(.Projects) == 0}}
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("admin.returns.list.empty_no_project", "还没有站点工程")}}</p>
@@ -148,7 +148,7 @@
             {{else}}
             {{range _, rt := returns}}
             <tr>
-                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{rt.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}"></td>
+                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{rt.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                 <td data-label="{{t("admin.returns.col.return_no", "退货单号")}}"><a class="row-title-link" href="/admin/returns/detail?{{listQuery}}&returnId={{rt.ID}}"><code>{{rt.ReturnNo}}</code></a></td>
                 <td data-label="{{t("admin.returns.col.order_no", "订单号")}}"><code>{{rt.OrderNo}}</code></td>
                 <td data-label="{{t("admin.returns.col.customer", "客户")}}">{{rt.CustomerName}} <span class="hint">{{rt.CustomerEmail}}</span></td>

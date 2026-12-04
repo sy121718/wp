@@ -7,110 +7,104 @@ import (
 	"go_wp/pkg/response"
 )
 
-const MsgDashboardTitle = "MsgDashboardTitle"
+const MsgDashboardTitle = "MsgDashTitle"
 
 const MsgInternalError = response.InternalKey
 
-const MsgCompileFailed = "MsgCompileFailed"
+const MsgCompileFailed = "MsgCompileFail"
 
-const ErrStructureTemplateFieldBinding = "workbench.err.structureTemplateFieldBinding"
+const ErrStructureTemplateFieldBinding = "ErrStructBind"
 
-const ErrPreviewFieldBindingUnsupported = "workbench.err.previewFieldBindingUnsupported"
+const ErrPreviewFieldBindingUnsupported = "ErrPrevBindNA"
 
-const ErrPreviewActionTargetUnavailable = "workbench.err.previewActionTargetUnavailable"
+const ErrPreviewActionTargetUnavailable = "ErrPrevTgtGone"
 
-const ErrPreviewDocumentInvalid = "workbench.err.previewDocumentInvalid"
+const ErrPreviewDocumentInvalid = "ErrWbPrevDocBad"
 
-const ErrTemplateEntityTypeMismatch = "workbench.err.templateEntityTypeMismatch"
+const ErrTemplateEntityTypeMismatch = "ErrTplEntityDif"
 
-const ErrTemplateFieldBindingInvalid = "workbench.err.templateFieldBindingInvalid"
+const ErrTemplateFieldBindingInvalid = "ErrTplBindBad"
 
-const ErrTemplateProjectScope = "workbench.err.templateProjectScope"
+const ErrTemplateProjectScope = "ErrTplProjScope"
 
-const ErrInstanceNoDocument = "workbench.err.instanceNoDocument"
+const ErrInstanceNoDocument = "ErrInstDocGone"
 
-const ErrInstanceSaveRejected = "workbench.err.instanceSaveRejected"
+const ErrInstanceSaveRejected = "ErrInstSaveDeny"
 
-const ErrMissingPageID = "workbench.err.missingPageId"
+const ErrMissingPageID = "ErrWbMissPageId"
 
-const ErrPageNotFound = "workbench.err.pageNotFound"
+const ErrPageNotFound = "ErrWbPgMissing"
 
-const ErrMissingBlockID = "workbench.err.missingBlockId"
+const ErrMissingBlockID = "ErrMissBlockId"
 
-const ErrBlockNotFound = "workbench.err.blockNotFound"
+const ErrBlockNotFound = "ErrWbBlockMiss"
 
-const ErrTemplateNotFound = "workbench.err.templateNotFound"
+const ErrTemplateNotFound = "ErrWbTplMissing"
 
-const ErrTemplateParamRequired = "workbench.err.templateParamRequired"
+const ErrTemplateParamRequired = "ErrTplParamNeed"
 
-const ErrPreviewParamsRequired = "workbench.err.previewParamsRequired"
+const ErrPreviewParamsRequired = "ErrPrevArgsNeed"
 
-const ErrPreviewParamsIncomplete = "workbench.err.previewParamsIncomplete"
+const ErrPreviewParamsIncomplete = "ErrPrevArgsMiss"
 
-const ErrPreviewEntityIDRequired = "workbench.err.previewEntityIdRequired"
+const ErrPreviewEntityIDRequired = "ErrPrevEntityID"
 
-const ErrDraftDecodeFailed = "workbench.err.draftDecodeFailed"
+const ErrDraftDecodeFailed = "ErrDraftDecFail"
 
-const ErrDraftVersionStale = "workbench.err.draftVersionStale"
+const ErrDraftVersionStale = "ErrWbDraftStale"
 
-const ErrTemplateDocumentEmpty = "workbench.err.templateDocumentEmpty"
+const ErrTemplateDocumentEmpty = "ErrWbTplDocNil"
 
-const ErrInstanceNotFound = "workbench.err.instanceNotFound"
+const ErrInstanceNotFound = "ErrInstanceMiss"
 
-const ErrInstanceEditNotAssembled = "workbench.err.instanceEditNotAssembled"
+const ErrInstanceEditNotAssembled = "ErrInstEditNA"
 
-const ErrContentTemplateEditNotAssembled = "workbench.err.contentTemplateEditNotAssembled"
+const ErrContentTemplateEditNotAssembled = "ErrCntTplEditNA"
 
-const ErrContentTemplatePreviewNotAssembled = "workbench.err.contentTemplatePreviewNotAssembled"
+const ErrContentTemplatePreviewNotAssembled = "ErrCntTplPrevNA"
 
-const ErrStructureTemplatePreviewNotAssembled = "workbench.err.structureTemplatePreviewNotAssembled"
+const ErrStructureTemplatePreviewNotAssembled = "ErrStructPrevNA"
 
-const ErrDraftEncodeFailed = "workbench.err.draftEncodeFailed"
+const ErrDraftEncodeFailed = "ErrDraftEncFail"
 
-const ErrBlockEncodeFailed = "workbench.err.blockEncodeFailed"
+const ErrBlockEncodeFailed = "ErrBlockEncFail"
 
-const ErrTemplateEncodeFailed = "workbench.err.templateEncodeFailed"
+const ErrTemplateEncodeFailed = "ErrWbTplEncFail"
 
-const ErrEditorMetaEncodeFailed = "workbench.err.editorMetaEncodeFailed"
+const ErrEditorMetaEncodeFailed = "ErrWbMetaEncode"
 
-const ErrComponentSchemaBuildFailed = "workbench.err.componentSchemaBuildFailed"
+const ErrComponentSchemaBuildFailed = "ErrCompScBuild"
 
-const ErrComponentSchemaEncodeFailed = "workbench.err.componentSchemaEncodeFailed"
+const ErrComponentSchemaEncodeFailed = "ErrCompScEncode"
 
-const ErrSaveParamsIncomplete = "workbench.err.saveParamsIncomplete"
+const ErrSaveParamsIncomplete = "ErrSaveArgsMiss"
 
-const ErrDetachConfirmRequired = "workbench.err.detachConfirmRequired"
+const ErrDetachConfirmRequired = "ErrWbDetachOK"
 
-const ErrDraftDocumentEmpty = "workbench.err.draftDocumentEmpty"
+const ErrDraftDocumentEmpty = "ErrDraftDocNil"
 
-const TitleEditor = "workbench.title.editor"
+const TitleEditor = "wbTitleEditor"
 
-const TitleEditorPrefix = "workbench.title.editorPrefix"
+const TitleEditorPrefix = "wbEditorPrefix"
 
-const TitleBlockPrefix = "workbench.title.blockPrefix"
+const TitleBlockPrefix = "wbBlockPrefix"
 
-const TitleTemplatePrefix = "workbench.title.templatePrefix"
+const TitleTemplatePrefix = "wbTplPrefix"
 
-const TitleInstance = "workbench.title.instance"
+const TitleInstance = "wbTitleInstance"
 
-const ModeFollowTemplate = "workbench.mode.followTemplate"
+const ModeFollowTemplate = "wbModeFollowTpl"
 
-const ModeDocument = "workbench.mode.document"
-
-const (
-	DashboardPageKindHome     = "admin.dashboard.pageKind.home"
-	DashboardPageKindPage     = "admin.dashboard.pageKind.page"
-	DashboardPageKindArticle  = "admin.dashboard.pageKind.article"
-	DashboardPageKindTag      = "admin.dashboard.pageKind.tag"
-	DashboardPageKindArchive  = "admin.dashboard.pageKind.archive"
-	DashboardPageKindSearch   = "admin.dashboard.pageKind.search"
-	DashboardPageKindNotFound = "admin.dashboard.pageKind.notFound"
-)
+const ModeDocument = "wbModeDocument"
 
 const (
-	DashboardTrendGranularityPrefix = "admin.dashboard.trend.granularity."
-	DashboardTrendTitlePrefix       = "admin.dashboard.trend.title."
-	DashboardRangePrefix            = "admin.dashboard.range."
+	DashboardPageKindHome     = "dashKindHome"
+	DashboardPageKindPage     = "dashKindPage"
+	DashboardPageKindArticle  = "dashKindArticle"
+	DashboardPageKindTag      = "dashKindTag"
+	DashboardPageKindArchive  = "dashKindArchive"
+	DashboardPageKindSearch   = "dashKindSearch"
+	DashboardPageKindNotFound = "dashKindNotSeen"
 )
 
 // StatusOf 声明每个业务错误 key 的真实 HTTP 状态码：出口只调

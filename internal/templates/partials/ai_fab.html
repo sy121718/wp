@@ -30,8 +30,8 @@
                概览页自己会藏起这个球，所以这条链接在概览页上不会出现。 *}
             <a class="ai-fab-more" href="/admin" data-ai-fab-back>{{ t("admin.ai.fab.backToDashboard", "回概览继续") }}</a>
             <button type="button" class="ai-fab-close" data-ai-fab-close
-                    aria-label="{{ t("shell.action.close", "关闭") }}"
-                    title="{{ t("shell.action.close", "关闭") }}">✕</button>
+                    aria-label="{{ t("navActClose", "关闭") }}"
+                    title="{{ t("navActClose", "关闭") }}">✕</button>
         </header>
         {* 内容区由 JS 直接追加（fetch + SSE），不再用 htmx 换片段 ——
            流式要的是「往同一个节点持续追加」，而 htmx 的模型是「换一段 HTML」。

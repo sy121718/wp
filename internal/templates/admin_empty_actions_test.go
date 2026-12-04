@@ -11,7 +11,7 @@ import (
 func TestAdminEmptyActionI18nKeysSeeded(t *testing.T) {
 
 	wantKeys := map[string]string{
-		"admin.roles.perm.empty.action":                   "grant_menu_tree.html",
+		"rolePermNilAct":                   "grant_menu_tree.html",
 		"trfGoOverview":                                   "seo.html",
 		"trfGoPages":                                      "traffic/overview.html",
 		"admin.mail.automation_run.timeline.empty.action": "mail_automation_run.html",
@@ -118,13 +118,13 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 	// 不再给出「去菜单管理」入口。
 	t.Run("权限抽屉片段→空态仍指向菜单管理", func(t *testing.T) {
 		out := adminTemplateSource(t, "grant_menu_tree.html")
-		if !strings.Contains(out, `admin.roles.perm.empty.action`) {
+		if !strings.Contains(out, `rolePermNilAct`) {
 			t.Fatal("grant_menu_tree.html 里没有空态动作词条")
 		}
 		if !strings.Contains(out, `href="/admin/menus"`) {
 			t.Error("权限抽屉空态缺少「去菜单管理」入口")
 		}
-		if !strings.Contains(out, `"admin.roles.perm.empty.action"`) {
+		if !strings.Contains(out, `"rolePermNilAct"`) {
 			t.Error("权限抽屉空态缺少取词点")
 		}
 	})

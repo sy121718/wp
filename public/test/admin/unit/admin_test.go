@@ -339,7 +339,7 @@ func TestAdminDetailNotExistReturnsError(t *testing.T) {
 
 	res, err := e.svc.AdminDetail(ctx, &admindto.AdminDetailReq{Id: 999999})
 	if err == nil {
-		t.Fatalf("已知缺陷：查询不存在的管理员应返回 ErrAdminNotFound，实际返回 nil error，resp=%+v", res)
+		t.Fatalf("已知缺陷：查询不存在的管理员应返回 ErrAdminMissing，实际返回 nil error，resp=%+v", res)
 	}
 	wantErr(t, err, adminenums.ErrAdminNotFound)
 }

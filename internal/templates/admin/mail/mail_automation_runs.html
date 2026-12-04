@@ -46,7 +46,7 @@
         </div>
         <div class="filter-actions">
           <button type="submit" class="btn btn-sm btn-primary">{{ t("admin.mail.automation.action.filter", "查询") }}</button>
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("admin.common.action.reset", "重置") }}</a>
+          <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("uiActionReset", "重置") }}</a>
         </div>
     </form>
   {{yield listFilterClose()}}
@@ -84,7 +84,7 @@
       <p class="empty-title">{{ t("admin.mail.automation.runs.empty.title", "还没有实例") }}</p>
       {{if .FilterID != "" || .FilterRun != ""}}
       <div class="empty-actions">
-        <a class="btn btn-ghost" href="/admin/mail/automation/runs">{{ t("admin.common.action.reset", "重置") }}</a>
+        <a class="btn btn-ghost" href="/admin/mail/automation/runs">{{ t("uiActionReset", "重置") }}</a>
       </div>
       {{end}}
     {{yield emptyStateClose()}}

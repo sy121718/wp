@@ -10,11 +10,11 @@ func withCache(t *testing.T, data map[string]map[string]string) {
 
 func TestTranslateFallbackChain(t *testing.T) {
 	withCache(t, map[string]map[string]string{
-		"site.component.gallery.prev": {"zh-CN": "上一张", "en-US": "Previous"},
+		"siteGalleryPrev": {"zh-CN": "上一张", "en-US": "Previous"},
 		"videoembed":                  {"zh-CN": "视频"},
 	})
 
-	if got := Translate("site.component.gallery.prev", "原中文", "en-US"); got != "Previous" {
+	if got := Translate("siteGalleryPrev", "原中文", "en-US"); got != "Previous" {
 		t.Fatalf("命中 en-US 应返回译文，实际 %q", got)
 	}
 
@@ -37,7 +37,7 @@ func TestTranslateFallbackChain(t *testing.T) {
 		t.Fatalf("空 key 且无 fallback 应返回空 key 本身，实际 %q", got)
 	}
 
-	if got := Translate("site.component.gallery.prev", "原中文", ""); got != "上一张" {
+	if got := Translate("siteGalleryPrev", "原中文", ""); got != "上一张" {
 		t.Fatalf("空语言应取默认语言，实际 %q", got)
 	}
 }

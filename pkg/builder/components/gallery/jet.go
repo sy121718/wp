@@ -48,9 +48,9 @@ type View struct {
 }
 
 const (
-	TextKeyPrev = "site.component.gallery.prev"
+	TextKeyPrev = "siteGalleryPrev"
 
-	TextKeyNext = "site.component.gallery.next"
+	TextKeyNext = "siteGalleryNext"
 
 	TextKeySlideLabel = "site.component.gallery.slide_label"
 )

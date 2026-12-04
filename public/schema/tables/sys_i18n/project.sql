@@ -30,7 +30,7 @@ INSERT INTO public.sys_i18n VALUES
 	(7352, 'ErrProjectRequired', 'en-US', 'Select a site project first', 400, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 页面入口没有工程作用域（存量 key，本批首次登记词条）'),
 	(7353, 'ErrThemeIDRequired', 'zh-CN', '缺少主题 id', 400, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 主题设置页缺 id（页面出口走 ?err=）'),
 	(7354, 'ErrThemeIDRequired', 'en-US', 'Missing theme id', 400, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 主题设置页缺 id（页面出口走 ?err=）'),
-	(7355, 'MsgThemeSettingsInvalid', 'en-US', 'Invalid theme settings', 400, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 主题设置未通过 CSS 值白名单校验（补 en-US）'),
+	(7355, 'MsgThemeCfgBad', 'en-US', 'Invalid theme settings', 400, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 主题设置未通过 CSS 值白名单校验（补 en-US）'),
 	(7356, 'MsgThemeSettingsRefreshFailed', 'zh-CN', '主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。', 500, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 保存成功但整站刷新失败（部分成功提示）'),
 	(7357, 'MsgThemeSettingsRefreshFailed', 'en-US', 'Theme settings saved, but refreshing site pages failed — rebuild them from the page list later; no need to re-enter.', 500, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 保存成功但整站刷新失败（部分成功提示）'),
 	(7358, 'ErrSiteSettingsNameRequired', 'zh-CN', '工程与站点名称不能为空', 400, 1, '2026-11-15 20:36:55.688488+08', '2026-11-15 20:36:55.688488+08', 'project', 'project/inbound/http: 站点设置保存缺少工程或站点名'),
@@ -71,11 +71,11 @@ INSERT INTO public.sys_i18n VALUES
 	(7969, 'admin.theme.no_project_action', 'en-US', 'Go to pages', 200, 1, '2026-11-15 20:36:55.748791+08', '2026-11-15 20:36:55.748791+08', 'admin', 'admin/project/theme.html: 无站点工程空态操作'),
 	(8206, 'admin.theme_settings.group_items', 'zh-CN', '项', 200, 1, '2026-11-15 20:36:55.766442+08', '2026-11-15 20:36:55.766442+08', 'admin', 'admin/project/theme_settings.html: 字段组折叠卡 summary 的计数单位（N 项）'),
 	(8207, 'admin.theme_settings.group_items', 'en-US', 'items', 200, 1, '2026-11-15 20:36:55.766442+08', '2026-11-15 20:36:55.766442+08', 'admin', 'admin/project/theme_settings.html: 字段组折叠卡 summary 的计数单位（N 项）'),
-	(8318, 'MsgSiteSettingsTitle', 'en-US', 'Site settings', 200, 1, '2026-11-15 20:36:55.789741+08', '2026-11-15 20:36:55.789741+08', 'ui', 'internal/module/project/inbound/http/site_settings_admin_pages.go:36: 站点设置页面标题（本批补 en-US）')
+	(8318, 'MsgSiteCfgTitle', 'en-US', 'Site settings', 200, 1, '2026-11-15 20:36:55.789741+08', '2026-11-15 20:36:55.789741+08', 'ui', 'internal/module/project/inbound/http/site_settings_admin_pages.go:36: 站点设置页面标题（本批补 en-US）')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_i18n VALUES
-	(8319, 'MsgThemeSettingsTitle', 'en-US', 'Theme settings', 200, 1, '2026-11-15 20:36:55.789741+08', '2026-11-15 20:36:55.789741+08', 'ui', 'internal/module/project/inbound/http/theme_settings_admin_pages.go:32: 主题设置页面标题（本批补 en-US）'),
+	(8319, 'MsgThemeCfg', 'en-US', 'Theme settings', 200, 1, '2026-11-15 20:36:55.789741+08', '2026-11-15 20:36:55.789741+08', 'ui', 'internal/module/project/inbound/http/theme_settings_admin_pages.go:32: 主题设置页面标题（本批补 en-US）'),
 	(8320, 'MsgThemesTitle', 'en-US', 'Themes', 200, 1, '2026-11-15 20:36:55.789741+08', '2026-11-15 20:36:55.789741+08', 'ui', 'internal/module/project/inbound/http/theme_admin_pages.go:33: 主题管理页面标题（本批补 en-US）'),
 	(9229, 'admin.theme_settings.block.unset', 'zh-CN', '（未设置）', 200, 1, '2026-11-15 20:36:55.81389+08', '2026-11-15 20:36:55.81389+08', 'admin', 'admin.theme_settings.block.unset'),
 	(9230, 'admin.theme_settings.block.unset', 'en-US', '(not set)', 200, 1, '2026-11-15 20:36:55.81389+08', '2026-11-15 20:36:55.81389+08', 'admin', 'admin.theme_settings.block.unset'),

@@ -74,7 +74,7 @@ const (
 	ErrReturnNotReviewable        = "order.err.returnNotReviewable"
 	ErrReturnNotReceivable        = "order.err.returnNotReceivable"
 	ErrReturnRejectReasonRequired = "order.err.returnRejectReasonRequired"
-	ErrReturnRequestConflict      = "order.err.returnRequestConflict"
+	ErrReturnRequestConflict      = "ErrRetReqClash"
 )
 
 const (
@@ -197,29 +197,27 @@ const (
 
 	BulkCouponTargetInvalid = "order.bulk.couponTargetInvalid"
 
-	BulkCancelReasonRequired = "order.bulk.cancelReasonRequired"
+	BulkCancelReasonRequired = "ErrOrdCancelWhy"
 
-	ErrBulkRejected = "order.err.bulkRejected"
+	ErrBulkRejected = "ErrBulkRejected"
 
-	BulkReturnRejectReasonRequired = "order.bulk.returnRejectReasonRequired"
+	BulkReturnRejectReasonRequired = "ErrRetRejectWhy"
 )
-
-const OrderStatusKeyPrefix = "site.fragment.order.status."
 
 func OrderStatusLabel(status string) (key, fallback string) {
 	switch strings.TrimSpace(status) {
 	case "pending":
-		return OrderStatusKeyPrefix + "pending", "待付款"
+		return "ordPending", "待付款"
 	case "paid":
-		return OrderStatusKeyPrefix + "paid", "已付款"
+		return "ordPaid", "已付款"
 	case "shipped":
-		return OrderStatusKeyPrefix + "shipped", "已发货"
+		return "ordSiteShipped", "已发货"
 	case "completed":
-		return OrderStatusKeyPrefix + "completed", "已完成"
+		return "ordCompleted", "已完成"
 	case "cancelled":
-		return OrderStatusKeyPrefix + "cancelled", "已取消"
+		return "ordCanceled", "已取消"
 	case "refunded":
-		return OrderStatusKeyPrefix + "refunded", "已退款"
+		return "ordSiteRefund", "已退款"
 	case "":
 		return "", "—"
 	default:

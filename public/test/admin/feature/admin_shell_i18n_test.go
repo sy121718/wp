@@ -93,7 +93,7 @@ func TestAdminShellI18nSwitchesWithCookie(t *testing.T) {
 		t.Fatal("en 页面标题应命中 en-US 词条 Dashboard")
 	}
 	for _, body := range []string{zh, en, ja} {
-		if strings.Contains(body, "MsgDashboardTitle") {
+		if strings.Contains(body, "MsgDashTitle") {
 			t.Fatal("标题不应显示裸 key（应命中 i18n 词条）")
 		}
 	}
@@ -103,7 +103,7 @@ func TestAdminShellI18nNoRawKeys(t *testing.T) {
 	engine := newAdminShellEngine(t)
 
 	body := fetchAdmin(t, engine, "zh-CN")
-	for _, key := range []string{"shell.brand", "shell.action.close", "shell.action.toggle_theme", "shell.lang.label"} {
+	for _, key := range []string{"navBrand", "navActClose", "navActFlipTheme", "navLangLabel"} {
 		if strings.Contains(body, key) {
 			t.Fatalf("页面不应输出裸 key %q", key)
 		}

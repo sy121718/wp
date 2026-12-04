@@ -100,10 +100,10 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	// 粒度标题的文案归词库（578_dashboard_trend_granularity_i18n.sql 已 seed），
 	// 模板不再带中文兜底 —— 这里按生产 seed 注入，别为了迁就测试把兜底写回模板。
 	i18n.InjectForTest(map[string]map[string]string{
-		"admin.dashboard.trend.title.day":   {"zh-CN": "趋势（按天）"},
-		"admin.dashboard.trend.title.hour":  {"zh-CN": "趋势（按小时）"},
-		"admin.dashboard.trend.title.week":  {"zh-CN": "趋势（按周）"},
-		"admin.dashboard.trend.title.month": {"zh-CN": "趋势（按月）"},
+		"dashTrendTtlDay":   {"zh-CN": "趋势（按天）"},
+		"dashTrendTtlHr":  {"zh-CN": "趋势（按小时）"},
+		"dashTitleWeek":  {"zh-CN": "趋势（按周）"},
+		"dashTitleMonth": {"zh-CN": "趋势（按月）"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
@@ -119,18 +119,18 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		Range: tmplRange{
 			Key: "week", From: "2026-09-29", To: "2026-10-05", Days: 7,
 			Granularity:         "day",
-			GranularityTitleKey: "admin.dashboard.trend.title.day",
+			GranularityTitleKey: "dashTrendTtlDay",
 			GranularityTitle:    "趋势（按天）",
 		},
 		Presets: []tmplRangePreset{
-			{Key: "week", LabelKey: "admin.dashboard.range.week", Label: "本周", URL: "/admin?range=week", Active: true},
-			{Key: "month", LabelKey: "admin.dashboard.range.month", Label: "本月", URL: "/admin?range=month"},
+			{Key: "week", LabelKey: "dashRangeWeek", Label: "本周", URL: "/admin?range=week", Active: true},
+			{Key: "month", LabelKey: "dashRangeMonth", Label: "本月", URL: "/admin?range=month"},
 		},
 		GranularityPresets: []tmplGranularityPreset{
-			{Key: "hour", LabelKey: "admin.dashboard.trend.granularity.hour", Label: "小时", URL: "/admin?range=week&granularity=hour"},
-			{Key: "day", LabelKey: "admin.dashboard.trend.granularity.day", Label: "天", URL: "/admin?range=week&granularity=day", Active: true},
-			{Key: "week", LabelKey: "admin.dashboard.trend.granularity.week", Label: "周", URL: "/admin?range=week&granularity=week"},
-			{Key: "month", LabelKey: "admin.dashboard.trend.granularity.month", Label: "月", URL: "/admin?range=week&granularity=month"},
+			{Key: "hour", LabelKey: "dashTrendGranHr", Label: "小时", URL: "/admin?range=week&granularity=hour"},
+			{Key: "day", LabelKey: "dashGranDay", Label: "天", URL: "/admin?range=week&granularity=day", Active: true},
+			{Key: "week", LabelKey: "dashGranWeek", Label: "周", URL: "/admin?range=week&granularity=week"},
+			{Key: "month", LabelKey: "dashGranMonth", Label: "月", URL: "/admin?range=week&granularity=month"},
 		},
 		KPI: tmplOverviewKPI{
 			RangeOrders: 12, RangeSalesLabel: "¥1,234.50",
@@ -146,7 +146,7 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 			{Rank: 1, ProductName: "TEO 香水 50ml", SKU: "TEO-50-01", Quantity: 5, AmountLabel: "CNY 400.00"},
 		},
 		TopPages: []tmplTopPage{
-			{Rank: 1, Path: "/blog/teo-50", Kind: "article", Views: 40, KindKey: "admin.dashboard.pageKind.article"},
+			{Rank: 1, Path: "/blog/teo-50", Kind: "article", Views: 40, KindKey: "dashKindArticle"},
 			{Rank: 2, Path: "/about", Views: 7},
 		},
 	}

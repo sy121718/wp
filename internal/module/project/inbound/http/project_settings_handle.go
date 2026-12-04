@@ -32,7 +32,7 @@ const (
 )
 
 const (
-	siteSettingsMsgTitle = "MsgSiteSettingsTitle"
+	siteSettingsMsgTitle = "MsgSiteCfgTitle"
 
 	siteSettingsLocalesInval = "MsgSiteLocalesInvalid"
 

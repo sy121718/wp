@@ -60,4 +60,4 @@
             <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1" {{if isset(w.ThirdParty)}}{{if w.ThirdParty.AllowsShipping}}checked{{end}}{{end}}> {{ t("admin.inventory.warehouse.allowsShipping", "允许发货") }}</label>
         </div>
     </div>
-{{yield drawerClose(saveLabel=t("admin.inventory.list.save", "保存仓库"), cancelLabel=t("admin.common.action.cancel", "取消"), allowed=isset(.Buttons["inventory.warehouse_update"]))}}
+{{yield drawerClose(saveLabel=t("admin.inventory.list.save", "保存仓库"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.warehouse_update"]))}}

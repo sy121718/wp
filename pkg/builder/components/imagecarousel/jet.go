@@ -187,9 +187,9 @@ type View struct {
 // 复用 core.slider 已登记的词条：同一个语义（上一张 / 下一张 / 第 N 张），
 // 不新造 key —— 词库登记表不在本组件的改动范围内，重复声明只会多出一份待翻译文案。
 const (
-	TextKeyPrev       = "site.component.slider.prev"
-	TextKeyNext       = "site.component.slider.next"
-	TextKeySlideLabel = "site.component.slider.slide_label"
+	TextKeyPrev       = "siteSliderPrev"
+	TextKeyNext       = "siteSliderNext"
+	TextKeySlideLabel = "siteSlideLabel"
 )
 
 const (

@@ -132,7 +132,7 @@ INSERT INTO public.sys_i18n VALUES
 	(7917, 'admin.navigations.field.target', 'en-US', 'Open in', 200, 1, '2026-11-15 20:36:55.748791+08', '2026-11-15 20:36:55.748791+08', 'admin', 'admin/navigation/navigations.html: 「打开方式」字段标签'),
 	(7918, 'admin.navigations.field.title', 'zh-CN', '菜单文字', 200, 1, '2026-11-15 20:36:55.748791+08', '2026-11-15 20:36:55.748791+08', 'admin', 'admin/navigation/navigations.html: 「菜单文字」字段标签'),
 	(7919, 'admin.navigations.field.title', 'en-US', 'Menu label', 200, 1, '2026-11-15 20:36:55.748791+08', '2026-11-15 20:36:55.748791+08', 'admin', 'admin/navigation/navigations.html: 「菜单文字」字段标签'),
-	(8315, 'MsgNavigationsTitle', 'en-US', 'Navigations', 200, 1, '2026-11-15 20:36:55.789741+08', '2026-11-15 20:36:55.789741+08', 'ui', 'internal/module/navigation/inbound/http/navigation_page_handle.go:33: 导航菜单页面标题（本批补 en-US）'),
+	(8315, 'MsgNavTitle', 'en-US', 'Navigations', 200, 1, '2026-11-15 20:36:55.789741+08', '2026-11-15 20:36:55.789741+08', 'ui', 'internal/module/navigation/inbound/http/navigation_page_handle.go:33: 导航菜单页面标题（本批补 en-US）'),
 	(9121, 'admin.navigations.panel.blockName.footer', 'zh-CN', '页脚菜单', 200, 1, '2026-11-15 20:36:55.81389+08', '2026-11-15 20:36:55.81389+08', 'admin', 'admin.navigations.panel.blockName.footer'),
 	(9122, 'admin.navigations.panel.blockName.footer', 'en-US', 'Footer menu', 200, 1, '2026-11-15 20:36:55.81389+08', '2026-11-15 20:36:55.81389+08', 'admin', 'admin.navigations.panel.blockName.footer'),
 	(9123, 'admin.navigations.panel.blockName.footerMobile', 'zh-CN', '页脚移动菜单', 200, 1, '2026-11-15 20:36:55.81389+08', '2026-11-15 20:36:55.81389+08', 'admin', 'admin.navigations.panel.blockName.footerMobile'),

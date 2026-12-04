@@ -45,14 +45,14 @@
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canDeleteTemplate}}{{if len(.Templates) > 0}}
-      {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.templates.bulk_delete_confirm", "删除选中的邮件模板？用到它们的邮件会发不出去。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+                hx-confirm="{{t("admin.mail.templates.bulk_delete_confirm", "删除选中的邮件模板？用到它们的邮件会发不出去。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.templates.heading", "邮件模板") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.templates.col.key", "标识") }}</th><th>{{ t("admin.mail.templates.col.locale", "语言") }}</th><th>{{ t("admin.mail.templates.col.name", "名称") }}</th><th>{{ t("admin.mail.templates.col.subject", "主题") }}</th><th>{{ t("admin.mail.templates.col.variables", "变量") }}</th><th class="col-actions">{{ t("admin.mail.templates.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.templates.col.key", "标识") }}</th><th>{{ t("admin.mail.templates.col.locale", "语言") }}</th><th>{{ t("admin.mail.templates.col.name", "名称") }}</th><th>{{ t("admin.mail.templates.col.subject", "主题") }}</th><th>{{ t("admin.mail.templates.col.variables", "变量") }}</th><th class="col-actions">{{ t("admin.mail.templates.col.actions", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
          勾选 / 标识 / 语言 / 名称 / 主题 / 变量 / 操作）。 *}
@@ -70,7 +70,7 @@
       {{else}}
       {{range _, tp := .Templates}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
+        <td class="col-check"><input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
         <td><code>{{tp.TemplateKey}}</code></td>
         <td>{{if tp.Locale == ""}}{{t("admin.mail.templates.locale_common", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
         <td>{{if canSaveTemplate}}<a class="row-title-link" href="/admin/mail/templates/editor?templateKey={{tp.TemplateKey}}&amp;locale={{tp.Locale}}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>

@@ -97,14 +97,14 @@
         <form method="post" action="/admin/pages/bulk-delete?project={{selectedProject}}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             {{if canDelete}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.pages.bulk_delete_confirm", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.pages.bulk_delete_confirm", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.pages.table_aria", "页面列表")}}">
             <table class="data-table">
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th><th>{{t("admin.pages.col.path", "路径")}}</th><th>{{t("admin.pages.col.kind", "类型")}}</th><th>{{t("admin.pages.col.status", "状态")}}</th><th>{{t("admin.pages.col.version", "草稿版本")}}</th><th>{{t("admin.pages.col.updated_at", "更新时间")}}</th><th class="col-actions">{{t("admin.pages.col.actions", "操作")}}</th></tr>
+                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.pages.col.path", "路径")}}</th><th>{{t("admin.pages.col.kind", "类型")}}</th><th>{{t("admin.pages.col.status", "状态")}}</th><th>{{t("admin.pages.col.version", "草稿版本")}}</th><th>{{t("admin.pages.col.updated_at", "更新时间")}}</th><th class="col-actions">{{t("admin.pages.col.actions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Pages) == 0}}
@@ -135,7 +135,7 @@
                 {{range _, p := .Pages}}
                 <tr>
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
+                        <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
                     <td class="text-mono"><a class="row-title-link" href="/admin/pages/detail?project={{p.ProjectID}}&amp;id={{p.ID}}">{{p.DraftPath}}</a></td>
                     <td>{{p.Kind}}</td>
@@ -162,7 +162,7 @@
                         {{end}}
                         <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{p.ID}}">{{t("admin.pages.action.translations", "多语言")}}</a>
                         {{if canDelete}}
-                        <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("admin.common.action.delete", "删除")}}</button>
+                        <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                         {{end}}
                     </td>
                 </tr>

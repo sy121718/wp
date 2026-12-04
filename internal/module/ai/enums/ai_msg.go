@@ -12,18 +12,18 @@ const (
 
 	MsgModelsFetchedDetail = "ai.msg.modelsFetchedDetail"
 
-	MsgFabNoModel     = "ai.fab.noModel"
-	MsgFabEmptyInput  = "ai.fab.emptyInput"
-	MsgFabFailed      = "ai.fab.failed"
-	MsgFabTruncated   = "ai.fab.truncated"
-	MsgFabToolsPrefix = "ai.fab.tools"
-	MsgFabToolsSuffix = "ai.fab.toolsUnit"
-	MsgFabEmpty       = "ai.fab.empty"
-	MsgFabThinkLabel  = "ai.fab.thinkLabel"
+	MsgFabNoModel     = "aiFabNoModel"
+	MsgFabEmptyInput  = "aiFabEmptyInput"
+	MsgFabFailed      = "aiFabFailed"
+	MsgFabTruncated   = "aiFabTruncated"
+	MsgFabToolsPrefix = "aiFabTools"
+	MsgFabToolsSuffix = "aiFabToolsUnit"
+	MsgFabEmpty       = "aiFabEmpty"
+	MsgFabThinkLabel  = "aiFabThinkLabel"
 
-	MsgFabImageBadFormat = "ai.fab.imageBadFormat"
-	MsgFabImageTooMany   = "ai.fab.imageTooMany"
-	MsgFabImageTooLarge  = "ai.fab.imageTooLarge"
+	MsgFabImageBadFormat = "aiFabBadImage"
+	MsgFabImageTooMany   = "aiFabImgTooMany"
+	MsgFabImageTooLarge  = "aiFabImageBig"
 
 	ErrInvalidParam        = "ai.err.invalidParam"
 	ErrProviderNotFound    = "ai.err.providerNotFound"
@@ -49,7 +49,7 @@ const (
 	ErrURLUnresolvable      = "ai.err.urlUnresolvable"
 	ErrURLDenied            = "ai.err.urlDenied"
 
-	ErrUserRequired = "ai.err.userRequired"
+	ErrUserRequired = "ErrAIUserNeed"
 
 	ErrInternal = "ai.err.internal"
 )

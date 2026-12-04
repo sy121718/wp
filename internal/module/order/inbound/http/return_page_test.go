@@ -287,7 +287,7 @@ func TestStatusLabelFactHasNoFunctionField(t *testing.T) {
 func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
 		orderenums.ReturnStatusKeyRequested:      {"en-US": "Awaiting review", "zh-CN": "待审核"},
-		orderenums.OrderStatusKeyPrefix + "paid": {"en-US": "Paid", "zh-CN": "已付款"},
+		"ordPaid": {"en-US": "Paid", "zh-CN": "已付款"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 

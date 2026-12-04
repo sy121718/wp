@@ -62,7 +62,7 @@
                     <textarea class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
                 </div>
             </div>
-            {{include "../partials/form_actions.html" map("form", "media-edit-form", "cancelHref", "/admin/media", "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.media.action.save", "保存"), "allowed", true)}}
+            {{include "../partials/form_actions.html" map("form", "media-edit-form", "cancelHref", "/admin/media", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.media.action.save", "保存"), "allowed", true)}}
         </form>
     </section>
 </div>

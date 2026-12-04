@@ -73,12 +73,13 @@ func TestEditorBridgePlaceholdersAreClosed(t *testing.T) {
 		inScript[m[1]] = true
 	}
 	registered := map[string]bool{}
+	shortKey := regexp.MustCompile(`^wbBr[A-Z][A-Za-z0-9]{0,10}$`)
 	for _, it := range editorBridgeTexts {
 		if it.Key == "" || it.Fallback == "" {
 			t.Fatalf("桥接文案登记项缺 key 或中文兜底：%+v", it)
 		}
-		if !strings.HasPrefix(it.Key, "workbench.bridge.") {
-			t.Fatalf("桥接文案 key 越出 workbench.bridge.* 命名空间：%q", it.Key)
+		if !shortKey.MatchString(it.Key) {
+			t.Fatalf("桥接文案 key 不符合桥接短键规范：%q", it.Key)
 		}
 		registered[it.Name] = true
 	}

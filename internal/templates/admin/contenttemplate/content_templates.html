@@ -91,8 +91,8 @@
         <noscript><p>{{t("admin.content.templates.write.noJs", "启用和删除内容模板需要 JavaScript。")}}</p></noscript>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {{if .TemplateCount > 0}}
-        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden hx-confirm="{{t("admin.content.templates.bulkDeleteConfirm", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden hx-confirm="{{t("admin.content.templates.bulkDeleteConfirm", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
         </form>
@@ -101,7 +101,7 @@
                 <thead>
                 <tr>
                     <th class="col-check">
-                        <input type="checkbox" data-check-all form="ct-bulk-form" aria-label="{{t("admin.common.bulk.selectAll", "全选")}}">
+                        <input type="checkbox" data-check-all form="ct-bulk-form" aria-label="{{t("uiSelectAllRows", "全选")}}">
                     </th>
                     <th>{{t("admin.content.templates.colName", "名称")}}</th>
                     <th>{{t("admin.content.templates.colType", "类型")}}</th>
@@ -127,7 +127,7 @@
                 {{range _, tpl := .Templates}}
                 <tr>
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
+                        <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
                     <td style="max-width:min(100%,280px);word-break:break-all">
                         {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{tpl.EditURL}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
@@ -183,7 +183,7 @@
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                 hx-get="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"
                                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                                data-drawer-title="{{t("admin.assign.title", "分配")}}">{{t("admin.assign.action", "分配")}}</button>
+                                data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
                         {{end}}
                         {{else}}
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("admin.content.templates.noVisualEdit", "无可视化编辑入口")}}</span>

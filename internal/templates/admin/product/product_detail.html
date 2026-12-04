@@ -42,7 +42,7 @@
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/products/assign-form?projectId={{selectedProject}}&amp;recordId={{p.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{t("admin.assign.title", "分配")}}">{{t("admin.assign.action", "分配")}}</button>
+                    data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
             {{end}}
             {{if canUpdate}}
             <a class="btn btn-primary" href="/admin/products/edit?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowEdit", "编辑") }}</a>

@@ -1,7 +1,7 @@
 {* admin/system/administrator_edit.html — 管理员编辑：单实体表单，不放列表。
    角色与菜单分配是独立的授权区块，仍按需读取 Jet 片段，不在这里展开成整棵树。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.admins.edit.title", "编辑管理员：") }}{{if .Account}}{{.Account.Username}}{{end}}{{end}}
+{{block pageTitle()}}{{ t("admEditTitle", "编辑管理员：") }}{{if .Account}}{{.Account.Username}}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
@@ -9,7 +9,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", sprintf("%s%s", t("admin.admins.edit.title", "编辑管理员："), a.Username))}}
+            {{include "../partials/page_title.html" map("title", sprintf("%s%s", t("admEditTitle", "编辑管理员："), a.Username))}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
@@ -26,36 +26,36 @@
             <input type="hidden" name="id" value="{{a.ID}}">
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label req" for="admin-edit-username">{{ t("admin.admins.field.username", "用户名") }}</label>
+                    <label class="form-label req" for="admin-edit-username">{{ t("admFieldLogin", "用户名") }}</label>
                     <input id="admin-edit-username" type="text" name="username" class="form-input" required maxlength="50" value="{{a.Username}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="admin-edit-email">{{ t("admin.admins.field.email", "邮箱") }}</label>
+                    <label class="form-label" for="admin-edit-email">{{ t("admFieldEmail", "邮箱") }}</label>
                     <input id="admin-edit-email" type="email" name="email" class="form-input" maxlength="100" value="{{a.Email}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="admin-edit-phone">{{ t("admin.admins.field.phone", "手机号") }}</label>
+                    <label class="form-label" for="admin-edit-phone">{{ t("admFieldPhone", "手机号") }}</label>
                     <input id="admin-edit-phone" type="text" name="phone" class="form-input" maxlength="20" value="{{a.Phone}}" autocomplete="off">
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="admin-edit-remark">{{ t("admin.admins.field.remark", "备注") }}</label>
+                    <label class="form-label" for="admin-edit-remark">{{ t("admFieldRemark", "备注") }}</label>
                     <input id="admin-edit-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{a.Remark}}" autocomplete="off">
                 </div>
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "admin-edit-form",
                 "cancelHref", .CancelHref,
-                "cancelLabel", t("admin.common.action.cancel", "取消"),
-                "saveLabel", t("admin.admins.action.save", "保存修改"),
+                "cancelLabel", t("uiActionCancel", "取消"),
+                "saveLabel", t("admActionSave", "保存修改"),
                 "allowed", isset(.Buttons["admin.edit"]))}}
         </form>
     </section>
 
     <section class="card card-body">
-        <h2>{{ t("admin.admins.grants.heading", "授权") }}</h2>
+        <h2>{{ t("admGrantsHead", "授权") }}</h2>
         <div class="action-row">
-            {{if isset(.Buttons["admin.role_list"])}}<button type="button" class="btn" hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-open data-drawer-title="{{t("admin.admins.role.title", "分配角色：")}}{{a.Username}}">{{t("admin.admins.role.action", "分配角色")}}</button>{{end}}
-            {{if isset(.Buttons["admin.menu_list"])}}<button type="button" class="btn" hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-open data-drawer-title="{{t("admin.admins.menu.title", "菜单权限：")}}{{a.Username}}">{{t("admin.admins.menu.action", "菜单权限")}}</button>{{end}}
+            {{if isset(.Buttons["admin.role_list"])}}<button type="button" class="btn" hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-open data-drawer-title="{{t("admRoleTitle", "分配角色：")}}{{a.Username}}">{{t("admRoleAction", "分配角色")}}</button>{{end}}
+            {{if isset(.Buttons["admin.menu_list"])}}<button type="button" class="btn" hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-open data-drawer-title="{{t("admMenuTitle", "菜单权限：")}}{{a.Username}}">{{t("admMenuAction", "菜单权限")}}</button>{{end}}
         </div>
     </section>
 </div>

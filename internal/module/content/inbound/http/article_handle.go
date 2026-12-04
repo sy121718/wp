@@ -52,8 +52,8 @@ const (
 
 	articleListPageSize = 20
 
-	articlePageTitle = "MsgArticlesTitle"
-	articleEditTitle = "MsgArticlesEditTitle"
+	articlePageTitle = "MsgArticlesTtl"
+	articleEditTitle = "MsgArtsEditTtl"
 	articleNewTitle  = "新建文章"
 
 	articleEmptyField = "—"

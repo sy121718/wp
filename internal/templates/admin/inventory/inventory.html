@@ -10,7 +10,7 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
+        <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
     {{yield listCardOpen(title=sprintf("%s（%s）", t("admin.inventory.overview.list", "仓库列表"), len(.Warehouses)))}}
@@ -51,7 +51,7 @@
                     <th>{{ t("admin.inventory.overview.total_quantity", "总数量") }}</th>
                     <th>{{ t("admin.inventory.overview.sku_count", "SKU 数") }}</th>
                     <th>{{ t("admin.inventory.sku.col.available", "可售") }}</th>
-                    <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
+                    <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -80,7 +80,7 @@
                     </td>
                     <td data-label="{{ t("admin.inventory.overview.sku_count", "SKU 数") }}">{{w.SKUCount}}</td>
                     <td data-label="{{ t("admin.inventory.sku.col.available", "可售") }}">{{w.AvailableQuantity}}</td>
-                    <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
+                    <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                         <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}&amp;warehouseId={{w.ID}}">{{ t("admin.inventory.overview.view_skus", "查看 SKU") }}</a>
                     </td>
                 </tr>

@@ -152,8 +152,8 @@ func TestGroupFDashboardRenders(t *testing.T) {
 	}
 
 	en := map[string]string{
-		"admin.dashboard.title":    "Dashboard",
-		"admin.dashboard.ai.title": "Ask AI (business data)",
+		"dashTitle":    "Dashboard",
+		"dashAiTitle": "Ask AI (business data)",
 	}
 	enData := map[string]any{}
 	for k, v := range base {
@@ -255,16 +255,16 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	i18nData["Errored"] = ""
 	i18nData["Categories"] = []string{"ui", "shell"}
 	i18nData["Entries"] = []i18n.Entry{{
-		Key: "site.component.gallery.prev", Lang: "en-US", Value: "Previous",
+		Key: "siteGalleryPrev", Lang: "en-US", Value: "Previous",
 		Category: "ui", UpdateTime: "2026-09-14 10:00",
 	}}
-	i18nData["I18nEditURLs"] = []string{"/admin/i18n/edit?key=site.component.gallery.prev&lang=en-US"}
+	i18nData["I18nEditURLs"] = []string{"/admin/i18n/edit?key=siteGalleryPrev&lang=en-US"}
 	out, err = render(t, set, "admin/system/i18n", i18nData, groupDRenderScope())
 	if err != nil {
 		t.Fatalf("词条页渲染失败: %v", err)
 	}
 	for _, want := range []string{
-		"文案词条", "site.component.gallery.prev", "编辑", "删除",
+		"文案词条", "siteGalleryPrev", "编辑", "删除",
 		`href="/admin/i18n/edit?`, `href="/admin/i18n/new"`,
 	} {
 		if !strings.Contains(out, want) {

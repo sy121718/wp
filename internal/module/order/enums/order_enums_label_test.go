@@ -11,12 +11,12 @@ func TestOrderStatusLabelKeyAndFallback(t *testing.T) {
 	cases := []struct {
 		status, key, fallbackOut string
 	}{
-		{"pending", "site.fragment.order.status.pending", "待付款"},
-		{"paid", "site.fragment.order.status.paid", "已付款"},
-		{"shipped", "site.fragment.order.status.shipped", "已发货"},
-		{"completed", "site.fragment.order.status.completed", "已完成"},
-		{"cancelled", "site.fragment.order.status.cancelled", "已取消"},
-		{"refunded", "site.fragment.order.status.refunded", "已退款"},
+		{"pending", "ordPending", "待付款"},
+		{"paid", "ordPaid", "已付款"},
+		{"shipped", "ordSiteShipped", "已发货"},
+		{"completed", "ordCompleted", "已完成"},
+		{"cancelled", "ordCanceled", "已取消"},
+		{"refunded", "ordSiteRefund", "已退款"},
 
 		{"", "", "—"},
 

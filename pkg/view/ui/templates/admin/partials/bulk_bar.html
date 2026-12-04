@@ -23,8 +23,8 @@
      {{import "partials/bulk_bar.html"}}
      {{block body()}}
 
-         {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-         {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.products.bulkDeleteConfirm", "删除选中的商品及其全部变体？"), danger=true)}}
+         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+         {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.products.bulkDeleteConfirm", "删除选中的商品及其全部变体？"), danger=true)}}
          {{yield bulkBarClose()}}
 
    取词一律留在调用点（t(...)），片段只接收成品文案 —— admin_group_f_i18n_test.go 按

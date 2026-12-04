@@ -100,7 +100,7 @@
         </section>
 
         {{if .EditUnavailable}}</fieldset>{{end}}
-        {{include "../partials/form_actions.html" map("form", "article-form", "cancelHref", listURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.article.edit.save", "保存"), "allowed", true)}}
+        {{include "../partials/form_actions.html" map("form", "article-form", "cancelHref", listURL, "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.article.edit.save", "保存"), "allowed", true)}}
     </form>
 </div>
 

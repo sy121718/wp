@@ -84,7 +84,7 @@
     {{yield listCardOpen(title=t("admin.masterdata.title", "变更记录"))}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/masterdata/changes">
-            <label class="sr-only" for="md-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+            <label class="sr-only" for="md-project">{{ t("uiFieldProject", "站点工程") }}</label>
             <select class="form-select" id="md-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>

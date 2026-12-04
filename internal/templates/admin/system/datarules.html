@@ -19,14 +19,14 @@
 <div class="stack">
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/datarules">
-        <input type="text" name="domain" value="{{.["FilterDomain"]}}" placeholder="{{ t("admin.datarules.ph.domain", "数据域") }}" aria-label="{{ t("admin.datarules.ph.domain", "数据域") }}" class="form-input filter-search">
-        <button type="submit" class="btn">{{ t("admin.datarules.action.filter", "筛选") }}</button>
-        <a class="btn btn-ghost" href="/admin/datarules">{{ t("admin.datarules.action.reset", "重置") }}</a>
+        <input type="text" name="domain" value="{{.["FilterDomain"]}}" placeholder="{{ t("rulePhDomain", "数据域") }}" aria-label="{{ t("rulePhDomain", "数据域") }}" class="form-input filter-search">
+        <button type="submit" class="btn">{{ t("ruleActFilter", "筛选") }}</button>
+        <a class="btn btn-ghost" href="/admin/datarules">{{ t("ruleActionReset", "重置") }}</a>
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s %s%s", t("admin.datarules.list.heading", "数据权限规则（共"), .Total, t("admin.datarules.list.headingClose", "）")))}}
-        {{if isset(.Buttons["datarule.create"])}}<a class="btn btn-sm btn-primary" href="/admin/datarules/new">＋ {{ t("admin.datarules.action.create_short", "新建规则") }}</a>{{end}}
+    {{yield listCardOpen(title=sprintf("%s %s%s", t("ruleListHeading", "数据权限规则（共"), .Total, t("ruleListClose", "）")))}}
+        {{if isset(.Buttons["datarule.create"])}}<a class="btn btn-sm btn-primary" href="/admin/datarules/new">＋ {{ t("ruleCreateShort", "新建规则") }}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -38,14 +38,14 @@
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canDelete}}{{if len(.Rows) > 0}}
-        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-            {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.datarules.confirm.delete", "确认删除？"), danger=true)}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("ruleConfirmDel", "确认删除？"), danger=true)}}
         {{yield bulkBarClose()}}
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table">
                 <thead>
-                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>{{end}}<th>{{ t("admin.datarules.col.name", "规则名称") }}</th><th>{{ t("admin.datarules.col.domain", "数据域") }}</th><th>{{ t("admin.datarules.col.status", "状态") }}</th><th>{{ t("admin.datarules.col.remark", "备注") }}</th><th>{{ t("admin.datarules.col.updated_at", "更新时间") }}</th><th class="col-actions">{{ t("admin.datarules.col.actions", "操作") }}</th></tr>
+                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("ruleColName", "规则名称") }}</th><th>{{ t("ruleColDomain", "数据域") }}</th><th>{{ t("ruleColStatus", "状态") }}</th><th>{{ t("ruleColRemark", "备注") }}</th><th>{{ t("ruleUpdatedAt", "更新时间") }}</th><th class="col-actions">{{ t("ruleColActions", "操作") }}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
@@ -53,10 +53,10 @@
                    + 有删除权限时多出来的勾选框列。 *}
                 <tr><td colspan="{{if canDelete}}7{{else}}6{{end}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        <p class="empty-title">{{ t("admin.datarules.empty.title", "还没有数据规则") }}</p>
+                        <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
                         {{if isset(.Buttons["datarule.create"])}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/datarules/new">＋ {{ t("admin.datarules.action.create_short", "新建规则") }}</a>
+                            <a class="btn btn-primary" href="/admin/datarules/new">＋ {{ t("ruleCreateShort", "新建规则") }}</a>
                         </div>
                         {{end}}
                     {{yield emptyStateClose()}}
@@ -64,15 +64,15 @@
                 {{else}}
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
-                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
+                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 <td>{{if isset(.Buttons["datarule.update"])}}<a class="row-title-link" href="/admin/datarules/edit?id={{r.ID}}">{{r.RuleName}}</a>{{else}}{{r.RuleName}}{{end}}</td>
                 <td class="text-mute">{{r.Domain}}</td>
-                <td>{{if r.Status == 1}}{{badge("success", t("admin.datarules.status.enabled", "启用"))}}{{else}}{{badge("mute", t("admin.datarules.status.disabled", "禁用"))}}{{end}}</td>
+                <td>{{if r.Status == 1}}{{badge("success", t("ruleStatusOn", "启用"))}}{{else}}{{badge("mute", t("ruleStatusOff", "禁用"))}}{{end}}</td>
                 <td>{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["datarule.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/datarules/edit?id={{r.ID}}">{{t("admin.datarules.action.edit", "编辑")}}</a>{{end}}
-                    {{if isset(.Buttons["datarule.delete"])}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("admin.datarules.action.delete", "删除")}}</button>{{end}}
+                    {{if isset(.Buttons["datarule.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/datarules/edit?id={{r.ID}}">{{t("ruleActionEdit", "编辑")}}</a>{{end}}
+                    {{if isset(.Buttons["datarule.delete"])}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("ruleActDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -88,7 +88,7 @@
     {{range _, r := .Rows}}
     {{if isset(.Buttons["datarule.delete"])}}
     <form id="rule-del-{{r.ID}}" method="post" action="/admin/datarules/delete" class="hidden-form"
-          data-confirm="{{t("admin.datarules.confirm.delete", "确认删除？")}}" data-confirm-danger>
+          data-confirm="{{t("ruleConfirmDel", "确认删除？")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{r.ID}}">
     </form>

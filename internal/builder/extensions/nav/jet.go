@@ -44,7 +44,7 @@ type View struct {
 }
 
 const (
-	TextKeyLabel = "site.component.nav.label"
+	TextKeyLabel = "siteNavLabel"
 )
 
 const textFallbackLabel = "站点导航"

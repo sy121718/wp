@@ -39,15 +39,15 @@
         {* 文案走 sys_i18n（shell.sidebar.*）；data-label-* 供 admin.js 切换固定态时同步文案，
            缺词条时 t 回退模板内中文原文。 *}
         <button type="button" class="pin-btn{{if .["SidebarPinned"]}} is-on{{end}}" id="pinBtn"
-                title="{{ t("shell.sidebar.pin_title", "固定后点击空白处不收起") }}"
-                data-label-pinned="{{ t("shell.sidebar.pinned", "已固定") }}"
-                data-label-pin="{{ t("shell.sidebar.pin", "固定侧栏") }}"
-                data-hint-pinned="{{ t("shell.sidebar.pinned_hint", "点击空白处不收起") }}"
-                data-hint-unpinned="{{ t("shell.sidebar.unpinned_hint", "点击空白处收起") }}">
+                title="{{ t("sidebarPinTitle", "固定后点击空白处不收起") }}"
+                data-label-pinned="{{ t("sidebarPinned", "已固定") }}"
+                data-label-pin="{{ t("sidebarPin", "固定侧栏") }}"
+                data-hint-pinned="{{ t("sidePinnedHint", "点击空白处不收起") }}"
+                data-hint-unpinned="{{ t("sideUnpinHint", "点击空白处收起") }}">
             <svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4-5 1-1 7-1-7-5-1 4-4z"/></svg>
-            <span id="pinText">{{if .["SidebarPinned"]}}{{ t("shell.sidebar.pinned", "已固定") }}{{else}}{{ t("shell.sidebar.pin", "固定侧栏") }}{{end}}</span>
+            <span id="pinText">{{if .["SidebarPinned"]}}{{ t("sidebarPinned", "已固定") }}{{else}}{{ t("sidebarPin", "固定侧栏") }}{{end}}</span>
         </button>
-        <span class="pin-hint" id="pinHint">{{if .["SidebarPinned"]}}{{ t("shell.sidebar.pinned_hint", "点击空白处不收起") }}{{else}}{{ t("shell.sidebar.unpinned_hint", "点击空白处收起") }}{{end}}</span>
+        <span class="pin-hint" id="pinHint">{{if .["SidebarPinned"]}}{{ t("sidePinnedHint", "点击空白处不收起") }}{{else}}{{ t("sideUnpinHint", "点击空白处收起") }}{{end}}</span>
     </div>
     <div class="subnav-scroll">
         {{if .["NavItems"]}}

@@ -7,14 +7,14 @@
    前端：四字段用 .form-grid（桌面两列、窄屏一列，宽度 min(100%, …)），控件全是原生
    <select> —— 鼠标 / 滚轮 / 触屏 / 键盘四种输入天然可用。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.system.title", "系统设置") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.system.title", "系统设置") }}{{end}}
+{{block pageTitle()}}{{ t("sysTitle", "系统设置") }}{{end}}
+{{block topbarTitle()}}{{ t("sysTitle", "系统设置") }}{{end}}
 {{block body()}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("admin.system.title", "系统设置") }}</h1>
+                <h1>{{ t("sysTitle", "系统设置") }}</h1>
                             </div>
         </div>
     </header>
@@ -33,10 +33,10 @@
         <input type="hidden" name="i18nVersion" value="{{.I18N.Version}}">
         <input type="hidden" name="tradeVersion" value="{{.Trade.Version}}">
 
-        <h2>{{ t("admin.system.section.locale", "语言") }}</h2>
+        <h2>{{ t("sysLocaleSec", "语言") }}</h2>
         <div class="form-grid">
             <div class="form-field">
-                <label for="default-lang">{{ t("admin.system.field.default_lang", "默认语言") }}</label>
+                <label for="default-lang">{{ t("sysFieldDefLang", "默认语言") }}</label>
                 <select class="form-select" id="default-lang" name="defaultLang" required>
                     {{range _, o := .LangOptions}}
                     <option value="{{o.Code}}"{{if o.Code == .I18N.Data["default_lang"]}} selected{{end}}>{{o.Label}}</option>
@@ -44,7 +44,7 @@
                 </select>
             </div>
             <div class="form-field">
-                <label for="lang-url-mode">{{ t("admin.system.field.site_lang_url_mode", "语言 URL 方案") }}</label>
+                <label for="lang-url-mode">{{ t("sysLangURLMode", "语言 URL 方案") }}</label>
                 <select class="form-select" id="lang-url-mode" name="siteLangURLMode" required>
                     {{range _, m := .ModeOptions}}
                     <option value="{{m}}"{{if m == .I18N.Data["site_lang_url_mode"]}} selected{{end}}>{{m}}</option>
@@ -53,10 +53,10 @@
             </div>
         </div>
 
-        <h2>{{ t("admin.system.section.trade", "交易默认值") }}</h2>
+        <h2>{{ t("sysSectionTrade", "交易默认值") }}</h2>
         <div class="form-grid">
             <div class="form-field">
-                <label for="default-country">{{ t("admin.system.field.default_country", "默认国家") }}</label>
+                <label for="default-country">{{ t("sysDefCountry", "默认国家") }}</label>
                 <select class="form-select" id="default-country" name="defaultCountry" required>
                     {{range _, o := .CountryOptions}}
                     <option value="{{o.Code}}"{{if o.Code == .Trade.Data["default_country"]}} selected{{end}}>{{o.Label}}</option>
@@ -64,7 +64,7 @@
                 </select>
             </div>
             <div class="form-field">
-                <label for="default-currency">{{ t("admin.system.field.default_currency", "默认货币") }}</label>
+                <label for="default-currency">{{ t("sysFieldDefCurr", "默认货币") }}</label>
                 <select class="form-select" id="default-currency" name="defaultCurrency" required>
                     {{range _, o := .CurrencyOptions}}
                     <option value="{{o.Code}}"{{if o.Code == .Trade.Data["default_currency"]}} selected{{end}}>{{o.Label}}</option>
@@ -74,9 +74,9 @@
         </div>
 
         <div class="form-actions">
-            <button type="submit" data-requires-js hidden class="btn btn-primary">{{ t("admin.system.submit", "保存") }}</button>
+            <button type="submit" data-requires-js hidden class="btn btn-primary">{{ t("sysSubmit", "保存") }}</button>
         </div>
-        <noscript><p role="alert">{{ t("admin.system.write.noJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
+        <noscript><p role="alert">{{ t("sysWriteNoJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
     </form>
 </div>
 {{end}}

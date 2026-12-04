@@ -13,27 +13,27 @@ const (
 const (
 	ErrInvalidParam = "ErrInvalidParam"
 
-	ErrVersionRequired = "ErrVersionRequired"
+	ErrVersionRequired = "ErrVerRequired"
 
-	ErrGroupNotFound = "ErrGroupNotFound"
+	ErrGroupNotFound = "ErrGroupMissing"
 
-	ErrVersionConflict = "ErrVersionConflict"
+	ErrVersionConflict = "ErrVersionClash"
 )
 
 const (
-	AdminSystemTitle = "admin.system.title"
+	AdminSystemTitle = "sysTitle"
 )
 
 const (
-	AdminSystemSaved = "admin.system.saved"
+	AdminSystemSaved = "sysSaved"
 
-	AdminSystemGroupMissing = "admin.system.group_missing"
+	AdminSystemGroupMissing = "sysGroupMissing"
 
-	AdminSystemErrLangUnknown = "admin.system.err.lang_unknown"
+	AdminSystemErrLangUnknown = "ErrSysLangUnk"
 
-	AdminSystemErrCurrencyUnknown = "admin.system.err.currency_unknown"
+	AdminSystemErrCurrencyUnknown = "ErrSysCurrUnk"
 
-	AdminSystemErrCountryUnknown = "admin.system.err.country_unknown"
+	AdminSystemErrCountryUnknown = "ErrCountryUnk"
 )
 
 func Err(key string) error {

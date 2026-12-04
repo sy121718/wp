@@ -5,10 +5,10 @@
     <p data-write-status role="status" aria-live="polite" hidden></p>
     <div data-write-result hidden></div>
     <input type="hidden" name="role_id" value="{{.Role.RoleID}}">
-    <p class="perm-intro">{{t("admin.roles.perm.intro", "勾选该角色可用的目录、菜单与按钮。勾选子项会自动补齐它所属的菜单与目录（不补齐会出现「接口能调、侧栏却没有入口」的分裂授权）；取消父项会同时取消其下全部子项。保存按整棵树的当前勾选做全量替换。")}}</p>
+    <p class="perm-intro">{{t("rolePermIntro", "勾选该角色可用的目录、菜单与按钮。勾选子项会自动补齐它所属的菜单与目录（不补齐会出现「接口能调、侧栏却没有入口」的分裂授权）；取消父项会同时取消其下全部子项。保存按整棵树的当前勾选做全量替换。")}}</p>
     {{include "../components/grant_menu_tree.html" map("Rows", .Rows, "ShowInherited", false)}}
     <div class="perm-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
-        {{if len(.Rows) > 0}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.roles.perm.action.save", "保存权限")}}</button>{{end}}
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        {{if len(.Rows) > 0}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("rolePermActSave", "保存权限")}}</button>{{end}}
     </div>
 </form>

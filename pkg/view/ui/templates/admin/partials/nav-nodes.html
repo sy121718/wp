@@ -14,7 +14,7 @@
         <span class="tree-link is-group" style="--tree-depth:{{depth}}"><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</span>
         {{end}}
         {* 文案走 sys_i18n（shell.nav.*）：block 内直接使用执行期 t(...)。 *}
-        <button type="button" class="tree-toggle" title="{{ t("shell.nav.toggle_children", "展开 / 收起子菜单") }}"><span class="caret"></span></button>
+        <button type="button" class="tree-toggle" title="{{ t("navFlipChildren", "展开 / 收起子菜单") }}"><span class="caret"></span></button>
         <div class="tree-branch-body">{{yield navNodes(nodes=n.Children, depth=depth + 1, owner=owner, currentPath=currentPath)}}</div>
     </div>
     {{else}}

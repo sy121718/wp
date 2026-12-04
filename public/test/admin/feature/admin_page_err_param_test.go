@@ -21,7 +21,7 @@ import (
 var pageInternalCopyForms = map[string]bool{"系统内部错误，请稍后重试": true}
 
 var pageRequiredCopyForms = map[string]bool{
-	"MsgFieldRequired": true,
+	"MsgFieldNeed": true,
 	"必填字段不能为空":         true,
 }
 

@@ -11,22 +11,22 @@ import (
 const (
 	MsgBadRequest = enums.ErrInvalidParams
 
-	ErrI18nKeyEmpty   = "admin.err.i18nKeyEmpty"
-	ErrI18nLangEmpty  = "admin.err.i18nLangEmpty"
-	ErrI18nValueEmpty = "admin.err.i18nValueEmpty"
+	ErrI18nKeyEmpty   = "ErrI18NKeyEmpty"
+	ErrI18nLangEmpty  = "ErrI18NLangNil"
+	ErrI18nValueEmpty = "ErrI18NValueNil"
 
 	// ErrI18nSelectionEmpty 是「批量删除一条都没选」。
-	ErrI18nSelectionEmpty = "admin.err.i18nSelectionEmpty"
+	ErrI18nSelectionEmpty = "ErrI18NSelEmpty"
 
 	// ErrI18nEntryMissing 是「要删的词条不存在」——整批拒绝时的主 key。
-	ErrI18nEntryMissing = "admin.err.i18nEntryMissing"
+	ErrI18nEntryMissing = "ErrI18nNoEntry"
 )
 
 const (
-	BulkI18nNoneSelected = "admin.i18nBulk.noneSelected"
-	BulkI18nAllDeleted   = "admin.i18nBulk.allDeleted"
-	BulkI18nAllSkipped   = "admin.i18nBulk.allSkipped"
-	BulkI18nPartial      = "admin.i18nBulk.partial"
+	BulkI18nNoneSelected = "lngBulkNoneSel"
+	BulkI18nAllDeleted   = "lngAllDeleted"
+	BulkI18nAllSkipped   = "lngAllSkipped"
+	BulkI18nPartial      = "lngBulkPartial"
 )
 
 func Err(key string) error {

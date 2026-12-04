@@ -574,7 +574,18 @@ var trendGranularityKeys = []string{
 }
 
 func granularityLabelKey(g string) string {
-	return workbenchenums.DashboardTrendGranularityPrefix + g
+	switch g {
+	case trendGranularityHour:
+		return "dashTrendGranHr"
+	case trendGranularityDay:
+		return "dashGranDay"
+	case trendGranularityWeek:
+		return "dashGranWeek"
+	case trendGranularityMonth:
+		return "dashGranMonth"
+	default:
+		return ""
+	}
 }
 
 func defaultGranularity(days int) string {
@@ -625,7 +636,18 @@ func parseOverviewRange(c *gin.Context, today time.Time) workbenchdto.OverviewRa
 }
 
 func granularityTitleKey(g string) string {
-	return workbenchenums.DashboardTrendTitlePrefix + g
+	switch g {
+	case trendGranularityHour:
+		return "dashTrendTtlHr"
+	case trendGranularityDay:
+		return "dashTrendTtlDay"
+	case trendGranularityWeek:
+		return "dashTitleWeek"
+	case trendGranularityMonth:
+		return "dashTitleMonth"
+	default:
+		return ""
+	}
 }
 
 func applyGranularity(r workbenchdto.OverviewRange, raw string) workbenchdto.OverviewRange {
@@ -757,13 +779,32 @@ func rangePresetURL(c *gin.Context, key, from, to string) string {
 	return dashboardPath + "?" + q.Encode()
 }
 
+func rangeLabelKey(key string) string {
+	switch key {
+	case rangeToday:
+		return "dashRangeToday"
+	case rangeYesterday:
+		return "dashYesterday"
+	case rangeWeek:
+		return "dashRangeWeek"
+	case rangeMonth:
+		return "dashRangeMonth"
+	case rangeYear:
+		return "dashRangeYear"
+	case rangeCustom:
+		return "dashRangeCustom"
+	default:
+		return ""
+	}
+}
+
 func rangePresets(c *gin.Context, active workbenchdto.OverviewRange) []workbenchdto.RangePreset {
 	keys := []string{rangeToday, rangeYesterday, rangeWeek, rangeMonth, rangeYear, rangeCustom}
 	out := make([]workbenchdto.RangePreset, 0, len(keys))
 	for _, k := range keys {
 		out = append(out, workbenchdto.RangePreset{
 			Key:      k,
-			LabelKey: workbenchenums.DashboardRangePrefix + k,
+			LabelKey: rangeLabelKey(k),
 			Label:    rangePresetLabel(k),
 			URL:      rangePresetURL(c, k, active.From, active.To),
 			Active:   active.Key == k,

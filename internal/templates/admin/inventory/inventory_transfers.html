@@ -14,7 +14,7 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
+        <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
     {{yield listFilterOpen()}}
@@ -35,7 +35,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("admin.inventory.filter.submit", "查询")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/transfers?project={{selectedProject}}">{{t("admin.common.action.reset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/transfers?project={{selectedProject}}">{{t("uiActionReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -70,7 +70,7 @@
                 <th>{{t("admin.inventory.transfers.col.totalQty", "总数量")}}</th>
                 <th>{{t("admin.inventory.transfers.col.createdAt", "创建时间")}}</th>
                 <th>{{t("admin.inventory.transfers.col.rejected", "驳回原因")}}</th>
-                <th class="col-actions">{{t("admin.common.col.actions", "操作")}}</th>
+                <th class="col-actions">{{t("uiColActions", "操作")}}</th>
             </tr>
             </thead>
             <tbody>
@@ -98,7 +98,7 @@
                 <td data-label="{{t("admin.inventory.transfers.col.totalQty", "总数量")}}">{{r.TotalQuantity}}</td>
                 <td data-label="{{t("admin.inventory.transfers.col.createdAt", "创建时间")}}">{{r.CreateTime}}</td>
                 <td data-label="{{t("admin.inventory.transfers.col.rejected", "驳回原因")}}">{{if r.RejectedReason != ""}}{{r.RejectedReason}}{{else}}—{{end}}</td>
-                <td class="col-actions" data-label="{{t("admin.common.col.actions", "操作")}}">
+                <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
                     <a class="btn btn-sm" href="/admin/inventory/transfers/detail?project={{selectedProject}}&amp;id={{r.ID}}">{{t("admin.orders.action.view", "查看详情")}}</a>
                     {{if r.Status == "requested"}}
                     <button type="button" class="btn btn-sm btn-primary"

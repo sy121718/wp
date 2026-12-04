@@ -6,56 +6,56 @@
    缺 t 时 Jet 把 t(...) 求值成空串（不报错、不 500）—— 所以调用点必须给。 *}
 
 <div class="wb-field wb-field-seg">
-    <label>{{t("workbench.ui.settings.layoutMode", "版心模式")}}</label>
+    <label>{{t("wbCfgLayoutMode", "版心模式")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.LayoutMode == "full"}} is-active{{end}}" data-wb-setting="settings.layout.mode" data-wb-value="full">{{t("workbench.ui.settings.layoutFull", "全宽")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.LayoutMode == "boxed"}} is-active{{end}}" data-wb-setting="settings.layout.mode" data-wb-value="boxed">{{t("workbench.ui.settings.layoutBoxed", "定宽")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.LayoutMode == "full"}} is-active{{end}}" data-wb-setting="settings.layout.mode" data-wb-value="full">{{t("wbCfgLayoutFull", "全宽")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.LayoutMode == "boxed"}} is-active{{end}}" data-wb-setting="settings.layout.mode" data-wb-value="boxed">{{t("wbCfgLayBoxed", "定宽")}}</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
-    <label>{{t("workbench.ui.settings.mainLandmark", "页面地标")}}</label>
+    <label>{{t("wbMainLandmark", "页面地标")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if not .Settings.MainLandmark}} is-active{{end}}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="false">{{t("workbench.ui.settings.landmarkNone", "不用")}}</button>
+        <button type="button" class="wb-seg-btn{{if not .Settings.MainLandmark}} is-active{{end}}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="false">{{t("wbLandmarkNone", "不用")}}</button>
         <button type="button" class="wb-seg-btn{{if .Settings.MainLandmark}} is-active{{end}}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="true">main</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("workbench.ui.settings.seoTitle", "SEO 标题")}}</label><input type="text" data-wb-setting="settings.seo.title" value="{{.Settings.SEOTitle}}" placeholder="{{t("workbench.ui.settings.seoTitlePlaceholder", "浏览器标签页与搜索结果标题")}}"></div>
-<div class="wb-field"><label>{{t("workbench.ui.settings.seoDescription", "SEO 描述")}}</label><textarea rows="3" data-wb-setting="settings.seo.description" placeholder="{{t("workbench.ui.settings.seoDescriptionPlaceholder", "搜索结果里的摘要文案")}}">{{.Settings.SEODescription}}</textarea></div>
-<div class="wb-field"><label>{{t("workbench.ui.settings.focusKeyword", "焦点关键词")}}</label><input type="text" data-wb-setting="settings.seo.focusKeyword" value="{{.Settings.FocusKeyword}}" placeholder="{{t("workbench.ui.settings.focusKeywordPlaceholder", "如 disposable vape")}}"></div>
-<div class="wb-field"><label>{{t("workbench.ui.settings.canonical", "Canonical 链接")}}</label><input type="text" data-wb-setting="settings.seo.canonical" value="{{.Settings.Canonical}}" placeholder="{{t("workbench.ui.settings.canonicalPlaceholder", "规范链接，留空则由页面 URL 推导")}}"></div>
-<div class="wb-field"><label>{{t("workbench.ui.settings.ogImage", "社交分享图")}}</label><input type="text" data-wb-setting="settings.seo.ogImage" value="{{.Settings.OGImage}}" placeholder="{{t("workbench.ui.settings.ogImagePlaceholder", "OG/Twitter 卡片图，建议 1200×630")}}"></div>
+<div class="wb-field"><label>{{t("wbCfgSeoTitle", "SEO 标题")}}</label><input type="text" data-wb-setting="settings.seo.title" value="{{.Settings.SEOTitle}}" placeholder="{{t("wbCfgSeoTitlePh", "浏览器标签页与搜索结果标题")}}"></div>
+<div class="wb-field"><label>{{t("wbCfgSeoDesc", "SEO 描述")}}</label><textarea rows="3" data-wb-setting="settings.seo.description" placeholder="{{t("wbCfgSeoDescPh", "搜索结果里的摘要文案")}}">{{.Settings.SEODescription}}</textarea></div>
+<div class="wb-field"><label>{{t("wbFocusKeyword", "焦点关键词")}}</label><input type="text" data-wb-setting="settings.seo.focusKeyword" value="{{.Settings.FocusKeyword}}" placeholder="{{t("wbCfgFocusKwPh", "如 disposable vape")}}"></div>
+<div class="wb-field"><label>{{t("wbCfgCanonical", "Canonical 链接")}}</label><input type="text" data-wb-setting="settings.seo.canonical" value="{{.Settings.Canonical}}" placeholder="{{t("wbCanonicalHint", "规范链接，留空则由页面 URL 推导")}}"></div>
+<div class="wb-field"><label>{{t("wbSettingsOgImg", "社交分享图")}}</label><input type="text" data-wb-setting="settings.seo.ogImage" value="{{.Settings.OGImage}}" placeholder="{{t("wbCfgOgImagePh", "OG/Twitter 卡片图，建议 1200×630")}}"></div>
 <div class="wb-field wb-field-seg">
-    <label>{{t("workbench.ui.settings.schemaType", "结构化数据")}}</label>
+    <label>{{t("wbCfgSchemaType", "结构化数据")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == ""}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="">{{t("workbench.ui.settings.schemaAuto", "自动")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "website"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="website">{{t("workbench.ui.settings.schemaWebsite", "网站")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "article"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="article">{{t("workbench.ui.settings.schemaArticle", "文章")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "product"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="product">{{t("workbench.ui.settings.schemaProduct", "商品")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == ""}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="">{{t("wbCfgSchemaAuto", "自动")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "website"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="website">{{t("wbCfgSchemaSite", "网站")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "article"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="article">{{t("wbSchemaArticle", "文章")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "product"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="product">{{t("wbCfgSchemaProd", "商品")}}</button>
         <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "faq"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="faq">FAQ</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
-    <label>{{t("workbench.ui.settings.robotsIndex", "搜索引擎收录")}}</label>
+    <label>{{t("wbRobotsIndex", "搜索引擎收录")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsIndex == ""}} is-active{{end}}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="">{{t("workbench.ui.settings.indexOn", "索引")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsIndex == "noindex"}} is-active{{end}}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="noindex">{{t("workbench.ui.settings.indexOff", "不索引")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.RobotsIndex == ""}} is-active{{end}}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="">{{t("wbCfgIndexOn", "索引")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.RobotsIndex == "noindex"}} is-active{{end}}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="noindex">{{t("wbCfgIndexOff", "不索引")}}</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
-    <label>{{t("workbench.ui.settings.robotsFollow", "链接跟踪")}}</label>
+    <label>{{t("wbRobotsFollow", "链接跟踪")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsFollow == ""}} is-active{{end}}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="">{{t("workbench.ui.settings.followOn", "跟随")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsFollow == "nofollow"}} is-active{{end}}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="nofollow">{{t("workbench.ui.settings.followOff", "不跟随")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.RobotsFollow == ""}} is-active{{end}}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="">{{t("wbCfgFollowOn", "跟随")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.RobotsFollow == "nofollow"}} is-active{{end}}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="nofollow">{{t("wbCfgFollowOff", "不跟随")}}</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("workbench.ui.settings.secondaryKeywords", "次级关键词")}}</label><input type="text" data-wb-setting="settings.seo.secondaryKeywords" data-wb-kind="list" value="{{.Settings.SecondaryKeywords}}" placeholder="{{t("workbench.ui.settings.secondaryKeywordsPlaceholder", "空格分隔，如 puff count battery")}}"></div>
+<div class="wb-field"><label>{{t("wbSecondaryKws", "次级关键词")}}</label><input type="text" data-wb-setting="settings.seo.secondaryKeywords" data-wb-kind="list" value="{{.Settings.SecondaryKeywords}}" placeholder="{{t("wbCfgSecKwsHint", "空格分隔，如 puff count battery")}}"></div>
 <div class="wb-field wb-field-seg">
-    <label>{{t("workbench.ui.settings.intent", "查询意图")}}</label>
+    <label>{{t("wbCfgIntent", "查询意图")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "informational"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="informational">{{t("workbench.ui.settings.intentInformational", "信息型")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "commercial"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="commercial">{{t("workbench.ui.settings.intentCommercial", "商业型")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "transactional"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="transactional">{{t("workbench.ui.settings.intentTransactional", "交易型")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "local"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="local">{{t("workbench.ui.settings.intentLocal", "本地型")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "informational"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="informational">{{t("wbCfgIntentInfo", "信息型")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "commercial"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="commercial">{{t("wbIntentCommerc", "商业型")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "transactional"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="transactional">{{t("wbCfgIntentTxn", "交易型")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "local"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="local">{{t("wbIntentLocal", "本地型")}}</button>
     </div>
 </div>
 {* 访问权限（PIPE-6 AccessGuard）：公开 / 密码 / 登录（仅已登录访客可见）。
@@ -65,19 +65,19 @@
    借下面那个 data-wb-apply 的隐藏字段回填哈希 —— 哈希只在**刚设置**时出现，
    平时不回填 value（模板里绝不烘入已有哈希）。 *}
 <div class="wb-field wb-field-seg">
-    <label>{{t("workbench.ui.settings.access", "访问权限")}}</label>
+    <label>{{t("wbSettingsAcc", "访问权限")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "public"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="">{{t("workbench.ui.settings.accessPublic", "公开")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "password"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="password">{{t("workbench.ui.settings.accessPassword", "密码")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "members"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="members">{{t("workbench.ui.settings.accessMembers", "登录可见")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "public"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="">{{t("wbAccessPublic", "公开")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "password"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="password">{{t("wbCfgAccessPass", "密码")}}</button>
+        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "members"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="members">{{t("wbAccessMembers", "登录可见")}}</button>
     </div>
 </div>
 {{if .Settings.AccessType == "password"}}
 <div class="wb-field">
-    <label>{{t("workbench.ui.settings.accessPasswordLabel", "访问密码")}}：{{if .Settings.AccessPasswordSet}}{{t("workbench.ui.settings.accessPasswordSet", "已设置")}}{{else}}{{t("workbench.ui.settings.accessPasswordUnset", "未设置")}}{{end}}</label>
+    <label>{{t("wbAccessPassLbl", "访问密码")}}：{{if .Settings.AccessPasswordSet}}{{t("wbAccessPassSet", "已设置")}}{{else}}{{t("wbAccPassUnset", "未设置")}}{{end}}</label>
     <div class="wb-access-row">
-        <input type="password" name="wb-access-password" autocomplete="new-password" maxlength="72" placeholder="{{t("workbench.ui.settings.accessPasswordPlaceholder", "输入新密码后点「设置」")}}">
-        <button type="button" class="wb-access-apply" data-wb-access-set>{{t("workbench.ui.settings.accessApply", "设置")}}</button>
+        <input type="password" name="wb-access-password" autocomplete="new-password" maxlength="72" placeholder="{{t("wbAccPasswordPh", "输入新密码后点「设置」")}}">
+        <button type="button" class="wb-access-apply" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
     </div>
     {{if .Settings.AccessError}}<p class="wb-field-err">{{.Settings.AccessError}}</p>{{end}}
 </div>
@@ -173,9 +173,9 @@
 {* 主题覆盖：本页只写与站点主题不同的项，留空即继承（主题 → 页面 → 组件 三层继承的中间层）。
    合并与快照在保存路径完成（page/service.mergeActiveTheme），产物里仍是完整主题变量。 *}
 {{if .Settings.ThemeOverrides}}
-<div class="wb-palette-group">{{t("workbench.ui.settings.themeOverride", "主题覆盖（留空 = 跟随站点主题）")}}</div>
+<div class="wb-palette-group">{{t("wbThemeOverride", "主题覆盖（留空 = 跟随站点主题）")}}</div>
 {{range _, f := .Settings.ThemeOverrides}}
-<div class="wb-field"><label>{{f.Label}}</label><input type="text" data-wb-setting="{{f.Path}}" value="{{f.Value}}" placeholder="{{t("workbench.ui.settings.themeOverridePlaceholder", "留空跟随站点主题")}}" spellcheck="false"></div>
+<div class="wb-field"><label>{{f.Label}}</label><input type="text" data-wb-setting="{{f.Path}}" value="{{f.Value}}" placeholder="{{t("wbThmOverridePh", "留空跟随站点主题")}}" spellcheck="false"></div>
 {{end}}
 {{end}}
 {* 评分区占位：客户端随后请求 /workbench/seo-score-panel 填入 *}

@@ -42,7 +42,7 @@ func TestAdminLoginLockedAccountReturns423(t *testing.T) {
 	// 词库固定成已知成品句，避免依赖仓库里的 seed 文案。
 	// %s 是剩余时长参数，由 service 拼进 key 的 | 段，出口逐段取词后填进去。
 	const (
-		zhMessageKey = "ErrAccountLocked"
+		zhMessageKey = "ErrAccountLock"
 		zhTemplate   = "TEST-LOCKED-ZH-还需 %s"
 	)
 	i18n.InjectForTest(map[string]map[string]string{
@@ -113,7 +113,7 @@ func TestAdminLoginLockedAccountReturns423(t *testing.T) {
 	}
 
 	// 裸 key 不得上屏：成品句里出现 ErrAccountLocked 就说明取词失败退了 key。
-	for _, leaked := range []string{"ErrAccountLocked", "admin.err", "%s", "%!"} {
+	for _, leaked := range []string{"ErrAccountLock", "admin.err", "%s", "%!"} {
 		if strings.Contains(std.Message, leaked) {
 			t.Fatalf("锁定文案里出现了不该出现的片段 %q：%q", leaked, std.Message)
 		}

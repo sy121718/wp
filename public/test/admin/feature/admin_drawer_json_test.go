@@ -159,7 +159,7 @@ func TestAdminDrawerGetFollowsRequestLanguage(t *testing.T) {
 	var first []byte
 	for _, lang := range []string{"zh-CN", "en-US", "zh-CN"} {
 		var want string
-		if err := db.Table("sys_i18n").Select("item_value").Where("item_key = ? AND lang = ?", "admin.roles.perm.action.save", lang).Scan(&want).Error; err != nil {
+		if err := db.Table("sys_i18n").Select("item_value").Where("item_key = ? AND lang = ?", "rolePermActSave", lang).Scan(&want).Error; err != nil {
 			t.Fatal(err)
 		}
 		code, body := fetchDrawer(t, engine, path, lang)

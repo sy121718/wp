@@ -35,6 +35,6 @@
             <input class="form-input" id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
             {{yield fieldClose()}}
         </div>
-    {{yield formClose(cancelHref=cancelHref, cancelLabel=t("admin.common.action.cancel", "取消"), saveLabel=t("admin.inventory.reasons.create", "新建自定义原因"), allowed=isset(.Buttons["inventory.reason_create"]))}}
+    {{yield formClose(cancelHref=cancelHref, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("admin.inventory.reasons.create", "新建自定义原因"), allowed=isset(.Buttons["inventory.reason_create"]))}}
 </div>
 {{end}}

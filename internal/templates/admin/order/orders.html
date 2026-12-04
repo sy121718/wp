@@ -87,7 +87,7 @@
                     "hint", "",
                     "showActions", "0")}}
                 <div class="filter-field">
-                    <label for="orders-filter-keyword">{{t("admin.common.field.keyword", "关键词")}}</label>
+                    <label for="orders-filter-keyword">{{t("uiFieldKeyword", "关键词")}}</label>
                     <input type="text" class="form-input filter-search" id="orders-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商")}}" autocomplete="off">
                 </div>
                 {* 来源维度（B7）：有对应事实的维度才落到筛选条上 —— orders.created_via 是真的列，
@@ -141,7 +141,7 @@
         <form method="post" id="ord-list-form">
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(orders) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("admin.orders.bulk.target", "目标状态")}}">
                     {* 通用流转的三个目标：取消与退款各有独立用例（走通用入口必被拒绝）。 *}
                     <option value="paid">{{statusLabel("paid")}}</option>
@@ -182,13 +182,13 @@
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide orders-page-table">
             <thead>
-            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th><th>{{t("admin.orders.col.order_no", "订单号")}}</th><th>{{t("admin.orders.col.status", "状态")}}</th><th>{{t("admin.orders.col.fulfillment", "履约")}}</th><th>{{t("admin.orders.col.created_via", "来源")}}</th><th>{{t("admin.orders.col.customer", "客户")}}</th><th>{{t("admin.orders.col.amount", "金额")}}</th><th>{{t("admin.orders.col.payment", "支付方式")}}</th><th>{{t("admin.orders.col.created_at", "下单时间")}}</th><th class="col-actions">{{t("admin.orders.col.actions", "操作")}}</th></tr>
+            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.orders.col.order_no", "订单号")}}</th><th>{{t("admin.orders.col.status", "状态")}}</th><th>{{t("admin.orders.col.fulfillment", "履约")}}</th><th>{{t("admin.orders.col.created_via", "来源")}}</th><th>{{t("admin.orders.col.customer", "客户")}}</th><th>{{t("admin.orders.col.amount", "金额")}}</th><th>{{t("admin.orders.col.payment", "支付方式")}}</th><th>{{t("admin.orders.col.created_at", "下单时间")}}</th><th class="col-actions">{{t("admin.orders.col.actions", "操作")}}</th></tr>
             </thead>
             <tbody>
             {{if len(orders) == 0}}
             <tr><td colspan="10" class="cell-wrap">
                 {{if .LoadErr != ""}}
-                {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
+                {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
                 {{else if len(.Projects) == 0}}
                 {{yield emptyStateOpen()}}
                     <p class="empty-title">{{t("admin.orders.no_project.heading", "还没有站点工程")}}</p>
@@ -213,7 +213,7 @@
             {{else}}
             {{range _, o := orders}}
             <tr>
-                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}"></td>
+                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                 <td data-label="{{t("admin.orders.col.order_no", "订单号")}}"><a class="row-title-link" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
                 <td data-label="{{t("admin.orders.col.status", "状态")}}">{{badge(o.StatusTone, statusLabel(o.Status))}}</td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}

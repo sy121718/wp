@@ -55,8 +55,8 @@
                    placeholder="{{ t("admin.article.list.filterPlaceholder", "文章标题 / 路径") }}" autocomplete="off">
         </div>
         <div class="filter-actions">
-            <button type="submit" class="btn btn-primary">{{t("admin.common.filter.submit", "筛选")}}</button>
-            <a class="btn" href="{{clearFilterURL}}">{{t("admin.common.action.reset", "重置")}}</a>
+            <button type="submit" class="btn btn-primary">{{t("uiFilterSubmit", "筛选")}}</button>
+            <a class="btn" href="{{clearFilterURL}}">{{t("uiActionReset", "重置")}}</a>
         </div>
     </form>
     {{yield listFilterClose()}}
@@ -84,8 +84,8 @@
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if !.Empty}}
-        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-            {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.article.list.bulkDeleteConfirm", "删除选中的文章？引用它们的页面会在下次构建时失去内容。"), danger=true)}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.article.list.bulkDeleteConfirm", "删除选中的文章？引用它们的页面会在下次构建时失去内容。"), danger=true)}}
         {{yield bulkBarClose()}}
         {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.article.list.tableAria", "文章列表") }}">
@@ -93,7 +93,7 @@
                 <thead>
                 <tr>
                     <th class="col-check">
-                        <input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}">
+                        <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                     </th>
                     <th>{{ t("admin.article.list.colTitle", "标题") }}</th>
                     <th>{{ t("admin.article.list.colSlug", "路径") }}</th>
@@ -111,7 +111,7 @@
                     {{yield emptyStateOpen()}}
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("admin.article.list.filterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
-                        <div class="empty-actions"><a class="btn" href="{{clearFilterURL}}">{{t("admin.common.action.reset", "重置")}}</a></div>
+                        <div class="empty-actions"><a class="btn" href="{{clearFilterURL}}">{{t("uiActionReset", "重置")}}</a></div>
                         {{else}}
                         <p class="empty-title">{{ t("admin.article.list.emptyTitle", "还没有文章") }}</p>
                         {{if canCreate}}
@@ -126,7 +126,7 @@
                 {{range _, r := rows}}
                 <tr>
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
+                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                     </td>
                     <td><a class="row-title-link" href="{{r.EditURL}}">{{r.Title}}</a></td>
                     <td class="text-mono">{{r.Slug}}</td>

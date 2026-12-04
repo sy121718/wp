@@ -198,7 +198,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		view.IsDrawer = true
 		view.DrawerSide = p.Drawer.Side
 		view.DrawerOverlay = p.Drawer.Overlay
-		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
+		view.CloseLabel = ctx.Text("navActClose", "关闭")
 		if ctx.PrimaryCopy() {
 			view.DrawerTriggerID = p.Drawer.TriggerID
 		}

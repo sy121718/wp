@@ -29,7 +29,7 @@
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/membership">
-            <label class="sr-only" for="ms-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+            <label class="sr-only" for="ms-project">{{ t("uiFieldProject", "站点工程") }}</label>
             <select class="form-select" id="ms-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -47,7 +47,7 @@
                 <th>{{ t("admin.membership.tier.col.sort", "高低") }}</th>
                 <th>{{ t("admin.membership.tier.col.default", "默认") }}</th>
                 <th>{{ t("admin.membership.tier.col.entitlements", "权益") }}</th>
-                <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
+                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr></thead>
             <tbody>
             {{if !.HasTiers}}
@@ -67,7 +67,7 @@
                     {{if r.HasDiscount}}{{ t("admin.membership.entitlement.kind.discount", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
                 </td>
                 <td class="col-actions">
-                    <a class="btn btn-sm" href="/admin/membership/tiers/edit?project={{selectedProject}}&edit={{r.ID}}">{{ t("admin.common.action.edit", "编辑") }}</a>
+                    <a class="btn btn-sm" href="/admin/membership/tiers/edit?project={{selectedProject}}&edit={{r.ID}}">{{ t("uiActionEdit", "编辑") }}</a>
                 </td>
             </tr>
             {{end}}

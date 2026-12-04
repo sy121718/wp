@@ -60,15 +60,15 @@
             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{if len(items) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), danger=true)}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.redirect.list.aria", "重定向列表")}}">
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th>
+                    <th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>
                     <th>{{t("admin.redirect.col.source", "源路径")}}</th>
                     <th>{{t("admin.redirect.col.target", "目标路径")}}</th>
                     <th>{{t("admin.redirect.col.status", "状态")}}</th>
@@ -81,7 +81,7 @@
                 {{if len(items) == 0}}
                 <tr><td colspan="7" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        <p class="empty-title">{{t("admin.redirect.empty.title", "还没有重定向")}}</p>
+                        <p class="empty-title">{{t("redirEmptyTitle", "还没有重定向")}}</p>
                         <div class="empty-actions">
                             <a class="btn btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</a>
                             <a class="btn" href="/admin/pages">{{t("admin.redirect.empty.action", "去页面管理改 URL")}}</a>
@@ -92,7 +92,7 @@
                 {{range i, it := items}}
                 <tr>
                     <td class="col-check">
-                        <input type="checkbox" name="paths" value="{{it.SourcePath}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
+                        <input type="checkbox" name="paths" value="{{it.SourcePath}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
                     <td><code>{{it.SourcePath}}</code></td>
                     <td>

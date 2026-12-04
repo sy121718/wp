@@ -2,12 +2,12 @@
    各模块在自己的表单外壳里 include 它：端点必须写成模块模板里的字面量。
    上下文：assignment.FormView：Admins / Roles / LoadErr。 *}
 {{if .LoadErr}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
-<p class="form-hint">{{t("admin.assign.hint", "被分配的管理员和角色成员会在「我的」列表里看到这条记录；取消全部勾选等于收回分配。")}}</p>
+<p class="form-hint">{{t("asnHint", "被分配的管理员和角色成员会在「我的」列表里看到这条记录；取消全部勾选等于收回分配。")}}</p>
 
 <div class="form-field">
-    <span class="form-label">{{t("admin.assign.admins", "管理员")}}</span>
+    <span class="form-label">{{t("asnAdmins", "管理员")}}</span>
     {{if len(.Admins) == 0}}
-    <p class="hint">{{t("admin.assign.noAdmins", "没有可选的管理员。")}}</p>
+    <p class="hint">{{t("asnNoAdmins", "没有可选的管理员。")}}</p>
     {{else}}
     <div class="form-grid">
         {{range _, a := .Admins}}
@@ -18,9 +18,9 @@
 </div>
 
 <div class="form-field">
-    <span class="form-label">{{t("admin.assign.roles", "角色")}}</span>
+    <span class="form-label">{{t("asnRoles", "角色")}}</span>
     {{if len(.Roles) == 0}}
-    <p class="hint">{{t("admin.assign.noRoles", "没有可分配的角色。")}}</p>
+    <p class="hint">{{t("asnNoRoles", "没有可分配的角色。")}}</p>
     {{else}}
     <div class="form-grid">
         {{range _, r := .Roles}}

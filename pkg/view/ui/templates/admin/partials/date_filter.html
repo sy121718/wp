@@ -49,30 +49,30 @@
 <form method="get" action="{{ .["formAction"] }}">
     {{end}}
 <div class="date-filter" data-wb-daterange
-     data-wb-placeholder="{{ t("admin.common.filter.placeholder", "选择日期区间") }}"
-     data-wb-sep="{{ t("admin.common.filter.sep", "至") }}"
-     data-wb-clear="{{ t("admin.common.filter.clear", "清除") }}">
-    <label class="sr-only" for="{{ .["idPrefix"] + "-from" }}">{{ t("admin.common.filter.from", "开始日期") }}</label>
+     data-wb-placeholder="{{ t("uiFilterHint", "选择日期区间") }}"
+     data-wb-sep="{{ t("uiFilterSep", "至") }}"
+     data-wb-clear="{{ t("uiFilterClear", "清除") }}">
+    <label class="sr-only" for="{{ .["idPrefix"] + "-from" }}">{{ t("uiFilterFrom", "开始日期") }}</label>
     <input type="date" class="form-input date-filter-date" id="{{ .["idPrefix"] + "-from" }}"
            name="{{ .["fromName"] }}" value="{{ .["from"] }}">
     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
     <input type="date" class="form-input date-filter-date" id="{{ .["idPrefix"] + "-to" }}"
            name="{{ .["toName"] }}" value="{{ .["to"] }}">
-    <label class="sr-only" for="{{ .["idPrefix"] + "-to" }}">{{ t("admin.common.filter.to", "结束日期") }}</label>
+    <label class="sr-only" for="{{ .["idPrefix"] + "-to" }}">{{ t("uiFilterTo", "结束日期") }}</label>
     {* 快捷区间：文案在这里，区间计算在 ui/daterange.js。取值恒为 custom —— from/to 才是真源。 *}
     <input type="hidden" name="{{ .["presetName"] }}" value="custom" data-wb-preset-value>
     <div class="wbd-presets" data-wb-presets hidden>
-        <button type="button" class="wbd-preset" data-preset="today">{{ t("admin.common.filter.preset.today", "今天") }}</button>
-        <button type="button" class="wbd-preset" data-preset="yesterday">{{ t("admin.common.filter.preset.yesterday", "昨天") }}</button>
-        <button type="button" class="wbd-preset" data-preset="week">{{ t("admin.common.filter.preset.week", "本周") }}</button>
-        <button type="button" class="wbd-preset" data-preset="month">{{ t("admin.common.filter.preset.month", "本月") }}</button>
-        <button type="button" class="wbd-preset" data-preset="lastMonth">{{ t("admin.common.filter.preset.lastMonth", "上个月") }}</button>
-        <button type="button" class="wbd-preset" data-preset="halfYear">{{ t("admin.common.filter.preset.halfYear", "近半年") }}</button>
-        <button type="button" class="wbd-preset" data-preset="year">{{ t("admin.common.filter.preset.year", "本年") }}</button>
+        <button type="button" class="wbd-preset" data-preset="today">{{ t("uiRangeToday", "今天") }}</button>
+        <button type="button" class="wbd-preset" data-preset="yesterday">{{ t("uiRangePrevDay", "昨天") }}</button>
+        <button type="button" class="wbd-preset" data-preset="week">{{ t("uiRangeWeek", "本周") }}</button>
+        <button type="button" class="wbd-preset" data-preset="month">{{ t("uiRangeMonth", "本月") }}</button>
+        <button type="button" class="wbd-preset" data-preset="lastMonth">{{ t("uiRangePrevMon", "上个月") }}</button>
+        <button type="button" class="wbd-preset" data-preset="halfYear">{{ t("uiRangeHalfYear", "近半年") }}</button>
+        <button type="button" class="wbd-preset" data-preset="year">{{ t("uiRangeYear", "本年") }}</button>
     </div>
     {{if .["showActions"] != "0"}}
-    <button type="submit" class="btn btn-sm">{{ t("admin.common.filter.submit", "查询") }}</button>
-    {{if .["resetHref"]}}<a class="btn btn-sm btn-ghost" href="{{ .["resetHref"] }}">{{ t("admin.common.filter.reset", "重置") }}</a>{{end}}
+    <button type="submit" class="btn btn-sm">{{ t("uiFilterSubmit", "查询") }}</button>
+    {{if .["resetHref"]}}<a class="btn btn-sm btn-ghost" href="{{ .["resetHref"] }}">{{ t("uiFilterReset", "重置") }}</a>{{end}}
     {{end}}
 </div>
 {{if .["formAction"]}}

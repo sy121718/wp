@@ -1,109 +1,109 @@
 package workbenchenums
 
-const OutlineToggle = "workbench.outline.toggle"
+const OutlineToggle = "wbOutToggle"
 
-const OutlineHiddenHint = "workbench.outline.hiddenHint"
+const OutlineHiddenHint = "wbOutHiddenHint"
 
-const OutlineHiddenBadge = "workbench.outline.hiddenBadge"
+const OutlineHiddenBadge = "wbOutHiddenTag"
 
-const OutlineLockedHint = "workbench.outline.lockedHint"
+const OutlineLockedHint = "wbOutLockedHint"
 
-const OutlineLockedBadge = "workbench.outline.lockedBadge"
+const OutlineLockedBadge = "wbOutLockBadge"
 
-const OutlineOpUp = "workbench.outline.op.up"
+const OutlineOpUp = "wbOutOpUp"
 
-const OutlineOpDown = "workbench.outline.op.down"
+const OutlineOpDown = "wbOutOpDown"
 
-const OutlineOpDup = "workbench.outline.op.dup"
+const OutlineOpDup = "wbOutOpDup"
 
-const OutlineOpDel = "workbench.outline.op.del"
+const OutlineOpDel = "wbOutOpDel"
 
-const InspectorSectionContent = "workbench.inspector.section.content"
+const InspectorSectionContent = "wbInsSectionCnt"
 
-const InspectorSectionStyle = "workbench.inspector.section.style"
+const InspectorSectionStyle = "wbSecStyle"
 
-const InspectorSectionLayout = "workbench.inspector.section.layout"
+const InspectorSectionLayout = "wbInsSectionLay"
 
-const InspectorSectionBackground = "workbench.inspector.section.background"
+const InspectorSectionBackground = "wbSecBackground"
 
-const InspectorSectionBorder = "workbench.inspector.section.border"
+const InspectorSectionBorder = "wbSecBorder"
 
-const InspectorSectionTransform = "workbench.inspector.section.transform"
+const InspectorSectionTransform = "wbSecTransform"
 
-const InspectorSectionMotion = "workbench.inspector.section.motion"
+const InspectorSectionMotion = "wbSecMotion"
 
-const InspectorSectionHover = "workbench.inspector.section.hover"
+const InspectorSectionHover = "wbSecHover"
 
-const InspectorSectionResponsive = "workbench.inspector.section.responsive"
+const InspectorSectionResponsive = "wbSecResponsive"
 
 // 原来的 InspectorSectionAdvanced（高级）已删除：渐变文字并入基础样式，
 // CSS 类 / CSS ID 两个字段整体移除，分组位置改由「自定义 CSS」占用。
 // 那一组的标题暂不走词库（词库种子参与 schema 摘要校验，加词要走 schema-adopt）。
 
-const InspectorCorners = "workbench.inspector.corners"
+const InspectorCorners = "wbInsCorners"
 
-const InspectorCornerTopLeft = "workbench.inspector.corner.topLeft"
+const InspectorCornerTopLeft = "wbCornerTopL"
 
-const InspectorCornerTopRight = "workbench.inspector.corner.topRight"
+const InspectorCornerTopRight = "wbCornerTopR"
 
-const InspectorCornerBottomRight = "workbench.inspector.corner.bottomRight"
+const InspectorCornerBottomRight = "wbCornerBotR"
 
-const InspectorCornerBottomLeft = "workbench.inspector.corner.bottomLeft"
+const InspectorCornerBottomLeft = "wbCornerBotL"
 
-const InspectorBpDesktop = "workbench.inspector.bp.desktop"
+const InspectorBpDesktop = "wbInsBpDesktop"
 
-const InspectorBpTablet = "workbench.inspector.bp.tablet"
+const InspectorBpTablet = "wbInsBpTablet"
 
-const InspectorBpMobile = "workbench.inspector.bp.mobile"
+const InspectorBpMobile = "wbInsBpMobile"
 
-const InspectorDirTop = "workbench.inspector.dir.top"
+const InspectorDirTop = "wbInsDirTop"
 
-const InspectorDirRight = "workbench.inspector.dir.right"
+const InspectorDirRight = "wbInsDirRight"
 
-const InspectorDirBottom = "workbench.inspector.dir.bottom"
+const InspectorDirBottom = "wbInsDirBottom"
 
-const InspectorDirLeft = "workbench.inspector.dir.left"
+const InspectorDirLeft = "wbInsDirLeft"
 
-const InspectorPhClasses = "workbench.inspector.ph.classes"
+const InspectorPhClasses = "wbInsPhClasses"
 
-const InspectorPhCSSDecls = "workbench.inspector.ph.cssDecls"
+const InspectorPhCSSDecls = "wbInsPhCssDecls"
 
-const InspectorPhDimension = "workbench.inspector.ph.dimension"
+const InspectorPhDimension = "wbDimHint"
 
-const InspectorNavAny = "workbench.inspector.nav.any"
+const InspectorNavAny = "wbInsNavAny"
 
-const InspectorNavKindHeader = "workbench.inspector.nav.kind.header"
+const InspectorNavKindHeader = "wbKindHeader"
 
-const InspectorNavKindHeaderMobile = "workbench.inspector.nav.kind.headerMobile"
+const InspectorNavKindHeaderMobile = "wbMobHeader"
 
-const InspectorNavKindFooter = "workbench.inspector.nav.kind.footer"
+const InspectorNavKindFooter = "wbKindFooter"
 
-const InspectorNavKindFooterMobile = "workbench.inspector.nav.kind.footerMobile"
+const InspectorNavKindFooterMobile = "wbMobFooter"
 
-const InspectorRepeaterMoveUp = "workbench.inspector.repeater.moveUp"
+const InspectorRepeaterMoveUp = "wbRepUp"
 
-const InspectorRepeaterMoveDown = "workbench.inspector.repeater.moveDown"
+const InspectorRepeaterMoveDown = "wbRepDown"
 
-const InspectorRepeaterRemove = "workbench.inspector.repeater.remove"
+const InspectorRepeaterRemove = "wbRepRemove"
 
-const InspectorRepeaterMatched = "workbench.inspector.repeater.matched"
+const InspectorRepeaterMatched = "wbRepMatch"
 
-const InspectorRepeaterMismatch = "workbench.inspector.repeater.mismatch"
+const InspectorRepeaterMismatch = "wbRepMismatch"
 
-const BridgeInsert = "workbench.bridge.insert"
+const BridgeInsert = "wbBrInsert"
 
-const BridgeEditText = "workbench.bridge.editText"
+const BridgeEditText = "wbBrEditText"
 
-const BridgeCopy = "workbench.bridge.copy"
+const BridgeCopy = "wbBrCopy"
 
-const BridgeCut = "workbench.bridge.cut"
+const BridgeCut = "wbBrCut"
 
-const BridgePasteInside = "workbench.bridge.pasteInside"
+const BridgePasteInside = "wbBrPasteInside"
 
-const BridgeMoveUp = "workbench.bridge.moveUp"
+const BridgeMoveUp = "wbBrMoveUp"
 
-const BridgeMoveDown = "workbench.bridge.moveDown"
+const BridgeMoveDown = "wbBrMoveDown"
 
-const BridgeDelete = "workbench.bridge.delete"
+const BridgeDelete = "wbBrDelete"
 
-const BridgeHoverLift = "workbench.bridge.hoverLift"
+const BridgeHoverLift = "wbBrHoverLift"

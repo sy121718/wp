@@ -46,9 +46,9 @@
 
 {* listCardTools：统一工具栏（视图切换 / 字段显示 / 刷新）。由脚本接管行为。 *}
 {{block listCardTools()}}<div class="list-card-tools">
-        <button type="button" class="list-tool-btn" data-list-view-toggle aria-label="{{ t("admin.common.view.toggle", "切换视图") }}" title="{{ t("admin.common.view.toggle", "切换视图") }}">{{ icon("layout-grid") }}<span class="list-tool-label">{{ t("admin.common.view.cards", "卡片") }}</span></button>
-        <button type="button" class="list-tool-btn" data-list-columns-toggle aria-label="{{ t("admin.common.view.columns", "字段显示") }}" title="{{ t("admin.common.view.columns", "字段显示") }}">{{ icon("columns-3-cog") }}</button>
-        <button type="button" class="list-tool-btn" data-list-refresh aria-label="{{ t("admin.common.view.refresh", "刷新") }}" title="{{ t("admin.common.view.refresh", "刷新") }}">{{ icon("refresh-cw") }}</button>
+        <button type="button" class="list-tool-btn" data-list-view-toggle aria-label="{{ t("uiViewToggle", "切换视图") }}" title="{{ t("uiViewToggle", "切换视图") }}">{{ icon("layout-grid") }}<span class="list-tool-label">{{ t("uiViewCards", "卡片") }}</span></button>
+        <button type="button" class="list-tool-btn" data-list-columns-toggle aria-label="{{ t("uiViewColumns", "字段显示") }}" title="{{ t("uiViewColumns", "字段显示") }}">{{ icon("columns-3-cog") }}</button>
+        <button type="button" class="list-tool-btn" data-list-refresh aria-label="{{ t("uiViewRefresh", "刷新") }}" title="{{ t("uiViewRefresh", "刷新") }}">{{ icon("refresh-cw") }}</button>
     </div>{{end}}
 
 {* listCardHeadClose：关闭动作区与标题行。 *}

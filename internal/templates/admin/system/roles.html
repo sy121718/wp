@@ -20,14 +20,14 @@
     {* 新建 / 编辑各自是独立页面：列表只保留读与行内删除，不在这里展开实体表单。 *}
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/roles">
-        <input type="text" name="keyword" value="{{.["FilterKeyword"]}}" placeholder="{{ t("admin.roles.ph.keyword", "关键词：编码 / 名称 / 备注") }}" aria-label="{{ t("admin.roles.ph.keyword", "关键词：编码 / 名称 / 备注") }}" class="form-input filter-search">
-        <button type="submit" class="btn">{{ t("admin.roles.action.filter", "筛选") }}</button>
-        <a class="btn btn-ghost" href="/admin/roles">{{ t("admin.roles.action.reset", "重置") }}</a>
+        <input type="text" name="keyword" value="{{.["FilterKeyword"]}}" placeholder="{{ t("rolePhKeyword", "关键词：编码 / 名称 / 备注") }}" aria-label="{{ t("rolePhKeyword", "关键词：编码 / 名称 / 备注") }}" class="form-input filter-search">
+        <button type="submit" class="btn">{{ t("roleActFilter", "筛选") }}</button>
+        <a class="btn btn-ghost" href="/admin/roles">{{ t("roleActionReset", "重置") }}</a>
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s %s%s", t("admin.roles.list.heading", "角色管理（共"), .Total, t("admin.roles.list.headingClose", "）")))}}
-        {{if isset(.Buttons["role.create"])}}<a class="btn btn-sm btn-primary" href="/admin/roles/new">＋ {{ t("admin.roles.action.create", "新建角色") }}</a>{{end}}
+    {{yield listCardOpen(title=sprintf("%s %s%s", t("roleListHeading", "角色管理（共"), .Total, t("roleListClose", "）")))}}
+        {{if isset(.Buttons["role.create"])}}<a class="btn btn-sm btn-primary" href="/admin/roles/new">＋ {{ t("roleActCreate", "新建角色") }}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -39,14 +39,14 @@
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canDelete}}{{if len(.Rows) > 0}}
-        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-            {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.roles.confirm.delete", "确认删除？"), danger=true)}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("roleConfirmDel", "确认删除？"), danger=true)}}
         {{yield bulkBarClose()}}
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table">
                 <thead>
-                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>{{end}}<th>{{ t("admin.roles.col.code", "编码") }}</th><th>{{ t("admin.roles.col.name", "名称") }}</th><th>{{ t("admin.roles.col.status", "状态") }}</th><th>{{ t("admin.roles.col.sort", "排序") }}</th><th class="col-fill">{{ t("admin.roles.col.remark", "备注") }}</th><th class="col-actions">{{ t("admin.roles.col.actions", "操作") }}</th></tr>
+                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("roleColCode", "编码") }}</th><th>{{ t("roleColName", "名称") }}</th><th>{{ t("roleColStatus", "状态") }}</th><th>{{ t("roleColSort", "排序") }}</th><th class="col-fill">{{ t("roleColRemark", "备注") }}</th><th class="col-actions">{{ t("roleColActions", "操作") }}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
@@ -54,10 +54,10 @@
                    + 有删除权限时多出来的勾选框列。 *}
                 <tr><td colspan="{{if canDelete}}7{{else}}6{{end}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        <p class="empty-title">{{ t("admin.roles.empty.title", "还没有角色") }}</p>
+                        <p class="empty-title">{{ t("roleEmptyTitle", "还没有角色") }}</p>
                         {{if isset(.Buttons["role.create"])}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/roles/new">＋ {{ t("admin.roles.action.create", "新建角色") }}</a>
+                            <a class="btn btn-primary" href="/admin/roles/new">＋ {{ t("roleActCreate", "新建角色") }}</a>
                         </div>
                         {{end}}
                     {{yield emptyStateClose()}}
@@ -65,17 +65,17 @@
                 {{else}}
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
-                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
-                <td class="text-mute">{{r.RoleCode}}{{if r.IsSystem == 1}} {{badge("mute", t("admin.roles.badge.system", "系统"))}}{{end}}</td>
+                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
+                <td class="text-mute">{{r.RoleCode}}{{if r.IsSystem == 1}} {{badge("mute", t("roleBadgeSystem", "系统"))}}{{end}}</td>
                 <td>{{if isset(.Buttons["role.update"])}}<a class="row-title-link" href="/admin/roles/edit?id={{r.ID}}">{{r.RoleName}}</a>{{else}}{{r.RoleName}}{{end}}</td>
-                <td>{{if r.Status == 1}}{{badge("success", t("admin.roles.status.enabled", "启用"))}}{{else}}{{badge("mute", t("admin.roles.status.disabled", "禁用"))}}{{end}}</td>
+                <td>{{if r.Status == 1}}{{badge("success", t("roleStatusOn", "启用"))}}{{else}}{{badge("mute", t("roleStatusOff", "禁用"))}}{{end}}</td>
                 <td>{{r.SortOrder}}</td>
                 <td class="col-fill">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="col-actions">
                     {* 权限分配按需读取 Jet 树片段，不为每行预渲染整棵权限树。 *}
-                    {{if isset(.Buttons["role.menu_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/roles/permissions/drawer?role_id={{r.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.roles.perm.title", "权限分配：")}}{{r.RoleName}}">{{t("admin.roles.action.permissions", "权限分配")}}</button>{{end}}
-                    {{if isset(.Buttons["role.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/roles/edit?id={{r.ID}}">{{t("admin.roles.action.edit", "编辑")}}</a>{{end}}
-                    {{if isset(.Buttons["role.delete"])}}<button type="submit" form="role-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("admin.roles.action.delete", "删除")}}</button>{{end}}
+                    {{if isset(.Buttons["role.menu_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/roles/permissions/drawer?role_id={{r.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("rolePermTitle", "权限分配：")}}{{r.RoleName}}">{{t("roleActionPerms", "权限分配")}}</button>{{end}}
+                    {{if isset(.Buttons["role.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/roles/edit?id={{r.ID}}">{{t("roleActionEdit", "编辑")}}</a>{{end}}
+                    {{if isset(.Buttons["role.delete"])}}<button type="submit" form="role-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("roleActDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -91,7 +91,7 @@
     {{range _, r := .Rows}}
     {{if isset(.Buttons["role.delete"])}}
     <form id="role-del-{{r.ID}}" method="post" action="/admin/roles/delete" class="hidden-form"
-          data-confirm="{{t("admin.roles.confirm.delete", "确认删除？")}}" data-confirm-danger>
+          data-confirm="{{t("roleConfirmDel", "确认删除？")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{r.ID}}">
     </form>

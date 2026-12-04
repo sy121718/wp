@@ -55,7 +55,7 @@ func (h *navigationPageHandle) navEditOwnedRow(c *gin.Context, echo navigationdt
 }
 
 const (
-	navigationsPageTitle = "MsgNavigationsTitle"
+	navigationsPageTitle = "MsgNavTitle"
 )
 
 const (

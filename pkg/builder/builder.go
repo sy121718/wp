@@ -667,7 +667,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 
 	return &CompiledPage{
-		PreviewNotice:     ctx.Text("workbench.preview.readonly", "模拟预览：不会提交真实数据，请在发布页面中操作。"),
+		PreviewNotice:     ctx.Text("wbPrevReadonly", "模拟预览：不会提交真实数据，请在发布页面中操作。"),
 		PreviewReadOnly:   cfg.mode != CompileModePublish,
 		PreviewState:      source.PreviewStateFrom(cfg.ctx),
 		Lang:              lang,

@@ -80,7 +80,7 @@
                 <th>{{ t("admin.inventory_purchases.col.status", "单据状态") }}</th>
                 <th>{{ t("admin.inventory_purchases.col.progress", "收货进度") }}</th>
                 <th>{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}</th>
-                <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
+                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
             <tbody>
@@ -88,7 +88,7 @@
             <tr><td colspan="8" class="cell-wrap">
                 {{yield emptyStateOpen()}}
                     {{if isset(.LoadFailed) && .LoadFailed}}
-                    <p class="empty-title">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
+                    <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else}}
                     <p class="empty-title">{{ t("admin.inventory_purchases.noSources.heading", "还没有启用中的货源") }}</p>
                     <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_purchases.noSources.link", "货源管理") }}</a></div>
@@ -126,7 +126,7 @@
                     {{badge("mute", o.ProgressLabel)}}
                 </td>
                 <td data-label="{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
-                <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     <a class="btn btn-sm" href="/admin/inventory/purchases/detail?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.orders.action.view", "查看详情") }}</a>
                     {{if o.Status == "ordered" || o.Status == "partial"}}
                     <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</button>

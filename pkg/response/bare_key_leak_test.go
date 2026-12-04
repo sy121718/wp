@@ -73,7 +73,7 @@ func TestArgsTextWithWordFillsPlaceholders(t *testing.T) {
 	c := missingKeyCtx(t)
 	ensureTranslateFixture(t)
 
-	got := ArgsText(c, "ErrAccountLocked", "", []string{"30 分钟"})
+	got := ArgsText(c, "ErrAccountLock", "", []string{"30 分钟"})
 	if want := "账号已被锁定，请 30 分钟 后重试"; got != want {
 		t.Fatalf("取词+填参 = %q，want %q", got, want)
 	}

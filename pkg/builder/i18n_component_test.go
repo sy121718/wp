@@ -56,12 +56,12 @@ func TestCompileComponentTextUsesI18nKey(t *testing.T) {
 	}))
 
 	wantKeys := []string{
-		"site.component.nav.label",
-		"site.component.gallery.prev",
-		"site.component.gallery.next",
-		"site.component.slider.prev",
-		"site.component.slider.next",
-		"site.component.slider.slide_label",
+		"siteNavLabel",
+		"siteGalleryPrev",
+		"siteGalleryNext",
+		"siteSliderPrev",
+		"siteSliderNext",
+		"siteSlideLabel",
 		"videoembed",
 		"site.component.countdown.days",
 		"site.component.countdown.hours",

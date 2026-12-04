@@ -92,7 +92,7 @@ func TestSprintfFillsPositionalPlaceholders(t *testing.T) {
 	}
 
 	out, err := p0plusRenderData(t,
-		`{{pg := .["Pagination"]}}{{sprintf(t("shell.pagination.info", "共 %s 条，第 %s-%s 条"), pg.Total, pg.Start, pg.End)}}`,
+		`{{pg := .["Pagination"]}}{{sprintf(t("pagerPageInfo", "共 %s 条，第 %s-%s 条"), pg.Total, pg.Start, pg.End)}}`,
 		map[string]any{
 			"Pagination": probePage{Total: 120, Page: 2, Limit: 20, Pages: 6, Start: 21, End: 40},
 		})

@@ -1,5 +1,5 @@
 <div role="status" data-cart-receipt="checkout" {{if .PaymentError}}data-payment-error{{end}} {{if .Action}}data-payment-action="{{.Action.Type}}" {{if .Action.Type == "redirect"}}data-payment-url="{{.Action.RedirectURL}}"{{else if .Action.Type == "form_post"}}data-payment-url="{{.Action.ActionURL}}"{{end}}{{end}}>
-  <h3 data-checkout-title>{{if .Paid}}{{t("site.fragment.order.status.paid", "已付款")}}{{else}}{{t("chkpending", "订单已创建，支付未完成")}}{{end}}</h3>
+  <h3 data-checkout-title>{{if .Paid}}{{t("ordPaid", "已付款")}}{{else}}{{t("chkpending", "订单已创建，支付未完成")}}{{end}}</h3>
   <p>{{t("chkorderno", "订单号：")}}<strong data-checkout-order>{{.OrderNo}}</strong></p>
   <p>{{t("chktotal", "合计：")}}<strong data-checkout-total>{{money(.Total, currencyPrefix(.Currency))}}</strong></p>
   {{if .PaymentError}}<p>{{t("cartPayFailed", "支付未成功，订单已创建，请稍后在订单中继续支付")}}</p>{{end}}

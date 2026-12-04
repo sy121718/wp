@@ -71,9 +71,9 @@ func TestLabelKeysExistInSeeds(t *testing.T) {
 	}
 
 	keys = append(keys,
-		"site.fragment.order.status.pending", "site.fragment.order.status.paid",
-		"site.fragment.order.status.shipped", "site.fragment.order.status.completed",
-		"site.fragment.order.status.cancelled", "site.fragment.order.status.refunded",
+		"ordPending", "ordPaid",
+		"ordSiteShipped", "ordCompleted",
+		"ordCanceled", "ordSiteRefund",
 	)
 	for _, key := range keys {
 		if !strings.Contains(all, key) {

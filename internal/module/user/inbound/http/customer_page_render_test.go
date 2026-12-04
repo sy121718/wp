@@ -629,7 +629,7 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
 		userenums.LabelKeyStatusActive:    {"zh-CN": "Active"},
 		userenums.LabelKeyVerified:        {"zh-CN": "Email verified"},
-		"site.fragment.order.status.paid": {"zh-CN": "Paid"},
+		"ordPaid": {"zh-CN": "Paid"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 

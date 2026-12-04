@@ -59,7 +59,7 @@
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="coupons-filter-keyword">{{t("admin.common.field.keyword", "关键词")}}</label>
+                    <label for="coupons-filter-keyword">{{t("uiFieldKeyword", "关键词")}}</label>
                     <input type="text" class="form-input filter-search" id="coupons-filter-keyword" name="keyword" value="{{.FilterKeyword}}"
                            placeholder="{{t("admin.coupons.ph.keyword_short", "券码 / 名称")}}" autocomplete="off">
                 </div>
@@ -74,7 +74,7 @@
     {{yield listCardOpen(title=listTitle)}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{base}}">
-            <label class="sr-only" for="coupons-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>
             <select class="form-select" id="coupons-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -97,7 +97,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(coupons) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <select class="form-select" name="status" form="cp-bulk-toggle-form" aria-label="{{t("admin.coupons.bulk.target", "目标状态")}}">
                     <option value="1">{{t("admin.coupons.form.enabled", "启用")}}</option>
                     <option value="0">{{t("admin.coupons.form.disabled", "停用")}}</option>
@@ -131,7 +131,7 @@
             <table class="data-table data-table-wide coupons-page-table">
             <thead>
             <tr>
-                <th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th>
+                <th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>
                 <th>{{t("admin.coupons.col.code", "券码")}}</th><th>{{t("admin.coupons.col.name", "名称")}}</th><th>{{t("admin.coupons.col.discount", "折扣")}}</th><th>{{t("admin.coupons.col.min_subtotal", "门槛")}}</th><th>{{t("admin.coupons.col.usage", "已用 / 上限")}}</th>
                 <th>{{t("admin.coupons.col.per_user", "每人限次")}}</th><th>{{t("admin.coupons.col.window", "时间窗")}}</th><th>{{t("admin.coupons.col.status", "状态")}}</th><th>{{t("admin.coupons.col.remark", "备注")}}</th><th class="col-actions">{{t("admin.coupons.col.actions", "操作")}}</th>
             </tr>
@@ -140,7 +140,7 @@
             {{if len(coupons) == 0}}
             <tr><td colspan="11" class="cell-wrap">
         {{if .LoadErr != ""}}
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
+        {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else}}
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{if !selectedProject}}{{t("admin.coupons.list.empty_no_project", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("admin.coupons.list.empty_no_match_lead", "没有匹配「")}}{{.FilterKeyword}}{{t("admin.coupons.list.empty_no_match_tail", "」的优惠码")}}{{else if .FilterStatus}}{{t("admin.coupons.list.empty_by_status", "这个状态下没有优惠码")}}{{else}}{{t("admin.coupons.list.empty_project", "这个工程还没有优惠码")}}{{end}}</p>
@@ -162,7 +162,7 @@
             {{else}}
             {{range _, cp := coupons}}
             <tr>
-                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}"></td>
+                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                 <td data-label="{{t("admin.coupons.col.code", "券码")}}"><code>{{cp.Code}}</code></td>
                 <td data-label="{{t("admin.coupons.col.name", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——

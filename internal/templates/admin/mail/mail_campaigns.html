@@ -48,14 +48,14 @@
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canDeleteCampaign}}{{if len(.Campaigns) > 0}}
-      {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("admin.mail.marketing.campaigns.bulk_delete_confirm", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+                hx-confirm="{{t("admin.mail.marketing.campaigns.bulk_delete_confirm", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.marketing.campaigns.col.name", "名称") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.status", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.progress", "进度") }}</th><th>{{t("mailCampAt", "定时发送（留空立即发送）")}}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.marketing.campaigns.col.name", "名称") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.status", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("admin.mail.marketing.campaigns.col.progress", "进度") }}</th><th>{{t("mailCampAt", "定时发送（留空立即发送）")}}</th><th class="col-actions">{{ t("admin.mail.marketing.campaigns.col.actions", "操作") }}</th></tr></thead>
       <tbody>
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
          勾选 / 名称 / 状态 / 目标标签 / 进度 / 定时 / 操作）。 *}
@@ -73,7 +73,7 @@
       {{else}}
       {{range _, cp := .Campaigns}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
+        <td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
         <td><a class="row-title-link" href="/admin/mail/campaign?id={{cp.ID}}">{{cp.Name}}</a></td>
         <td>
           {{if cp.Status == "scheduled"}}{{badge("mute", t("mailCampSch", "已定时"))}}

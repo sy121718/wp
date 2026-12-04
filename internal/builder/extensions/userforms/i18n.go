@@ -1,16 +1,16 @@
 package userforms
 
 const (
-	TextKeyScriptHint        = "site.component.userForms.noScript"
-	TextKeyRetry             = "site.component.userForms.retry"
-	TextKeyPreviewLoading    = "site.component.userForms.preview.loading"
-	TextKeyPreviewEmpty      = "site.component.userForms.preview.empty"
-	TextKeyPreviewValidation = "site.component.userForms.preview.validationError"
-	TextKeyPreviewService    = "site.component.userForms.preview.serviceError"
-	TextKeyPreviewSubmitting = "site.component.userForms.preview.submitting"
-	TextKeyPreviewSuccess    = "site.component.userForms.preview.success"
-	TextKeyPreviewForbidden  = "site.component.userForms.preview.forbidden"
-	TextKeyActionUnavailable = "site.component.userForms.actionUnavailable"
+	TextKeyScriptHint        = "ufNoScript"
+	TextKeyRetry             = "ufRetry"
+	TextKeyPreviewLoading    = "ufPrevLoading"
+	TextKeyPreviewEmpty      = "ufPreviewEmpty"
+	TextKeyPreviewValidation = "ufPrevValidErr"
+	TextKeyPreviewService    = "ufPrevSvcErr"
+	TextKeyPreviewSubmitting = "ufPrevSending"
+	TextKeyPreviewSuccess    = "ufPrevSuccess"
+	TextKeyPreviewForbidden  = "ufPrevForbidden"
+	TextKeyActionUnavailable = "ufActionUnavail"
 
 	TextKeyTitleLogin      = "site.component.userForms.title.login"
 	TextKeyTitleRegister   = "site.component.userForms.title.register"

@@ -208,9 +208,14 @@ func TestSiteSettingsTemplateRendersShippingFields(t *testing.T) {
 }
 
 func TestSiteSettingsWriteKeysAreRegistered(t *testing.T) {
-
-	if projectenums.ErrGA4IDInvalid != "ErrGA4IDInvalid" || projectenums.ErrProjectInternal != "ErrProjectInternal" {
-		t.Fatal("enums 常量值不再等于常量名：本判据的前提失效，需改为「名字 → 值」的显式映射")
+	// 短键与枚举标识符可以不同，按声明解析实际值。
+	enums, err := os.ReadFile("../../enums/project_enums.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared := map[string]string{}
+	for _, decl := range regexp.MustCompile(`(?m)^\s*(?:const\s+)?([A-Za-z0-9_]+)\s*=\s*"([A-Za-z0-9._-]+)"`).FindAllSubmatch(enums, -1) {
+		declared[string(decl[1])] = string(decl[2])
 	}
 	re := regexp.MustCompile(`projectMsgOf\(projectenums\.([A-Za-z0-9_]+),`)
 	var matches [][]string
@@ -229,8 +234,8 @@ func TestSiteSettingsWriteKeysAreRegistered(t *testing.T) {
 		registered[k] = true
 	}
 	for _, m := range matches {
-		if !registered[m[1]] {
-			t.Errorf("写侧出口 %s 不在 projectWriteTextKeys 里：key 没有词条时页面会显示裸 key（不报错）", m[1])
+		if key := declared[m[1]]; key == "" || !registered[key] {
+			t.Errorf("写侧枚举 %s 的词条 %q 未登记进 projectWriteTextKeys", m[1], key)
 		}
 	}
 

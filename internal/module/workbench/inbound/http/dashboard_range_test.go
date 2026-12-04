@@ -172,13 +172,21 @@ func TestRangePresetsMarksActive(t *testing.T) {
 	if len(got) != 6 {
 		t.Fatalf("预设按钮应有 6 个，实得 %d", len(got))
 	}
+	wantKeys := map[string]string{
+		"today": "dashRangeToday",
+		"yesterday": "dashYesterday",
+		"week": "dashRangeWeek",
+		"month": "dashRangeMonth",
+		"year": "dashRangeYear",
+		"custom": "dashRangeCustom",
+	}
 	active := 0
 	for _, p := range got {
 		if p.Active {
 			active++
 		}
 
-		if p.LabelKey != "admin.dashboard.range."+p.Key {
+		if p.LabelKey != wantKeys[p.Key] {
 			t.Errorf("按钮 %s 的词条键 = %q", p.Key, p.LabelKey)
 		}
 	}

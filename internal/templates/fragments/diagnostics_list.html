@@ -6,14 +6,14 @@
    取词：本片段经 pageview.RenderBare（PrepareBare 注入 t），词条在 sys_i18n 中英成对。 *}
 
 {{if len(.Issues) == 0}}
-<p class="wb-empty" data-wb-diag-empty>{{t("workbench.ui.diagnostics.empty", "未发现问题。")}}</p>
+<p class="wb-empty" data-wb-diag-empty>{{t("wbDiagEmpty", "未发现问题。")}}</p>
 {{else}}
-<p class="form-hint" data-wb-diag-count>{{t("workbench.ui.diagnostics.count", "共 {count} 个问题", map("count", len(.Issues)))}}</p>
+<p class="form-hint" data-wb-diag-count>{{t("wbDiagCount", "共 {count} 个问题", map("count", len(.Issues)))}}</p>
 <ul class="wb-seo-issues" data-wb-diag-list>
     {{range _, issue := .Issues}}
     <li class="wb-diag-item{{if issue.NodeID != ""}} is-jump{{end}}"{{if issue.NodeID != ""}} data-wb-node="{{issue.NodeID}}" title="{{t("seoJumpHint", "点击定位到需要修改的位置")}}"{{end}}>
-        {{if issue.Severity == "incomplete"}}{{badge("warning", t("workbench.ui.diagnostics.sevIncomplete", "未完成"))}}
-        {{else}}{{badge("danger", t("workbench.ui.diagnostics.sevInvalid", "严重"))}}{{end}}
+        {{if issue.Severity == "incomplete"}}{{badge("warning", t("wbDiagSevIncomp", "未完成"))}}
+        {{else}}{{badge("danger", t("wbDiagSevBad", "严重"))}}{{end}}
         <code class="wb-diag-path">{{issue.Path}}</code>
         {{if issue.NodeType != ""}}<span class="wb-diag-node">{{issue.NodeType}}{{if issue.NodeID}} · {{issue.NodeID}}{{end}}</span>{{end}}
         <span class="wb-diag-msg">{{issue.Message}}</span>

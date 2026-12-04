@@ -52,7 +52,7 @@
                     <p class="form-hint" data-filter-empty hidden>{{t("admin.ai.picker.filterEmpty", "没有匹配的模型。")}}</p>
                 </div>
                 <footer class="wb-modal-foot">
-                    <button type="button" class="btn btn-ghost" data-modal-close>{{t("admin.common.action.cancel", "取消")}}</button>
+                    <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "取消")}}</button>
                     <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("admin.ai.picker.submit", "添加所选")}}</button>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </footer>
@@ -61,7 +61,7 @@
             {* 没有追加权限就把提交入口整个收掉：留着按不动的按钮比不摆更糟，
                而且服务器端才是真正的鉴权点（/api/ai/provider/models/append 路由）。 *}
             <footer class="wb-modal-foot">
-                <button type="button" class="btn btn-ghost" data-modal-close>{{t("admin.common.action.cancel", "关闭")}}</button>
+                <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "关闭")}}</button>
                 <p class="form-hint">{{t("admin.ai.picker.noPermission", "没有追加模型的权限。")}}</p>
             </footer>
             {{end}}

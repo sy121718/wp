@@ -13,7 +13,7 @@ func TestContentTemplatesRendersMessageFacts(t *testing.T) {
 	set := newAdminTitleSet(t)
 	data := map[string]any{
 		"lang": "zh-CN", "langs": LanguageOptions("zh-CN"), "csrf_token": "tok",
-		"Title": "MsgContentTemplatesTitle", "Menu": "content-templates",
+		"Title": "MsgContentTpls", "Menu": "content-templates",
 		"Projects": []any{}, "SelectedProject": "", "EntityType": "",
 		"Err":   facing.Msg{Key: "hint.key", Fallback: "出错了"},
 		"Ready": true, "Templates": []any{}, "TemplateCount": 0,

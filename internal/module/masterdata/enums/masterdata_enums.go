@@ -158,7 +158,7 @@ var fieldLabelPairs = map[string]LabelPair{
 	EntityInventorySource + ".sort":          {"admin.masterdata.field.inventory_source.sort", "排序"},
 }
 
-const MsgMasterDataChangesTitle = "MsgMasterDataChangesTitle"
+const MsgMasterDataChangesTitle = "MsgMasterChgs"
 
 var PageTitleChanges = LabelPair{MsgMasterDataChangesTitle, "变更记录"}
 

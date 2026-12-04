@@ -54,7 +54,7 @@
                 </div>
             </div>
             <noscript><p class="form-hint">{{t("admin.navigations.write.noJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
-            {{include "../partials/form_actions.html" map("form", "nav-new-form", "cancelHref", backURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.navigations.add", "添加"), "allowed", true)}}
+            {{include "../partials/form_actions.html" map("form", "nav-new-form", "cancelHref", backURL, "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.navigations.add", "添加"), "allowed", true)}}
         </form>
     </section>
 

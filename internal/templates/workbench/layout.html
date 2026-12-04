@@ -10,7 +10,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.title}} — go_wp {{t("workbench.ui.brand", "工作台")}}</title>
+    <title>{{.title}} — go_wp {{t("wbBrand", "工作台")}}</title>
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
        渲染数据由 shell.Prepare 注入，缺 key 时输出空串（chain 索引安全），JS 兜底 sessionStorage。 *}
     <meta name="csrf-token" content="{{ .["csrf_token"] }}">
@@ -38,35 +38,35 @@
        [data-hx-progress]），面板的局部请求也走这条指示。data-msg-* 是失败提示的三段
        文案，由控件读取；属性缺失时 JS 回退中文原文。 *}
     <div class="hx-progress" data-hx-progress hidden aria-hidden="true"
-         data-msg-error="{{t("shell.htmx.error", "请求失败，请重试")}}"
-         data-msg-network="{{t("shell.htmx.network", "网络异常，请求未送达")}}"
-         data-msg-timeout="{{t("shell.htmx.timeout", "请求超时，请重试")}}"><span></span></div>
+         data-msg-error="{{t("hxError", "请求失败，请重试")}}"
+         data-msg-network="{{t("hxNetwork", "网络异常，请求未送达")}}"
+         data-msg-timeout="{{t("hxTimeout", "请求超时，请重试")}}"><span></span></div>
 
     {* ===== 顶栏 ===== *}
     <header class="wb-topbar">
         <div class="wb-topbar-left">
-            <a href="/admin/pages" class="wb-brand" aria-label="{{t("workbench.ui.nav.back", "返回后台")}}"><span class="wb-brand-mark">w</span><strong>go_wp</strong><span class="wb-brand-caption">CANVAS</span></a>
+            <a href="/admin/pages" class="wb-brand" aria-label="{{t("wbNavBack", "返回后台")}}"><span class="wb-brand-mark">w</span><strong>go_wp</strong><span class="wb-brand-caption">CANVAS</span></a>
             <span class="wb-topbar-divider"></span>
             <details class="wb-document-menu">
-                <summary aria-label="{{t("workbench.ui.nav.pageMenu", "页面菜单")}}"><span class="wb-document-name">{{.title}}</span><span data-wb-icon="chevron-down" aria-hidden="true"></span></summary>
+                <summary aria-label="{{t("wbNavPageMenu", "页面菜单")}}"><span class="wb-document-name">{{.title}}</span><span data-wb-icon="chevron-down" aria-hidden="true"></span></summary>
                 <div class="wb-document-options">
-                    <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true"></span>{{t("workbench.ui.nav.pageSettings", "页面设置")}}</button>
-                    <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true"></span>{{t("workbench.ui.nav.global", "全局设置（主题）")}}</button>
-                    <button type="button" data-wb-view="history"><span data-wb-icon="history" aria-hidden="true"></span>{{t("workbench.ui.nav.history", "修订历史")}}</button>
-                    <button type="button" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true"></span>{{t("workbench.ui.nav.diagnostics", "检查")}}</button>
-                    <a href="/admin/pages"><span data-wb-icon="arrow-left" aria-hidden="true"></span>{{t("workbench.ui.nav.back", "返回后台")}}</a>
+                    <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true"></span>{{t("wbNavPgSettings", "页面设置")}}</button>
+                    <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true"></span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
+                    <button type="button" data-wb-view="history"><span data-wb-icon="history" aria-hidden="true"></span>{{t("wbNavHistory", "修订历史")}}</button>
+                    <button type="button" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true"></span>{{t("wbNavDiag", "检查")}}</button>
+                    <a href="/admin/pages"><span data-wb-icon="arrow-left" aria-hidden="true"></span>{{t("wbNavBack", "返回后台")}}</a>
                 </div>
             </details>
         </div>
-        <div class="wb-topbar-center" role="group" aria-label="{{t("workbench.ui.a11y.breakpoints", "响应式断点")}}">
-            <button type="button" class="wb-device is-active" id="wb-device-desktop" aria-pressed="true" aria-label="{{t("workbench.ui.bp.desktopShort", "桌面")}}" title="{{t("workbench.ui.bp.desktop", "桌面（自适应宽度）")}}"><span data-wb-icon="monitor" aria-hidden="true"></span></button>
-            <button type="button" class="wb-device" id="wb-device-tablet" aria-pressed="false" aria-label="{{t("workbench.ui.bp.tablet", "平板 768px")}}" title="768 px"><span data-wb-icon="tablet" aria-hidden="true"></span></button>
-            <button type="button" class="wb-device" id="wb-device-mobile" aria-pressed="false" aria-label="{{t("workbench.ui.bp.mobile", "手机竖屏 375px")}}" title="375 px"><span data-wb-icon="smartphone" aria-hidden="true"></span></button>
+        <div class="wb-topbar-center" role="group" aria-label="{{t("wbA11YBps", "响应式断点")}}">
+            <button type="button" class="wb-device is-active" id="wb-device-desktop" aria-pressed="true" aria-label="{{t("wbBpDesktopMini", "桌面")}}" title="{{t("wbBpDesktop", "桌面（自适应宽度）")}}"><span data-wb-icon="monitor" aria-hidden="true"></span></button>
+            <button type="button" class="wb-device" id="wb-device-tablet" aria-pressed="false" aria-label="{{t("wbBpTablet", "平板 768px")}}" title="768 px"><span data-wb-icon="tablet" aria-hidden="true"></span></button>
+            <button type="button" class="wb-device" id="wb-device-mobile" aria-pressed="false" aria-label="{{t("wbBpMobile", "手机竖屏 375px")}}" title="375 px"><span data-wb-icon="smartphone" aria-hidden="true"></span></button>
         </div>
 
         <div class="wb-topbar-right">
-            <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("workbench.ui.bottom.undo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true"></span></button>
-            <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("workbench.ui.bottom.redo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true"></span></button>
+            <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("wbBottomUndo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true"></span></button>
+            <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true"></span></button>
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true"></span></button>
             <label class="wb-grid-step" id="wb-ruler-step-wrap" title="网格吸附步长（px）">网格 <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" aria-label="网格吸附步长"></label>
             {{if isset(.instanceMode)}}
@@ -74,29 +74,29 @@
                renderModeLabel 由 Go 侧按请求语言取词（workbench_instance.go），这里只输出成品文案。 *}
             <span class="wb-status" id="wb-instance-mode" title="{{.renderModeLabel}}">{{.renderModeLabel}}</span>
             {{end}}
-            <span class="wb-status" id="wb-status" role="status" aria-live="polite">{{t("workbench.ui.status.ready", "就绪")}}</span>
+            <span class="wb-status" id="wb-status" role="status" aria-live="polite">{{t("wbStatusReady", "就绪")}}</span>
             {* 可选键必须用 isset 判断（internal/templates/CLAUDE.md 第一节）：页面模式与块模式的
                数据里**没有** isTemplate —— 写 {{if .isTemplate}} 会让 Jet 在缺键上类型不符，
                表现为「HTTP 200 + 这一行之后的 HTML 整块消失」（缺陷 B1，页面/块编辑器整页截断）。
                && 的短路是必须的：isset 为假时右侧不再求值（v6.3.2 实测），
                等价写法是双层 {{if isset}} 嵌套，但那要把下面的页面分支整段复制一遍。
                回归守卫：public/test/workbench/feature/workbench_layout_render_test.go *}
-            <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{t("workbench.ui.action.saveDraft", "存草稿")}}</button>
+            <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{t("wbActSaveDraft", "存草稿")}}</button>
             {{if isset(.isTemplate) && .isTemplate}}
             {* 结构模板（页眉 / 页脚）没有实体来源：预览不解析字段绑定。这条提示要在编辑器里
                看得见，否则作者会以为「该出现的实体字段没出现」是渲染坏了。多端：纯文本状态条，
                宽度自适应（不写死），触屏与键盘下都只是可读文本，无交互依赖。 *}
             {{if isset(.isStructureTemplate)}}{{if .isStructureTemplate}}
-            <span class="wb-status" id="wb-template-mode" title="{{t("workbench.ui.status.structureTemplateHint", "结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。")}}">{{t("workbench.ui.status.structureTemplate", "结构模板")}}</span>
+            <span class="wb-status" id="wb-template-mode" title="{{t("wbStructTplHint", "结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。")}}">{{t("wbStructureTpl", "结构模板")}}</span>
             {{end}}{{end}}
             <div class="wb-entity-switcher" id="wb-entity-switcher" data-empty-text="{{t("wbSwitchEmpty", "暂无匹配结果")}}" hidden>
                 <input type="search" class="wb-entity-switcher-input" id="wb-entity-switcher-input" placeholder="{{t("wbSwitchPh", "搜索并切换预览实体…")}}" aria-label="{{t("wbSwitchEnt", "预览实体")}}" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="/workbench/template/preview?{{.previewQS}}" target="_blank">{{t("workbench.ui.action.preview", "预览")}}</a>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="/workbench/template/preview?{{.previewQS}}" target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="/workbench/preview?id={{.pageId}}" target="_blank">{{t("workbench.ui.action.preview", "预览")}}</a>
-            <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("workbench.ui.action.publish", "发布")}}</button>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="/workbench/preview?id={{.pageId}}" target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
         </div>
@@ -106,15 +106,15 @@
 
         {* ===== 左侧面板：工具提供的组件库 / 元素编辑区域 + 应用业务面板 ===== *}
         <aside class="wb-inspector" id="wb-inspector">
-            <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{t("workbench.ui.library.heading", "组件库")}}</button><span>{{t("workbench.ui.library.heading", "组件库")}}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector" aria-label="{{t("workbench.ui.action.collapsePreview", "收起面板并预览")}}">‹ {{t("workbench.ui.action.collapse", "收起")}}</button></div>
+            <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{t("wbLibraryHead", "组件库")}}</button><span>{{t("wbLibraryHead", "组件库")}}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector" aria-label="{{t("wbCollapsePrev", "收起面板并预览")}}">‹ {{t("wbActCollapse", "收起")}}</button></div>
             {{include "../editor/library_panel.html" .}}
             {{include "../editor/edit_panel.html" .}}
             {* 页面设置视图：SEO / 版心 / body class。
                面板与评分都是**服务端渲染的片段**：请求走共享 HTMX 执行链
                （写基座负责 CSRF、HTML 校验、失败区与迟到响应），客户端只提供请求对象。
                失败只写进本宿主的状态行，不替换正在编辑的表单。 *}
-            <section class="wb-panel" id="wb-panel-settings" aria-label="{{t("workbench.ui.nav.pageSettings", "页面设置")}}" hidden>
-                <div class="wb-panel-head"><strong>{{t("workbench.ui.nav.pageSettings", "页面设置")}}</strong></div>
+            <section class="wb-panel" id="wb-panel-settings" aria-label="{{t("wbNavPgSettings", "页面设置")}}" hidden>
+                <div class="wb-panel-head"><strong>{{t("wbNavPgSettings", "页面设置")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-settings-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <form id="wb-settings-form" data-write hx-post="/workbench/settings"
@@ -134,8 +134,8 @@
                 </div>
             </section>
             {* 全局设置视图：站点主题（颜色/字体），保存后合入全部页面 *}
-            <section class="wb-panel" id="wb-panel-global" aria-label="{{t("workbench.ui.nav.global", "全局设置（主题）")}}" hidden>
-                <div class="wb-panel-head"><strong>{{t("workbench.ui.nav.global", "全局设置（主题）")}}</strong></div>
+            <section class="wb-panel" id="wb-panel-global" aria-label="{{t("wbNavGlobal", "全局设置（主题）")}}" hidden>
+                <div class="wb-panel-head"><strong>{{t("wbNavGlobal", "全局设置（主题）")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-global-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     {* 取面板：把服务端渲染的保存表单换进 #wb-global-content。 *}
@@ -146,24 +146,24 @@
                     {* 保存表单在片段里（字段与端点必须同段，静态门禁才查得到）；
                        这里只留交换目标。 *}
                     <div id="wb-global-content">
-                        <p class="wb-empty">{{t("workbench.ui.settings.noTheme", "当前页面未挂接主题。")}}</p>
+                        <p class="wb-empty">{{t("wbSettingsNoThm", "当前页面未挂接主题。")}}</p>
                     </div>
                     <div role="status" aria-live="polite" id="wb-global-save-result"></div>
                 </div>
             </section>
             {* 修订历史视图：草稿快照列表 + 恢复 *}
-            <section class="wb-panel" id="wb-panel-history" aria-label="{{t("workbench.ui.nav.history", "修订历史")}}" hidden>
-                <div class="wb-panel-head"><strong>{{t("workbench.ui.nav.history", "修订历史")}}</strong></div>
+            <section class="wb-panel" id="wb-panel-history" aria-label="{{t("wbNavHistory", "修订历史")}}" hidden>
+                <div class="wb-panel-head"><strong>{{t("wbNavHistory", "修订历史")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-history-body">
-                    <p class="wb-empty">{{t("workbench.ui.common.loading", "加载中…")}}</p>
+                    <p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p>
                 </div>
             </section>
             {* 检查视图（只读）：问题清单由服务端诊断片段渲染；点问题复用既有节点选中。
                输入是编辑器当前文档（workbench-diagnostics 对象提供器），不经写库。 *}
-            <section class="wb-panel" id="wb-panel-diagnostics" aria-label="{{t("workbench.ui.nav.diagnostics", "检查")}}" hidden>
+            <section class="wb-panel" id="wb-panel-diagnostics" aria-label="{{t("wbNavDiag", "检查")}}" hidden>
                 <div class="wb-panel-head">
-                    <strong>{{t("workbench.ui.nav.diagnostics", "检查")}}</strong>
-                    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-diagnostics-run">{{t("workbench.ui.diagnostics.run", "重新检查")}}</button>
+                    <strong>{{t("wbNavDiag", "检查")}}</strong>
+                    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-diagnostics-run">{{t("wbDiagRun", "重新检查")}}</button>
                 </div>
                 <div class="wb-inspector-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -172,7 +172,7 @@
                           hx-swap="innerMorph" hx-sync="this:replace"
                           data-write-builder="workbench-diagnostics"></form>
                     <div id="wb-diagnostics-body">
-                        <p class="wb-empty">{{t("workbench.ui.common.loading", "加载中…")}}</p>
+                        <p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p>
                     </div>
                 </div>
             </section>
@@ -182,30 +182,30 @@
         {{include "../editor/navigator.html" .}}
     </div>
 
-    <button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden aria-label="{{t("workbench.ui.edit.restorePanel", "恢复编辑面板")}}">›</button>
+    <button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden aria-label="{{t("wbRestorePanel", "恢复编辑面板")}}">›</button>
 
     <div id="wb-editor-labels" hidden
-        data-destinations="{{t("workbench.ui.editor.destinations", "跳转到")}}"
+        data-destinations="{{t("wbEditorDests", "跳转到")}}"
         data-heading-link="{{t("pageHeadingLink", "选择本页标题")}}"
-        data-preview-first="{{t("workbench.ui.editor.preview-first", "画布就绪后可选择目标")}}"
-        data-action-list="{{t("workbench.ui.editor.action-list", "查看全部")}}"
-        data-action-authenticated="{{t("workbench.ui.editor.action-authenticated", "登录后跳转")}}"
-        data-action-back="{{t("workbench.ui.editor.action-back", "返回购物车")}}"
-        data-action-checkout="{{t("workbench.ui.editor.action-checkout", "前往结账")}}"
-        data-action-login="{{t("workbench.ui.editor.action-login", "前往登录")}}"
-        data-default-flow="{{t("workbench.ui.editor.default-flow", "默认流程")}}"
-        data-current-flow="{{t("workbench.ui.editor.current-flow", "当前区块内流程")}}"
-        data-target-unavailable="{{t("workbench.ui.editor.target-unavailable", "当前目标不可用，请重新选择")}}"
-        data-target-reselect="{{t("workbench.ui.editor.target-reselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。")}}"
-        data-current-target="{{t("workbench.ui.editor.current-target", "当前已选目标")}}"
-        data-targets-loading="{{t("workbench.ui.editor.targets-loading", "正在读取已发布目标…")}}"
-        data-targets-failed="{{t("workbench.ui.editor.targets-failed", "目标读取失败，请重试")}}"
-        data-targets-empty="{{t("workbench.ui.editor.targets-empty", "尚无已发布目标，请先发布目标页面")}}"
-        data-targets-partial="{{t("workbench.ui.editor.targets-partial", "部分目标无法读取；仍可选择已列出的页面。")}}"
-        data-page="{{t("workbench.ui.editor.page", "页面")}}"
-        data-presentation="{{t("workbench.ui.editor.presentation", "展示页")}}"
-        data-retry="{{t("workbench.ui.editor.retry", "重试")}}"
-        data-preview-label="{{t("workbench.ui.editor.preview-label", "模拟预览")}}"></div>
+        data-preview-first="{{t("wbPreviewFirst", "画布就绪后可选择目标")}}"
+        data-action-list="{{t("wbEditorActList", "查看全部")}}"
+        data-action-authenticated="{{t("wbActionAuthed", "登录后跳转")}}"
+        data-action-back="{{t("wbEditorActBack", "返回购物车")}}"
+        data-action-checkout="{{t("wbActCheckout", "前往结账")}}"
+        data-action-login="{{t("wbActionLogin", "前往登录")}}"
+        data-default-flow="{{t("wbEditorDefFlow", "默认流程")}}"
+        data-current-flow="{{t("wbCurrentFlow", "当前区块内流程")}}"
+        data-target-unavailable="{{t("wbTargetUnavail", "当前目标不可用，请重新选择")}}"
+        data-target-reselect="{{t("wbTgtReselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。")}}"
+        data-current-target="{{t("wbCurrentTarget", "当前已选目标")}}"
+        data-targets-loading="{{t("wbTargetsLoad", "正在读取已发布目标…")}}"
+        data-targets-failed="{{t("wbTargetsFailed", "目标读取失败，请重试")}}"
+        data-targets-empty="{{t("wbEditorTgtsNil", "尚无已发布目标，请先发布目标页面")}}"
+        data-targets-partial="{{t("wbTargetsPart", "部分目标无法读取；仍可选择已列出的页面。")}}"
+        data-page="{{t("wbEditorPage", "页面")}}"
+        data-presentation="{{t("wbEditorPres", "展示页")}}"
+        data-retry="{{t("wbEditorRetry", "重试")}}"
+        data-preview-label="{{t("wbEditorPrevLbl", "模拟预览")}}"></div>
 
     {* 草稿数据岛：workbench.js 读取并初始化前端状态机 *}
     {* 媒体库选择器弹层：左树右库（分类筛选），点选回填，支持直接上传 *}
@@ -213,22 +213,22 @@
         <div class="wb-media-mask"></div>
         <div class="wb-media-panel">
             <div class="wb-media-head">
-                <strong>{{t("workbench.ui.media.heading", "媒体库")}}</strong>
+                <strong>{{t("wbMediaHeading", "媒体库")}}</strong>
                 <span class="wb-flex-spacer"></span>
-                <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-media-upload-btn">{{t("workbench.ui.media.upload", "上传文件")}}</button>
+                <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-media-upload-btn">{{t("wbMediaUpload", "上传文件")}}</button>
                 <input type="file" id="wb-media-upload-input" accept="image/*,video/*,application/pdf,application/zip" hidden>
-                <button type="button" class="wb-icon-btn" id="wb-media-close" title="{{t("workbench.ui.action.close", "关闭")}}">×</button>
+                <button type="button" class="wb-icon-btn" id="wb-media-close" title="{{t("wbActionClose", "关闭")}}">×</button>
             </div>
             <div class="wb-media-body">
                 <aside class="wb-media-tree">
-                    <input type="search" class="wb-search" id="wb-media-tree-search" placeholder="{{t("workbench.ui.media.searchCategory", "搜索分类…")}}">
+                    <input type="search" class="wb-search" id="wb-media-tree-search" placeholder="{{t("wbMediaFindCat", "搜索分类…")}}">
                     <div class="wb-media-tree-list" id="wb-media-tree-list"></div>
                 </aside>
                 <section class="wb-media-main">
                     <div class="wb-media-toolbar">
-                        <input type="search" class="wb-search" id="wb-media-search" placeholder="{{t("workbench.ui.media.searchFile", "搜索文件名…")}}">
+                        <input type="search" class="wb-search" id="wb-media-search" placeholder="{{t("wbMediaFindFile", "搜索文件名…")}}">
                     </div>
-                    <div class="wb-media-grid" id="wb-media-grid"><p class="wb-empty">{{t("workbench.ui.common.loading", "加载中…")}}</p></div>
+                    <div class="wb-media-grid" id="wb-media-grid"><p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p></div>
                 </section>
             </div>
         </div>

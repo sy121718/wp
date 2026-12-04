@@ -1,13 +1,13 @@
 {* admin/system/role_form.html — 角色新建 / 编辑：单实体表单，不放列表。
    Role 为 nil 时是新建；编辑时角色编码不可改（更新接口不接收它）。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if .Role}}{{ t("admin.roles.edit.title", "编辑角色：") }}{{.Role.RoleName}}{{else}}{{ t("admin.roles.action.create", "新建角色") }}{{end}}{{end}}
+{{block pageTitle()}}{{if .Role}}{{ t("roleEditTitle", "编辑角色：") }}{{.Role.RoleName}}{{else}}{{ t("roleActCreate", "新建角色") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("MsgRolesTitle", "角色管理") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{r := .Role}}
-{{formTitle := t("admin.roles.action.create", "新建角色")}}
-{{if .Role}}{{formTitle = sprintf("%s%s", t("admin.roles.edit.title", "编辑角色："), r.RoleName)}}{{end}}
+{{formTitle := t("roleActCreate", "新建角色")}}
+{{if .Role}}{{formTitle = sprintf("%s%s", t("roleEditTitle", "编辑角色："), r.RoleName)}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
@@ -29,38 +29,38 @@
             {{if .Role}}<input type="hidden" name="id" value="{{r.ID}}">{{end}}
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label req" for="role-code">{{ t("admin.roles.field.code", "角色编码") }}</label>
+                    <label class="form-label req" for="role-code">{{ t("roleFieldCode", "角色编码") }}</label>
                     {{if .Role}}
                     <input id="role-code" type="text" class="form-input" value="{{r.RoleCode}}" disabled>
                     {{else}}
-                    <input id="role-code" type="text" name="role_code" class="form-input" required maxlength="50" placeholder="{{ t("admin.roles.ph.code", "如：editor") }}" autocomplete="off">
+                    <input id="role-code" type="text" name="role_code" class="form-input" required maxlength="50" placeholder="{{ t("rolePhCode", "如：editor") }}" autocomplete="off">
                     {{end}}
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="role-name">{{ t("admin.roles.field.name", "角色名称") }}</label>
+                    <label class="form-label req" for="role-name">{{ t("roleFieldName", "角色名称") }}</label>
                     <input id="role-name" type="text" name="role_name" class="form-input" required maxlength="100" value="{{if .Role}}{{r.RoleName}}{{end}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="role-sort">{{ t("admin.roles.field.sort", "排序") }}</label>
+                    <label class="form-label" for="role-sort">{{ t("roleFieldSort", "排序") }}</label>
                     <input id="role-sort" type="number" name="sort_order" class="form-input" value="{{if .Role}}{{r.SortOrder}}{{else}}0{{end}}">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="role-status">{{ t("admin.roles.field.status", "状态") }}</label>
+                    <label class="form-label" for="role-status">{{ t("roleFieldStatus", "状态") }}</label>
                     <select id="role-status" name="status" class="form-select">
-                        <option value="1"{{if .Role}}{{if r.Status == 1}} selected{{end}}{{end}}>{{ t("admin.roles.status.enabled", "启用") }}</option>
-                        <option value="0"{{if .Role}}{{if r.Status == 0}} selected{{end}}{{end}}>{{ t("admin.roles.status.disabled", "禁用") }}</option>
+                        <option value="1"{{if .Role}}{{if r.Status == 1}} selected{{end}}{{end}}>{{ t("roleStatusOn", "启用") }}</option>
+                        <option value="0"{{if .Role}}{{if r.Status == 0}} selected{{end}}{{end}}>{{ t("roleStatusOff", "禁用") }}</option>
                     </select>
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="role-remark">{{ t("admin.roles.field.remark", "备注") }}</label>
+                    <label class="form-label" for="role-remark">{{ t("roleFieldRemark", "备注") }}</label>
                     <input id="role-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Role}}{{r.Remark}}{{end}}" autocomplete="off">
                 </div>
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "role-form",
                 "cancelHref", .CancelHref,
-                "cancelLabel", t("admin.common.action.cancel", "取消"),
-                "saveLabel", .Role ? t("admin.roles.action.save", "保存修改") : t("admin.roles.action.create_submit", "创建角色"),
+                "cancelLabel", t("uiActionCancel", "取消"),
+                "saveLabel", .Role ? t("roleActionSave", "保存修改") : t("roleCreateSend", "创建角色"),
                 "allowed", true)}}
         </form>
     </section>

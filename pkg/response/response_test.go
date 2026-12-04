@@ -13,8 +13,8 @@ import (
 )
 
 var translateSeeds = map[string]map[string]string{
-	"ErrAdminNotFound": {"zh-CN": "管理员不存在", "en-US": "Admin not found"},
-	"ErrAccountLocked": {"zh-CN": "账号已被锁定，请 %s 后重试", "en-US": "Account locked, retry in %s"},
+	"ErrAdminMissing": {"zh-CN": "管理员不存在", "en-US": "Admin not found"},
+	"ErrAccountLock": {"zh-CN": "账号已被锁定，请 %s 后重试", "en-US": "Account locked, retry in %s"},
 	"sysErrBadParam":   {"zh-CN": "请求参数错误", "en-US": "Invalid parameters"},
 
 	"ErrTestIntPlaceholder": {"zh-CN": "已失败 %d 次，请稍后再试", "en-US": "Failed %d times, retry later"},
@@ -23,8 +23,8 @@ var translateSeeds = map[string]map[string]string{
 }
 
 var translateHttpCodes = map[string]int{
-	"ErrAdminNotFound":      404,
-	"ErrAccountLocked":      423,
+	"ErrAdminMissing":      404,
+	"ErrAccountLock":      423,
 	"sysErrBadParam":        400,
 	"ErrTestIntPlaceholder": 429,
 	"uiOpSuccess":           200,
@@ -92,13 +92,13 @@ func TestTranslateForms(t *testing.T) {
 		want    string
 	}{
 
-		{"纯key命中-中文", "zh-CN", "ErrAdminNotFound", "管理员不存在"},
-		{"纯key命中-英文", "en-US", "ErrAdminNotFound", "Admin not found"},
+		{"纯key命中-中文", "zh-CN", "ErrAdminMissing", "管理员不存在"},
+		{"纯key命中-英文", "en-US", "ErrAdminMissing", "Admin not found"},
 
 		{"未知key原样", "zh-CN", "ErrNotExistInDB", "ErrNotExistInDB"},
 
-		{"key|param-中文", "zh-CN", "ErrAccountLocked|5m0s", "账号已被锁定，请 5m0s 后重试"},
-		{"key|param-英文", "en-US", "ErrAccountLocked|5m0s", "Account locked, retry in 5m0s"},
+		{"key|param-中文", "zh-CN", "ErrAccountLock|5m0s", "账号已被锁定，请 5m0s 后重试"},
+		{"key|param-英文", "en-US", "ErrAccountLock|5m0s", "Account locked, retry in 5m0s"},
 
 		{"key:detail-中文", "zh-CN", "sysErrBadParam: json: 字段缺失", "请求参数错误: json: 字段缺失"},
 

@@ -16,22 +16,22 @@ const (
 )
 
 const (
-	ErrCaptchaExpired   = "ErrCaptchaExpired"
-	ErrBadCredentials   = "ErrInvalidPassword"
-	ErrAccountLocked    = "ErrAccountLocked"
-	ErrAccountDisabled  = "ErrAdminDisabled"
-	ErrAdminNotFound    = "ErrAdminNotFound"
-	ErrSuperAdminExists = "ErrSuperAdminExists"
-	ErrFieldProtected   = "ErrFieldProtected"
-	ErrEmailExists      = "ErrAdminEmailExists"
-	ErrUsernameExists   = "ErrAdminUsernameExists"
-	ErrPhoneExists      = "ErrAdminPhoneExists"
+	ErrCaptchaExpired   = "ErrCaptExpired"
+	ErrBadCredentials   = "ErrBadPassword"
+	ErrAccountLocked    = "ErrAccountLock"
+	ErrAccountDisabled  = "ErrAdminOff"
+	ErrAdminNotFound    = "ErrAdminMissing"
+	ErrSuperAdminExists = "ErrRootAdmDup"
+	ErrFieldProtected   = "ErrFieldLocked"
+	ErrEmailExists      = "ErrAdmMailDup"
+	ErrUsernameExists   = "ErrAdmUserDup"
+	ErrPhoneExists      = "ErrAdmPhoneDup"
 	ErrUserNotFound     = "ErrUserNotFound"
-	ErrDeleteSelf       = "ErrAdminDeleteSelf"
-	ErrDeleteSuperAdmin = "ErrAdminDeleteSuperAdmin"
-	ErrSuperAdminOnly   = "ErrSuperAdminOnly"
-	MsgLogoutSuccess    = "msg_admin_logout_success"
-	MsgWrongUserType    = "ErrAdminInvalidUserIDType"
+	ErrDeleteSelf       = "ErrAdminDelSelf"
+	ErrDeleteSuperAdmin = "ErrDelRootAdmin"
+	ErrSuperAdminOnly   = "ErrRootAdmOnly"
+	MsgLogoutSuccess    = "MsgAdmLogoutOk"
+	MsgWrongUserType    = "ErrAdmIDType"
 )
 
 // 自助改密：key 同时是词条 key，按仓内短 key 约定命名。
@@ -44,84 +44,84 @@ const (
 
 const (
 	ErrRoleNotFound    = "ErrRoleNotFound"
-	ErrRoleCodeExists  = "ErrRoleCodeExists"
+	ErrRoleCodeExists  = "ErrRoleCodeDup"
 	ErrRoleIsSystem    = "ErrRoleIsSystem"
-	ErrRoleCodeNumeric = "ErrRoleCodeNumeric"
+	ErrRoleCodeNumeric = "ErrRoleCodeNum"
 )
 
 // ErrBulkDeleteEmpty 是「批量删除时一个有效 id 都没有」的拒绝 key。
 // 声明归 enums（业务错误只在这里声明 key），文案由词库在 JSON 出口取词。
-const ErrBulkDeleteEmpty = "admin.bulk.emptySelection"
+const ErrBulkDeleteEmpty = "ErrBulkEmptySel"
 
 // ErrBulkDeleteInvalidID 是「批量删除的 ids 里有不能当主键解析的原始值」的拒绝 key。
 //
 // 每个非法原始值都会作为一个明细项出现（见 service.InvalidIDsError），
 // 出口把它翻成 data.items，让前端能点名「哪一个不对」，而不是静默丢掉。
-const ErrBulkDeleteInvalidID = "admin.bulk.invalidSelection"
+const ErrBulkDeleteInvalidID = "ErrBulkBadSel"
 
 const (
 	ErrMenuNotFound        = "ErrMenuNotFound"
-	ErrMenuHasChildren     = "ErrMenuHasChildren"
+	ErrMenuHasChildren     = "ErrMenuHasKids"
 	ErrMenuIsSystem        = "ErrMenuIsSystem"
 	ErrMenuCircle          = "ErrMenuCircle"
-	ErrMenuParentNotFound  = "ErrMenuParentNotFound"
-	ErrMenuParentMustBeDir = "ErrMenuParentMustBeDir"
-	ErrMenuDepthExceeded   = "ErrMenuDepthExceeded"
-	ErrCodeNotBindable     = "ErrCodeNotBindable"
+	ErrMenuParentNotFound  = "ErrMenuNoParent"
+	ErrMenuParentMustBeDir = "ErrMenuNeedDir"
+	ErrMenuDepthExceeded   = "ErrMenuDepthHit"
+	ErrCodeNotBindable     = "ErrCodeNotBind"
 	ErrCodeRequired        = "ErrCodeRequired"
-	ErrCodeNotEnabled      = "ErrCodeNotEnabled"
+	ErrCodeNotEnabled      = "ErrCodeNotOn"
 )
 
 const (
-	ErrPermissionNotFound = "ErrPermissionNotFound"
+	ErrPermissionNotFound = "ErrPermMissing"
 	ErrCodeExists         = "ErrCodeExists"
-	ErrCodeImmutable      = "ErrCodeImmutable"
-	ErrInvalidMethod      = "ErrInvalidMethod"
-	ErrPermissionAssigned = "ErrPermissionAssigned"
-	ErrMenuReferenced     = "ErrMenuReferenced"
+	ErrCodeImmutable      = "ErrCodeFixed"
+	ErrInvalidMethod      = "ErrBadMethod"
+	ErrPermissionAssigned = "ErrPermAssigned"
+	ErrMenuReferenced     = "ErrMenuInUse"
 )
 
 const (
 	ErrRuleNotFound        = "ErrRuleNotFound"
-	ErrInvalidDomain       = "ErrInvalidDomain"
-	ErrInvalidAssignment   = "ErrInvalidAssignment"
-	ErrRuleConfigInvalid   = "ErrRuleConfigInvalid"
-	ErrRuleFieldNotAllowed = "ErrRuleFieldNotAllowed"
-	ErrRuleOpNotAllowed    = "ErrRuleOpNotAllowed"
-	ErrRuleLogicNotAllowed = "ErrRuleLogicNotAllowed"
+	ErrInvalidDomain       = "ErrBadDomain"
+	ErrInvalidAssignment   = "ErrBadAssign"
+	ErrRuleConfigInvalid   = "ErrRuleCfgBad"
+	ErrRuleFieldNotAllowed = "ErrRuleBadField"
+	ErrRuleOpNotAllowed    = "ErrRuleOpNotOK"
+	ErrRuleLogicNotAllowed = "ErrRuleBadLogic"
 )
 
 const (
-	ErrSortFieldInvalid     = "admin.err.sortFieldInvalid"
-	ErrSortDirectionInvalid = "admin.err.sortDirectionInvalid"
+	ErrSortFieldInvalid     = "ErrSortFieldBad"
+	ErrSortDirectionInvalid = "ErrSortDirBad"
 )
 
 const (
-	BulkDoneKey = "admin.bulk.done"
+	BulkDoneKey = "admBulkDone"
 
-	BulkPartialKey = "admin.bulk.partial"
+	BulkPartialKey = "admBulkPartial"
 )
 
 const (
-	BulkNounAdmin      = "admin.bulk.noun.admin"
-	BulkNounRole       = "admin.bulk.noun.role"
-	BulkNounPermission = "admin.bulk.noun.permission"
-	BulkNounMenu       = "admin.bulk.noun.menu"
-	BulkNounDatarule   = "admin.bulk.noun.datarule"
+	BulkNounAdmin      = "admNounAdmin"
+	BulkNounRole       = "admBulkNounRole"
+	BulkNounPermission = "admBulkNounPerm"
+	BulkNounMenu       = "admBulkNounMenu"
+	BulkNounDatarule   = "admBulkNounRule"
 )
 
 const (
-	DatarulesEditorFieldPlaceholder = "admin.datarules.editor.field_placeholder"
-	DatarulesEditorFieldRequired    = "admin.datarules.editor.field_required"
+	DatarulesEditorFieldPlaceholder = "ruleEdFieldHint"
+	DatarulesEditorFieldRequired    = "ruleEdFieldNeed"
 
-	DatarulesBackToEdit = "admin.datarules.back_to_edit"
+	DatarulesBackToEdit = "ruleBackToEdit"
 
-	ShellLoginTitle = "shell.login.title"
+	ShellLoginTitle = "loginTitle"
 
-	DevLoginLoopbackOnly  = "admin.dev_login.loopback_only"
-	DevLoginFailed        = "admin.dev_login.failed"
-	DevLoginSessionFailed = "admin.dev_login.session_failed"
-	DevLoginCSRFFailed    = "admin.dev_login.csrf_failed"
+	DevLoginLoopbackOnly  = "devLoopbackOnly"
+	DevLoginFailed        = "devFailed"
+	DevLoginSessionFailed = "devSessionFail"
+	DevLoginCSRFFailed    = "devCsrfFailed"
 )
 
 func Err(key string) error {

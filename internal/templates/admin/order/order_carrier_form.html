@@ -1,12 +1,12 @@
 {* admin/order/order_carrier_form.html — 承运商新建 / 编辑：单实体表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if .Carrier}}{{t("admin.common.action.edit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("admin.order.carriers.create", "新建承运商")}}{{end}}{{end}}
+{{block pageTitle()}}{{if .Carrier}}{{t("uiActionEdit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("admin.order.carriers.create", "新建承运商")}}{{end}}{{end}}
 {{block topbarTitle()}}{{t("admin.order.carriers.title", "承运商")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{c := .Carrier}}
 {{formTitle := t("admin.order.carriers.create", "新建承运商")}}
-{{if .Carrier}}{{formTitle = sprintf("%s %s", t("admin.common.action.edit", "编辑"), c.Name)}}{{end}}
+{{if .Carrier}}{{formTitle = sprintf("%s %s", t("uiActionEdit", "编辑"), c.Name)}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
@@ -49,8 +49,8 @@
             {{include "../partials/form_actions.html" map(
                 "form", "carrier-form",
                 "cancelHref", .CancelHref,
-                "cancelLabel", t("admin.common.action.cancel", "取消"),
-                "saveLabel", t("admin.common.action.save", "保存"),
+                "cancelLabel", t("uiActionCancel", "取消"),
+                "saveLabel", t("uiActionSave", "保存"),
                 "allowed", true)}}
         </form>
     </section>

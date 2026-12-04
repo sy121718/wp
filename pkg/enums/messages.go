@@ -1,9 +1,9 @@
 package enums
 
 const (
-	MsgSaveSuccess      = "msg_save_success"
-	MsgDeleteSuccess    = "msg_delete_success"
-	MsgUpdateSuccess    = "msg_update_success"
+	MsgSaveSuccess      = "MsgSaveSuccess"
+	MsgDeleteSuccess    = "MsgDelSuccess"
+	MsgUpdateSuccess    = "MsgUpdSuccess"
 	MsgDeleteConfirm    = "uiDelConfirm"
 	MsgOperationSuccess = "uiOpSuccess"
 )

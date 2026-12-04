@@ -22,19 +22,19 @@
 
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label" for="my-profile-username">{{t("admin.admins.col.username", "用户名")}}</label>
+                    <label class="form-label" for="my-profile-username">{{t("admColUsername", "用户名")}}</label>
                     <input class="form-input" id="my-profile-username" value="{{p.Username}}" readonly>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="my-profile-name">{{t("admin.admins.col.name", "姓名")}}</label>
+                    <label class="form-label" for="my-profile-name">{{t("admColName", "姓名")}}</label>
                     <input class="form-input" id="my-profile-name" name="name" value="{{p.Name}}" maxlength="50" autocomplete="name"{{if !canSave}} readonly{{end}}>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="my-profile-email">{{t("admin.admins.col.email", "邮箱")}}</label>
+                    <label class="form-label" for="my-profile-email">{{t("admColEmail", "邮箱")}}</label>
                     <input type="email" class="form-input" id="my-profile-email" name="email" value="{{p.Email}}" maxlength="100" autocomplete="email"{{if !canSave}} readonly{{end}}>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="my-profile-phone">{{t("admin.admins.col.phone", "手机号")}}</label>
+                    <label class="form-label" for="my-profile-phone">{{t("admColPhone", "手机号")}}</label>
                     <input class="form-input" id="my-profile-phone" name="phone" value="{{p.Phone}}" maxlength="20" autocomplete="tel"{{if !canSave}} readonly{{end}}>
                 </div>
                 <div class="form-field form-field--wide">

@@ -4,7 +4,7 @@ const MsgPagesTitle = "MsgPagesTitle"
 
 const MsgPageTranslationsTitle = "MsgPageTranslationsTitle"
 
-const MsgFieldRequired = "MsgFieldRequired"
+const MsgFieldRequired = "MsgFieldNeed"
 
 const MsgTranslationSaveFailed = "MsgTranslationSaveFailed"
 

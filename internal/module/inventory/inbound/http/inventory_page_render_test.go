@@ -333,7 +333,7 @@ func TestInventoryPageLoadFailureFollowsRequestLanguage(t *testing.T) {
 
 	entries := map[string]map[string]string{
 		internalErrorKey:                    {"zh-CN": "系统内部错误，请稍后重试", "en-US": "Something went wrong. Please try again later"},
-		"admin.common.list.loadFailedTitle": {"zh-CN": "这一页的数据没能读出来", "en-US": "This page could not load its data"},
+		"uiLoadFailTitle": {"zh-CN": "这一页的数据没能读出来", "en-US": "This page could not load its data"},
 	}
 
 	for _, tc := range []struct {

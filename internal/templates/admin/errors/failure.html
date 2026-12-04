@@ -8,7 +8,7 @@
 {{else if .Status == 404}}
     {{fallback = t("ErrNotFound", "请求的内容不存在")}}
 {{else if .Status == 409}}
-    {{fallback = t("http.error.conflict", "数据发生冲突，请检查后重试")}}
+    {{fallback = t("httpConflict", "数据发生冲突，请检查后重试")}}
 {{else if .Status == 413}}
     {{fallback = t("sysErrTooLarge", "请求体过大")}}
 {{else if .Status == 429}}

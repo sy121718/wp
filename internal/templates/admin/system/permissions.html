@@ -19,15 +19,15 @@
 <div class="stack">
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/permissions">
-        <input type="text" name="code" value="{{.["FilterCode"]}}" placeholder="{{ t("admin.permissions.ph.code", "权限编码") }}" aria-label="{{ t("admin.permissions.ph.code", "权限编码") }}" class="form-input">
-        <input type="text" name="module" value="{{.["FilterModule"]}}" placeholder="{{ t("admin.permissions.ph.module", "所属模块") }}" aria-label="{{ t("admin.permissions.ph.module", "所属模块") }}" class="form-input">
-        <button type="submit" class="btn">{{ t("admin.permissions.action.filter", "筛选") }}</button>
-        <a class="btn btn-ghost" href="/admin/permissions">{{ t("admin.permissions.action.reset", "重置") }}</a>
+        <input type="text" name="code" value="{{.["FilterCode"]}}" placeholder="{{ t("permPhCode", "权限编码") }}" aria-label="{{ t("permPhCode", "权限编码") }}" class="form-input">
+        <input type="text" name="module" value="{{.["FilterModule"]}}" placeholder="{{ t("permPhModule", "所属模块") }}" aria-label="{{ t("permPhModule", "所属模块") }}" class="form-input">
+        <button type="submit" class="btn">{{ t("permActFilter", "筛选") }}</button>
+        <a class="btn btn-ghost" href="/admin/permissions">{{ t("permActionReset", "重置") }}</a>
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s %s%s", t("admin.permissions.list.heading", "权限资源列表（共"), .Total, t("admin.permissions.list.headingClose", "）")))}}
-        {{if isset(.Buttons["permission.create"])}}<a class="btn btn-sm btn-primary" href="/admin/permissions/new">＋ {{ t("admin.permissions.action.create", "新建权限点") }}</a>{{end}}
+    {{yield listCardOpen(title=sprintf("%s %s%s", t("permListHeading", "权限资源列表（共"), .Total, t("permListClose", "）")))}}
+        {{if isset(.Buttons["permission.create"])}}<a class="btn btn-sm btn-primary" href="/admin/permissions/new">＋ {{ t("permActCreate", "新建权限点") }}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -39,14 +39,14 @@
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canDelete}}{{if len(.Rows) > 0}}
-        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-            {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.permissions.confirm.delete", "确认删除？"), danger=true)}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("permConfirmDel", "确认删除？"), danger=true)}}
         {{yield bulkBarClose()}}
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table">
                 <thead>
-                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>{{end}}<th>{{ t("admin.permissions.col.code", "编码") }}</th><th>{{ t("admin.permissions.col.name", "名称") }}</th><th>{{ t("admin.permissions.col.module", "模块") }}</th><th>{{ t("admin.permissions.col.api_path", "API 路径") }}</th><th>{{ t("admin.permissions.col.method", "方法") }}</th><th>{{ t("admin.permissions.col.status", "状态") }}</th><th class="col-actions">{{ t("admin.permissions.col.actions", "操作") }}</th></tr>
+                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("permColCode", "编码") }}</th><th>{{ t("permColName", "名称") }}</th><th>{{ t("permColModule", "模块") }}</th><th>{{ t("permColApiPath", "API 路径") }}</th><th>{{ t("permColMethod", "方法") }}</th><th>{{ t("permColStatus", "状态") }}</th><th class="col-actions">{{ t("permColActions", "操作") }}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
@@ -54,10 +54,10 @@
                    + 有删除权限时多出来的勾选框列。备注只在编辑页展示。 *}
                 <tr><td colspan="{{if canDelete}}8{{else}}7{{end}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        <p class="empty-title">{{ t("admin.permissions.empty.title", "还没有权限点") }}</p>
+                        <p class="empty-title">{{ t("permEmptyTitle", "还没有权限点") }}</p>
                         {{if isset(.Buttons["permission.create"])}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/permissions/new">＋ {{ t("admin.permissions.action.create", "新建权限点") }}</a>
+                            <a class="btn btn-primary" href="/admin/permissions/new">＋ {{ t("permActCreate", "新建权限点") }}</a>
                         </div>
                         {{end}}
                     {{yield emptyStateClose()}}
@@ -65,16 +65,16 @@
                 {{else}}
                 {{range _, p := .Rows}}
                 <tr data-filter-text="{{p.PermissionCode}} {{p.PermissionName}} {{p.Module}} {{p.APIPath}} {{p.APIMethod}} {{if p.Remark}}{{p.Remark}}{{end}}">
-                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
+                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 <td class="text-mute">{{p.PermissionCode}}</td>
                 <td>{{if isset(.Buttons["permission.update"])}}<a class="row-title-link" href="/admin/permissions/edit?id={{p.ID}}">{{p.PermissionName}}</a>{{else}}{{p.PermissionName}}{{end}}</td>
                 <td>{{p.Module}}</td>
                 <td class="text-mute">{{p.APIPath}}</td>
                 <td>{{badge("mute", p.APIMethod)}}</td>
-                <td>{{if p.Status == 1}}{{badge("success", t("admin.permissions.status.enabled", "启用"))}}{{else}}{{badge("mute", t("admin.permissions.status.disabled", "禁用"))}}{{end}}</td>
+                <td>{{if p.Status == 1}}{{badge("success", t("permStatusOn", "启用"))}}{{else}}{{badge("mute", t("permStatusOff", "禁用"))}}{{end}}</td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["permission.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/permissions/edit?id={{p.ID}}">{{t("admin.permissions.action.edit", "编辑")}}</a>{{end}}
-                    {{if isset(.Buttons["permission.delete"])}}<button type="submit" form="perm-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("admin.permissions.action.delete", "删除")}}</button>{{end}}
+                    {{if isset(.Buttons["permission.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/permissions/edit?id={{p.ID}}">{{t("permActionEdit", "编辑")}}</a>{{end}}
+                    {{if isset(.Buttons["permission.delete"])}}<button type="submit" form="perm-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("permActDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -90,7 +90,7 @@
     {{range _, p := .Rows}}
     {{if isset(.Buttons["permission.delete"])}}
     <form id="perm-del-{{p.ID}}" method="post" action="/admin/permissions/delete" class="hidden-form"
-          data-confirm="{{t("admin.permissions.confirm.delete", "确认删除？")}}" data-confirm-danger>
+          data-confirm="{{t("permConfirmDel", "确认删除？")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{p.ID}}">
     </form>

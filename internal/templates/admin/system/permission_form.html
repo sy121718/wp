@@ -1,12 +1,12 @@
 {* admin/system/permission_form.html — 权限点新建 / 编辑：单实体表单，不放列表。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if .Perm}}{{ t("admin.permissions.edit.title", "编辑权限点：") }}{{.Perm.PermissionName}}{{else}}{{ t("admin.permissions.action.create", "新建权限点") }}{{end}}{{end}}
+{{block pageTitle()}}{{if .Perm}}{{ t("permEditTitle", "编辑权限点：") }}{{.Perm.PermissionName}}{{else}}{{ t("permActCreate", "新建权限点") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{p := .Perm}}
-{{formTitle := t("admin.permissions.action.create", "新建权限点")}}
-{{if .Perm}}{{formTitle = sprintf("%s%s", t("admin.permissions.edit.title", "编辑权限点："), p.PermissionName)}}{{end}}
+{{formTitle := t("permActCreate", "新建权限点")}}
+{{if .Perm}}{{formTitle = sprintf("%s%s", t("permEditTitle", "编辑权限点："), p.PermissionName)}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
@@ -28,45 +28,45 @@
             {{if .Perm}}<input type="hidden" name="id" value="{{p.ID}}">{{end}}
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label req" for="permission-code">{{t("admin.permissions.field.code", "权限编码")}}</label>
-                    <input id="permission-code" type="text" name="permission_code" class="form-input" required maxlength="100" value="{{if .Perm}}{{p.PermissionCode}}{{end}}" placeholder="{{ t("admin.permissions.ph.code_example", "如：role:list") }}" autocomplete="off">
+                    <label class="form-label req" for="permission-code">{{t("permFieldCode", "权限编码")}}</label>
+                    <input id="permission-code" type="text" name="permission_code" class="form-input" required maxlength="100" value="{{if .Perm}}{{p.PermissionCode}}{{end}}" placeholder="{{ t("permPhCodeEx", "如：role:list") }}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="permission-name">{{t("admin.permissions.field.name", "权限名称")}}</label>
+                    <label class="form-label req" for="permission-name">{{t("permFieldName", "权限名称")}}</label>
                     <input id="permission-name" type="text" name="permission_name" class="form-input" required maxlength="100" value="{{if .Perm}}{{p.PermissionName}}{{end}}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="permission-module">{{t("admin.permissions.field.module", "所属模块")}}</label>
-                    <input id="permission-module" type="text" name="module" class="form-input" required maxlength="50" value="{{if .Perm}}{{p.Module}}{{end}}" placeholder="{{ t("admin.permissions.ph.module_example", "如：admin") }}" autocomplete="off">
+                    <label class="form-label req" for="permission-module">{{t("permFieldModule", "所属模块")}}</label>
+                    <input id="permission-module" type="text" name="module" class="form-input" required maxlength="50" value="{{if .Perm}}{{p.Module}}{{end}}" placeholder="{{ t("permPhModuleEx", "如：admin") }}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="permission-path">{{t("admin.permissions.field.api_path", "API 路径")}}</label>
-                    <input id="permission-path" type="text" name="api_path" class="form-input" required maxlength="200" value="{{if .Perm}}{{p.APIPath}}{{end}}" placeholder="{{ t("admin.permissions.ph.api_path_example", "如：/api/admin/list") }}" autocomplete="off">
+                    <label class="form-label req" for="permission-path">{{t("permApiPath", "API 路径")}}</label>
+                    <input id="permission-path" type="text" name="api_path" class="form-input" required maxlength="200" value="{{if .Perm}}{{p.APIPath}}{{end}}" placeholder="{{ t("permPhApiPathEx", "如：/api/admin/list") }}" autocomplete="off">
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="permission-method">{{t("admin.permissions.field.method", "方法")}}</label>
+                    <label class="form-label req" for="permission-method">{{t("permFieldMethod", "方法")}}</label>
                     <select id="permission-method" name="api_method" class="form-select">
                         <option value="GET"{{if .Perm}}{{if p.APIMethod == "GET"}} selected{{end}}{{end}}>GET</option>
                         <option value="POST"{{if .Perm}}{{if p.APIMethod == "POST"}} selected{{end}}{{else}} selected{{end}}>POST</option>
                     </select>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="permission-status">{{t("admin.permissions.field.status", "状态")}}</label>
+                    <label class="form-label" for="permission-status">{{t("permFieldStatus", "状态")}}</label>
                     <select id="permission-status" name="status" class="form-select">
-                        <option value="1"{{if .Perm}}{{if p.Status == 1}} selected{{end}}{{else}} selected{{end}}>{{t("admin.permissions.status.enabled", "启用")}}</option>
-                        <option value="0"{{if .Perm}}{{if p.Status == 0}} selected{{end}}{{end}}>{{t("admin.permissions.status.disabled", "禁用")}}</option>
+                        <option value="1"{{if .Perm}}{{if p.Status == 1}} selected{{end}}{{else}} selected{{end}}>{{t("permStatusOn", "启用")}}</option>
+                        <option value="0"{{if .Perm}}{{if p.Status == 0}} selected{{end}}{{end}}>{{t("permStatusOff", "禁用")}}</option>
                     </select>
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="permission-remark">{{t("admin.permissions.field.remark", "备注")}}</label>
+                    <label class="form-label" for="permission-remark">{{t("permFieldRemark", "备注")}}</label>
                     <input id="permission-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Perm}}{{p.Remark}}{{end}}" autocomplete="off">
                 </div>
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "permission-form",
                 "cancelHref", .CancelHref,
-                "cancelLabel", t("admin.common.action.cancel", "取消"),
-                "saveLabel", .Perm ? t("admin.permissions.action.save", "保存修改") : t("admin.permissions.action.create_submit", "创建权限点"),
+                "cancelLabel", t("uiActionCancel", "取消"),
+                "saveLabel", .Perm ? t("permActionSave", "保存修改") : t("permCreateSend", "创建权限点"),
                 "allowed", true)}}
         </form>
     </section>

@@ -14,7 +14,7 @@
 <meta name="csrf-token" content="{{ .["csrf_token"] }}">
     {* 标题：页面模板用 {{block pageTitle()}} 覆盖（新形态，标题文案在模板里）；
        未迁移的页面仍由数据键 title 提供，都没有时回落品牌名。 *}
-    <title>{{block pageTitle()}}{{if isset(.title)}}{{.title}}{{else}}{{ t("shell.brand", "管理后台") }}{{end}}{{end}} — go_wp {{ t("shell.brand", "管理后台") }}</title>
+    <title>{{block pageTitle()}}{{if isset(.title)}}{{.title}}{{else}}{{ t("navBrand", "管理后台") }}{{end}}{{end}} — go_wp {{ t("navBrand", "管理后台") }}</title>
     <script>
         {* 首绘前定用户偏好：主题（避免白底闪深色）与列表视图（桌面列表 / 手机卡片）。
            必须是同步内联：外链在解析时执行但会多一次请求，放 body 末尾则先闪表格。
@@ -58,16 +58,16 @@
 {* 侧栏初始态固定展开：有二级栏的页面直接可见，不再按 cookie 首绘收起。
    收起只发生在用户点击内容区 / Esc（未固定时），由 admin.js 在当前页维护。 *}
 <body hx-headers='{"X-CSRF-Token":"{{ .["csrf_token"] }}"}'
-      data-list-view-list="{{ t("admin.common.view.list", "列表") }}"
-      data-list-view-cards="{{ t("admin.common.view.cards", "卡片") }}"
-      data-list-view-toggle-label="{{ t("admin.common.view.toggle", "切换视图") }}"
-      data-list-view-loading="{{ t("admin.common.view.loading", "加载中") }}">
+      data-list-view-list="{{ t("uiViewList", "列表") }}"
+      data-list-view-cards="{{ t("uiViewCards", "卡片") }}"
+      data-list-view-toggle-label="{{ t("uiViewToggle", "切换视图") }}"
+      data-list-view-loading="{{ t("uiViewLoading", "加载中") }}">
     {* 全局 HTMX 进度条（审计 UI-011）。data-msg-* 是失败提示的三段文案，由公共控件
        ui/htmx-progress.js 读取；属性缺失时 JS 回退中文原文，与侧栏 data-label-* 同一手法。 *}
     <div class="hx-progress" data-hx-progress hidden aria-hidden="true"
-         data-msg-error="{{ t("shell.htmx.error", "请求失败，请重试") }}"
-         data-msg-network="{{ t("shell.htmx.network", "网络异常，请求未送达") }}"
-         data-msg-timeout="{{ t("shell.htmx.timeout", "请求超时，请重试") }}"><span></span></div>
+         data-msg-error="{{ t("hxError", "请求失败，请重试") }}"
+         data-msg-network="{{ t("hxNetwork", "网络异常，请求未送达") }}"
+         data-msg-timeout="{{ t("hxTimeout", "请求超时，请重试") }}"><span></span></div>
     <div class="admin-layout">
         {* ===== 侧栏 ===== *}
         {* ===== 侧边栏：一级图标栏 + 二级递归树（数据驱动 + 权限过滤） ===== *}
@@ -86,10 +86,10 @@
                桌面布局与无 JS 场景都不受影响。 *}
             <button type="button" class="nav-toggle" id="navToggle"
                     aria-controls="adminRail subnav" aria-expanded="false"
-                    data-label-open="{{ t("shell.nav.open", "打开导航") }}"
-                    data-label-close="{{ t("shell.nav.close", "关闭导航") }}"
-                    aria-label="{{ t("shell.nav.open", "打开导航") }}">☰</button>
-            <div class="topbar-title">{{block topbarTitle()}}{{if isset(.Title) && .Title != ""}}{{.Title}}{{else if isset(.title) && .title != ""}}{{.title}}{{else}}{{ t("shell.brand", "管理后台") }}{{end}}{{end}}</div>
+                    data-label-open="{{ t("navOpen", "打开导航") }}"
+                    data-label-close="{{ t("navClose", "关闭导航") }}"
+                    aria-label="{{ t("navOpen", "打开导航") }}">☰</button>
+            <div class="topbar-title">{{block topbarTitle()}}{{if isset(.Title) && .Title != ""}}{{.Title}}{{else if isset(.title) && .title != ""}}{{.title}}{{else}}{{ t("navBrand", "管理后台") }}{{end}}{{end}}</div>
             <div class="topbar-actions">
                 {* ===== 语言切换：GET /admin/lang（写语言 Cookie + 302 回当前页）。
                        纯表单提交，无额外 JS；redirect 为服务端注入的当前页 URI（含 query）——
@@ -99,9 +99,9 @@
                 {{if .["langs"]}}
                 <form class="lang-switch" method="get" action="/admin/lang">
                     <input type="hidden" name="redirect" value="{{ .["lang_redirect"] }}">
-                    <label class="sr-only" for="lang-select">{{ t("shell.lang.label", "语言") }}</label>
+                    <label class="sr-only" for="lang-select">{{ t("navLangLabel", "语言") }}</label>
                     <select class="form-select form-select--sm" id="lang-select" name="lang"
-                            title="{{ t("shell.lang.label", "语言") }}"
+                            title="{{ t("navLangLabel", "语言") }}"
                             onchange="this.form.submit()">
                         {{range _, l := .["langs"]}}
                         <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
@@ -113,8 +113,8 @@
                 {* 主题切换：行为在 js/ui/themetoggle.js（aria-pressed 由控件维护）。
                    head 里那段「CSS 前设 data-theme」的防闪烁脚本不动 —— 它必须同步且靠前。 *}
                 <button type="button" class="theme-toggle btn btn-ghost btn-icon" data-theme-toggle
-                        aria-label="{{ t("shell.action.toggle_theme", "切换主题") }}"
-                        title="{{ t("shell.action.toggle_theme", "切换主题") }}">◐</button>
+                        aria-label="{{ t("navActFlipTheme", "切换主题") }}"
+                        title="{{ t("navActFlipTheme", "切换主题") }}">◐</button>
                 {* ===== 用户菜单：身份来自会话事实（.CurrentUser），个人入口固定三项 =====
                    个人资料 / 改密是页面链接；登出走 HTML 写出口，成功去向由本模板声明。
                    折叠交互在 admin.js 的 initUserMenu。 *}
@@ -160,7 +160,7 @@
         <aside class="drawer" data-drawer data-write-host hidden aria-hidden="true">
             <header class="drawer-head">
                 <span class="drawer-title" data-drawer-title></span>
-                <button type="button" class="drawer-close" data-drawer-close title="{{ t("shell.action.close", "关闭") }}">✕</button>
+                <button type="button" class="drawer-close" data-drawer-close title="{{ t("navActClose", "关闭") }}">✕</button>
             </header>
             <div data-write-status role="alert" hidden></div>
             <div id="admin-drawer-body" class="drawer-body" data-drawer-body></div>

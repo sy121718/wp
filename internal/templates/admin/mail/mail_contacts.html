@@ -47,7 +47,7 @@
         </div>
         <div class="filter-actions">
           <button type="submit" class="btn btn-sm btn-primary">{{ t("admin.mail.marketing.action.filter", "查询") }}</button>
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts">{{ t("admin.common.action.reset", "重置") }}</a>
+          <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts">{{ t("uiActionReset", "重置") }}</a>
         </div>
     </form>
   {{yield listFilterClose()}}
@@ -68,7 +68,7 @@
       <div data-write-result></div>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {{if canUpdateContact || canDeleteContact || canTagContact}}{{if len(.Contacts) > 0}}
-      {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         {{if canUpdateContact}}
         <select class="form-select" name="status" aria-label="{{ t("admin.mail.marketing.contact_status.target", "目标状态") }}" required>
           <option value="">{{ t("admin.mail.marketing.contact_status.pick", "（选择目标状态）") }}</option>
@@ -82,7 +82,7 @@
         {{if canDeleteContact}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                 hx-post="/api/mail/contact/delete"
-                hx-confirm="{{t("admin.mail.marketing.bulk_delete_confirm", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
+                hx-confirm="{{t("admin.mail.marketing.bulk_delete_confirm", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{end}}
         {{if canTagContact}}
         <input class="form-input" type="text" name="add" aria-label="{{ t("admin.mail.marketing.bulk_tag.add", "加上标签") }}" placeholder="{{ t("admin.mail.marketing.bulk_tag.add.ph", "加上标签：vip,华南") }}">
@@ -96,7 +96,7 @@
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.mail.marketing.contacts.heading", "联系人") }}">
       <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.mail.marketing.contacts.col.email", "邮箱") }}</th><th>{{ t("admin.mail.marketing.contacts.col.name", "姓名") }}</th><th>{{ t("admin.mail.marketing.contacts.col.status", "状态") }}</th><th>{{ t("admin.mail.marketing.contacts.col.tags", "标签") }}</th><th>{{ t("admin.mail.marketing.contacts.col.source", "来源") }}</th><th>{{ t("admin.mail.marketing.contacts.col.consent_source", "同意来源") }}</th><th class="col-actions">{{ t("admin.mail.marketing.contacts.col.actions", "操作") }}</th></tr></thead>
+      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("admin.mail.marketing.contacts.col.email", "邮箱") }}</th><th>{{ t("admin.mail.marketing.contacts.col.name", "姓名") }}</th><th>{{ t("admin.mail.marketing.contacts.col.status", "状态") }}</th><th>{{ t("admin.mail.marketing.contacts.col.tags", "标签") }}</th><th>{{ t("admin.mail.marketing.contacts.col.source", "来源") }}</th><th>{{ t("admin.mail.marketing.contacts.col.consent_source", "同意来源") }}</th><th class="col-actions">{{ t("admin.mail.marketing.contacts.col.actions", "操作") }}</th></tr></thead>
       <tbody>
       {{if len(.Contacts) == 0}}
       <tr><td colspan="8" class="cell-wrap">
@@ -124,7 +124,7 @@
       {{else}}
       {{range _, c := .Contacts}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{c.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
+        <td class="col-check"><input type="checkbox" name="ids" value="{{c.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
         <td>{{c.Email}}</td>
         <td>{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
         <td>

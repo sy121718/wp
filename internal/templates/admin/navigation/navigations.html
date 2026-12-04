@@ -17,14 +17,14 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
+        {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
     </section>
     {{else if len(.Projects) == 0}}
     <section class="card list-card">
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("admin.navigations.no_project.title", "还没有站点工程")}}</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/pages">{{t("admin.common.action.pages", "页面管理")}}</a>
+                <a class="btn btn-primary" href="/admin/pages">{{t("uiActionPages", "页面管理")}}</a>
             </div>
         {{yield emptyStateClose()}}
     </section>
@@ -45,7 +45,7 @@
         {{end}}
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
-            <label class="sr-only" for="nav-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <label class="sr-only" for="nav-project">{{t("uiFieldProject", "站点工程")}}</label>
             <select class="form-select" id="nav-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -68,14 +68,14 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canDelete}}{{if len(.Rows) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.navigations.bulk_delete_confirm", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。"), danger=true)}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.navigations.bulk_delete_confirm", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.navigations.structure_heading", "菜单结构")}}">
             <table class="data-table data-table-wide">
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th><th>{{t("admin.navigations.col.item", "菜单项")}}</th><th>{{t("admin.navigations.col.link", "链接")}}</th><th>{{t("admin.navigations.col.target", "打开方式")}}</th><th>{{t("admin.navigations.col.sort", "排序")}}</th><th class="col-actions">{{t("admin.navigations.col.actions", "操作")}}</th></tr>
+                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.navigations.col.item", "菜单项")}}</th><th>{{t("admin.navigations.col.link", "链接")}}</th><th>{{t("admin.navigations.col.target", "打开方式")}}</th><th>{{t("admin.navigations.col.sort", "排序")}}</th><th class="col-actions">{{t("admin.navigations.col.actions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
@@ -88,7 +88,7 @@
                 {{if r.Target == "blank"}}{{targetLabel = t("admin.navigations.target.blank", "新标签页")}}{{end}}
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
+                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
                     <td><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
                     <td><code>{{r.Path}}</code></td>
@@ -99,7 +99,7 @@
                     </td>
                     <td class="col-actions">
                         {{if canUpdate}}
-                        <a class="btn btn-sm" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{t("admin.common.action.edit", "编辑")}}</a>
+                        <a class="btn btn-sm" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{t("uiActionEdit", "编辑")}}</a>
                         {{end}}
                         <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("admin.navigations.action.delete", "删除")}}</button>
                     </td>

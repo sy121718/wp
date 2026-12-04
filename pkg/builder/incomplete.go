@@ -16,6 +16,6 @@ func incompleteViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) *
 	return &core.NodeView{
 		Type: node.Type, Template: "incomplete", NodeID: node.ID,
 		Classes: classes, TopLevel: topLevel, Tag: "div", Text: node.Name,
-		V: ctx.Text("workbench.preview.incomplete", "待完善内容"),
+		V: ctx.Text("wbPrevIncomp", "待完善内容"),
 	}
 }

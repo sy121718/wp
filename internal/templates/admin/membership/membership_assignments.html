@@ -30,7 +30,7 @@
             <div class="filter-field">
                 <label class="text-mute text-sm filter-axis-label" for="ma-f-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
                 <select class="form-select" id="ma-f-tier" name="tierId">
-                    <option value="">{{ t("admin.common.filter.optionAll", "全部") }}</option>
+                    <option value="">{{ t("uiFilterOptAll", "全部") }}</option>
                     {{range _, tier := .TierOptions}}
                     <option value="{{tier.Value}}" {{if tier.Selected}}selected{{end}}>{{tier.Label}}</option>
                     {{end}}
@@ -41,7 +41,7 @@
                 <select class="form-select" id="ma-f-source" name="source">
                     {* 选项文案在模板里取词：handler 只给「有哪些取值 + 当前选中哪一个」。 *}
                     {{range _, s := .SourceOptions}}
-                    <option value="{{s.Value}}" {{if s.Selected}}selected{{end}}>{{if s.Value == sourceManual}}{{ t("admin.membership.assign.source.manual", "手工指定") }}{{else if s.Value != ""}}{{ t("admin.membership.assign.source.auto", "自动重算") }}{{else}}{{ t("admin.common.filter.optionAll", "全部") }}{{end}}</option>
+                    <option value="{{s.Value}}" {{if s.Selected}}selected{{end}}>{{if s.Value == sourceManual}}{{ t("admin.membership.assign.source.manual", "手工指定") }}{{else if s.Value != ""}}{{ t("admin.membership.assign.source.auto", "自动重算") }}{{else}}{{ t("uiFilterOptAll", "全部") }}{{end}}</option>
                     {{end}}
                 </select>
             </div>
@@ -50,8 +50,8 @@
                 <input type="text" class="form-input" id="ma-f-user" name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}" inputmode="numeric" placeholder="{{ t("admin.membership.assign.filter.user", "按访客 ID 查") }}">
             </div>
             <div class="filter-actions">
-                <button type="submit" class="btn">{{ t("admin.common.filter.submit", "筛选") }}</button>
-                <a class="btn btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("admin.common.filter.reset", "重置") }}</a>
+                <button type="submit" class="btn">{{ t("uiFilterSubmit", "筛选") }}</button>
+                <a class="btn btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("uiFilterReset", "重置") }}</a>
             </div>
         </form>
     {{yield listFilterClose()}}
@@ -64,7 +64,7 @@
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/membership/assignments">
-            <label class="sr-only" for="ma-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+            <label class="sr-only" for="ma-project">{{ t("uiFieldProject", "站点工程") }}</label>
             <select class="form-select" id="ma-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -81,7 +81,7 @@
                 <th>{{ t("admin.membership.assign.col.tier", "等级") }}</th>
                 <th>{{ t("admin.membership.assign.col.source", "来源") }}</th>
                 <th>{{ t("admin.membership.assign.col.assignedAt", "生效时间") }}</th>
-                <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
+                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr></thead>
             <tbody>
             {{if len(.Rows) == 0}}

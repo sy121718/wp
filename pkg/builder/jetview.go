@@ -146,7 +146,7 @@ func bindNodeRenderFailure(node *core.Node, view *core.NodeView, ctx *core.Rende
 	if view.PlaceholderText == "" {
 		view.PlaceholderText = "待完善内容"
 		if ctx != nil {
-			view.PlaceholderText = ctx.Text("workbench.preview.incomplete", "待完善内容")
+			view.PlaceholderText = ctx.Text("wbPrevIncomp", "待完善内容")
 		}
 	}
 }

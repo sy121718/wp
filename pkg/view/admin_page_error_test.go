@@ -34,7 +34,7 @@ func TestPageErrorFactClassifiesBusinessErrors(t *testing.T) {
 	})
 
 	t.Run("key 形态与常量名形态都算业务错误", func(t *testing.T) {
-		for _, raw := range []string{"cart.err.outOfStock", "ErrInvalidParam", "MsgFieldRequired"} {
+		for _, raw := range []string{"cart.err.outOfStock", "ErrInvalidParam", "MsgFieldNeed"} {
 			fact := PageErrorFact(c, "page", errors.New(raw))
 			if !fact.Business || fact.Key != raw || fact.Fallback != raw {
 				t.Fatalf("%q 应被判定成业务错误并原样带出 key，实际 %+v", raw, fact)

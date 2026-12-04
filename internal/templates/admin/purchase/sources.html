@@ -83,8 +83,8 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
             {{if isset(.Buttons["inventory.source_delete"])}}{{if len(.Sources) > 0}}
-            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.inventory_sources.bulkDeleteConfirm", "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。"), danger=true)}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.inventory_sources.bulkDeleteConfirm", "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}{{end}}
             <div class="table-wrap table-scroll" tabindex="0">
@@ -92,7 +92,7 @@
             <thead>
             <tr>
                 <th class="col-check">
-                    <input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}">
+                    <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                 </th>
                 <th>{{ t("admin.inventory_sources.col.name", "名称") }}</th>
                 <th>{{ t("admin.inventory_sources.col.code", "编码") }}</th>
@@ -100,7 +100,7 @@
                 <th>{{ t("admin.inventory_sources.stats.col.related", "关联方") }}</th>
                 <th>{{ t("admin.inventory_sources.col.status", "状态") }}</th>
                 <th>{{ t("admin.inventory_sources.col.settlePrice", "结算价") }}</th>
-                <th class="col-actions">{{ t("admin.common.col.actions", "操作") }}</th>
+                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
             </tr>
             </thead>
             <tbody>
@@ -108,7 +108,7 @@
             <tr><td colspan="8" class="cell-wrap">
                 {{yield emptyStateOpen()}}
                     {{if isset(.LoadFailed) && .LoadFailed}}
-                    <p class="empty-title">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
+                    <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
                     <p class="empty-title">{{ t("admin.inventory_sources.list.emptyHeading", "没有符合条件的货源") }}</p>
                     <div class="empty-actions">
@@ -128,7 +128,7 @@
             {{range _, s := .Sources}}
             <tr>
                 <td class="col-check">
-                    <input type="checkbox" name="ids" value="{{s.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
+                    <input type="checkbox" name="ids" value="{{s.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                 </td>
                 <td data-label="{{ t("admin.inventory_sources.col.name", "名称") }}"><strong>{{s.Name}}</strong></td>
                 <td data-label="{{ t("admin.inventory_sources.col.code", "编码") }}"><code>{{s.Code}}</code></td>
@@ -142,9 +142,9 @@
                     {{else}}{{badge("success", t("admin.inventory_sources.status.active", "启用中"))}}{{end}}
                 </td>
                 <td data-label="{{ t("admin.inventory_sources.col.settlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
-                <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.source_update"])}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources/edit?project={{selectedProject}}&amp;id={{s.ID}}">{{ t("admin.common.action.edit", "编辑") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources/edit?project={{selectedProject}}&amp;id={{s.ID}}">{{ t("uiActionEdit", "编辑") }}</a>
                     {{end}}
                     {{if isset(.Buttons["inventory.source_delete"])}}
                     <button data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"

@@ -129,7 +129,7 @@ const CollectionSourceProduct = "content:product"
 
 const CollectionLabel = "商品列表"
 
-const CollectionLabelKey = "admin.collection.product"
+const CollectionLabelKey = "admCollProduct"
 
 const (
 	CollectionFilterStatus = "status"
