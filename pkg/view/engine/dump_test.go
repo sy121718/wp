@@ -22,8 +22,11 @@ import (
 )
 
 func TestDump(t *testing.T) {
-	var b bytes.Buffer                                // writer for the template
-	tmplt, err := parseSet.GetTemplate("devdump.jet") // the testing template containing dump function
+	var b bytes.Buffer // writer for the template
+	// T54-A2：dump 只在开发模式可见（Release 语义见 Set.dumpAvailable），
+	// 所以本用例自建开发模式 Set，不复用默认的 parseSet。
+	set := NewSet(NewOSFileSystemLoader("./testData"), WithSafeWriter(nil), InDevelopmentMode())
+	tmplt, err := set.GetTemplate("devdump.jet") // the testing template containing dump function
 	if err != nil {
 		t.Log(err)
 		t.FailNow()

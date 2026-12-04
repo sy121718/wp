@@ -142,10 +142,9 @@ func (t *Template) peekNonSpace() (token item) {
 }
 
 // errorf formats the error and terminates processing.
-func (t *Template) errorf(format string, args ...interface{}) {
+func (t *Template) errorf(format string, args ...any) {
 	t.Root = nil
-	format = fmt.Sprintf("template: %s:%d: %s", t.ParseName, t.lex.lineNumber(), format)
-	panic(fmt.Errorf(format, args...))
+	panic(newParseError(t.ParseName, t.lex.lineNumber(), fmt.Errorf(format, args...)))
 }
 
 // error terminates processing.

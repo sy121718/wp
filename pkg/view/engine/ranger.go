@@ -133,7 +133,7 @@ func (r *chanRanger) ProvidesIndex() bool { return false }
 
 var (
 	poolSliceRanger = &sync.Pool{
-		New: func() interface{} {
+		New: func() any {
 			return new(sliceRanger)
 		},
 	}
@@ -142,12 +142,12 @@ var (
 		reflect.Slice: poolSliceRanger,
 		reflect.Array: poolSliceRanger,
 		reflect.Map: {
-			New: func() interface{} {
+			New: func() any {
 				return new(mapRanger)
 			},
 		},
 		reflect.Chan: {
-			New: func() interface{} {
+			New: func() any {
 				return new(chanRanger)
 			},
 		},
@@ -161,6 +161,9 @@ func getRanger(v reflect.Value) (r Ranger, cleanup func(), err error) {
 	t := v.Type()
 	if t.Implements(rangerType) {
 		return v.Interface().(Ranger), func() { /* no cleanup needed */ }, nil
+	}
+	if seq, ok := newSeqRanger(v); ok {
+		return seq, func() { /* 已一次性收集，无需清理 */ }, nil
 	}
 
 	v, isNil := indirect(v)

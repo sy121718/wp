@@ -23,7 +23,7 @@ import (
 	jet "go_wp/pkg/view/engine"
 )
 
-func RunWithSet(t *testing.T, set *jet.Set, variables jet.VarMap, context interface{}, testName, testExpected string) {
+func RunWithSet(t *testing.T, set *jet.Set, variables jet.VarMap, context any, testName, testExpected string) {
 	tt, err := set.GetTemplate(testName)
 	if err != nil {
 		t.Errorf("Error parsing templates for test %s: %v", testName, err)
@@ -32,7 +32,7 @@ func RunWithSet(t *testing.T, set *jet.Set, variables jet.VarMap, context interf
 	RunWithTemplate(t, tt, variables, context, testExpected)
 }
 
-func RunWithTemplate(t *testing.T, tt *jet.Template, variables jet.VarMap, context interface{}, testExpected string) {
+func RunWithTemplate(t *testing.T, tt *jet.Template, variables jet.VarMap, context any, testExpected string) {
 	ok := testing.RunTests(
 		func(pat, str string) (bool, error) {
 			return true, nil

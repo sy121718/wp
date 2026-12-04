@@ -17,3 +17,16 @@
 2. **上游测试原样保留**：`go test ./pkg/view/engine/...` 必须全绿，任何上游用例修改都要在提交信息里说明理由。
 3. **后续演化**（`T54-A2`/`A3`）在本目录内进行，并在提交信息中标注与上游基线的差异点；差异只在必要处出现，不做与基准无关的重写。
 4. **依赖方向**：本目录只依赖标准库与 `github.com/CloudyKit/fastprinter`（上游 `eval.go` 使用），不依赖 `internal/**` 或 `pkg/view/jet`。
+
+## 与上游 v6.3.3 的差异（T54-A2）
+
+| 差异 | 说明 |
+|---|---|
+| `Template.ExecuteContext(ctx, w, vars, data)` / `Runtime.RequestContext()` | 请求级 Go `context.Context` 独立命名；`Runtime.Context()` 仍是模板点值，二者不混用。`Execute` 委托给 `ExecuteContext(context.Background(), ...)`。 |
+| `*TemplateError{Template, Line, Column, ScopeKeys, Err}` | 解析期与执行期错误都结构化；`Error()` 文本与上游逐字一致（`template: <name>:<line>: <msg>` / `Jet Runtime Error ("<path>":<line>): <msg>`），仅执行期额外填 `ScopeKeys`。`NodeType` 增加 `String()`（上游 `%s` 会打印 `%!s(engine.NodeType=5)`）。 |
+| `iter.Seq` / `iter.Seq2` 可 range | 见 `ranger_seq.go`：在 `getRanger` 阶段一次性收集成键值表（不用 goroutine 桥接，避免 panic 路径泄漏）；无限序列不支持。 |
+| `dump` 只在开发模式可见 | Release 语义下解析 `dump` 报 `identifier "dump" is only available in development mode`，避免打印作用域/内部路径；`dump_test.go` 因此改用 `InDevelopmentMode()` 自建 Set。 |
+| `LocalCacheAdapter` | `NewLocalCacheAdapter(*cache.LocalCache[string,*Template])`，可接进 `WithCache`，共享容量/TTL/统计。 |
+| `Diagnose(err)` / `SourceSnippet(path, line)` / `DevelopmentMode()` | 结构化诊断（模板、行、可见变量、前后 5 行源码）；只有开发模式填充 `Snippet`。HTML 渲染归前端层，引擎不拼 HTML。 |
+| `io/ioutil` 与 `interface{}` | 非测试文件改用 `io` 与 `any`；上游测试文件保持原样（除 `dump_test.go` 的 dev 模式适配）。 |
+| 渲染缓冲池化（上游之外） | 收益在 `pkg/view/jet`：`BenchmarkJetInstanceRender` 4836→2755 ns/op、1837→1598 B/op、22→19 allocs/op（不同批次 5000 次 A/B：2929→2766 ns/op，分配数一致改善 3 次）。 |

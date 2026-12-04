@@ -16,6 +16,7 @@ package engine
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -36,7 +37,7 @@ var (
 	rendererType   = reflect.TypeOf((*Renderer)(nil)).Elem()
 	safeWriterType = reflect.TypeOf(SafeWriter(nil))
 	pool_State     = sync.Pool{
-		New: func() interface{} {
+		New: func() any {
 			return &Runtime{scope: &scope{}, escapeeWriter: new(escapeeWriter)}
 		},
 	}
@@ -78,11 +79,23 @@ type Runtime struct {
 	includeDepth int
 
 	context reflect.Value
+	// requestCtx 是请求级 Go context（与模板点上下文 context 字段无关，
+	// 后者由 Context() 暴露，语义不能混用）。
+	requestCtx context.Context
 }
 
 // Context returns the current context value
 func (r *Runtime) Context() reflect.Value {
 	return r.context
+}
+
+// RequestContext 返回 ExecuteContext 传入的请求级 context；
+// 未经 ExecuteContext 执行时返回 context.Background()。
+func (r *Runtime) RequestContext() context.Context {
+	if r.requestCtx == nil {
+		return context.Background()
+	}
+	return r.requestCtx
 }
 
 func (st *Runtime) newScope() {
@@ -109,7 +122,7 @@ func (s scope) sortedBlocks() []string {
 }
 
 // YieldBlock yields a block in the current context, will panic if the context is not available
-func (st *Runtime) YieldBlock(name string, context interface{}) {
+func (st *Runtime) YieldBlock(name string, context any) {
 	block, found := st.getBlock(name)
 
 	if !found {
@@ -150,7 +163,7 @@ func (state *Runtime) setValue(name string, val reflect.Value) error {
 }
 
 // LetGlobal sets or initialises a variable in the top-most template scope.
-func (state *Runtime) LetGlobal(name string, val interface{}) {
+func (state *Runtime) LetGlobal(name string, val any) {
 	sc := state.scope
 
 	// walk up to top-most valid scope
@@ -162,17 +175,17 @@ func (state *Runtime) LetGlobal(name string, val interface{}) {
 }
 
 // Set sets an existing variable in the template scope it lives in.
-func (state *Runtime) Set(name string, val interface{}) error {
+func (state *Runtime) Set(name string, val any) error {
 	return state.setValue(name, reflect.ValueOf(val))
 }
 
 // Let initialises a variable in the current template scope (possibly shadowing an existing variable of the same name in a parent scope).
-func (state *Runtime) Let(name string, val interface{}) {
+func (state *Runtime) Let(name string, val any) {
 	state.scope.variables[name] = reflect.ValueOf(val)
 }
 
 // SetOrLet calls Set() (if a variable with the given name is visible from the current scope) or Let() (if there is no variable with the given name in the current or any parent scope).
-func (state *Runtime) SetOrLet(name string, val interface{}) {
+func (state *Runtime) SetOrLet(name string, val any) {
 	_, err := state.resolve(name)
 	if err != nil {
 		state.Let(name, val)
@@ -208,6 +221,11 @@ func (state *Runtime) resolve(name string) (reflect.Value, error) {
 	// try default variables
 	v, ok = defaultVariables[name]
 	if ok {
+		// Release 模式不暴露 dump：它会打印整个作用域（含业务数据与内部路径），
+		// 只允许在开发模式（InDevelopmentMode）下使用。
+		if name == "dump" && !state.set.dumpAvailable() {
+			return reflect.Value{}, fmt.Errorf("identifier %q is only available in development mode", name)
+		}
 		return indirectEface(v), nil
 	}
 
@@ -230,9 +248,12 @@ func (state *Runtime) MustResolve(name string) reflect.Value {
 }
 
 func (st *Runtime) recover(err *error) {
+	// 先收集出错时可见的变量名，再重置状态（重置后 scope 链就没了）。
+	scopeKeys := collectScopeKeys(st.scope)
 	// reset state scope and context just to be safe (they might not be cleared properly if there was a panic while using the state)
 	st.scope = &scope{}
 	st.context = reflect.Value{}
+	st.requestCtx = nil
 	pool_State.Put(st)
 	if recovered := recover(); recovered != nil {
 		var ok bool
@@ -243,7 +264,30 @@ func (st *Runtime) recover(err *error) {
 		if !ok {
 			panic(recovered)
 		}
+		var te *TemplateError
+		if errors.As(*err, &te) && te.ScopeKeys == nil {
+			te.ScopeKeys = scopeKeys
+		}
 	}
+}
+
+// collectScopeKeys 返回 scope 链上出现的全部变量名（去重、排序）。
+func collectScopeKeys(s *scope) []string {
+	seen := map[string]struct{}{}
+	for sc := s; sc != nil; sc = sc.parent {
+		for k := range sc.variables {
+			seen[k] = struct{}{}
+		}
+	}
+	if len(seen) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(seen))
+	for k := range seen {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func (st *Runtime) executeSet(left Expression, right reflect.Value) {

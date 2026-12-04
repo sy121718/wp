@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"net/http"
+	"sync"
 
 	"go_wp/pkg/logger"
 
@@ -102,13 +103,30 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 		}
 	}
 
-	var buf bytes.Buffer
-	if err = t.Execute(&buf, vars, i.data); err != nil {
+	buf := renderBufferPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer releaseRenderBuffer(buf)
+
+	if err = t.Execute(buf, vars, i.data); err != nil {
 		return i.renderError(err)
 	}
 	i.WriteContentType(w)
 	_, err = buf.WriteTo(w)
 	return err
+}
+
+// maxPooledRenderBuffer 是回池上限：超过这个容量的缓冲不再复用，
+// 避免个别超大页面把池长期占成大块常驻内存。
+const maxPooledRenderBuffer = 1 << 20 // 1 MiB
+
+// renderBufferPool 复用渲染缓冲：每次渲染都需要一个 bytes.Buffer，
+// 单页 HTML 常在 1–64 KiB 区间，池化省掉的是每请求一次的堆分配与 GC 压力。
+var renderBufferPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+func releaseRenderBuffer(buf *bytes.Buffer) {
+	if buf.Cap() <= maxPooledRenderBuffer {
+		renderBufferPool.Put(buf)
+	}
 }
 
 // renderError 不自己写响应。

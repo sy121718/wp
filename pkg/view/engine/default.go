@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"html"
 	"io"
-	"io/ioutil"
 	"net/url"
 	"reflect"
 	"strings"
@@ -122,7 +121,7 @@ func init() {
 
 			w := a.runtime.Writer
 			defer func() { a.runtime.Writer = w }()
-			a.runtime.Writer = ioutil.Discard
+			a.runtime.Writer = io.Discard
 
 			a.runtime.blocks = t.processedBlocks
 			root := t.Root
@@ -185,7 +184,7 @@ func (m hiddenBool) Render(r *Runtime) { /* render nothing -> hidden */ }
 var hiddenTrue = reflect.ValueOf(hiddenBool(true))
 var hiddenFalse = reflect.ValueOf(hiddenBool(false))
 
-func jsonRenderer(v interface{}) RendererFunc {
+func jsonRenderer(v any) RendererFunc {
 	return func(r *Runtime) {
 		err := json.NewEncoder(r.Writer).Encode(v)
 		if err != nil {
@@ -209,7 +208,7 @@ var newMap = Func(func(a Arguments) reflect.Value {
 		panic("map(): incomplete key-value pair (even number of arguments required)")
 	}
 
-	m := reflect.ValueOf(make(map[string]interface{}, a.NumOfArguments()/2))
+	m := reflect.ValueOf(make(map[string]any, a.NumOfArguments()/2))
 
 	for i := 0; i < a.NumOfArguments(); i += 2 {
 		key := a.Get(i)
@@ -226,7 +225,7 @@ var newMap = Func(func(a Arguments) reflect.Value {
 })
 
 var newSlice = Func(func(a Arguments) reflect.Value {
-	arr := make([]interface{}, a.NumOfArguments())
+	arr := make([]any, a.NumOfArguments())
 	for i := 0; i < a.NumOfArguments(); i++ {
 		arr[i] = a.Get(i).Interface()
 	}

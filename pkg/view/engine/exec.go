@@ -19,6 +19,7 @@
 package engine
 
 import (
+	"context"
 	"io"
 	"reflect"
 	"sort"
@@ -36,7 +37,7 @@ func (scope VarMap) SortedKeys() []string {
 	return keys
 }
 
-func (scope VarMap) Set(name string, v interface{}) VarMap {
+func (scope VarMap) Set(name string, v any) VarMap {
 	scope[name] = reflect.ValueOf(v)
 	return scope
 }
@@ -52,10 +53,22 @@ func (scope VarMap) SetWriter(name string, v SafeWriter) VarMap {
 }
 
 // Execute executes the template into w.
-func (t *Template) Execute(w io.Writer, variables VarMap, data interface{}) (err error) {
+func (t *Template) Execute(w io.Writer, variables VarMap, data any) (err error) {
+	return t.ExecuteContext(context.Background(), w, variables, data)
+}
+
+// ExecuteContext executes the template into w with a request-scoped Go context.
+//
+// 请求级 context 与模板点上下文（Runtime.Context()）是两件事：前者供模板函数
+// 读取请求事实（如超时、日志 ID），后者是模板当前的点值。二者互不覆盖。
+func (t *Template) ExecuteContext(ctx context.Context, w io.Writer, variables VarMap, data any) (err error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	st := pool_State.Get().(*Runtime)
 	defer st.recover(&err)
 
+	st.requestCtx = ctx
 	st.blocks = t.processedBlocks
 	st.variables = variables
 	st.set = t.set

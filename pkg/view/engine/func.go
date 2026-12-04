@@ -84,7 +84,7 @@ func (a *Arguments) Get(argumentIndex int) reflect.Value {
 }
 
 // Panicf panics with formatted error message.
-func (a *Arguments) Panicf(format string, v ...interface{}) {
+func (a *Arguments) Panicf(format string, v ...any) {
 	panic(fmt.Errorf(format, v...))
 }
 
@@ -116,10 +116,10 @@ func (a *Arguments) Runtime() *Runtime {
 // ParseInto parses the arguments into the provided pointers. It returns an error if the number of pointers passed in does not
 // equal the number of arguments, if any argument's value is invalid according to Go's reflect package, if an argument can't
 // be used as the value the pointer passed in at the corresponding position points to, or if an unhandled pointer type is encountered.
-// Allowed pointer types are pointers to interface{}, int, int64, float64, bool, string,  time.Time, reflect.Value, []interface{},
-// map[string]interface{}. If a pointer to a reflect.Value is passed in, the argument be assigned as-is to the value pointed to. For
+// Allowed pointer types are pointers to any, int, int64, float64, bool, string,  time.Time, reflect.Value, []any,
+// map[string]any. If a pointer to a reflect.Value is passed in, the argument be assigned as-is to the value pointed to. For
 // pointers to int or float types, type conversion is performed automatically if necessary.
-func (a *Arguments) ParseInto(ptrs ...interface{}) error {
+func (a *Arguments) ParseInto(ptrs ...any) error {
 	if len(ptrs) < a.NumOfArguments() {
 		return fmt.Errorf("have %d arguments, but only %d pointers to parse into", a.NumOfArguments(), len(ptrs))
 	}
@@ -174,7 +174,7 @@ func (a *Arguments) ParseInto(ptrs ...interface{}) error {
 		val := arg.Interface()
 
 		switch p := ptr.(type) {
-		case *interface{}:
+		case *any:
 			*p, ok = val, true
 		case *bool:
 			*p, ok = val.(bool)
@@ -182,10 +182,10 @@ func (a *Arguments) ParseInto(ptrs ...interface{}) error {
 			*p, ok = val.(string)
 		case *time.Time:
 			*p, ok = val.(time.Time)
-		case *[]interface{}:
-			*p, ok = val.([]interface{})
-		case *map[string]interface{}:
-			*p, ok = val.(map[string]interface{})
+		case *[]any:
+			*p, ok = val.([]any)
+		case *map[string]any:
+			*p, ok = val.(map[string]any)
 		default:
 			return fmt.Errorf("trying to parse %v into %v: unhandled value type %T", arg, p, val)
 		}

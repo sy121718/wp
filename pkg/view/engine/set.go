@@ -3,7 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"path"
 	"path/filepath"
 	"reflect"
@@ -21,10 +21,13 @@ type Set struct {
 	gmx             *sync.RWMutex // global variables map mutex
 	extensions      []string
 	developmentMode bool
-	leftDelim       string
-	rightDelim      string
-	leftComment     string
-	rightComment    string
+	// dumpEnabled 控制模板内 `dump` 是否可见：默认关闭（Release 语义），
+	// InDevelopmentMode 打开。见 Runtime.resolve 里的判定。
+	dumpEnabled  bool
+	leftDelim    string
+	rightDelim   string
+	leftComment  string
+	rightComment string
 }
 
 // Option is the type of option functions that can be used in NewSet().
@@ -119,8 +122,12 @@ func InDevelopmentMode() Option {
 func DevelopmentMode(mode bool) Option {
 	return func(s *Set) {
 		s.developmentMode = mode
+		s.dumpEnabled = mode
 	}
 }
+
+// dumpAvailable 报告当前 Set 是否允许模板调用 dump。
+func (s *Set) dumpAvailable() bool { return s.dumpEnabled }
 
 // GetTemplate tries to find (and parse, if not yet parsed) the template at the specified path.
 //
@@ -190,7 +197,7 @@ func (s *Set) loadFromFile(templatePath string, cacheAfterParsing bool) (templat
 		return nil, err
 	}
 	defer f.Close()
-	content, err := ioutil.ReadAll(f)
+	content, err := io.ReadAll(f)
 	if err != nil {
 		return nil, err
 	}
@@ -215,7 +222,7 @@ func (s *Set) Parse(templatePath, contents string) (template *Template, err erro
 // AddGlobal adds a global variable into the Set,
 // overriding any value previously set under the specified key.
 // It returns the Set it was called on to allow for method chaining.
-func (s *Set) AddGlobal(key string, i interface{}) *Set {
+func (s *Set) AddGlobal(key string, i any) *Set {
 	s.gmx.Lock()
 	defer s.gmx.Unlock()
 	s.globals[key] = reflect.ValueOf(i)
@@ -224,7 +231,7 @@ func (s *Set) AddGlobal(key string, i interface{}) *Set {
 
 // LookupGlobal returns the global variable previously set under the specified key.
 // It returns the nil interface and false if no variable exists under that key.
-func (s *Set) LookupGlobal(key string) (val interface{}, found bool) {
+func (s *Set) LookupGlobal(key string) (val any, found bool) {
 	s.gmx.RLock()
 	defer s.gmx.RUnlock()
 	val, found = s.globals[key]

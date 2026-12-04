@@ -17,7 +17,7 @@ package engine
 import (
 	"bytes"
 	"fmt"
-	"path/filepath"
+	"strconv"
 )
 
 var textFormat = "%s" //Changed to "%q" in tests for better error messages.
@@ -28,7 +28,7 @@ type Node interface {
 	Position() Pos
 	line() int
 	error(error)
-	errorf(string, ...interface{})
+	errorf(string, ...any)
 }
 
 type Expression interface {
@@ -61,14 +61,20 @@ func (node *NodeBase) error(err error) {
 	node.errorf("%s", err)
 }
 
-func (node *NodeBase) errorf(format string, v ...interface{}) {
-	panic(fmt.Errorf("Jet Runtime Error (%q:%d): %s", filepath.ToSlash(node.TemplatePath), node.Line, fmt.Sprintf(format, v...)))
+func (node *NodeBase) errorf(format string, v ...any) {
+	panic(newRuntimeError(node.TemplatePath, node.Line, fmt.Errorf(format, v...)))
 }
 
 // Type returns itself and provides an easy default implementation
 // for embedding in a Node. Embedded in all non-trivial Nodes.
 func (t NodeType) Type() NodeType {
 	return t
+}
+
+// String 让 NodeType 满足 fmt.Stringer：上游 `%s` 遇到无 Stringer 的类型会打印
+// `%!s(engine.NodeType=5)`，这里给出稳定的可读形式（不改动任何节点的行为）。
+func (t NodeType) String() string {
+	return "NodeType(" + strconv.Itoa(int(t)) + ")"
 }
 
 const (
