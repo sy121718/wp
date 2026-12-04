@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 // 公共表单骨架（form_shell / form_field / drawer_shell）的渲染契约。

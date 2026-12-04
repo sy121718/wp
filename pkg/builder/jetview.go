@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	_ "go_wp/pkg/builder/components"
 	"go_wp/pkg/builder/components/globalref"

@@ -7,8 +7,8 @@ import (
 
 	"go_wp/pkg/logger"
 
-	"github.com/CloudyKit/jet/v6"
 	ginrender "github.com/gin-gonic/gin/render"
+	jet "go_wp/pkg/view/engine"
 )
 
 // Source 是应用装配时提供的模板源。

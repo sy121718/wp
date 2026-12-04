@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	containerPkg "go_wp/pkg/builder/components/container"
 	headingPkg "go_wp/pkg/builder/components/heading"

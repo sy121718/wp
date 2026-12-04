@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
-	"github.com/CloudyKit/jet/v6/loaders/httpfs"
-	"github.com/CloudyKit/jet/v6/loaders/multi"
 	"github.com/gin-gonic/gin"
 	ginrender "github.com/gin-gonic/gin/render"
+	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/view/engine/loaders/httpfs"
+	"go_wp/pkg/view/engine/loaders/multi"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/i18n"
 )
@@ -196,15 +196,15 @@ func TestAdminShellTemplatesRender(t *testing.T) {
 		enData[k] = v
 	}
 	en := map[string]string{
-		"navBrand":                 "Admin Console",
-		"navActFlipTheme":   "Toggle theme",
-		"navActClose":          "Close",
-		"loginTitle":           "Sign in",
-		"loginUsername":        "Username",
-		"loginPassword":        "Password",
-		"loginCaptcha":         "Captcha",
-		"loginSubmit":          "Sign in",
-		"loginCaptRetry": "Click to refresh",
+		"navBrand":        "Admin Console",
+		"navActFlipTheme": "Toggle theme",
+		"navActClose":     "Close",
+		"loginTitle":      "Sign in",
+		"loginUsername":   "Username",
+		"loginPassword":   "Password",
+		"loginCaptcha":    "Captcha",
+		"loginSubmit":     "Sign in",
+		"loginCaptRetry":  "Click to refresh",
 	}
 	enData["t"] = func(key, fallback string) string {
 		if v, ok := en[key]; ok {
@@ -287,12 +287,12 @@ func TestShellSidebarPartialsRender(t *testing.T) {
 	}
 
 	en := map[string]string{
-		"sidebarPinTitle":     "Keep the sidebar open when clicking outside",
-		"sidebarPinned":        "Pinned",
-		"sidebarPin":           "Pin sidebar",
-		"sidePinnedHint":   "Stays open when clicking outside",
-		"sideUnpinHint": "Collapses when clicking outside",
-		"navFlipChildren":   "Expand / collapse submenu",
+		"sidebarPinTitle": "Keep the sidebar open when clicking outside",
+		"sidebarPinned":   "Pinned",
+		"sidebarPin":      "Pin sidebar",
+		"sidePinnedHint":  "Stays open when clicking outside",
+		"sideUnpinHint":   "Collapses when clicking outside",
+		"navFlipChildren": "Expand / collapse submenu",
 	}
 	enData := map[string]any{}
 	for k, v := range base {

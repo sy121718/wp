@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/CloudyKit/jet/v6"
-	"github.com/CloudyKit/jet/v6/loaders/multi"
+	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/view/engine/loaders/multi"
 	"golang.org/x/net/html"
 
 	"go_wp/pkg/builder/core"

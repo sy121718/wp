@@ -14,6 +14,8 @@ func TestJSONImportBoundary(t *testing.T) {
 	allowed := map[string]string{
 		"pkg/jsonx/jsonx.go":       "唯一 JSON 入口：内部 = encoding/json/v2 + jsontext；Number 别名需要 v1 的 json.Number",
 		"pkg/jsonx/compat_test.go": "差分测试：必须同时 import v1 与 jsonx 才能逐字节对照",
+		"pkg/view/engine/default.go": "内化的 Jet v6.3.3 原样保留（T54-A1）：模板内置 json 函数与 dump 输出必须与上游字节等价，" +
+			"换成 pkg/jsonx（encoding/json/v2 语义）会改变模板可观察输出",
 	}
 
 	isStdJSON := func(p string) bool {

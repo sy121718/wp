@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 func renderIconTemplate(t *testing.T, src string, vars jet.VarMap) string {

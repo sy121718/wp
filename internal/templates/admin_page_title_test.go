@@ -11,7 +11,7 @@ import (
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	"go_wp/pkg/pagination"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 // 本文件守一件事：八个 admin 页面（六个列表 + 数据规则编辑 + 文案词条）的标题

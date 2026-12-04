@@ -4,7 +4,7 @@ import (
 	"io/fs"
 	"os"
 
-	jetengine "github.com/CloudyKit/jet/v6"
+	jetengine "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/view/jet"
 )

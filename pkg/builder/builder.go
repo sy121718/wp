@@ -13,7 +13,7 @@ import (
 
 	"go_wp/pkg/i18n"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"

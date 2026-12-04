@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/i18n"
 )
@@ -136,7 +136,7 @@ func TestGroupFDashboardRenders(t *testing.T) {
 	}
 
 	en := map[string]string{
-		"dashTitle":    "Dashboard",
+		"dashTitle":   "Dashboard",
 		"dashAiTitle": "Ask AI (business data)",
 	}
 	enData := map[string]any{}

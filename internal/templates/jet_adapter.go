@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	jetengine "github.com/CloudyKit/jet/v6"
+	jetengine "go_wp/pkg/view/engine"
 	ginrender "github.com/gin-gonic/gin/render"
 
 	"go_wp/pkg/view/jet"

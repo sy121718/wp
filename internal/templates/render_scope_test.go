@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
 	"github.com/gin-gonic/gin"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"

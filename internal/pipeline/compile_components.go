@@ -1,7 +1,7 @@
 package pipeline
 
 import (
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	_ "go_wp/internal/builder/extensions"
 	"go_wp/internal/templates"

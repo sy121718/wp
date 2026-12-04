@@ -3,9 +3,9 @@ package presets
 import (
 	"context"
 	"errors"
-	"github.com/CloudyKit/jet/v6"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
+	jet "go_wp/pkg/view/engine"
 	"reflect"
 	"strings"
 	"testing"

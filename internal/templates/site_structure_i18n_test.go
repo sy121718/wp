@@ -9,7 +9,7 @@ import (
 
 	"go_wp/pkg/utils"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 var siteStructureTemplates = []string{

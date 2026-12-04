@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"

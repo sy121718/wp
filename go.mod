@@ -3,7 +3,7 @@ module go_wp
 go 1.27.4
 
 require (
-	github.com/CloudyKit/jet/v6 v6.3.3
+	github.com/CloudyKit/fastprinter v0.0.0-20251202014920-1725d2651bd4
 	github.com/alicebob/miniredis/v2 v2.37.0
 	github.com/casbin/casbin/v3 v3.11.0
 	github.com/coder/websocket v1.8.15
@@ -40,7 +40,6 @@ require (
 	dario.cat/mergo v1.0.2 // indirect
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc // indirect
-	github.com/CloudyKit/fastprinter v0.0.0-20251202014920-1725d2651bd4 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.10.3 // indirect
 	github.com/bytedance/gopkg v0.1.4 // indirect

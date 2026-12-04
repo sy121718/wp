@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
 	"github.com/gin-gonic/gin"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
+	jet "go_wp/pkg/view/engine"
 	text "go_wp/pkg/view/jet"
 )
 

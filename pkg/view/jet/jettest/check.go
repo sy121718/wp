@@ -8,7 +8,7 @@ import (
 	"path"
 	"reflect"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 // Context 是一个已知 Go 类型及其明确提供的字段类型；零值表示未知。

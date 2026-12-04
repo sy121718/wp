@@ -3,7 +3,7 @@ package templates
 import (
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 func TestGroupCPagesParse(t *testing.T) {

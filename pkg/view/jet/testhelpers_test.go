@@ -3,7 +3,7 @@ package jet
 import (
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 // memSet 构造一个带显示函数的内存模板 Set，供纯函数测试使用。

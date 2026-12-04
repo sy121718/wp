@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 	"gorm.io/gorm"
 
 	blueprintmodel "go_wp/internal/module/blueprint/model"

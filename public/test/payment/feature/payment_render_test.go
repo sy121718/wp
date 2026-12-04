@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
-	"github.com/CloudyKit/jet/v6/loaders/multi"
 	"github.com/gin-gonic/gin"
+	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/view/engine/loaders/multi"
 
 	"go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/outbound"

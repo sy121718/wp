@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
 	"github.com/evanw/esbuild/pkg/api"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/builder/editor"
 	json "go_wp/pkg/jsonx"

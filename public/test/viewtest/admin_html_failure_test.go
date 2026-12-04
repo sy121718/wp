@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CloudyKit/jet/v6"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"

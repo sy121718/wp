@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 )
 
 // 判据：主题设置页三个结构模板槽位（页眉 / 页脚 / 公告条）的「自定义」入口。

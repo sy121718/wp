@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CloudyKit/jet/v6"
+	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
