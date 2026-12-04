@@ -281,6 +281,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/settings.html"
+    },
+    {
+      "key": "diagEmpty",
+      "value": "No metrics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html"
+    },
+    {
+      "key": "diagHint",
+      "value": "Read-only snapshot. No online config changes or task termination.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html"
+    },
+    {
+      "key": "diagOff",
+      "value": "Not enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html"
+    },
+    {
+      "key": "diagOk",
+      "value": "OK",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html"
+    },
+    {
+      "key": "diagTitle",
+      "value": "Runtime diagnostics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html"
     }
   ]
 }

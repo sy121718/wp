@@ -544,7 +544,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8424, 'p', '1', '/api/translations/save', 'POST', 'l10n:manage', NULL, NULL),
 	(8425, 'p', '1', '/api/translations/import', 'POST', 'l10n:manage', NULL, NULL),
 	(8426, 'p', '1', '/api/translations/ai', 'POST', 'l10n:manage', NULL, NULL),
-	(8427, 'p', '1', '/api/translations/settings', 'POST', 'l10n:manage', NULL, NULL)
+	(8427, 'p', '1', '/api/translations/settings', 'POST', 'l10n:manage', NULL, NULL),
+	(8428, 'p', '1', '/admin/system/diagnostics', 'GET', 'system:diagnostics', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

@@ -281,6 +281,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/settings.html"
+    },
+    {
+      "key": "diagEmpty",
+      "value": "暂无指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html：诊断页无分组"
+    },
+    {
+      "key": "diagHint",
+      "value": "只读指标快照，不提供在线改配置或终止任务的操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html：只读说明"
+    },
+    {
+      "key": "diagOff",
+      "value": "未启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html：组件未接线"
+    },
+    {
+      "key": "diagOk",
+      "value": "正常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html：指标正常"
+    },
+    {
+      "key": "diagTitle",
+      "value": "运行诊断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/system/diagnostics.html：页面标题"
     }
   ]
 }

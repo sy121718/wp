@@ -1,0 +1,44 @@
+{* admin/system/diagnostics.html — 只读运行期诊断（T53-C）。
+   数据见 sysconfig/inbound/http/sysconfig_diagnostics_handle.go：
+     Sections[]（Title / Status / Metrics[]），Status = ok | not_enabled。
+   未接线的组件只显示 not_enabled 徽标，不影响其他分组；本页不做任何写操作。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("diagTitle", "运行诊断") }}{{end}}
+{{block topbarTitle()}}{{ t("diagTitle", "运行诊断") }}{{end}}
+{{block body()}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>{{ t("diagTitle", "运行诊断") }}</h1>
+            </div>
+            <p class="muted">{{ t("diagHint", "只读指标快照，不提供在线改配置或终止任务的操作。") }}</p>
+        </div>
+    </header>
+
+    {{if len(.Sections) == 0}}
+    {{ emptyState(t("diagEmpty", "暂无指标")) }}
+    {{end}}
+
+    <div class="stat-grid">
+        {{range _, s := .Sections}}
+        <section class="card card-body">
+            <div class="card-head">
+                <h2>{{ s.Title }}</h2>
+                {{if s.Status == "ok"}}{{ badge("success", t("diagOk", "正常")) }}{{else}}{{ badge("mute", t("diagOff", "未启用")) }}{{end}}
+            </div>
+            {{if len(s.Metrics) > 0}}
+            <dl class="kv">
+                {{range _, m := s.Metrics}}
+                <div class="kv-item">
+                    <dt>{{ m.Label }}</dt>
+                    <dd>{{ m.Value }}</dd>
+                </div>
+                {{end}}
+            </dl>
+            {{end}}
+        </section>
+        {{end}}
+    </div>
+</div>
+{{end}}

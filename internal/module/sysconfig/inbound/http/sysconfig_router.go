@@ -2,6 +2,7 @@ package sysconfighttp
 
 import (
 	"go_wp/internal/appcore"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigi18nvalues "go_wp/internal/module/sysconfig/outbound/i18nvalues"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
@@ -19,8 +20,9 @@ func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
 
 // SysConfigDeps 是 sysconfig 模块构造与挂载所需的依赖。
 type SysConfigDeps struct {
-	Core      *appcore.Core
-	OnChanged func()
+	Core        *appcore.Core
+	OnChanged   func()
+	Diagnostics sysconfigcontract.DiagnosticsReader
 }
 
 // SysConfigModule 是 sysconfig 模块的装配结果。
@@ -28,13 +30,16 @@ type SysConfigModule struct {
 	Service *sysconfigservice.Service
 
 	core *appcore.Core
+
+	diagnostics sysconfigcontract.DiagnosticsReader
 }
 
 // NewSysConfigModule 构造 sysconfig 服务。
 func NewSysConfigModule(d SysConfigDeps) *SysConfigModule {
 	return &SysConfigModule{
-		Service: sysconfigservice.NewService(d.Core.DB, d.OnChanged),
-		core:    d.Core,
+		Service:     sysconfigservice.NewService(d.Core.DB, d.OnChanged),
+		core:        d.Core,
+		diagnostics: d.Diagnostics,
 	}
 }
 
@@ -45,7 +50,7 @@ func (m *SysConfigModule) Setup() {
 	}
 	p := m.core.Platform
 	RegisterI18nValueLoader(m.Service)
-	h := NewAdminHandle(m.Service)
+	h := NewAdminHandle(m.Service, m.diagnostics)
 
 	if p.API != nil {
 		group := p.API.Group("/sysconfig")
@@ -55,5 +60,6 @@ func (m *SysConfigModule) Setup() {
 	}
 	if p.AdminPages != nil {
 		p.AdminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage)
+		p.AdminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), h.DiagnosticsPage)
 	}
 }

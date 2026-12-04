@@ -15,10 +15,13 @@ import (
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	skillhttp "go_wp/internal/module/skill/inbound/http"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
+	"go_wp/internal/module/sysconfig/outbound/runstat"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
+	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/queue"
 )
 
 func (a *assembly) installFoundation(w *moduleWiring) {
@@ -44,6 +47,12 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	})
 	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigDeps{
 		Core: w.core,
+		// 诊断页的指标来源：DB 池与队列积压由组合根提供；进程内 LocalCache 与
+		// task.Runner 目前没有全局共享实例，未接线时页面显示 not_enabled。
+		Diagnostics: runstat.New(runstat.Deps{
+			DB:         database.GetDB,
+			QueueStats: queue.Stats,
+		}),
 		OnChanged: func() {
 			i18n.Invalidate()
 			if w.pageSvc == nil {

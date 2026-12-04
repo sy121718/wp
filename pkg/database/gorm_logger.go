@@ -61,7 +61,9 @@ func (l *sceneGormLogger) Trace(ctx context.Context, begin time.Time, fc func() 
 		"elapsed_ms": elapsed.Milliseconds(),
 	}
 
-	entry := logger.Scene(l.scene).WithFields(fields)
+	// 用请求作用域构造条目：ctx 里带 request_id 时日志会带上它（异步任务与
+	// httpclient 出站走同一条链路），慢查询因此能和一次请求对上。
+	entry := logger.SceneCtx(l.scene, ctx).WithFields(fields)
 	if err != nil {
 		entry.Error(err, "sql execution error")
 		return

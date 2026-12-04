@@ -36,6 +36,7 @@ var testRedisDBByDir = map[string]int{
 	"public/test/user/unit":                    7,
 	"public/test/publication/feature":          8,
 	"public/test/admin/feature":                9,
+	"public/test/sysconfig/feature":            10,
 }
 
 func testRedisDBForCaller(t *testing.T) int {

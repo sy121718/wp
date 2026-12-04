@@ -39,14 +39,20 @@ type dictReader interface {
 type AdminHandle struct {
 	svc  sysconfigcontract.Service
 	dict dictReader
+	diag sysconfigcontract.DiagnosticsReader
 }
 
-func NewAdminHandle(svc sysconfigcontract.Service) *AdminHandle {
+// NewAdminHandle 接配置服务；诊断读口由组合根接线，未接线时诊断页显示 not_enabled。
+func NewAdminHandle(svc sysconfigcontract.Service, diag ...sysconfigcontract.DiagnosticsReader) *AdminHandle {
 	dict, ok := svc.(dictReader)
 	if !ok {
 		panic("sysconfig: 注入的服务未实现字典读取口（ListDictOptions / ListCountryOptions）")
 	}
-	return &AdminHandle{svc: svc, dict: dict}
+	h := &AdminHandle{svc: svc, dict: dict}
+	if len(diag) > 0 {
+		h.diag = diag[0]
+	}
+	return h
 }
 
 func (h *AdminHandle) APIList(c *gin.Context) {

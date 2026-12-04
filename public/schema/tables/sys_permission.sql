@@ -570,7 +570,8 @@ INSERT INTO public.sys_permission VALUES
 	(749, 'l10n:manage', '多语言内容写入', 'l10n', '/api/translations/save', 'POST', 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00'),
 	(750, 'l10n:manage', '多语言内容导入', 'l10n', '/api/translations/import', 'POST', 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00'),
 	(751, 'l10n:manage', 'AI 预译与批量审核', 'l10n', '/api/translations/ai', 'POST', 1, NULL, 0, '2026-12-05 02:40:00+00', 0, '2026-12-05 02:40:00+00'),
-	(752, 'l10n:manage', 'AI 预译设置', 'l10n', '/api/translations/settings', 'POST', 1, NULL, 0, '2026-12-05 02:40:00+00', 0, '2026-12-05 02:40:00+00')
+	(752, 'l10n:manage', 'AI 预译设置', 'l10n', '/api/translations/settings', 'POST', 1, NULL, 0, '2026-12-05 02:40:00+00', 0, '2026-12-05 02:40:00+00'),
+	(753, 'system:diagnostics', '查看运行诊断', 'system', '/admin/system/diagnostics', 'GET', 1, NULL, 0, '2026-12-05 04:30:00+00', 0, '2026-12-05 04:30:00+00')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_permission_id_seq', (SELECT MAX(id) FROM public.sys_permission), true);
