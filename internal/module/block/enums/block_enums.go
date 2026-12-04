@@ -20,8 +20,8 @@ const (
 	ErrBlockInvalidKind       = "ErrBlockBadKind"
 	ErrBlockInvalidCategory   = "ErrBlockBadCat"
 	ErrBlockDuplicate         = "ErrBlockDup"
-	ErrBlockPresetInvalid     = "ErrBlockPresetInvalid"
-	ErrBlockPresetUnavailable = "ErrBlockPresetUnavailable"
+	ErrBlockPresetInvalid     = "ErrBadBlkPreset"
+	ErrBlockPresetUnavailable = "ErrBlkPresetNA"
 
 	ErrBlockVersionConflict = "ErrBlkVerClash"
 

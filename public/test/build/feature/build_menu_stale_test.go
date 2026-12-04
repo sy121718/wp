@@ -319,8 +319,8 @@ func TestMenuStaleRejectsInvalidInputs(t *testing.T) {
 		project, kind string
 		want          error
 	}{
-		{f.projectID, "sidebar", errors.New("ErrInvalidMenuKind")},
-		{f.projectID, "", errors.New("ErrInvalidMenuKind")},
+		{f.projectID, "sidebar", errors.New("ErrBadMenuKind")},
+		{f.projectID, "", errors.New("ErrBadMenuKind")},
 		{"not-a-uuid", "header", errors.New("ErrInvalidParam")},
 		{"", "header", errors.New("ErrInvalidParam")},
 	} {

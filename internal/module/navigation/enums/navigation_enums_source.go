@@ -6,7 +6,7 @@ import (
 	"go_wp/pkg/facing"
 )
 
-const ErrSourceKindFailed = "navigation.err.source.kindFailed"
+const ErrSourceKindFailed = "ErrNavSrcKind"
 
 const sourceKindStatus = http.StatusInternalServerError
 

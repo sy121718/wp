@@ -638,8 +638,7 @@ func orderFacingMsg(c *gin.Context, err error) facing.Msg {
 		// 成内部错误文案 —— 这正是我们要的「不许裸 key 上屏」。
 		return facing.Msg{Key: key, Fallback: key}
 	}
-	// orderFacingText 白名单里有 ErrInternal 这个中文常量（不是 key），
-	// 它上面已经命中过；走到这里说明是真实失败，记日志再归口。
+	// 未声明为对外事实的错误只记日志并返回归口提示。
 	logger.Scene("order-page").With("path", c.Request.URL.Path).Error(err, "订单后台页处理失败")
 	return pageview.InternalMsg()
 }

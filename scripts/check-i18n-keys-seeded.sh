@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# 按真实取词调用识别短 key，同时保留未迁命名空间的既有检查。
+# 按真实取词调用检查扁平短 key；禁止旧点分与动态拼接。
 # 只认 SQL 的实际 INSERT VALUES 或 INSERT SELECT FROM (VALUES) 词条行，
 # 不把注释、ConditionSQL 或迁移旧新映射当作 seed。
 # 静态扫描不代替 PG 终态验证；UPDATE/DELETE 和额外语言迁移由真实库测试验证。
-# 短 key 缺任一基础语言、动态拼接均失败，不消耗旧基线；
+# 缺任一基础语言均失败；
 # 无法静态确定的事实 key 如实输出待核对清单，不声称全覆盖。
 set -euo pipefail
 
 ROOT="${GOWP_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 INTERNAL="$ROOT/internal"
 PKG_BUILDER="$ROOT/pkg/builder"
+UI_TEMPLATES="$ROOT/pkg/view/ui/templates"
 PUBLIC="$ROOT/public"
-BASELINE_FILE="${I18N_KEYS_BASELINE:-$ROOT/scripts/i18n-keys-seeded-baseline.txt}"
 LIST_FILE="${I18N_KEYS_LIST:-/tmp/i18n-keys-missing.txt}"
 UNPAIRED_FILE="${I18N_KEYS_UNPAIRED:-/tmp/i18n-keys-unpaired.txt}"
 
@@ -26,16 +26,16 @@ SCAN_DIRS="internal"
 if [ -d "$PKG_BUILDER" ]; then
   SCAN_DIRS="internal, pkg/builder"
 fi
+if [ -d "$UI_TEMPLATES" ]; then
+  SCAN_DIRS="$SCAN_DIRS, pkg/view/ui/templates"
+fi
 echo "扫描词条目录：$SCAN_DIRS（seed 目录：public）"
 
-COUNTS=$(python3 - "$INTERNAL" "$PKG_BUILDER" "$PUBLIC" "$LIST_FILE" "$UNPAIRED_FILE" <<'PYEOF'
-import os, re, sys, json
+COUNTS=$(python3 - "$INTERNAL" "$PKG_BUILDER" "$UI_TEMPLATES" "$PUBLIC" "$LIST_FILE" "$UNPAIRED_FILE" <<'PYEOF'
+import os, re, sys
 
-internal, pkg_builder, public, out_path, unpaired_path = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+internal, pkg_builder, ui_templates, public, out_path, unpaired_path = sys.argv[1:]
 
-# 点分形状只用于尚未迁移的既有检查；短 key 由真实取词位置识别。
-KEY = re.compile(r'"([a-z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+){2,})"')
-SCOPE = ('admin.', 'workbench.', 'ai.')
 FLAT = re.compile(r'^[A-Za-z][A-Za-z0-9]{0,14}$')
 CALL = re.compile(r"(?<![\w])(?:t|tr|tf|tn)\s*\(|\[\s*[\"'](?:t|tr|tf|tn)[\"']\s*\]\s*\(")
 LITERAL = re.compile(r"\s*([\"'`])((?:\\.|(?!\1).)*)\1\s*(?=,|\))", re.S)
@@ -62,12 +62,15 @@ def dynamic_key_argument(src, start):
     """
     depth = 0
     quote = ''
+    escaped = False
     for i in range(start, len(src)):
         ch = src[i]
         if quote:
-            if ch == '\\':
-                continue
-            if ch == quote:
+            if escaped:
+                escaped = False
+            elif ch == '\\' and quote != '`':
+                escaped = True
+            elif ch == quote:
                 quote = ''
             continue
         if ch in '"\'`':
@@ -84,39 +87,10 @@ def dynamic_key_argument(src, start):
             return True
     return False
 
-# 0) 能力标识（data-write-handler / data-picker-fetch / registerResultHandler）
-#    与词条同为点分小写形状，但它们不是界面文案：
-#      · data-write-handler="ai.provider.saved"  —— 写基座的结果处理器名字；
-#      · registerResultHandler('ai.provider.saved', fn) —— 同一个名字的注册点。
-#    这些标识没有、也不该有 sys_i18n 词条，扫进来会让门禁逼人给代码标识符编译文。
-#    做法：先在源码里把这些**标识出现的位置**抹成空串，再扫剩下的候选 ——
-#    只抹标识本身，不抹整行，避免连带丢掉同一行里的真词条。
-#
-# 只排除三类**确实指向注册名字**的属性（每个都在 JS 里有对应的注册入口）：
-#   data-write-handler → write-base.js 的 registerResultHandler
-#   data-write-builder → write-base.js 的 registerPayloadBuilder
-#   data-picker-fetch  → 直接就是请求地址，由 ai-model-picker.js 读走
-# 其余 data-*（write-extra / filter-input / row-add / row-remove …）**不排除**：
-# 它们不是注册名字，值与 key 形状撞车时就该照常报红。
-CAPABILITY_ATTR = re.compile(r'data-(?:write-handler|write-builder|picker-fetch)="[^"]*"')
-# 注册点同时可能写成单引号或双引号：KEY 正则只认双引号，若这里只认单引号，
-# registerResultHandler("ai.x.y", fn) 会被漏掉、进而误报成「未 seed 的词条」。
-CAPABILITY_REG = re.compile(r'registerResultHandler\(\s*["\']([^"\']*)["\']')
-CAPABILITY_BUILDER = re.compile(r'registerPayloadBuilder\(\s*["\']([^"\']*)["\']')
-CAPABILITY_LIST = re.compile(r"\[\s*((?:'[^']*'\s*,?\s*)+)\]\.forEach\(\s*function\s*\(\s*name\s*\)")
+# 只收真实调用及声明；权限码和写基座标识不是词条。
+used, unresolved, invalid = {}, [], []
 
-def strip_capabilities(src):
-    src = CAPABILITY_ATTR.sub('', src)
-    src = CAPABILITY_REG.sub('', src)
-    src = CAPABILITY_BUILDER.sub('', src)
-    src = CAPABILITY_LIST.sub('', src)
-    return src
-
-# 短 key 不从任意字符串猜测；只收真实取词调用及本批商品错误/消息声明。
-used, short_used, unresolved, invalid = {}, set(), [], []
-scan_roots = [internal]
-if os.path.isdir(pkg_builder):
-    scan_roots.append(pkg_builder)
+scan_roots = [internal, pkg_builder, ui_templates]
 repo_root = os.path.dirname(internal)
 for scan_root in scan_roots:
     for path in walk(scan_root, ('.go', '.html', '.jet', '.js')):
@@ -128,9 +102,6 @@ for scan_root in scan_roots:
             continue
         src = source_without_comments(open(path, encoding='utf-8').read())
         relative = os.path.relpath(path, repo_root)
-        for m in KEY.finditer(strip_capabilities(src)):
-            if m.group(1).startswith(SCOPE):
-                used.setdefault(m.group(1), relative)
         calls = CALL
         if path.endswith(('.html', '.jet')):
             aliases = {'t', 'tr', 'tf', 'tn'}
@@ -148,19 +119,12 @@ for scan_root in scan_roots:
                 expression = src[call.end():].split('\n', 1)[0][:160]
                 unresolved.append(relative + ': ' + expression)
                 if dynamic_key_argument(src, call.end()):
-                    # site.* 前缀既是既有词条命名空间，也已被本脚本整体豁免（见下方
-                    # key.startswith('site.') 分支）；对它们报「动态拼接」会与既有判据自相矛盾。
-                    if 'site.' not in expression:
-                        invalid.append(relative + ': 动态拼接取词 key')
+                    invalid.append(relative + ': 动态拼接取词 key')
                 continue
             key = literal.group(2)
-            if key.startswith('site.'):
-                continue
             used.setdefault(key, relative)
-            if FLAT.fullmatch(key):
-                short_used.add(key)
-            elif '.' not in key:
-                invalid.append(relative + ': 非法扁平 key ' + key)
+            if not FLAT.fullmatch(key):
+                invalid.append(relative + ': 非法扁平 key ' + repr(key))
         # 权限码不是界面词条：AGENTS.md 明确权限码、按钮权限标识不适用短 key 规则，
         # 也不进 sys_i18n。permission_codes.go 里的 ProductTranslationsSave 这类名字
         # 只是和文本常量同前缀，按文本词条扫它会永远缺基础语言。
@@ -168,7 +132,6 @@ for scan_root in scan_roots:
         if not is_permission_codes and os.sep + 'module' + os.sep + 'product' + os.sep + 'enums' + os.sep in path:
             for name, key in re.findall(r'^\s*((?:Err|Msg|Detail|Bulk|VariantSkip|BundleMember|ProductTranslations|ProductsAction)\w*)\s*=\s*"([^"\n]+)"', src, re.M):
                 used.setdefault(key, relative)
-                short_used.add(key)
                 if not FLAT.fullmatch(key):
                     invalid.append(relative + ': 非法业务词条 ' + name + '=' + key)
 
@@ -297,7 +260,10 @@ for path in walk(public, ('.sql',)):
         pair = key_lang(f, columns)
         if pair is None:
             continue
-        seeded.setdefault(unquote(pair[0]), set()).add(unquote(pair[1]))
+        key, lang = map(unquote, pair)
+        if not FLAT.fullmatch(key):
+            invalid.append(os.path.relpath(path, repo_root) + ": 非法种子 key " + repr(key))
+        seeded.setdefault(key, set()).add(lang)
 
 missing = sorted(k for k in used if k not in seeded)
 unpaired = sorted(k for k in used if k in seeded and not PAIR <= seeded[k])
@@ -306,16 +272,15 @@ with open(out_path, 'w', encoding='utf-8') as f:
     f.write('\n'.join('%s\t(%s)' % (k, used[k]) for k in missing) + ('\n' if missing else ''))
 with open(unpaired_path, 'w', encoding='utf-8') as f:
     f.write('\n'.join('%s\t(已有语言: %s)' % (k, ','.join(sorted(seeded[k]))) for k in unpaired) + ('\n' if unpaired else ''))
-short_failures = sorted(k for k in short_used if not PAIR <= seeded.get(k, set()))
 with open(out_path + '.unresolved', 'w', encoding='utf-8') as f:
     f.write('\n'.join(sorted(unresolved)) + ('\n' if unresolved else ''))
 for entry in invalid:
     print(entry, file=sys.stderr)
-for key in short_failures:
+for key in missing + unpaired:
     print('短 key 缺基础语言: ' + key + ' (' + used[key] + ')', file=sys.stderr)
 print(len(missing))
 print(len(unpaired))
-print(len(invalid) + len(short_failures))
+print(len(invalid))
 print(len(unresolved))
 PYEOF
 )
@@ -327,36 +292,12 @@ UNRESOLVED=$(printf '%s\n' "$COUNTS" | sed -n '4p')
 if [ "$UNRESOLVED" -gt 0 ]; then
   echo "另有 $UNRESOLVED 处动态事实取词无法静态确定，待核对清单：$LIST_FILE.unresolved"
 fi
-if [ "$STRICT" -gt 0 ]; then
-  echo "短词条校验失败：$STRICT 处，不能用旧基线放行" >&2
-  exit 1
-fi
-
 echo "被引用但未 seed 的 i18n key 数：$CURRENT"
 if [ "$UNPAIRED" -gt 0 ]; then
-  echo "提示：另有 $UNPAIRED 个被引用的 key 只 seed 了一侧语言（中英成对要求，清单见 $UNPAIRED_FILE）"
+  echo "缺少基础语言的 i18n key 数：$UNPAIRED（清单：$UNPAIRED_FILE）" >&2
 fi
-
-if [ ! -f "$BASELINE_FILE" ]; then
-  echo "$CURRENT" > "$BASELINE_FILE"
-  echo "已写入基线：$BASELINE_FILE"
-  exit 0
-fi
-
-BASE=$(tr -d '[:space:]' < "$BASELINE_FILE")
-if [ "$CURRENT" -gt "$BASE" ]; then
-  echo "" >&2
-  echo "✗ 新增了未 seed 的 i18n key：$BASE → $CURRENT" >&2
-  echo "  扫描范围：internal/ pkg/builder/ public/（对照 public/schema/tables/sys_i18n/*.sql）" >&2
-  echo "  修法：在 public/schema/tables/sys_i18n/<模块>.sql 补齐中英成对词条（保留自定义译文并检查冲突）。" >&2
-  echo "  注意：把 key 写进注释或 ConditionSQL 列表**不会**让本门禁变绿（判据只认 INSERT 元组）。" >&2
-  echo "  新增的 key（完整清单见 $LIST_FILE）：" >&2
-  tail -20 "$LIST_FILE" >&2
+if [ "$STRICT" -gt 0 ] || [ "$CURRENT" -gt 0 ] || [ "$UNPAIRED" -gt 0 ]; then
+  echo "短词条校验失败：非法取词或种子 $STRICT 处，缺词 $CURRENT 个，缺基础语言 $UNPAIRED 个" >&2
   exit 1
 fi
-if [ "$CURRENT" -lt "$BASE" ]; then
-  echo "✓ 补了 $((BASE - CURRENT)) 条词条，请把基线下调为 $CURRENT："
-  echo "    echo $CURRENT > \"$BASELINE_FILE\""
-  exit 0
-fi
-echo "✓ 与基线一致（$BASE）"
+echo "短词条校验通过（非法、缺词、缺基础语言均为 0）"

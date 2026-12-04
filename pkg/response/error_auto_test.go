@@ -48,8 +48,8 @@ func TestIsBusinessErrorRecognizesLegacyEnumConstants(t *testing.T) {
 		"ErrAttMissing",
 		"ErrUploadEmpty",
 		"ErrDownloadNil",
-		"ErrSourceFilterInvalid",
-		"ErrSourceNotFound",
+		"ErrSrcFilterBad",
+		"ErrPurSrcMiss",
 		"ErrRouteTaken",
 		"ErrInstanceNotFound",
 		"ErrInvalidParam",
@@ -295,7 +295,7 @@ var legacyEnumKeyCases = []struct {
 	scene string
 	key   string
 }{
-	{"旧枚举常量", "inventory", "ErrSourceFilterInvalid"},
+	{"旧枚举常量", "inventory", "ErrSrcFilterBad"},
 	{"旧枚举常量-附件", "media", "ErrAttMissing"},
 	{"三段式 err key", "masterdata", "ErrMDBadParam"},
 }
@@ -309,15 +309,15 @@ func TestErrorAutoShowsWordForEveryKeyShape(t *testing.T) {
 	const mediaWord = "附件不存在"
 	const masterdataWord = "参数不合法"
 	i18n.InjectForTest(map[string]map[string]string{
-		"ErrSourceFilterInvalid": {"zh-CN": inventoryWord},
-		"ErrAttMissing":          {"zh-CN": mediaWord},
-		"ErrMDBadParam":          {"zh-CN": masterdataWord},
+		"ErrSrcFilterBad": {"zh-CN": inventoryWord},
+		"ErrAttMissing":   {"zh-CN": mediaWord},
+		"ErrMDBadParam":   {"zh-CN": masterdataWord},
 	}, nil)
 
 	want := map[string]string{
-		"ErrSourceFilterInvalid": inventoryWord,
-		"ErrAttMissing":          mediaWord,
-		"ErrMDBadParam":          masterdataWord,
+		"ErrSrcFilterBad": inventoryWord,
+		"ErrAttMissing":   mediaWord,
+		"ErrMDBadParam":   masterdataWord,
 	}
 
 	for _, tc := range legacyEnumKeyCases {

@@ -2,9 +2,14 @@ package architecture
 
 import (
 	"go/ast"
+	"go/constant"
+	"go/importer"
 	"go/parser"
 	"go/token"
+	"go/types"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -17,24 +22,10 @@ var templateKeyCall = regexp.MustCompile(`(?m)(?:^|[^\w.])t\s*\(\s*"([^"]*)"`)
 
 var templateComment = regexp.MustCompile("(?s)<!--.*?-->|\\{\\*.*?\\*\\}")
 
-// http.* 是错误模板的共享错误词条（admin/errors/*），属于界面错误展示，不是业务模块 key。
-var uiKeyPrefixes = []string{"admin.", "shell.", "user.", "workbench.", "site.", "msg_", "http."}
-
 // flatUIKey 是 AGENTS.md 规定的扁平短 key 形态：ASCII 字母数字、首字符字母、长度 1–15。
 var flatUIKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,14}$`)
 
-// uiKeyAllowed 认两种合法形态：
-//  1. 带域前缀的点分 key（历史形态，仍在用）；
-//  2. 扁平短 key（现行规则：一个 key 表达完整语义，分类走 category 字段）。
 func uiKeyAllowed(key string) bool {
-	if strings.HasPrefix(key, "Msg") {
-		return true
-	}
-	for _, prefix := range uiKeyPrefixes {
-		if strings.HasPrefix(key, prefix) {
-			return true
-		}
-	}
 	return flatUIKey.MatchString(key)
 }
 
@@ -65,16 +56,93 @@ func TestTemplateTranslateKeysStayInUIDomain(t *testing.T) {
 		code := templateComment.ReplaceAllString(string(body), "")
 		for _, m := range templateKeyCall.FindAllStringSubmatch(code, -1) {
 			key := m[1]
-			if key == "" || uiKeyAllowed(key) {
-				continue
+			if !uiKeyAllowed(key) {
+				t.Errorf("%s 的界面词条 %q 必须是扁平短 key", rel, key)
 			}
-			t.Errorf("%s 用错误 key 取界面词条：%q（界面文案前缀只能是 admin./shell./user./workbench./site./http.、msg_ 或 Msg*/扁平短 key）", rel, key)
 		}
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("遍历模板目录失败: %v", err)
 	}
+}
+
+func TestErrMsgEnumKeysAreFlat(t *testing.T) {
+	root := repoRoot(t)
+	dirs, err := filepath.Glob(filepath.Join(root, "internal", "module", "*", "enums"))
+	if err != nil || len(dirs) == 0 {
+		t.Fatalf("找不到模块枚举目录：%v", err)
+	}
+	dirs = append(dirs, filepath.Join(root, "pkg", "enums"))
+	args := []string{"list", "-export", "-deps", "-f", "{{if .Export}}{{.ImportPath}}\t{{.Export}}{{end}}"}
+	packages := make([]string, 0, len(dirs))
+	for _, dir := range dirs {
+		rel, err := filepath.Rel(root, dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		packages = append(packages, filepath.ToSlash(rel))
+		args = append(args, "./"+packages[len(packages)-1])
+	}
+	cmd := exec.Command("go", args...)
+	cmd.Dir = root
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("加载枚举常量值失败：%v\n%s", err, out)
+	}
+	exports := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		if pkg, path, ok := strings.Cut(line, "\t"); ok {
+			exports[pkg] = path
+		}
+	}
+	fset := token.NewFileSet()
+	// 读取编译器常量值，覆盖别名、拼接和隐式重复声明，不只匹配字符串字面量。
+	imp := importer.ForCompiler(fset, "gc", func(path string) (io.ReadCloser, error) {
+		return os.Open(exports[path])
+	})
+	checked := 0
+	for i, dir := range dirs {
+		pkg, err := imp.Import("go_wp/" + packages[i])
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range goFiles(t, dir) {
+			file, err := parser.ParseFile(fset, path, nil, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, decl := range file.Decls {
+				gen, ok := decl.(*ast.GenDecl)
+				if !ok || gen.Tok != token.CONST {
+					continue
+				}
+				for _, spec := range gen.Specs {
+					for _, name := range spec.(*ast.ValueSpec).Names {
+						if !strings.HasPrefix(name.Name, "Err") && !strings.HasPrefix(name.Name, "Msg") {
+							continue
+						}
+						obj, ok := pkg.Scope().Lookup(name.Name).(*types.Const)
+						if !ok {
+							t.Errorf("%s 找不到常量 %s", fset.Position(name.Pos()), name.Name)
+							continue
+						}
+						if obj.Val().Kind() != constant.String {
+							continue
+						}
+						checked++
+						if key := constant.StringVal(obj.Val()); !flatUIKey.MatchString(key) {
+							t.Errorf("%s 的 %s = %q 不是扁平短 key", fset.Position(name.Pos()), name.Name, key)
+						}
+					}
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("未扫描到 Err/Msg 字符串常量")
+	}
+	t.Logf("检查了 %d 个 Err/Msg 字符串常量", checked)
 }
 
 var errorConstantName = regexp.MustCompile("^Err[A-Z]")
@@ -93,7 +161,7 @@ func msgKeyIsErrorFact(value ast.Expr) bool {
 		if err != nil {
 			return false
 		}
-		return strings.Contains(key, ".err.") && !strings.HasPrefix(key, "shell.")
+		return errorConstantName.MatchString(key)
 	}
 	return false
 }
@@ -139,7 +207,7 @@ func TestMsgKeysStayInUIDomain(t *testing.T) {
 				if budget, ok := pendingMsgTextDomain[rel]; ok && remaining[rel] <= budget {
 					continue
 				}
-				t.Errorf("%s:%d 用错误 key 当界面文案（Key 应取 admin./shell. 等界面词条或 text.InternalKey）", rel, fset.Position(kv.Pos()).Line)
+				t.Errorf("%s:%d 用错误 key 当界面文案（Key 应取扁平短界面词条或 text.InternalKey）", rel, fset.Position(kv.Pos()).Line)
 			}
 			return true
 		})

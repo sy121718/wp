@@ -1173,8 +1173,8 @@ INSERT INTO public.sys_i18n VALUES
 	(18188, 'oeCorrDiscount', 'en-US', 'Discount (cents)', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
 	(18189, 'oeCorrRemark', 'zh-CN', '备注', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
 	(18190, 'oeCorrRemark', 'en-US', 'Remark', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
-	(18191, 'oeCorrShipAddress', 'zh-CN', '收货地址', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
-	(18192, 'oeCorrShipAddress', 'en-US', 'Address', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
+	(18191, 'oeCorrShipAddr', 'zh-CN', '收货地址', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
+	(18192, 'oeCorrShipAddr', 'en-US', 'Address', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
 	(18193, 'oeCorrShipFee', 'zh-CN', '客户运费（分）', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
 	(18194, 'oeCorrShipFee', 'en-US', 'Customer shipping (cents)', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
 	(18195, 'oeCorrShipName', 'zh-CN', '收件人', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', 'stage-e'),
@@ -1431,6 +1431,13 @@ INSERT INTO public.sys_i18n VALUES
 	(16940, 'owFinishUnship', 'en-US', 'Not all packages have shipped', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', ''),
 	(16941, 'owActiveCase', 'zh-CN', '存在进行中的售后单', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', ''),
 	(16942, 'owActiveCase', 'en-US', 'An after-sales case is still open', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'order', '')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(18401, 'ErrOrdFrozen', 'zh-CN', '订单已冻结，无法修改', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'order', 'internal/module/order/enums'),
+	(18402, 'ErrOrdFrozen', 'en-US', 'The order is frozen and cannot be changed', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'order', 'internal/module/order/enums'),
+	(18403, 'ErrOrdInternal', 'zh-CN', '操作失败，请稍后重试', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'order', 'internal/module/order/enums'),
+	(18404, 'ErrOrdInternal', 'en-US', 'The operation failed. Please try again later.', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'order', 'internal/module/order/enums')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_i18n_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_i18n), true);

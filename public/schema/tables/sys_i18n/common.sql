@@ -1315,3 +1315,14 @@ INSERT INTO public.sys_i18n VALUES
 	(14403, 'uiViewRefresh', 'zh-CN', '刷新', 200, 1, '2026-11-22 00:00:00+00', '2026-11-22 00:00:00+00', 'admin', 'pkg/view/ui/templates/admin/partials/list_shell.html'),
 	(14404, 'uiViewRefresh', 'en-US', 'Refresh', 200, 1, '2026-11-22 00:00:00+00', '2026-11-22 00:00:00+00', 'admin', 'pkg/view/ui/templates/admin/partials/list_shell.html')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(18405, 'ErrFormRate', 'zh-CN', '提交过于频繁，请稍后再试', 429, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums'),
+	(18406, 'ErrFormRate', 'en-US', 'Too many submissions. Please try again later.', 429, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums'),
+	(18407, 'ErrFormNeedVal', 'zh-CN', '请填写必填字段', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums'),
+	(18408, 'ErrFormNeedVal', 'en-US', 'A required field is missing', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums'),
+	(18409, 'ErrFormBadOpt', 'zh-CN', '表单选项无效', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums'),
+	(18410, 'ErrFormBadOpt', 'en-US', 'Invalid form option', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums'),
+	(18411, 'ErrFormLongVal', 'zh-CN', '表单字段超过长度上限', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums'),
+	(18412, 'ErrFormLongVal', 'en-US', 'The form field exceeds the maximum length', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'presentation', 'internal/module/presentation/enums')
+ON CONFLICT DO NOTHING;

@@ -696,3 +696,34 @@ INSERT INTO public.sys_i18n VALUES
 	(18309, 'odWeight', 'zh-CN', '重量', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'inventory', 'stage-e'),
 	(18310, 'odWeight', 'en-US', 'Weight', 200, 1, '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00', 'inventory', 'stage-e')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(18367, 'MsgInvChangeOk', 'zh-CN', '库存变动成功', 200, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18368, 'MsgInvChangeOk', 'en-US', 'Stock change recorded', 200, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18369, 'MsgInvDeductOk', 'zh-CN', '扣减库存成功', 200, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18370, 'MsgInvDeductOk', 'en-US', 'Stock deducted', 200, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18371, 'ErrOutMissing', 'zh-CN', '出库单不存在', 404, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18372, 'ErrOutMissing', 'en-US', 'Outbound order not found', 404, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18373, 'ErrOutStatusBad', 'zh-CN', '出库单状态不允许此操作', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18374, 'ErrOutStatusBad', 'en-US', 'The outbound order status does not allow this operation', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18375, 'ErrOutNeedLines', 'zh-CN', '请填写出库明细', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18376, 'ErrOutNeedLines', 'en-US', 'Outbound order lines are required', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18377, 'ErrOutSrcTaken', 'zh-CN', '该来源已关联出库单', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18378, 'ErrOutSrcTaken', 'en-US', 'This source is already linked to an outbound order', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18379, 'ErrRetInMissing', 'zh-CN', '退货入库单不存在', 404, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18380, 'ErrRetInMissing', 'en-US', 'Return receipt not found', 404, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18381, 'ErrRetInState', 'zh-CN', '退货入库单状态不允许此操作', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18382, 'ErrRetInState', 'en-US', 'The return receipt status does not allow this operation', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18383, 'ErrRetInLines', 'zh-CN', '请填写有效的退货入库明细', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18384, 'ErrRetInLines', 'en-US', 'Valid return receipt lines are required', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18385, 'ErrOutNeedProof', 'zh-CN', '请提供出库凭证', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18386, 'ErrOutNeedProof', 'en-US', 'An outbound proof document is required', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18387, 'ErrStockStatBad', 'zh-CN', '库存状态无效', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18388, 'ErrStockStatBad', 'en-US', 'Invalid stock status', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18389, 'ErrStockFreight', 'zh-CN', '库存运费无效', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18390, 'ErrStockFreight', 'en-US', 'Invalid stock freight', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18391, 'ErrStockFXBad', 'zh-CN', '库存汇率无效', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18392, 'ErrStockFXBad', 'en-US', 'Invalid stock exchange rate', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18393, 'ErrLongStockMsg', 'zh-CN', '库存备注超过长度上限', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums'),
+	(18394, 'ErrLongStockMsg', 'en-US', 'The stock note exceeds the maximum length', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'inventory', 'internal/module/inventory/enums')
+ON CONFLICT DO NOTHING;

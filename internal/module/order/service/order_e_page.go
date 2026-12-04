@@ -202,7 +202,7 @@ func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEB
 	out.CorrectionFields = []*orderdto.OrderCorrectionFieldView{
 		{Key: "ship_name", Label: "oeCorrShipName", Value: e.ShipName},
 		{Key: "ship_phone", Label: "oeCorrShipPhone", Value: e.ShipPhone},
-		{Key: "ship_address", Label: "oeCorrShipAddress", Value: e.ShipAddress},
+		{Key: "ship_address", Label: "oeCorrShipAddr", Value: e.ShipAddress},
 		{Key: "remark", Label: "oeCorrRemark", Value: e.Remark},
 		{Key: "customer_shipping_fee", Label: "oeCorrShipFee", Value: strconv.FormatInt(e.CustomerShippingFee, 10)},
 		{Key: "discount_amount", Label: "oeCorrDiscount", Value: strconv.FormatInt(e.DiscountAmount, 10)},

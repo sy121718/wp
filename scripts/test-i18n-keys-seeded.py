@@ -18,10 +18,8 @@ class ShortKeyGateTest(unittest.TestCase):
             (root / 'internal/templates/probe.html').write_text(source, encoding='utf-8')
             (root / 'public/schema/tables/sys_i18n.sql').write_text(sql, encoding='utf-8')
             (root / 'public/schema/tables/register_probe.go').write_text(registration, encoding='utf-8')
-            (root / 'baseline').write_text('0\n', encoding='utf-8')
             result = subprocess.run(['bash', str(SCRIPT)], env={
                 **os.environ, 'GOWP_ROOT': str(root),
-                'I18N_KEYS_BASELINE': str(root / 'baseline'),
                 'I18N_KEYS_LIST': str(root / 'missing'),
                 'I18N_KEYS_UNPAIRED': str(root / 'unpaired'),
             }, capture_output=True, text=True, timeout=10)
@@ -106,10 +104,8 @@ SELECT d.item_key, d.lang, d.item_value FROM (VALUES
             (root / 'public/schema/tables').mkdir(parents=True)
             (root / 'pkg/builder/components/x/x.jet').write_text('{{t("pkgMissing", "缺词")}}', encoding='utf-8')
             (root / 'public/schema/tables/sys_i18n.sql').write_text('', encoding='utf-8')
-            (root / 'baseline').write_text('0\n', encoding='utf-8')
             result = subprocess.run(['bash', str(SCRIPT)], env={
                 **os.environ, 'GOWP_ROOT': str(root),
-                'I18N_KEYS_BASELINE': str(root / 'baseline'),
                 'I18N_KEYS_LIST': str(root / 'missing'),
                 'I18N_KEYS_UNPAIRED': str(root / 'unpaired'),
             }, capture_output=True, text=True, timeout=10)
@@ -120,9 +116,27 @@ SELECT d.item_key, d.lang, d.item_value FROM (VALUES
         code, output = self.run_gate('{{format := .["format"]}}{{format("notAWord")}}', '')
         self.assertEqual(code, 0, output)
 
-    def test_legacy_missing_key_still_fails(self):
-        code, output = self.run_gate('{{t("admin.probe.missing", "旧形状缺词")}}', '')
+    def test_non_flat_keys_are_rejected_even_when_seeded(self):
+        for key in ('admin.probe.old', 'site.probe.old', 'MsgOverFifteenChars',
+                    'legacy_key', 'legacy-key', '4startsDigit', ''):
+            with self.subTest(key=key):
+                sql = ("INSERT INTO sys_i18n (item_key, lang, item_value) VALUES "
+                       f"('{key}', 'zh-CN', '旧词'), ('{key}', 'en-US', 'Old word');")
+                code, output = self.run_gate('{{t("' + key + '", "旧词")}}', sql)
+                self.assertNotEqual(code, 0, output)
+                self.assertIn('非法扁平 key', output)
+                self.assertIn('非法种子 key', output)
+
+    def test_unreferenced_non_flat_seed_is_rejected(self):
+        code, output = self.run_gate('', "INSERT INTO sys_i18n (item_key, lang, item_value) "
+                                        "VALUES ('old.unused.key', 'zh-CN', '旧词');")
         self.assertNotEqual(code, 0, output)
+        self.assertIn('非法种子 key', output)
+
+    def test_legacy_site_prefix_cannot_hide_dynamic_concatenation(self):
+        code, output = self.run_gate('{{t("site.probe." + suffix, "拼接")}}', '')
+        self.assertNotEqual(code, 0, output)
+        self.assertIn('动态拼接', output)
 
 
 if __name__ == '__main__':

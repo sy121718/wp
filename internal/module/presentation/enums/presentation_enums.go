@@ -26,11 +26,11 @@ const (
 	ErrEntityMissing = "ErrEntityMiss"
 	ErrBuildFailed   = "ErrBuildFailed"
 
-	ErrSiteFormRateLimited   = "presentation.err.siteFormRateLimited"
+	ErrSiteFormRateLimited   = "ErrFormRate"
 	ErrSiteFormStale         = "siteFormStale"
-	ErrSiteFormFieldRequired = "presentation.err.siteFormFieldRequired"
-	ErrSiteFormOptionInvalid = "presentation.err.siteFormOptionInvalid"
-	ErrSiteFormValueTooLong  = "presentation.err.siteFormValueTooLong"
+	ErrSiteFormFieldRequired = "ErrFormNeedVal"
+	ErrSiteFormOptionInvalid = "ErrFormBadOpt"
+	ErrSiteFormValueTooLong  = "ErrFormLongVal"
 
 	ErrProjectRequired = "ErrProjRequired"
 
@@ -54,7 +54,7 @@ const (
 
 	ErrSnapshotMismatch = "ErrPresSnapDiff"
 
-	ErrInputMoved = "presentation.err.inputMoved"
+	ErrInputMoved = "ErrPresMoved"
 )
 
 func Err(key string) error {

@@ -70,9 +70,10 @@ func TestI18nShardFilesHaveData(t *testing.T) {
 	}
 }
 
-var i18nSeedRowPattern = regexp.MustCompile(`^\s*\(\s*(\d+)\s*,\s*'([^']+)'\s*,\s*'([^']+)'`)
+var i18nSeedRowPattern = regexp.MustCompile(`^\s*\(\s*(\d+)\s*,\s*'((?:''|[^'])*)'\s*,\s*'([^']+)'`)
+var i18nSeedFlatKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,14}$`)
 
-// TestI18nSeedNoDuplicateIDOrKeyLang 防止不同词条分片复用已有主键 id 或重复同一 (item_key, lang)，
+// TestI18nSeedNoDuplicateIDOrKeyLang 同时检查键形态，防止分片复用主键 id 或重复同一 (item_key, lang)，
 // 否则 ON CONFLICT DO NOTHING 会在空库初始化时静默跳过后续词条的译文。
 func TestI18nSeedNoDuplicateIDOrKeyLang(t *testing.T) {
 	type loc struct {
@@ -102,6 +103,9 @@ func TestI18nSeedNoDuplicateIDOrKeyLang(t *testing.T) {
 			}
 			totalRows++
 			cur := loc{file: f, line: i + 1, id: m[1], key: m[2], lang: m[3]}
+			if !i18nSeedFlatKey.MatchString(cur.key) {
+				t.Errorf("%s:%d sys_i18n 词条 %q 不是扁平短 key", cur.file, cur.line, cur.key)
+			}
 			if prev, exists := seenID[cur.id]; exists {
 				t.Errorf("sys_i18n 主键 id=%s 重复：%s:%d (%s/%s) 与 %s:%d (%s/%s)",
 					cur.id, prev.file, prev.line, prev.key, prev.lang, cur.file, cur.line, cur.key, cur.lang)

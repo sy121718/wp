@@ -15,10 +15,10 @@ const (
 	MsgListSuccess   = "MsgListSuccess"
 	MsgDetailSuccess = "MsgDetailOk"
 
-	MsgChangeSuccess    = "MsgChangeSuccess"
-	MsgDeductSuccess    = "MsgDeductSuccess"
+	MsgChangeSuccess    = "MsgInvChangeOk"
+	MsgDeductSuccess    = "MsgInvDeductOk"
 	MsgSyncSuccess      = "MsgSyncSuccess"
-	MsgReconcileSuccess = "MsgReconcileSuccess"
+	MsgReconcileSuccess = "MsgInvReconOk"
 )
 
 const (
@@ -68,7 +68,7 @@ const (
 
 	ErrStockInsufficient = "ErrStockLow"
 
-	ErrStockCachePortMissing = "ErrStockCachePortMissing"
+	ErrStockCachePortMissing = "ErrNoStockCache"
 
 	ErrStockQuantityRequired = "ErrStockQtyNeed"
 
@@ -99,14 +99,14 @@ const (
 	ErrAttachmentRequired = "ErrAttachNeed"
 
 	// 出库单 / 退货入库单
-	ErrOutboundNotFound        = "ErrOutboundNotFound"
-	ErrOutboundStatusInvalid   = "ErrOutboundStatusInvalid"
-	ErrOutboundLinesRequired   = "ErrOutboundLinesRequired"
-	ErrOutboundSourceRefTaken  = "ErrOutboundSrcTaken"
-	ErrReturnInboundNotFound   = "ErrReturnInboundNotFound"
-	ErrReturnInboundStatusBad  = "ErrRetInboundStatus"
-	ErrReturnInboundLinesReq   = "ErrRetInboundLines"
-	ErrOutboundVoucherRequired = "ErrOutboundVoucher"
+	ErrOutboundNotFound        = "ErrOutMissing"
+	ErrOutboundStatusInvalid   = "ErrOutStatusBad"
+	ErrOutboundLinesRequired   = "ErrOutNeedLines"
+	ErrOutboundSourceRefTaken  = "ErrOutSrcTaken"
+	ErrReturnInboundNotFound   = "ErrRetInMissing"
+	ErrReturnInboundStatusBad  = "ErrRetInState"
+	ErrReturnInboundLinesReq   = "ErrRetInLines"
+	ErrOutboundVoucherRequired = "ErrOutNeedProof"
 
 	ErrAttachmentNotFound = "ErrAttMissing"
 
@@ -127,16 +127,16 @@ const (
 
 	ErrExternalSKUProductConflict = "ErrExtSKUInUse"
 
-	ErrStockStatusInvalid = "ErrStockStatusInvalid"
+	ErrStockStatusInvalid = "ErrStockStatBad"
 
-	ErrStockFreightInvalid = "ErrStockFreightInvalid"
+	ErrStockFreightInvalid = "ErrStockFreight"
 
-	ErrStockFXRateInvalid = "ErrStockFXRateInvalid"
+	ErrStockFXRateInvalid = "ErrStockFXBad"
 
-	ErrStockNameTooLong    = "ErrStockNameTooLong"
-	ErrStockBarcodeTooLong = "ErrStockBarcodeTooLong"
-	ErrStockRemarkTooLong  = "ErrStockRemarkTooLong"
-	ErrStockImageTooLong   = "ErrStockImageTooLong"
+	ErrStockNameTooLong    = "ErrLongStockNm"
+	ErrStockBarcodeTooLong = "ErrLongStockBar"
+	ErrStockRemarkTooLong  = "ErrLongStockMsg"
+	ErrStockImageTooLong   = "ErrLongStockImg"
 
 	ErrReserveUnderflow = "ErrReserveLow"
 

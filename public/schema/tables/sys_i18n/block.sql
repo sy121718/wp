@@ -167,3 +167,10 @@ INSERT INTO public.sys_i18n VALUES
 	(13948, 'blkDelPart', 'en-US', 'Deleted {done} blocks; {skipped} more were skipped (missing or still referenced).', 200, 1, '2026-11-15 20:36:56.620977+08', '2026-11-15 20:36:56.620977+08', 'block', 'admin/block/block_bulk_result.html'),
 	(14007, 'uiInternalErr', 'zh-CN', '系统内部错误，请稍后重试', 200, 1, '2026-11-15 20:36:56.638941+08', '2026-11-15 20:36:56.638941+08', 'ui', 'internal/module/block/enums/block_enums.go')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(18361, 'ErrBadBlkPreset', 'zh-CN', '区块预设无效', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'block', 'internal/module/block/enums'),
+	(18362, 'ErrBadBlkPreset', 'en-US', 'Invalid block preset', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'block', 'internal/module/block/enums'),
+	(18363, 'ErrBlkPresetNA', 'zh-CN', '区块预设暂不可用', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'block', 'internal/module/block/enums'),
+	(18364, 'ErrBlkPresetNA', 'en-US', 'Block preset unavailable', 400, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'block', 'internal/module/block/enums')
+ON CONFLICT DO NOTHING;

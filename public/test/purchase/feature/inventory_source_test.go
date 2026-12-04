@@ -19,7 +19,6 @@ import (
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
@@ -639,9 +638,8 @@ func TestSourceAPIChain(t *testing.T) {
 
 	rec = httptestGet(engine, "/api/inventory/source/list?projectId="+f.projectID+"&relatedParty=yes")
 
-	// 声明处只给 key + 状态码，成品句归词库；本 fixture 的引擎没有把词库注入 i18n，
-	// 所以出口交出共享归口文案（pkg/response.InternalFallback）。
-	filterText := response.InternalFallback
+	// API 应返回词库译文，不回落到共享内部错误提示，也不暴露裸 key。
+	filterText := "货源筛选条件无效"
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), filterText) ||
 		strings.Contains(rec.Body.String(), purchaseenums.ErrSourceFilterInvalid) {
 		t.Fatalf("非法筛选值应 400 + %s，实际 %d：%s", filterText, rec.Code, rec.Body.String())
@@ -663,7 +661,7 @@ func TestSourceAPIChain(t *testing.T) {
 		t.Fatalf("删除接口应 200，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	rec = httptestGet(engine, "/api/inventory/source/get?id="+created.Data.ID)
-	notFoundText := response.InternalFallback
+	notFoundText := "货源不存在"
 	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), notFoundText) ||
 		strings.Contains(rec.Body.String(), purchaseenums.ErrSourceNotFound) {
 		t.Fatalf("删除后详情应 404 + %s，实际 %d：%s", notFoundText, rec.Code, rec.Body.String())

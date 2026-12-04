@@ -7,7 +7,7 @@ const (
 	ErrJobNotFound     = "ErrJobNotFound"
 	ErrExecutorMissing = "ErrExecutorMiss"
 	ErrInvalidSource   = "ErrInvalidSrc"
-	ErrInvalidMenuKind = "ErrInvalidMenuKind"
+	ErrInvalidMenuKind = "ErrBadMenuKind"
 )
 
 const (

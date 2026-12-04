@@ -39,7 +39,7 @@ const (
 
 	ErrOrderHasNoItems = "ErrOrdNoLines"
 
-	ErrOrderFrozen = "order.err.orderFrozen"
+	ErrOrderFrozen = "ErrOrdFrozen"
 )
 
 const (
@@ -102,7 +102,7 @@ const (
 	ErrFinishAftersale = "owActiveCase"
 )
 
-const ErrInternal = "操作失败，请稍后重试"
+const ErrInternal = "ErrOrdInternal"
 
 // ErrOriginalRefundPending 表示存在未确认的原路退款。
 const ErrOriginalRefundPending = "payRefundWait"

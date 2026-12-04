@@ -7,11 +7,11 @@ import (
 )
 
 const (
-	ErrTranslationDuplicate = "navigation.err.translation.duplicate"
+	ErrTranslationDuplicate = "ErrNavTrDup"
 
-	ErrTranslationWriteFailed = "navigation.err.translation.writeFailed"
+	ErrTranslationWriteFailed = "ErrNavTrWrite"
 
-	ErrTranslationWriteUnavailable = "navigation.err.translation.unavailable"
+	ErrTranslationWriteUnavailable = "ErrNavTrWriteNA"
 )
 
 const (

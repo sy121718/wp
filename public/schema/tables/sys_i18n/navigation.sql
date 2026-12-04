@@ -194,3 +194,14 @@ INSERT INTO public.sys_i18n (id, item_key, lang, item_value, category, remark) V
 	(17486, 'MsgNavBadParam', 'zh-CN', '请求参数无效', 'navigation', 'T44 页面消息'),
 	(17487, 'MsgNavBadParam', 'en-US', 'Invalid request parameters.', 'navigation', 'T44 页面消息')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(18395, 'ErrNavTrDup', 'zh-CN', '导航翻译与已有记录冲突', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums'),
+	(18396, 'ErrNavTrDup', 'en-US', 'The navigation translation conflicts with an existing record', 409, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums'),
+	(18397, 'ErrNavTrWrite', 'zh-CN', '保存导航翻译失败', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums'),
+	(18398, 'ErrNavTrWrite', 'en-US', 'Could not save the navigation translation', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums'),
+	(18399, 'ErrNavTrWriteNA', 'zh-CN', '导航翻译暂不可写入', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums'),
+	(18400, 'ErrNavTrWriteNA', 'en-US', 'Navigation translations are temporarily unavailable for editing', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums'),
+	(18481, 'ErrNavSrcKind', 'zh-CN', '无法获取导航翻译来源', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums'),
+	(18482, 'ErrNavSrcKind', 'en-US', 'Could not load the navigation translation source', 500, 1, '2026-12-04 00:00:00+00', '2026-12-04 00:00:00+00', 'navigation', 'internal/module/navigation/enums')
+ON CONFLICT DO NOTHING;
