@@ -100,7 +100,7 @@ func GetDefaultCurrency() string {
 	return defaultCurrency
 }
 
-func Get(key, lang string) *I18nResult {
+func Get(key, lang string) I18nResult {
 	lang = strings.TrimSpace(lang)
 	if lang == "" {
 		lang = GetDefaultLang()
@@ -109,11 +109,7 @@ func Get(key, lang string) *I18nResult {
 }
 
 func GetText(key, lang string) string {
-	result := Get(key, lang)
-	if result == nil {
-		return key
-	}
-	return result.Value
+	return Get(key, lang).Value
 }
 
 func Reload() error {

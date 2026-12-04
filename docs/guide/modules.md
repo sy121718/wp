@@ -176,6 +176,36 @@ go run ./cmd/module-info -check                     # 校验全部模块与套�
 - 模块黄金粒度 **5k–20k** 行：超过按职责拆子域，低于 5k 不单独成模块。
 - 新域沿用 `contract = dto 别名 + 接口声明`；门禁 `TestContractStructsAliasDTO` 会拦住复制结构体。
 
+## 缓存选型（三档，不要混用）
+
+`pkg/cache` 提供三档原语，按**数据共享范围**选型，不按「性能高低」选：
+
+| 档位 | 原语 | 适用 | 禁止 |
+|---|---|---|---|
+| 跨实例共享态 | `pkg/cache` 顶层函数 + Redis（`GetJSON`/`SetJSON`/`RememberJSON`） | 登录 Session、限流计数、分布式锁、跨实例一致的数据 | 放进 `LocalCache`（多实例各自为政） |
+| 单机高频可变热点 | `cache.LocalCache[K, V]` | 可重建、容忍秒级不一致的热点读加速（如后台启用菜单） | 当作跨实例共享态；大对象长期常驻 |
+| 全量常驻只读快照 | `atomic.Pointer` 不可变快照 | 小体量全量词库/配置（如 `pkg/i18n` 词库） | 塞进 LRU/SIEVE（全量都会命中，淘汰算法只是白付开销） |
+
+### `cache.LocalCache[K, V]`
+
+SIEVE 淘汰 + 分片 `sync.Mutex` + 独立负缓存池 + SWR + `CopyOnRead`/`CopyOnWrite` + `GetMany` 批量回源。
+
+- `NewLocalCache(LocalOptions[K, V]{...})`：`Capacity` 按分片均分（`perShard = max(1, (Capacity+Shards-1)/Shards)`），**不是**每片都给总容量。
+- 哈希用标准库 `hash/maphash`（`maphash.MakeSeed()` + `maphash.Comparable`），调用方不必自带 hasher。
+- 负缓存与主缓存**共用同一把分片锁**：写正值顺带清负值、查主缓存未命中顺带查负缓存，全程不二次加锁。
+- `Remember(ctx, key, loader)`：新鲜命中直返；stale 命中先返旧值再按 key 去重异步刷新（`context.WithoutCancel` + `RevalidateTimeout`）；并发未命中按 key 单飞合并，**防击穿**。
+- `RevalidateErrorPolicy`：`DropOnError`（默认）刷新失败丢旧值；`KeepOnError` 续命旧值，上游抖动时不打空缓存。
+- `CleanupInterval > 0` 才启后台 Janitor；`Close()` 幂等（`sync.Once`）且**同步等待**后台协程退出。
+- **持锁期间禁止调用任何外部回调**：`OnEviction` / `CopyOnRead` / `CopyOnWrite` / `loader` / `batchLoader` 一律在释放分片锁之后调用（否则业务代码在缓存锁里回调会造成死锁）。
+- 时间判定走 `pkg/clock.Now(ctx)`；单测用 `clock.NewFake` 推进，不要用 `time.Sleep` 赌 TTL。`UseClock(ctx)` 仅可在缓存共享给其他 goroutine **之前**调用。
+
+### `cache.RememberJSONWithMissing` / `cache.RememberStaleJSON`
+
+Redis 侧的两个补强原语：
+
+- `RememberJSONWithMissing[T](ctx, key, ttl, missingTTL, jitter, loader) (T, bool, error)`：`loader` 返回 `cache.ErrNotFound` 时写短 TTL 的 `missingSentinel` 负缓存，后续请求直接得 `(zero, false, nil)` 不再回源（**防穿透**）。真值反序列化给 `(val, true, nil)`。
+- `RememberStaleJSON[T](ctx, key, ttl, stale, jitter, keepOnError, loader) (T, error)`：Redis 物理 TTL 设为 `ttl+stale`，信封 `{FreshUntil, Data}` 标出新鲜期；过新鲜期后在 stale 窗口内**先返旧值**再后台刷新。刷新失败且 `keepOnError` 时保留旧键并续命一小段，避免刷新风暴。
+
 ## 新建模块清单
 
 1. 运行 `go run ./cmd/make-module <name>` 生成六件套、后台列表/表单模板桩与 schema/词条分片；再按命令打印的接线与权限提示补齐组合根与 `sys_*` 数据。

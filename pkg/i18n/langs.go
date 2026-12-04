@@ -21,23 +21,9 @@ var langLabels = map[string]string{
 }
 
 func AvailableLangs() []string {
-	cache.mu.RLock()
-	seen := map[string]struct{}{}
-	for _, langs := range cache.data {
-		for lang := range langs {
-			if lang = strings.TrimSpace(lang); lang != "" {
-				seen[lang] = struct{}{}
-			}
-		}
-	}
-	cache.mu.RUnlock()
-
-	if len(seen) == 0 {
+	out := cache.availableLangs()
+	if len(out) == 0 {
 		return []string{"zh-CN", "en-US"}
-	}
-	out := make([]string, 0, len(seen))
-	for lang := range seen {
-		out = append(out, lang)
 	}
 	sort.Strings(out)
 	return out

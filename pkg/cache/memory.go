@@ -1,9 +1,12 @@
 package cache
 
 import (
+	"context"
 	"slices"
 	"sync"
 	"time"
+
+	"go_wp/pkg/clock"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -20,17 +23,36 @@ type memEntry struct {
 type memoryStore struct {
 	mu    sync.RWMutex
 	items map[string]memEntry
+
+	// clockCtx 承载可注入时钟，让过期判定可被测试确定性推进。
+	clockCtx context.Context
 }
 
 func newMemoryStore() *memoryStore {
-	return &memoryStore{items: make(map[string]memEntry)}
+	return newMemoryStoreAt(context.Background())
+}
+
+func newMemoryStoreAt(ctx context.Context) *memoryStore {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return &memoryStore{items: make(map[string]memEntry), clockCtx: ctx}
+}
+
+func (m *memoryStore) now() time.Time {
+	return clock.Now(m.clockCtx)
 }
 
 // UseMemory 在测试中启用纯内存缓存替身，并在测试结束时自动还原。
 //
 // 接收任何带 Cleanup(func()) 的测试句柄（如 *testing.T），生产包不引入 testing 依赖。
 func UseMemory(tb cleanupHook) {
-	store := newMemoryStore()
+	UseMemoryAt(tb, context.Background())
+}
+
+// UseMemoryAt 与 UseMemory 相同，但注入可测时钟（clock.WithFixed / clock.NewFake）。
+func UseMemoryAt(tb cleanupHook, ctx context.Context) {
+	store := newMemoryStoreAt(ctx)
 	providerMu.Lock()
 	prev := memOverride
 	memOverride = store
@@ -47,7 +69,7 @@ func UseMemory(tb cleanupHook) {
 func (m *memoryStore) set(key string, payload []byte, ttl time.Duration) {
 	var exp time.Time
 	if ttl > 0 {
-		exp = time.Now().Add(ttl)
+		exp = m.now().Add(ttl)
 	}
 	m.mu.Lock()
 	m.items[key] = memEntry{data: slices.Clone(payload), expiresAt: exp}
@@ -55,7 +77,7 @@ func (m *memoryStore) set(key string, payload []byte, ttl time.Duration) {
 }
 
 func (m *memoryStore) setKeepTTLIfExists(key string, payload []byte) bool {
-	now := time.Now()
+	now := m.now()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	cur, ok := m.items[key]
@@ -72,7 +94,7 @@ func (m *memoryStore) setKeepTTLIfExists(key string, payload []byte) bool {
 }
 
 func (m *memoryStore) get(key string) ([]byte, error) {
-	now := time.Now()
+	now := m.now()
 	m.mu.RLock()
 	cur, ok := m.items[key]
 	m.mu.RUnlock()
@@ -91,7 +113,7 @@ func (m *memoryStore) get(key string) ([]byte, error) {
 }
 
 func (m *memoryStore) ttl(key string) time.Duration {
-	now := time.Now()
+	now := m.now()
 	m.mu.RLock()
 	cur, ok := m.items[key]
 	m.mu.RUnlock()

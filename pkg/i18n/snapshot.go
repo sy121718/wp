@@ -7,19 +7,10 @@ type frozenCache struct {
 	defaultLang string
 }
 
+// freeze 拿一份不可变快照：Snapshot 之后词库再更新也不会影响已发出的取词闭包。
 func (c *MemoryCache) freeze() *frozenCache {
-	c.mu.RLock()
-	data := make(map[string]map[string]string, len(c.data))
-	for k, langs := range c.data {
-		m := make(map[string]string, len(langs))
-		for l, v := range langs {
-			m[l] = v
-		}
-		data[k] = m
-	}
-	c.mu.RUnlock()
-
-	return &frozenCache{data: data, defaultLang: GetDefaultLang()}
+	snap := c.snapshot()
+	return &frozenCache{data: snap.data, defaultLang: GetDefaultLang()}
 }
 
 func (f *frozenCache) translate(key, fallback, lang string) string {

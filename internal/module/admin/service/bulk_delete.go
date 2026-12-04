@@ -390,7 +390,7 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 	if err != nil {
 		return err
 	}
-	invalidateMenuCache()
+	s.invalidateMenuCache()
 	return nil
 }
 

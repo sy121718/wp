@@ -5,13 +5,13 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"go_wp/internal/module/admin/dto"
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
 
+	"go_wp/pkg/cache"
 	"go_wp/pkg/tree"
 
 	"gorm.io/gorm"
@@ -257,7 +257,7 @@ func (s *Service) MenuCreate(ctx context.Context, req *admindto.MenuCreateReq) e
 	if err != nil {
 		return err
 	}
-	invalidateMenuCache()
+	s.invalidateMenuCache()
 	return nil
 }
 
@@ -374,7 +374,7 @@ func (s *Service) MenuUpdate(ctx context.Context, req *admindto.MenuUpdateReq) e
 	if err != nil {
 		return err
 	}
-	invalidateMenuCache()
+	s.invalidateMenuCache()
 	return nil
 }
 
@@ -814,35 +814,42 @@ func buildAuthorizedTree(all []adminmodel.MenuEntity, codes []string) []admindto
 
 const menuCacheTTL = 30 * time.Second
 
-var (
-	menuCacheMu sync.RWMutex
-	menuCache   []adminmodel.MenuEntity
-	menuCacheAt time.Time
-)
-
+// listEnabledMenusCached 读启用菜单：命中缓存直返，未命中按 key 合并回源。
+//
+// 走 cache.LocalCache 的三条收益：过期瞬间只触发一次 DB 回源（防击穿）、
+// 过期后仍有 stale 宽限期先返旧菜单并在后台刷新（DB 抖动不报错）、
+// 缓存实例挂在 Service 上而不是包级全局变量（测试之间不串味）。
 func (s *Service) listEnabledMenusCached(ctx context.Context) ([]adminmodel.MenuEntity, error) {
-	menuCacheMu.RLock()
-	if len(menuCache) > 0 && time.Since(menuCacheAt) < menuCacheTTL {
-		cached := append([]adminmodel.MenuEntity(nil), menuCache...)
-		menuCacheMu.RUnlock()
-		return cached, nil
+	if s.menuCache == nil {
+		return s.mm.ListEnabled(ctx)
 	}
-	menuCacheMu.RUnlock()
-
-	all, err := s.mm.ListEnabled(ctx)
-	if err != nil {
-		return nil, err
-	}
-	menuCacheMu.Lock()
-	menuCache = append([]adminmodel.MenuEntity(nil), all...)
-	menuCacheAt = time.Now()
-	menuCacheMu.Unlock()
-	return all, nil
+	return cacheEnabledMenus(ctx, s.menuCache, s.mm.ListEnabled)
 }
 
-func invalidateMenuCache() {
-	menuCacheMu.Lock()
-	menuCache = nil
-	menuCacheAt = time.Time{}
-	menuCacheMu.Unlock()
+// cacheEnabledMenus 把「启用菜单回源」包进进程内热缓存。回源函数以参数传入，
+// 让单元测试可以注入计数的替身而不必起 PG。
+func cacheEnabledMenus(
+	ctx context.Context,
+	c *cache.LocalCache[string, []adminmodel.MenuEntity],
+	load func(context.Context) ([]adminmodel.MenuEntity, error),
+) ([]adminmodel.MenuEntity, error) {
+	return c.Remember(ctx, menuCacheKey, func(loadCtx context.Context) ([]adminmodel.MenuEntity, error) {
+		all, err := load(loadCtx)
+		if err != nil {
+			return nil, err
+		}
+		if all == nil {
+			// 空结果也要占住缓存槽位：nil 切片与"没加载过"必须区分开。
+			return []adminmodel.MenuEntity{}, nil
+		}
+		return all, nil
+	})
+}
+
+// invalidateMenuCache 让启用菜单缓存失效（写路径事务提交后调用）。
+func (s *Service) invalidateMenuCache() {
+	if s.menuCache == nil {
+		return
+	}
+	s.menuCache.Delete(menuCacheKey)
 }

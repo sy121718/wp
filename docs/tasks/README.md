@@ -105,6 +105,7 @@
 | [T43](T43-全仓i18n旧点分与超长Key分批扁平化收官.md) | 已完成 B0–B5，旧词条台账清零并启用扁平短键门禁 | P1 | XL | T41 | 已完成 |
 | [T44](T44-后台存量空态徽标与低量架构债务台账清零.md) | 后台存量空态/徽标（61+77）与低量架构债务台账清零 | P2 | M | T41、T42 | 已定 |
 | [T45](T45-吸收laravel-go四大设计与pkg底层加固收官.md) | ✅ 已完成：`pkg/` 缓存/限流/CSRF/会话 MGet 底层加固 + `clock`/`reqscope`/`validate.Check`/内存替身 | P1 | M | 无 | 已定 |
+| [T46](T46-吸收samber-hot缓存精华与进程内热缓存原语.md) | ✅ 已完成：零新增依赖吸收 `samber/hot` 六项能力 —— `cache.LocalCache`（SIEVE+分片+负缓存+SWR）、`RememberJSONWithMissing`/`RememberStaleJSON`、`pkg/i18n` 无锁快照、后台菜单防击穿缓存 | P1 | M | T45 | 已完成 |
 
 ## 当前进度（2026-12-03）
 
