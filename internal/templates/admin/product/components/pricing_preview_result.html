@@ -3,9 +3,9 @@
 <section data-pricing-preview-result hidden aria-live="polite" tabindex="-1">
     <h3>{{t("prPrevTitle", "试算预览（未落库）")}}</h3>
     <div class="form-inline">
-        <span class="badge badge-mute">{{t("prPrevSumRule", "规则：")}}{{preview.RuleType}}</span>
-        <span class="badge badge-mute">{{t("prPrevSumRound", "尾数：")}}{{preview.Rounding}}</span>
-        <span class="badge badge-mute">{{t("prPrevSumScope", "范围：")}}{{preview.Scope}}</span>
+        {{badge("mute", sprintf("%v%v", t("prPrevSumRule", "规则："), preview.RuleType))}}
+        {{badge("mute", sprintf("%v%v", t("prPrevSumRound", "尾数："), preview.Rounding))}}
+        {{badge("mute", sprintf("%v%v", t("prPrevSumScope", "范围："), preview.Scope))}}
         <span class="badge">{{t("prPrevSummary", "参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）", map("target", preview.TargetCount, "changed", preview.ChangedCount, "same", preview.UnchangedCount, "skipped", preview.SkippedCount))}}</span>
     </div>
     <div class="pricing-table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("prPrevTableAria", "试算明细（可横向滚动查看）")}}">

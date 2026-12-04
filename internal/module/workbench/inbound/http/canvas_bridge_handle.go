@@ -11,6 +11,7 @@ import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/facing"
@@ -115,7 +116,12 @@ func (h *Handle) renderPreview(c *gin.Context, document json.RawMessage, project
 	switch outcome {
 	case workbenchservice.PreviewOK:
 		if withEditorBridge {
-			html = []byte(injectEditorBridge(string(html), canvasBridgeTr(c)))
+			markup, err := renderEditorBridge(string(html), canvasBridgeTr(c))
+			if err != nil {
+				pageview.FailScene(c, "workbench", err)
+				return
+			}
+			html = []byte(markup)
 		}
 		c.Data(http.StatusOK, "text/html; charset=utf-8", html)
 	case workbenchservice.PreviewInvalidDocument:
@@ -173,17 +179,16 @@ func jsSingleQuoted(s string) string {
 	).Replace(s)
 }
 
-func editorBridgeScriptTag(body string) string {
-	return "<script>" + body + "</script>"
-}
-
-func injectEditorBridge(html string, tr func(key, fallback string) string) string {
-	idx := strings.LastIndex(html, "</body>")
+func renderEditorBridge(html string, tr func(key, fallback string) string) (string, error) {
+	idx := templates.BodyEndIndex(html)
 	if idx < 0 {
-		return html
+		return html, nil
 	}
-
-	return html[:idx] + editorBridgeScriptTag(editorBridgeScriptFor(tr)) + html[idx:]
+	script, err := templates.RenderFragment("workbench_editor_bridge", editorBridgeScriptFor(tr))
+	if err != nil {
+		return "", err
+	}
+	return html[:idx] + script + html[idx:], nil
 }
 
 // workbenchCompileFallback 是预览编译失败的中文兜底句。

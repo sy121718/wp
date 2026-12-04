@@ -169,8 +169,9 @@ func (s *Service) returnBriefs(ctx context.Context, projectID string, orderID ui
 	}
 	out := make([]*orderdto.OrderReturnBriefView, 0, len(res.List))
 	for _, r := range res.List {
+		key, fallback := orderenums.ReturnStatusLabel(r.Status)
 		out = append(out, &orderdto.OrderReturnBriefView{
-			ID: r.ID, ReturnNo: r.ReturnNo, Status: r.Status, StatusKey: r.StatusLabel,
+			ID: r.ID, ReturnNo: r.ReturnNo, Status: r.Status, StatusKey: key, StatusFallback: fallback,
 			Reason: r.Reason, RefundAmount: r.RefundAmount, CreateTime: r.CreateTime.Time().Format("2006-01-02 15:04"),
 		})
 	}

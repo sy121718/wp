@@ -7,9 +7,10 @@
 
    · title 是**已经取好词的文本**：本片段不取词、不拼句子。
    · role="status"：读屏用户在筛选后得到零结果时，靠它听到「这里没有内容」而不是一片安静。 *}
-<div class="empty-state" role="status">
+{{import "./empty_state_shell.html"}}
+{{yield emptyStateOpen()}}
     <p class="empty-title">{{.title}}</p>
     {{if isset(.actionHref)}}{{if .actionHref}}
     <div class="empty-actions"><a class="btn" href="{{.actionHref}}">{{.actionLabel}}</a></div>
     {{end}}{{end}}
-</div>
+{{yield emptyStateClose()}}

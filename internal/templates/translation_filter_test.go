@@ -9,6 +9,7 @@ import (
 
 func TestTranslationEmptyActions(t *testing.T) {
 	set := jet.NewSet(testTemplateLoader(), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	cases := []struct {
 		name     string
 		template string

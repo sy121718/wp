@@ -1,6 +1,7 @@
 {* admin/page/page_translations.html — 翻译工作台：语言产出范围、筛选、逐行译文与保存。
    一张编辑表按组件分段；保存整表 POST，失败只写进表单声明的错误区。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}{{end}}
 {{block topbarTitle()}}{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}{{end}}
 {{block body()}}
@@ -27,11 +28,11 @@
                 </select>
                 <noscript><button type="submit" class="btn btn-sm">{{t("admin.page_translations.switch_lang", "切换语言")}}</button></noscript>
             </form>
-            <span class="badge badge-mute">{{t("admin.page_translations.page_progress", "本页完成度 ")}}{{.PageDone}} / {{.PageTotal}}</span>
+            {{badge("mute", sprintf("%v%v / %v", t("admin.page_translations.page_progress", "本页完成度 "), .PageDone, .PageTotal))}}
             {{if .SiteNote.Key != "" || .SiteNote.Fallback != ""}}
             {{badge("mute", t(.SiteNote.Key, .SiteNote.Fallback, .SiteNote.Args))}}
             {{else}}
-            <span class="badge badge-mute">{{t("admin.page_translations.site_progress_lead", "全站完成度 ")}}{{.Lang}}{{t("admin.page_translations.site_progress_mid", "：")}}{{.SiteDone}} / {{.SiteTotal}}{{t("admin.page_translations.site_progress_tail", " 条")}}</span>
+            {{badge("mute", sprintf("%v%v%v%v / %v%v", t("admin.page_translations.site_progress_lead", "全站完成度 "), .Lang, t("admin.page_translations.site_progress_mid", "："), .SiteDone, .SiteTotal, t("admin.page_translations.site_progress_tail", " 条")))}}
             {{end}}
             {{if len(.Groups) > 0}}
             <button type="submit" form="page-translations-form" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.page_translations.save_all", "保存全部")}}</button>
@@ -42,9 +43,7 @@
 
     {{if paramInvalid}}
     <section class="card list-card" role="alert">
-        <div class="empty-state">
-            <p class="empty-title">{{t(paramError.Key, paramError.Fallback, paramError.Args)}}</p>
-        </div>
+        {{emptyState(t(paramError.Key, paramError.Fallback, paramError.Args))}}
     </section>
     {{else if loadFailed}}
     <section class="card list-card">
@@ -142,9 +141,7 @@
                 </thead>
                 <tbody>
                 <tr><td colspan="6" class="cell-wrap">
-                    <div class="empty-state">
-                        <p class="empty-title">{{t("admin.page_translations.empty.title", "没有可翻译的行")}}</p>
-                    </div>
+                    {{emptyState(t("admin.page_translations.empty.title", "没有可翻译的行"))}}
                 </td></tr>
                 </tbody>
             </table>
@@ -174,7 +171,7 @@
                 {{range _, r := g.Rows}}
                 <tr>
                     <td class="tr-component"></td>
-                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{badge("mute", t("admin.page_translations.rich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br><span class="badge badge-info" title="{{t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效")}}">{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}</span>{{end}}</td>
+                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{badge("mute", t("admin.page_translations.rich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br>{{yield badgeOpen(tone="info", tooltip=t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效"))}}{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}{{yield badgeClose()}}{{end}}</td>
                     <td class="tr-source">{{r.Source}}</td>
                     <td class="tr-target">
                         <textarea class="form-textarea" name="rowTarget" rows="{{if r.Rich}}4{{else}}2{{end}}" maxlength="{{r.Limit}}" placeholder="{{t("admin.page_translations.target_placeholder", "填写译文（留空则不写入）")}}">{{r.Target}}</textarea>
@@ -193,7 +190,7 @@
                     <td>
                         {{if r.Engine}}
                         {{engineTone := "mute"}}{{if r.Engine == "ai"}}{{engineTone = "info"}}{{end}}
-                        <span class="badge badge-{{engineTone}}">{{r.Engine}}</span>
+                        {{badge(engineTone, r.Engine)}}
                         {{else}}
                         <span class="text-mute">—</span>
                         {{end}}

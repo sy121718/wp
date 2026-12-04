@@ -317,7 +317,7 @@ func TestOrderCouponDeleteRejectedWhenRedeemed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("停用应成功: %v", err)
 	}
-	if upd.Status != 0 || upd.StatusLabel != "已停用" {
+	if upd.Status != 0 || upd.State != orderenums.CouponStateDisabled {
 		t.Fatalf("停用状态不对: %+v", upd)
 	}
 

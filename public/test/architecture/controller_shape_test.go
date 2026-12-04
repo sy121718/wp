@@ -11,11 +11,7 @@ import (
 	"testing"
 )
 
-var pendingControllerNormalize = map[string]bool{
-	"internal/module/block/inbound/http/block_handle.go":                   true,
-	"internal/module/inventory/inbound/http/inventory_reason_handle.go":    true,
-	"internal/module/inventory/inbound/http/inventory_warehouse_handle.go": true,
-}
+var pendingControllerNormalize = map[string]bool{}
 
 // pendingControllerFiles 已清零：全模块 inbound/http 已按 <mod>_router.go / <域>_handle.go 重组。
 var pendingControllerFiles = map[string]bool{}

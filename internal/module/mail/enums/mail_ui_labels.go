@@ -104,14 +104,6 @@ var AutomationRowNone = LabelPair{"admin.mail.automation_edit.row.none", "（不
 
 const TestMailHTMLKey = "mail.test.mailHtml"
 
-const (
-	TestMailSubjectFallback = "go_wp 邮件配置测试"
-
-	TestMailTextFallback = "邮件配置连通性测试\n\n如果你看到这封邮件，说明发信账号的配置可用：\n- SMTP 连接与认证通过\n- 中文主题编码正常\n- 纯文本正文正常\n\n本邮件由后台「测试发送」触发。"
-
-	TestMailHTMLFallback = `<div style="font-family:system-ui,sans-serif;line-height:1.6"><h2>邮件配置连通性测试</h2><p>如果你看到这封邮件，说明发信账号的配置可用：</p><ul><li>SMTP 连接与认证通过</li><li>中文主题编码正常</li><li>HTML 与纯文本正文正常</li></ul><p style="color:#888;font-size:13px">本邮件由后台「测试发送」触发。</p></div>`
-)
-
 var (
 	PageTitleAccounts = LabelPair{"admin.mail.accounts.heading", "发信账号"}
 

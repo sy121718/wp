@@ -489,6 +489,7 @@ func TestArticleTranslationsPageRenders(t *testing.T) {
 func TestNavigationTranslationsPageRenders(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	data := map[string]any{
 		"title": "导航译文", "menu": "navigation-translations", "t": TranslateFunc("en-US"),
 		"csrf_token": "tok", "Lang": "en-US", "ProjectID": "p-1",

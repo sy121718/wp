@@ -22,13 +22,12 @@ type ReturnItemResp struct {
 }
 
 type ReturnResp struct {
-	ID          uint64 `json:"id"`
-	ProjectID   string `json:"projectId"`
-	OrderID     uint64 `json:"orderId"`
-	OrderNo     string `json:"orderNo"`
-	ReturnNo    string `json:"returnNo"`
-	Status      string `json:"status"`
-	StatusLabel string `json:"statusLabel"`
+	ID        uint64 `json:"id"`
+	ProjectID string `json:"projectId"`
+	OrderID   uint64 `json:"orderId"`
+	OrderNo   string `json:"orderNo"`
+	ReturnNo  string `json:"returnNo"`
+	Status    string `json:"status"`
 
 	ServiceType string `json:"serviceType"`
 	Stage       string `json:"stage"`

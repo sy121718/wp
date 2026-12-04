@@ -843,3 +843,8 @@ INSERT INTO public.sys_i18n VALUES
 	(14381, 'admin.customers.field.register_window', 'zh-CN', '注册时间', 200, 1, '2026-11-21 00:00:00+00', '2026-11-21 00:00:00+00', 'admin', 'internal/templates/admin/user/customers.html'),
 	(14382, 'admin.customers.field.register_window', 'en-US', 'Registered', 200, 1, '2026-11-21 00:00:00+00', '2026-11-21 00:00:00+00', 'admin', 'internal/templates/admin/user/customers.html')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, category, remark) VALUES
+	(17488, 'MsgUserMissing', 'zh-CN', '用户不存在', 'user', 'T44 页面消息'),
+	(17489, 'MsgUserMissing', 'en-US', 'User not found', 'user', 'T44 页面消息')
+ON CONFLICT DO NOTHING;

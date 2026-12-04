@@ -15,10 +15,7 @@ var templateMoneyFields = []string{
 	"Qty", "Quantity", "Sales", "Revenue", "Discount",
 }
 
-var moneyArithBudget = map[string]int{
-
-	"internal/templates/admin/dashboard.html": 2,
-}
+var moneyArithBudget = map[string]int{}
 
 var jetCommentRe = regexp.MustCompile(`(?s)[{][*].*?[*][}]`)
 

@@ -60,8 +60,8 @@ TOKEN = re.compile(r"\{\{\s*(if|range|block|else|end)\b", re.I)
 # Jet 注释 `{* … *}`（不支持嵌套，取到第一个 `*}`）。
 COMMENT = re.compile(r"\{\*.*?\*\}", re.S)
 
-# 空态元素与「已正确形态」的两个标志。
-EMPTY = "empty-state"
+# 保留手写空态的识别，并检查迁移后的短标签和公共容器块。
+EMPTY = re.compile(r'empty-state|\{\{\s*(?:emptyState\s*\(|yield\s+emptyStateOpen\s*\()')
 TABLE = "<table"
 COLSPAN = "colspan"
 
@@ -107,7 +107,7 @@ def scan(text):
                 continue
             if_seg = text[body_start : node["else_token_start"]]
             else_seg = text[node["else_end"] : end_start]
-            if EMPTY not in if_seg:
+            if not EMPTY.search(if_seg):
                 continue
             if TABLE in if_seg or COLSPAN in if_seg:
                 # 已经是对的形态：表头在空态之外，或空态本身就在 <td colspan> 里。
@@ -144,7 +144,7 @@ scanned = 0
 for f in sorted(tpl_dir.rglob("*.html")):
     scanned += 1
     text = f.read_text(encoding="utf-8", errors="replace")
-    if EMPTY not in text:
+    if not EMPTY.search(text):
         continue
     # 先剥注释再配对（行号由等长空白保持）。
     found = scan(strip_comments(text))

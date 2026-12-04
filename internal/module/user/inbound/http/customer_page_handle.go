@@ -377,7 +377,7 @@ func (h *customerPageHandle) CustomerDetailPage(c *gin.Context) {
 		msg := customerErrMsg(c, err)
 		if msg.Empty() {
 
-			msg = customerMsg{Key: userenums.ErrUserNotFound, Fallback: "用户不存在"}
+			msg = customerMsg{Key: userenums.MsgUserMissing, Fallback: "用户不存在"}
 		}
 		customerListJumpFail(c, msg)
 		return
@@ -628,11 +628,6 @@ func customerRow(item *userdto.CustomerResp) userdto.CustomerListRowResp {
 		row.LockHintFallback = userenums.LabelFailuresHint
 	}
 	return row
-}
-
-func customerStatusText(c *gin.Context, status int) string {
-	key, fallback := userenums.StatusLabel(status)
-	return customerLabelText(c, userLabel{key: key, fallback: fallback})
 }
 
 func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.CustomerFilter) []userdto.CounterTabResp {

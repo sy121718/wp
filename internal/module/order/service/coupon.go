@@ -320,7 +320,6 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) *orderdto.CouponRes
 		Status:           e.Status,
 		State:            state,
 		StateTone:        orderenums.CouponStateTone(state),
-		StatusLabel:      couponStatusLabel(e, now),
 		Remark:           e.Remark,
 		CreateTime:       utils.NewJSONTime(e.CreateTime),
 		UpdateTime:       utils.NewJSONTime(e.UpdateTime),
@@ -467,11 +466,6 @@ func couponState(e *ordermodel.CouponEntity, now time.Time) string {
 		return orderenums.CouponStateExhausted
 	}
 	return orderenums.CouponStateEnabled
-}
-
-func couponStatusLabel(e *ordermodel.CouponEntity, now time.Time) string {
-	_, fallback := orderenums.CouponStateLabel(couponState(e, now))
-	return fallback
 }
 
 func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel.CouponEntity, orderID uint64, orderNo string, discount int64, userID *uint64, now time.Time) (err error) {

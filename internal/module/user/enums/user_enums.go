@@ -176,3 +176,6 @@ func Err(key string) error {
 	}
 	return facing.WithStatus(facing.New(key), status)
 }
+
+// MsgUserMissing 是页面使用的消息词条。
+const MsgUserMissing = "MsgUserMissing"

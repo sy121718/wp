@@ -1,3 +1,5 @@
+{{import "../../partials/badge_shell.html"}}
+{{import "../../partials/empty_state_shell.html"}}
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
 {{showInherited := .ShowInherited}}
 <div class="perm-toolbar">
@@ -9,14 +11,14 @@
         <button type="button" class="btn btn-sm btn-ghost" data-perm-none>{{t("admin.roles.perm.action.none", "清空")}}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-expand>{{t("admin.roles.perm.action.expand", "展开全部")}}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-collapse>{{t("admin.roles.perm.action.collapse", "折叠全部")}}</button>
-        <span class="badge badge-mute" data-selected-count data-selected-template="{{t("admin.common.bulk.selected", "已选 {n} 项")}}" aria-live="polite"></span>
+        {{yield badgeSelectionCount(label=t("admin.common.bulk.selected", "已选 {n} 项"))}}
     </div>
 </div>
 {{if len(.Rows) == 0}}
-<div class="empty-state">
+{{yield emptyStateOpen()}}
     <p class="empty-title">{{t("admin.roles.perm.empty", "没有可分配的菜单，先去「菜单管理」建目录与菜单。")}}</p>
     <div class="empty-actions"><a class="btn btn-primary" href="/admin/menus">{{t("admin.roles.perm.empty.action", "去菜单管理")}}</a></div>
-</div>
+{{yield emptyStateClose()}}
 {{else}}
 <div class="perm-tree" data-perm-tree>
     {{range _, n := .Rows}}

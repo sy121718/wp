@@ -6,6 +6,7 @@
      · 两段领域说明进页头 .help 悬浮，正文零说明文字；
      · 语言切换与「保存译文」同一行置于 .page-head（保存按钮用 form="<id>" 关联整表表单）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{t("admin.article.translations.heading", "文章翻译")}}{{end}}
 {{block topbarTitle()}}{{t("admin.article.translations.heading", "文章翻译")}}{{end}}
 {{block body()}}
@@ -25,7 +26,7 @@
             {{include "../partials/page_title.html" map("title", t("admin.article.translations.heading", "文章翻译"))}}
         </div>
         <div class="page-actions">
-            <span class="badge badge-mute">{{ t("admin.article.translations.summaryLead", "共 ") }}{{.Total}}{{ t("admin.article.translations.summaryArticles", " 篇文章 / ") }}{{.RowCount}}{{ t("admin.article.translations.summaryFields", " 个可翻译字段，已翻译 ") }}{{.Done}}{{ t("admin.article.translations.summaryTail", " 个。") }}</span>
+            {{badge("mute", sprintf("%v%v%v%v%v%v%v", t("admin.article.translations.summaryLead", "共 "), .Total, t("admin.article.translations.summaryArticles", " 篇文章 / "), .RowCount, t("admin.article.translations.summaryFields", " 个可翻译字段，已翻译 "), .Done, t("admin.article.translations.summaryTail", " 个。")))}}
             <form class="page-context" method="get" action="/admin/articles/translations">
                 <input type="hidden" name="keyword" value="{{keyword}}">
                 <input type="hidden" name="project" value="{{ .["ProjectID"] }}">
@@ -70,7 +71,7 @@
 
     {{if len(groups) == 0}}
     <section class="card list-card">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             {{if keyword != "" && .["HasData"]}}
             <p class="empty-title">{{t("admin.article.translations.noMatch.title", "没有匹配的文章")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles/translations?lang={{lang}}&amp;project={{ .["ProjectID"] }}">{{t("admin.article.translations.noMatch.action", "清除筛选")}}</a></div>
@@ -78,7 +79,7 @@
             <p class="empty-title">{{t("admin.article.translations.empty.title", "没有可翻译的文章内容")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles">{{t("admin.article.translations.empty.action", "去文章管理")}}</a></div>
             {{end}}
-        </div>
+        {{yield emptyStateClose()}}
     </section>
     {{else}}
     <form id="article-translations-form" method="post" action="/admin/articles/translations/save">

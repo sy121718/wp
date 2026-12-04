@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
@@ -91,7 +92,7 @@
                 <tbody>
                 {{if len(.Result.Items) == 0}}
                 <tr><td colspan="13" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         {{if fKeyword != "" || fStatus != ""}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
                         <div class="empty-actions">
@@ -105,7 +106,7 @@
                         </div>
                         {{end}}
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, p := .Result.Items}}
@@ -152,7 +153,7 @@
 
                     {{categoryName := ""}}{{categoryCount := 0}}
                     {{range _, c := .Categories}}{{range _, id := p.CategoryIDs}}{{if c.ID == id}}{{categoryCount = categoryCount + 1}}{{if categoryName == "" || c.ID == p.PrimaryCategoryID}}{{categoryName = c.Name}}{{end}}{{end}}{{end}}{{end}}
-                    <td>{{if categoryName != ""}}{{categoryName}}{{if categoryCount > 1}} <span class="badge badge-mute">+{{categoryCount - 1}}</span>{{end}}{{else}}—{{end}}</td>
+                    <td>{{if categoryName != ""}}{{categoryName}}{{if categoryCount > 1}} {{badge("mute", sprintf("+%v", categoryCount - 1))}}{{end}}{{else}}—{{end}}</td>
                     {{brandName := ""}}{{range _, b := .Brands}}{{if b.ID == p.BrandID}}{{brandName = b.Name}}{{end}}{{end}}
                     <td>{{if brandName != ""}}{{brandName}}{{else}}—{{end}}</td>
                     <td>{{if len(p.TagIDs) > 3}}{{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}{{else}}{{tagCount := 0}}{{range _, tag := .Tags}}{{range _, id := p.TagIDs}}{{if tag.ID == id}}{{if tagCount > 0}}、{{end}}{{tag.Name}}{{tagCount = tagCount + 1}}{{end}}{{end}}{{end}}{{if tagCount == 0}}—{{end}}{{end}}</td>

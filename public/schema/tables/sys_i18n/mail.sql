@@ -1612,3 +1612,8 @@ INSERT INTO public.sys_i18n VALUES
 	(16149, 'mailCaptchaBad', 'zh-CN', '验证码错误或已过期', 400, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 公共订阅验证码'),
 	(16150, 'mailCaptchaBad', 'en-US', 'CAPTCHA is wrong or expired', 400, 1, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 'mail', 'mail/service: 公共订阅验证码')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, category, remark) VALUES
+	(17490, 'MsgMailFailed', 'zh-CN', '操作失败，请稍后重试', 'mail', 'T44 页面消息'),
+	(17491, 'MsgMailFailed', 'en-US', 'Operation failed, please try again later', 'mail', 'T44 页面消息')
+ON CONFLICT DO NOTHING;

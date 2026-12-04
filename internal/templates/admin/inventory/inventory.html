@@ -57,9 +57,7 @@
                 <tbody>
                 {{if len(.Warehouses) == 0}}
                 <tr><td colspan="8" class="cell-wrap">
-                    <div class="empty-state">
-                        <p class="empty-title">{{ t("admin.inventory.list.emptyHeading", "还没有仓库") }}</p>
-                    </div>
+                    {{emptyState(t("admin.inventory.list.emptyHeading", "还没有仓库"))}}
                 </td></tr>
                 {{else}}
                 {{range _, w := .Warehouses}}

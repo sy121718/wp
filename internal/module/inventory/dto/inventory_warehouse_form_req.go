@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	"go_wp/pkg/bulkids"
 )
 
 func formBool(v string) bool { return strings.TrimSpace(v) != "" }
@@ -116,4 +117,13 @@ type WarehouseBulkFormReq struct {
 // 与「显式提交 0 / false」要区分开。这里按常见约定：空串 = false。
 func formBoolDefault(raw string) bool {
 	return formBool(raw)
+}
+
+// BulkDeleteRequest 核对批量选择并构造服务请求。
+func (r *WarehouseBulkFormReq) BulkDeleteRequest() (*BulkDeleteWarehouseReq, error) {
+	ids, err := bulkids.Normalize(r.IDs)
+	if err != nil {
+		return nil, err
+	}
+	return &BulkDeleteWarehouseReq{IDs: ids, ProjectID: r.ProjectID}, nil
 }

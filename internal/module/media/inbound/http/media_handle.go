@@ -389,7 +389,14 @@ func writeZipResponse(c *gin.Context, plan *mediadto.DownloadPlan) {
 		f, err := os.Open(entry.Path)
 		if err != nil {
 
-			_, _ = io.WriteString(w, mediaservice.PackageReadFailedText(entry.Name, response.RequestLanguage(c)))
+			text, renderErr := mediaservice.PackageReadFailedText(entry.Name, response.RequestLanguage(c))
+			if renderErr != nil {
+				_ = c.Error(renderErr)
+				return
+			}
+			if _, err := io.WriteString(w, text); err != nil {
+				return
+			}
 			continue
 		}
 		_, err = io.Copy(w, f)

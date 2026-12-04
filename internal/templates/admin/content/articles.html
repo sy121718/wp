@@ -5,6 +5,7 @@
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；map 取值用 ["key"]； *}
 {* range 内访问外层值先在 block 顶部存变量（Jet 的 dot 会被 range 改写）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block body()}}
@@ -107,7 +108,7 @@
                 {{if .Empty}}
                 {* 空态整行：colspan = 8 列（勾选 / 标题 / 路径 / 摘要 / 状态 / 版本 / 更新时间 / 操作）。 *}
                 <tr><td colspan="8" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("admin.article.list.filterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
                         <div class="empty-actions"><a class="btn" href="{{clearFilterURL}}">{{t("admin.common.action.reset", "重置")}}</a></div>
@@ -119,7 +120,7 @@
                         </div>
                         {{end}}
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, r := rows}}

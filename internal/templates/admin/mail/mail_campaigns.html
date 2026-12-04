@@ -9,6 +9,7 @@
      · 行内表单移到表格外用 form="<id>" 关联（HTML 不允许 form 嵌套）；
      · 每行的「报表」是它自己的子资源页（/admin/mail/campaign?id=N），不在列表里扩展明细。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}{{end}}{{end}}
@@ -60,14 +61,14 @@
          勾选 / 名称 / 状态 / 目标标签 / 进度 / 定时 / 操作）。 *}
       {{if len(.Campaigns) == 0}}
       <tr><td colspan="7" class="cell-wrap">
-    <div class="empty-state">
+    {{yield emptyStateOpen()}}
       <p class="empty-title">{{ t("admin.mail.marketing.campaigns.empty.title", "还没有活动") }}</p>
       {{if canSaveCampaign}}
       <div class="empty-actions">
         <a class="btn btn-primary" href="/admin/mail/campaigns/new">＋ {{ t("admin.mail.marketing.new_campaign.heading", "新建活动") }}</a>
       </div>
       {{end}}
-    </div>
+    {{yield emptyStateClose()}}
       </td></tr>
       {{else}}
       {{range _, cp := .Campaigns}}
@@ -79,7 +80,7 @@
           {{else if cp.Status == "sending"}}{{badge("mute", t("admin.mail.marketing.campaign_status.sending", "发送中"))}}
           {{else if cp.Status == "sent"}}{{badge("success", t("admin.mail.marketing.campaign_status.sent", "已完成"))}}
           {{else if cp.Status == "failed"}}{{badge("warning", t("admin.mail.marketing.campaign_status.failed", "失败"))}}
-          {{else}}<span class="badge badge-mute">{{cp.Status}}</span>{{end}}
+          {{else}}{{badge("mute", cp.Status)}}{{end}}
         </td>
         <td>{{if cp.SegmentID == 0}}{{t("admin.mail.marketing.campaigns.all_subscribed", "全部已订阅")}}{{else}}#{{cp.SegmentID}}{{end}}</td>
         <td class="text-sm">{{t("admin.mail.marketing.progress.sent", "成功 ")}}{{cp.SentCount}}{{t("admin.mail.marketing.progress.failed", " / 失败 ")}}{{cp.FailedCount}}{{t("admin.mail.marketing.progress.target", " / 目标 ")}}{{cp.TotalCount}}</td>

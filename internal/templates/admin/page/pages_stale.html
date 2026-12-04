@@ -25,9 +25,7 @@
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="4" class="cell-wrap">
                     {{if .Available}}
-                    <div class="empty-state">
-                        <p class="empty-title">{{t("admin.pages.impact.none", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
-                    </div>
+                    {{emptyState(t("admin.pages.impact.none", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"))}}
                     {{else}}
                     <p class="stat-note" role="status">{{t("admin.pages.impact.unavailable_short", "清单本次不可用，上方提示说明了原因。")}}</p>
                     {{end}}

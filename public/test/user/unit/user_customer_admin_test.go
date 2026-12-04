@@ -208,9 +208,6 @@ func TestSetCustomerStatusEnablesAndDisables(t *testing.T) {
 	if res.Status != usermodel.UserStatusDisabled {
 		t.Errorf("停用回执不正确：%+v", res)
 	}
-	if res.StatusLabel != "" {
-		t.Errorf("service 不应产出展示文案（留给出口取词），实际 StatusLabel=%q", res.StatusLabel)
-	}
 	stored, err := m.GetByID(ctx, u.ID)
 	if err != nil {
 		t.Fatalf("回读失败: %v", err)

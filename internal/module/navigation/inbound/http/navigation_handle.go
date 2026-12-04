@@ -272,8 +272,8 @@ func navTr(c *gin.Context) func(key, fallback string) string {
 	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
 }
 
-var navNoticeItemMissing = navText{Key: navigationenums.ErrNotFound, Fallback: "菜单项不存在"}
+var navNoticeItemMissing = navText{Key: navigationenums.MsgNavMissing, Fallback: "菜单项不存在"}
 
-var navInvalidParamMsg = navText{Key: navigationenums.ErrInvalidParam, Fallback: "参数错误"}
+var navInvalidParamMsg = navText{Key: navigationenums.MsgNavBadParam, Fallback: "参数错误"}
 
 type navText = facing.Msg

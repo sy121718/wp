@@ -4,6 +4,7 @@
      · 页头一行：标题 + 一句话解释 + 返回入口；
      · 空数据用 .empty-state；状态用徽章并保留文字。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("admin.mail.automation_run.heading", "实例排障") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.mail.automation_run.heading", "实例排障") }}{{end}}
 {{block body()}}
@@ -34,9 +35,9 @@
         <tr><th>{{ t("admin.mail.automation_run.row.contact", "联系人") }}</th><td>{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</td></tr>
         <tr><th>{{ t("admin.mail.automation_run.row.automation", "流程") }}</th><td>{{d.AutomationName}}</td></tr>
         <tr><th>{{ t("admin.mail.automation_run.row.status", "状态") }}</th><td>
-          {{if d.Run.Status == "failed"}}<span class="badge badge-warning">{{d.Run.Status}}</span>
-          {{else if d.Run.Status == "completed"}}<span class="badge badge-success">{{d.Run.Status}}</span>
-          {{else}}<span class="badge badge-mute">{{d.Run.Status}}</span>{{end}}
+          {{if d.Run.Status == "failed"}}{{badge("warning", d.Run.Status)}}
+          {{else if d.Run.Status == "completed"}}{{badge("success", d.Run.Status)}}
+          {{else}}{{badge("mute", d.Run.Status)}}{{end}}
         </td></tr>
         <tr><th>{{ t("admin.mail.automation_run.row.node", "当前 / 下一节点") }}</th><td>{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</td></tr>
         <tr><th>{{ t("admin.mail.automation_run.row.next_run", "下次继续") }}</th><td>{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</td></tr>
@@ -61,7 +62,7 @@
          时间 / 节点 / 类型 / 结果 / 详情）。 *}
       {{if len(.D.Timeline) == 0}}
       <tr><td colspan="5" class="cell-wrap">
-    <div class="empty-state">
+    {{yield emptyStateOpen()}}
       <p class="empty-title">{{ t("admin.mail.automation_run.timeline.empty.title", "还没有执行记录") }}</p>
       {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
          所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。
@@ -69,7 +70,7 @@
       <div class="empty-actions">
         <a class="btn" href="">{{ t("admin.mail.automation_run.timeline.empty.action", "刷新") }}</a>
       </div>
-    </div>
+    {{yield emptyStateClose()}}
       </td></tr>
       {{else}}
       {{range _, l := .D.Timeline}}
@@ -78,9 +79,9 @@
         <td>{{l.NodeKey}}</td>
         <td class="text-sm">{{l.NodeType}}</td>
         <td>
-          {{if l.Status == "failed"}}<span class="badge badge-warning">{{l.Status}}</span>
-          {{else if l.Status == "ok"}}<span class="badge badge-success">{{l.Status}}</span>
-          {{else}}<span class="badge badge-mute">{{l.Status}}</span>{{end}}
+          {{if l.Status == "failed"}}{{badge("warning", l.Status)}}
+          {{else if l.Status == "ok"}}{{badge("success", l.Status)}}
+          {{else}}{{badge("mute", l.Status)}}{{end}}
         </td>
         <td class="text-sm">{{if l.Detail == ""}}<span class="text-mute">—</span>{{else}}{{l.Detail}}{{end}}</td>
       </tr>

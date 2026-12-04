@@ -1,6 +1,7 @@
 {* admin/order/coupon_detail.html — 优惠码详情：券面事实 + 最近核销记录（只读）。
    编辑仍是列表页抽屉；本页只回答「这张券是什么、被谁用过」。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{t("admin.coupons.redemptions.heading", "核销记录")}}{{end}}
 {{block topbarTitle()}}{{t("admin.coupons.heading", "优惠码")}}{{end}}
 {{block body()}}
@@ -11,7 +12,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("admin.coupons.redemptions.heading", "核销记录")}}{{if .Coupon}} <code>{{.Coupon.Code}}</code>{{end}}</h1>
-                {{if .Coupon}}<span class="badge badge-{{.Coupon.StateTone}}">{{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}</span>{{end}}
+                {{if .Coupon}}{{yield badgeOpen(tone=.Coupon.StateTone)}}{{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}{{yield badgeClose()}}{{end}}
             </div>
         </div>
         <div class="page-actions">

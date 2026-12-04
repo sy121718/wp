@@ -5,6 +5,7 @@
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；range 内访问外层值先在 block 顶部存变量。 *}
 {* 筛选使用 GET，写操作经 JSON 基座提交，成功刷新保留当前页面 query。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "components/customer_badges.html"}}
@@ -179,7 +180,7 @@
                 {* 空态分两种：筛出来的空（这个口径下暂时没有账号）与真的一个都没有。
                    两者下一步完全不同 —— 用一句话兜住，运营会以为站点里没人注册过。 *}
                 <tr><td colspan="7" class="cell-wrap">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             {{if .FilterActive}}
             <p class="empty-title">{{ t("admin.customers.list.empty_filtered_heading", "该筛选条件下暂时没有账号") }}</p>
             {{else}}
@@ -191,7 +192,7 @@
             {{if .FilterActive}}
             <div class="empty-actions"><a class="btn" href="/admin/customers">{{ t("admin.customers.filter.reset", "重置") }}</a></div>
             {{end}}
-        </div>
+        {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, r := rows}}

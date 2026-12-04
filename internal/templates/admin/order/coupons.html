@@ -16,6 +16,8 @@
 
    行内写操作按钮用 form="<id>" 关联表格外的 .hidden-form（HTML 不允许 form 嵌套）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
 {{import "../partials/list_shell.html"}}
@@ -140,7 +142,7 @@
         {{if .LoadErr != ""}}
         {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
         {{else}}
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{if !selectedProject}}{{t("admin.coupons.list.empty_no_project", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("admin.coupons.list.empty_no_match_lead", "没有匹配「")}}{{.FilterKeyword}}{{t("admin.coupons.list.empty_no_match_tail", "」的优惠码")}}{{else if .FilterStatus}}{{t("admin.coupons.list.empty_by_status", "这个状态下没有优惠码")}}{{else}}{{t("admin.coupons.list.empty_project", "这个工程还没有优惠码")}}{{end}}</p>
             <div class="empty-actions">
                 {{if !selectedProject}}
@@ -154,7 +156,7 @@
                 {{end}}
                 {{end}}
             </div>
-        </div>
+        {{yield emptyStateClose()}}
         {{end}}
             </td></tr>
             {{else}}
@@ -173,7 +175,7 @@
                 <td data-label="{{t("admin.coupons.col.window", "时间窗")}}">{{if cp.StartsAt || cp.EndsAt}}{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}{{unlimited}}{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{unlimited}}{{end}}{{else}}{{unlimited}}{{end}}</td>
                 {* 徽章颜色按**口径值**判（不是展示文案）：文案会随词条与语言变，拿它当键等于
                    「后台改一句词条 → 徽章静默变灰」。 *}
-                <td data-label="{{t("admin.coupons.col.status", "状态")}}"><span class="badge badge-{{cp.StateTone}}">{{if cp.State}}{{f := .StateLabels[cp.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}</span></td>
+                <td data-label="{{t("admin.coupons.col.status", "状态")}}">{{yield badgeOpen(tone=cp.StateTone)}}{{if cp.State}}{{f := .StateLabels[cp.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}{{yield badgeClose()}}</td>
                 <td data-label="{{t("admin.coupons.col.remark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{t("admin.coupons.col.actions", "操作")}}">
                     {{if canUpdate}}

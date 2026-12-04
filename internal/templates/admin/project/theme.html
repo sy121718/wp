@@ -6,6 +6,7 @@
 {* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录。
    文案走 t(key, 中文兜底)：range 内取词先用块顶变量 tr，避免依赖 range 的上下文行为。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{block topbarTitle()}}{{ t("admin.theme.heading", "主题管理") }}{{end}}
 {{block body()}}
 
@@ -51,12 +52,12 @@
        三段齐：title（说清缺什么）+ desc（主题为什么必须挂在工程下）+ actions（真正能点的下一步）。 *}
     {{if isset(.NoProjectEmpty) && .NoProjectEmpty}}
     <section class="card card-body">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("admin.theme.no_project", "请先在「页面」里创建一个站点工程，再管理主题。") }}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="/admin/pages">{{ t("admin.theme.no_project_action", "去页面管理") }}</a>
             </div>
-        </div>
+        {{yield emptyStateClose()}}
     </section>
     {{else}}
 
@@ -80,7 +81,7 @@
                    名称 / 状态 / 创建时间 / 更新时间 / 操作）。 *}
                 {{if len(.Themes) == 0}}
                 <tr><td colspan="5" class="cell-wrap">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             {* 空态三段（02-O theme 任务 3）：title 只说「缺什么」，desc 说「主题是什么、首个主题会怎样」，
                 入口由下面的 .empty-actions 给。
                 这里换掉旧 key（admin.theme.empty）而不是改它的兜底文案：词条命中时显示的是**库里的值**
@@ -92,7 +93,7 @@
                 <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" data-drawer-title="{{ t("admin.theme.create", "新建主题") }}">＋ {{ t("admin.theme.create", "新建主题") }}</button>
             </div>
             {{end}}
-        </div>
+        {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, theme := .Themes}}

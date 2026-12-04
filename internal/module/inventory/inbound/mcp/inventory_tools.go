@@ -9,7 +9,9 @@ import (
 	"go_wp/internal/module/inventory/contract"
 	"go_wp/internal/module/inventory/dto"
 	"go_wp/internal/module/inventory/enums"
+	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 )
 
@@ -385,8 +387,11 @@ func reasonName(it *inventorydto.ReasonResp) string {
 		return name
 	}
 
-	if translated := strings.TrimSpace(i18n.Translate(name, "", i18n.GetDefaultLang())); translated != "" && translated != name {
-		return translated
+	label, err := templates.RenderFragmentForLang("inventory_reason_name", i18n.GetDefaultLang(), struct{ Name, Code string }{name, it.Code})
+	if err != nil {
+		logger.Scene("inventory").Error(err, "渲染库存变动原因失败")
+	} else if label = strings.TrimSpace(label); label != "" && label != name {
+		return label
 	}
 	return it.Code
 }

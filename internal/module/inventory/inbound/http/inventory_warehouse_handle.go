@@ -12,7 +12,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
-	bulkids "go_wp/pkg/bulkids"
 )
 
 // InventoryWarehousesPageTemplate 是仓库管理列表页模板。
@@ -173,17 +172,12 @@ func (h *inventoryPageHandle) InventoryWarehousesBulkDelete(c *gin.Context) {
 		return
 	}
 
-	projectID := form.ProjectID
-
-	ids, berr := bulkids.Normalize(form.IDs)
-	if berr != nil {
-
-		inventoryFailMsg(c, inventoryBulkIDsMsg(c, berr))
+	req, err := form.BulkDeleteRequest()
+	if err != nil {
+		inventoryFailMsg(c, inventoryBulkIDsMsg(c, err))
 		return
 	}
-	if err := h.inventory.BulkDeleteWarehouses(c.Request.Context(), &inventorydto.BulkDeleteWarehouseReq{
-		IDs: ids, ProjectID: projectID,
-	}); err != nil {
+	if err := h.inventory.BulkDeleteWarehouses(c.Request.Context(), req); err != nil {
 		pageview.FailScene(c, inventoryErrScene, err)
 		return
 	}

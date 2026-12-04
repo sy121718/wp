@@ -160,7 +160,11 @@ func (h *Handle) renderEntityPreview(c *gin.Context, req *presentationdto.Previe
 	}
 	html := res.HTML
 	if withEditorBridge {
-		html = injectEditorBridge(html, canvasBridgeTr(c))
+		html, err = renderEditorBridge(html, canvasBridgeTr(c))
+		if err != nil {
+			pageview.FailScene(c, "workbench", err)
+			return
+		}
 	}
 	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(html))
 }

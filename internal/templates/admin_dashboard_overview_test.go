@@ -20,6 +20,8 @@ type tmplOverviewKPI struct {
 	PendingCount     int64
 }
 
+type tmplTrendBar struct{ Y, Height float64 }
+
 type tmplTrendPoint struct {
 	Day            string
 	DayLabel       string
@@ -28,6 +30,8 @@ type tmplTrendPoint struct {
 	Views          int64
 	SalesHeightPct int
 	ViewsHeightPct int
+	SalesBar       tmplTrendBar
+	ViewsBar       tmplTrendBar
 	X              int
 	BarWidth       int
 	ShowLabel      bool
@@ -135,8 +139,8 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		},
 		Trend: []tmplTrendPoint{
 
-			{Day: "2026-09-29", DayLabel: "09-29", Orders: 1, SalesLabel: "CNY 0.00", Views: 40, SalesHeightPct: 4, ViewsHeightPct: 66, X: 1, BarWidth: 68, ShowLabel: true},
-			{Day: "2026-10-05", DayLabel: "10-05", Orders: 12, SalesLabel: "¥1,234.50", Views: 60, SalesHeightPct: 100, ViewsHeightPct: 100, X: 71, BarWidth: 68, ShowLabel: true},
+			{Day: "2026-09-29", DayLabel: "09-29", Orders: 1, SalesLabel: "CNY 0.00", Views: 40, SalesHeightPct: 4, ViewsHeightPct: 66, SalesBar: tmplTrendBar{Y: 129.6, Height: 5.4}, ViewsBar: tmplTrendBar{Y: 45.9, Height: 89.1}, X: 1, BarWidth: 68, ShowLabel: true},
+			{Day: "2026-10-05", DayLabel: "10-05", Orders: 12, SalesLabel: "¥1,234.50", Views: 60, SalesHeightPct: 100, ViewsHeightPct: 100, SalesBar: tmplTrendBar{Height: 135}, ViewsBar: tmplTrendBar{Height: 135}, X: 71, BarWidth: 68, ShowLabel: true},
 		},
 		Top: []tmplTopProduct{
 			{Rank: 1, ProductName: "TEO 香水 50ml", SKU: "TEO-50-01", Quantity: 5, AmountLabel: "CNY 400.00"},

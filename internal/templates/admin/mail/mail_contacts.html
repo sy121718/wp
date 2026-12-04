@@ -1,6 +1,7 @@
 {* admin/mail/mail_contacts.html — 联系人列表：只回答「有哪些联系人、同意状态如何」。
    新建 / 编辑 / 导入各自独立路由；列表不放表单，只保留批量动作与行内删除。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{end}}
@@ -99,7 +100,7 @@
       <tbody>
       {{if len(.Contacts) == 0}}
       <tr><td colspan="8" class="cell-wrap">
-    <div class="empty-state">
+    {{yield emptyStateOpen()}}
       {{if .Keyword != "" || .Status != ""}}
       <p class="empty-title">{{ t("admin.mail.marketing.contacts.empty.title", "没有匹配的联系人") }}</p>
       <div class="empty-actions">
@@ -118,7 +119,7 @@
       </div>
       {{end}}
       {{end}}
-    </div>
+    {{yield emptyStateClose()}}
       </td></tr>
       {{else}}
       {{range _, c := .Contacts}}
@@ -130,9 +131,9 @@
           {{if c.Status == "subscribed"}}{{badge("success", t("admin.mail.marketing.status.subscribed", "已订阅"))}}
           {{else if c.Status == "pending"}}{{badge("mute", t("admin.mail.marketing.status.pending", "待确认"))}}
           {{else if c.Status == "unsubscribed"}}{{badge("mute", t("admin.mail.marketing.contact_status.unsubscribe", "退订"))}}
-          {{else}}<span class="badge badge-warning">{{c.Status}}</span>{{end}}
+          {{else}}{{badge("warning", c.Status)}}{{end}}
         </td>
-        <td>{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}<span class="badge badge-mute">{{tg}}</span> {{end}}{{end}}</td>
+        <td>{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}{{badge("mute", tg)}} {{end}}{{end}}</td>
         <td class="text-mute text-sm">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
         <td class="text-sm">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td class="col-actions">

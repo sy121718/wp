@@ -8,6 +8,7 @@
      · 显示判断写在用它的地方（哪些表单渲染、徽章什么颜色、状态说明说哪一句）；
      · 写动作经 JSON API 返回成品回执，成功后刷新页面；列表上下文由 .ListQuery 保留。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
 {{import "../partials/list_shell.html"}}
@@ -128,12 +129,12 @@
         {{if .LoadErr != ""}}
         {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
         {{else if len(.Projects) == 0}}
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("admin.returns.list.empty_no_project", "还没有站点工程")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("admin.returns.no_project.link", "页面管理")}}</a></div>
-        </div>
+        {{yield emptyStateClose()}}
         {{else}}
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{if selectedProject}}{{t("admin.returns.list.empty_project", "这个工程还没有退货申请")}}{{else}}{{t("admin.returns.list.empty_no_project", "还没有站点工程")}}{{end}}</p>
             {{if .FilterOrderID > 0 || .FilterStatus != ""}}
             <div class="empty-actions">
@@ -141,7 +142,7 @@
                 {{if .FilterStatus != ""}}<a class="btn" href="/admin/returns?{{listQuery}}&status=">{{t("admin.returns.col.status", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
             </div>
             {{end}}
-        </div>
+        {{yield emptyStateClose()}}
         {{end}}
             </td></tr>
             {{else}}
@@ -153,7 +154,7 @@
                 <td data-label="{{t("admin.returns.col.customer", "客户")}}">{{rt.CustomerName}} <span class="hint">{{rt.CustomerEmail}}</span></td>
                 {* 仓库视角（B6-b）：货原本从哪个仓出去，就该收回哪个仓。没有这个事实时显示「—」。 *}
                 <td data-label="{{t("admin.returns.col.warehouse", "原发货仓")}}">{{if rt.OriginalWarehouseName != ""}}{{rt.OriginalWarehouseName}}{{else}}—{{end}}</td>
-                <td data-label="{{t("admin.returns.col.status", "状态")}}"><span class="badge badge-{{rt.StatusTone}}">{{label := returnLabels[rt.Status]}}{{t(label.Key, label.Fallback)}}</span></td>
+                <td data-label="{{t("admin.returns.col.status", "状态")}}">{{label := returnLabels[rt.Status]}}{{badge(rt.StatusTone, t(label.Key, label.Fallback))}}</td>
                 <td data-label="{{t("admin.returns.col.pending_lines", "待入库行数")}}">{{if rt.PendingInboundLines > 0}}<strong>{{rt.PendingInboundLines}}</strong>{{else}}0{{end}}</td>
                 <td data-label="{{t("admin.returns.col.refund_amount", "退款金额")}}"><strong>{{rt.RefundLabel}}</strong></td>
                 <td data-label="{{t("admin.returns.col.created_at", "申请时间")}}">{{dateTime(rt.CreateTime)}}</td>

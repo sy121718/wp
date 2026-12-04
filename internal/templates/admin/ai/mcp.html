@@ -11,6 +11,7 @@
    上下文需要：Endpoint / McpEnabled / ScopeOptions（Code + Label）/
    Tools（toolRow），以及共享渲染基础设施注入的 t 与 csrf_token。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
 
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("admin.ai.mcp.title", "MCP 与外部访问") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("admin.ai.mcp.title", "MCP 与外部访问") }}{{end}}{{end}}
@@ -53,7 +54,7 @@
              · 按钮（动作）：关闭接入 / 开启接入 —— 动作名不是状态名，混用会把按钮写成
                「已开启」，用户看不出点它会做什么。 *}
         <div class="action-row" id="mcp-switch">
-            <span class="badge badge-{{if .McpEnabled}}ok{{else}}mute{{end}}">{{if .McpEnabled}}{{t("admin.ai.mcp.switch.on", "已开启")}}{{else}}{{t("admin.ai.mcp.switch.off", "已关闭")}}{{end}}</span>
+            {{yield badgeOpen(tone=(.McpEnabled) ? "ok" : "mute")}}{{if .McpEnabled}}{{t("admin.ai.mcp.switch.on", "已开启")}}{{else}}{{t("admin.ai.mcp.switch.off", "已关闭")}}{{end}}{{yield badgeClose()}}
             <form class="inline-form" data-write
                   hx-post="/api/ai/token/toggle" hx-target="#mcp-switch" hx-swap="outerHTML" hx-sync="this:drop">
                 <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">

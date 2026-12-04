@@ -6,6 +6,7 @@ import (
 	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
+	orderenums "go_wp/internal/module/order/enums"
 )
 
 func TestCouponWindowParsedInUTC(t *testing.T) {
@@ -49,27 +50,27 @@ func TestCouponWindowStatusIndependentOfProcessTimeZone(t *testing.T) {
 		Code: "TZ-EXPIRED", Name: "已过期", DiscountType: "fixed", DiscountValue: 500,
 		StartsAt: "2020-01-01", EndsAt: "2020-12-31",
 	})
-	if expired.StatusLabel != "已过期" {
-		t.Fatalf("已过窗口的券应判为已过期，实际 %q", expired.StatusLabel)
+	if expired.State != orderenums.CouponStateExpired {
+		t.Fatalf("已过窗口的券应判为已过期，实际 %q", expired.State)
 	}
 	future := f.addCoupon(t, &orderdto.CouponSaveReq{
 		Code: "TZ-FUTURE", Name: "未开始", DiscountType: "fixed", DiscountValue: 500,
 		StartsAt: "2099-01-01", EndsAt: "2099-12-31",
 	})
-	if future.StatusLabel != "未开始" {
-		t.Fatalf("未来窗口的券应判为未开始，实际 %q", future.StatusLabel)
+	if future.State != orderenums.CouponStateNotStarted {
+		t.Fatalf("未来窗口的券应判为未开始，实际 %q", future.State)
 	}
 
 	list, err := f.orders.ListCoupons(ctx, &orderdto.CouponListReq{ProjectID: f.projectID})
 	if err != nil {
 		t.Fatalf("列出优惠码失败: %v", err)
 	}
-	labels := map[string]string{}
+	states := map[string]string{}
 	for _, c := range list.List {
-		labels[c.Code] = c.StatusLabel
+		states[c.Code] = c.State
 	}
-	if labels["TZ-EXPIRED"] != "已过期" || labels["TZ-FUTURE"] != "未开始" {
-		t.Fatalf("列表里的状态应与单条一致: %+v", labels)
+	if states["TZ-EXPIRED"] != orderenums.CouponStateExpired || states["TZ-FUTURE"] != orderenums.CouponStateNotStarted {
+		t.Fatalf("列表里的状态应与单条一致: %+v", states)
 	}
 }
 

@@ -197,9 +197,6 @@ func findCommentsText(res *commentdto.AdminListResp) string {
 }
 
 func commentStatusText(it commentdto.AdminItem) string {
-	if strings.TrimSpace(it.StatusLabel) != "" {
-		return it.StatusLabel
-	}
 	if pair := commentenums.StatusLabel(it.Status); strings.TrimSpace(pair.Fallback) != "" {
 		return pair.Fallback
 	}

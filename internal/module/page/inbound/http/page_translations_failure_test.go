@@ -106,7 +106,7 @@ func TestPageTranslationsMissingPageIDReturns400WithParamText(t *testing.T) {
 	router := newTranslationsFailureRouter(t, nil)
 	rec := translationsFailureBody(t, router, "")
 
-	paramText := i18n.Translate(pageenums.ErrInvalidParam, pagesLocalNoticeMissingPageIDGet.Fallback, "zh-CN")
+	paramText := i18n.Translate(pageenums.MsgTrPageId, pagesLocalNoticeMissingPageIDGet.Fallback, "zh-CN")
 	body := assertTranslationsFailureJSON(t, rec, http.StatusBadRequest, []string{paramText}, nil)
 
 	loadFailedTitle := i18n.Translate("admin.common.list.loadFailedTitle", "这一页的数据没能读出来", "zh-CN")

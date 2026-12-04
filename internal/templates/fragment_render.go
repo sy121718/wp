@@ -3,12 +3,14 @@ package templates
 import (
 	"bytes"
 	"embed"
+	"fmt"
 	"io/fs"
 	"strings"
 	"sync"
 
 	"github.com/CloudyKit/jet/v6"
 
+	"go_wp/pkg/i18n"
 	jetpkg "go_wp/pkg/view/jet"
 )
 
@@ -82,9 +84,17 @@ func RenderFragmentForLang(name, lang string, data any) (string, error) {
 	if lang == "" {
 		lang = "zh-CN"
 	}
+	translate := jetpkg.TranslateFunc(lang)
 	vars := jetpkg.RenderScope{
 		Lang:      lang,
-		Translate: jetpkg.TranslateFunc(lang),
+		Translate: translate,
+		TranslateNamed: func(key, fallback string, args map[string]any) string {
+			params := make(map[string]string, len(args))
+			for name, value := range args {
+				params[name] = fmt.Sprint(value)
+			}
+			return i18n.FillTranslate(translate, key, fallback, params)
+		},
 	}.VarMap()
 	var buf bytes.Buffer
 	if err = t.Execute(&buf, vars, data); err != nil {

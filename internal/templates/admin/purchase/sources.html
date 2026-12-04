@@ -1,5 +1,7 @@
 {* admin/purchase/sources.html — 货源列表：筛选、批量删除与统计；新建与编辑在独立路由。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.inventory_sources.title", "货源管理") }}{{end}}
@@ -104,7 +106,7 @@
             <tbody>
             {{if len(.Sources) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                <div class="empty-state">
+                {{yield emptyStateOpen()}}
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
                     {{else if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
@@ -120,7 +122,7 @@
                     </div>
                     {{end}}
                     {{end}}
-                </div>
+                {{yield emptyStateClose()}}
             </td></tr>
             {{else}}
             {{range _, s := .Sources}}
@@ -130,14 +132,14 @@
                 </td>
                 <td data-label="{{ t("admin.inventory_sources.col.name", "名称") }}"><strong>{{s.Name}}</strong></td>
                 <td data-label="{{ t("admin.inventory_sources.col.code", "编码") }}"><code>{{s.Code}}</code></td>
-                <td data-label="{{ t("admin.inventory_sources.stats.col.type", "类型") }}"><span class="badge badge-mute">{{if s.Type == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{s.Type}}{{end}}</span></td>
+                <td data-label="{{ t("admin.inventory_sources.stats.col.type", "类型") }}">{{yield badgeOpen(tone="mute")}}{{if s.Type == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{s.Type}}{{end}}{{yield badgeClose()}}</td>
                 <td data-label="{{ t("admin.inventory_sources.stats.col.related", "关联方") }}">
-                    {{if s.RelatedParty}}<span class="badge badge-info">{{ t("admin.inventory_sources.stats.related", "关联方") }}</span>
-                    {{else}}<span class="badge badge-mute">{{ t("admin.inventory_sources.stats.unrelated", "非关联方") }}</span>{{end}}
+                    {{if s.RelatedParty}}{{badge("info", t("admin.inventory_sources.stats.related", "关联方"))}}
+                    {{else}}{{badge("mute", t("admin.inventory_sources.stats.unrelated", "非关联方"))}}{{end}}
                 </td>
                 <td data-label="{{ t("admin.inventory_sources.col.status", "状态") }}">
-                    {{if s.Status == "disabled"}}<span class="badge badge-warning">{{ t("admin.inventory_sources.status.disabled", "已停用") }}</span>
-                    {{else}}<span class="badge badge-success">{{ t("admin.inventory_sources.status.active", "启用中") }}</span>{{end}}
+                    {{if s.Status == "disabled"}}{{badge("warning", t("admin.inventory_sources.status.disabled", "已停用"))}}
+                    {{else}}{{badge("success", t("admin.inventory_sources.status.active", "启用中"))}}{{end}}
                 </td>
                 <td data-label="{{ t("admin.inventory_sources.col.settlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">

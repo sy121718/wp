@@ -380,9 +380,6 @@ func (h *Handle) ListReturns(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
-	if res != nil {
-		localizeReturnLabels(c, res.List...)
-	}
 	response.Success(c, res)
 }
 
@@ -407,24 +404,7 @@ func (h *Handle) GetReturn(c *gin.Context) {
 		}
 		return
 	}
-	if res != nil {
-		localizeReturnLabels(c, res.Return)
-	}
 	response.Success(c, res)
-}
-
-// localizeReturnLabels 给退货列表/详情补状态文案。
-//
-// 这是数据接口（response.Success 直接把 ReturnResp 交给调用方），状态文案是
-// 该字段的对外内容，因此取词走 pkg/response 的正式口，不在这里自建 i18n 闭包。
-func localizeReturnLabels(c *gin.Context, resps ...*orderdto.ReturnResp) {
-	for _, r := range resps {
-		if r == nil {
-			continue
-		}
-		key, fallback := orderenums.ReturnStatusLabel(r.Status)
-		r.StatusLabel = response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
-	}
 }
 
 // returnBulkApprove 是勾选多条退货的批量通过。

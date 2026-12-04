@@ -1,6 +1,7 @@
 {* admin/roles.html — 角色管理：列表页标准骨架（评审规则 admin-ui-logic §7）。
     · 列表卡一行：标题 + 右侧主行动；筛选独立成筛选卡；行内表单放表格外。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
@@ -52,14 +53,14 @@
                 {* 空态整行：colspan = 6 个业务列（编码 / 名称 / 状态 / 排序 / 备注 / 操作）
                    + 有删除权限时多出来的勾选框列。 *}
                 <tr><td colspan="{{if canDelete}}7{{else}}6{{end}}" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("admin.roles.empty.title", "还没有角色") }}</p>
                         {{if isset(.Buttons["role.create"])}}
                         <div class="empty-actions">
                             <a class="btn btn-primary" href="/admin/roles/new">＋ {{ t("admin.roles.action.create", "新建角色") }}</a>
                         </div>
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, r := .Rows}}

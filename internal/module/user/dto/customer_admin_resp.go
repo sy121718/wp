@@ -13,8 +13,6 @@ type CustomerResp struct {
 	Avatar      string `json:"avatar"`
 	Status      int    `json:"status"`
 
-	StatusLabel string `json:"statusLabel"`
-
 	EmailVerified     bool            `json:"emailVerified"`
 	RegisteredAt      *utils.JSONTime `json:"registeredAt"`
 	RegisteredAtText  string          `json:"registeredAtText"`
@@ -53,8 +51,6 @@ type CustomerCounters struct {
 type CustomerStatusResp struct {
 	CustomerID uint64 `json:"customerId"`
 	Status     int    `json:"status"`
-
-	StatusLabel string `json:"statusLabel"`
 
 	// MsgKey 是本次操作对应的消息事实 key；控制器只把它交给共享成功出口。
 	MsgKey string `json:"-"`

@@ -1,5 +1,6 @@
 {* 生产入库页（自家工厂）：无采购单，成本价手工填。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("admin.inventory_purchases.production.title", "生产入库（自家工厂）") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}
 {{block body()}}
@@ -18,10 +19,10 @@
 
     <section class="card card-body">
         {{if len(.InternalSources) == 0}}
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("admin.inventory_purchases.noInternal.heading", "还没有启用中的内部货源") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_sources.title", "货源管理") }}</a></div>
-        </div>
+        {{yield emptyStateClose()}}
         {{else}}
         <form data-write method="post" class="form-stack" hx-target="find [data-write-result]"
               hx-post="/admin/inventory/purchases/production?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"

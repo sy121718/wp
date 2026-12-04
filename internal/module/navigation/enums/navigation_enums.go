@@ -102,3 +102,9 @@ const (
 	SourceProduct  = "admin.navigations.source.product"
 	SourceCategory = "admin.navigations.source.category"
 )
+
+// MsgNavMissing 是页面使用的消息词条。
+const MsgNavMissing = "MsgNavMissing"
+
+// MsgNavBadParam 是页面使用的消息词条。
+const MsgNavBadParam = "MsgNavBadParam"

@@ -233,7 +233,7 @@ func TestReturnApproveDescriptionExplainsAutoReceive(t *testing.T) {
 }
 
 func TestReturnApproveTextDiffersByAutoReceive(t *testing.T) {
-	s := &stubReturnRW{resp: &orderdto.ReturnResp{ID: 5, Status: "approved", StatusLabel: "已同意"}}
+	s := &stubReturnRW{resp: &orderdto.ReturnResp{ID: 5, Status: "approved"}}
 	text, err := invoke(t, returnTool(t, "return_approve", s), map[string]any{"returnId": 5}, true)
 	if err != nil {
 		t.Fatalf("调用失败: %v", err)
@@ -245,7 +245,7 @@ func TestReturnApproveTextDiffersByAutoReceive(t *testing.T) {
 		t.Errorf("autoReceive=false 时不该说钱已退：%s", text)
 	}
 
-	s2 := &stubReturnRW{resp: &orderdto.ReturnResp{ID: 5, Status: "refunded", StatusLabel: "已退款"}}
+	s2 := &stubReturnRW{resp: &orderdto.ReturnResp{ID: 5, Status: "refunded"}}
 	text2, err := invoke(t, returnTool(t, "return_approve", s2), map[string]any{"returnId": 5, "autoReceive": true}, true)
 	if err != nil {
 		t.Fatalf("调用失败: %v", err)
@@ -293,14 +293,11 @@ func TestReturnReceiveInjectsOperator(t *testing.T) {
 }
 
 func TestReturnStatusTextFallback(t *testing.T) {
-	if got := returnStatusText("approved", ""); !strings.Contains(got, "待收货") {
+	if got := returnStatusText("approved"); !strings.Contains(got, "待收货") {
 		t.Errorf("approved 兜底应说明还没收货，实得 %q", got)
 	}
-	if got := returnStatusText("received", ""); !strings.Contains(got, "待退款") {
+	if got := returnStatusText("received"); !strings.Contains(got, "待退款") {
 		t.Errorf("received 兜底应说明还没退款，实得 %q", got)
-	}
-	if got := returnStatusText("pending", "服务端标签"); got != "服务端标签" {
-		t.Errorf("有服务端标签时应用它，实得 %q", got)
 	}
 }
 

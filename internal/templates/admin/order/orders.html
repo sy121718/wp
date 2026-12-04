@@ -14,6 +14,7 @@
        走通用入口必被拒绝，所以只出现在各自的表单里）；
      · 可取消 = 未发货（pending / paid）；可退款 = paid / shipped / completed（退款不归还库存）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
 {{import "../partials/list_shell.html"}}
@@ -189,12 +190,12 @@
                 {{if .LoadErr != ""}}
                 {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
                 {{else if len(.Projects) == 0}}
-                <div class="empty-state">
+                {{yield emptyStateOpen()}}
                     <p class="empty-title">{{t("admin.orders.no_project.heading", "还没有站点工程")}}</p>
                     <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("admin.orders.no_project.link", "页面管理")}}</a></div>
-                </div>
+                {{yield emptyStateClose()}}
                 {{else}}
-                <div class="empty-state">
+                {{yield emptyStateOpen()}}
                     <p class="empty-title">{{if selectedProject}}{{t("admin.orders.list.empty_project", "这个工程还没有订单")}}{{else}}{{t("admin.orders.list.empty_no_project", "还没有站点工程")}}{{end}}</p>
                     {{if isset(.Buttons["order.create"]) || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
                     <div class="empty-actions">
@@ -206,7 +207,7 @@
                         {{end}}
                     </div>
                     {{end}}
-                </div>
+                {{yield emptyStateClose()}}
                 {{end}}
             </td></tr>
             {{else}}
@@ -214,7 +215,7 @@
             <tr>
                 <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}"></td>
                 <td data-label="{{t("admin.orders.col.order_no", "订单号")}}"><a class="row-title-link" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
-                <td data-label="{{t("admin.orders.col.status", "状态")}}"><span class="badge badge-{{o.StatusTone}}">{{statusLabel(o.Status)}}</span></td>
+                <td data-label="{{t("admin.orders.col.status", "状态")}}">{{badge(o.StatusTone, statusLabel(o.Status))}}</td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}
                 <td data-label="{{t("admin.orders.col.fulfillment", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{badge(o.FulfillmentTone, t(ffact.Key, ffact.Fallback))}}</td>
                 <td data-label="{{t("admin.orders.col.created_via", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>

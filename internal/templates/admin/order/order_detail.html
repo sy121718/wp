@@ -12,7 +12,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("admin.orders.detail.heading", "订单详情")}}{{if .Order}} <code>{{.Order.Head.OrderNo}}</code>{{end}}</h1>
-                {{if .Order}}<span class="badge badge-{{.Order.Head.StatusTone}}">{{statusLabel(.Order.Head.Status)}}</span>{{end}}
+                {{if .Order}}{{badge(.Order.Head.StatusTone, statusLabel(.Order.Head.Status))}}{{end}}
             </div>
         </div>
         <div class="page-actions">
@@ -195,7 +195,7 @@
             <thead><tr><th>{{ t("oeRetNo", "退货单号") }}</th><th>{{ t("odColStatus", "状态") }}</th><th>{{ t("odRefundAmount", "退款金额") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("admin.orders.col.time", "时间") }}</th></tr></thead>
             <tbody>
             {{range _, r := b.Returns}}
-            <tr><td data-label="{{ t("oeRetNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td><td data-label="{{ t("odColStatus", "状态") }}">{{r.StatusKey}}</td><td data-label="{{ t("odRefundAmount", "退款金额") }}">{{ money(r.RefundAmount, cur) }}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{r.Reason}}</td><td data-label="{{ t("admin.orders.col.time", "时间") }}">{{r.CreateTime}}</td></tr>
+            <tr><td data-label="{{ t("oeRetNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td><td data-label="{{ t("odColStatus", "状态") }}">{{t(r.StatusKey, r.StatusFallback)}}</td><td data-label="{{ t("odRefundAmount", "退款金额") }}">{{ money(r.RefundAmount, cur) }}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{r.Reason}}</td><td data-label="{{ t("admin.orders.col.time", "时间") }}">{{r.CreateTime}}</td></tr>
             {{end}}
             </tbody>
         </table>

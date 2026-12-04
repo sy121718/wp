@@ -124,7 +124,7 @@ func (f *fakeCustomerAdmin) SetCustomerStatus(_ context.Context, req *userdto.Cu
 		msgKey = userenums.MsgCustomerEnabled
 	}
 	return &userdto.CustomerStatusResp{
-		CustomerID: req.CustomerID, Status: req.Status, StatusLabel: "已停用", MsgKey: msgKey,
+		CustomerID: req.CustomerID, Status: req.Status, MsgKey: msgKey,
 	}, nil
 }
 
@@ -242,7 +242,6 @@ func TestCustomersListTemplateRenders(t *testing.T) {
 func TestCustomersListTemplateHidesStatusActionForPending(t *testing.T) {
 	item := customerSample()
 	item.Status = 2
-	item.StatusLabel = "待激活"
 	item.EmailVerified = false
 	list := &userdto.CustomerListResp{List: []*userdto.CustomerResp{item}, Total: 1,
 		Counters: userdto.CustomerCounters{Total: 1, Pending: 1, Unverified: 1}}

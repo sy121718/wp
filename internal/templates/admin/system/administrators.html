@@ -1,6 +1,7 @@
 {* admin/system/administrators.html — 管理员列表：只做筛选与浏览。
    新建 / 编辑在独立页（/admin/administrators/new、/admin/administrators/edit），角色与菜单分配仍按需读片段。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
@@ -41,14 +42,14 @@
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="{{if canDelete}}8{{else}}7{{end}}" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("admin.admins.empty.title", "还没有管理员") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
                             <a class="btn btn-primary" href="/admin/administrators/new">＋ {{ t("admin.admins.action.create", "新建管理员") }}</a>
                         </div>
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, a := .Rows}}

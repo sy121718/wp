@@ -269,7 +269,8 @@ func couponDetailText(c *orderdto.CouponResp) string {
 	fmt.Fprintf(&b, "* 用量：已用 %d，总上限 %s，每人上限 %s\n",
 		c.UsedCount, usesText(c.MaxUses), usesText(c.PerUserLimit))
 	fmt.Fprintf(&b, "* 有效期：%s ~ %s（%s）\n", timeText(c.StartsAt), timeText(c.EndsAt), mcp.EmptyOr(c.TimeZone, "—"))
-	fmt.Fprintf(&b, "* 当前状态：%s（%s）\n", couponStateText(c.State), mcp.EmptyOr(c.StatusLabel, "—"))
+	_, fallback := orderenums.CouponStateLabel(c.State)
+	fmt.Fprintf(&b, "* 当前状态：%s（%s）\n", couponStateText(c.State), mcp.EmptyOr(fallback, "—"))
 	if strings.TrimSpace(c.Remark) != "" {
 		fmt.Fprintf(&b, "* 备注：%s\n", c.Remark)
 	}
@@ -1281,7 +1282,7 @@ func returnRespText(r *orderdto.ReturnResp) string {
 	fmt.Fprintf(&b, "* 退货单号 %s（id=%d），对应订单 %s\n",
 		mcp.EmptyOr(r.ReturnNo, "—"), r.ID, mcp.EmptyOr(r.OrderNo, "—"))
 	fmt.Fprintf(&b, "* 客户：%s %s\n", mcp.EmptyOr(r.CustomerName, "—"), mcp.EmptyOr(r.CustomerEmail, "—"))
-	fmt.Fprintf(&b, "* 状态：%s\n", returnStatusText(r.Status, r.StatusLabel))
+	fmt.Fprintf(&b, "* 状态：%s\n", returnStatusText(r.Status))
 	fmt.Fprintf(&b, "* 退款额：%s", firstNonEmpty(r.RefundLabel, centsLabel(r.RefundAmount)))
 	return b.String()
 }
@@ -1297,7 +1298,7 @@ func returnListText(res *orderdto.ReturnListResp) string {
 			i+1, r.ID, mcp.EmptyOr(r.ReturnNo, "—"), mcp.EmptyOr(r.OrderNo, "—"),
 			firstNonEmpty(r.CustomerEmail, r.CustomerName, "-"),
 			firstNonEmpty(r.RefundLabel, centsLabel(r.RefundAmount)),
-			returnStatusText(r.Status, r.StatusLabel), r.CreateTime.String())
+			returnStatusText(r.Status), r.CreateTime.String())
 	}
 	return b.String()
 }
@@ -1339,10 +1340,7 @@ func returnDetailText(d *orderdto.ReturnDetailResp) string {
 	return b.String()
 }
 
-func returnStatusText(status, label string) string {
-	if s := strings.TrimSpace(label); s != "" {
-		return s
-	}
+func returnStatusText(status string) string {
 	switch strings.TrimSpace(status) {
 	case "pending":
 		return "待处理"

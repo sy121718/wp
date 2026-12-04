@@ -5,6 +5,8 @@
      · .kv 的每对「标签 + 值」包进 .kv-item，网格才对得上（裸 dt/dd 会被拆成两格）。 *}
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；可能缺键的 map 用 ["key"] 索引访问。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "components/customer_badges.html"}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
@@ -86,21 +88,21 @@
             </select>
         </form>
         {{else}}
-        <p><span class="badge badge-mute">{{range _, p := .Projects}}{{p.Name}}{{end}}</span></p>
+        <p>{{yield badgeOpen(tone="mute")}}{{range _, p := .Projects}}{{p.Name}}{{end}}{{yield badgeClose()}}</p>
         {{end}}
         {{end}}
         {{if .SummaryFailed}}
         <p class="hint">{{ t("admin.customer_detail.orders.summary_failed", "订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。") }}</p>
         {{else if not .HasProjects}}
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("admin.customer_detail.orders.no_projects.title", "还没有站点工程") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{ t("admin.customer_detail.orders.no_projects.link", "页面管理") }}</a></div>
-        </div>
+        {{yield emptyStateClose()}}
         {{else if .HasSummary}}
         <div class="action-row">
-            <span class="badge badge-mute">{{ t("admin.customer_detail.orders.count_lead", "订单数 ") }}{{.OrderCount}}</span>
-            <span class="badge badge-success">{{ t("admin.customer_detail.orders.paid_lead", "计入消费 ") }}{{.PaidOrderCount}}{{ t("admin.customer_detail.orders.paid_tail", " 单") }}</span>
-            <span class="badge badge-info">{{ t("admin.customer_detail.orders.spend_lead", "累计消费 ¥") }}{{.TotalAmountLabel}}</span>
+            {{badge("mute", sprintf("%v%v", t("admin.customer_detail.orders.count_lead", "订单数 "), .OrderCount))}}
+            {{badge("success", sprintf("%v%v%v", t("admin.customer_detail.orders.paid_lead", "计入消费 "), .PaidOrderCount, t("admin.customer_detail.orders.paid_tail", " 单")))}}
+            {{badge("info", sprintf("%v%v", t("admin.customer_detail.orders.spend_lead", "累计消费 ¥"), .TotalAmountLabel))}}
         </div>
         <dl class="kv">
             <div class="kv-item kv-item--wide">
@@ -131,7 +133,7 @@
             <div class="kv-item">
                 <dt>{{ t("admin.customer_detail.membership.tier", "当前等级") }}</dt>
                 <dd>
-                    <span class="badge badge-info">{{.MembershipTierName}}</span>
+                    {{badge("info", .MembershipTierName)}}
                     {{if .MembershipIsDefault}}{{badge("mute", t("admin.customer_detail.membership.default_tier", "默认等级（这个客户还没有会员归属）"))}}{{end}}
                 </dd>
             </div>
@@ -139,7 +141,7 @@
                 <dt>{{ t("admin.customer_detail.membership.benefits", "权益") }}</dt>
                 <dd>
                     {{if .MembershipFreeShipping}}{{badge("success", t("admin.customer_detail.membership.free_shipping", "免运费"))}}{{end}}
-                    {{if .MembershipDiscountPercent}}<span class="badge badge-info">{{ t("admin.customer_detail.membership.discount", "折扣") }} {{.MembershipDiscountPercent}}%</span>{{end}}
+                    {{if .MembershipDiscountPercent}}{{badge("info", sprintf("%v %v%%", t("admin.customer_detail.membership.discount", "折扣"), .MembershipDiscountPercent))}}{{end}}
                     {{if !.MembershipFreeShipping && !.MembershipDiscountPercent}}{{badge("mute", t("admin.customer_detail.membership.no_benefit", "该等级没有配置权益"))}}{{end}}
                 </dd>
             </div>

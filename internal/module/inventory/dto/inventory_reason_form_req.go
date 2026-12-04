@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	"go_wp/pkg/bulkids"
 )
 
 type ReasonFormReq struct {
@@ -69,3 +70,12 @@ func (r *ReasonBulkFormReq) ValidStatus() bool {
 }
 
 func (r *ReasonBulkFormReq) StatusValue() string { return strings.TrimSpace(r.Status) }
+
+// BulkStatusRequest 核对批量选择并构造服务请求。
+func (r *ReasonBulkFormReq) BulkStatusRequest() (*BulkReasonStatusReq, error) {
+	ids, err := bulkids.Normalize(r.IDs)
+	if err != nil {
+		return nil, err
+	}
+	return &BulkReasonStatusReq{IDs: ids, ProjectID: r.ProjectID, Status: r.StatusValue()}, nil
+}

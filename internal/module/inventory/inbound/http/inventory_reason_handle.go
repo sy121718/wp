@@ -11,7 +11,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
-	bulkids "go_wp/pkg/bulkids"
 )
 
 // InventoryReasonsPageTemplate 是变动原因字典列表页模板。
@@ -144,24 +143,20 @@ func (h *inventoryPageHandle) InventoryReasonsBulkStatus(c *gin.Context) {
 		return
 	}
 
-	projectID := form.ProjectID
 	if !form.ValidStatus() {
 		inventoryFail(c, inventoryenums.Err(inventoryenums.ErrReasonStatusInvalid))
 		return
 	}
-	status := form.StatusValue()
-	ids, err := bulkids.Normalize(form.IDs)
+	req, err := form.BulkStatusRequest()
 	if err != nil {
 		inventoryFailMsg(c, inventoryBulkIDsMsg(c, err))
 		return
 	}
-	if len(ids) == 0 {
+	if len(req.IDs) == 0 {
 		inventoryFailMsg(c, inventoryBulkReasonNoneSelected)
 		return
 	}
-	if err := h.inventory.BulkUpdateReasonStatus(c.Request.Context(), &inventorydto.BulkReasonStatusReq{
-		IDs: ids, ProjectID: projectID, Status: status,
-	}); err != nil {
+	if err := h.inventory.BulkUpdateReasonStatus(c.Request.Context(), req); err != nil {
 		pageview.FailScene(c, inventoryErrScene, err)
 		return
 	}

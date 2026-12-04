@@ -2,9 +2,12 @@ package blockdto
 
 import (
 	"net/url"
+	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	blockenums "go_wp/internal/module/block/enums"
+	"go_wp/pkg/bulkids"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -102,6 +105,19 @@ type CreateForm struct {
 	PresetVersion string `form:"presetVersion" binding:"required_with=PresetKey"`
 }
 
+// CreateRequest 解析预设版本并核对它与预设键的组合。
+func (r *CreateForm) CreateRequest() (*CreateReq, error) {
+	version, err := strconv.ParseInt(strings.TrimSpace(r.PresetVersion), 10, 64)
+	if err != nil {
+		version = 0
+	}
+	if (r.PresetKey != "" && version < 1) || (r.PresetKey == "" && version != 0) {
+		return nil, blockenums.Err(blockenums.ErrBlockPresetInvalid)
+	}
+	return &CreateReq{ProjectID: r.ProjectID, Name: r.Name, Kind: r.Kind, Category: r.Category,
+		ReuseMode: r.ReuseMode, PresetKey: r.PresetKey, PresetVersion: int(version)}, nil
+}
+
 type DeleteForm struct {
 	ID string `form:"id" binding:"required"`
 }
@@ -128,6 +144,18 @@ type BulkDeleteForm struct {
 func (r *BulkDeleteForm) BindForm(values url.Values) error {
 	_, r.HasIDsField = values["ids"]
 	return nil
+}
+
+// DeleteRequest 区分未提交 ids 与提交空选择，并核对批量上限。
+func (r *BulkDeleteForm) DeleteRequest() (*BulkDeleteReq, error) {
+	if !r.HasIDsField {
+		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
+	}
+	ids, err := bulkids.Normalize(r.IDs)
+	if err != nil {
+		return nil, err
+	}
+	return &BulkDeleteReq{IDs: ids}, nil
 }
 
 // BlockEditPageQueryReq 是块编辑整页的查询参数。

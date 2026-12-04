@@ -563,7 +563,7 @@ func pageTranslationRowFact(c *gin.Context, err error) pageMsg {
 var (
 	pagesLocalNoticeMissingPageID = pageMsg{Key: pageenums.MsgFieldRequired, Fallback: "必填字段不能为空，未保存。"}
 
-	pagesLocalNoticeMissingPageIDGet = pageMsg{Key: pageenums.ErrInvalidParam, Fallback: "请求参数无效：地址里缺少页面标识，请从页面列表进入翻译工作台。"}
+	pagesLocalNoticeMissingPageIDGet = pageMsg{Key: pageenums.MsgTrPageId, Fallback: "请求参数无效：地址里缺少页面标识，请从页面列表进入翻译工作台。"}
 )
 
 type blockCandidateInfo struct {
@@ -906,7 +906,7 @@ func (h *pagesAdminHandle) TranslationMissesPage(c *gin.Context) {
 	}
 	if projectID == "" {
 
-		errFact = pageMsg{Key: pageenums.ErrProjectRequired,
+		errFact = pageMsg{Key: pageenums.MsgTrProjNeeded,
 			Fallback: "请先选择站点工程：缺译报告按工程统计"}
 	} else if list, lerr := h.pages.UntranslatedPageLangs(c.Request.Context(), projectID); lerr != nil {
 		errFact = pageErrMsg(c, lerr)

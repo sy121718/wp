@@ -1,5 +1,6 @@
 {* admin/product/product_attributes.html — 属性组列表；新建 / 编辑在独立路由，列表不放表单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
@@ -84,7 +85,7 @@
                     <tbody>
                     {{if len(.Result.Items) == 0}}
                     <tr><td colspan="6" class="cell-wrap">
-                        <div class="empty-state">
+                        {{yield emptyStateOpen()}}
                             {{if .Query.Keyword != "" || .Query.Variation != ""}}
                             <p class="empty-title">{{ t("attrNoMatches", "没有匹配的属性组") }}</p>
                             <div class="empty-actions">
@@ -98,7 +99,7 @@
                             </div>
                             {{end}}
                             {{end}}
-                        </div>
+                        {{yield emptyStateClose()}}
                     </td></tr>
                     {{else}}
                     {{range _, a := .Result.Items}}

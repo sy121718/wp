@@ -1,6 +1,7 @@
 {* admin/permissions.html — 权限资源：列表页标准骨架（评审规则 admin-ui-logic §7）。
     · 列表卡一行：标题 + 右侧主行动；筛选独立成筛选卡；行内表单放表格外。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
@@ -52,14 +53,14 @@
                 {* 空态整行：colspan = 7 个业务列（编码 / 名称 / 模块 / API 路径 / 方法 / 状态 / 操作）
                    + 有删除权限时多出来的勾选框列。备注只在编辑页展示。 *}
                 <tr><td colspan="{{if canDelete}}8{{else}}7{{end}}" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("admin.permissions.empty.title", "还没有权限点") }}</p>
                         {{if isset(.Buttons["permission.create"])}}
                         <div class="empty-actions">
                             <a class="btn btn-primary" href="/admin/permissions/new">＋ {{ t("admin.permissions.action.create", "新建权限点") }}</a>
                         </div>
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, p := .Rows}}
@@ -69,7 +70,7 @@
                 <td>{{if isset(.Buttons["permission.update"])}}<a class="row-title-link" href="/admin/permissions/edit?id={{p.ID}}">{{p.PermissionName}}</a>{{else}}{{p.PermissionName}}{{end}}</td>
                 <td>{{p.Module}}</td>
                 <td class="text-mute">{{p.APIPath}}</td>
-                <td><span class="badge badge-mute">{{p.APIMethod}}</span></td>
+                <td>{{badge("mute", p.APIMethod)}}</td>
                 <td>{{if p.Status == 1}}{{badge("success", t("admin.permissions.status.enabled", "启用"))}}{{else}}{{badge("mute", t("admin.permissions.status.disabled", "禁用"))}}{{end}}</td>
                 <td class="col-actions">
                     {{if isset(.Buttons["permission.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/permissions/edit?id={{p.ID}}">{{t("admin.permissions.action.edit", "编辑")}}</a>{{end}}

@@ -1,13 +1,9 @@
 {* 产物 SEO 体检结果：结论档位与行结构都在 Jet 里，前端不再解释 JSON。 *}
 {{result := .Result}}
 {{if result.Scanned == 0}}
-<div class="empty-state" data-seo-audit-state="empty">
-    <p class="empty-title">{{t("seoNoArtifacts", "当前站点还没有可检查的产物。")}}</p>
-</div>
+<div data-seo-audit-state="empty">{{emptyState(t("seoNoArtifacts", "当前站点还没有可检查的产物。"))}}</div>
 {{else if result.Count == 0}}
-<div class="empty-state" data-seo-audit-state="clean">
-    <p class="empty-title">{{t("seoClean", "已扫描 {scanned} 个产物，未发现 SEO 问题。", map("scanned", result.Scanned))}}</p>
-</div>
+<div data-seo-audit-state="clean">{{emptyState(t("seoClean", "已扫描 {scanned} 个产物，未发现 SEO 问题。", map("scanned", result.Scanned)))}}</div>
 {{else}}
 <div data-seo-audit-state="issues">
     <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", result.Scanned, "count", result.Count))}}</p>

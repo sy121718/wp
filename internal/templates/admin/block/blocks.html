@@ -1,6 +1,7 @@
 {* admin/blocks.html — 全局块列表：一张表、筛选、批量、行操作。
    新建走 /admin/blocks/new，编辑走 /admin/blocks/edit；待重建影响面统一在页面域的全站清单里看。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "components/block_row.html"}}
@@ -14,12 +15,12 @@
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card list-card">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("admin.blocks.no_project.title", "还没有站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="/admin/pages">{{t("admin.common.action.pages", "页面管理")}}</a>
             </div>
-        </div>
+        {{yield emptyStateClose()}}
     </section>
     {{else}}
     {{if isset(.StaleImpact)}}
@@ -87,12 +88,12 @@
                 <tbody>
                 {{if len(.Headers) == 0 && len(.Footers) == 0 && len(.Blocks) == 0}}
                 <tr><td colspan="7" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("admin.blocks.list_empty", "还没有全局块。") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions"><a class="btn btn-primary" href="/admin/blocks/new?project={{selectedProject}}">＋ {{t("admin.blocks.create", "新建并编辑")}}</a></div>
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, b := .Headers}}{{yield blockRow(b=b)}}{{end}}

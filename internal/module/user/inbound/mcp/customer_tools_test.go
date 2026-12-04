@@ -202,7 +202,7 @@ func TestFindCustomersTextCarriesIDAndNeverLoggedIn(t *testing.T) {
 		List: []*userdto.CustomerResp{
 			{
 				ID: 7, Username: "zhangsan", Email: "z@example.com", DisplayName: "张三",
-				Status: userenums.StatusActive, StatusLabel: "正常", EmailVerified: true,
+				Status: userenums.StatusActive, EmailVerified: true,
 				RegisteredAtText: "2026-09-01 10:22", LastLoginTimeText: "2026-10-05 09:11",
 				LastLoginLocation: "上海",
 			},
@@ -284,9 +284,5 @@ func TestCustomerStatusOfFallsBackToEnumLabel(t *testing.T) {
 	c := &userdto.CustomerResp{Status: userenums.StatusDisabled}
 	if got := customerStatusOf(c); got == "" || got == "0" {
 		t.Fatalf("状态文案应落到 userenums 的中文兜底，实得 %q", got)
-	}
-	c2 := &userdto.CustomerResp{Status: userenums.StatusActive, StatusLabel: "Active"}
-	if got := customerStatusOf(c2); got != "Active" {
-		t.Fatalf("已有 StatusLabel 时应原样使用，实得 %q", got)
 	}
 }

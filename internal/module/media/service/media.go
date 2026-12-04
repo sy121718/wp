@@ -706,14 +706,22 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 
 	origName := sanitizeZipName(att.FileName)
 	if srcPath, err := localObjectPath(attachmentStorageKey(att)); err != nil {
+		content, renderErr := originalReadmeText(originalReadmePathInvalid, lang)
+		if renderErr != nil {
+			return renderErr
+		}
 		plan.Entries = append(plan.Entries, mediadto.DownloadEntry{
 			Name:    join(prefix, zipDirOriginal, "README.txt"),
-			Content: originalReadmeText(originalReadmePathInvalid, lang),
+			Content: content,
 		})
 	} else if _, statErr := os.Stat(srcPath); statErr != nil {
+		content, renderErr := originalReadmeText(originalReadmeMissing, lang)
+		if renderErr != nil {
+			return renderErr
+		}
 		plan.Entries = append(plan.Entries, mediadto.DownloadEntry{
 			Name:    join(prefix, zipDirOriginal, "README.txt"),
-			Content: originalReadmeText(originalReadmeMissing, lang),
+			Content: content,
 		})
 	} else {
 		plan.Entries = append(plan.Entries, mediadto.DownloadEntry{
@@ -738,17 +746,25 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 			if ok {
 				status = v.Status
 			}
+			content, renderErr := buildVariantReadme(dir, status, lang)
+			if renderErr != nil {
+				return renderErr
+			}
 			plan.Entries = append(plan.Entries, mediadto.DownloadEntry{
 				Name:    join(prefix, dir, "README.txt"),
-				Content: buildVariantReadme(dir, status, lang),
+				Content: content,
 			})
 			continue
 		}
 		absPath, perr := localObjectPath(v.FilePath)
 		if perr != nil {
+			content, renderErr := buildVariantReadme(dir, mediamodel.VariantStatusFailed, lang)
+			if renderErr != nil {
+				return renderErr
+			}
 			plan.Entries = append(plan.Entries, mediadto.DownloadEntry{
 				Name:    join(prefix, dir, "README.txt"),
-				Content: buildVariantReadme(dir, mediamodel.VariantStatusFailed, lang),
+				Content: content,
 			})
 			continue
 		}

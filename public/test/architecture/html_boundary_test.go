@@ -13,13 +13,7 @@ import (
 	"testing"
 )
 
-var htmlLiteralBudget = map[string]int{
-
-	"internal/module/mail/enums/mail_ui_labels.go":  1,
-	"internal/module/mail/service/mail_tracking.go": 2,
-
-	"internal/module/workbench/inbound/http/canvas_bridge_handle.go": 3,
-}
+var htmlLiteralBudget = map[string]int{}
 
 var htmlLiteralRe = regexp.MustCompile(
 	"<[ \t]*[/]?[ \t]*(?i:doctype|html|head|body|div|span|table|thead|tbody|tr|td|th|ul|ol|li|p|a|h1|h2|h3|h4|h5|h6|form|input|button|select|option|textarea|label|img|script|style|svg|section|header|footer|nav|template|meta|br|hr|strong|em)[ \t\n>/]")

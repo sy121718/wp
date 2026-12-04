@@ -1,0 +1,3 @@
+{{block badgeOpen(tone, tooltip="")}}<span class="badge badge-{{tone}}"{{if tooltip}} title="{{tooltip}}"{{end}}>{{end}}
+{{block badgeClose()}}</span>{{end}}
+{{block badgeSelectionCount(label)}}<span class="badge badge-mute" data-selected-count data-selected-template="{{label}}" aria-live="polite"></span>{{end}}

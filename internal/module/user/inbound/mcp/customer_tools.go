@@ -225,9 +225,6 @@ func customerAccount(c *userdto.CustomerResp) string {
 }
 
 func customerStatusOf(c *userdto.CustomerResp) string {
-	if c.StatusLabel != "" {
-		return c.StatusLabel
-	}
 	_, fallback := userenums.StatusLabel(c.Status)
 	return fallback
 }
@@ -339,13 +336,9 @@ func customerStatusValueOf(v string) (int, bool) {
 }
 
 func statusChangeText(res *userdto.CustomerStatusResp) string {
-	label := res.StatusLabel
+	_, label := userenums.StatusLabel(res.Status)
 	if strings.TrimSpace(label) == "" {
-		if _, fallback := userenums.StatusLabel(res.Status); strings.TrimSpace(fallback) != "" {
-			label = fallback
-		} else {
-			label = fmt.Sprint(res.Status)
-		}
+		label = fmt.Sprint(res.Status)
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "客户 %d 已置为「%s」。", res.CustomerID, label)

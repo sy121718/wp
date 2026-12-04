@@ -1,5 +1,6 @@
 {* admin/product/product_categories.html — 分类树列表；新建 / 编辑在独立路由，列表不放表单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
@@ -75,7 +76,7 @@
                     <tbody>
                     {{if len(.Result.Items) == 0}}
                     <tr><td colspan="5" class="cell-wrap">
-                        <div class="empty-state">
+                        {{yield emptyStateOpen()}}
                             {{if .Query.Keyword != ""}}
                             <p class="empty-title">{{ t("catNoMatches", "没有匹配的分类") }}</p>
                             <div class="empty-actions">
@@ -89,7 +90,7 @@
                             </div>
                             {{end}}
                             {{end}}
-                        </div>
+                        {{yield emptyStateClose()}}
                     </td></tr>
                     {{else}}
                     {{range _, row := .Result.Items}}

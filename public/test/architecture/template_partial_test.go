@@ -7,20 +7,13 @@ import (
 	"testing"
 )
 
-// emptyStateBudget 是「后台里手写 <div class="empty-state"> 的处数」上限，只减不增。
-//
-// 64 → 61：T37 批 3 把 inventory 变动原因列表（1 处）与 masterdata 变更记录页
-// （2 处）的手写空态换成 emptyState 短标签，预算同步下调（只减不增）。
-const emptyStateBudget = 61
+// 后台空态容器统一由公共部件输出。
+const emptyStateBudget = 0
 
-const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state.html"
+const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state_shell.html"
 
-// 150 → 81：本轮把「字面量档位 + 单个 t(...) label」的状态徽标迁到公共片段
-// （69 处），预算随收口同步下调；只剩带额外属性 / 嵌套子元素 / 动态拼接 / 计数的
-// 特例，它们不是徽标形态，不能硬套片段。
-// 78：基线核对——HEAD 工作树实数为 78，原登记 77 与 HEAD 不符（旧账少记一处），
-// 本次按实数校正，未新增手写徽标。
-const badgeBudget = 77
+// 后台徽标统一由公共部件输出。
+const badgeBudget = 0
 
 const badgePartial = "pkg/view/ui/templates/admin/partials/badge.html"
 

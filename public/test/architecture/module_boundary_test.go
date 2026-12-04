@@ -53,27 +53,6 @@ var forbiddenCrossModuleDTO = []struct {
 	},
 }
 
-var knownCrossModuleServiceModelDebt = []struct {
-	from string
-	deny string
-	note string
-}{
-	{
-		from: "presentation",
-		deny: "go_wp/internal/module/contenttemplate/model",
-		note: "presentation/service/presentation_instance.go 直接 import contenttemplate/model（应经 contenttemplate/contract）；审计 CQ 系列范围外，2026-09 由本测试检出",
-	},
-}
-
-func knownDebt(owner, importPath string) bool {
-	for _, d := range knownCrossModuleServiceModelDebt {
-		if d.from == owner && (importPath == d.deny || strings.HasPrefix(importPath, d.deny+"/")) {
-			return true
-		}
-	}
-	return false
-}
-
 func TestNoCrossModuleDTOImport(t *testing.T) {
 	root := repoRoot(t)
 	for _, rule := range forbiddenCrossModuleDTO {
@@ -110,9 +89,6 @@ func TestNoCrossModuleServiceModelImport(t *testing.T) {
 		owner := e.Name()
 		dir := filepath.Join(base, owner)
 		hits, serr := scanImports(dir, func(importPath string) bool {
-			if knownDebt(owner, importPath) {
-				return false
-			}
 			mod, pkg, ok := splitModuleImport(importPath)
 			if !ok || mod == owner {
 				return false

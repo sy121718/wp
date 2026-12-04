@@ -19,6 +19,7 @@ import (
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
@@ -334,6 +335,8 @@ func buildTrend(byDay map[string]*workbenchdto.OverviewTrendPoint, viewsByDay ma
 		points[i].DayLabel = trendLabel(points[i].Day, granularity)
 		points[i].SalesHeightPct = barHeightPct(points[i].NetSales, maxSales)
 		points[i].ViewsHeightPct = barHeightPct(points[i].Views, maxViews)
+		points[i].SalesBar = workbenchservice.OverviewTrendBar(points[i].SalesHeightPct)
+		points[i].ViewsBar = workbenchservice.OverviewTrendBar(points[i].ViewsHeightPct)
 	}
 	layoutTrendBars(points)
 	return points

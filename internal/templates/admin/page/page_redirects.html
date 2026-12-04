@@ -1,6 +1,8 @@
 {* admin/page/page_redirects.html — 重定向管理：继承后台布局，与其它页面共用列表骨架。
    页面入口 /admin/page-redirects；新建走独立页 /admin/page-redirects/new，删除由基座统一确认。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("admin.redirect.title", "重定向管理")}}{{end}}
@@ -39,12 +41,12 @@
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="card-body action-row">
-            <span class="badge badge-mute">{{t("admin.redirect.stat.total", "重定向")}} {{.Total}}</span>
-            <span class="badge badge-mute">{{t("admin.redirect.stat.effective", "已生效")}} {{.EffectiveCount}}</span>
+            {{badge("mute", sprintf("%v %v", t("admin.redirect.stat.total", "重定向"), .Total))}}
+            {{badge("mute", sprintf("%v %v", t("admin.redirect.stat.effective", "已生效"), .EffectiveCount))}}
             {{tone := "mute"}}{{if .MultiHopCount > 0}}{{tone = "warn"}}{{end}}
-            <span class="badge badge-{{tone}}">{{t("admin.redirect.stat.multihop", "多跳")}} {{.MultiHopCount}}</span>
+            {{badge(tone, sprintf("%v %v", t("admin.redirect.stat.multihop", "多跳"), .MultiHopCount))}}
             {{tone = "mute"}}{{if .LoopCount > 0}}{{tone = "danger"}}{{end}}
-            <span class="badge badge-{{tone}}">{{t("admin.redirect.stat.loop", "成环")}} {{.LoopCount}}</span>
+            {{badge(tone, sprintf("%v %v", t("admin.redirect.stat.loop", "成环"), .LoopCount))}}
         </div>
         {{if .MultiHopCount > 0}}
         <p class="badge badge-warning">{{t("admin.redirect.chain.notice", "检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。")}}</p>
@@ -78,13 +80,13 @@
                 <tbody>
                 {{if len(items) == 0}}
                 <tr><td colspan="7" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         <p class="empty-title">{{t("admin.redirect.empty.title", "还没有重定向")}}</p>
                         <div class="empty-actions">
                             <a class="btn btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</a>
                             <a class="btn" href="/admin/pages">{{t("admin.redirect.empty.action", "去页面管理改 URL")}}</a>
                         </div>
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range i, it := items}}
@@ -97,7 +99,7 @@
                         {{if it.Effective}}
                         <a href="/site{{it.TargetPath}}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
                         {{if it.MultiHop}}
-                        <span class="badge badge-warning">{{t("admin.redirect.badge.multihop", "多跳")}} → <code>{{it.FinalPath}}</code></span>
+                        {{yield badgeOpen(tone="warning")}}{{t("admin.redirect.badge.multihop", "多跳")}} → <code>{{it.FinalPath}}</code>{{yield badgeClose()}}
                         {{end}}
                         {{else}}
                         <span class="text-mute text-sm">{{t("admin.redirect.target.none", "访问面上没有重定向产物")}}</span>
@@ -107,7 +109,7 @@
                         {{if it.Loop}}
                         {{badge("danger", t("admin.redirect.badge.loop", "成环"))}}
                         {{else if it.Effective}}
-                        <span class="badge badge-success">{{t("admin.redirect.badge.effective", "生效")}} {{it.StatusCode}}</span>
+                        {{badge("success", sprintf("%v %v", t("admin.redirect.badge.effective", "生效"), it.StatusCode))}}
                         {{else}}
                         {{badge("warning", t("admin.redirect.badge.inactive", "未生效"))}}
                         {{end}}
@@ -155,12 +157,12 @@
     {{end}}
     {{else}}
     <section class="card list-card">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("admin.redirect.pick_project.title", "还没有可管理的站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="/admin/pages">{{t("admin.redirect.pick_project.action", "去页面管理建工程")}}</a>
             </div>
-        </div>
+        {{yield emptyStateClose()}}
     {{yield listCardClose()}}
     {{end}}
 </div>

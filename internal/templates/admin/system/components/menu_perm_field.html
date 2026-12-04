@@ -1,3 +1,4 @@
+{{import "../../partials/badge_shell.html"}}
 {* admin/system/components/menu_perm_field.html — 菜单 / 按钮绑定权限点的复选清单片段。
 
    菜单新建 / 编辑页共用（menu_form.html）。片段读取 .PermChoices，只渲染候选与勾选事实，不做查询。
@@ -19,7 +20,7 @@
                    aria-label="{{t("admin.menus.field.permissions_search", "搜索权限码或权限名")}}">
             <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("admin.roles.perm.action.none", "清空")}}</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
-            <span class="badge badge-mute" data-selected-count data-selected-template="{{t("admin.common.bulk.selected", "已选 {n} 项")}}" aria-live="polite"></span>
+            {{yield badgeSelectionCount(label=t("admin.common.bulk.selected", "已选 {n} 项"))}}
         </div>
         {{if isset(.PermChoices)}}
         <div class="perm-picker-list">

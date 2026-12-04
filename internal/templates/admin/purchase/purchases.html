@@ -1,5 +1,6 @@
 {* admin/purchase/purchases.html — 采购单列表：只做筛选与浏览，详情与动作在独立路由。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}{{end}}
@@ -85,25 +86,25 @@
             <tbody>
             {{if len(.Sources) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                <div class="empty-state">
+                {{yield emptyStateOpen()}}
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
                     {{else}}
                     <p class="empty-title">{{ t("admin.inventory_purchases.noSources.heading", "还没有启用中的货源") }}</p>
                     <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_purchases.noSources.link", "货源管理") }}</a></div>
                     {{end}}
-                </div>
+                {{yield emptyStateClose()}}
             </td></tr>
             {{else if len(orders) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                <div class="empty-state">
+                {{yield emptyStateOpen()}}
                     <p class="empty-title">{{ t("admin.inventory_purchases.list.emptyHeading", "没有符合条件的采购单") }}</p>
                     {{if isset(.Buttons["inventory.purchase_create"])}}
                     <div class="empty-actions">
                         <a class="btn btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("admin.inventory_purchases.create.title", "新建采购单") }}</a>
                     </div>
                     {{end}}
-                </div>
+                {{yield emptyStateClose()}}
             </td></tr>
             {{else}}
             {{range _, o := .Orders}}

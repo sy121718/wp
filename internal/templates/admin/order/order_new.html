@@ -21,6 +21,7 @@
        不中断渲染；有文案即标红。于是不再需要「handler 全量预填 + 字段清单 + 双向断言」那三层，
        字段名只出现在模板里。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -74,10 +75,10 @@
     {{end}}
     {{if isset(.NoProject) && .NoProject}}
     <section class="card card-body">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("admin.orders.no_project.heading", "还没有站点工程") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{ t("admin.orders.no_project.link", "页面管理") }}</a></div>
-        </div>
+        {{yield emptyStateClose()}}
     </section>
     {{end}}
     {{if .FormReady}}

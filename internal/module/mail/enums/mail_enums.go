@@ -157,3 +157,6 @@ func BlockerErr(blocker string) error {
 	}
 	return Err(ErrInvalidParam)
 }
+
+// MsgMailFailed 是页面使用的消息词条。
+const MsgMailFailed = "MsgMailFailed"

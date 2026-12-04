@@ -2,6 +2,8 @@
    工程 / 实体类型筛选、设为生效、批量删除、引用影响面都在本页；列表里不再混排创建抽屉。
    商品模板的创建入口只保留链接与权限说明，不跨模块调用商品接口。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("admin.content.templates.heading", "内容模板") }}{{end}}{{end}}
@@ -113,13 +115,13 @@
                 <tbody>
                 {{if .TemplateCount == 0}}
                 <tr><td colspan="8" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         {{if isset(.Err) && !.Err.Empty()}}
                         <p class="empty-title">{{t("admin.content.templates.loadFailed.title", "列表没读出来")}}</p>
                         {{else}}
                         <p class="empty-title">{{t("admin.content.templates.empty.title", "还没有内容模板")}}</p>
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, tpl := .Templates}}
@@ -135,7 +137,7 @@
                         {{if tpl.IsStructure}}{{badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("admin.content.templates.roleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                         {{if isset(tpl.HasConditions) && tpl.HasConditions}}
-                        <div class="text-sm"><span class="badge badge-mute">{{t("tplCondBadge", "条件")}} {{tpl.ConditionsSummary}} · P{{tpl.Priority}}</span></div>
+                        <div class="text-sm">{{badge("mute", sprintf("%v %v · P%v", t("tplCondBadge", "条件"), tpl.ConditionsSummary, tpl.Priority))}}</div>
                         {{end}}
                     </td>
                     <td>v{{tpl.DraftVersion}}</td>
@@ -158,10 +160,10 @@
                                 <summary class="text-sm">{{t("admin.content.templates.refPages", "页面")}} {{tpl.RefPageCount}} · {{t("admin.content.templates.refInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     {{range _, p := tpl.RefPages}}
-                                    <li><a href="{{p.URL}}">{{p.Label}}</a>{{if len(p.Slots) > 0}} <span class="badge badge-mute">{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
+                                    <li><a href="{{p.URL}}">{{p.Label}}</a>{{if len(p.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
                                     {{end}}
                                     {{range _, i := tpl.RefInstances}}
-                                    <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} <span class="badge badge-mute">{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}</li>
+                                    <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}</li>
                                     {{end}}
                                 </ul>
                             </details>

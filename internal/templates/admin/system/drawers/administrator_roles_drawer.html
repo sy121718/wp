@@ -1,3 +1,4 @@
+{{import "../../partials/empty_state_shell.html"}}
 <form data-drawer-fragment class="perm-drawer" method="post" action="/api/admin/role/save"
       hx-post="/api/admin/role/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
@@ -7,10 +8,10 @@
     <input type="hidden" name="user_id" value="{{.Account.ID}}">
     <p class="perm-intro">{{t("admin.admins.role.intro", "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「菜单权限」抽屉里显示为「来自角色」且不可在那里取消。")}}</p>
     {{if len(.Rows) == 0}}
-    <div class="empty-state">
+    {{yield emptyStateOpen()}}
         <p class="empty-title">{{t("admin.admins.role.empty", "还没有可分配的角色，先去「角色管理」建一个。")}}</p>
         <div class="empty-actions"><a class="btn btn-primary" href="/admin/roles">{{t("admin.admins.role.empty.action", "去角色管理")}}</a></div>
-    </div>
+    {{yield emptyStateClose()}}
     {{else}}
     <div class="role-pick">
         {{range _, r := .Rows}}

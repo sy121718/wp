@@ -32,22 +32,6 @@ func NewCustomerHandle(svc usercontract.CustomerAdminPort) *CustomerHandle {
 	return &CustomerHandle{svc: svc}
 }
 
-func localizeCustomerLabels(c *gin.Context, resps ...*userdto.CustomerResp) {
-	for _, r := range resps {
-		if r == nil {
-			continue
-		}
-		r.StatusLabel = customerStatusText(c, r.Status)
-	}
-}
-
-func localizeCustomerStatusLabel(c *gin.Context, res *userdto.CustomerStatusResp) {
-	if res == nil {
-		return
-	}
-	res.StatusLabel = customerStatusText(c, res.Status)
-}
-
 func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 	query, err := binding.ParseQuery[userdto.CustomerListQuery](c)
 	if err != nil {
@@ -78,9 +62,6 @@ func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
 		return
 	}
-	if res != nil {
-		localizeCustomerLabels(c, res.List...)
-	}
 	response.Success(c, res)
 }
 
@@ -99,9 +80,6 @@ func (h *CustomerHandle) GetCustomer(c *gin.Context) {
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
 		return
-	}
-	if res != nil {
-		localizeCustomerLabels(c, res)
 	}
 	response.Success(c, res)
 }

@@ -18,6 +18,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/internal/templates"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/seo"
@@ -141,7 +142,10 @@ func (s *Service) InjectTracking(html string, p maildto.TrackPayload) (string, e
 	if oerr != nil {
 		return "", oerr
 	}
-	pixel := "<img src=\"" + base + TrackOpenPath + open + ".gif\" width=\"1\" height=\"1\" alt=\"\" style=\"display:none\">"
+	pixel, err := templates.RenderFragment("mail_tracking_pixel", base+TrackOpenPath+open+".gif")
+	if err != nil {
+		return "", err
+	}
 	return insertBeforeBodyEnd(out, pixel), nil
 }
 
@@ -156,7 +160,7 @@ func trackingBaseURL() (string, error) {
 
 // insertBeforeBodyEnd 在大小写不敏感的 </body> 前插入片段；没有 </body> 时追加末尾。
 func insertBeforeBodyEnd(html, snippet string) string {
-	if idx := strings.LastIndex(strings.ToLower(html), "</body>"); idx >= 0 {
+	if idx := templates.BodyEndIndex(html); idx >= 0 {
 		return html[:idx] + snippet + html[idx:]
 	}
 	return html + snippet

@@ -5,6 +5,7 @@
     列表进 .table-scroll，空状态与分页条齐全。 *}
 {* Jet 方言：map 用 ["key"] 索引；range 内访问外层值先在块顶存变量；条件用 || 而不是 or。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
@@ -81,12 +82,12 @@
                     {* 空态整行：colspan = 7 列（勾选 / key / 语言 / 内容 / 分类 / 更新时间 / 操作）。
                        勾选列在本表无条件渲染，所以没有「±1」的第二种形态。 *}
                     <tr><td colspan="7" class="cell-wrap">
-                        <div class="empty-state">
+                        {{yield emptyStateOpen()}}
                             <p class="empty-title">{{ t("admin.i18n.list.empty_title", "没有匹配的词条") }}</p>
                             {{if hasFilter}}
                             <div class="empty-actions"><a class="btn" href="/admin/i18n">{{ t("admin.common.action.reset", "重置") }}</a></div>
                             {{end}}
-                        </div>
+                        {{yield emptyStateClose()}}
                     </td></tr>
                     {{else}}
                     {{range i, e := entries}}

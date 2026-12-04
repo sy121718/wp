@@ -31,9 +31,7 @@
             {{end}}
         </div>
         <section class="card list-card" data-ai-provider-empty{{if len(.ProviderCards) > 0}} hidden{{end}}>
-            <div class="empty-state">
-                <p class="empty-title">{{t("admin.ai.empty", "还没有配置任何 AI 供应商。")}}</p>
-            </div>
+            {{emptyState(t("admin.ai.empty", "还没有配置任何 AI 供应商。"))}}
         </section>
     </div>
 </div>

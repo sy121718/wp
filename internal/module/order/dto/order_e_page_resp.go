@@ -89,6 +89,7 @@ type OrderReturnBriefView struct {
 	ReturnNo     string
 	Status       string
 	StatusKey    string
+	StatusFallback string
 	Reason       string
 	RefundAmount int64
 	CreateTime   string

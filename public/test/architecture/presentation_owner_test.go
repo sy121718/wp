@@ -15,28 +15,14 @@ import (
 //
 // 判据是是否已取词：`StatusLabel`（成品译文）算违规；`LabelKey` / `LabelFallback`
 // 是「词条 key + 缺词兜底」，交给模板按请求语言取词，属于正确形态，不在名单内。
+// DisplayName 可承载用户录入的名称或供应商的模型名，单凭字段名不能判定其为成品展示文案。
 var dtoPresentationFields = map[string]struct{}{
 	"Tone": {}, "Class": {}, "StatusClass": {}, "StatusLabel": {},
 	"TypeLabel": {}, "KindLabel": {},
-	"LabelText": {}, "DisplayText": {}, "DisplayName": {},
+	"LabelText": {}, "DisplayText": {},
 }
 
-var pendingDTOPresentation = map[string]int{
-	"internal/module/ai/dto/ai_req.go":                1,
-	"internal/module/ai/dto/ai_resp.go":               2,
-	"internal/module/comment/dto/comment_resp.go":     1,
-	"internal/module/order/dto/order_resp.go":         1,
-	"internal/module/order/dto/order_return_resp.go":  1,
-	"internal/module/user/dto/customer_admin_resp.go": 3,
-	// 客户展示名是用户录入的业务事实（不是后端拼的界面成品句），
-	// 与 CustomerResp.DisplayName 同源；页面视图沿用同一字段名。
-	"internal/module/user/dto/customer_page_resp.go": 2,
-
-	"internal/module/ai/dto/ai_page_resp.go": 1,
-
-	"internal/module/ai/dto/ai_session_page_resp.go": 1,
-	"internal/module/user/dto/user_resp.go":          1,
-}
+var pendingDTOPresentation = map[string]int{}
 
 func TestDTOsCarryNoPresentationFields(t *testing.T) {
 	hits := map[string]int{}
@@ -80,13 +66,7 @@ var moduleTextFuncs = map[string]struct{}{
 	"Translate": {}, "TranslateFunc": {}, "FillTranslate": {}, "TranslateArgs": {},
 }
 
-var pendingModuleText = map[string]int{
-	"internal/module/inventory/inbound/mcp/inventory_tools.go": 1,
-	"internal/module/mail/service/mail_account.go":             3,
-	// 打包下载把 README.txt 写进 zip 字节流，物理上不经过 Jet 模板；
-	// 这是全域唯一允许 service 取词的地方（理由见该文件头）。
-	"internal/module/media/service/media_export_text.go": 9,
-}
+var pendingModuleText = map[string]int{}
 
 func TestModulesDoNotTranslate(t *testing.T) {
 	hits := map[string]int{}

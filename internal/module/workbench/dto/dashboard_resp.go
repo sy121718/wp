@@ -24,6 +24,12 @@ type OverviewKPI struct {
 	PendingCount     int64
 }
 
+// OverviewTrendBar 是趋势图柱子的纵坐标和高度。
+type OverviewTrendBar struct {
+	Y      float64
+	Height float64
+}
+
 // OverviewTrendPoint 是趋势图的一根柱子及其布局事实。
 type OverviewTrendPoint struct {
 	Day string
@@ -37,6 +43,8 @@ type OverviewTrendPoint struct {
 
 	SalesHeightPct int
 	ViewsHeightPct int
+	SalesBar       OverviewTrendBar
+	ViewsBar       OverviewTrendBar
 
 	X        int
 	BarWidth int

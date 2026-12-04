@@ -5,6 +5,7 @@
      · 短字段两列排布（.form-grid），长文本与次要能力进折叠区（.section-fold）；
      · 工程选择器只在多工程时渲染（唯一选项的下拉是纯占位）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../../ui/textarea.jet"}}
 {{block topbarTitle()}}{{ t("admin.settings.title", "站点设置") }}{{end}}
 {{block body()}}
@@ -12,12 +13,12 @@
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card card-body">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("admin.settings.title", "站点设置") }}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="/admin/pages">{{ t("admin.settings.empty.action", "去页面管理") }}</a>
             </div>
-        </div>
+        {{yield emptyStateClose()}}
     </section>
     {{else}}
     {* 页头：标题 + 领域说明（含「待实现能力」清单）；工程切换是「当前操作对象」，不是表单字段。 *}

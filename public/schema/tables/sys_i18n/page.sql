@@ -588,3 +588,10 @@ INSERT INTO public.sys_i18n VALUES
 	(14287, 'admin.pages.impact.unavailable_short', 'zh-CN', '清单本次不可用，上方提示说明了原因。', 200, 1, '2026-11-21 00:00:00+00', '2026-11-21 00:00:00+00', 'admin', '页面动作与只读事实'),
 	(14288, 'admin.pages.impact.unavailable_short', 'en-US', 'The list is unavailable; see the notice above.', 200, 1, '2026-11-21 00:00:00+00', '2026-11-21 00:00:00+00', 'admin', '页面动作与只读事实')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, category, remark) VALUES
+	(17480, 'MsgTrPageId', 'zh-CN', '请求参数无效', 'page', 'T44 页面消息'),
+	(17481, 'MsgTrPageId', 'en-US', 'Invalid request parameters.', 'page', 'T44 页面消息'),
+	(17482, 'MsgTrProjNeeded', 'zh-CN', '请先选择要操作的站点工程', 'page', 'T44 页面消息'),
+	(17483, 'MsgTrProjNeeded', 'en-US', 'Select a site project first', 'page', 'T44 页面消息')
+ON CONFLICT DO NOTHING;

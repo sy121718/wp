@@ -2,6 +2,7 @@
    新建页面 / 新建工程 / 全站待重建都是独立页，列表页不再承载任何表单。 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内取词先把 t 存成变量。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("admin.pages.list_heading", "页面列表")}}{{end}}
@@ -108,7 +109,7 @@
                 <tbody>
                 {{if len(.Pages) == 0}}
                 <tr><td colspan="7" class="cell-wrap">
-                    <div class="empty-state">
+                    {{yield emptyStateOpen()}}
                         {{if isset(.FilteredLang) && .FilteredLang}}
                         <p class="empty-title">{{t("admin.pages.empty_lang_title", "这个语言下没有符合状态的页面")}}</p>
                         {{else if isset(.FilteredProject) && .FilteredProject}}
@@ -128,7 +129,7 @@
                         {{else}}
                         {{end}}
                         {{end}}
-                    </div>
+                    {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
                 {{range _, p := .Pages}}

@@ -173,7 +173,6 @@ type CouponResp struct {
 	Status   int    `json:"status"`
 
 	State       string `json:"state"`
-	StatusLabel string `json:"statusLabel"`
 
 	StateTone  string         `json:"-"`
 	Remark     string         `json:"remark"`

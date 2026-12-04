@@ -134,22 +134,6 @@ func TestCommentFindTextListsIDStatusAndBody(t *testing.T) {
 	}
 }
 
-func TestCommentFindPrefersServerStatusLabel(t *testing.T) {
-	stub := &stubQuery{listRes: &commentdto.AdminListResp{
-		Total: 1,
-		Items: []commentdto.AdminItem{
-			{ID: 1, Body: "x", Status: commentenums.StatusPending, StatusLabel: "Pending review"},
-		},
-	}}
-	text := runCommentFind(t, stub, map[string]any{"projectId": "p-1"})
-	if !strings.Contains(text, "Pending review") {
-		t.Errorf("应当用服务端给的展示名：\n%s", text)
-	}
-	if strings.Contains(text, commentenums.LabelStatusPending) {
-		t.Errorf("不该同时出现中文兜底：\n%s", text)
-	}
-}
-
 func TestInlineCommentBodyFlattensAndMarksRemainder(t *testing.T) {
 	long := strings.Repeat("字", commentBodyInlineMax+30)
 	if got := inlineCommentBody("第一行\n第二行"); got != "第一行 第二行" {

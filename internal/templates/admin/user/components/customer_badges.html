@@ -19,9 +19,9 @@
    （`<h2>{{displayName}} {{yield customerStatusBadge(...)}}</h2>`）会因此在展示名与徽章之间
    多出一个空行 —— 视觉上被 HTML 折叠成空格，但相邻文本节点的断言（渲染测试）会当场红。 *}
 
-{{block customerStatusBadge(status, labelKey, labelFallback, tr)}}{{tone := "mute"}}{{if status == 1}}{{tone = "ok"}}{{else if status == 0}}{{tone = "danger"}}{{else if status == 2}}{{tone = "warn"}}{{end}}<span class="badge badge-{{tone}}">{{t(labelKey, labelFallback)}}</span>{{end}}
+{{block customerStatusBadge(status, labelKey, labelFallback, tr)}}{{tone := "mute"}}{{if status == 1}}{{tone = "ok"}}{{else if status == 0}}{{tone = "danger"}}{{else if status == 2}}{{tone = "warn"}}{{end}}{{badge(tone, t(labelKey, labelFallback))}}{{end}}
 
-{{block customerVerifyBadge(verified, labelKey, labelFallback, tr)}}{{tone := "warn"}}{{if verified}}{{tone = "ok"}}{{end}}<span class="badge badge-{{tone}}">{{t(labelKey, labelFallback)}}</span>{{end}}
+{{block customerVerifyBadge(verified, labelKey, labelFallback, tr)}}{{tone := "warn"}}{{if verified}}{{tone = "ok"}}{{end}}{{badge(tone, t(labelKey, labelFallback))}}{{end}}
 
 {{block customerFilterTab(tab, tr)}}{{tone := "mute"}}{{if tab.Key == "active"}}{{tone = "ok"}}{{else if tab.Key == "disabled"}}{{tone = "danger"}}{{else if tab.Key == "pending"}}{{tone = "warn"}}{{else if tab.Key == "locked"}}{{tone = "info"}}{{end}}{{yield customerTabAnchor(tab=tab, tone=tone)}}{{end}}
 

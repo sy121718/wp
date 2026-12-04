@@ -1,6 +1,7 @@
 {* admin/page/page_new.html — 新建页面整页：单一表单，不放列表与说明长文。
    成功回执由 admin/page/components/page_created.html 就地渲染，下一步链接由 Jet 按实体事实生成。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{t("admin.pages.create_page_heading", "新建页面")}}{{end}}
 {{block topbarTitle()}}{{t("admin.pages.create_page_heading", "新建页面")}}{{end}}
 {{block body()}}
@@ -19,10 +20,10 @@
 
     {{if len(.Projects) == 0}}
     <section class="card list-card">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("admin.pages.no_project", "先创建一个站点工程，再新建页面。")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/projects/new">{{t("admin.pages.create_project_submit", "创建工程")}}</a></div>
-        </div>
+        {{yield emptyStateClose()}}
     </section>
     {{else}}
     <section class="card card-body">

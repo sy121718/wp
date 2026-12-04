@@ -225,3 +225,10 @@ INSERT INTO public.sys_i18n VALUES
 	(14063, 'admin.navigations.panel.open', 'zh-CN', '打开编辑器', 200, 1, '2026-11-15 20:36:56.658495+08', '2026-11-15 20:36:56.658495+08', 'navigation', 'internal/templates/admin/navigation/panel_created.html'),
 	(14064, 'admin.navigations.panel.open', 'en-US', 'Open the editor', 200, 1, '2026-11-15 20:36:56.658495+08', '2026-11-15 20:36:56.658495+08', 'navigation', 'internal/templates/admin/navigation/panel_created.html')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n (id, item_key, lang, item_value, category, remark) VALUES
+	(17484, 'MsgNavMissing', 'zh-CN', '请求资源不存在', 'navigation', 'T44 页面消息'),
+	(17485, 'MsgNavMissing', 'en-US', 'Resource not found', 'navigation', 'T44 页面消息'),
+	(17486, 'MsgNavBadParam', 'zh-CN', '请求参数无效', 'navigation', 'T44 页面消息'),
+	(17487, 'MsgNavBadParam', 'en-US', 'Invalid request parameters.', 'navigation', 'T44 页面消息')
+ON CONFLICT DO NOTHING;

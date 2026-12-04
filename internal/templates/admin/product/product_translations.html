@@ -11,6 +11,7 @@
      · 语言下拉只列**目标语言**（源语言 = 站点默认语言，由 handler 从启用语言里剔掉）：
        只剩源语言一种时整页走可行动空态，把「去哪儿加语言」指向站点设置的语言清单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("trTitle", "商品多语言") }}{{end}}
 {{block topbarTitle()}}{{ t("trTitle", "商品多语言") }}{{end}}
 {{block body()}}
@@ -57,12 +58,12 @@
        语言清单入口（站点设置）。这一步必须发生在「没有可翻译文本」之前：否则用户看到的是
        「没有可翻译文本」，真正的原因（没有目标语言）与出口都不在页面上。 *}
     <section class="card card-body">
-        <div class="empty-state">
+        {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("trNoLangTitle", "没有可翻译的目标语言") }}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="/admin/settings{{if .Translations.ProjectID}}?project={{.Translations.ProjectID}}{{end}}">{{ t("trNoTgtLangAct", "去站点设置启用更多语言") }}</a>
             </div>
-        </div>
+        {{yield emptyStateClose()}}
     </section>
     {{else if len(.Translations.Groups) == 0}}
     {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知。
@@ -83,9 +84,7 @@
                 </thead>
                 <tbody>
                 <tr><td colspan="5" class="cell-wrap">
-                    <div class="empty-state">
-                        <p class="empty-title">{{ t("trEmptyTitle", "没有可翻译文本") }}</p>
-                    </div>
+                    {{emptyState(t("trEmptyTitle", "没有可翻译文本"))}}
                 </td></tr>
                 </tbody>
             </table>
@@ -135,7 +134,7 @@
                         </td>
                         <td>
                             {{if r.Engine}}
-                            <span class="badge badge-{{if r.Engine == "ai"}}info{{else}}mute{{end}}">{{r.Engine}}</span>
+                            {{badge((r.Engine == "ai") ? "info" : "mute", r.Engine)}}
                             {{else}}
                             <span class="text-mute">—</span>
                             {{end}}

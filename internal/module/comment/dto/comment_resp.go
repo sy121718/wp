@@ -58,8 +58,7 @@ type AdminItem struct {
 	UserID uint64
 	Status string
 
-	StatusLabel string
-	CreateTime  utils.JSONTime
+	CreateTime utils.JSONTime
 
 	ReviewedAt *utils.JSONTime
 

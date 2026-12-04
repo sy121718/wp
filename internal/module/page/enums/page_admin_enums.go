@@ -63,3 +63,9 @@ const (
 
 	TranslationMissCanceled = "admin.page.translation_misses.canceled"
 )
+
+// MsgTrPageId 是页面使用的消息词条。
+const MsgTrPageId = "MsgTrPageId"
+
+// MsgTrProjNeeded 是页面使用的消息词条。
+const MsgTrProjNeeded = "MsgTrProjNeeded"

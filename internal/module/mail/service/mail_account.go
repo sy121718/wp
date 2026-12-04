@@ -16,6 +16,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/internal/templates"
 )
 
 func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (res *maildto.AccountItem, err error) {
@@ -223,12 +224,11 @@ func (s *Service) TestSend(ctx context.Context, req *maildto.TestSendReq) (res *
 	to := strings.TrimSpace(req.ToEmail)
 	now := time.Now()
 
-	_, sendErr := sender.Send(ctx, &mailer.Message{
-		To:      []mailer.Address{{Email: to}},
-		Subject: i18n.Translate(mailenums.TestMailSubject, mailenums.TestMailSubjectFallback, req.Lang),
-		HTML:    i18n.Translate(mailenums.TestMailHTMLKey, mailenums.TestMailHTMLFallback, req.Lang),
-		Text:    i18n.Translate(mailenums.TestMailText, mailenums.TestMailTextFallback, req.Lang),
-	})
+	message := &mailer.Message{To: []mailer.Address{{Email: to}}}
+	if err := renderTestMail(message, req.Lang); err != nil {
+		return nil, err
+	}
+	_, sendErr := sender.Send(ctx, message)
 	res = &maildto.TestSendResp{To: to}
 	if sendErr != nil {
 		kind, msg := describeSendError(sendErr)
@@ -249,6 +249,30 @@ func (s *Service) TestSend(ctx context.Context, req *maildto.TestSendReq) (res *
 		"update_time":      now,
 	})
 	return res, nil
+}
+
+// renderTestMail 渲染同一封测试邮件的三个 MIME 部分。
+func renderTestMail(message *mailer.Message, lang string) error {
+	if strings.TrimSpace(lang) == "" {
+		lang = i18n.GetDefaultLang()
+	}
+	type mailPart struct{ Part, Key string }
+	parts := []struct {
+		data mailPart
+		dest *string
+	}{
+		{mailPart{"subject", mailenums.TestMailSubject}, &message.Subject},
+		{mailPart{"text", mailenums.TestMailText}, &message.Text},
+		{mailPart{"html", mailenums.TestMailHTMLKey}, &message.HTML},
+	}
+	for _, part := range parts {
+		content, err := templates.RenderFragmentForLang("mail_test_message", lang, part.data)
+		if err != nil {
+			return err
+		}
+		*part.dest = content
+	}
+	return nil
 }
 
 func (s *Service) senderFor(ctx context.Context, accountID uint64) (sender mailer.Sender, account *mailmodel.MailAccountEntity, err error) {

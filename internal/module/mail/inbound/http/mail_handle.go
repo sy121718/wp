@@ -91,7 +91,7 @@ func mailErrMsg(c *gin.Context, err error) mailMsg {
 }
 
 func mailInternalMsg() mailMsg {
-	return mailMsg{Key: mailenums.ErrInternal, Fallback: mailInternalFallback}
+	return mailMsg{Key: mailenums.MsgMailFailed, Fallback: mailInternalFallback}
 }
 
 // mailIDOfText 把表单里的数字串转成无符号整数；空串或非数字返回 0。

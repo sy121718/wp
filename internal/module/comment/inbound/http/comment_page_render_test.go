@@ -109,7 +109,7 @@ func pageFixture() *stubCommentSvc {
 			Total: 1, Page: 1, PageSize: 20,
 			Items: []commentdto.AdminItem{{
 				ID: 12, Body: "这条评论在等审核", EntityType: "article", EntityID: "post-1",
-				UserID: 1024, Status: "pending", StatusLabel: "待审核",
+				UserID: 1024, Status: "pending",
 				CreateTime: utils.NewJSONTime(time.Now()),
 			}},
 		},

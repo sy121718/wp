@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{ t("pdTitle", "商品详情") }}{{end}}
 {{block body()}}
@@ -58,7 +59,7 @@
             <div class="kv-item"><dt>{{ t("pStatus", "状态") }}</dt><dd>{{badge(statusTone, statusLabel)}}</dd></div>
             <div class="kv-item"><dt>{{ t("pVars", "变体数") }}</dt><dd>{{p.VariantCount}}</dd></div>
             <div class="kv-item"><dt>{{ t("pPriceRange", "价格区间") }}</dt><dd>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}<span class="badge badge-{{if a.IsVariation}}info{{else}}mute{{end}}">{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}</span>{{end}}{{end}}</dd></div>
+            <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}{{yield badgeOpen(tone=(a.IsVariation) ? "info" : "mute")}}{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}{{yield badgeClose()}}{{end}}{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("pCats", "分类") }}</dt><dd>{{if len(p.Categories) > 0}}{{range i, c := p.Categories}}{{if i > 0}}、{{end}}{{c.Name}}{{end}}{{else}}—{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("pBrand", "品牌") }}</dt><dd>{{if isset(p.Brand)}}{{p.Brand.Name}}{{else}}—{{end}}</dd></div>
         </dl>
@@ -114,7 +115,7 @@
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title">{{ t("pVarsTitle", "变体") }}</span>
-            <span class="badge badge-mute">{{p.VariantCount}}</span>
+            {{badge("mute", p.VariantCount)}}
             <span class="toolbar-spacer"></span>
         </div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
@@ -146,7 +147,7 @@
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title">{{ t("pRating", "评分") }}</span>
-            <span class="badge badge-mute">{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
+            {{yield badgeOpen(tone="mute")}}{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}{{yield badgeClose()}}
             <span class="toolbar-spacer"></span>
             <a class="btn btn-sm btn-ghost" href="/admin/products/rating?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pdManageRating", "维护评分") }}</a>
         </div>

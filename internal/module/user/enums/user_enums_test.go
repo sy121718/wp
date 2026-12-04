@@ -47,7 +47,7 @@ func TestEmailVerifiedLabelKeyAndFallback(t *testing.T) {
 }
 
 func TestLabelKeysExistInSeeds(t *testing.T) {
-	seedDir := filepath.Join("..", "..", "..", "..", "public", "schema", "tables")
+	seedDir := filepath.Join("..", "..", "..", "..", "public", "schema", "tables", "sys_i18n")
 	files, err := filepath.Glob(filepath.Join(seedDir, "*.sql"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("找不到 seed 目录 %s：%v", seedDir, err)
