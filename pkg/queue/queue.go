@@ -1,20 +1,49 @@
 package queue
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"sync"
 	"time"
 
+	"go_wp/pkg/database"
 	queueprovider "go_wp/pkg/queue/provider"
 
 	"github.com/spf13/viper"
+	"gorm.io/gorm"
 )
 
 type Handler = queueprovider.Handler
 type Option = queueprovider.Option
 type EnqueuedRecord = queueprovider.EnqueuedRecord
 type MemoryQueue = queueprovider.MemoryProvider
+type JobStats = queueprovider.JobStats
+type PostgresProvider = queueprovider.PostgresProvider
+type PostgresOption = queueprovider.PostgresOption
+
+// 持久化队列的状态值（sys_jobs.state）。
+const (
+	JobStateAvailable = queueprovider.JobStateAvailable
+	JobStateRunning   = queueprovider.JobStateRunning
+	JobStateCompleted = queueprovider.JobStateCompleted
+	JobStateRetryable = queueprovider.JobStateRetryable
+	JobStateDiscarded = queueprovider.JobStateDiscarded
+)
+
+// 事务型入队与运维口的确定错误。
+var (
+	ErrTxRequired           = queueprovider.ErrTxRequired
+	ErrTxEnqueueUnsupported = queueprovider.ErrTxEnqueueUnsupported
+	ErrLeaseLost            = queueprovider.ErrLeaseLost
+	ErrJobNotFound          = queueprovider.ErrJobNotFound
+	ErrStatsUnsupported     = queueprovider.ErrStatsUnsupported
+)
+
+// NewPostgresProvider 显式注入数据库句柄构造 PG 队列 provider（组合根与测试共用）。
+func NewPostgresProvider(db *gorm.DB, opts ...PostgresOption) *PostgresProvider {
+	return queueprovider.NewPostgresProvider(db, opts...)
+}
 
 type cleanupHook interface {
 	Cleanup(func())
@@ -91,6 +120,43 @@ func EnqueueAt(taskType string, at time.Time, payload any, opts ...Option) error
 	return currentProvider().EnqueueAt(taskType, at, payload, opts...)
 }
 
+// EnqueueTx 与调用方事务一起提交任务：业务回滚则任务不落库。
+//
+// 只接受持久化 PG 队列。asynq / memory 返回 ErrTxEnqueueUnsupported，
+// 这是刻意的：Redis 队列没有事务回滚能力，静默退化成「先写库再入队」会在回滚时留下孤儿任务。
+func EnqueueTx(ctx context.Context, tx *gorm.DB, taskType string, payload any, opts ...Option) error {
+	if tx == nil {
+		active, _, ok := database.ActiveTx(ctx)
+		if !ok || active == nil {
+			return ErrTxRequired
+		}
+		tx = active
+	}
+	enqueuer, ok := currentProvider().(queueprovider.TxEnqueuer)
+	if !ok {
+		return ErrTxEnqueueUnsupported
+	}
+	return enqueuer.EnqueueTx(ctx, tx, taskType, payload, opts...)
+}
+
+// Stats 读取持久化队列按状态的计数；其他 provider 返回 ErrStatsUnsupported。
+func Stats(ctx context.Context) (JobStats, error) {
+	reader, ok := currentProvider().(queueprovider.StatsReader)
+	if !ok {
+		return JobStats{}, ErrStatsUnsupported
+	}
+	return reader.Stats(ctx)
+}
+
+// RetryDiscarded 按任务 ID 把死信放回可领取状态；非持久化 provider 返回 ErrTxEnqueueUnsupported。
+func RetryDiscarded(ctx context.Context, id int64) error {
+	retrier, ok := currentProvider().(queueprovider.DiscardedRetrier)
+	if !ok {
+		return ErrTxEnqueueUnsupported
+	}
+	return retrier.RetryDiscarded(ctx, id)
+}
+
 func buildProvider(v *viper.Viper) (queueprovider.Provider, error) {
 	if v == nil {
 		return nil, fmt.Errorf("queue 配置不能为空")
@@ -106,6 +172,12 @@ func buildProvider(v *viper.Viper) (queueprovider.Provider, error) {
 		return queueprovider.NewAsynqProvider(), nil
 	case "memory":
 		return queueprovider.NewMemoryProvider(), nil
+	case "postgres":
+		db, err := database.GetDB()
+		if err != nil {
+			return nil, fmt.Errorf("队列 provider=postgres 需要已初始化的数据库: %w", err)
+		}
+		return queueprovider.NewPostgresProvider(db), nil
 	default:
 		return nil, fmt.Errorf("不支持的队列 provider: %s", providerName)
 	}

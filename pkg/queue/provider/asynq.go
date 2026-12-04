@@ -285,6 +285,7 @@ func WithQueue(name string) Option {
 		if name == "" {
 			return fmt.Errorf("队列名称不能为空")
 		}
+		opts.Queue = name
 		opts.asynqOptions = append(opts.asynqOptions, asynq.Queue(name))
 		return nil
 	}
@@ -295,6 +296,8 @@ func WithMaxRetry(n int) Option {
 		if n < 0 {
 			return fmt.Errorf("最大重试次数不能小于 0")
 		}
+		opts.MaxRetry = n
+		opts.MaxRetrySet = true
 		opts.asynqOptions = append(opts.asynqOptions, asynq.MaxRetry(n))
 		return nil
 	}
@@ -305,6 +308,7 @@ func WithTimeout(timeout time.Duration) Option {
 		if timeout <= 0 {
 			return fmt.Errorf("超时时间必须大于 0")
 		}
+		opts.Timeout = timeout
 		opts.asynqOptions = append(opts.asynqOptions, asynq.Timeout(timeout))
 		return nil
 	}
@@ -315,6 +319,7 @@ func WithDeadline(deadline time.Time) Option {
 		if deadline.IsZero() {
 			return fmt.Errorf("截止时间不能为空")
 		}
+		opts.Deadline = deadline
 		opts.asynqOptions = append(opts.asynqOptions, asynq.Deadline(deadline))
 		return nil
 	}
@@ -325,6 +330,7 @@ func WithUnique(ttl time.Duration) Option {
 		if ttl <= 0 {
 			return fmt.Errorf("唯一锁时间必须大于 0")
 		}
+		opts.Unique = ttl
 		opts.asynqOptions = append(opts.asynqOptions, asynq.Unique(ttl))
 		return nil
 	}
@@ -335,6 +341,7 @@ func WithTaskID(id string) Option {
 		if id == "" {
 			return fmt.Errorf("任务 ID 不能为空")
 		}
+		opts.TaskID = id
 		opts.asynqOptions = append(opts.asynqOptions, asynq.TaskID(id))
 		return nil
 	}
@@ -345,6 +352,7 @@ func WithRetention(retention time.Duration) Option {
 		if retention <= 0 {
 			return fmt.Errorf("保留时长必须大于 0")
 		}
+		opts.Retention = retention
 		opts.asynqOptions = append(opts.asynqOptions, asynq.Retention(retention))
 		return nil
 	}
