@@ -1,6 +1,10 @@
 package schema
 
-import "testing"
+import (
+	"regexp"
+	"strings"
+	"testing"
+)
 
 // order.txt 必须恰好覆盖「有系统数据段」的表，且不得指向不存在的表文件：
 // 少一张 → 该表系统数据静默不装载；多一张 → 启动时 panic 或读到空段。
@@ -63,5 +67,58 @@ func TestI18nShardFilesHaveData(t *testing.T) {
 	}
 	if TableDataSQL("sys_i18n") == "" {
 		t.Fatal("TableDataSQL(\"sys_i18n\") 不应为空")
+	}
+}
+
+var i18nSeedRowPattern = regexp.MustCompile(`^\s*\(\s*(\d+)\s*,\s*'([^']+)'\s*,\s*'([^']+)'`)
+
+// TestI18nSeedNoDuplicateIDOrKeyLang 防止不同词条分片复用已有主键 id 或重复同一 (item_key, lang)，
+// 否则 ON CONFLICT DO NOTHING 会在空库初始化时静默跳过后续词条的译文。
+func TestI18nSeedNoDuplicateIDOrKeyLang(t *testing.T) {
+	type loc struct {
+		file string
+		line int
+		id   string
+		key  string
+		lang string
+	}
+
+	files := append([]string(nil), tableDataFiles("sys_i18n")...)
+	files = append(files, "tables/sys_i18n.sql")
+
+	seenID := make(map[string]loc, 14000)
+	seenKeyLang := make(map[string]loc, 14000)
+	totalRows := 0
+
+	for _, f := range files {
+		data := sectionOf(mustRead(f), "data")
+		if data == "" {
+			continue
+		}
+		for i, raw := range strings.Split(data, "\n") {
+			m := i18nSeedRowPattern.FindStringSubmatch(raw)
+			if len(m) != 4 {
+				continue
+			}
+			totalRows++
+			cur := loc{file: f, line: i + 1, id: m[1], key: m[2], lang: m[3]}
+			if prev, exists := seenID[cur.id]; exists {
+				t.Errorf("sys_i18n 主键 id=%s 重复：%s:%d (%s/%s) 与 %s:%d (%s/%s)",
+					cur.id, prev.file, prev.line, prev.key, prev.lang, cur.file, cur.line, cur.key, cur.lang)
+			} else {
+				seenID[cur.id] = cur
+			}
+			kl := cur.key + "\x00" + cur.lang
+			if prev, exists := seenKeyLang[kl]; exists {
+				t.Errorf("sys_i18n 词条 (%s, %s) 重复：%s:%d (id=%s) 与 %s:%d (id=%s)",
+					cur.key, cur.lang, prev.file, prev.line, prev.id, cur.file, cur.line, cur.id)
+			} else {
+				seenKeyLang[kl] = cur
+			}
+		}
+	}
+
+	if totalRows < 1000 {
+		t.Fatalf("sys_i18n 种子解析行数异常过少（%d），正则可能未匹配", totalRows)
 	}
 }
