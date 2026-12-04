@@ -1,0 +1,390 @@
+{
+  "module": "comment",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrCmtBadEntID",
+      "value": "评论对象 id 不合法。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtBadParam",
+      "value": "参数不合法。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtBodyNeed",
+      "value": "评论内容不能为空。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtCsrfNeed",
+      "value": "页面已过期，请刷新后重试。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtDenied",
+      "value": "当前不满足这条内容的评论条件。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtEntTypUnk",
+      "value": "这个实体类型不支持评论（它还没有注册到评论模块）。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtLoginNeed",
+      "value": "请先登录再发表评论。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtLongBody",
+      "value": "评论太长了（最多 2000 字）。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtNeedProj",
+      "value": "请先选择站点工程：评论按工程隔离。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtNoPick",
+      "value": "没有选择任何评论。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "ErrCmtNoneSel",
+      "value": "没有选择任何评论。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtParentBad",
+      "value": "回复目标不存在或不属于这条内容。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtRateLimit",
+      "value": "评论提交太频繁，请稍后再试。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtUnavail",
+      "value": "评论功能尚未接入。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "MsgCmtApproved",
+      "value": "已通过选中的评论。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "MsgCmtRejected",
+      "value": "已驳回选中的评论。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "MsgCmtSendPend",
+      "value": "评论已提交，待审核。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtActionReject",
+      "value": "驳回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtApprove",
+      "value": "通过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtAskReject",
+      "value": "驳回选中的评论？驳回后它们不会出现在公开页面上。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColAuthor",
+      "value": "评论人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColBody",
+      "value": "内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColEntity",
+      "value": "评论对象",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColEntityId",
+      "value": "对象 id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColTime",
+      "value": "提交时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtDoneApprove",
+      "value": "已通过 %d 条评论。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtDoneReject",
+      "value": "已驳回 %d 条评论。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtEmptyHint",
+      "value": "换一个筛选条件，或等访客提交新的评论。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtEntityType",
+      "value": "实体类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterKeyw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterSearch",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtHint",
+      "value": "评论按「站点工程 + 实体」隔离；只有「已通过」的评论会出现在公开页面上。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtLoadFailed",
+      "value": "评论列表暂时读不出来 —— 稍后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtMenu",
+      "value": "评论审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtNoComments",
+      "value": "没有符合条件的评论。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtNoProject",
+      "value": "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtProjectNeed",
+      "value": "请先选择站点工程：评论按工程隔离。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtReplyBadge",
+      "value": "回复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtStApproved",
+      "value": "已通过",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtStRejected",
+      "value": "已驳回",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtStatusPend",
+      "value": "待审核",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtStatusSpam",
+      "value": "垃圾",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtWriteNoJs",
+      "value": "评论审核需要 JavaScript，请开启后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Comment review noscript hint"
+    }
+  ]
+}

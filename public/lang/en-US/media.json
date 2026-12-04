@@ -1,0 +1,558 @@
+{
+  "module": "media",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAttInUse",
+      "value": "This file is still referenced by a page and cannot be deleted. Remove those references first.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrAttachmentReferenced had no i18n entry in any language"
+    },
+    {
+      "key": "ErrAttMissing",
+      "value": "File not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrAttachmentNotFound had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrAttNotImage",
+      "value": "This file does not support variant generation.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrAttachmentNotImage had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrDlNonLocal",
+      "value": "Packaged download is only available with local storage.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrDownloadStorageNotLocal had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrDownloadFail",
+      "value": "Packaged download failed.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrDownloadFailed had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrDownloadNil",
+      "value": "Select at least one file to download.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrDownloadEmpty had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrFileCatCycle",
+      "value": "A file category cannot be placed under itself or one of its own subcategories.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryCycle (media.go:429 parent is self / :441 move under own descendant)"
+    },
+    {
+      "key": "ErrFileCatMiss",
+      "value": "This file category does not exist. Another administrator may have deleted it.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryNotFound (media.go:54 / :402 / :470 / :500)"
+    },
+    {
+      "key": "ErrMedBadCursor",
+      "value": "This page cursor is no longer valid. Open the media library again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrMediaCursorInvalid (media.go:204 / :208 / :212 / :216)"
+    },
+    {
+      "key": "ErrMedCatDup",
+      "value": "A file category with this name already exists under the same parent. Choose another name.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryNameDuplicated (media.go:373 / :419)"
+    },
+    {
+      "key": "ErrMedCatKids",
+      "value": "This file category still has subcategories. Delete or move them first.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryHasChildren (media.go:477)"
+    },
+    {
+      "key": "ErrMedCatName",
+      "value": "Enter a file category name.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryNameRequired (media.go:360, empty category name)"
+    },
+    {
+      "key": "ErrMedCatParent",
+      "value": "The selected parent file category does not exist.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryParentNotFound (media.go:364 / :433)"
+    },
+    {
+      "key": "ErrReplaceFail",
+      "value": "Replacing the file failed. Please try again later.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrReplaceFailed had no i18n entry in any language"
+    },
+    {
+      "key": "ErrSwapExtDiff",
+      "value": "The new file must keep the same extension as the original, otherwise pages that reference this URL will break.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrReplaceExtMismatch had no i18n entry in any language"
+    },
+    {
+      "key": "ErrSwapNoNotify",
+      "value": "The file was replaced, but notifying the referencing pages failed. Rebuild the pages that reference this file.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrReplaceStaleNotifyFailed had no i18n entry in any language; returned after a successful replace when notifyRefsStale fails (media.go:564 / :629)"
+    },
+    {
+      "key": "ErrUploadEmpty",
+      "value": "No file was uploaded.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrUploadEmpty had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrUploadFailed",
+      "value": "File upload failed.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrUploadFailed had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrVarNonLocal",
+      "value": "This operation is only available with local storage.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go: ErrVariantStorageNotLocal had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgBadRequest",
+      "value": "Invalid request.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/media/enums/media_enums.go: MsgBadRequest had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgSuccess",
+      "value": "Done.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/media/enums/media_enums.go: MsgSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "medActionClose",
+      "value": "Close",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medActionSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medActionUpload",
+      "value": "Upload files",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medBatchDl",
+      "value": "Bulk download",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medBulkAll",
+      "value": "Select all on this page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: grid select-all label"
+    },
+    {
+      "key": "medBulkAllAria",
+      "value": "Select all attachments on this page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: select-all checkbox aria label"
+    },
+    {
+      "key": "medBulkDelete",
+      "value": "Delete selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: batch delete button"
+    },
+    {
+      "key": "medBulkSelected",
+      "value": "0 selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: bulk bar initial count"
+    },
+    {
+      "key": "medCatParent",
+      "value": "Parent category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medCategoryName",
+      "value": "Category name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: row actions column header"
+    },
+    {
+      "key": "medColCategory",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColFile",
+      "value": "File",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColSize",
+      "value": "Size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medDetailTitle",
+      "value": "Attachment details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medDlScope",
+      "value": "Download selected attachments as a zip",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: batch download title (covers non-image local files)"
+    },
+    {
+      "key": "medEmpty",
+      "value": "No files yet. Use Upload files in the top right.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medFilterLabel",
+      "value": "File name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: search field label"
+    },
+    {
+      "key": "medHeading",
+      "value": "Media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: 页面标题（模板兜底逐字照抄）"
+    },
+    {
+      "key": "medListAria",
+      "value": "Media list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: table region aria label"
+    },
+    {
+      "key": "medPagerLabel",
+      "value": "Pagination",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medPagerNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medPagerPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medSearchHint",
+      "value": "Search file names…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeNew",
+      "value": "New",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeNewCat",
+      "value": "New category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeSearchPh",
+      "value": "Search categories…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeTitle",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medUplDropHint",
+      "value": "Drag files here, or click to choose",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medUploadCatLbl",
+      "value": "Assign to category:",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medUploadedAt",
+      "value": "Uploaded at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medVarFailed",
+      "value": "Failed (failed)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.failed"
+    },
+    {
+      "key": "medVarMissing",
+      "value": "No variant record (missing)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.missing"
+    },
+    {
+      "key": "medVarPending",
+      "value": "Queued (pending)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.pending"
+    },
+    {
+      "key": "medVarProc",
+      "value": "Generating (processing)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.processing"
+    },
+    {
+      "key": "medViewGrid",
+      "value": "Grid view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medViewList",
+      "value": "List view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medZipBadPath",
+      "value": "The original storage path is invalid; packaging is not possible.\n",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.originalPathInvalid"
+    },
+    {
+      "key": "medZipDir",
+      "value": "Directory: {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.dir"
+    },
+    {
+      "key": "medZipOrigMiss",
+      "value": "The original file is gone; only metadata remains.\n",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.originalMissing"
+    },
+    {
+      "key": "medZipReadFail",
+      "value": "Failed to read the file: {name}\n",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.readFailed"
+    },
+    {
+      "key": "medZipRegenHint",
+      "value": "Use \"Regenerate variant\" on the media detail page, then download again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.regenHint"
+    },
+    {
+      "key": "medZipStatus",
+      "value": "Status: {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.status"
+    },
+    {
+      "key": "medZipTitle",
+      "value": "go_wp media package",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.title"
+    },
+    {
+      "key": "medZipVarType",
+      "value": "Contents: {name} variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.variantType"
+    },
+    {
+      "key": "medZipVariantNA",
+      "value": "Note: this variant file is currently unavailable; see the original/ directory for the source image.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.variantUnavailable"
+    }
+  ]
+}

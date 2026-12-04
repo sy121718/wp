@@ -1,0 +1,646 @@
+{
+  "module": "masterdata",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrMDActionBad",
+      "value": "变更动作不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDBadEntType",
+      "value": "实体类型不在变更记录的白名单内",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDBadParam",
+      "value": "参数不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDBadTimeRng",
+      "value": "时间范围不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDNeedEntID",
+      "value": "实体 id 必填",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDNeedProj",
+      "value": "未指定工程",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "MsgMDListOk",
+      "value": "查询成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "md2LastAction",
+      "value": "最后一次动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "md2LastOperator",
+      "value": "最后操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionAll",
+      "value": "（动作：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionCreate",
+      "value": "新增",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.action.create"
+    },
+    {
+      "key": "mdActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.action.delete"
+    },
+    {
+      "key": "mdActionHistory",
+      "value": "查看历史",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionUpdate",
+      "value": "修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.action.update"
+    },
+    {
+      "key": "mdCol2Changes",
+      "value": "变更条数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCol2LastField",
+      "value": "最后变更字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCol2LastTime",
+      "value": "最后变更时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColAction",
+      "value": "动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColEntity",
+      "value": "实体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColField",
+      "value": "字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColNew",
+      "value": "新值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColOld",
+      "value": "旧值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColOperator",
+      "value": "操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColOrigin",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurEntityID",
+      "value": "实体 id ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurParenClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurParenOpen",
+      "value": "（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurSnapshot",
+      "value": "名称快照 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurTotalPost",
+      "value": " 条变更记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurTotalPre",
+      "value": "共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdEntitiesAria",
+      "value": "按实体汇总",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 汇总表无障碍标签"
+    },
+    {
+      "key": "mdEntityAll",
+      "value": "（实体类型：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdEntityInvSrc",
+      "value": "货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.entity.inventory_source"
+    },
+    {
+      "key": "mdEntityPrdVar",
+      "value": "商品变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.entity.product_variant"
+    },
+    {
+      "key": "mdEntityProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.entity.product"
+    },
+    {
+      "key": "mdInvCode",
+      "value": "货源编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.code"
+    },
+    {
+      "key": "mdInvConfig",
+      "value": "对接配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.config"
+    },
+    {
+      "key": "mdInvName",
+      "value": "货源名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.name"
+    },
+    {
+      "key": "mdInvRelParty",
+      "value": "关联方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.related_party"
+    },
+    {
+      "key": "mdInvSettlePrc",
+      "value": "内部结算价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.settle_price"
+    },
+    {
+      "key": "mdInvSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.sort"
+    },
+    {
+      "key": "mdInvStatus",
+      "value": "货源状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.status"
+    },
+    {
+      "key": "mdInvType",
+      "value": "货源类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.type"
+    },
+    {
+      "key": "mdLabelEntityId",
+      "value": "实体 id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 筛选字段标签"
+    },
+    {
+      "key": "mdLabelKeyword",
+      "value": "实体名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 筛选字段标签"
+    },
+    {
+      "key": "mdLoadFailDesc",
+      "value": "这一次没取到变更记录（不是「没有记录」）—— 先看上方的提示，刷新后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 装载失败时的空态说明"
+    },
+    {
+      "key": "mdLoadFailLead",
+      "value": "页面数据未取到：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 工程列表装载失败时的提示条前缀（区别于「部分数据未取到」）"
+    },
+    {
+      "key": "mdLoadFailTitle",
+      "value": "列表没读出来",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 装载失败时的空态标题（不是「没有记录」）"
+    },
+    {
+      "key": "mdNoChanges",
+      "value": "没有符合条件的变更记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 记录视图空态标题"
+    },
+    {
+      "key": "mdNoEntities",
+      "value": "没有任何变更记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 汇总视图空态标题"
+    },
+    {
+      "key": "mdPartialError",
+      "value": "部分数据未取到：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhEntityId",
+      "value": "实体 id（uuid）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhField",
+      "value": "字段（如 price / status）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhKeyword",
+      "value": "实体名关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhOperator",
+      "value": "操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPrdBrandId",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.brand_id"
+    },
+    {
+      "key": "mdPrdDefPrice",
+      "value": "商品级默认售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.default_price"
+    },
+    {
+      "key": "mdPrdName",
+      "value": "商品名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.name"
+    },
+    {
+      "key": "mdPrdSlug",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.slug"
+    },
+    {
+      "key": "mdPrdStatus",
+      "value": "上下架状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.status"
+    },
+    {
+      "key": "mdRowsAria",
+      "value": "字段级变更记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 记录表无障碍标签"
+    },
+    {
+      "key": "mdTitle",
+      "value": "变更记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdTruncatedMid",
+      "value": " 个实体，本页列出前 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdTruncatedPost",
+      "value": " 个 —— 用上面的筛选条件收窄范围。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdTruncatedPre",
+      "value": "共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdVarBarcode",
+      "value": "条码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.barcode"
+    },
+    {
+      "key": "mdVarCmpPrice",
+      "value": "划线价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.compare_price"
+    },
+    {
+      "key": "mdVarCostPrice",
+      "value": "成本价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.cost_price"
+    },
+    {
+      "key": "mdVarEnabled",
+      "value": "启用状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.enabled"
+    },
+    {
+      "key": "mdVarHomeWhCode",
+      "value": "默认发货仓短码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.home_warehouse_code"
+    },
+    {
+      "key": "mdVarHomeWhId",
+      "value": "默认发货仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.home_warehouse_id"
+    },
+    {
+      "key": "mdVarPrice",
+      "value": "售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.price"
+    },
+    {
+      "key": "mdVarSkuCode",
+      "value": "SKU 编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.sku_code"
+    },
+    {
+      "key": "mdVarValues",
+      "value": "规格组合",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.option_values"
+    },
+    {
+      "key": "mdViewEntities",
+      "value": "按实体汇总",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 页签二"
+    },
+    {
+      "key": "mdViewLabel",
+      "value": "视图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 页签组无障碍标签"
+    },
+    {
+      "key": "mdViewRecords",
+      "value": "逐条记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 页签一"
+    }
+  ]
+}

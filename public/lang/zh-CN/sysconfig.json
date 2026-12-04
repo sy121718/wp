@@ -1,0 +1,286 @@
+{
+  "module": "sysconfig",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrGroupMissing",
+      "value": "配置分组不存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/sysconfig/contract/sysconfig_service.go: ErrGroupNotFound"
+    },
+    {
+      "key": "ErrVerRequired",
+      "value": "缺少版本号，请刷新页面后重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/sysconfig/service/sysconfig.go: 乐观锁更新缺版本号"
+    },
+    {
+      "key": "ErrVersionClash",
+      "value": "配置已被其他人修改，请刷新页面后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/sysconfig/service/sysconfig.go: 乐观锁版本冲突"
+    },
+    {
+      "key": "cfg404HTMLHint",
+      "value": "留空即不配置。粘贴一份完整的 404 页面 HTML，例如以 <!doctype html> 开头。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "cfgActionSave",
+      "value": "保存设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgAddLocale",
+      "value": "添加语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgAdvanced",
+      "value": "高级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgAdvancedNote",
+      "value": "自定义 404 页 · 详情页 URL 结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgColDefault",
+      "value": "默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgColKind",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgColPattern",
+      "value": "路径模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgEmptyAction",
+      "value": "去页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgFieldCtEmail",
+      "value": "联系邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgFieldName",
+      "value": "站点名称（工程名）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgFieldProject",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgGa4MeasureId",
+      "value": "Google Analytics 4 测量 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgGscToken",
+      "value": "Google Search Console 验证 token",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgIndexNowHint",
+      "value": "留空则不 ping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgIndexnowKey",
+      "value": "IndexNow 密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgLocaleRules",
+      "value": "清单规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgLocalesNote",
+      "value": "站点语言清单与访问路径方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgLocalesSaved",
+      "value": "语言清单已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgLocalesTitle",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgNewLangHint",
+      "value": "新增语言码，如 ja / fr-CA",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgNotFoundHtml",
+      "value": "自定义 404 页（HTML）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "cfgPhGscToken",
+      "value": "Search Console 给的 content 值（约 43 位）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgPhSiteDesc",
+      "value": "一句话描述站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgPhSiteName",
+      "value": "前台站名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgSaveLocales",
+      "value": "保存语言清单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgSectionInteg",
+      "value": "搜索引擎与统计集成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgSectionSite",
+      "value": "站点信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cfgSiteDesc",
+      "value": "站点简介",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgSiteName",
+      "value": "站点显示名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgTitle",
+      "value": "站点设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    },
+    {
+      "key": "cfgUrlStructure",
+      "value": "URL 结构（详情页路径）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/settings.html"
+    }
+  ]
+}

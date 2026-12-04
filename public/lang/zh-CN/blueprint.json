@@ -1,0 +1,110 @@
+{
+  "module": "blueprint",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrDataInvalid",
+      "value": "Blueprint 文档格式非法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "ErrInvalidKind",
+      "value": "不支持的页面类型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "MsgCreateOk",
+      "value": "Blueprint 创建成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "MsgDeleteOk",
+      "value": "Blueprint 已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "MsgDetailOk",
+      "value": "Blueprint 详情获取成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "MsgListSuccess",
+      "value": "Blueprint 列表获取成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "MsgPubSuccess",
+      "value": "Blueprint 发布成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "MsgUpdateOk",
+      "value": "Blueprint 更新成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "pCreateSuccess",
+      "value": "Blueprint 创建成功",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "pDeleteSuccess",
+      "value": "Blueprint 已删除",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "pDetailSuccess",
+      "value": "Blueprint 详情获取成功",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "pListSuccess",
+      "value": "Blueprint 列表获取成功",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    },
+    {
+      "key": "pUpdateSuccess",
+      "value": "Blueprint 更新成功",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go"
+    }
+  ]
+}

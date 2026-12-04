@@ -16,8 +16,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
-	"go_wp/pkg/reqparams"
 	"go_wp/pkg/view"
 )
 
@@ -38,6 +36,9 @@ type Handle struct {
 
 type i18nPageMarker interface {
 	MarkStaleForI18n(ctx context.Context) error
+
+	// MarkStaleForI18nKeys 按命中的词条 key 精准失效（逐 key 依赖，见 docs/i18n-l10n-upgrade.md §2）。
+	MarkStaleForI18nKeys(ctx context.Context, keys []string) error
 }
 
 func NewHandle() *Handle { return &Handle{} }
@@ -46,72 +47,61 @@ func NewHandleWithDeps(pages i18nPageMarker, dict sysconfigcontract.DictReader) 
 	return &Handle{pages: pages, dict: dict}
 }
 
-func (h *Handle) markI18nStale(c *gin.Context) {
-	if h == nil || h.pages == nil {
+// markI18nStale 只失效真正引用过这些 key 的页面；空 key 集合不动任何页面。
+func (h *Handle) markI18nStale(c *gin.Context, keys ...string) {
+	if h == nil || h.pages == nil || len(keys) == 0 {
 		return
 	}
-	if err := h.pages.MarkStaleForI18n(c.Request.Context()); err != nil {
+	if err := h.pages.MarkStaleForI18nKeys(c.Request.Context(), keys); err != nil {
 		logger.Scene(i18nErrScene).
 			With("user_id", builtin.CurrentUserID(c)).
 			Error(err, "词条变更后标记站点待重建失败")
 	}
 }
 
+// I18nEntriesPage 渲染按 key 聚合的多语言对照视图。
 func (h *Handle) I18nEntriesPage(c *gin.Context) {
 	req, err := binding.ParseQuery[i18ndto.I18nListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, err)
 		return
 	}
-	filter := i18n.EntryPageFilter{
-		Keyword:  strings.TrimSpace(req.Keyword),
-		Lang:     strings.TrimSpace(req.Lang),
-		Category: strings.TrimSpace(req.Category),
-		Page:     req.GetPage(),
-		Limit:    i18nEntryPageSize,
-	}
-	pageRes, err := i18n.ListEntriesPage(c.Request.Context(), filter)
+	langs := h.langCodes(c.Request.Context())
+	// 聚合结果与两个筛选维度同源：维度读失败按整页失败处理，不渲染成「词库空了」。
+	facts, err := i18n.ListKeyPageFacts(c.Request.Context(), req.KeyFilter(i18nEntryPageSize), langs)
 	if err != nil {
 		view.FailStatus(c, http.StatusInternalServerError, i18nErrScene, err)
 		return
 	}
-	// 分类下拉读失败不能假成功：忽略 err 会渲染成「没有任何分类」，
-	// 用户以为词库空了。列表本身已经读出来了，但页面是整体事实，失败就整页失败。
-	categories, err := i18n.Categories(c.Request.Context())
-	if err != nil {
-		view.FailStatus(c, http.StatusInternalServerError, i18nErrScene, err)
-		return
-	}
-	data := &i18ndto.I18nListView{
-		Entries:    pageRes.Items,
-		Keyword:    filter.Keyword,
-		LangFilter: filter.Lang,
-		CatFilter:  filter.Category,
-		Categories: categories,
-	}
+	view.RenderPage(c, I18nPageTemplate, i18ndto.BuildListView(req, facts, langs, h.langOptions(c)))
+}
 
-	data.LangOptions = h.langOptions(c)
-
-	base := reqparams.FilterBaseURL("/admin/i18n", map[string]string{
-		"keyword":  filter.Keyword,
-		"lang":     filter.Lang,
-		"category": filter.Category,
-	})
-
-	if !view.AttachPaginationView(data, "", nil, pagination.Page{
-		Total: pageRes.Total, Page: pageRes.Page, Limit: pageRes.Limit, Base: base,
-	}) {
-		logger.Scene(i18nErrScene).Error(errors.New("文案词条视图缺少 Pagination 字段"), "分页事实挂载失败")
+// langCodes 决定对照视图的语言列顺序：出厂两种语言在前，其后按语言字典顺序补齐。
+func (h *Handle) langCodes(ctx context.Context) []string {
+	out := make([]string, 0, 4)
+	seen := make(map[string]bool, 4)
+	add := func(code string) {
+		code = strings.TrimSpace(code)
+		if code == "" || seen[code] {
+			return
+		}
+		seen[code] = true
+		out = append(out, code)
 	}
-	view.RenderPage(c, I18nPageTemplate, data)
+	add(i18n.LangZhCN)
+	add(i18n.LangEnUS)
+	for _, o := range h.langOptions(ctx) {
+		add(o.Code)
+	}
+	return out
 }
 
 // langOptions 读取语言字典；读不到时退回空清单（页面仍可用，新建时可手输 key 对应的语言由字典缺失可知）。
-func (h *Handle) langOptions(c *gin.Context) []sysconfigcontract.DictOption {
+func (h *Handle) langOptions(ctx context.Context) []sysconfigcontract.DictOption {
 	if h.dict == nil {
 		return nil
 	}
-	opts, err := h.dict.ListDictOptions(c.Request.Context(), "language")
+	opts, err := h.dict.ListDictOptions(ctx, "language")
 	if err != nil {
 		return nil
 	}
@@ -154,6 +144,18 @@ func (h *Handle) I18nEntryEditPage(c *gin.Context) {
 	})
 }
 
+// i18nWriteActions 是表单 action 到写分支的唯一分发表。
+//
+// 放在包级而不是 handler 里的 switch：控制器只做「绑定 → 分发 → 出口」，
+// 新增一个 action 只改这张表（判据见 AGENTS.md 分层表）。
+var i18nWriteActions = map[string]func(*Handle, *gin.Context, i18ndto.I18nWriteReq){
+	"create":         (*Handle).i18nWriteUpsert,
+	"update":         (*Handle).i18nWriteUpsert,
+	"delete":         (*Handle).i18nWriteDelete,
+	"bulkDelete":     (*Handle).i18nWriteBulkDelete,
+	"restoreDefault": (*Handle).i18nWriteRestoreDefault,
+}
+
 // I18nEntryWrite 绑定页面表单，调用词库端口并交 Jet 输出操作结果。
 func (h *Handle) I18nEntryWrite(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
@@ -166,13 +168,8 @@ func (h *Handle) I18nEntryWrite(c *gin.Context) {
 		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, err)
 		return
 	}
-	switch req.Action {
-	case "create", "update":
-		h.i18nWriteUpsert(c, *req)
-	case "delete":
-		h.i18nWriteDelete(c, *req)
-	case "bulkDelete":
-		h.i18nWriteBulkDelete(c, *req)
+	if write := i18nWriteActions[req.Action]; write != nil {
+		write(h, c, *req)
 	}
 }
 
@@ -195,7 +192,24 @@ func (h *Handle) i18nWriteUpsert(c *gin.Context, req i18ndto.I18nWriteReq) {
 		view.FailScene(c, i18nErrScene, err)
 		return
 	}
-	h.markI18nStale(c)
+	h.markI18nStale(c, req.Key)
+	view.Success(c)
+}
+
+// i18nWriteRestoreDefault 把运营改过的译文恢复成内嵌种子出厂值。
+func (h *Handle) i18nWriteRestoreDefault(c *gin.Context, req i18ndto.I18nWriteReq) {
+	if _, err := i18n.RestoreDefault(c.Request.Context(), req.Key, req.Lang); err != nil {
+		switch {
+		case errors.Is(err, i18n.ErrI18nDefaultMissing):
+			view.FailStatus(c, http.StatusBadRequest, i18nErrScene, i18nenums.BadRequest())
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			view.FailStatus(c, http.StatusNotFound, i18nErrScene, i18nenums.BadRequest())
+		default:
+			view.FailScene(c, i18nErrScene, err)
+		}
+		return
+	}
+	h.markI18nStale(c, req.Key)
 	view.Success(c)
 }
 
@@ -204,7 +218,7 @@ func (h *Handle) i18nWriteDelete(c *gin.Context, req i18ndto.I18nWriteReq) {
 		view.FailScene(c, i18nErrScene, err)
 		return
 	}
-	h.markI18nStale(c)
+	h.markI18nStale(c, req.Key)
 	view.Success(c)
 }
 
@@ -228,9 +242,23 @@ func (h *Handle) i18nWriteBulkDelete(c *gin.Context, req i18ndto.I18nWriteReq) {
 		view.FailScene(c, i18nErrScene, i18nBulkDeleteError(err))
 		return
 	}
-	h.markI18nStale(c)
+	h.markI18nStale(c, entryRefKeys(refs)...)
 	// 纯成功只给公共一句提示：删除条数属明细，不进入成功消息。
 	view.Success(c)
+}
+
+// entryRefKeys 取出去重后的待失效词条 key（同一 key 的多语言删除只失效一次）。
+func entryRefKeys(refs []i18n.EntryRef) []string {
+	seen := make(map[string]bool, len(refs))
+	keys := make([]string, 0, len(refs))
+	for _, r := range refs {
+		if r.Key == "" || seen[r.Key] {
+			continue
+		}
+		seen[r.Key] = true
+		keys = append(keys, r.Key)
+	}
+	return keys
 }
 
 // i18nBulkDeleteError 把词库层的缺失事实映射为模块错误声明。

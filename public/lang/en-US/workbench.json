@@ -1,0 +1,46 @@
+{
+  "module": "workbench",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "MsgCompileFail",
+      "value": "Preview compile failed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/workbench/enums/workbench_enums.go"
+    },
+    {
+      "key": "MsgDashTitle",
+      "value": "Dashboard",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/workbench/enums/workbench_enums.go: MsgDashboardTitle had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "wbSwitchEmpty",
+      "value": "No matching entity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSwitchEnt",
+      "value": "Preview entity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSwitchPh",
+      "value": "Search entity to preview...",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    }
+  ]
+}

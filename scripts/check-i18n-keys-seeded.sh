@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 按真实取词调用检查扁平短 key；禁止旧点分与动态拼接。
-# 只认 SQL 的实际 INSERT VALUES 或 INSERT SELECT FROM (VALUES) 词条行，
-# 不把注释、ConditionSQL 或迁移旧新映射当作 seed。
-# 静态扫描不代替 PG 终态验证；UPDATE/DELETE 和额外语言迁移由真实库测试验证。
+# 词条台账只认 public/lang/{zh-CN,en-US}/<module>.json（go:embed 进 pkg/i18n）；
+# 结构快照不再承载词条，注释、ConditionSQL 与迁移旧新映射都不当 seed。
+# 静态扫描不代替 PG 终态验证；运营译文、额外语言与恢复默认由真实库测试验证。
 # 缺任一基础语言均失败；
 # 无法静态确定的事实 key 如实输出待核对清单，不声称全覆盖。
 set -euo pipefail
@@ -29,10 +29,10 @@ fi
 if [ -d "$UI_TEMPLATES" ]; then
   SCAN_DIRS="$SCAN_DIRS, pkg/view/ui/templates"
 fi
-echo "扫描词条目录：$SCAN_DIRS（seed 目录：public）"
+echo "扫描词条目录：$SCAN_DIRS（词条目录：public/lang）"
 
 COUNTS=$(python3 - "$INTERNAL" "$PKG_BUILDER" "$UI_TEMPLATES" "$PUBLIC" "$LIST_FILE" "$UNPAIRED_FILE" <<'PYEOF'
-import os, re, sys
+import json, os, re, sys
 
 internal, pkg_builder, ui_templates, public, out_path, unpaired_path = sys.argv[1:]
 
@@ -135,135 +135,31 @@ for scan_root in scan_roots:
                 if not FLAT.fullmatch(key):
                     invalid.append(relative + ': 非法业务词条 ' + name + '=' + key)
 
-# 2) 词条台账：解析 public 下 .sql 里 INSERT INTO sys_i18n … VALUES (...) 的 (item_key, lang) 元组。
-#    不认注释、不认判据列表 —— 理由见文件头「判据口径」。
-def strip_comments(sql):
-    """去掉 -- 行注释与块注释，但保留字符串字面量里的内容。"""
-    out, i, n, in_str = [], 0, len(sql), False
-    while i < n:
-        ch = sql[i]
-        if in_str:
-            if ch == "'":
-                if i + 1 < n and sql[i + 1] == "'":
-                    out.append("''")
-                    i += 2
-                    continue
-                in_str = False
-            out.append(ch)
-            i += 1
-            continue
-        if ch == "'":
-            in_str = True
-            out.append(ch)
-            i += 1
-            continue
-        if ch == '-' and i + 1 < n and sql[i + 1] == '-':
-            j = sql.find('\n', i)
-            if j == -1:
-                break
-            out.append('\n')
-            i = j + 1
-            continue
-        if ch == '/' and i + 1 < n and sql[i + 1] == '*':
-            j = sql.find('*/', i + 2)
-            i = n if j == -1 else j + 2
-            continue
-        out.append(ch)
-        i += 1
-    return ''.join(out)
-
-# 结构快照里的系统数据是位置参数（INSERT INTO public.sys_i18n VALUES (…)，列序见建表），
-# 迁移时代的写成显式列名。两种都要认：有列名时按列名定位 item_key/lang，没有时按建表列序取 1/2。
-INSERT = re.compile(r'INSERT\s+INTO\s+(?:public\.)?sys_i18n\s*(?:\(([^)]*)\))?\s*(?:VALUES|SELECT\s+[^;]*?\s+FROM\s*\(\s*VALUES)', re.I)
-
-def key_lang(fields, columns):
-    if columns:
-        names = [c.strip() for c in columns.split(',')]
-        if 'item_key' not in names or 'lang' not in names:
-            return None
-        return fields[names.index('item_key')], fields[names.index('lang')]
-    # 建表列序：id, item_key, lang, item_value, …
-    if len(fields) < 3:
-        return None
-    return fields[1], fields[2]
-
-def parse_tuples(sql):
-    """取每条 INSERT INTO sys_i18n 的顶层元组 → (列名列表或 None, 字段列表)。"""
-    tuples = []
-    for m in INSERT.finditer(sql):
-        columns = m.group(1)
-        i, n, depth, cur, fields, in_str, in_tuple = m.end(), len(sql), 0, '', [], False, False
-        while i < n:
-            ch = sql[i]
-            if in_str:
-                cur += ch
-                if ch == "'":
-                    if i + 1 < n and sql[i + 1] == "'":
-                        cur += sql[i + 1]
-                        i += 2
-                        continue
-                    in_str = False
-                i += 1
-                continue
-            if ch == "'":
-                in_str = True
-                cur += ch
-                i += 1
-                continue
-            if ch == '(':
-                depth += 1
-                if depth == 1:
-                    in_tuple, cur, fields = True, '', []
-                    i += 1
-                    continue
-                cur += ch
-                i += 1
-                continue
-            if ch == ')':
-                depth -= 1
-                if depth < 0:
-                    break
-                if depth == 0 and in_tuple:
-                    fields.append(cur.strip())
-                    tuples.append((columns, fields))
-                    in_tuple = False
-                    i += 1
-                    continue
-                cur += ch
-                i += 1
-                continue
-            if depth == 1 and ch == ',':
-                fields.append(cur.strip())
-                cur = ''
-                i += 1
-                continue
-            if depth == 0 and ch == ';':
-                break
-            if depth >= 1:
-                cur += ch
-            i += 1
-    return tuples
-
-def unquote(s):
-    s = s.strip()
-    if len(s) >= 2 and s[0] == "'" and s[-1] == "'":
-        return s[1:-1].replace("''", "'")
-    return s
-
+# 词条默认源是 public/lang/{zh-CN,en-US}/<module>.json（go:embed 进 pkg/i18n）；
+# 结构快照里不再有词条 INSERT，只认这些 JSON 的 entries[].key。
 seeded = {}
-for path in walk(public, ('.sql',)):
-    try:
-        sql = strip_comments(open(path, encoding='utf-8', errors='replace').read())
-    except OSError:
+lang_root = os.path.join(public, 'lang')
+lang_dirs = sorted(d for d in os.listdir(lang_root)) if os.path.isdir(lang_root) else []
+for lang_dir in lang_dirs:
+    dir_path = os.path.join(lang_root, lang_dir)
+    if not os.path.isdir(dir_path):
         continue
-    for columns, f in parse_tuples(sql):
-        pair = key_lang(f, columns)
-        if pair is None:
+    for fn in sorted(os.listdir(dir_path)):
+        if not fn.endswith('.json'):
             continue
-        key, lang = map(unquote, pair)
-        if not FLAT.fullmatch(key):
-            invalid.append(os.path.relpath(path, repo_root) + ": 非法种子 key " + repr(key))
-        seeded.setdefault(key, set()).add(lang)
+        path = os.path.join(dir_path, fn)
+        try:
+            payload = json.load(open(path, encoding='utf-8'))
+        except (OSError, ValueError) as exc:
+            invalid.append(os.path.relpath(path, repo_root) + ": 词库文件不可解析 " + str(exc))
+            continue
+        if payload.get('lang') != lang_dir:
+            invalid.append(os.path.relpath(path, repo_root) + ": lang 字段与目录不一致 " + repr(payload.get('lang')))
+        for entry in payload.get('entries') or []:
+            key = str(entry.get('key', ''))
+            if not FLAT.fullmatch(key):
+                invalid.append(os.path.relpath(path, repo_root) + ": 非法种子 key " + repr(key))
+            seeded.setdefault(key, set()).add(lang_dir)
 
 missing = sorted(k for k in used if k not in seeded)
 unpaired = sorted(k for k in used if k in seeded and not PAIR <= seeded[k])

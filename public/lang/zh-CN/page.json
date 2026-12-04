@@ -1,0 +1,1990 @@
+{
+  "module": "page",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrBadDocument",
+      "value": "页面草稿文档不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrBlueprintBad",
+      "value": "蓝图不存在或没有可用版本，请换一个蓝图",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrBlueprintInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrBlueprintNA",
+      "value": "蓝图能力未接入，暂时无法从蓝图创建页面",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrBlueprintUnavailable 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrDraftClash",
+      "value": "草稿版本已更新，请刷新后重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrInputMoved",
+      "value": "页面内容或依赖在你操作期间发生了变更，本次变更已放弃，请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrInputMoved（page_publish.go:298 / :1220，捕获的输入代次已过期）"
+    },
+    {
+      "key": "ErrInvalid",
+      "value": "参数不合法：源路径与目标路径都必须是站内绝对路径，且不能相同。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrInvalidPath",
+      "value": "页面访问路径不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrInvalidSlot",
+      "value": "槽位键不在允许范围内，请回到列表页重新选择",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: 进白名单 pageFacingKeys 但无词条（取词 fallback 就是 key 本身）"
+    },
+    {
+      "key": "ErrKeepDefLang",
+      "value": "不能排除站点默认语言：它的产物承载 x-default，且「默认语言无前缀」的路径映射以它为锚点",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrCannotExcludeDefaultLang（page_lang_err_facing_test.go cases）"
+    },
+    {
+      "key": "ErrLangExclDup",
+      "value": "该语言已被本页排除，无需重复操作",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrLangAlreadyExcluded（page_lang_err_facing_test.go cases）"
+    },
+    {
+      "key": "ErrLangNotExcl",
+      "value": "该语言未被本页排除，无从恢复",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrLangNotExcluded（page_lang_err_facing_test.go cases）"
+    },
+    {
+      "key": "ErrLoop",
+      "value": "这条重定向会成环（最终指回起点），访客会遇到「重定向次数过多」，已拒绝。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrNoStagedArtf",
+      "value": "无暂存产物，请先构建",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrNotSeen",
+      "value": "这条重定向不存在（可能已被他人删除），列表已刷新。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrOccupied",
+      "value": "源路径已被占用：请换一个未被任何页面或重定向使用的路径。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrPageLangExcl",
+      "value": "该语言已被本页排除",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrPageLangExcluded（page_lang_err_facing_test.go cases）"
+    },
+    {
+      "key": "ErrPageNotFound",
+      "value": "页面不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrPathOccupied",
+      "value": "页面访问路径已被占用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrRebuildBusy",
+      "value": "需要重建的页面太多，超出单次处理上限，超出的页面已留待下次重建，请稍后再试",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRebuildOverloaded（page_dependency.go:169 / page_publish.go:2758，构建队列未接入）"
+    },
+    {
+      "key": "ErrRebuildNeed",
+      "value": "草稿已变更，请重新构建后再发布",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrRedirClash",
+      "value": "该路径的归属已经变化，不再是本页的重定向，请刷新后重新操作",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectConflict（page_redirect.go:192 / :219，路径归属已非重定向行）"
+    },
+    {
+      "key": "ErrRedirFailed",
+      "value": "操作失败：服务端内部错误，详情见服务日志。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrRedirMissing",
+      "value": "该重定向不存在，可能已被删除",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrRedirTaken",
+      "value": "源路径已被占用，不能为它重复配置重定向",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectOccupied 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrRedirTgtMiss",
+      "value": "目标路径不存在或尚未激活，请先确认目标页面已发布",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectTargetMiss 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrRedirectLoop",
+      "value": "该重定向会形成循环跳转，已拒绝",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectLoop 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrRedirectNA",
+      "value": "重定向能力未接入，暂时无法管理重定向",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectUnavailable 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrRevertNoTgt",
+      "value": "回滚目标产物不存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrRevisionMiss",
+      "value": "该历史版本不存在，可能已被其他管理员清理，请刷新页面后重试",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRevisionNotFound（pages_handle.go:695 ListRevisions）"
+    },
+    {
+      "key": "ErrSlotPageMiss",
+      "value": "要绑定的页面不存在、已被删除，或不属于当前工程",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: 进白名单 pageFacingKeys 但无词条"
+    },
+    {
+      "key": "ErrTargetMiss",
+      "value": "目标路径不存在或尚未发布：重定向只能指向已激活的站内路径。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrUnavail",
+      "value": "重定向能力未接入（路由契约缺失），本次操作未执行。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "MsgBuildReady",
+      "value": "构建完成，产物已暂存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgDelConfirm",
+      "value": "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "MsgDraftSaved",
+      "value": "草稿保存成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgPageCreated",
+      "value": "页面创建成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgPageDeleted",
+      "value": "页面删除成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgPageDetail",
+      "value": "页面查询成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgPageTrsTitle",
+      "value": "多语言",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgPageTranslationsTitle 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgPublished",
+      "value": "发布成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgRedirCreated",
+      "value": "重定向已新增",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRedirectCreated 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgRedirDeleted",
+      "value": "重定向已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRedirectDeleted 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgRedirMerged",
+      "value": "重定向链已合并",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRedirectMerged 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgRevListed",
+      "value": "页面修订查询成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgRollbackDone",
+      "value": "回滚成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "MsgSlotBound",
+      "value": "系统页面已绑定",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgSiteSlotBound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgSlotUnbound",
+      "value": "系统页面已解绑",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgSiteSlotUnbound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgTrDocInvalid",
+      "value": "页面草稿无法解析，请先在工作台修复页面",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationDocInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgTrInvalid",
+      "value": "提交数据不完整，请刷新页面后重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgTrLangBad",
+      "value": "目标语言未启用，请先在站点设置里启用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationLangInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgTrPageId",
+      "value": "请求参数无效",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgTrProjNeeded",
+      "value": "请先选择要操作的站点工程",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgTrSaveFailed",
+      "value": "译文保存失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSaveFailed 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgTrScanLimit",
+      "value": "页面数超过全站扫描上限，当前仅显示本页维度",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSiteScanTooMany 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgTrScanSkip",
+      "value": "全站统计暂不可用，当前仅显示本页维度",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSiteScanSkipped 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgTrStale",
+      "value": "原文已变更，请刷新页面后重新翻译",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationStale 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgURLUpdated",
+      "value": "访问路径已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "editNewPage",
+      "value": "编辑刚建的页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "新建页面后进入对应工作台"
+    },
+    {
+      "key": "firstPage",
+      "value": "创建第一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "新建工程后进入第一页表单"
+    },
+    {
+      "key": "pTransInvalid",
+      "value": "提交数据不完整，请刷新页面后重试",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTransLangBad",
+      "value": "目标语言未启用，请先在站点设置里启用",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationLangInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTransSaveFail",
+      "value": "译文保存失败，请稍后重试",
+      "scope": "enum",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSaveFailed 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTransStale",
+      "value": "原文已变更，请刷新页面后重新翻译",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationStale 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pgBulkDelAsk",
+      "value": "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 批量条删除确认"
+    },
+    {
+      "key": "pgBulkDeleted",
+      "value": "已删除 %s 个页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPgMissID",
+      "value": "缺少页面 id，未执行删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPgNoneSel",
+      "value": "没有勾选任何页面，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPgPartial",
+      "value": "已删除 %s 个，%s 个未能删除（可能已被删除或路径清理失败）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkRedirPart",
+      "value": "已删除 %s 条，%s 条未能删除（可能已不存在或访问面不可用）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "pgBulkSkipped",
+      "value": "%s 个页面都未能删除，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgCreateHeading",
+      "value": "新建页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgCreateSubmit",
+      "value": "创建页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgDelPrefix",
+      "value": "确定删除页面「",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 单页删除确认 ①（前缀）"
+    },
+    {
+      "key": "pgDelSuffix",
+      "value": "」？已发布的路径会从线上下线（旧链接直接 404）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 单页删除确认 ②（后缀）"
+    },
+    {
+      "key": "pgDepthExceeded",
+      "value": "顶级节点 {index} 的组件树深度 {depth} 超过上限 {max}（嵌套失控，请简化结构）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.nodeDepthExceed"
+    },
+    {
+      "key": "pgDetailCfgBad",
+      "value": "页面设置不合法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.settingsInvalid"
+    },
+    {
+      "key": "pgDetailNodeBad",
+      "value": "顶级节点 {index} 的配置不合法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.nodeInvalid"
+    },
+    {
+      "key": "pgDocumentEmpty",
+      "value": "页面文档为空，没有可保存的内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.documentEmpty"
+    },
+    {
+      "key": "pgFormPathNeed",
+      "value": "页面路径不能为空，未创建。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/pages_handle.go: 新建页面缺草稿路径（?err= 回执）"
+    },
+    {
+      "key": "pgHistLoadFail",
+      "value": "加载失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.pages.history.loadFailed"
+    },
+    {
+      "key": "pgImpactBuild",
+      "value": "构建 / 发布阶段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败阶段 build"
+    },
+    {
+      "key": "pgImpactHeading",
+      "value": "全站待重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建卡标题"
+    },
+    {
+      "key": "pgImpactLead",
+      "value": "（清单只列了前 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 截断清单说明 ①（拼接段，中英均以空格结尾）"
+    },
+    {
+      "key": "pgImpactNAShort",
+      "value": "清单本次不可用，上方提示说明了原因。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "pgImpactNone",
+      "value": "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 无待重建页面时空态"
+    },
+    {
+      "key": "pgImpactNumTail",
+      "value": " 个页面有更新未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建计数（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "pgImpactPlan",
+      "value": "计划阶段（站点语言清单或旧发布范围读不到）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败阶段 plan"
+    },
+    {
+      "key": "pgImpactRegFail",
+      "value": "最近一次自动重建失败：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败提示前缀"
+    },
+    {
+      "key": "pgImpactTail",
+      "value": " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "pgImpactUnavail",
+      "value": "本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建读取失败时的降级说明"
+    },
+    {
+      "key": "pgImpactUnpub",
+      "value": "未上线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建清单「未上线」标记"
+    },
+    {
+      "key": "pgLangsActExcl",
+      "value": "排除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行内动作「排除」"
+    },
+    {
+      "key": "pgLangsActKeep",
+      "value": "始终产出",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：默认语言不可排除的提示"
+    },
+    {
+      "key": "pgLangsActRepub",
+      "value": "重新发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：恢复排除后的显式重发按钮"
+    },
+    {
+      "key": "pgLangsActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「操作」"
+    },
+    {
+      "key": "pgLangsColLang",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「语言」"
+    },
+    {
+      "key": "pgLangsColNote",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「说明」"
+    },
+    {
+      "key": "pgLangsDraft",
+      "value": "未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行状态「未发布」"
+    },
+    {
+      "key": "pgLangsEmpty",
+      "value": "这个页面还没有可展示的语言（站点语言清单为空）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：空态整行"
+    },
+    {
+      "key": "pgLangsExcl",
+      "value": "已排除（不产出）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行状态「已排除」"
+    },
+    {
+      "key": "pgLangsExcluded",
+      "value": "已排除该语言并下线其产物",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：排除成功回执"
+    },
+    {
+      "key": "pgLangsNoteDef",
+      "value": "站点默认语言，始终产出",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：默认语言行的说明"
+    },
+    {
+      "key": "pgLangsPub",
+      "value": "已发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行状态「已发布」"
+    },
+    {
+      "key": "pgLangsRestore",
+      "value": "恢复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行内动作「恢复」"
+    },
+    {
+      "key": "pgLangsRestored",
+      "value": "已解除排除：该语言重新参与本页的产出（重新发布走常规发布入口）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：恢复成功回执"
+    },
+    {
+      "key": "pgLangsStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「状态」"
+    },
+    {
+      "key": "pgLangsTitle",
+      "value": "语言产出范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：面板标题（该页语言产出范围）"
+    },
+    {
+      "key": "pgListActEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListActLive",
+      "value": "线上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListActOpen",
+      "value": "打开页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面列表：已发布看线上、未发布看草稿"
+    },
+    {
+      "key": "pgListActionTrs",
+      "value": "多语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListBlankPage",
+      "value": "空白页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListBpTitle",
+      "value": "从蓝图初始化页面结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColKind",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColPath",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColProj",
+      "value": "所属工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pgListColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColVer",
+      "value": "草稿版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListEmptyTtl",
+      "value": "还没有页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pgListFilterPrj",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 筛选栏的工程下拉标签"
+    },
+    {
+      "key": "pgListFltLang",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "批2 页面列表：语言维度筛选"
+    },
+    {
+      "key": "pgListFltReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 筛选栏重置链接"
+    },
+    {
+      "key": "pgListFltSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 筛选栏提交按钮"
+    },
+    {
+      "key": "pgListLangAll",
+      "value": "全部语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "批2 页面列表：不按语言筛选"
+    },
+    {
+      "key": "pgListLangState",
+      "value": "产出状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "批2 页面列表：该语言的产出状态"
+    },
+    {
+      "key": "pgListLastError",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 页顶错误前缀"
+    },
+    {
+      "key": "pgListListHead",
+      "value": "页面列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListNilPrjTtl",
+      "value": "这个站点工程还没有页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 指定工程后无页面的空态标题（与「还没有页面」两档）"
+    },
+    {
+      "key": "pgListNoProject",
+      "value": "先创建一个站点工程，再新建页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListPathHint",
+      "value": "页面路径，如 /about",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListPrjNamePh",
+      "value": "站点工程名称，如：官网",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListStaged",
+      "value": "已暂存待发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListStale",
+      "value": "有更新未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListStatusPub",
+      "value": "已发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListTableAria",
+      "value": "页面列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListTrMisses",
+      "value": "缺译报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面列表页入口：内容缺译报告（U2）"
+    },
+    {
+      "key": "pgListUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgMissActCancel",
+      "value": "取消该语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 操作：把这一页从该语言撤下"
+    },
+    {
+      "key": "pgMissActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 表头：操作"
+    },
+    {
+      "key": "pgMissBack",
+      "value": "返回页面列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 返回入口"
+    },
+    {
+      "key": "pgMissCanceled",
+      "value": "已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 取消成功回执"
+    },
+    {
+      "key": "pgMissColLang",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 表头：语言"
+    },
+    {
+      "key": "pgMissColMisses",
+      "value": "缺失情况",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 表头：缺失情况"
+    },
+    {
+      "key": "pgMissColPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 表头：页面"
+    },
+    {
+      "key": "pgMissEmpty",
+      "value": "没有缺译的页面：所有已产出的语言都取到了译文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 空态"
+    },
+    {
+      "key": "pgMissFilterPrj",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 缺译报告：工程筛选标签"
+    },
+    {
+      "key": "pgMissFltSubmit",
+      "value": "查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 缺译报告：筛选提交按钮"
+    },
+    {
+      "key": "pgMissPicks",
+      "value": "候选字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 参考量标签（候选字段数，不是分母）"
+    },
+    {
+      "key": "pgMissTitle",
+      "value": "内容缺译报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 缺译报告页标题"
+    },
+    {
+      "key": "pgMissUnit",
+      "value": "处取词未命中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 缺失量单位（取词未命中次数，非百分比）"
+    },
+    {
+      "key": "pgNoLangTitle",
+      "value": "这个语言下没有符合状态的页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "批2 页面列表：按语言筛空的标题"
+    },
+    {
+      "key": "pgProjNameReq",
+      "value": "站点工程名称不能为空，未创建。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/pages_handle.go: 新建站点工程缺名称（?err= 回执）"
+    },
+    {
+      "key": "pgProjNewSubmit",
+      "value": "创建工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgProjNewTitle",
+      "value": "新建站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptAction",
+      "value": "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptLastSync",
+      "value": "最近一次收敛",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptOldest",
+      "value": "最老一条已等待",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptPending",
+      "value": "待收敛发布回执",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRepubDone",
+      "value": "已重新发布该语言：产物已上线，切换器 / hreflang / sitemap 同步恢复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 重发成功回执"
+    },
+    {
+      "key": "pgReuseHitsLead",
+      "value": "该文本在 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseHitsTail",
+      "value": " 个页面出现：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseLead",
+      "value": "共 1 个译文（context = ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseMid",
+      "value": "，lang = ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseMoreSfx",
+      "value": " 等页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.reuse.moreSuffix"
+    },
+    {
+      "key": "pgReusePathSep",
+      "value": "、",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.reuse.pathSeparator"
+    },
+    {
+      "key": "pgReuseTail",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgStructInvalid",
+      "value": "页面文档结构不合法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.structureInvalid"
+    },
+    {
+      "key": "pgTrColComp",
+      "value": "组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html: 合并为一张编辑表后的「组件」列头（原每组 h2 的分组名）"
+    },
+    {
+      "key": "pgTrColField",
+      "value": "字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColOrigin",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColSource",
+      "value": "原文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColTarget",
+      "value": "译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrCountPrefix",
+      "value": "（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrCountSuffix",
+      "value": " 条）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrEmptyTitle",
+      "value": "没有可翻译的行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pgTrFilterAi",
+      "value": "只看 AI 翻译",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFilterAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFilterLabel",
+      "value": "筛选：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFilterMiss",
+      "value": "只看缺失",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFltCountPre",
+      "value": "（当前显示 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFltCountSfx",
+      "value": " 行）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFltManual",
+      "value": "只看人工",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrHeading",
+      "value": "多语言 · ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLangLabel",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLimitLead",
+      "value": "上限 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLimitRich",
+      "value": "；富文本译文需保留 HTML 标签（形态与原文一致）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLimitUnit",
+      "value": " 字节",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrOriginBlock",
+      "value": "全局块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.origin.block"
+    },
+    {
+      "key": "pgTrOriginTitle",
+      "value": "全站共享文本：改动后所有使用该块的页面同步生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrPgProgress",
+      "value": "本页完成度 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrProgLead",
+      "value": "全站完成度 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrProgTail",
+      "value": " 条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrReuseLead",
+      "value": "还用在另外 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrReuseTail",
+      "value": " 个页面（修改后全站同步生效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrRich",
+      "value": "富文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSaveAll",
+      "value": "保存全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSiteProgMid",
+      "value": "：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSrcFooter",
+      "value": "页脚块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.origin.footer"
+    },
+    {
+      "key": "pgTrSrcHeader",
+      "value": "页眉块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.origin.header"
+    },
+    {
+      "key": "pgTrStatusMiss",
+      "value": "缺失",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSwitchLang",
+      "value": "切换语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrTargetHint",
+      "value": "填写译文（留空则不写入）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrTranslated",
+      "value": "已翻译",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrUnsaved",
+      "value": "未保存：请先修正以下问题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "redirActDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirActMerge",
+      "value": "合并",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirAllDeleted",
+      "value": "已删除 %s 条重定向。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "redirAllSkipped",
+      "value": "%s 条重定向都未能删除，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "redirBack",
+      "value": "返回后台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirBulkDelAsk",
+      "value": "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html: 批量条删除确认"
+    },
+    {
+      "key": "redirChainNote",
+      "value": "检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColOwner",
+      "value": "归属",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColSource",
+      "value": "源路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColTarget",
+      "value": "目标路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColUpdated",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCreateSend",
+      "value": "新增重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCreateSrc",
+      "value": "源路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCreateTgt",
+      "value": "目标路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirEffective",
+      "value": "生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirInactive",
+      "value": "未生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirLblProject",
+      "value": "站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirListAria",
+      "value": "重定向列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirListTitle",
+      "value": "当前重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirLoop",
+      "value": "成环",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirLoopNotice",
+      "value": "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirMultihop",
+      "value": "多跳",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirNilAction",
+      "value": "去页面管理改 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html: 重定向列表为空时的空态动作（改 URL 时勾「保留旧链接」）"
+    },
+    {
+      "key": "redirNoProject",
+      "value": "还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirNonePicked",
+      "value": "没有勾选任何重定向，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "redirOkCreated",
+      "value": "重定向已新增。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOkDeleted",
+      "value": "重定向已删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOkMerged",
+      "value": "重定向链已合并为直达。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOwnerPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOwnerPres",
+      "value": "自动发布实例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOwnerUnk",
+      "value": "未知归属",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirPickPrjAct",
+      "value": "去页面管理建工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html: 未选到工程档的空态动作（重定向挂在工程下）"
+    },
+    {
+      "key": "redirPickPrjTtl",
+      "value": "还没有可管理的站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html: 未选到工程档的空态标题（原先是只有 desc 的残形）"
+    },
+    {
+      "key": "redirStatChain",
+      "value": "多跳",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirStatLive",
+      "value": "已生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirStatLoop",
+      "value": "成环",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirStatTotal",
+      "value": "重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirTargetNone",
+      "value": "访问面上没有重定向产物",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirTitle",
+      "value": "重定向管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    }
+  ]
+}

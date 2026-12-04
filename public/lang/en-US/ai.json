@@ -1,0 +1,2926 @@
+{
+  "module": "ai",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAIBadEvtKind",
+      "value": "Unsupported event kind",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "ErrAIBadFoldRng",
+      "value": "Invalid fold range; select it again",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrFoldRangeInvalid"
+    },
+    {
+      "key": "ErrAIBadParam",
+      "value": "Invalid request parameters",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrInvalidParam"
+    },
+    {
+      "key": "ErrAICipherNA",
+      "value": "No encryption secret configured; cannot store the API key",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrCipherUnavailable"
+    },
+    {
+      "key": "ErrAIDispNmNeed",
+      "value": "Display name is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrDisplayNameRequired"
+    },
+    {
+      "key": "ErrAIEmbedFail",
+      "value": "Embedding request failed",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
+      "key": "ErrAIEmptyEvent",
+      "value": "Event content cannot be empty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventContentEmpty"
+    },
+    {
+      "key": "ErrAIEmptyReply",
+      "value": "The model returned no content, please retry",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatEmptyReply"
+    },
+    {
+      "key": "ErrAIFoldEmpty",
+      "value": "Fold summary cannot be empty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrFoldSummaryEmpty"
+    },
+    {
+      "key": "ErrAIInternal",
+      "value": "Internal server error; please try again later",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrInternal"
+    },
+    {
+      "key": "ErrAIModelIdDup",
+      "value": "Duplicate model ID; check the list and save again",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrModelIDDuplicated"
+    },
+    {
+      "key": "ErrAIModelsFail",
+      "value": "Failed to fetch available models; check the API base URL and key",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrModelsFetchFailed"
+    },
+    {
+      "key": "ErrAINeedChatMD",
+      "value": "Please choose a provider and a model",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatModelRequired"
+    },
+    {
+      "key": "ErrAINeedInput",
+      "value": "Please enter a message",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatInputRequired"
+    },
+    {
+      "key": "ErrAINeedModel",
+      "value": "Model ID is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrModelIDRequired"
+    },
+    {
+      "key": "ErrAINeedProv",
+      "value": "Provider key is required (e.g. openai, deepseek)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProviderKeyRequired"
+    },
+    {
+      "key": "ErrAINeedScopes",
+      "value": "Select at least one permission",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: empty scopes on create"
+    },
+    {
+      "key": "ErrAINeedSess",
+      "value": "Session key is missing",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionKeyMissing"
+    },
+    {
+      "key": "ErrAINeedTokNm",
+      "value": "A purpose note is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: empty name on create"
+    },
+    {
+      "key": "ErrAINeedURL",
+      "value": "Set the API base URL before fetching available models",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrBaseURLRequired"
+    },
+    {
+      "key": "ErrAINeedVer",
+      "value": "Missing version number; refresh the page and try again",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrVersionRequired"
+    },
+    {
+      "key": "ErrAINoModelSel",
+      "value": "Select at least one model to add.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "ai_msg_presets.go: nothing selected (or all already present)"
+    },
+    {
+      "key": "ErrAINoPreset",
+      "value": "This provider has no built-in default models",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrNoBuiltinModels"
+    },
+    {
+      "key": "ErrAINoURLHost",
+      "value": "API base URL is missing a host name",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLHostMissing"
+    },
+    {
+      "key": "ErrAIProtoUnsup",
+      "value": "Unsupported API protocol",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProtocolUnsupported"
+    },
+    {
+      "key": "ErrAIProvKeyDup",
+      "value": "That provider key already exists",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProviderKeyExists"
+    },
+    {
+      "key": "ErrAIProvMiss",
+      "value": "Provider does not exist or was deleted",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProviderNotFound"
+    },
+    {
+      "key": "ErrAIRekeyURL",
+      "value": "Changing the API base URL requires re-entering the key",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrAPIKeyRequiredOnBaseURLChange"
+    },
+    {
+      "key": "ErrAISessArch",
+      "value": "The session is archived and no longer accepts writes",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionArchived"
+    },
+    {
+      "key": "ErrAISessChatNA",
+      "value": "Chat is not wired up, messages cannot be sent here",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatUnavailable"
+    },
+    {
+      "key": "ErrAISessClash",
+      "value": "This session was changed by someone else; refresh the page and try again",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionConflict"
+    },
+    {
+      "key": "ErrAISessMiss",
+      "value": "Session does not exist or was deleted",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionNotFound"
+    },
+    {
+      "key": "ErrAISessProv",
+      "value": "This session key is bound to another provider or model; use a different key",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionProviderMismatch"
+    },
+    {
+      "key": "ErrAITokExpPast",
+      "value": "The expiry must be in the future",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: expiry already past"
+    },
+    {
+      "key": "ErrAITokScope",
+      "value": "Contains an unknown permission",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: unknown scope entry"
+    },
+    {
+      "key": "ErrAITokenBad",
+      "value": "Invalid access token",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "ai",
+      "remark": "enums/ai_token_enums.go: ErrTokenInvalid"
+    },
+    {
+      "key": "ErrAITokenMiss",
+      "value": "Token not found or already deleted",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_token_enums.go: ErrTokenNotFound"
+    },
+    {
+      "key": "ErrAIToolDenied",
+      "value": "You do not have permission to do that",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrToolForbidden"
+    },
+    {
+      "key": "ErrAIToolRounds",
+      "value": "The model called tools too many times in a row and was stopped; please retry or rephrase",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionToolRoundsExceeded"
+    },
+    {
+      "key": "ErrAIToolRun",
+      "value": "The tool failed to run",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrToolRunFailed"
+    },
+    {
+      "key": "ErrAIURLScheme",
+      "value": "Only http / https are supported for the API base URL",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLSchemeUnsupported"
+    },
+    {
+      "key": "ErrAIUrlBad",
+      "value": "API base URL is malformed",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLMalformed"
+    },
+    {
+      "key": "ErrAIUrlDenied",
+      "value": "API base URL points to a private or reserved address; rejected",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLDenied"
+    },
+    {
+      "key": "ErrAIUrlNoDNS",
+      "value": "API base URL cannot be resolved",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLUnresolvable"
+    },
+    {
+      "key": "ErrAIVerClash",
+      "value": "This provider was changed by someone else; refresh the page and try again",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrVersionConflict"
+    },
+    {
+      "key": "MsgAIDeleted",
+      "value": "Deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgDeleted"
+    },
+    {
+      "key": "MsgAIModelList",
+      "value": "Fetched {n} available model(s), added {m}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsFetchedDetail (parameterised receipt)"
+    },
+    {
+      "key": "MsgAIModelsAdd",
+      "value": "Added {n} model(s).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "ai_msg_presets.go: append result"
+    },
+    {
+      "key": "MsgAIModelsBack",
+      "value": "Default models restored",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsRestored"
+    },
+    {
+      "key": "MsgAIModelsGot",
+      "value": "Available models fetched",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsFetched"
+    },
+    {
+      "key": "MsgAIModelsSave",
+      "value": "Model catalog saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsSaved"
+    },
+    {
+      "key": "MsgAISaved",
+      "value": "Saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgSaved"
+    },
+    {
+      "key": "MsgAISessAdded",
+      "value": "Event appended",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionAppended"
+    },
+    {
+      "key": "MsgAISessFolded",
+      "value": "That history span was folded",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionFolded"
+    },
+    {
+      "key": "MsgAISessRename",
+      "value": "Session updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionRenamed"
+    },
+    {
+      "key": "MsgAISessSent",
+      "value": "Message sent and the model replied",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionSent"
+    },
+    {
+      "key": "MsgAIStChanged",
+      "value": "Status updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgStatusChanged"
+    },
+    {
+      "key": "MsgMcpBadToken",
+      "value": "Invalid access token",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "ai",
+      "remark": "inbound/http/ai_handle.go: MCP JSON-RPC error (same text as ai.err.tokenInvalid, UI-domain key)"
+    },
+    {
+      "key": "MsgMcpRunFail",
+      "value": "The tool failed to run",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "inbound/http/ai_handle.go: MCP JSON-RPC content text (same text as ai.err.toolRunFailed, UI-domain key)"
+    },
+    {
+      "key": "aiActionDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: action button"
+    },
+    {
+      "key": "aiActionEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: action button"
+    },
+    {
+      "key": "aiApprovalNone",
+      "value": "No approvals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiApprovals",
+      "value": "Write approvals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiApprovalsNone",
+      "value": "No pending write approvals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiBlocksEmpty",
+      "value": "No data yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/ai/ui_blocks.html: empty state for the four block kinds"
+    },
+    {
+      "key": "aiBudgetCur",
+      "value": "Currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetEmpty",
+      "value": "No budget yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetHold",
+      "value": "Reserved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetLimit",
+      "value": "Limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetSpent",
+      "value": "Spent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetTitle",
+      "value": "Budget",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiCacheHitsNote",
+      "value": "Hit rate only holds over these calls; unreported ones are excluded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 分母说明"
+    },
+    {
+      "key": "aiCallsColLat",
+      "value": "Latency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: calls column header"
+    },
+    {
+      "key": "aiCallsColSt",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: calls column header"
+    },
+    {
+      "key": "aiCallsColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: calls column header"
+    },
+    {
+      "key": "aiCallsOk",
+      "value": "OK",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: call ok badge"
+    },
+    {
+      "key": "aiCallsTitle",
+      "value": "Recent calls",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: hover card calls section title"
+    },
+    {
+      "key": "aiCallsTokens",
+      "value": "Tokens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: calls column header (per-call usage)"
+    },
+    {
+      "key": "aiCallsTotal",
+      "value": "Total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: total calls prefix"
+    },
+    {
+      "key": "aiCallsUnit",
+      "value": "calls",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: total calls suffix"
+    },
+    {
+      "key": "aiCompacts",
+      "value": "Compactions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：已折叠次数"
+    },
+    {
+      "key": "aiConfirmDelete",
+      "value": "Delete this provider? Its model catalog will be deleted as well.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: delete confirmation"
+    },
+    {
+      "key": "aiContextWindow",
+      "value": "Context window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: field label"
+    },
+    {
+      "key": "aiCreatePreset",
+      "value": "Add provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: preset tab submit"
+    },
+    {
+      "key": "aiCreateSendCus",
+      "value": "Add model API",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: custom tab submit"
+    },
+    {
+      "key": "aiCreateTitle",
+      "value": "New provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: create form title"
+    },
+    {
+      "key": "aiCtxCostNote",
+      "value": "Summary tokens / all event tokens; above 2% long-term means folding too often",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 压缩开销说明"
+    },
+    {
+      "key": "aiDetailEvents",
+      "value": "Events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：事件条数"
+    },
+    {
+      "key": "aiDetailProv",
+      "value": "Provider / model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：供应商与模型"
+    },
+    {
+      "key": "aiDetailTitle",
+      "value": "Session detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情区标题"
+    },
+    {
+      "key": "aiDetailVisible",
+      "value": "Visible context",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：当前可见上下文的 token 数"
+    },
+    {
+      "key": "aiEmpty",
+      "value": "No AI provider configured yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: empty state"
+    },
+    {
+      "key": "aiEventData",
+      "value": "Payload",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiFabBackToDash",
+      "value": "Back to dashboard",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabFail",
+      "value": "Could not get an answer this time. Please try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabHistory",
+      "value": "All sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 面板右上角去会话页的链接"
+    },
+    {
+      "key": "aiFabImageRm",
+      "value": "Remove this image",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabPh",
+      "value": "Ask something… (Enter to send, Shift+Enter for a new line)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 输入框占位与无障碍名"
+    },
+    {
+      "key": "aiFabPickImage",
+      "value": "Add image",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabSend",
+      "value": "Send",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 提交按钮"
+    },
+    {
+      "key": "aiFabStop",
+      "value": "Stop",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabThinking",
+      "value": "Thinking… (this may take a few data queries)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabThought",
+      "value": "Reasoning",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabTitle",
+      "value": "Ask AI (this page)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 面板标题；「当前页面」要留着——它说明了上下文来源"
+    },
+    {
+      "key": "aiFabToggle",
+      "value": "Ask AI",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球按钮的无障碍名与提示"
+    },
+    {
+      "key": "aiFieldApiKey",
+      "value": "API key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: field label"
+    },
+    {
+      "key": "aiFieldBaseUrl",
+      "value": "API base URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: field label"
+    },
+    {
+      "key": "aiFieldDispName",
+      "value": "Display name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: field label"
+    },
+    {
+      "key": "aiFieldPreset",
+      "value": "Provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: field label"
+    },
+    {
+      "key": "aiFieldProtocol",
+      "value": "API protocol",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: field label"
+    },
+    {
+      "key": "aiFieldProvKey",
+      "value": "Provider key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: field label"
+    },
+    {
+      "key": "aiFieldSort",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: field label"
+    },
+    {
+      "key": "aiFieldStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: field label"
+    },
+    {
+      "key": "aiFieldTypes",
+      "value": "Input types",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: field label"
+    },
+    {
+      "key": "aiHitRateEmpty",
+      "value": "Provider does not report cache fields, hit rate unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 命中率说明（无数据时）"
+    },
+    {
+      "key": "aiHitRateNote",
+      "value": "Cached / reported cache calls; healthy range 95-97%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 命中率说明（有数据时）"
+    },
+    {
+      "key": "aiInputImage",
+      "value": "Images",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: input type option"
+    },
+    {
+      "key": "aiInputText",
+      "value": "Text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: input type option"
+    },
+    {
+      "key": "aiJobActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobAdd",
+      "value": "Create",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobApprovals",
+      "value": "Approvals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobBack",
+      "value": "Back to tasks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobCancel",
+      "value": "Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobCancelled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobCost",
+      "value": "Cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobCreate",
+      "value": "New task",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobDetail",
+      "value": "Details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobEventKind",
+      "value": "Event",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobEventSeq",
+      "value": "Seq",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobEvents",
+      "value": "Events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobFailCnt",
+      "value": "failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobGoal",
+      "value": "Goal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobGoalPh",
+      "value": "e.g. summarize the refund policy clauses about the seven-day window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobNoEvents",
+      "value": "No events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNoNodes",
+      "value": "No nodes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeError",
+      "value": "Failure reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeKey",
+      "value": "Node",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeResult",
+      "value": "Result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeRole",
+      "value": "Role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodes",
+      "value": "Role nodes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobPause",
+      "value": "Pause",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobPaused",
+      "value": "Paused",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobProgress",
+      "value": "Progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobReady",
+      "value": "Ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobResume",
+      "value": "Resume",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobRunCnt",
+      "value": "running",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobRunning",
+      "value": "Running",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobStart",
+      "value": "Start",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobSucceeded",
+      "value": "Succeeded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobToolCalls",
+      "value": "Tool calls",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobVerdicts",
+      "value": "Review verdicts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobView",
+      "value": "Task details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobWaiting",
+      "value": "Waiting reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobsEmpty",
+      "value": "No AI tasks yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobsTitle",
+      "value": "Task workflows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiMaxOutTokens",
+      "value": "Max output tokens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: field label"
+    },
+    {
+      "key": "aiMcpEndpTitle",
+      "value": "Endpoint",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 接入地址小节"
+    },
+    {
+      "key": "aiMcpSwConfirm",
+      "value": "Enable external access? Once enabled, external clients holding a token can read this site's business data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开启前的二次确认（不可逆后果要说清）"
+    },
+    {
+      "key": "aiMcpSwDisable",
+      "value": "Disable endpoint",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 按钮：关闭"
+    },
+    {
+      "key": "aiMcpSwEnable",
+      "value": "Enable endpoint",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 按钮：开启"
+    },
+    {
+      "key": "aiMcpSwOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开关状态徽标：关"
+    },
+    {
+      "key": "aiMcpSwOffDone",
+      "value": "External endpoint disabled (returns 404 within 5 seconds)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 关闭后的回执"
+    },
+    {
+      "key": "aiMcpSwOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开关状态徽标：开"
+    },
+    {
+      "key": "aiMcpSwOnDone",
+      "value": "External endpoint enabled (effective within 5 seconds)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开启后的回执"
+    },
+    {
+      "key": "aiMcpTitle",
+      "value": "MCP and external access",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 页面标题"
+    },
+    {
+      "key": "aiMcpToolColNm",
+      "value": "Tool",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具表头"
+    },
+    {
+      "key": "aiMcpToolDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具说明表头"
+    },
+    {
+      "key": "aiMcpToolEmpty",
+      "value": "No tools are registered (no module registered any tool at assembly time).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具空态"
+    },
+    {
+      "key": "aiMcpToolPerm",
+      "value": "Required permission",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具权限表头"
+    },
+    {
+      "key": "aiMcpToolSec",
+      "value": "Available tools",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具小节标题"
+    },
+    {
+      "key": "aiModelsAddRow",
+      "value": "Add model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: add row button"
+    },
+    {
+      "key": "aiModelsDetail",
+      "value": "Details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: expand details"
+    },
+    {
+      "key": "aiModelsDispNm",
+      "value": "Display name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: column title"
+    },
+    {
+      "key": "aiModelsEmpty",
+      "value": "No models yet. Use \"Fetch available models\" to pull candidates, or add them by hand.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: empty state"
+    },
+    {
+      "key": "aiModelsFetch",
+      "value": "Fetch available models",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: action button"
+    },
+    {
+      "key": "aiModelsModelId",
+      "value": "Model ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: column title"
+    },
+    {
+      "key": "aiModelsRestore",
+      "value": "Restore default models",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: action button"
+    },
+    {
+      "key": "aiModelsRmRow",
+      "value": "Remove this model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: row remove button"
+    },
+    {
+      "key": "aiModelsSave",
+      "value": "Save model catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: save button"
+    },
+    {
+      "key": "aiModelsTitle",
+      "value": "Model catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: section title"
+    },
+    {
+      "key": "aiNoAccess",
+      "value": "You have no access to any AI feature. Ask an administrator.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: empty state"
+    },
+    {
+      "key": "aiNoEvents",
+      "value": "This session has no events yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 空态"
+    },
+    {
+      "key": "aiNodeProof",
+      "value": "Evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiNodeTries",
+      "value": "Attempts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiNodeWait",
+      "value": "Pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiOperation",
+      "value": "Operation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiOverviewLink",
+      "value": "Usage overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/sessions.html"
+    },
+    {
+      "key": "aiOverviewTitle",
+      "value": "AI usage overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/overview.html"
+    },
+    {
+      "key": "aiPhApiKeyNew",
+      "value": "Stored encrypted once filled in; the page only reports whether it is set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: input placeholder"
+    },
+    {
+      "key": "aiPhApiKeySet",
+      "value": "Already set — enter a new value to replace it",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: input placeholder"
+    },
+    {
+      "key": "aiPhBaseUrl",
+      "value": "Provider default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: input placeholder"
+    },
+    {
+      "key": "aiPhBaseUrlCus",
+      "value": "e.g. https://gateway.example.com/v1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: base URL placeholder"
+    },
+    {
+      "key": "aiPhDisplayName",
+      "value": "e.g. DeepSeek",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: input placeholder"
+    },
+    {
+      "key": "aiPhModelDispNm",
+      "value": "Name shown in the list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: input placeholder"
+    },
+    {
+      "key": "aiPhModelId",
+      "value": "e.g. deepseek-chat",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: input placeholder"
+    },
+    {
+      "key": "aiPhPreset",
+      "value": "Select a provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: select placeholder"
+    },
+    {
+      "key": "aiPhProtoPreset",
+      "value": "Use the provider preset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: protocol placeholder"
+    },
+    {
+      "key": "aiPhProvKeyCus",
+      "value": "e.g. acme-gateway",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: provider key placeholder"
+    },
+    {
+      "key": "aiPickClose",
+      "value": "Close",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: close button"
+    },
+    {
+      "key": "aiPickEmpty",
+      "value": "The provider returned no model that can be added.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: empty candidates"
+    },
+    {
+      "key": "aiPickInCatalog",
+      "value": "Already in catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: already in catalog badge"
+    },
+    {
+      "key": "aiPickNoMatch",
+      "value": "No model matches.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: filtered empty"
+    },
+    {
+      "key": "aiPickNoPerm",
+      "value": "You do not have permission to add models.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "admin/ai/provider_picker.html: shown when ai:provider_models_append is absent"
+    },
+    {
+      "key": "aiPickSearch",
+      "value": "Search models",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: search placeholder"
+    },
+    {
+      "key": "aiPickSubmit",
+      "value": "Add selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: modal submit"
+    },
+    {
+      "key": "aiPickTitle",
+      "value": "Choose models to add",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: modal title"
+    },
+    {
+      "key": "aiPresetNamePh",
+      "value": "Leave blank to use the provider name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: display name placeholder"
+    },
+    {
+      "key": "aiProviderTitle",
+      "value": "Model providers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/providers.html"
+    },
+    {
+      "key": "aiReportTasks",
+      "value": "Report tasks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewActors",
+      "value": "writer / reviewer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewApprove",
+      "value": "Approve",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewEmpty",
+      "value": "No tasks awaiting review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewExpires",
+      "value": "Expires",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewJob",
+      "value": "Task",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewNote",
+      "value": "Review note (required when rejecting)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewReject",
+      "value": "Reject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewTarget",
+      "value": "Target",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewTitle",
+      "value": "Review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewVerdict",
+      "value": "Verdict",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiSaveProvider",
+      "value": "Save provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: save button"
+    },
+    {
+      "key": "aiSectionCustom",
+      "value": "Custom settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: custom section title"
+    },
+    {
+      "key": "aiSessAllModel",
+      "value": "All models",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: model filter"
+    },
+    {
+      "key": "aiSessAllProv",
+      "value": "All providers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: provider filter"
+    },
+    {
+      "key": "aiSessAllUser",
+      "value": "All creators",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: creator filter default"
+    },
+    {
+      "key": "aiSessColEvents",
+      "value": "Events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: column events"
+    },
+    {
+      "key": "aiSessColModel",
+      "value": "Model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: column model"
+    },
+    {
+      "key": "aiSessColProv",
+      "value": "Provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: column provider"
+    },
+    {
+      "key": "aiSessColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: column status"
+    },
+    {
+      "key": "aiSessColTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: column title"
+    },
+    {
+      "key": "aiSessColTokens",
+      "value": "Context tokens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: column context tokens"
+    },
+    {
+      "key": "aiSessEmpty",
+      "value": "No sessions yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: list empty"
+    },
+    {
+      "key": "aiSessListTitle",
+      "value": "Session list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: list title"
+    },
+    {
+      "key": "aiSessListTotal",
+      "value": "Total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: list count prefix"
+    },
+    {
+      "key": "aiSessSearchPh",
+      "value": "Search title or session key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: search placeholder"
+    },
+    {
+      "key": "aiSessStActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: status active"
+    },
+    {
+      "key": "aiSessStArch",
+      "value": "Archived",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: status archived"
+    },
+    {
+      "key": "aiSessStatusAll",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: status filter"
+    },
+    {
+      "key": "aiSessUpdated",
+      "value": "Last updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: column last updated"
+    },
+    {
+      "key": "aiSessUser",
+      "value": "Creator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: creator filter"
+    },
+    {
+      "key": "aiSessionTitle",
+      "value": "AI sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/sessions.html"
+    },
+    {
+      "key": "aiStDisabled",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: status badge"
+    },
+    {
+      "key": "aiStatCacheHits",
+      "value": "Calls reporting cache",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 用量卡标签（分母）"
+    },
+    {
+      "key": "aiStatCtxCost",
+      "value": "Summary share of context",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 用量卡标签（压缩开销）"
+    },
+    {
+      "key": "aiStatEvents",
+      "value": "Events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: stat events"
+    },
+    {
+      "key": "aiStatHitRate",
+      "value": "Prefix cache hit rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 用量卡标签（命中率）"
+    },
+    {
+      "key": "aiStatSessions",
+      "value": "Sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: stat sessions"
+    },
+    {
+      "key": "aiStatTokens",
+      "value": "Total tokens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: stat total tokens"
+    },
+    {
+      "key": "aiStatusEnabled",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: status badge"
+    },
+    {
+      "key": "aiTabCustom",
+      "value": "Custom model API",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: add tabs"
+    },
+    {
+      "key": "aiTabPreset",
+      "value": "Third-party model providers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: add tabs"
+    },
+    {
+      "key": "aiTaskAction",
+      "value": "Action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskApproved",
+      "value": "Approved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCancelled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCreate",
+      "value": "Create tasks from result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCreated",
+      "value": "Tasks created",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCreatedAt",
+      "value": "Created",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskDone",
+      "value": "Done",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskEvidence",
+      "value": "Evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskMarkDone",
+      "value": "Mark done",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskNote",
+      "value": "Approval note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskPending",
+      "value": "Pending review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskRejected",
+      "value": "Rejected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskReport",
+      "value": "Report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskSeverity",
+      "value": "Severity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksColTitle",
+      "value": "Task",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksColURL",
+      "value": "URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksEmpty",
+      "value": "No tasks yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksOpen",
+      "value": "Task center",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksPending",
+      "value": "Pending review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksTitle",
+      "value": "Tasks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTimeline",
+      "value": "Event timeline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 时间线小节标题"
+    },
+    {
+      "key": "aiTitle",
+      "value": "Models",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: page title"
+    },
+    {
+      "key": "aiTokColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（操作）"
+    },
+    {
+      "key": "aiTokColExpires",
+      "value": "Expires",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（过期）"
+    },
+    {
+      "key": "aiTokColName",
+      "value": "Purpose",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（用途）"
+    },
+    {
+      "key": "aiTokColPrefix",
+      "value": "Prefix",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（前缀）"
+    },
+    {
+      "key": "aiTokColScopes",
+      "value": "Scopes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（权限点）"
+    },
+    {
+      "key": "aiTokColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（状态）"
+    },
+    {
+      "key": "aiTokEmpty",
+      "value": "No tokens yet. Create one above; revoke it from this table later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌空态"
+    },
+    {
+      "key": "aiTokLastUsed",
+      "value": "Last used",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（最近使用）"
+    },
+    {
+      "key": "aiTokNever",
+      "value": "Never used",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 未使用占位"
+    },
+    {
+      "key": "aiTokNewExpires",
+      "value": "Expires (optional, valid through that day)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌过期日字段"
+    },
+    {
+      "key": "aiTokNewName",
+      "value": "Purpose note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌用途字段"
+    },
+    {
+      "key": "aiTokNewNamePh",
+      "value": "e.g. dsh local client",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai/mcp.html: 用途备注占位符"
+    },
+    {
+      "key": "aiTokNewScopes",
+      "value": "Select scopes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌权限点字段"
+    },
+    {
+      "key": "aiTokNewSection",
+      "value": "Create a token",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 生成令牌小节标题"
+    },
+    {
+      "key": "aiTokNewSubmit",
+      "value": "Create token",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 生成令牌按钮"
+    },
+    {
+      "key": "aiTokNoExpiry",
+      "value": "No expiry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 无过期占位"
+    },
+    {
+      "key": "aiTokNoScopes",
+      "value": "No tools are registered, so there is nothing to grant.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai/mcp.html: 无工具可授权"
+    },
+    {
+      "key": "aiTokOnceHint",
+      "value": "Copy it somewhere safe now. Only a hash is stored, so once this panel is gone the token cannot be recovered — you would create a new one.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 一次性明文提示正文"
+    },
+    {
+      "key": "aiTokOnceTitle",
+      "value": "This token is shown once",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 一次性明文提示标题"
+    },
+    {
+      "key": "aiTokRevoke",
+      "value": "Revoke",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 撤销按钮"
+    },
+    {
+      "key": "aiTokRevokeAsk",
+      "value": "Revoke this token? It stops working immediately and cannot be restored.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 撤销二次确认文案"
+    },
+    {
+      "key": "aiTokRevokeDone",
+      "value": "Token revoked (effective immediately)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai/mcp.html: 撤销成功回执"
+    },
+    {
+      "key": "aiTokSection",
+      "value": "Access tokens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌小节标题"
+    },
+    {
+      "key": "aiTokStRevoked",
+      "value": "Revoked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/ai/mcp_tokens.html: token status (revoked)"
+    },
+    {
+      "key": "aiTokStatusLive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/ai/mcp_tokens.html: token status (active)"
+    },
+    {
+      "key": "aiTokenStatNote",
+      "value": "Estimated from event bodies, not the live context",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: total tokens note"
+    },
+    {
+      "key": "aiToolNone",
+      "value": "No tool calls",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiToolOp",
+      "value": "Operation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiToolRead",
+      "value": "Readback",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiTrendEmpty",
+      "value": "No events in this period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: trend empty"
+    },
+    {
+      "key": "aiTrendOther",
+      "value": "Other",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: merged line in trend legend"
+    },
+    {
+      "key": "aiTrendPeak",
+      "value": "Peak",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: trend peak"
+    },
+    {
+      "key": "aiTrendTitle",
+      "value": "Token usage trend",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: trend title"
+    },
+    {
+      "key": "aiUsageNotSaved",
+      "value": "Not recorded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: events before 529"
+    },
+    {
+      "key": "aiUsageParts",
+      "value": "Token usage by provider / model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: hovercard title"
+    },
+    {
+      "key": "aiVerdictPass",
+      "value": "Pass",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiVerdictReject",
+      "value": "Reject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiVerdictRevise",
+      "value": "Revise",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiVerdicts",
+      "value": "Review verdicts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiVerdictsNone",
+      "value": "No review verdicts yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "auditAllStatus",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditAllStatus"
+    },
+    {
+      "key": "auditColArgs",
+      "value": "Arguments summary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColArgs"
+    },
+    {
+      "key": "auditColLatency",
+      "value": "Latency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColLatency"
+    },
+    {
+      "key": "auditColLen",
+      "value": "Result chars",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColLen"
+    },
+    {
+      "key": "auditColPruned",
+      "value": "Model result pruned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColPruned"
+    },
+    {
+      "key": "auditColResult",
+      "value": "Result summary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColResult"
+    },
+    {
+      "key": "auditColSession",
+      "value": "Session",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColSession"
+    },
+    {
+      "key": "auditColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColStatus"
+    },
+    {
+      "key": "auditColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColTime"
+    },
+    {
+      "key": "auditColTool",
+      "value": "Tool",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColTool"
+    },
+    {
+      "key": "auditEmptyDesc",
+      "value": "This shows tool calls from all accounts; a call appears here as soon as it happens.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditEmptyDesc"
+    },
+    {
+      "key": "auditEmptyMine",
+      "value": "This shows your own tool calls; a call appears here as soon as it happens.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditEmptyMine"
+    },
+    {
+      "key": "auditEmptyTitle",
+      "value": "No tool calls yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditEmptyTitle"
+    },
+    {
+      "key": "auditFilterPh",
+      "value": "Tool name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditFilterPh"
+    },
+    {
+      "key": "auditFilterTool",
+      "value": "Tool",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditFilterTool"
+    },
+    {
+      "key": "auditHint",
+      "value": "Arguments and results are summaries, not full text; long text is truncated. “Model result pruned” means the result handed to the model was pruned and is unrelated to summary truncation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditHint"
+    },
+    {
+      "key": "auditLead",
+      "value": "Read-only log: tools called by the signed-in account, newest first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditLead"
+    },
+    {
+      "key": "auditNo",
+      "value": "Not pruned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditNo"
+    },
+    {
+      "key": "auditSession",
+      "value": "Session ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditSession"
+    },
+    {
+      "key": "auditStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditStatus"
+    },
+    {
+      "key": "auditTitle",
+      "value": "Tool call audit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditTitle"
+    },
+    {
+      "key": "auditTotal",
+      "value": "Total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditTotal"
+    },
+    {
+      "key": "auditYes",
+      "value": "Pruned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditYes"
+    },
+    {
+      "key": "mcpAccessSet",
+      "value": "Access settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/mcp.html"
+    },
+    {
+      "key": "skCatalog",
+      "value": "Skill catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColError",
+      "value": "Error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColName",
+      "value": "Skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColStarted",
+      "value": "Started",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColVersion",
+      "value": "Version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skDisabled",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skEnabled",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoHits",
+      "value": "No citations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoResult",
+      "value": "No run result yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoRuns",
+      "value": "No runs yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoSkills",
+      "value": "No skills yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skParams",
+      "value": "Parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skParamsPh",
+      "value": "Parameters JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRecent",
+      "value": "Recent runs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skResult",
+      "value": "Run result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRun",
+      "value": "Run skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRunAction",
+      "value": "Run",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skTitle",
+      "value": "Skills",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "statusArgsErr",
+      "value": "Bad arguments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusArgsErr"
+    },
+    {
+      "key": "statusFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusFailed"
+    },
+    {
+      "key": "statusForbidden",
+      "value": "Forbidden",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusForbidden"
+    },
+    {
+      "key": "statusOk",
+      "value": "OK",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusOk"
+    }
+  ]
+}

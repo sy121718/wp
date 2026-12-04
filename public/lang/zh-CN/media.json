@@ -1,0 +1,558 @@
+{
+  "module": "media",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAttInUse",
+      "value": "该附件仍被页面引用，不能删除；请先解除引用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrAttachmentReferenced 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrAttMissing",
+      "value": "附件不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "ErrAttNotImage",
+      "value": "该附件不支持生成变体",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "ErrDlNonLocal",
+      "value": "仅本地存储支持打包下载",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "ErrDownloadFail",
+      "value": "打包下载失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "ErrDownloadNil",
+      "value": "请选择要下载的附件",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "ErrFileCatCycle",
+      "value": "不能把文件分类挂到自身或自己的下级分类下",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryCycle（media.go:429 父级不能是自己 / :441 不能移动到自己的子分类下）"
+    },
+    {
+      "key": "ErrFileCatMiss",
+      "value": "文件分类不存在，可能已被其他管理员删除",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryNotFound（media.go:54 / :402 / :470 / :500）"
+    },
+    {
+      "key": "ErrMedBadCursor",
+      "value": "翻页游标已失效，请重新进入媒体库列表",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrMediaCursorInvalid（media.go:204 / :208 / :212 / :216）"
+    },
+    {
+      "key": "ErrMedCatDup",
+      "value": "同一上级下已有同名的文件分类，请换一个名称",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryNameDuplicated（media.go:373 / :419）"
+    },
+    {
+      "key": "ErrMedCatKids",
+      "value": "该文件分类下还有子分类，请先删除或移走子分类",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryHasChildren（media.go:477）"
+    },
+    {
+      "key": "ErrMedCatName",
+      "value": "请填写文件分类名称",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryNameRequired（media.go:360 分类名称不能为空）"
+    },
+    {
+      "key": "ErrMedCatParent",
+      "value": "选定的上级文件分类不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrFileCategoryParentNotFound（media.go:364 / :433）"
+    },
+    {
+      "key": "ErrReplaceFail",
+      "value": "换图失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrReplaceFailed 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrSwapExtDiff",
+      "value": "换图时扩展名必须与原文件一致，否则已引用该地址的页面会失效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrReplaceExtMismatch 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrSwapNoNotify",
+      "value": "换图已生效，但通知引用方重建失败，请手动重建引用了该附件的页面",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "media",
+      "remark": "internal/module/media/enums/media_enums.go: ErrReplaceStaleNotifyFailed 此前无任何语言的词条；会在换图成功后通知失败路径返回（media.go:564 / :629）"
+    },
+    {
+      "key": "ErrUploadEmpty",
+      "value": "上传文件不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "ErrUploadFailed",
+      "value": "文件上传失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "ErrVarNonLocal",
+      "value": "仅本地存储支持该操作",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "MsgBadRequest",
+      "value": "请求参数错误",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "MsgSuccess",
+      "value": "操作成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/media/enums/media_enums.go"
+    },
+    {
+      "key": "medActionClose",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medActionSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medActionUpload",
+      "value": "上传文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medBatchDl",
+      "value": "批量下载",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medBulkAll",
+      "value": "全选当前页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: grid select-all label"
+    },
+    {
+      "key": "medBulkAllAria",
+      "value": "全选当前页附件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: select-all checkbox aria label"
+    },
+    {
+      "key": "medBulkDelete",
+      "value": "批量删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: batch delete button"
+    },
+    {
+      "key": "medBulkSelected",
+      "value": "已选 0 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: bulk bar initial count"
+    },
+    {
+      "key": "medCatParent",
+      "value": "上级分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medCategoryName",
+      "value": "分类名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: row actions column header"
+    },
+    {
+      "key": "medColCategory",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColFile",
+      "value": "文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColSize",
+      "value": "大小",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medColType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medDetailTitle",
+      "value": "附件详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medDlScope",
+      "value": "下载选中附件的资源包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: batch download title (covers non-image local files)"
+    },
+    {
+      "key": "medEmpty",
+      "value": "还没有文件，点右上「上传文件」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medFilterLabel",
+      "value": "文件名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: search field label"
+    },
+    {
+      "key": "medHeading",
+      "value": "媒体库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: 页面标题（模板兜底逐字照抄）"
+    },
+    {
+      "key": "medListAria",
+      "value": "媒体列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media/media.html: table region aria label"
+    },
+    {
+      "key": "medPagerLabel",
+      "value": "分页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medPagerNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medPagerPrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medSearchHint",
+      "value": "搜索文件名…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeNew",
+      "value": "新建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeNewCat",
+      "value": "新建分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeSearchPh",
+      "value": "搜索分类…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medTreeTitle",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medUplDropHint",
+      "value": "拖拽文件到此处，或点击选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medUploadCatLbl",
+      "value": "归类到分类：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medUploadedAt",
+      "value": "上传时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medVarFailed",
+      "value": "生成失败（failed）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.failed"
+    },
+    {
+      "key": "medVarMissing",
+      "value": "无变体记录（missing）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.missing"
+    },
+    {
+      "key": "medVarPending",
+      "value": "排队中（pending）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.pending"
+    },
+    {
+      "key": "medVarProc",
+      "value": "生成中（processing）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.variantStatus.processing"
+    },
+    {
+      "key": "medViewGrid",
+      "value": "网格视图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medViewList",
+      "value": "列表视图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/media.html"
+    },
+    {
+      "key": "medZipBadPath",
+      "value": "原图存储路径非法，无法打包。\n",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.originalPathInvalid"
+    },
+    {
+      "key": "medZipDir",
+      "value": "目录：{name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.dir"
+    },
+    {
+      "key": "medZipOrigMiss",
+      "value": "原图物理文件已缺失，仅剩元数据。\n",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.originalMissing"
+    },
+    {
+      "key": "medZipReadFail",
+      "value": "文件读取失败： {name}\n",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.readFailed"
+    },
+    {
+      "key": "medZipRegenHint",
+      "value": "可在媒体库详情页点「重新生成变体」，生成完成后重新下载。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.regenHint"
+    },
+    {
+      "key": "medZipStatus",
+      "value": "状态：{name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.status"
+    },
+    {
+      "key": "medZipTitle",
+      "value": "go_wp 媒体资源包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.title"
+    },
+    {
+      "key": "medZipVarType",
+      "value": "内容：{name} 变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.variantType"
+    },
+    {
+      "key": "medZipVariantNA",
+      "value": "说明：该变体文件当前不可用，原图见 original/ 目录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.package.variantUnavailable"
+    }
+  ]
+}

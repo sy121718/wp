@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/viper"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 )
 
@@ -33,6 +34,7 @@ var (
 type initConfig struct {
 	autoRefresh     bool
 	refreshInterval time.Duration
+	syncDefaults    bool
 }
 
 func Init(v *viper.Viper) error {
@@ -50,6 +52,15 @@ func Init(v *viper.Viper) error {
 	initMu.Unlock()
 
 	if !alreadyInited {
+		if cfg.syncDefaults {
+			db, dbErr := database.GetDB()
+			if dbErr != nil {
+				return fmt.Errorf("词条种子同步需要数据库: %w", dbErr)
+			}
+			if _, syncErr := SyncDefaults(context.Background(), db); syncErr != nil {
+				return fmt.Errorf("词条种子同步失败: %w", syncErr)
+			}
+		}
 		if err := LoadCache(); err != nil {
 			return fmt.Errorf("failed to load i18n cache: %w", err)
 		}
@@ -157,9 +168,13 @@ func parseInitConfig(v *viper.Viper) (initConfig, error) {
 	cfg := initConfig{
 		autoRefresh:     false,
 		refreshInterval: 20 * time.Second,
+		syncDefaults:    true,
 	}
 	if v == nil {
 		return cfg, nil
+	}
+	if v.IsSet("i18n.sync_defaults") {
+		cfg.syncDefaults = v.GetBool("i18n.sync_defaults")
 	}
 
 	cfg.autoRefresh = v.GetBool("i18n.auto_refresh")

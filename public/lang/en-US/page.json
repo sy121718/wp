@@ -1,0 +1,2006 @@
+{
+  "module": "page",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrBadDocument",
+      "value": "The page draft document is invalid.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrInvalidDocument had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlueprintBad",
+      "value": "The blueprint does not exist or has no available version. Choose another blueprint.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrBlueprintInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "ErrBlueprintNA",
+      "value": "The blueprint feature is not available in this deployment, so pages cannot be created from a blueprint.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrBlueprintUnavailable had no i18n entry in any language"
+    },
+    {
+      "key": "ErrDraftClash",
+      "value": "The draft has been updated elsewhere. Refresh the page and try again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrDraftVersionConflict had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrInputMoved",
+      "value": "The page content or its dependencies changed while you were working, so this change was abandoned. Refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrInputMoved (page_publish.go:298 / :1220, captured input generation went stale)"
+    },
+    {
+      "key": "ErrInvalid",
+      "value": "Invalid input. Both source and target must be absolute site paths and must differ.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrInvalidPath",
+      "value": "The page path is invalid.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrInvalidPath had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrInvalidSlot",
+      "value": "The slot key is not in the allowed set; go back to the list and choose another one",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: whitelisted (pageFacingKeys) but had no i18n entry"
+    },
+    {
+      "key": "ErrKeepDefLang",
+      "value": "The site default language cannot be excluded: its artifact carries x-default, and the \"default language has no prefix\" path mapping is anchored on it.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrCannotExcludeDefaultLang"
+    },
+    {
+      "key": "ErrLangExclDup",
+      "value": "This language is already excluded from this page; no need to repeat the operation.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrLangAlreadyExcluded"
+    },
+    {
+      "key": "ErrLangNotExcl",
+      "value": "This language is not excluded from this page, so there is nothing to restore.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrLangNotExcluded"
+    },
+    {
+      "key": "ErrLoop",
+      "value": "This redirect would form a loop back to its source, where visitors hit too-many-redirects, so it was refused.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrNoStagedArtf",
+      "value": "There is no staged artifact yet; build the page first.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrNoStagedArtifact had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrNotSeen",
+      "value": "This redirect does not exist (it may have been deleted). The list has been refreshed.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrOccupied",
+      "value": "The source path is taken. Pick a path no page or redirect uses.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrPageLangExcl",
+      "value": "This language is already excluded from this page.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrPageLangExcluded"
+    },
+    {
+      "key": "ErrPageNotFound",
+      "value": "Page not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrPageNotFound had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrPathOccupied",
+      "value": "That page path is already taken.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrPathOccupied had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrRebuildBusy",
+      "value": "Too many pages need rebuilding for a single pass. The remaining pages are left for the next rebuild; try again later.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRebuildOverloaded (page_dependency.go:169 / page_publish.go:2758, build queue unavailable)"
+    },
+    {
+      "key": "ErrRebuildNeed",
+      "value": "The draft has changed; rebuild before publishing.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRebuildRequired had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrRedirClash",
+      "value": "That path is no longer a redirect owned by this page. Refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectConflict (page_redirect.go:192 / :219, route owner is no longer a redirect)"
+    },
+    {
+      "key": "ErrRedirFailed",
+      "value": "Operation failed. Internal server error, see the service log.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrRedirMissing",
+      "value": "This redirect no longer exists; it may have been deleted.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectNotFound had no i18n entry in any language"
+    },
+    {
+      "key": "ErrRedirTaken",
+      "value": "That source path is already taken; another redirect cannot use it.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectOccupied had no i18n entry in any language"
+    },
+    {
+      "key": "ErrRedirTgtMiss",
+      "value": "The target path does not exist or is not live yet. Make sure the target page has been published.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectTargetMiss had no i18n entry in any language"
+    },
+    {
+      "key": "ErrRedirectLoop",
+      "value": "This redirect would create a loop and was rejected.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectLoop had no i18n entry in any language"
+    },
+    {
+      "key": "ErrRedirectNA",
+      "value": "Redirect management is not available in this deployment.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRedirectUnavailable had no i18n entry in any language"
+    },
+    {
+      "key": "ErrRevertNoTgt",
+      "value": "The rollback target artifact does not exist.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRollbackTargetMiss had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrRevisionMiss",
+      "value": "That revision does not exist. Another administrator may have cleaned it up; refresh the page and try again.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: ErrRevisionNotFound (pages_handle.go:695 ListRevisions)"
+    },
+    {
+      "key": "ErrSlotPageMiss",
+      "value": "The page to bind does not exist, has been deleted, or does not belong to the current project",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go: whitelisted (pageFacingKeys) but had no i18n entry"
+    },
+    {
+      "key": "ErrTargetMiss",
+      "value": "The target path does not exist or is not published. Redirects may only point at a live path.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "ErrUnavail",
+      "value": "Redirect management is not wired (no route contract), so nothing was changed.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "MsgBuildReady",
+      "value": "Build finished; the artifact is staged.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgBuildReady had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgDelConfirm",
+      "value": "Delete this redirect? The old path will return 404 (you can add it back by hand).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "MsgDraftSaved",
+      "value": "Draft saved.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgDraftSaved had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgFieldNeed",
+      "value": "Required fields cannot be empty.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgFieldRequired had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgPageCreated",
+      "value": "Page created.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgPageCreated had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgPageDeleted",
+      "value": "Page deleted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgPageDeleted had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgPageDetail",
+      "value": "Page loaded.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgPageDetail had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgPageTrsTitle",
+      "value": "Translations",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgPageTranslationsTitle had no i18n entry in any language"
+    },
+    {
+      "key": "MsgPagesTitle",
+      "value": "Pages",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgPagesTitle had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgPublished",
+      "value": "Published.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgPublished had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgRedirCreated",
+      "value": "Redirect created.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRedirectCreated had no i18n entry in any language"
+    },
+    {
+      "key": "MsgRedirDeleted",
+      "value": "Redirect deleted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRedirectDeleted had no i18n entry in any language"
+    },
+    {
+      "key": "MsgRedirMerged",
+      "value": "Redirect chain merged.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRedirectMerged had no i18n entry in any language"
+    },
+    {
+      "key": "MsgRevListed",
+      "value": "Page revisions loaded.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRevisionsListed had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgRollbackDone",
+      "value": "Rolled back.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgRollbackDone had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgSlotBound",
+      "value": "System page bound.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgSiteSlotBound had no i18n entry in any language"
+    },
+    {
+      "key": "MsgSlotUnbound",
+      "value": "System page unbound.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go: MsgSiteSlotUnbound had no i18n entry in any language"
+    },
+    {
+      "key": "MsgTrDocInvalid",
+      "value": "The page draft cannot be parsed. Fix the page in the workbench first.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationDocInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "MsgTrInvalid",
+      "value": "The submitted data is incomplete. Refresh the page and try again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "MsgTrLangBad",
+      "value": "The target language is not enabled. Enable it in the site settings first.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationLangInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "MsgTrPageId",
+      "value": "Invalid request parameters.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgTrProjNeeded",
+      "value": "Select a site project first",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgTrSaveFailed",
+      "value": "Saving the translation failed. Please try again later.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSaveFailed had no i18n entry in any language"
+    },
+    {
+      "key": "MsgTrScanLimit",
+      "value": "The site has more pages than the scan limit, so only this page is counted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSiteScanTooMany had no i18n entry in any language"
+    },
+    {
+      "key": "MsgTrScanSkip",
+      "value": "Site-wide statistics are unavailable right now; only this page is counted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSiteScanSkipped had no i18n entry in any language"
+    },
+    {
+      "key": "MsgTrStale",
+      "value": "The source text has changed. Refresh the page and translate again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationStale had no i18n entry in any language"
+    },
+    {
+      "key": "MsgURLUpdated",
+      "value": "URL updated.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/enums/page_enums.go: MsgURLUpdated had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "editNewPage",
+      "value": "Edit the new page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "新建页面后进入对应工作台"
+    },
+    {
+      "key": "firstPage",
+      "value": "Create first page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "新建工程后进入第一页表单"
+    },
+    {
+      "key": "pTransInvalid",
+      "value": "The submitted data is incomplete. Refresh the page and try again.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pTransLangBad",
+      "value": "The target language is not enabled. Enable it in the site settings first.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationLangInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pTransSaveFail",
+      "value": "Saving the translation failed. Please try again later.",
+      "scope": "enum",
+      "httpCode": 500,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationSaveFailed had no i18n entry in any language"
+    },
+    {
+      "key": "pTransStale",
+      "value": "The source text has changed. Refresh the page and translate again.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationStale had no i18n entry in any language"
+    },
+    {
+      "key": "pgBulkDelAsk",
+      "value": "Delete the selected pages? Their published paths go offline with them (old links return 404), and drafts and artifacts are deleted too.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 批量条删除确认"
+    },
+    {
+      "key": "pgBulkDeleted",
+      "value": "Deleted %s page(s).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPgMissID",
+      "value": "Missing page id; nothing was deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPgNoneSel",
+      "value": "No page selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPgPartial",
+      "value": "Deleted %s; %s could not be deleted (possibly already deleted, or path cleanup failed).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkRedirPart",
+      "value": "Deleted %s; %s could not be deleted (no longer exists, or the public face is unavailable).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "pgBulkSkipped",
+      "value": "None of the %s page(s) could be deleted; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgCreateHeading",
+      "value": "New page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgCreateSubmit",
+      "value": "Create page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgDelPrefix",
+      "value": "Delete the page \"",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 单页删除确认 ①（前缀）"
+    },
+    {
+      "key": "pgDelSuffix",
+      "value": "\"? Its published paths go offline (old links return 404).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 单页删除确认 ②（后缀）"
+    },
+    {
+      "key": "pgDepthExceeded",
+      "value": "Top-level node {index} is {depth} levels deep, which is over the limit of {max} levels (the nesting has run away; simplify the structure).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.nodeDepthExceed"
+    },
+    {
+      "key": "pgDetailCfgBad",
+      "value": "The page settings are invalid.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.settingsInvalid"
+    },
+    {
+      "key": "pgDetailNodeBad",
+      "value": "Top-level node {index} has an invalid configuration.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.nodeInvalid"
+    },
+    {
+      "key": "pgDocumentEmpty",
+      "value": "The page document is empty, so there is nothing to save.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.documentEmpty"
+    },
+    {
+      "key": "pgFormPathNeed",
+      "value": "Page path is required; nothing was created.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/pages_handle.go: 新建页面缺草稿路径（?err= 回执）"
+    },
+    {
+      "key": "pgHistLoadFail",
+      "value": "Loading failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.pages.history.loadFailed"
+    },
+    {
+      "key": "pgImpactBuild",
+      "value": "build / publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败阶段 build"
+    },
+    {
+      "key": "pgImpactHeading",
+      "value": "Site-wide rebuild",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建卡标题"
+    },
+    {
+      "key": "pgImpactLead",
+      "value": "(the list shows only the first ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 截断清单说明 ①（拼接段，中英均以空格结尾）"
+    },
+    {
+      "key": "pgImpactNAShort",
+      "value": "The list is unavailable; see the notice above.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "pgImpactNone",
+      "value": "Nothing is pending a rebuild right now: page artifacts across every site project match the latest content.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 无待重建页面时空态"
+    },
+    {
+      "key": "pgImpactNumTail",
+      "value": " pages have updates that are not published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建计数（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "pgImpactPlan",
+      "value": "planning (site language list or previous publish scope unreadable)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败阶段 plan"
+    },
+    {
+      "key": "pgImpactRegFail",
+      "value": "Last automatic rebuild failed: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败提示前缀"
+    },
+    {
+      "key": "pgImpactTail",
+      "value": " items; the rest are counted only. Rebuild these pages and the new content appears on the live site.)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "pgImpactUnavail",
+      "value": "The site-wide rebuild list could not be read this time (logged). Refresh to retry; the page list below is unaffected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建读取失败时的降级说明"
+    },
+    {
+      "key": "pgImpactUnpub",
+      "value": "Never published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建清单「未上线」标记"
+    },
+    {
+      "key": "pgLangsActExcl",
+      "value": "Exclude",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行内动作「排除」 (en)"
+    },
+    {
+      "key": "pgLangsActKeep",
+      "value": "Always published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：默认语言不可排除的提示 (en)"
+    },
+    {
+      "key": "pgLangsActRepub",
+      "value": "Republish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 language panel: explicit republish button"
+    },
+    {
+      "key": "pgLangsActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「操作」 (en)"
+    },
+    {
+      "key": "pgLangsColLang",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「语言」 (en)"
+    },
+    {
+      "key": "pgLangsColNote",
+      "value": "Note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「说明」 (en)"
+    },
+    {
+      "key": "pgLangsDraft",
+      "value": "Not published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行状态「未发布」 (en)"
+    },
+    {
+      "key": "pgLangsEmpty",
+      "value": "This page has no languages to show yet (the site language list is empty).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：空态整行 (en)"
+    },
+    {
+      "key": "pgLangsExcl",
+      "value": "Excluded (no output)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行状态「已排除」 (en)"
+    },
+    {
+      "key": "pgLangsExcluded",
+      "value": "Language excluded and its artifacts taken offline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：排除成功回执 (en)"
+    },
+    {
+      "key": "pgLangsNoteDef",
+      "value": "Site default language, always published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：默认语言行的说明 (en)"
+    },
+    {
+      "key": "pgLangsPub",
+      "value": "Published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行状态「已发布」 (en)"
+    },
+    {
+      "key": "pgLangsRestore",
+      "value": "Restore",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：行内动作「恢复」 (en)"
+    },
+    {
+      "key": "pgLangsRestored",
+      "value": "Exclusion lifted: the language participates in the output of this page again (use the normal publish entry to put it back online)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：恢复成功回执 (en)"
+    },
+    {
+      "key": "pgLangsStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：表头「状态」 (en)"
+    },
+    {
+      "key": "pgLangsTitle",
+      "value": "Language output scope",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 语言面板：面板标题（该页语言产出范围） (en)"
+    },
+    {
+      "key": "pgListActEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListActLive",
+      "value": "Live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListActOpen",
+      "value": "Open page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Page list: live page when published, draft render otherwise"
+    },
+    {
+      "key": "pgListActionTrs",
+      "value": "Translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListBlankPage",
+      "value": "Blank page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListBpTitle",
+      "value": "Initialize the page structure from a blueprint",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColKind",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColProj",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pgListColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListColVer",
+      "value": "Draft version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListEmptyTtl",
+      "value": "No pages yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pgListFilterPrj",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 筛选栏的工程下拉标签"
+    },
+    {
+      "key": "pgListFltLang",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Batch 2 page list: language dimension filter"
+    },
+    {
+      "key": "pgListFltReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 筛选栏重置链接"
+    },
+    {
+      "key": "pgListFltSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 筛选栏提交按钮"
+    },
+    {
+      "key": "pgListLangAll",
+      "value": "All languages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Batch 2 page list: no language filter"
+    },
+    {
+      "key": "pgListLangState",
+      "value": "Output status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Batch 2 page list: output status of that language"
+    },
+    {
+      "key": "pgListLastError",
+      "value": "The last operation did not finish:",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 页顶错误前缀"
+    },
+    {
+      "key": "pgListListHead",
+      "value": "Page list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListNilPrjTtl",
+      "value": "This site project has no pages yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html: 指定工程后无页面的空态标题（与「还没有页面」两档）"
+    },
+    {
+      "key": "pgListNoProject",
+      "value": "Create a site project first, then add pages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListPathHint",
+      "value": "Page path, e.g. /about",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListPrjNamePh",
+      "value": "Site project name, e.g. Marketing site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListStaged",
+      "value": "Staged for publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListStale",
+      "value": "Changes not published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListStatusPub",
+      "value": "Published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListTableAria",
+      "value": "Page list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgListTrMisses",
+      "value": "Missing translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Pages list entry: missing content translations report (U2)"
+    },
+    {
+      "key": "pgListUpdatedAt",
+      "value": "Updated at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgMissActCancel",
+      "value": "Cancel this language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 action: take this page out of that language"
+    },
+    {
+      "key": "pgMissActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 column: actions"
+    },
+    {
+      "key": "pgMissBack",
+      "value": "Back to pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 back link"
+    },
+    {
+      "key": "pgMissCanceled",
+      "value": "Language cancelled: its artifacts went offline and it left the switcher / hreflang / sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 cancel success receipt"
+    },
+    {
+      "key": "pgMissColLang",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 column: language"
+    },
+    {
+      "key": "pgMissColMisses",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 column: missing"
+    },
+    {
+      "key": "pgMissColPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 column: page"
+    },
+    {
+      "key": "pgMissEmpty",
+      "value": "No missing translations: every produced language resolved all its strings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 empty state"
+    },
+    {
+      "key": "pgMissFilterPrj",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 缺译报告：工程筛选标签 (en)"
+    },
+    {
+      "key": "pgMissFltSubmit",
+      "value": "Query",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 缺译报告：筛选提交按钮 (en)"
+    },
+    {
+      "key": "pgMissPicks",
+      "value": "candidate fields",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 reference label (candidate fields, not a denominator)"
+    },
+    {
+      "key": "pgMissTitle",
+      "value": "Missing content translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 missing-translation report title"
+    },
+    {
+      "key": "pgMissUnit",
+      "value": "lookup misses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "U2 miss unit (lookup misses, not a percentage)"
+    },
+    {
+      "key": "pgNoLangTitle",
+      "value": "No page matches this status in that language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Batch 2 page list: empty state title for language filter"
+    },
+    {
+      "key": "pgProjNameReq",
+      "value": "Project name is required; nothing was created.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/pages_handle.go: 新建站点工程缺名称（?err= 回执）"
+    },
+    {
+      "key": "pgProjNewSubmit",
+      "value": "Create project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgProjNewTitle",
+      "value": "New site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptAction",
+      "value": "The converger sweeps once a minute; if the backlog persists, check the service log (scene=publication) and the consistency of live paths before acting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptLastSync",
+      "value": "Last convergence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptOldest",
+      "value": "Oldest waiting for",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRcptPending",
+      "value": "Pending publication receipts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgRepubDone",
+      "value": "Language republished: artifacts are live again and it is back in the switcher / hreflang / sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "V4 republish success receipt"
+    },
+    {
+      "key": "pgReuseHitsLead",
+      "value": "This text appears on ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseHitsTail",
+      "value": " pages: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseLead",
+      "value": "1 shared translation (context = ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseMid",
+      "value": ", lang = ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgReuseMoreSfx",
+      "value": " and more pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.reuse.moreSuffix"
+    },
+    {
+      "key": "pgReusePathSep",
+      "value": ", ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.reuse.pathSeparator"
+    },
+    {
+      "key": "pgReuseTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgStructInvalid",
+      "value": "The page document structure is invalid.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page.detail.structureInvalid"
+    },
+    {
+      "key": "pgTrColComp",
+      "value": "Component",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html: 合并为一张编辑表后的「组件」列头（原每组 h2 的分组名）"
+    },
+    {
+      "key": "pgTrColField",
+      "value": "Field",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColOrigin",
+      "value": "Origin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrColTarget",
+      "value": "Translation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrCountPrefix",
+      "value": "(",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrCountSuffix",
+      "value": " rows)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrEmptyTitle",
+      "value": "No rows to translate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pgTrFilterAi",
+      "value": "AI translated only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFilterAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFilterLabel",
+      "value": "Filter: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFilterMiss",
+      "value": "Missing only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFltCountPre",
+      "value": "(",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFltCountSfx",
+      "value": " rows shown)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrFltManual",
+      "value": "Manual only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrHeading",
+      "value": "Translations · ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLangLabel",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLimitLead",
+      "value": "Limit ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLimitRich",
+      "value": "; a rich text translation must keep the HTML tags (same shape as the source)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrLimitUnit",
+      "value": " bytes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrOriginBlock",
+      "value": "Global block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.origin.block"
+    },
+    {
+      "key": "pgTrOriginTitle",
+      "value": "Site-wide shared text: editing it updates every page that uses this block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrPgProgress",
+      "value": "Page progress ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrProgLead",
+      "value": "Site progress for ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrProgTail",
+      "value": " entries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrReuseLead",
+      "value": "Also used on ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrReuseTail",
+      "value": " other pages (edits apply site-wide)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrRich",
+      "value": "Rich text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSaveAll",
+      "value": "Save all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSiteProgMid",
+      "value": ": ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSrcFooter",
+      "value": "Footer block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.origin.footer"
+    },
+    {
+      "key": "pgTrSrcHeader",
+      "value": "Header block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.page_translations.origin.header"
+    },
+    {
+      "key": "pgTrStatusMiss",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrSwitchLang",
+      "value": "Switch language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrTargetHint",
+      "value": "Enter the translation (leave blank to skip this row)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrTranslated",
+      "value": "Translated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgTrUnsaved",
+      "value": "Not saved: fix the following problems first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "redirActDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirActMerge",
+      "value": "Merge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirAllDeleted",
+      "value": "Deleted %s redirect(s).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "redirAllSkipped",
+      "value": "None of the %s redirect(s) could be deleted; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "redirBack",
+      "value": "Back to admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirBulkDelAsk",
+      "value": "Delete the selected redirects? The old paths they cover return 404 (pages and artifacts are unaffected, and you can add them back by hand).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html: 批量条删除确认"
+    },
+    {
+      "key": "redirChainNote",
+      "value": "Multi-hop chains detected: A to B and B to C makes visitors hop twice. Use Merge on that row to point straight at the final target.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColOwner",
+      "value": "Owner",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColSource",
+      "value": "Source path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColTarget",
+      "value": "Target path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirColUpdated",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCreateSend",
+      "value": "Add redirect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCreateSrc",
+      "value": "Source path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCreateTgt",
+      "value": "Target path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirEffective",
+      "value": "Live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirInactive",
+      "value": "Not live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirLblProject",
+      "value": "Site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirListAria",
+      "value": "Redirect list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirListTitle",
+      "value": "Current redirects",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirLoop",
+      "value": "Looping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirLoopNotice",
+      "value": "Some redirects loop (they point at each other), so visitors hit too-many-redirects. Delete or fix one of them.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirMultihop",
+      "value": "Multi-hop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirNilAction",
+      "value": "Open page management to change a URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html: 重定向列表为空时的空态动作（改 URL 时勾「保留旧链接」）"
+    },
+    {
+      "key": "redirNoProject",
+      "value": "No site project yet - create one under Page management, redirects belong to a project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirNonePicked",
+      "value": "No redirect selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+    },
+    {
+      "key": "redirOkCreated",
+      "value": "Redirect added.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOkDeleted",
+      "value": "Redirect deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOkMerged",
+      "value": "Redirect chain merged into a direct hop.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOwnerPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOwnerPres",
+      "value": "Auto-published instance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirOwnerUnk",
+      "value": "Unknown owner",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirPickPrjAct",
+      "value": "Create a project in page management",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html: 未选到工程档的空态动作（重定向挂在工程下）"
+    },
+    {
+      "key": "redirPickPrjTtl",
+      "value": "No site project to manage yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html: 未选到工程档的空态标题（原先是只有 desc 的残形）"
+    },
+    {
+      "key": "redirStatChain",
+      "value": "Multi-hop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirStatLive",
+      "value": "Live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirStatLoop",
+      "value": "Looping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirStatTotal",
+      "value": "Redirects",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirTargetNone",
+      "value": "No redirect artifact on the public face",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirTitle",
+      "value": "Redirects",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page_redirects.html"
+    }
+  ]
+}

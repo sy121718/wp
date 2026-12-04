@@ -1,0 +1,166 @@
+{
+  "module": "webhook",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrWhBadParam",
+      "value": "参数错误",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhCipherNA",
+      "value": "未配置加密密钥，无法解密 webhook 签名密钥",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": "webhook.delivery.err.cipherUnavailable"
+    },
+    {
+      "key": "ErrWhDlvMissing",
+      "value": "投递记录不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhDlvNotFail",
+      "value": "只有失败的投递才能重投",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhDlvNotPend",
+      "value": "投递已在进行中或已完成",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhEndpMiss",
+      "value": "端点不存在或已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": "webhook.delivery.err.endpointMissing"
+    },
+    {
+      "key": "ErrWhNeedEvtTyp",
+      "value": "事件类型不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhNoEndpoint",
+      "value": "端点不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhNoURLHost",
+      "value": "目标地址缺少主机名",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhRmtStatus",
+      "value": "远端返回非 2xx 状态（HTTP {http}）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": "webhook.delivery.err.remoteStatus"
+    },
+    {
+      "key": "ErrWhSecretNeed",
+      "value": "签名密钥不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhTgtUrlNeed",
+      "value": "目标地址不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhURLScheme",
+      "value": "目标地址只支持 http 或 https",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhUrlBad",
+      "value": "目标地址格式不正确",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhUrlDenied",
+      "value": "目标地址指向内网或保留地址，已拒绝",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhUrlNoDNS",
+      "value": "目标地址的域名无法解析",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhDeleteOk",
+      "value": "删除成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhRetryQueue",
+      "value": "已重新入队",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhSaveOk",
+      "value": "保存成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhStSuccess",
+      "value": "状态已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    }
+  ]
+}

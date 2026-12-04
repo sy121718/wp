@@ -1,0 +1,2118 @@
+{
+  "module": "purchase",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrBuyLinesNeed",
+      "value": "采购单至少要有一行。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrBuyStatusBad",
+      "value": "状态筛选值不在合法状态内（草稿 / 已下单 / 部分到货 / 已到货 / 异常 / 已完结 / 已取消）",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrProdCostBad",
+      "value": "生产成本无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrProdSrcExt",
+      "value": "生产货源必须是内部货源",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrProdVarNeed",
+      "value": "生产入库必须给出 SKU 变体。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurAttachNA",
+      "value": "采购附件不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurCodeBad",
+      "value": "采购单号无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurCodeTaken",
+      "value": "采购单号已被使用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLineDup",
+      "value": "采购明细重复",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLineLimit",
+      "value": "采购明细行数超过上限",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLineMiss",
+      "value": "采购明细不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLinesLock",
+      "value": "采购明细已锁定，无法修改",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNeedCode",
+      "value": "请填写采购单号",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNeedLine",
+      "value": "请填写采购明细",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNeedSrc",
+      "value": "请选择采购货源",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNoCancel",
+      "value": "只有草稿 / 已下单 / 部分到货 / 异常中的采购单可以取消（已到货的货已进仓，要走退货）",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoExcept",
+      "value": "只有已下单 / 部分到货 / 已到货的采购单可以标记异常（草稿还没下单，已完结 / 已取消的单已经收尾）",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoFinish",
+      "value": "只有已到货或部分到货的采购单可以提前关单",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoPlace",
+      "value": "只有草稿可以下单（已下单的单重复下单不改变任何东西）",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoReceive",
+      "value": "只有已下单 / 部分到货的采购单可以登记收货（草稿还没下单；已到货 / 已完结 / 已取消已收尾；异常要先解除）",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoResume",
+      "value": "只有异常中的采购单可以解除异常",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurOrdFrozen",
+      "value": "采购单已冻结，无法修改",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurOrdMiss",
+      "value": "采购单不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurPriceBad",
+      "value": "采购单价无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurQtyBad",
+      "value": "采购数量无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurSrcMiss",
+      "value": "货源不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurSrcOff",
+      "value": "采购货源已停用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptLineDup",
+      "value": "收货明细重复",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptLinesReq",
+      "value": "入库清单不能为空。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptOrdDone",
+      "value": "采购单已全部入库，无需再收。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptQtyBad",
+      "value": "收货数量无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptQtyOver",
+      "value": "收货数量超过待收数量",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptReqBad",
+      "value": "收货请求无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcCodeBad",
+      "value": "货源编码无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcCodeTaken",
+      "value": "货源编码已被使用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcConfigBad",
+      "value": "货源配置无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcFilterBad",
+      "value": "货源筛选条件无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNeedCode",
+      "value": "请填写货源编码",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNeedName",
+      "value": "请填写货源名称",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNeedParty",
+      "value": "内部货源必须关联往来方",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNoSettle",
+      "value": "仅内部货源可以设置结算价",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcSettleBad",
+      "value": "货源结算价无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcStatusBad",
+      "value": "货源状态无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcTypeBad",
+      "value": "货源类型无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "MsgReceiptOk",
+      "value": "采购收货成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "alertColBasis",
+      "value": "触发依据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "alertColReorder",
+      "value": "补货点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "alertGoAdjust",
+      "value": "盘点调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "alertGoPO",
+      "value": "去采购",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "alertGoTransfer",
+      "value": "发起调拨",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "alertOverride",
+      "value": "预警覆盖",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "basisDyn",
+      "value": "动态补货点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "basisFixed",
+      "value": "固定阈值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "basisOut",
+      "value": "缺货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "billAmount",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "billHint",
+      "value": "记账即冻结：按记账时刻的汇率折主币种，到期日 = 记账日 + 账期快照。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "billNo",
+      "value": "账单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "billVoucher",
+      "value": "凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "corrFrozenHint",
+      "value": "单据已完结冻结，录错请走更正；更正会留版本快照，不改变库存成本。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrOther",
+      "value": "其他费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrShipping",
+      "value": "运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrTax",
+      "value": "税费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrTitle",
+      "value": "更正",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetFallback",
+      "value": "无历史兜底阈值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetInTransit",
+      "value": "在途量计入可用量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetMinDays",
+      "value": "最少历史天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetPrevSub",
+      "value": "按当前设置、以日均出库 10 件为例：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetPreview",
+      "value": "试算预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetWindow",
+      "value": "日均统计窗口（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "ovColReserved",
+      "value": "预占",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "payBill",
+      "value": "关联账单（可空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "payHint",
+      "value": "付款汇率与账单汇率之差记入汇兑差异，不进库存成本；账单留空表示定金/预付。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "payMethod",
+      "value": "支付方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "payTitle",
+      "value": "应付账龄",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "payableAmount",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableB30",
+      "value": "逾期 1–30 天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableB60",
+      "value": "逾期 31–60 天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableB90",
+      "value": "逾期 60 天以上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableBucket",
+      "value": "分档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableBuckets",
+      "value": "逾期分档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableDueSoon",
+      "value": "即将到期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableNotDue",
+      "value": "未到期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableOverdue",
+      "value": "已逾期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableSub",
+      "value": "按账单到期日分档：未到期、逾期 1–30、31–60、60 天以上。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableTitle",
+      "value": "应付账龄",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableTotal",
+      "value": "应付余额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poBillMenu",
+      "value": "采购账单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poColSku",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "poFeeHint",
+      "value": "整单费用，收货时按整单订购件数摊进每件的单位到岸成本。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeeOther",
+      "value": "其他费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeeShip",
+      "value": "整单运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeeTax",
+      "value": "整单税费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeesTitle",
+      "value": "整单费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFinance",
+      "value": "账单与付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "poOvFx",
+      "value": "汇兑差异合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvLast",
+      "value": "最近价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvMax",
+      "value": "最高价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvMin",
+      "value": "最低价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSpend",
+      "value": "本期采购额（主币种）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSpread",
+      "value": "同 SKU 近期采购价波动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSub",
+      "value": "本期采购额、应付余额与账龄、供应商占比、汇兑差异与同 SKU 价格波动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSuppliers",
+      "value": "供应商采购占比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvTitle",
+      "value": "采购概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poQuickSku",
+      "value": "快捷新建仓库 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poRecordBill",
+      "value": "记采购账单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "poRecordPay",
+      "value": "登记付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "poRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "poSetCur",
+      "value": "默认币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetCurPh",
+      "value": "空 = 站点主币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetDue",
+      "value": "到期提前提醒（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetGeneral",
+      "value": "采购默认值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetMatch",
+      "value": "三单对照与提醒",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetPrefix",
+      "value": "采购单号前缀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetSub",
+      "value": "默认币种、账期、三单对照容差与凭证要求；保存写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTerm",
+      "value": "默认账期（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTitle",
+      "value": "采购设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTol",
+      "value": "容差（%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTolHint",
+      "value": "订购/到货/账单数量差异超过该比例时标红提示，但不拦截保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetVoucher",
+      "value": "收货必须上传凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "prVoucher",
+      "value": "收货凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "prWarehouse",
+      "value": "收货仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "prWhKeep",
+      "value": "沿用采购单上的仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "purColCode",
+      "value": "采购单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColDoc",
+      "value": "单据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColOperator",
+      "value": "操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColOrderedAt",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColProgress",
+      "value": "收货进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColQty",
+      "value": "采购数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColReceived",
+      "value": "已入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColSource",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColStatus",
+      "value": "单据状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColUnitPrice",
+      "value": "单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColWarehouse",
+      "value": "仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateOptSku",
+      "value": "（选择 SKU）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateOptSrc",
+      "value": "（来源：选择货源）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateOptWh",
+      "value": "（收货仓：默认仓）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateSubmit",
+      "value": "新建采购单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateTitle",
+      "value": "新建采购单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purDefWhSuffix",
+      "value": "· 默认仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purDetailTail",
+      "value": "· 本次登记入库只允许 ≤ 未入库数量（超收会被拒绝），提交后库存 / 流水 / 成本价一并更新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purEmptyHeading",
+      "value": "没有符合条件的采购单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purExceptAsk",
+      "value": "标记异常？标记后暂停收货，直到解除异常。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purException",
+      "value": "标记异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purFilterLblKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purFilterSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purFltOptSrcAll",
+      "value": "（来源：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purFltPhKeyword",
+      "value": "单号 / 备注关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purHasException",
+      "value": "异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purKindPurchase",
+      "value": "采购收货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "receipt kind label"
+    },
+    {
+      "key": "purLastError",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purNewLinesHint",
+      "value": "采购行（每行一个 SKU；空行会被忽略；同一张单里同一个 SKU 只能出现一次）：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purNoInnerTitle",
+      "value": "还没有内部货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purNoSrcsHead",
+      "value": "还没有启用中的货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purNoSrcsLink",
+      "value": "货源管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purNoteLead",
+      "value": " · 备注 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purOptCostLabel",
+      "value": "（成本 {value}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "purchase variant option cost suffix"
+    },
+    {
+      "key": "purOptCostTail",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purOptCostUnset",
+      "value": "未填",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "purchase variant option cost placeholder"
+    },
+    {
+      "key": "purOptionAll",
+      "value": "（状态：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purOptionCost",
+      "value": "（成本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purOrderedLead",
+      "value": "下单时间 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purOutstanding",
+      "value": "未入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPhCode",
+      "value": "采购单号（如 PO-20260101-001）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPhLineQty",
+      "value": "采购数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPhRemark",
+      "value": "备注（如 合同号 / 到货批次）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPlace",
+      "value": "下单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purPlaceConfirm",
+      "value": "下单？下单后行就锁定，收货按这张单进行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purProdLabelQty",
+      "value": "本次入库数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdLabelSku",
+      "value": "SKU 编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdLabelSrc",
+      "value": "生产来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdLblCost",
+      "value": "成本价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purProdOpen",
+      "value": "生产入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdOptSku",
+      "value": "（选择 SKU）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdOptSrc",
+      "value": "（内部货源：自家工厂）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdSubmit",
+      "value": "生产入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdTitle",
+      "value": "生产入库（自家工厂）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purRcptNoLines",
+      "value": "这张采购单没有采购行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purRcptSendAll",
+      "value": "确认收货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purRcptSendHint",
+      "value": "本次到货默认填满剩余量；留 0 的行本次不收。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purReceiptFull",
+      "value": "已收满",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purReceiptOpen",
+      "value": "登记入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purReceiptPhQty",
+      "value": "本次数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purRecvCostHint",
+      "value": "本次到货价（留空 = 采购价）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purResume",
+      "value": "解除异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purResumeAsk",
+      "value": "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purSaveDraft",
+      "value": "存为草稿（先不下单，之后在列表里点「下单」）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchase_create_form.html"
+    },
+    {
+      "key": "purSetTitle",
+      "value": "采购设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "purStatDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatFinished",
+      "value": "已完结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatOrdered",
+      "value": "已下单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatPartial",
+      "value": "部分到货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatReceived",
+      "value": "已到货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purTitle",
+      "value": "采购入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purUnitCostHint",
+      "value": "采购单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "retColCost",
+      "value": "原成本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retColQty",
+      "value": "退货数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retColReceived",
+      "value": "已收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retEmpty",
+      "value": "本单还没有已收的 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retHint",
+      "value": "采购退货按原收货成本出库并冲减应付（运费不退）；录错请走更正。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retReason",
+      "value": "退货原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retSubmit",
+      "value": "提交退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retTitle",
+      "value": "采购退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "skuCatEdit",
+      "value": "编辑主档 / 预警覆盖",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "skuCatSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "srcAllWithOff",
+      "value": "全部（含停用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcColCode",
+      "value": "编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcContact",
+      "value": "联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcCurrency",
+      "value": "默认币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcDefRelType",
+      "value": "按类型默认 / 不改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory source related-party tri-state default"
+    },
+    {
+      "key": "srcDelConfirm",
+      "value": "删除该货源？此操作不可撤销。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEditOptKeep",
+      "value": "（不改 / 按类型默认）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEditPhConfig",
+      "value": "对接配置（JSON 对象）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEditSettlePh",
+      "value": "内部结算价（留空 = 无）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEmptyHeading",
+      "value": "没有符合条件的货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFilterLblKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFilterSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcFltLabelType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFltLblStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFltPhKeyword",
+      "value": "名称 / 编码关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcHasRelation",
+      "value": "关联方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcHasSettle",
+      "value": "已设结算价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcLabelCode",
+      "value": "货源编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcLabelName",
+      "value": "货源名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcLastError",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcListSave",
+      "value": "保存货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcNewSubmit",
+      "value": "新建货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcNewTitle",
+      "value": "新建货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcNoRelation",
+      "value": "非关联方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOnlyRelated",
+      "value": "仅关联方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOnlyUnlinked",
+      "value": "仅非关联方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOptionActive",
+      "value": "（状态：启用中）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOptionAll",
+      "value": "（类型：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhCode",
+      "value": "货源编码（如 SZ_SUPPLIER）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhConfig",
+      "value": "对接配置（JSON 对象，如 {\"erp\":\"sap\",\"endpoint\":\"https://ERP_HOST/api\",\"warehouseCode\":\"SZ01\"}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhName",
+      "value": "货源名称（如 苏州通达电子）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhone",
+      "value": "联系电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcRelAllOpt",
+      "value": "（关联方：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcRelated",
+      "value": "关联方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcRelatedDef",
+      "value": "按类型默认 / 不改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/sources.html"
+    },
+    {
+      "key": "srcSettleHint",
+      "value": "内部结算价（仅内部货源）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcSettlePrice",
+      "value": "结算价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcStatsColNum",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsColType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsExt",
+      "value": "外部供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsInner",
+      "value": "内部货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsRelated",
+      "value": "关联方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsTitle",
+      "value": "关联方报表区分（类型 × 关联方）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsTotal",
+      "value": "货源总数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatusActive",
+      "value": "启用中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/sources.html"
+    },
+    {
+      "key": "srcStatusOff",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/sources.html"
+    },
+    {
+      "key": "srcTerm",
+      "value": "默认账期（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcTitle",
+      "value": "货源管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcTypeInternal",
+      "value": "内部（集团内 / 自家工厂）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory source type label"
+    },
+    {
+      "key": "supplier",
+      "value": "供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeBilled",
+      "value": "账单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeOrdered",
+      "value": "订购数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeOverTol",
+      "value": "超容差",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeReceived",
+      "value": "到货数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeWay",
+      "value": "三单对照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    }
+  ]
+}

@@ -1,0 +1,2534 @@
+{
+  "module": "analytics",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAnaInternal",
+      "value": "统计服务内部错误，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "analytics",
+      "remark": "analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）"
+    },
+    {
+      "key": "ErrInvalidRange",
+      "value": "时间范围不合法：开始日期不能晚于结束日期，且跨度不超过 366 天",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "analytics",
+      "remark": "internal/module/analytics/enums/analytics_enums.go: 白名单已登记但无词条，命中时页面曾显示裸 key"
+    },
+    {
+      "key": "MsgCollectOk",
+      "value": "打点已受理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "kwAction",
+      "value": "动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionComp",
+      "value": "竞品域名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionIdeas",
+      "value": "关键词建议",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionMetrics",
+      "value": "关键词指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionRanked",
+      "value": "排名关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionSerp",
+      "value": "SERP 结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwArtifacts",
+      "value": "原始记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/research_result.html"
+    },
+    {
+      "key": "kwCatalog",
+      "value": "研究动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColAction",
+      "value": "动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColComp",
+      "value": "竞争度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColCpc",
+      "value": "CPC",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColDiff",
+      "value": "难度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColDomain",
+      "value": "域名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColEtv",
+      "value": "自然流量估算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColIntent",
+      "value": "意图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColOrganic",
+      "value": "自然关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColSeed",
+      "value": "种子词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColShared",
+      "value": "共同关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColStarted",
+      "value": "开始",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColVolume",
+      "value": "搜索量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCompDesc",
+      "value": "查找与目标域名共享关键词的竞品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCost",
+      "value": "费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCostUnknown",
+      "value": "未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCountry",
+      "value": "国家/地区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwDevice",
+      "value": "设备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwDuration",
+      "value": "耗时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwEstimate",
+      "value": "DataForSEO 数据是第三方估算，可能与 Search Console 或实际排名不同。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwIdeasDesc",
+      "value": "围绕种子词扩展关键词建议。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwKeywords",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwKeywordsPh",
+      "value": "每行一个关键词，SERP 最多 5 个",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwLanguage",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwLimit",
+      "value": "返回条数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwMetricsDesc",
+      "value": "查询关键词的搜索量、CPC、竞争度与难度。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwMissed",
+      "value": "部分关键词没有返回结果。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoResult",
+      "value": "还没有拉取结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoResults",
+      "value": "没有结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoRuns",
+      "value": "还没有拉取记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwPull",
+      "value": "直接拉取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwRankedDesc",
+      "value": "查询目标站点或页面当前有排名的关键词。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwRecent",
+      "value": "最近拉取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwRun",
+      "value": "拉取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwSerpDesc",
+      "value": "读取关键词的 Google 自然结果排名。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwSumKeywords",
+      "value": "关键词数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwSumRows",
+      "value": "结果行数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTarget",
+      "value": "目标域名/URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblComp",
+      "value": "竞品域名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblIdeas",
+      "value": "关键词建议",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblMetrics",
+      "value": "关键词指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblRanked",
+      "value": "排名关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblSerp",
+      "value": "SERP 结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTitle",
+      "value": "关键词与机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "rptAuditBlocked",
+      "value": "没有抓到页面，可能是目标被拒绝或 robots 不可用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptAuditDesc",
+      "value": "抓取一个 URL，检查响应、元数据、canonical 与页面规则。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptAuditNote",
+      "value": "单页结果不能外推到全站；抓取版本不等于 Google 索引版本。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptAuditPage",
+      "value": "单页 SEO 体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptBoundary",
+      "value": "位置与目标 CTR 是启发式阈值，不是排名或流量承诺。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCannCaveat",
+      "value": "多 URL 只是复核候选，不能直接证明 cannibalisation；建议主页面按曝光机械选择。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCannDesc",
+      "value": "找出同一查询下出现多个 URL 的重叠候选。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCannibal",
+      "value": "查询与 URL 重叠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCapped",
+      "value": "源行数达到采集上限，结论不是全量清单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCatalog",
+      "value": "报告目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCaveats",
+      "value": "口径与限制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColClicks",
+      "value": "点击",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColCount",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColCtr",
+      "value": "点击率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColCurrent",
+      "value": "当前窗口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColDesc",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColEvidence",
+      "value": "证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColFinished",
+      "value": "完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColGap",
+      "value": "点击缺口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColGroup",
+      "value": "分组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColImpr",
+      "value": "曝光",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColMetric",
+      "value": "指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColOwner",
+      "value": "建议主页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColPos",
+      "value": "平均位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColPrevious",
+      "value": "上一窗口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColQueries",
+      "value": "查询数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColQuery",
+      "value": "查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColReport",
+      "value": "报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColRule",
+      "value": "规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColScore",
+      "value": "优先级分数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColSeverity",
+      "value": "严重度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColShare",
+      "value": "曝光份额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColTarget",
+      "value": "目标 CTR",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColURL",
+      "value": "URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCoverage",
+      "value": "Sitemap 里有 URL 不代表已收录，搜索曝光里没有行也不代表未收录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCtrDesc",
+      "value": "筛选平均位置低于 4、CTR 明显低于位置基准的查询与页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCtrUnder",
+      "value": "CTR 低于基准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptGroupBoth",
+      "value": "两边都有",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptGrpSearch",
+      "value": "只在搜索曝光",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptGrpSitemap",
+      "value": "只在 Sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptIndexCov",
+      "value": "索引覆盖信号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptIndexDesc",
+      "value": "对比收录快照、Sitemap 与 GSC 页面曝光，生成复核候选。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptLimit",
+      "value": "返回条数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptMinImpr",
+      "value": "最小曝光",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoCandidates",
+      "value": "当前窗口没有符合阈值的机会。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoGSC",
+      "value": "还没有 query+page 采集批次，先同步流量数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoMetrics",
+      "value": "部分行缺少查询、页面或指标，已跳过，不按 0 处理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoPrevious",
+      "value": "没有上一窗口的每日数据，无法给出变化对比。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoReport",
+      "value": "还没有选择报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoResult",
+      "value": "报告没有结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoRows",
+      "value": "没有符合条件的结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoRuns",
+      "value": "还没有报告运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoSitemap",
+      "value": "还没有 Sitemap URL，先同步 Sitemap。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoSnapshot",
+      "value": "没有 Page Indexing 快照；这里不推断已收录数量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptObserved",
+      "value": "采集时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptOverview",
+      "value": "搜索表现总览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptOverviewDesc",
+      "value": "查看当前采集窗口的合计指标，并指向下一步报告。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptPartial",
+      "value": "采集批次不是 complete，结论只覆盖已返回的行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptProvenance",
+      "value": "数据来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptQuickDesc",
+      "value": "筛选平均位置 4–10、CTR 低于位置基准的查询与页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptQuickWins",
+      "value": "首页 CTR 机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRecent",
+      "value": "最近运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptReport",
+      "value": "报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptReports",
+      "value": "报告与机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRows",
+      "value": "行数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRun",
+      "value": "运行报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRunAction",
+      "value": "运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRunFailed",
+      "value": "报告运行失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRunning",
+      "value": "报告运行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSecondDesc",
+      "value": "按页面聚合平均位置 10–20 的查询机会。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSecondPage",
+      "value": "第二页机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSnapshot",
+      "value": "快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptStrikeDesc",
+      "value": "筛选平均位置 10–20 的查询与页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptStriking",
+      "value": "接近首页的查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumCanonical",
+      "value": "canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumClicks",
+      "value": "点击",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumCtr",
+      "value": "点击率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumEligible",
+      "value": "候选数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumExcluded",
+      "value": "未收录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumFinalURL",
+      "value": "最终 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumGap",
+      "value": "点击缺口合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumImpr",
+      "value": "曝光",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumIndexed",
+      "value": "已收录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumMinImpr",
+      "value": "最小曝光",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumMs",
+      "value": "响应耗时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumNoindex",
+      "value": "noindex",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumPos",
+      "value": "平均排名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumQueries",
+      "value": "重叠查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumReturned",
+      "value": "返回数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumSearch",
+      "value": "有搜索曝光的页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumSitemap",
+      "value": "Sitemap URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumStatus",
+      "value": "HTTP 状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumTotal",
+      "value": "总数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblAudit",
+      "value": "页面规则命中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblCannibal",
+      "value": "查询与 URL 重叠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblCoverage",
+      "value": "URL 分组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblCtrUnder",
+      "value": "CTR 低于基准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblNext",
+      "value": "下一步报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblOverview",
+      "value": "窗口指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblQuickWins",
+      "value": "首页 CTR 机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblSearch",
+      "value": "只在搜索曝光的示例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblSecond",
+      "value": "第二页机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblSitemap",
+      "value": "只在 Sitemap 的示例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblStriking",
+      "value": "接近首页的查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptURL",
+      "value": "URL（单页体检）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "seoCanonBad",
+      "value": "canonical 冲突",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoCanonOther",
+      "value": "canonical 指向其他页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoDescLong",
+      "value": "描述过长",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoFetchFail",
+      "value": "抓取失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoHttp4xx",
+      "value": "页面返回 4xx",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoHttp5xx",
+      "value": "页面返回 5xx",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoJsContent",
+      "value": "内容依赖脚本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoMultiH1",
+      "value": "多个 H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoCanonical",
+      "value": "缺少 canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoDesc",
+      "value": "缺少描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoFollow",
+      "value": "链接 nofollow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoH1",
+      "value": "缺少 H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoIndex",
+      "value": "页面 noindex",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoLang",
+      "value": "缺少页面语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoTitle",
+      "value": "缺少标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoViewport",
+      "value": "缺少 viewport",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoRedirect",
+      "value": "发生重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoRobotsNo",
+      "value": "robots 限制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoSkipped",
+      "value": "非 HTML 跳过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoSlowPage",
+      "value": "响应过慢",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoTimeout",
+      "value": "请求超时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoTitleLong",
+      "value": "标题过长",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoTitleShort",
+      "value": "标题过短",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trFieldAttrVals",
+      "value": "属性值展示文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trFieldProdDesc",
+      "value": "描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trFieldProdName",
+      "value": "商品名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trFieldProdSub",
+      "value": "副标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trfApply",
+      "value": "查看",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfCanceled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCfgGoogle",
+      "value": "配置 Google 数据源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfClicks",
+      "value": "点击",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfCmpRatio",
+      "value": "本站浏览 / GA4 浏览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfCmpShare",
+      "value": "GSC 点击 / 本站访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfColPath",
+      "value": "页面路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/pages_compare.html"
+    },
+    {
+      "key": "trfColQuery",
+      "value": "搜索词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfCrawl",
+      "value": "抓取体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlCancel",
+      "value": "取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlDepth",
+      "value": "链接深度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlDetail",
+      "value": "证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlFind",
+      "value": "规则命中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlMax",
+      "value": "最多页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlNoFind",
+      "value": "暂无规则命中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlNoRun",
+      "value": "还没有抓取结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlNone",
+      "value": "还没有抓取批次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlPage",
+      "value": "选中批次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlPages",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlQueued",
+      "value": "排队",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlRule",
+      "value": "规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlRuns",
+      "value": "抓取批次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlStart",
+      "value": "开始抓取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlStarted",
+      "value": "开始",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlURL",
+      "value": "起始 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlView",
+      "value": "查看",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCtr",
+      "value": "点击率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfDay",
+      "value": "日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/trend.html"
+    },
+    {
+      "key": "trfDays",
+      "value": "天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDays28",
+      "value": "近 28 天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDays7",
+      "value": "近 7 天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDays90",
+      "value": "近 90 天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDimTitle",
+      "value": "搜索词与访问维度明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfEmpty",
+      "value": "暂无数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfEngaged",
+      "value": "互动会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfError",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfEvidence",
+      "value": "抓取证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfFacClk",
+      "value": "GSC 点击较上一周期下降超 20%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacCtr",
+      "value": "GSC 点击率较上一周期下降超 20%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacErr",
+      "value": "最近一次外部同步存在错误",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacGa4",
+      "value": "GA4 会话较上一周期下降超 20%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacImp",
+      "value": "GSC 曝光较上一周期下降超 20%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacOk",
+      "value": "当前周期无明显异常掉量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacPos",
+      "value": "GSC 平均排名明显下滑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacSite",
+      "value": "本站浏览较上一周期下降超 20%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfGoOverview",
+      "value": "去流量总览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/analytics/seo.html"
+    },
+    {
+      "key": "trfGoPages",
+      "value": "去页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfHealth",
+      "value": "健康分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthGood",
+      "value": "良好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthGreat",
+      "value": "优秀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthLack",
+      "value": "健康分待积累",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthRisk",
+      "value": "风险",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthWatch",
+      "value": "需关注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfIdle",
+      "value": "未同步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfIdxCount",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxExcluded",
+      "value": "未收录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxImport",
+      "value": "导入收录快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxIndexed",
+      "value": "已收录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxLastCrawl",
+      "value": "最近抓取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxNoReason",
+      "value": "没有未收录原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxNoSnap",
+      "value": "暂无收录快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxNoURLs",
+      "value": "没有导入 URL 证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxReason",
+      "value": "原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxReasons",
+      "value": "未收录原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxRptDate",
+      "value": "报表日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxShare",
+      "value": "占比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxSitemap",
+      "value": "Sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxSource",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxSummary",
+      "value": "收录摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxTitle",
+      "value": "索引与收录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxTotal",
+      "value": "总数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxURLs",
+      "value": "URL 证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxUrlsJson",
+      "value": "URL 证据（JSON）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxView",
+      "value": "查看 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfImpr",
+      "value": "曝光",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfKey",
+      "value": "查询/页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfKeyEvents",
+      "value": "关键事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfLangNone",
+      "value": "未上报",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfLastSync",
+      "value": "最近同步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfNoProject",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfOk",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfPageCmp",
+      "value": "页面流量对照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/pages_compare.html"
+    },
+    {
+      "key": "trfPartial",
+      "value": "部分完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfPos",
+      "value": "平均排名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfProject",
+      "value": "工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRefNone",
+      "value": "直接访问 / 无来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRetainHint",
+      "value": "该时间段的访问明细已过保留期并被清理，维度分布暂不可用；按天与路径汇总仍然有效。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRunning",
+      "value": "同步中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSearch",
+      "value": "搜索表现",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/search.html"
+    },
+    {
+      "key": "trfSecGoogle",
+      "value": "Google 搜索与统计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSecSite",
+      "value": "本站检测访问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSessions",
+      "value": "会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSev",
+      "value": "严重度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSevHigh",
+      "value": "高",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSevLow",
+      "value": "低",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSevMedium",
+      "value": "中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitePV",
+      "value": "总浏览数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSitePaths",
+      "value": "受访路径数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSiteRecent",
+      "value": "最新实时增量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSiteUV",
+      "value": "独立访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSitemapDate",
+      "value": "最后修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitemapEmpty",
+      "value": "Sitemap 为空",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitemapNone",
+      "value": "尚未同步 Sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitemapURL",
+      "value": "Sitemap 地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSync",
+      "value": "同步数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfSyncSitemap",
+      "value": "同步 Sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfTabLang",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTabPaths",
+      "value": "全部路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTabRef",
+      "value": "来源域",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTabUA",
+      "value": "设备分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTitle",
+      "value": "流量总览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTopC",
+      "value": "热门国家",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTopD",
+      "value": "热门设备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTopL",
+      "value": "热门落地页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/landing.html"
+    },
+    {
+      "key": "trfTopP",
+      "value": "热门页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTopQ",
+      "value": "热门查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTrend",
+      "value": "每日趋势",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/trend.html"
+    },
+    {
+      "key": "trfUsers",
+      "value": "日均用户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfViews",
+      "value": "浏览量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfWaitSync",
+      "value": "已绑定 Google 属性，点击右上角同步数据拉取对比指标。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfWinAlign",
+      "value": "对比窗口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    }
+  ]
+}

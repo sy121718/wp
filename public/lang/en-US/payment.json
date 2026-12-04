@@ -1,0 +1,590 @@
+{
+  "module": "payment",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "acctname",
+      "value": "Account holder",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "acctno",
+      "value": "Account number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "apikey",
+      "value": "API key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "appbaseurl",
+      "value": "App URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "bacs",
+      "value": "Bank transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "bankname",
+      "value": "Bank name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "bicswift",
+      "value": "SWIFT code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "brandname",
+      "value": "Brand name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "cardlist",
+      "value": "Accepted cards",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "clientid",
+      "value": "Client ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "clientsecret",
+      "value": "Client secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "cod",
+      "value": "Cash on delivery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "extapp",
+      "value": "External app",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "iban",
+      "value": "IBAN",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "localgws",
+      "value": "Local payment methods",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "md5key",
+      "value": "Signature key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "merchantid",
+      "value": "Merchant ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payBadSignature",
+      "value": "Invalid payment signature",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payBps",
+      "value": "Rate (basis points)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payCancel",
+      "value": "Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payChannel",
+      "value": "Channel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payChecking",
+      "value": "Payment pending confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payConfigure",
+      "value": "Configure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payConflict",
+      "value": "Payment state conflict",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payCountries",
+      "value": "Supported countries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payCurrencies",
+      "value": "Supported currencies",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payEnabled",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payFixed",
+      "value": "Fixed fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payIcon",
+      "value": "Icon URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payInstructions",
+      "value": "Payment instructions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payInvalid",
+      "value": "Invalid payment details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payLogs",
+      "value": "Webhook logs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMax",
+      "value": "Maximum amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMin",
+      "value": "Minimum amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMismatch",
+      "value": "Payment amount or currency mismatch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMissing",
+      "value": "Payment record not found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMode",
+      "value": "Mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payNoRefund",
+      "value": "Channel does not support original payment refunds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payOrder",
+      "value": "Order number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payOrigRefund",
+      "value": "Refund to original payment method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payPayload",
+      "value": "Payload",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payRefundFailed",
+      "value": "Original payment refund failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payRefundWait",
+      "value": "Original payment refund awaits confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payReturn",
+      "value": "Payment result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paySave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paySet",
+      "value": "Payment settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paySort",
+      "value": "Sort order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payTest",
+      "value": "Test connection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payTimeout",
+      "value": "Timeout (seconds)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payTx",
+      "value": "Transactions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payUnavailable",
+      "value": "Payment channel unavailable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payVerified",
+      "value": "Verified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paypal",
+      "value": "PayPal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "privkey",
+      "value": "Merchant private key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "publishkey",
+      "value": "Publishable key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "refundable",
+      "value": "Supports refunds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "secretkey",
+      "value": "Secret key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "sharedsecret",
+      "value": "Shared secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "sitedomain",
+      "value": "Site domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "stripe",
+      "value": "Stripe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "webhookid",
+      "value": "Webhook ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "webhookkey",
+      "value": "Webhook secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "wtpcard",
+      "value": "Wintopay card",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "wtppubkey",
+      "value": "Gateway public key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "wtpredir",
+      "value": "Wintopay redirect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    }
+  ]
+}

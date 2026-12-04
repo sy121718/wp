@@ -1,0 +1,614 @@
+{
+  "module": "membership",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrDefTierMiss",
+      "value": "该工程还没有默认等级，请先建一个（错误里带的工程 id 用于定位）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrDefTierNeed",
+      "value": "每个工程必须恰好有一个默认等级：请先把另一个等级设为默认",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrLimitTaken",
+      "value": "该门槛已被另一个等级使用（单位：分）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrBadParam",
+      "value": "参数不合法（必填项为空或格式不对）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrDefDup",
+      "value": "该工程已有默认等级：直接改原默认等级即可",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrEntKind",
+      "value": "不支持的权益类型（本期只支持免运费与折扣）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrEntValue",
+      "value": "权益取值越界：免运费只能选开或关，折扣只能填 1–100",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrInternal",
+      "value": "操作失败，请稍后重试（细节只进日志）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrLimitBad",
+      "value": "门槛不能是负数",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrNotFound",
+      "value": "等级不存在，或不属于当前工程",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrNotLocked",
+      "value": "该归属不是手工指定的，没有可解除的锁定",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrProjNeed",
+      "value": "缺少站点工程",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrRecalcNA",
+      "value": "归属重算当前不可用：消费额数据源（订单侧的批量聚合）还没接入",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrTierDup",
+      "value": "该工程已有同名等级",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrTierInUse",
+      "value": "该等级上还挂着会员归属，不能删除",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrUserNeed",
+      "value": "请填写访客账号 ID",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgMbrAssignSet",
+      "value": "已指定会员等级（该账号不再参与自动升级）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgMbrEntSaved",
+      "value": "权益已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgMbrUnlocked",
+      "value": "已取消手工锁定，下次日结按消费额重算",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgTierCreated",
+      "value": "等级已创建",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgTierDeleted",
+      "value": "等级已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgTierUpdated",
+      "value": "等级已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrAsnAutoHint",
+      "value": "随日结自动变化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColAsnAt",
+      "value": "生效时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColSource",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColTier",
+      "value": "等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColUser",
+      "value": "访客账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnEmptyHead",
+      "value": "还没有会员归属",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnFieldTier",
+      "value": "等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnFieldUser",
+      "value": "访客账号 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnFltUser",
+      "value": "按访客 ID 查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnRecalcNA",
+      "value": "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSet",
+      "value": "指定等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSetTitle",
+      "value": "手工指定等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSrcAuto",
+      "value": "自动重算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSrcManual",
+      "value": "手工指定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnTitle",
+      "value": "会员归属",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnTotalLead",
+      "value": "归属（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnUnlock",
+      "value": "解除锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnUserPh",
+      "value": "如 1024",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAssignLink",
+      "value": "会员归属",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAssignMenu",
+      "value": "会员归属",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrEntNone",
+      "value": "未配置权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntPctOff",
+      "value": "折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntPercent",
+      "value": "折扣（%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntSave",
+      "value": "保存权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntShipFree",
+      "value": "免运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntTitle",
+      "value": "权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrFreeShipOn",
+      "value": "该等级结算时免运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrLinkTiers",
+      "value": "等级与权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrLoadFailed",
+      "value": "工程列表没读出来，本页数据未加载，请稍后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrMenuTiers",
+      "value": "会员等级与权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrPctShortHint",
+      "value": "留空 = 不设折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrShipWaiver",
+      "value": "免运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrTtl",
+      "value": "会员等级与权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrWriteNoJs",
+      "value": "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "membership JSON write controls"
+    },
+    {
+      "key": "memRecalcDone",
+      "value": "已扫描 {scanned} 条归属，重算改动 {changed} 条，跳过 {skipped} 条。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "membership",
+      "remark": "admin/membership/membership_recalc_result.html"
+    },
+    {
+      "key": "tierColDefault",
+      "value": "默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierColLimit",
+      "value": "门槛（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierColName",
+      "value": "等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierColSort",
+      "value": "高低",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierCreate",
+      "value": "新建等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDangerHint",
+      "value": "等级上还挂着会员归属时不能删除；默认等级是工程必须保留的那一个（要让位请先把另一个等级设为默认）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDangerTitle",
+      "value": "危险操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDefBadge",
+      "value": "默认等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDelConfirm",
+      "value": "删除这个等级？等级上还挂着会员归属时无法删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "membership",
+      "remark": "admin/membership/membership.html: 删除等级确认"
+    },
+    {
+      "key": "tierEditTitle",
+      "value": "编辑等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierEntitleCol",
+      "value": "权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldIsDef",
+      "value": "设为默认等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldLimit",
+      "value": "升级门槛（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldName",
+      "value": "等级名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldSort",
+      "value": "等级高低",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierNilHeading",
+      "value": "这个工程还没有等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierPhName",
+      "value": "如 白银会员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierSetDefault",
+      "value": "设为默认等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    }
+  ]
+}

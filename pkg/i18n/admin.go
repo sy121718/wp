@@ -32,6 +32,9 @@ var (
 
 	// ErrI18nSelectionEmpty 是「批量删除时一个词条都没选」。
 	ErrI18nSelectionEmpty = errors.New("没有选中要删除的词条")
+
+	// ErrI18nDefaultMissing 表示该 (key, lang) 没有内嵌种子出厂值，无法恢复默认。
+	ErrI18nDefaultMissing = errors.New("该词条没有出厂默认值")
 )
 
 type Entry struct {
@@ -41,14 +44,32 @@ type Entry struct {
 	Value      string `gorm:"column:item_value" json:"value"`
 	Category   string `gorm:"column:category" json:"category"`
 	Remark     string `gorm:"column:remark" json:"remark"`
+	Scope      string `gorm:"column:scope" json:"scope"`
 	Status     int16  `gorm:"column:status" json:"status"`
+	Customized bool   `gorm:"column:customized" json:"customized"`
+	Seeded     bool   `gorm:"column:seeded" json:"seeded"`
 	UpdateTime string `gorm:"column:update_time" json:"updateTime"`
+	// HasDefault 表示内嵌种子里有该 (key, lang) 的出厂值，可以「恢复默认」。
+	HasDefault bool `gorm:"-" json:"hasDefault"`
+}
+
+// fillDefaults 给列表行标注「有没有出厂默认值」，只读内嵌种子，不查库。
+func fillDefaults(items []Entry) {
+	seed, err := requireSeed()
+	if err != nil {
+		return
+	}
+	for i := range items {
+		_, ok := seed.Lookup(items[i].Lang, items[i].Key)
+		items[i].HasDefault = ok
+	}
 }
 
 type EntryFilter struct {
 	Keyword  string
 	Lang     string
 	Category string
+	Scope    string
 	Limit    int
 	Offset   int
 }
@@ -57,6 +78,7 @@ type EntryPageFilter struct {
 	Keyword  string
 	Lang     string
 	Category string
+	Scope    string
 	Page     int
 	Limit    int
 }
@@ -76,7 +98,7 @@ func i18nAdminDB() (*gorm.DB, error) {
 	return db, nil
 }
 
-func entriesQuery(db *gorm.DB, ctx context.Context, keyword, lang, category string) *gorm.DB {
+func entriesQuery(db *gorm.DB, ctx context.Context, keyword, lang, category, scope string) *gorm.DB {
 	q := db.WithContext(ctx).Table("sys_i18n")
 	if kw := strings.TrimSpace(keyword); kw != "" {
 		like := "%" + escapeLike(kw) + "%"
@@ -87,6 +109,9 @@ func entriesQuery(db *gorm.DB, ctx context.Context, keyword, lang, category stri
 	}
 	if cat := strings.TrimSpace(category); cat != "" {
 		q = q.Where("category = ?", cat)
+	}
+	if sc := strings.TrimSpace(scope); sc != "" {
+		q = q.Where("scope = ?", sc)
 	}
 	return q
 }
@@ -106,7 +131,7 @@ func ListEntries(ctx context.Context, f EntryFilter) (items []Entry, total int64
 	if err != nil {
 		return nil, 0, err
 	}
-	q := entriesQuery(db, ctx, f.Keyword, f.Lang, f.Category)
+	q := entriesQuery(db, ctx, f.Keyword, f.Lang, f.Category, f.Scope)
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
@@ -114,8 +139,38 @@ func ListEntries(ctx context.Context, f EntryFilter) (items []Entry, total int64
 	if f.Offset < 0 {
 		f.Offset = 0
 	}
-	err = q.Order("item_key ASC, lang ASC").Limit(limit).Offset(f.Offset).Find(&items).Error
-	return items, total, err
+	if err = q.Order("item_key ASC, lang ASC").Limit(limit).Offset(f.Offset).Find(&items).Error; err != nil {
+		return nil, 0, err
+	}
+	fillDefaults(items)
+	return items, total, nil
+}
+
+// PageFacts 是后台词条列表页一次装配所需的三份事实。
+type PageFacts struct {
+	Result     EntryPageResult
+	Categories []string
+	Scopes     []string
+}
+
+// ListPageFacts 一次取出「分页结果 + 分类维度 + 作用域维度」。
+//
+// 维度读失败按整页失败处理：忽略 err 会渲染成「词库里一个分类都没有」，
+// 看着像数据没了。三份事实同源同请求，交给一个入口更不容易被拆散。
+func ListPageFacts(ctx context.Context, f EntryPageFilter) (PageFacts, error) {
+	res, err := ListEntriesPage(ctx, f)
+	if err != nil {
+		return PageFacts{}, err
+	}
+	categories, err := Categories(ctx)
+	if err != nil {
+		return PageFacts{}, err
+	}
+	scopes, err := Scopes(ctx)
+	if err != nil {
+		return PageFacts{}, err
+	}
+	return PageFacts{Result: res, Categories: categories, Scopes: scopes}, nil
 }
 
 func ListEntriesPage(ctx context.Context, f EntryPageFilter) (res EntryPageResult, err error) {
@@ -124,7 +179,7 @@ func ListEntriesPage(ctx context.Context, f EntryPageFilter) (res EntryPageResul
 		return EntryPageResult{}, err
 	}
 	limit := clampEntryLimit(f.Limit)
-	q := entriesQuery(db, ctx, f.Keyword, f.Lang, f.Category)
+	q := entriesQuery(db, ctx, f.Keyword, f.Lang, f.Category, f.Scope)
 	var total int64
 	if err = q.Count(&total).Error; err != nil {
 		return EntryPageResult{}, err
@@ -143,6 +198,7 @@ func ListEntriesPage(ctx context.Context, f EntryPageFilter) (res EntryPageResul
 	if err != nil {
 		return EntryPageResult{}, err
 	}
+	fillDefaults(items)
 	return EntryPageResult{
 		Items: items,
 		Total: total,
@@ -185,6 +241,9 @@ func GetEntry(ctx context.Context, key, lang string) (entry *Entry, err error) {
 	if result.Error != nil {
 		return nil, result.Error
 	}
+	rows := []Entry{row}
+	fillDefaults(rows)
+	row = rows[0]
 	return &row, nil
 }
 
@@ -203,9 +262,9 @@ func UpdateEntry(ctx context.Context, e Entry) (err error) {
 	if err != nil {
 		return err
 	}
+	// 运营只改译文：分类、备注、scope、http_code 都由内嵌种子同步，改动会在下次同步时被覆盖。
 	result := db.WithContext(ctx).Table("sys_i18n").Where("item_key = ? AND lang = ?", key, lang).
-		Updates(map[string]any{"item_value": e.Value, "category": strings.TrimSpace(e.Category),
-			"remark": strings.TrimSpace(e.Remark), "update_time": time.Now()})
+		Updates(map[string]any{"item_value": e.Value, "customized": true, "update_time": time.Now()})
 	if result.Error != nil {
 		return result.Error
 	}
@@ -214,6 +273,46 @@ func UpdateEntry(ctx context.Context, e Entry) (err error) {
 	}
 	reloadCacheAfterWrite()
 	return nil
+}
+
+// Scopes 返回库中实际出现的作用域，按固定顺序（响应 → 枚举 → 后台 → 站点）。
+func Scopes(ctx context.Context) (out []string, err error) {
+	db, err := i18nAdminDB()
+	if err != nil {
+		return nil, err
+	}
+	var rows []string
+	if err = db.WithContext(ctx).Table("sys_i18n").
+		Distinct().Pluck("scope", &rows).Error; err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool, len(rows))
+	for _, r := range rows {
+		seen[r] = true
+	}
+	out = make([]string, 0, len(seen))
+	for _, s := range []string{ScopeResponse, ScopeEnum, ScopeAdminUI, ScopeSiteUI} {
+		if seen[s] {
+			out = append(out, s)
+			delete(seen, s)
+		}
+	}
+	rest := make([]string, 0, len(seen))
+	for s := range seen {
+		rest = append(rest, s)
+	}
+	sort.Strings(rest)
+	return append(out, rest...), nil
+}
+
+// HasDefault 报告该词条是否有内嵌种子出厂值（页面据此决定是否显示「恢复默认」）。
+func HasDefault(key, langCode string) bool {
+	seed, err := requireSeed()
+	if err != nil {
+		return false
+	}
+	_, ok := seed.Lookup(strings.TrimSpace(langCode), strings.TrimSpace(key))
+	return ok
 }
 
 func Categories(ctx context.Context) (out []string, err error) {
@@ -250,6 +349,7 @@ func SaveEntry(ctx context.Context, e Entry) (err error) {
 	if status == 0 {
 		status = 1
 	}
+	// 运营新建的词条不是种子行；同 key 已在种子里时由 customized 保护译文不被同步覆盖。
 	row := map[string]any{
 		"item_key":    key,
 		"lang":        lang,
@@ -258,17 +358,62 @@ func SaveEntry(ctx context.Context, e Entry) (err error) {
 		"remark":      strings.TrimSpace(e.Remark),
 		"status":      status,
 		"http_code":   200,
+		"scope":       scopeOrDefault(e.Scope),
+		"customized":  true,
+		"seeded":      false,
 		"update_time": time.Now(),
 	}
 
 	if err = db.WithContext(ctx).Table("sys_i18n").Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "item_key"}, {Name: "lang"}},
-		DoUpdates: clause.AssignmentColumns([]string{"item_value", "category", "remark", "status", "update_time"}),
+		DoUpdates: clause.AssignmentColumns([]string{"item_value", "category", "remark", "status", "customized", "update_time"}),
 	}).Create(row).Error; err != nil {
 		return err
 	}
 	reloadCacheAfterWrite()
 	return nil
+}
+
+// RestoreDefault 把词条译文恢复成内嵌种子出厂值，并清掉 customized 标记。
+func RestoreDefault(ctx context.Context, key, langCode string) (value string, err error) {
+	key, langCode = strings.TrimSpace(key), strings.TrimSpace(langCode)
+	if key == "" {
+		return "", ErrI18nKeyEmpty
+	}
+	if langCode == "" {
+		return "", ErrI18nLangEmpty
+	}
+	seed, err := requireSeed()
+	if err != nil {
+		return "", err
+	}
+	want, ok := seed.Lookup(langCode, key)
+	if !ok {
+		return "", ErrI18nDefaultMissing
+	}
+	db, err := i18nAdminDB()
+	if err != nil {
+		return "", err
+	}
+	result := db.WithContext(ctx).Table("sys_i18n").Where("item_key = ? AND lang = ?", key, langCode).
+		Updates(map[string]any{"item_value": want.Value, "customized": false, "seeded": true, "update_time": time.Now()})
+	if result.Error != nil {
+		return "", result.Error
+	}
+	if result.RowsAffected == 0 {
+		return "", gorm.ErrRecordNotFound
+	}
+	reloadCacheAfterWrite()
+	return want.Value, nil
+}
+
+// scopeOrDefault 归一运营提交的 scope；空值与非法值落回 admin_ui。
+func scopeOrDefault(scope string) string {
+	scope = strings.TrimSpace(scope)
+	if ValidScope(scope) {
+		return scope
+	}
+	return ScopeAdminUI
 }
 
 func DeleteEntry(ctx context.Context, key, lang string) (err error) {

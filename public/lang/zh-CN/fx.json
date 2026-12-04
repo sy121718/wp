@@ -1,0 +1,54 @@
+{
+  "module": "fx",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrFxCodeBad",
+      "value": "币种代码不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxProvFail",
+      "value": "汇率提供方暂不可用",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxRateBad",
+      "value": "汇率必须是正数",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxRateNone",
+      "value": "该币种对还没有可用的汇率，请先在「币种与汇率」里录入",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxRateStale",
+      "value": "汇率已过期，按设置已阻断使用",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxSyncFail",
+      "value": "汇率同步失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    }
+  ]
+}

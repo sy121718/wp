@@ -1,0 +1,3382 @@
+{
+  "module": "inventory",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAttachNeed",
+      "value": "出货与签收都必须上传凭证附件",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrExtSkuOwner",
+      "value": "该外部编码在本仓已属于商品 {name}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "external SKU conflict owner detail"
+    },
+    {
+      "key": "ErrImpFileBad",
+      "value": "表格读不出来，请检查文件格式",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpFileBig",
+      "value": "表格文件超过 10MB 上限",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpFileEmpty",
+      "value": "没有收到表格文件",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpFileType",
+      "value": "只支持 .xlsx 与 .csv 表格",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpRowsEmpty",
+      "value": "表格里没有任何数据行",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpRowsMax",
+      "value": "单次最多导入 2000 行",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpUnderResv",
+      "value": "目标在库低于已被预占的数量",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrLongStockMsg",
+      "value": "库存备注超过长度上限",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutMissing",
+      "value": "出库单不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutNeedLines",
+      "value": "请填写出库明细",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutNeedProof",
+      "value": "请提供出库凭证",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutSrcTaken",
+      "value": "该来源已关联出库单",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutStatusBad",
+      "value": "出库单状态不允许此操作",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrReserveLow",
+      "value": "要释放的预占数量超过了这一行已预占的数量",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_stock_reserve.go"
+    },
+    {
+      "key": "ErrRetInLines",
+      "value": "请填写有效的退货入库明细",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrRetInMissing",
+      "value": "退货入库单不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrRetInState",
+      "value": "退货入库单状态不允许此操作",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrSrcWhNoItem",
+      "value": "这条库存行不属于源仓",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStkBarLimit",
+      "value": "上限 {max} 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStkNoteLimit",
+      "value": "上限 {max} 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStkTooLow",
+      "value": "可售数量不足（被订单预占的部分不能调拨）",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStockFXBad",
+      "value": "库存汇率无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStockFreight",
+      "value": "库存运费无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStockImgMax",
+      "value": "上限 {max} 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStockNameMax",
+      "value": "上限 {max} 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStockStatBad",
+      "value": "库存状态无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrRejectWhy",
+      "value": "驳回必须写明理由（申请人据此决定怎么改）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums/inventory_enums.go"
+    },
+    {
+      "key": "ErrTrToWhReq",
+      "value": "签收前必须选定目标仓",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrWhyTooLong",
+      "value": "驳回理由过长：最多 500 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums/inventory_enums.go"
+    },
+    {
+      "key": "ErrTransferMiss",
+      "value": "调拨单不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrfLinesNeed",
+      "value": "调拨单至少要有一行明细",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrfSameWh",
+      "value": "源仓与目标仓不能是同一个",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrfStatusBad",
+      "value": "调拨单当前状态不允许这个操作",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "MsgInvChangeOk",
+      "value": "库存变动成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "MsgInvDeductOk",
+      "value": "扣减库存成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "adjActionLabel",
+      "value": "库存调整（盘点 / 报损）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "adjPhRemark",
+      "value": "必填：说明这次调整的依据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "alertColSuggest",
+      "value": "建议补货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertInTransit",
+      "value": "在途",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsLow",
+      "value": "低库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsLowEmpty",
+      "value": "没有低库存 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOut",
+      "value": "缺货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOutEmpty",
+      "value": "没有缺货 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOver",
+      "value": "积压",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOverEmpty",
+      "value": "没有积压 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsSub",
+      "value": "实时计算：缺货 / 低库存 / 积压；优先级 SKU 固定阈值 > 动态补货点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsTitle",
+      "value": "库存预警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "impColCur",
+      "value": "当前在库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColDelta",
+      "value": "差额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColMatched",
+      "value": "匹配到的仓库 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColRaw",
+      "value": "表中的编码 / 名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColRow",
+      "value": "行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColTarget",
+      "value": "目标在库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impCreateNew",
+      "value": "显式新建仓库 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impFuzzy",
+      "value": "模糊匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impLead",
+      "value": "文件：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impPreview",
+      "value": "解析并核对",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impRemark",
+      "value": "盘点备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impSheet",
+      "value": "表格文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSheetHint",
+      "value": "先到媒体库上传 .xlsx / .csv（列：编码 / 名称 / 数量），再在这里选中它。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSheetPick",
+      "value": "从媒体库选表格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSubmit",
+      "value": "整批更新库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impTitle",
+      "value": "Excel 批量更新库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impToWh",
+      "value": " · 目标仓：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impUnmatched",
+      "value": "未匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impWhHint",
+      "value": "导入只作用于所选这一个仓；别的仓的库存不受影响。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "invActAdjust",
+      "value": "盘点调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invActIn",
+      "value": "入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invActOut",
+      "value": "出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAlert",
+      "value": "预警阈值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_sku_new.html"
+    },
+    {
+      "key": "invAlertHint",
+      "value": "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_sku_new.html"
+    },
+    {
+      "key": "invAlertPh",
+      "value": "留空 = 不改；填 0 = 关闭阈值预警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_sku_edit.html"
+    },
+    {
+      "key": "invAllDirs",
+      "value": "（全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAllReasons",
+      "value": "（全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAllWhs",
+      "value": "（全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAttachHint",
+      "value": "手工出入库与盘点调整都要求上传凭证（出库单 / 盘点表照片）。没有凭证的调整事后无法证明货是谁动过的。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_adjust.html"
+    },
+    {
+      "key": "invBulkDeleted",
+      "value": "已删除 %d 个仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invBulkPartial",
+      "value": "已删除 %d 个，%d 个未能删除（默认仓或仓内仍有非零库存）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invBulkWhyDone",
+      "value": "已更新 %s 个原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory reason batch status"
+    },
+    {
+      "key": "invBulkWhyPart",
+      "value": "已更新 %s 个原因，%s 个未能更新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory reason batch status"
+    },
+    {
+      "key": "invChangeLblQty",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeLblSku",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeLblWh",
+      "value": "仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeLblWhy",
+      "value": "变动原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeOptWh",
+      "value": "（仓库：默认仓）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangeOptWhy",
+      "value": "（变动原因）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangePhQty",
+      "value": "数量（调整填目标量）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangePick",
+      "value": "（选择要变动的 SKU）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangeRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeSrcRef",
+      "value": "来源引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeSubmit",
+      "value": "提交变动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invColAlert",
+      "value": "预警阈值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invColCode",
+      "value": "仓库短码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invColName",
+      "value": "仓库名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invColType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invCreateSubmit",
+      "value": "新建仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invCreateWhPh",
+      "value": "选择仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invDefWarehouse",
+      "value": "默认仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invDefWhSuffix",
+      "value": "· 默认仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invDelConfirm",
+      "value": "删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invDirIn",
+      "value": "入库（填本次增加量）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_adjust.html"
+    },
+    {
+      "key": "invDirectionAdj",
+      "value": "调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory movement direction"
+    },
+    {
+      "key": "invDirectionIn",
+      "value": "入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory movement direction"
+    },
+    {
+      "key": "invDirectionOut",
+      "value": "出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory movement direction"
+    },
+    {
+      "key": "invEmptyHeading",
+      "value": "还没有仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invEnterSkus",
+      "value": "进入该仓 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_warehouses.html"
+    },
+    {
+      "key": "invErrReserved",
+      "value": "SKU {sku} 已被预占 {reserved} 件，目标在库不能低于它",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "invFieldProj",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invFieldProject",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invFilterAll",
+      "value": "（全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invFilterSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invFltAllStatus",
+      "value": "（全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invFltKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invLabelCode",
+      "value": "仓库短码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invLabelName",
+      "value": "仓库名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invListSave",
+      "value": "保存仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invListTtlLead",
+      "value": "仓库列表（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invListTtlTail",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColDelta",
+      "value": "变动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColDir",
+      "value": "方向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColWh",
+      "value": "仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColWhy",
+      "value": "原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveNilHead",
+      "value": "没有符合条件的库存流水",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invMoveQtyDiff",
+      "value": "数量变化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invNoWhyPicked",
+      "value": "请选择要操作的原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory reason batch status"
+    },
+    {
+      "key": "invOverviewList",
+      "value": "仓库列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOverviewTtl",
+      "value": "库存概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwSkuCount",
+      "value": "SKU 数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwTotalQty",
+      "value": "总数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwUnlimited",
+      "value": "不限量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwViewSkus",
+      "value": "查看 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invPhCode",
+      "value": "仓库短码（如 SZ，大写字母数字）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPhName",
+      "value": "仓库名称（如 苏州仓）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPhSku",
+      "value": "或直接填 SKU 编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPhSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPurchAssign",
+      "value": "分配采购单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "invReasonBuyIn",
+      "value": "采购入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invReasonProdIn",
+      "value": "生产入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invReasonTrfIn",
+      "value": "调拨入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invReasonTrfOut",
+      "value": "调拨出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invSetAlert",
+      "value": "动态预警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetAlertOn",
+      "value": "启用库存预警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetCycle",
+      "value": "补货周期（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetDefault",
+      "value": "设为默认仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invSetLead",
+      "value": "默认提前期（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetOver",
+      "value": "积压判定天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetRetV",
+      "value": "退货入库必须上传凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetRevalV",
+      "value": "成本重估必须上传凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetSafety",
+      "value": "默认安全天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetShipV",
+      "value": "出库必须上传凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetSub",
+      "value": "动态预警参数与凭证要求；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetTitle",
+      "value": "仓库设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetTrV",
+      "value": "调拨必须上传凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetVoucher",
+      "value": "凭证要求",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSrcRefHint",
+      "value": "来源引用（如单据号）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invStatusActive",
+      "value": "启用中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invStatusOff",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invTitle",
+      "value": "库存管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invTrApprHint",
+      "value": "同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprKeepTo",
+      "value": "沿用申请时的目标仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprSubmit",
+      "value": "确认同意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprToWh",
+      "value": "目标仓（可改）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprove",
+      "value": "同意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApproveTtl",
+      "value": "同意这次调拨",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrAttach",
+      "value": "凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrAttachAdd",
+      "value": "从媒体库选凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrAttachNil",
+      "value": "还没有选凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCancelled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColItems",
+      "value": "品类数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColNo",
+      "value": "单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColReject",
+      "value": "驳回原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColRoute",
+      "value": "仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColSumQty",
+      "value": "总数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCompleted",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCreate",
+      "value": "新建调拨单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCreateSend",
+      "value": "建单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCreatedAt",
+      "value": "创建时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrFilterKwPh",
+      "value": "单号或备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrFromWh",
+      "value": "源仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrInTransit",
+      "value": "在途",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrLineAdd",
+      "value": "加一行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrLines",
+      "value": "调拨明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrLinesEmpty",
+      "value": "这个仓里没有可调的货（可售为 0）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrListLead",
+      "value": "调拨单（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrNilHeading",
+      "value": "还没有调拨单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrReceive",
+      "value": "签收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRecvSubmit",
+      "value": "确认签收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrReject",
+      "value": "驳回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejectSend",
+      "value": "确认驳回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejectTtl",
+      "value": "驳回这次调拨",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejectWhy",
+      "value": "驳回理由",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejected",
+      "value": "已驳回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRequested",
+      "value": "待审批",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrSameWhHint",
+      "value": "源仓与目标仓不能相同 —— 自己搬给自己不是调拨。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrShip",
+      "value": "出货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrShipSubmit",
+      "value": "确认出货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrStatusPend",
+      "value": "待出货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrTitle",
+      "value": "调拨单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrToWh",
+      "value": "目标仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invWhyBuiltin",
+      "value": "内置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColDir",
+      "value": "方向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColOrigin",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyCreate",
+      "value": "新建自定义原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyCustom",
+      "value": "自定义",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyDamage",
+      "value": "报损出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invWhyEmptyHead",
+      "value": "还没有变动原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invWhyLabelCode",
+      "value": "原因 code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyLabelName",
+      "value": "原因名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyManual",
+      "value": "手工调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyPhCode",
+      "value": "原因 code（如 vip_gift_out）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyPhName",
+      "value": "原因名称（如 会员赠品出库）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyReturn",
+      "value": "退货入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhySale",
+      "value": "销售出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyStocktake",
+      "value": "盘点调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyTitle",
+      "value": "变动原因字典",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyTitleLead",
+      "value": "变动原因字典（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyTitleTail",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "moveColItem",
+      "value": "货品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveColSource",
+      "value": "来源 / 操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveColUnitCost",
+      "value": "单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveListLead",
+      "value": "库存流水（本页 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveTitle",
+      "value": "库存流水",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "mvVoucher",
+      "value": "凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "odCarrier",
+      "value": "承运商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColAddress",
+      "value": "收货地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColCode",
+      "value": "单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColModel",
+      "value": "商品型号 / 口味",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColReceiver",
+      "value": "收件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColRef",
+      "value": "订单引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColSku",
+      "value": "实际出库 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchHint",
+      "value": "给每个订单行指定包裹序号（相同的归入同一包）与该包内件数；为每包建一张出库单，订单转待出库。仓库发包时才扣库存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchOK",
+      "value": "确认分包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchPkg",
+      "value": "包裹序号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchQty",
+      "value": "本包件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odEstProfit",
+      "value": "预估利润",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishHint",
+      "value": "完结即冻结：之后录错只能走更正，晚到退款/费用走完结后调整单。前置要求全包裹已发包且无进行中售后。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishOrder",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishRemark",
+      "value": "备注（可空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishStatus",
+      "value": "当前状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishSubmit",
+      "value": "完结并冻结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odOutEmpty",
+      "value": "没有待出库单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odOutSub",
+      "value": "订单分包推单后生成的出库单；选实发仓、填实发数量并附物流凭证后发包，发包即扣库存并冻结。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odOutTitle",
+      "value": "待出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundAmount",
+      "value": "退款金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundHint",
+      "value": "退款不退货：只记退款与备注，不动库存；沿用订单原冻结汇率。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundReason",
+      "value": "退款原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundSubmit",
+      "value": "确认退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundTotal",
+      "value": "订单金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetDispo",
+      "value": "处置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetEmpty",
+      "value": "没有待退货入库单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetGood",
+      "value": "良品回库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetHint",
+      "value": "良品按原出库成本回库加权合并，须选落仓；报废不回库、成本留原订单。必须上传物流凭证。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetReceive",
+      "value": "退货验货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetScrap",
+      "value": "报废",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetSub",
+      "value": "运营发起退货后生成的退货入库单；逐行验货选良品回库或报废，完成后冻结。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetSubmit",
+      "value": "确认验货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetTitle",
+      "value": "退货入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetWh",
+      "value": "落仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipCost",
+      "value": "运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipQty",
+      "value": "实发数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipSubmit",
+      "value": "确认发包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipTitle",
+      "value": "出库发包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipWh",
+      "value": "实发仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipWhPh",
+      "value": "仓库 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipped",
+      "value": "已发包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odTracking",
+      "value": "运单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odVoucherHint",
+      "value": "必须上传仓库设置的物流凭证（至少 1 张）。发包后出库单冻结，录错只能走更正。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odVouchers",
+      "value": "物流凭证 ID（逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odWeight",
+      "value": "重量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "ovAlertLow",
+      "value": "低库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovAlertOut",
+      "value": "缺货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovAlertOver",
+      "value": "积压",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovAlerts",
+      "value": "实时预警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColAvail",
+      "value": "可售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColDaily",
+      "value": "日均",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColDos",
+      "value": "预计可售天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColOnHand",
+      "value": "在库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColPeriodOut",
+      "value": "周期出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColShare",
+      "value": "占比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColSku",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColSkuCount",
+      "value": "SKU 数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColValue",
+      "value": "货值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColWarehouse",
+      "value": "仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovGoAlerts",
+      "value": "查看预警清单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovNoOut",
+      "value": "本周期还没有出库记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovNoWarehouses",
+      "value": "还没有启用的仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovOnHand",
+      "value": "总在库 / 可售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovPeriodOut",
+      "value": "周期出库件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovStockValue",
+      "value": "库存总货值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovTopSku",
+      "value": "出库排行 Top 20",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhCount",
+      "value": "启用仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhOutCmp",
+      "value": "各仓出库对比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhSub",
+      "value": "库存货值、各仓出库对比、SKU 出库排行与实时预警。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhTitle",
+      "value": "仓库概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "purCancel",
+      "value": "取消单据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purCancelAsk",
+      "value": "取消这张采购单？已入库的货仍留在仓库里。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purFinish",
+      "value": "提前关单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purFinishAsk",
+      "value": "提前关单？剩下的不再等，单据进入已完成终态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purStatCanceled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "revalCost",
+      "value": "新成本（主币种）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalHint",
+      "value": "重估只改该仓该 SKU 的主币种移动加权平均成本，影响后续出库；历史流水与已冻结单据不变。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalPick",
+      "value": "从媒体库选凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalSubmit",
+      "value": "提交重估",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalTitle",
+      "value": "成本重估",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalVoucher",
+      "value": "凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "skuAlertFixed",
+      "value": "预警固定阈值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuAlertOff",
+      "value": "该 SKU 不参与预警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuBarcode",
+      "value": "条码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuBaseCurrPh",
+      "value": "留空 = 与成本币种相同",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuBold",
+      "value": "同一条货可以在多个仓各有一行，同一个仓里也可以有多条货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCatEmpty",
+      "value": "还没有 SKU 主档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatList",
+      "value": "SKU 主档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatNew",
+      "value": "新建 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatSub",
+      "value": "SKU 主档：名称 / 规格 / 条码 / 预警覆盖；库存与成本在「仓库库存」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatTitle",
+      "value": "SKU 目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCode",
+      "value": "短码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuColAvailable",
+      "value": "可售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "skuColBarcode",
+      "value": "条码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColCode",
+      "value": "SKU 编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColCost",
+      "value": "成本 / 运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColExtSku",
+      "value": "外部编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuColFreight",
+      "value": "运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColItem",
+      "value": "货品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColQty",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuColReserved",
+      "value": "预占",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "skuColSpec",
+      "value": "规格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColUnit",
+      "value": "单位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuColVariants",
+      "value": "被商品引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColWarehouse",
+      "value": "仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuCost",
+      "value": "成本价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCostBaseCurr",
+      "value": "基准币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCostCurrency",
+      "value": "成本币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCostPh",
+      "value": "留空 = 尚未核算（不是 0）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCreate",
+      "value": "新建仓库 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCreateSubmit",
+      "value": "新建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuEmptyHeading",
+      "value": "这个仓里还没有货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuExtSkuHint",
+      "value": "登记这条货在该仓的外部编码；留空保存即撤销映射（改用我们自己的 SKU）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuExtSkuPh",
+      "value": "留空 = 该仓用我们的 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuExtSkuSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuFxMissing",
+      "value": "汇率未固化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuFxRate",
+      "value": "汇率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuFxRatePh",
+      "value": "两币不同才需要；留空 = 未固化，不要填 0",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuIdentityHint",
+      "value": "仓与编码不可改（它们是这条货的身份）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuImageUrl",
+      "value": "图片地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuInitialQty",
+      "value": "初始数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuKeywordPh",
+      "value": "SKU / 名称 / 条码 / 外部编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuLead",
+      "value": "一条货的身份是「仓库 + 仓库 SKU」：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuListLead",
+      "value": "仓库 SKU（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuName",
+      "value": "商品名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuNameHint",
+      "value": "名称 / 条码 / 图片归 SKU 主档，请到「SKU 目录」修改。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "skuNamePh",
+      "value": "运营看得懂的名字（如 红茶 500ml）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuNoVariant",
+      "value": "暂无商品引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuSkuCode",
+      "value": "仓库 SKU 编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuSkuCodeHint",
+      "value": "同一仓里编码唯一。带不带仓码前缀都可以，服务端会归一（剥掉前缀后按「仓 + 编码」判重）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuSkuCodePh",
+      "value": "这个仓里的货号（不带仓码前缀）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuStatusOff",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuStatusOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuTail",
+      "value": "（自有码、客户码、不同批次）。编码与所在仓建好之后不可改 —— 改了等于换一条货，历史流水与变体引用都会指空。商品要卖这里的货，挂在商品变体上（引用这一行），不在这里操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuTitle",
+      "value": "某 SKU 的各仓库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuTtl",
+      "value": "仓库商品 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuVariantCount",
+      "value": "个变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuVariantMore",
+      "value": "等",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "srcBulkDelAsk",
+      "value": "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory/inventory_sources.html: 批量条删除确认"
+    },
+    {
+      "key": "srcListEmptyTtl",
+      "value": "还没有货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html: 空态标题（无筛选条件时）"
+    },
+    {
+      "key": "stkActionHint",
+      "value": "切换这条 SKU 在本仓的跟踪开关并写入数量；改成跟踪会按「手工调整」记一条流水",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkColTracking",
+      "value": "跟踪与数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkNoStockHint",
+      "value": "这个仓还没有这条 SKU 的库存行（未入库），先入库或调整才会出现",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkNotStocked",
+      "value": "未入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkQtyPh",
+      "value": "数量（无限时留空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkTrack",
+      "value": "跟踪库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkUnlimited",
+      "value": "无限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "trCreate",
+      "value": "发起调拨",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "sys_menus 267 title_key"
+    },
+    {
+      "key": "trRecvFileHint",
+      "value": "至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trRecvToHint",
+      "value": "发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_action.html"
+    },
+    {
+      "key": "trRecvToPh",
+      "value": "选一个落货仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_action.html"
+    },
+    {
+      "key": "trRejectWhyHint",
+      "value": "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trShipFileHint",
+      "value": "至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trToWhLater",
+      "value": "签收时再定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_new.html"
+    },
+    {
+      "key": "whAddress",
+      "value": "仓库地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whAllowsShip",
+      "value": "允许发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whBulkDelAsk",
+      "value": "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory/inventory_warehouses.html: 批量条删除确认"
+    },
+    {
+      "key": "whContact",
+      "value": "联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whCredential",
+      "value": "API 凭据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whDeductOrder",
+      "value": "扣减优先级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_warehouses.html"
+    },
+    {
+      "key": "whExternalCode",
+      "value": "外部仓代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whOption",
+      "value": "{name}（{code}）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "whOptionDefault",
+      "value": "{name}（{code}） · 默认仓",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "whPhCredSet",
+      "value": "已配置（****）：留空表示不修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhCredential",
+      "value": "留空表示不修改；填写后加密存储，页面只回显掩码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhExtCode",
+      "value": "对方系统里的仓库代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhProvider",
+      "value": "第三方服务商名称，如 菜鸟仓配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhSecretRef",
+      "value": "如 kms://warehouse/nanjing，值由部署侧配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whProvider",
+      "value": "对接方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whSecretRef",
+      "value": "凭据引用名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whSellable",
+      "value": "参与销售（可售与预占只计入参与销售的仓）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "whThirdParty",
+      "value": "第三方仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whTitle",
+      "value": "仓库管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "whTypeSelf",
+      "value": "自营仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whTypeVirtual",
+      "value": "虚拟仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    }
+  ]
+}

@@ -1,0 +1,390 @@
+{
+  "module": "comment",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrCmtBadEntID",
+      "value": "The entity id is invalid.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtBadParam",
+      "value": "Invalid parameter.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtBodyNeed",
+      "value": "The comment cannot be empty.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtCsrfNeed",
+      "value": "This page has expired - please refresh and try again.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtDenied",
+      "value": "You do not currently meet the requirements for commenting on this content.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtEntTypUnk",
+      "value": "Comments are not supported for this entity type (it is not registered with the comment module).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtLoginNeed",
+      "value": "Please sign in before posting a comment.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtLongBody",
+      "value": "This comment is too long (2000 characters at most).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtNeedProj",
+      "value": "Select a site project first: comments are scoped per project.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtNoPick",
+      "value": "No comments were selected.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "ErrCmtNoneSel",
+      "value": "No comments were selected.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtParentBad",
+      "value": "The comment being replied to does not exist or belongs to different content.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtRateLimit",
+      "value": "You are commenting too fast - please wait a moment.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtUnavail",
+      "value": "Comments are not wired up yet.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "MsgCmtApproved",
+      "value": "The selected comments were approved.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "MsgCmtRejected",
+      "value": "The selected comments were rejected.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "MsgCmtSendPend",
+      "value": "Your comment was submitted and will appear once it is reviewed.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtActionReject",
+      "value": "Reject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtApprove",
+      "value": "Approve",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtAskReject",
+      "value": "Reject the selected comments? Rejected comments never appear on public pages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColAuthor",
+      "value": "Author",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColBody",
+      "value": "Comment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColEntity",
+      "value": "Commented on",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColEntityId",
+      "value": "Entity id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtColTime",
+      "value": "Submitted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtDoneApprove",
+      "value": "Approved %d comments.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtDoneReject",
+      "value": "Rejected %d comments.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtEmptyHint",
+      "value": "Try another filter, or wait for visitors to submit new comments.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtEntityType",
+      "value": "Entity type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterKeyw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterSearch",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtFilterStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtHint",
+      "value": "Comments are scoped to one site project and entity; only approved comments appear on public pages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtLoadFailed",
+      "value": "The comment list could not be loaded - please retry later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtMenu",
+      "value": "Comments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtNoComments",
+      "value": "No comments match the current filters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtNoProject",
+      "value": "No site project yet: comments are scoped per project, so create one first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtProjectNeed",
+      "value": "Select a site project first: comments are scoped per project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/inbound/http"
+    },
+    {
+      "key": "cmtReplyBadge",
+      "value": "Reply",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtStApproved",
+      "value": "Approved",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtStRejected",
+      "value": "Rejected",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtStatusPend",
+      "value": "Pending",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtStatusSpam",
+      "value": "Spam",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtWriteNoJs",
+      "value": "Comment review requires JavaScript. Enable it and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Comment review noscript hint"
+    }
+  ]
+}

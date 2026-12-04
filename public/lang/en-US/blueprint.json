@@ -1,0 +1,110 @@
+{
+  "module": "blueprint",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrDataInvalid",
+      "value": "The Blueprint document is malformed.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: ErrDataInvalid had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrInvalidKind",
+      "value": "Unsupported page type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: ErrInvalidKind had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgCreateOk",
+      "value": "Blueprint created.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgCreateSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgDeleteOk",
+      "value": "Blueprint deleted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgDeleteSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgDetailOk",
+      "value": "Blueprint details loaded.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgDetailSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgListSuccess",
+      "value": "Blueprint list loaded.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgListSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgPubSuccess",
+      "value": "Blueprint published.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgPublishSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgUpdateOk",
+      "value": "Blueprint updated.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgUpdateSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "pCreateSuccess",
+      "value": "Blueprint created.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgCreateSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "pDeleteSuccess",
+      "value": "Blueprint deleted.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgDeleteSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "pDetailSuccess",
+      "value": "Blueprint details loaded.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgDetailSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "pListSuccess",
+      "value": "Blueprint list loaded.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgListSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "pUpdateSuccess",
+      "value": "Blueprint updated.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/blueprint/enums/blueprint_enums.go: MsgUpdateSuccess had a zh-CN entry but no en-US one"
+    }
+  ]
+}

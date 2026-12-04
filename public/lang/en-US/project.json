@@ -1,0 +1,1478 @@
+{
+  "module": "project",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrBadLangURL",
+      "value": "Invalid language URL mode (one of off / default_plain / all_prefix)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 语言 URL 方案在保存时校验（与构建期同一枚举）"
+    },
+    {
+      "key": "ErrBadSettings",
+      "value": "Site settings must be a valid JSON object.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrInvalidSettings had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBadThemeCfg",
+      "value": "Invalid theme settings.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrInvalidThemeSettings had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBaseShipFee",
+      "value": "The base shipping fee must be a number of at least 0 (in yuan, up to 2 decimals) and no more than 10000",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 站点设置页保存基础运费时校验（与读取侧同一判据）"
+    },
+    {
+      "key": "ErrFieldInvalid",
+      "value": "This value is not valid: use a CSS value such as a color (#3d444f) or a length (16px).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.err.fieldInvalid"
+    },
+    {
+      "key": "ErrFreeShipMin",
+      "value": "The free-shipping threshold must be a number of at least 0 (in yuan, up to 2 decimals) and no more than 10000; leave it empty or 0 to disable",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 站点设置页保存免运费门槛时校验（与读取侧同一判据）"
+    },
+    {
+      "key": "ErrGA4IDInvalid",
+      "value": "Invalid GA4 measurement ID (expected G-XXXXXXXXXX, letters and digits only)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: GA4 测量 ID 在保存时校验（与构建期注入同一判据）"
+    },
+    {
+      "key": "ErrGSCVerifyBad",
+      "value": "Invalid Search Console verification token (base64url: letters, digits, - and _, 8-128 chars)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: GSC 验证 token 在保存时校验（与构建期注入同一判据）"
+    },
+    {
+      "key": "ErrInvalidName",
+      "value": "The project name is required and cannot exceed 200 characters.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrInvalidName had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrLocaleNoTrs",
+      "value": "This language has no interface strings yet and cannot be enabled. Add its strings in \"Translations\" first, then enable it.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "U1 site-level locale admission: a newly added/enabled language needs at least one active sys_i18n entry"
+    },
+    {
+      "key": "ErrLong404HTML",
+      "value": "Custom 404 page content is too long (32 KiB max)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 自定义 404 页长度上限（模板 maxlength 是体验，这里是判据）"
+    },
+    {
+      "key": "ErrProjInternal",
+      "value": "Internal error in the project service.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrProjectInternal had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrProjRequired",
+      "value": "Select a site project first",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 页面入口没有工程作用域（存量 key，本批首次登记词条）"
+    },
+    {
+      "key": "ErrSiteNeedName",
+      "value": "Project and site name are required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 站点设置保存缺少工程或站点名"
+    },
+    {
+      "key": "ErrThemeDupName",
+      "value": "A theme with this name already exists.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrThemeDuplicateName had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrThemeIDNeed",
+      "value": "Missing theme id",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 主题设置页缺 id（页面出口走 ?err=）"
+    },
+    {
+      "key": "ErrThemeIsLive",
+      "value": "The active theme cannot be deleted; switch to another theme first.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrThemeIsActive had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrThemeMissing",
+      "value": "Theme not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrThemeNotFound had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrThemeNameReq",
+      "value": "Theme name is required.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrThemeNameRequired had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrThmInternal",
+      "value": "Internal error in the theme service.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrThemeInternal had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrThmProjIDNil",
+      "value": "Project ID is required.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go: ErrThemeProjectIDEmpty had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgProjUpdated",
+      "value": "Project updated.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/project/enums/project_enums.go: MsgProjectUpdated had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgSiteCfgTitle",
+      "value": "Site settings",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/project/inbound/http/site_settings_admin_pages.go:36: 站点设置页面标题（本批补 en-US）"
+    },
+    {
+      "key": "MsgThemeCfg",
+      "value": "Theme settings",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/project/inbound/http/theme_settings_admin_pages.go:32: 主题设置页面标题（本批补 en-US）"
+    },
+    {
+      "key": "MsgThemeCfgBad",
+      "value": "Invalid theme settings",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 主题设置未通过 CSS 值白名单校验（补 en-US）"
+    },
+    {
+      "key": "MsgThemesTitle",
+      "value": "Themes",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/project/inbound/http/theme_admin_pages.go:33: 主题管理页面标题（本批补 en-US）"
+    },
+    {
+      "key": "MsgThmRegenFail",
+      "value": "Theme settings saved, but refreshing site pages failed — rebuild them from the page list later; no need to re-enter.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "project",
+      "remark": "project/inbound/http: 保存成功但整站刷新失败（部分成功提示）"
+    },
+    {
+      "key": "cfgBadBodyCode",
+      "value": "Invalid custom Body code: it must not contain structural tags such as <!DOCTYPE> / <html> / <head> / <body>, and it must stay under 16 KiB.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/site_scripts_keys.go"
+    },
+    {
+      "key": "cfgBadHeadCode",
+      "value": "Invalid custom Head code: it must not contain structural tags such as <!DOCTYPE> / <html> / <head> / <body>, and it must stay under 16 KiB.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/site_scripts_keys.go"
+    },
+    {
+      "key": "cfgBaseShipHint",
+      "value": "Leave empty or 0 to charge nothing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgBodyCodeHint",
+      "value": "Empty means nothing is injected. Example: &lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgBodyScripts",
+      "value": "Custom Body code (advanced)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgFreeShipHint",
+      "value": "Leave empty or 0 to disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgFreeShipMin",
+      "value": "Free shipping threshold (yuan)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgHeadCodeHint",
+      "value": "Empty means nothing is injected. Example: &lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgHeadScripts",
+      "value": "Custom Head code (advanced)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgLangAllPre",
+      "value": "all_prefix — every language gets a short-code prefix (/zh/about)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 多语言路径方案选项（all_prefix）"
+    },
+    {
+      "key": "cfgLangDefPlain",
+      "value": "default_plain — the default language has no prefix (/about), other languages get a short code (/en/about)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 多语言路径方案选项（default_plain）"
+    },
+    {
+      "key": "cfgLangModeLbl",
+      "value": "Multilingual URL scheme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 「多语言访问路径方案」字段标签"
+    },
+    {
+      "key": "cfgLangModeOff",
+      "value": "off — single language: all languages share one path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 多语言路径方案选项（off）"
+    },
+    {
+      "key": "cfgSectionShip",
+      "value": "Shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgShipBaseFee",
+      "value": "Base shipping fee (yuan)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgSitemapDef",
+      "value": "Default: one sitemap.xml, auto-split over 10,000 URLs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgSitemapMode",
+      "value": "Sitemap layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgSitemapSplit",
+      "value": "Split by type: pages / articles / products, with sitemap.xml as index",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "projCreated",
+      "value": "Project created.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/project/enums/project_enums.go: 原 MsgProjectCreated 缺 en-US 后补齐"
+    },
+    {
+      "key": "seoBindings",
+      "value": "Traffic bindings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "themeAnnTpl",
+      "value": "Announcement Template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeBlockUnset",
+      "value": "(not set)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.block.unset"
+    },
+    {
+      "key": "themeColorHint",
+      "value": "e.g. #3d444f; leave blank to keep the built-in default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeCustEmpty",
+      "value": "Select a template to customize",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeCustomize",
+      "value": "Customize",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/project/theme_settings.html: the Customize link / button next to the header and footer block pickers"
+    },
+    {
+      "key": "themeFooterTpl",
+      "value": "Footer template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "themeGroupItems",
+      "value": "items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme_settings.html: 字段组折叠卡 summary 的计数单位（N 项）"
+    },
+    {
+      "key": "themeHead",
+      "value": "Theme settings: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeHeaderTpl",
+      "value": "Header template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "themeOkSaved",
+      "value": "Theme settings saved; pages under this theme are marked for rebuild — rebuild them to publish the new styles.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.ok.saved"
+    },
+    {
+      "key": "themePopupTpl",
+      "value": "Popup Template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeSave",
+      "value": "Save and apply to the pages of this theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeStruct",
+      "value": "Structure Templates (Header / Footer / Announcement)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeStructHint",
+      "value": "Headers, footers, and announcements are all managed via Content Templates; click Customize to edit in the visual workbench.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeStructNone",
+      "value": "(Unbound)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeStructNote",
+      "value": "3 slots — inlined across all pages during build",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmAccentColor",
+      "value": "Accent color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.accentColor"
+    },
+    {
+      "key": "thmAltColor",
+      "value": "Secondary color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.secondaryColor"
+    },
+    {
+      "key": "thmBodyColor",
+      "value": "Body text color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.bodyColor"
+    },
+    {
+      "key": "thmBodySize",
+      "value": "Font size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.bodySize"
+    },
+    {
+      "key": "thmBorderColor",
+      "value": "Border color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.borderColor"
+    },
+    {
+      "key": "thmBorderDash",
+      "value": "Dashed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderDashed"
+    },
+    {
+      "key": "thmBorderDot",
+      "value": "Dotted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderDotted"
+    },
+    {
+      "key": "thmBorderDouble",
+      "value": "Double",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderDouble"
+    },
+    {
+      "key": "thmBorderNone",
+      "value": "No border",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderNone"
+    },
+    {
+      "key": "thmBorderSolid",
+      "value": "Solid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderSolid"
+    },
+    {
+      "key": "thmBorderStyle",
+      "value": "Border style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.borderStyle"
+    },
+    {
+      "key": "thmBorderWidth",
+      "value": "Border width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.borderWidth"
+    },
+    {
+      "key": "thmButton",
+      "value": "Button",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.button"
+    },
+    {
+      "key": "thmButtonBg",
+      "value": "Background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.buttonBackground"
+    },
+    {
+      "key": "thmCardSurface",
+      "value": "Card background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.cardSurface"
+    },
+    {
+      "key": "thmColor",
+      "value": "Text color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.buttonTextColor"
+    },
+    {
+      "key": "thmColors",
+      "value": "Color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.colors"
+    },
+    {
+      "key": "thmCurStruct",
+      "value": " (currently active)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.structure.current"
+    },
+    {
+      "key": "thmDangerColor",
+      "value": "Danger color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.dangerColor"
+    },
+    {
+      "key": "thmDefShadow",
+      "value": "Default shadow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.defaultShadow"
+    },
+    {
+      "key": "thmDelNote",
+      "value": "Deleting this theme also deletes its color / font / header-footer settings; pages pinned to this theme move to the active theme automatically. The active theme cannot be deleted — switch to another theme first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme.html: 删除主题确认说明"
+    },
+    {
+      "key": "thmEasing",
+      "value": "Easing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.easing"
+    },
+    {
+      "key": "thmEmptyTitle",
+      "value": "No themes yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme.html: 无主题空态标题"
+    },
+    {
+      "key": "thmEntrance",
+      "value": "Default entrance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.entrance"
+    },
+    {
+      "key": "thmFontBody",
+      "value": "Typography · Body",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.typographyBody"
+    },
+    {
+      "key": "thmFontDefault",
+      "value": "Default (follows theme)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontThemeDefault"
+    },
+    {
+      "key": "thmFontFamily",
+      "value": "Font family",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.fontFamily"
+    },
+    {
+      "key": "thmFontGeorgia",
+      "value": "Georgia (serif)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontGeorgia"
+    },
+    {
+      "key": "thmFontHeading",
+      "value": "Typography · Headings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.typographyHeading"
+    },
+    {
+      "key": "thmFontLink",
+      "value": "Typography · Links",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.typographyLink"
+    },
+    {
+      "key": "thmFontSysRec",
+      "value": "System default (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontSystemRecommended"
+    },
+    {
+      "key": "thmFontWeight",
+      "value": "Font weight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.fontWeight"
+    },
+    {
+      "key": "thmFontZhSans",
+      "value": "Chinese sans",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontChineseSans"
+    },
+    {
+      "key": "thmGlobalRadius",
+      "value": "Global radius",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.globalRadius"
+    },
+    {
+      "key": "thmHeadSpacing",
+      "value": "Space below heading",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.headingSpacing"
+    },
+    {
+      "key": "thmHeadingColor",
+      "value": "Heading color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.headingColor"
+    },
+    {
+      "key": "thmHeadingSize",
+      "value": "Base font size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.headingSize"
+    },
+    {
+      "key": "thmHoverBg",
+      "value": "Hover background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.hoverBackground"
+    },
+    {
+      "key": "thmHoverColor",
+      "value": "Hover text color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.hoverTextColor"
+    },
+    {
+      "key": "thmImages",
+      "value": "Images",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.images"
+    },
+    {
+      "key": "thmLazyDefault",
+      "value": "Lazy loading",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.lazyDefault"
+    },
+    {
+      "key": "thmLazySkeleton",
+      "value": "Loading skeleton",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.lazySkeleton"
+    },
+    {
+      "key": "thmLine14Tight",
+      "value": "1.4 (tight)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight14Tight"
+    },
+    {
+      "key": "thmLine16Normal",
+      "value": "1.6 (common)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight16Common"
+    },
+    {
+      "key": "thmLine17Rec",
+      "value": "1.7 (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight17Recommended"
+    },
+    {
+      "key": "thmLine18Loose",
+      "value": "1.8 (loose)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight18Loose"
+    },
+    {
+      "key": "thmLineHeight",
+      "value": "Line height",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.lineHeight"
+    },
+    {
+      "key": "thmLinkHover",
+      "value": "Hover color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.linkHoverColor"
+    },
+    {
+      "key": "thmMotion",
+      "value": "Motion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.motion"
+    },
+    {
+      "key": "thmNoProjAction",
+      "value": "Go to pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme.html: 无站点工程空态操作"
+    },
+    {
+      "key": "thmOkActivated",
+      "value": "Theme activated; pages under it are marked for rebuild",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "project/inbound/http: 主题激活成功回执（整页提示）"
+    },
+    {
+      "key": "thmOkCreated",
+      "value": "Theme created",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "project/inbound/http: 主题新建成功回执（整页提示）"
+    },
+    {
+      "key": "thmOkDeleted",
+      "value": "Theme deleted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "project/inbound/http: 主题删除成功回执（整页提示）"
+    },
+    {
+      "key": "thmOptDefault",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optDefault"
+    },
+    {
+      "key": "thmOptDur200Rec",
+      "value": "200ms (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optDuration200Recommended"
+    },
+    {
+      "key": "thmOptDurNone",
+      "value": "None (instant)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optDurationNone"
+    },
+    {
+      "key": "thmOptFadeIn",
+      "value": "Fade in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFadeIn"
+    },
+    {
+      "key": "thmOptFadeUp",
+      "value": "Fade up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFadeUp"
+    },
+    {
+      "key": "thmOptFontInter",
+      "value": "Inter / modern sans",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontInter"
+    },
+    {
+      "key": "thmOptFontMono",
+      "value": "Monospace",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontMono"
+    },
+    {
+      "key": "thmOptFontSerif",
+      "value": "Serif",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontSerif"
+    },
+    {
+      "key": "thmOptLarge",
+      "value": "Large",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLarge"
+    },
+    {
+      "key": "thmOptMedium",
+      "value": "Medium",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optMedium"
+    },
+    {
+      "key": "thmOptNone",
+      "value": "None",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optNone"
+    },
+    {
+      "key": "thmOptOff",
+      "value": "Off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optOff"
+    },
+    {
+      "key": "thmOptOn",
+      "value": "On",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optOn"
+    },
+    {
+      "key": "thmOptOnRec",
+      "value": "On (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optOnRecommended"
+    },
+    {
+      "key": "thmOptRad10Rec",
+      "value": "10px (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadius10Recommended"
+    },
+    {
+      "key": "thmOptRad12Rec",
+      "value": "12px (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadius12Recommended"
+    },
+    {
+      "key": "thmOptRad8Rec",
+      "value": "8px (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadius8Recommended"
+    },
+    {
+      "key": "thmOptRadNone",
+      "value": "Square",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadiusNone"
+    },
+    {
+      "key": "thmOptRadPill",
+      "value": "Pill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadiusPill"
+    },
+    {
+      "key": "thmOptSize16Rec",
+      "value": "16px (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSize16Recommended"
+    },
+    {
+      "key": "thmOptSize20Rec",
+      "value": "20px (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSize20Recommended"
+    },
+    {
+      "key": "thmOptSize32Rec",
+      "value": "32px (recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSize32Recommended"
+    },
+    {
+      "key": "thmOptSlideUp",
+      "value": "Slide up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSlideUp"
+    },
+    {
+      "key": "thmOptSmall",
+      "value": "Small",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSmall"
+    },
+    {
+      "key": "thmOptULAlways",
+      "value": "Always",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optUnderlineAlways"
+    },
+    {
+      "key": "thmOptULHover",
+      "value": "On hover",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optUnderlineHover"
+    },
+    {
+      "key": "thmOptWtBold",
+      "value": "Bold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightBold"
+    },
+    {
+      "key": "thmOptWtMedium",
+      "value": "Medium",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightMedium"
+    },
+    {
+      "key": "thmOptWtRegular",
+      "value": "Regular",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightRegular"
+    },
+    {
+      "key": "thmOptXLarge",
+      "value": "Extra large",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optXLarge"
+    },
+    {
+      "key": "thmOptZoomIn",
+      "value": "Zoom in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optZoomIn"
+    },
+    {
+      "key": "thmPaddingX",
+      "value": "Horizontal padding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.paddingX"
+    },
+    {
+      "key": "thmPaddingY",
+      "value": "Vertical padding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.paddingY"
+    },
+    {
+      "key": "thmPgBackground",
+      "value": "Page background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.pageBackground"
+    },
+    {
+      "key": "thmPrimaryColor",
+      "value": "Primary color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.primaryColor"
+    },
+    {
+      "key": "thmRadius",
+      "value": "Radius",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.radius"
+    },
+    {
+      "key": "thmShadow",
+      "value": "Shadow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.shadow"
+    },
+    {
+      "key": "thmSuccessColor",
+      "value": "Success color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.successColor"
+    },
+    {
+      "key": "thmSurface",
+      "value": "Surface",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.surface"
+    },
+    {
+      "key": "thmTransDur",
+      "value": "Transition duration",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.transitionDuration"
+    },
+    {
+      "key": "thmUnderline",
+      "value": "Underline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.underline"
+    },
+    {
+      "key": "thmWarningColor",
+      "value": "Warning color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.warningColor"
+    },
+    {
+      "key": "thmWtSemiBold",
+      "value": "Semi-bold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightSemiBold"
+    },
+    {
+      "key": "wbHdrGrp",
+      "value": "Header Scroll & Overlap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrOn",
+      "value": "On",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrOverlap",
+      "value": "Transparent overlap hero",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrSticky",
+      "value": "Sticky mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkBg",
+      "value": "Sticky background color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkBlur",
+      "value": "Sticky backdrop blur",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkFg",
+      "value": "Sticky text color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkOff",
+      "value": "Off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkShd",
+      "value": "Sticky shadow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkSmart",
+      "value": "Smart show on scroll up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkStick",
+      "value": "Sticky",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrThresh",
+      "value": "Scroll threshold (px)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvAnn",
+      "value": "Announcement template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvFollow",
+      "value": "Follow theme default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvFooter",
+      "value": "Footer template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvHeader",
+      "value": "Header template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvHide",
+      "value": "Hide on this page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvInherit",
+      "value": "Follow header",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvOverlap",
+      "value": "Page header overlap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvOverlapOff",
+      "value": "Solid background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvOverlapOn",
+      "value": "Transparent overlap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvPopup",
+      "value": "Popup template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvSticky",
+      "value": "Page header sticky",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbStructGrp",
+      "value": "Site Chrome & Header Overrides",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    }
+  ]
+}

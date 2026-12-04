@@ -1,0 +1,1806 @@
+{
+  "module": "builder",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "aballposts",
+      "value": "All posts",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+    },
+    {
+      "key": "abempty",
+      "value": "No author info",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+    },
+    {
+      "key": "abrole",
+      "value": "Author",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+    },
+    {
+      "key": "acaria",
+      "value": "Article body",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articlecontent/article_content.jet"
+    },
+    {
+      "key": "acempty",
+      "value": "No content",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articlecontent/article_content.jet"
+    },
+    {
+      "key": "addcartbtn",
+      "value": "Add to cart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "addcartunavail",
+      "value": "This product is currently unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "afterimage",
+      "value": "After",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "agnext",
+      "value": "Next",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/arcgallery/arcgallery.jet"
+    },
+    {
+      "key": "agprev",
+      "value": "Previous",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/arcgallery/arcgallery.jet"
+    },
+    {
+      "key": "ahcopied",
+      "value": "Link copied",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "ahempty",
+      "value": "Untitled article",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "ahminread",
+      "value": "min read",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "ahshare",
+      "value": "Share article",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "announcement",
+      "value": "Announcement",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/announcementbar/announcementbar.jet"
+    },
+    {
+      "key": "ataria",
+      "value": "Article tags & share",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atcopied",
+      "value": "Copied",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atcopy",
+      "value": "Copy link",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atlabel",
+      "value": "Tags:",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atocempty",
+      "value": "No headings",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletoc/article_toc.jet"
+    },
+    {
+      "key": "atoctitle",
+      "value": "Table of contents",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletoc/article_toc.jet"
+    },
+    {
+      "key": "atshare",
+      "value": "Share:",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "beforeimage",
+      "value": "Before",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "buynowbtn",
+      "value": "Buy now",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "cardopenlink",
+      "value": "View details",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/container/jet.go"
+    },
+    {
+      "key": "cartlabel",
+      "value": "Cart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/cart_icon.jet"
+    },
+    {
+      "key": "cartloading",
+      "value": "Loading your cart…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/{cart_icon.jet,site_cart.jet}"
+    },
+    {
+      "key": "cartnoscript",
+      "value": "Enable JavaScript to use the cart.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "cartnotice",
+      "value": "Cart unavailable (site project not resolved)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/{cart_icon.jet,site_cart.jet}"
+    },
+    {
+      "key": "cartremove",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/site_cart.jet"
+    },
+    {
+      "key": "cearia",
+      "value": "Product catalog explorer",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cebrands",
+      "value": "Brands",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cecats",
+      "value": "Categories",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceclear",
+      "value": "Clear all",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cecloseflt",
+      "value": "Close filters",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceempty",
+      "value": "No matching products",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cefilters",
+      "value": "Filters",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceopenflt",
+      "value": "Filter",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceprice",
+      "value": "Price range",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceresults",
+      "value": "products",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesale",
+      "value": "On sale only",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesort",
+      "value": "Sort by",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesortasc",
+      "value": "Price: low to high",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesortdef",
+      "value": "Default",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesortdesc",
+      "value": "Price: high to low",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceview",
+      "value": "View mode",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "checkoutback",
+      "value": "Back to cart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "checkoutnojs",
+      "value": "Enable JavaScript to submit the order.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "checkoutsubmit",
+      "value": "Place order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "checkoutunavail",
+      "value": "Checkout unavailable (site project not resolved)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "comparepos",
+      "value": "Comparison position",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "cookienotice",
+      "value": "Cookie notice",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/cookiebanner/cookiebanner.jet"
+    },
+    {
+      "key": "cookiepolicy",
+      "value": "Privacy Policy",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/cookiebanner/cookiebanner.jet"
+    },
+    {
+      "key": "countDays",
+      "value": "Days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "countHours",
+      "value": "Hours",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "countMinutes",
+      "value": "Minutes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "countSeconds",
+      "value": "Seconds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "couponlabel",
+      "value": "Coupon code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "couponph",
+      "value": "Enter a coupon code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "crumbHome",
+      "value": "Home",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/seo_head.go"
+    },
+    {
+      "key": "dialogclose",
+      "value": "Close",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/dialog/dialog.jet"
+    },
+    {
+      "key": "dragsortlist",
+      "value": "Sortable list",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/dragsort/dragsort.jet"
+    },
+    {
+      "key": "ecaria",
+      "value": "Comments",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "eccancel",
+      "value": "Cancel reply",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecempty",
+      "value": "No comments yet. Be the first to comment.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecerror",
+      "value": "Failed to submit. Please try again.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecloading",
+      "value": "Loading comments...",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "eclogin",
+      "value": "Please sign in to comment",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecpending",
+      "value": "Comment submitted and pending review.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecplaceholder",
+      "value": "Write your comment...",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecrating",
+      "value": "Rating distribution",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecreply",
+      "value": "Reply",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecstar",
+      "value": "star",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecsubmit",
+      "value": "Post comment",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ectitle",
+      "value": "Comments & discussion",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ectotalrev",
+      "value": "reviews",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "fabqrclose",
+      "value": "Close QR code",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/fabmenu/fabmenu.jet"
+    },
+    {
+      "key": "fabqrimage",
+      "value": "QR code",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/fabmenu/fabmenu.jet"
+    },
+    {
+      "key": "grpbilling",
+      "value": "Billing address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "grpcontact",
+      "value": "Contact information",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "grpshipping",
+      "value": "Shipping address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "keepscrolling",
+      "value": "Keep scrolling",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "loaderlabel",
+      "value": "Loading",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/loader/loader.jet"
+    },
+    {
+      "key": "lqslidervalue",
+      "value": "Value",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/liquidslider/liquidslider.jet"
+    },
+    {
+      "key": "nextslide",
+      "value": "Next item",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "numstepdecrease",
+      "value": "Decrease",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/numberstepper/numberstepper.jet"
+    },
+    {
+      "key": "numstepincrease",
+      "value": "Increase",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/numberstepper/numberstepper.jet"
+    },
+    {
+      "key": "olAllOrders",
+      "value": "All orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olApplyReturn",
+      "value": "Request a return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olBack",
+      "value": "Back to orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olBackToDetail",
+      "value": "Back to order details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olCancelled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olCompleted",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olCreated",
+      "value": "Order date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olDetail",
+      "value": "View details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olDiscount",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olEmpty",
+      "value": "No orders yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olForbidden",
+      "value": "Your account cannot view this order.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olHistory",
+      "value": "Order progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olLoading",
+      "value": "Loading orders…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olLoginHint",
+      "value": "Sign in to view your orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.jet}"
+    },
+    {
+      "key": "olLoginText",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.jet}"
+    },
+    {
+      "key": "olNext",
+      "value": "Next page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olNoReturnable",
+      "value": "No items in this order are currently eligible for return.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olNotFound",
+      "value": "This order does not exist or is no longer available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olOrderNo",
+      "value": "Order number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPaid",
+      "value": "Paid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPayment",
+      "value": "Payment method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPending",
+      "value": "Pending payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPrev",
+      "value": "Previous page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olQuantity",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olRefunded",
+      "value": "Refunded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olRemark",
+      "value": "Order notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olRetry",
+      "value": "Retry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnApprove",
+      "value": "Approved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnCancel",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReason",
+      "value": "Reason for return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReceive",
+      "value": "Received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnRefund",
+      "value": "Refunded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReject",
+      "value": "Rejected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReview",
+      "value": "Pending review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnSelect",
+      "value": "Select items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnSuccess",
+      "value": "Return request submitted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnTitle",
+      "value": "Return request",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnWhyPh",
+      "value": "Enter a reason for the return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnable",
+      "value": "Returnable quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturns",
+      "value": "Return progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olScriptHint",
+      "value": "Enable JavaScript to view orders and submit return requests.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olShipAddress",
+      "value": "Shipping address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olShipping",
+      "value": "Shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olSubmitReturn",
+      "value": "Submit request",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olSubtotal",
+      "value": "Subtotal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olTax",
+      "value": "Tax",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olTotalPaid",
+      "value": "Total paid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olUnavailable",
+      "value": "Orders are temporarily unavailable. Please try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "pagination",
+      "value": "Pagination",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/pager/pager.jet"
+    },
+    {
+      "key": "pbaria",
+      "value": "Brands",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productbrands/product_brands.jet"
+    },
+    {
+      "key": "pbempty",
+      "value": "No brands yet",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productbrands/product_brands.jet"
+    },
+    {
+      "key": "pcaria",
+      "value": "Product categories",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productcategories/product_categories.jet"
+    },
+    {
+      "key": "pcempty",
+      "value": "No categories yet",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productcategories/product_categories.jet"
+    },
+    {
+      "key": "pgclose",
+      "value": "Close preview",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pgempty",
+      "value": "No product images",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pgthumb",
+      "value": "Product thumbnails",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pgzoom",
+      "value": "Zoom image",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pharia",
+      "value": "Shoppable image hotspots",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "phclose",
+      "value": "Close hotspot card",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "phempty",
+      "value": "Please select a scene image",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "phview",
+      "value": "Shop now",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "pnaria",
+      "value": "Post navigation",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+    },
+    {
+      "key": "pnhome",
+      "value": "Home",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "pnnext",
+      "value": "Next",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+    },
+    {
+      "key": "pnprev",
+      "value": "Previous",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+    },
+    {
+      "key": "pnvaria",
+      "value": "Product navigation",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "pnvnext",
+      "value": "Next product",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "pnvprev",
+      "value": "Prev product",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "prevslide",
+      "value": "Previous item",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "pscopied",
+      "value": "Link copied",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "pspecaria",
+      "value": "Product specifications",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productspecs/product_specs.jet"
+    },
+    {
+      "key": "pspecempty",
+      "value": "No specifications",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productspecs/product_specs.jet"
+    },
+    {
+      "key": "psrating",
+      "value": "Product rating",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "psreviews",
+      "value": "reviews",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "psshare",
+      "value": "Share product",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "pssku",
+      "value": "SKU:",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "ptaria",
+      "value": "Product tabs",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+    },
+    {
+      "key": "ptempty",
+      "value": "No products in this tab",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+    },
+    {
+      "key": "ptsaria",
+      "value": "Product detail tabs",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.jet"
+    },
+    {
+      "key": "ptsempty",
+      "value": "No details",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.jet"
+    },
+    {
+      "key": "ptview",
+      "value": "View product",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+    },
+    {
+      "key": "qtyaria",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "qtydec",
+      "value": "Decrease quantity",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "qtyinc",
+      "value": "Increase quantity",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "rangehigh",
+      "value": "Maximum",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+    },
+    {
+      "key": "rangelow",
+      "value": "Minimum",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+    },
+    {
+      "key": "siteFormSubmit",
+      "value": "Submit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/form/jet.go"
+    },
+    {
+      "key": "siteLangsLabel",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/languages/jet.go"
+    },
+    {
+      "key": "sitePrdsApply",
+      "value": "Apply price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsCurPage",
+      "value": "Page %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsFilters",
+      "value": "Product filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMax",
+      "value": "Max",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMaxAria",
+      "value": "Maximum price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMin",
+      "value": "Min",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMinAria",
+      "value": "Minimum price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsOnSale",
+      "value": "On sale",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPager",
+      "value": "Pagination",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPgSize",
+      "value": "Per page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPrice",
+      "value": "Price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsRating",
+      "value": "Rating",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsSort",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsView",
+      "value": "View",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "siteRatingLabel",
+      "value": "Rated %s out of %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/rating/jet.go"
+    },
+    {
+      "key": "siteSearchLabel",
+      "value": "Search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.jet}"
+    },
+    {
+      "key": "siteSearchSend",
+      "value": "Search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.jet}"
+    },
+    {
+      "key": "siteStockNote",
+      "value": "Availability confirmed at checkout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/product/{i18n.go,product.jet}"
+    },
+    {
+      "key": "skipsession",
+      "value": "Skip section",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "stackCardZoom",
+      "value": "Zoom card %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackClose",
+      "value": "Close",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackCloseZoom",
+      "value": "Close the zoomed card",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackDeckAria",
+      "value": "Swipeable card stack (left and right arrow keys also switch)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackDragAria",
+      "value": "Rotatable card ring (left and right arrow keys also rotate)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackZoomAria",
+      "value": "Zoom this card",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "tablelabel",
+      "value": "Table",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/table/table.jet + pkg/builder/components/text/text.jet"
+    },
+    {
+      "key": "tablesupported",
+      "value": "Supported",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/table/table.jet"
+    },
+    {
+      "key": "tableunsupport",
+      "value": "Unsupported",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/table/table.jet"
+    },
+    {
+      "key": "taginputlabel",
+      "value": "Add tag",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/taginput/taginput.jet"
+    },
+    {
+      "key": "timelinenav",
+      "value": "Timeline steps",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "treemenu",
+      "value": "Tree menu",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/treemenu/treemenu.jet"
+    },
+    {
+      "key": "ufTitleAccount",
+      "value": "My account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleForgot",
+      "value": "Forgot password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleLogin",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitlePassword",
+      "value": "Change password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleProfile",
+      "value": "Account details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleRegister",
+      "value": "Register",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleReset",
+      "value": "Reset password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleSessions",
+      "value": "Signed-in devices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTtlPreference",
+      "value": "Preferences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "variantaria",
+      "value": "Choose a variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "videoembed",
+      "value": "Video",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/video/video.jet"
+    },
+    {
+      "key": "videopause",
+      "value": "Pause animation",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/video/video.jet"
+    },
+    {
+      "key": "videoplay",
+      "value": "Play video",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/video/video.jet"
+    },
+    {
+      "key": "wbSearchToggle",
+      "value": "Search structure tree",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "pkg/builder/editor/templates/editor/navigator.html"
+    }
+  ]
+}

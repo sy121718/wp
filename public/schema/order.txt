@@ -8,7 +8,6 @@ sys_area
 sys_casbin_rule
 sys_config
 sys_dict
-sys_i18n
 sys_i18n_revision
 sys_permission
 sys_menus

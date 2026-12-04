@@ -1,0 +1,62 @@
+{
+  "module": "publication",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAuditFailed",
+      "value": "The SEO audit failed; check the server logs",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "ErrLiveRouteRen",
+      "value": "A live path cannot be renamed directly; use the change-URL flow instead.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go: ErrRouteActiveRename had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrRcptPending",
+      "value": "There is an unfinished publication receipt. Recover it or mark it failed first.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go: ErrReceiptPending had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrRouteMissing",
+      "value": "Route occupation not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go: ErrRouteNotFound had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrRouteTaken",
+      "value": "The target path is already taken by another page.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go: ErrRouteOccupied had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgDeactivated",
+      "value": "Deactivated.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/publication/enums/publication_enums.go: MsgDeactivated had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgRolledBack",
+      "value": "Rolled back.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/publication/enums/publication_enums.go: MsgRolledBack had a zh-CN entry but no en-US one"
+    }
+  ]
+}

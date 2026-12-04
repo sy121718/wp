@@ -1,0 +1,6886 @@
+{
+  "module": "admin",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAIUserNeed",
+      "value": "Please sign in before using AI features.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai: AI calls require an authenticated user"
+    },
+    {
+      "key": "ErrAccountLock",
+      "value": "Account locked, retry in %s",
+      "scope": "response",
+      "httpCode": 423,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmIDType",
+      "value": "Invalid user ID type",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmMailDup",
+      "value": "Email already exists",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmPhoneDup",
+      "value": "Phone number already exists",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmUserDup",
+      "value": "Username already exists",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdminDelSelf",
+      "value": "Cannot delete the currently signed-in admin",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdminMissing",
+      "value": "Admin not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdminOff",
+      "value": "Admin has been disabled",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBadAssign",
+      "value": "Invalid data rule assignment target",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBadDomain",
+      "value": "Unsupported data domain",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBadMethod",
+      "value": "Request method must be GET or POST",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBulkBadSel",
+      "value": "Some submitted record identifiers could not be recognised; nothing was executed.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBulkEmptySel",
+      "value": "Nothing was selected for deletion.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCaptExpired",
+      "value": "Captcha error or expired",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeExists",
+      "value": "Permission code already exists",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeFixed",
+      "value": "Permission code cannot be modified after creation",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeNotBind",
+      "value": "Directories, iframes and external links cannot bind permission codes",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeNotOn",
+      "value": "Bound permission code does not exist or is disabled",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeRequired",
+      "value": "Menu and button types must bind a permission code",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrContextBad",
+      "value": "Invalid context: navigation labels only accept %s",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.contextInvalid"
+    },
+    {
+      "key": "ErrCountryUnk",
+      "value": "The selected default country is not in the dictionary (it may be disabled). Pick another one.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "country not in dictionary"
+    },
+    {
+      "key": "ErrDelRootAdmin",
+      "value": "Cannot delete the super admin",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrFieldLocked",
+      "value": "Field modification not allowed",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrI18NKeyEmpty",
+      "value": "Entry key is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrI18NLangNil",
+      "value": "Entry language is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrI18NSelEmpty",
+      "value": "No entries were selected.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrI18NValueNil",
+      "value": "Entry text is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrI18nNoEntry",
+      "value": "Some selected entries no longer exist. Refresh and pick again.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrInternal",
+      "value": "Operation failed, please try again later",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuCircle",
+      "value": "Cannot move menu under itself or its descendants",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuDepthHit",
+      "value": "The menu nesting limit of 3 levels has been reached.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go: ErrMenuDepthExceeded had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrMenuHasKids",
+      "value": "Menu has child menus, cannot delete",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuInUse",
+      "value": "Permission is referenced by a menu, cannot delete",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuIsSystem",
+      "value": "System built-in menus cannot be deleted or modified",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuNeedDir",
+      "value": "Only a directory can be the parent of a menu item or external link.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go: ErrMenuParentMustBeDir had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrMenuNoParent",
+      "value": "The parent menu does not exist.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go: ErrMenuParentNotFound had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrMenuNotFound",
+      "value": "Menu not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrNavTrBlocked",
+      "value": "{source}: this menu label is not translatable (numeric or punctuation only)",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.notTranslatable"
+    },
+    {
+      "key": "ErrPermAssigned",
+      "value": "Permission is assigned, revoke role and user grants first",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrPermMissing",
+      "value": "Permission not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrProjListFail",
+      "value": "Failed to read the project list; try again later",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.projectListFailed"
+    },
+    {
+      "key": "ErrRoleCodeDup",
+      "value": "Role code already exists",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRoleCodeNum",
+      "value": "Role code cannot be all numbers",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRoleIsSystem",
+      "value": "System built-in roles cannot be deleted",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRoleNotFound",
+      "value": "Role not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRootAdmDup",
+      "value": "Super admin already exists",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRootAdmOnly",
+      "value": "Only a super administrator can operate on super administrator accounts and roles.",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go: ErrSuperAdminOnly had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrRowCountDiff",
+      "value": "The submitted row counts disagree; refresh and try again",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.rowCountMismatch"
+    },
+    {
+      "key": "ErrRuleBadField",
+      "value": "Rule references a field outside the data domain white list",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleBadLogic",
+      "value": "Condition group logic must be AND or OR",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleCfgBad",
+      "value": "Invalid data rule config",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleNotFound",
+      "value": "Data rule not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleOpNotOK",
+      "value": "Rule uses an operator not declared for that field",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrSaveFailed",
+      "value": "Save failed: {detail}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.saveFailed"
+    },
+    {
+      "key": "ErrSortDirBad",
+      "value": "Invalid sort direction: only asc / desc are supported",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrSortFieldBad",
+      "value": "Invalid sort field: use one of the sortable fields supported by this list",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrSrcChanged",
+      "value": "The menu text has changed; refresh and try again",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.sourceChanged"
+    },
+    {
+      "key": "ErrStoreUnavail",
+      "value": "Translation storage is unavailable",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.storageUnavailable"
+    },
+    {
+      "key": "ErrSysCurrUnk",
+      "value": "The selected default currency is not in the dictionary (it may be disabled). Pick another one.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "currency not in dictionary"
+    },
+    {
+      "key": "ErrSysLangUnk",
+      "value": "The selected default language is not in the dictionary (it may be disabled). Pick another one.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "language not in dictionary"
+    },
+    {
+      "key": "MsgAdmLogoutOk",
+      "value": "Logged out successfully",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "MsgCustsUnlock",
+      "value": "Unlocked {unlocked} accounts, cleared failure counts for {cleared}, {noop} already unlocked, {skipped} skipped.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer JSON write"
+    },
+    {
+      "key": "MsgMenusTitle",
+      "value": "Menus",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_pages_handle.go:42: 菜单管理页面标题（本批补 en-US）"
+    },
+    {
+      "key": "MsgRolesTitle",
+      "value": "Roles",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_pages_handle.go:40: 角色管理页面标题（本批补 en-US）"
+    },
+    {
+      "key": "admActionCreate",
+      "value": "New administrator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionSave",
+      "value": "Save changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admBulkDone",
+      "value": "Deleted %s %s(s)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounMenu",
+      "value": "menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounPerm",
+      "value": "permission",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounRole",
+      "value": "role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounRule",
+      "value": "data rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkPartial",
+      "value": "Deleted %s %s(s); %s could not be deleted (protected or referenced)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColPhone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColUsername",
+      "value": "Username",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admCollArticle",
+      "value": "Article list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "collection source label: article list (workbench dropdown)"
+    },
+    {
+      "key": "admCollCategory",
+      "value": "Category list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "collection source label: category list (workbench dropdown)"
+    },
+    {
+      "key": "admCollProduct",
+      "value": "Product list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "collection source label: product list (workbench dropdown)"
+    },
+    {
+      "key": "admConfirmDel",
+      "value": "Delete this administrator?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admCreateSubmit",
+      "value": "Create administrator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admEditTitle",
+      "value": "Edit administrator: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admEmptyTitle",
+      "value": "No administrators yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html: 空态标题"
+    },
+    {
+      "key": "admFieldEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldLogin",
+      "value": "Username",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldPass",
+      "value": "Password (at least 6 characters)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldPhone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admGrantsHead",
+      "value": "Role and menu grants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "管理员编辑页授权区"
+    },
+    {
+      "key": "admListClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admListHeading",
+      "value": "Administrators (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admMenuAction",
+      "value": "Menu permissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 行操作"
+    },
+    {
+      "key": "admMenuInherit",
+      "value": "From role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_menu_drawer.html: 继承项徽标"
+    },
+    {
+      "key": "admMenuIntro",
+      "value": "Tick the menu entries this administrator needs on top of what the roles already grant. Items marked \"From role\" come from roles and cannot be removed here — change the role instead. Saving replaces the whole ticked set.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_menu_drawer.html: 说明"
+    },
+    {
+      "key": "admMenuSave",
+      "value": "Save menu permissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_menu_drawer.html: 提交"
+    },
+    {
+      "key": "admMenuTitle",
+      "value": "Menu permissions: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admNounAdmin",
+      "value": "administrator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admPhEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admPhName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admRoleAction",
+      "value": "Assign roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 行操作"
+    },
+    {
+      "key": "admRoleEmpty",
+      "value": "No roles to assign yet. Create one in Roles first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 空态"
+    },
+    {
+      "key": "admRoleEmptyAct",
+      "value": "Go to roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 空态动作"
+    },
+    {
+      "key": "admRoleIntro",
+      "value": "Tick the roles this administrator holds. Saving replaces the whole set: unticked roles are unbound. Permissions coming from roles show as \"From role\" in the menu permissions drawer and cannot be removed there.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 说明"
+    },
+    {
+      "key": "admRoleMissing",
+      "value": "Unknown role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 已绑定但角色表查不到的码"
+    },
+    {
+      "key": "admRoleSave",
+      "value": "Save roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 提交"
+    },
+    {
+      "key": "admRoleTitle",
+      "value": "Assign roles: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admStatusBanned",
+      "value": "Banned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admStatusOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admStatusUnk",
+      "value": "Unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "aiFabEmpty",
+      "value": "No answer came back. Open All sessions for this turn's details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：既无回答也无工具事件（handler 侧）"
+    },
+    {
+      "key": "aiFabEmptyInput",
+      "value": "Nothing written yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：空输入（异常路径，handler 侧）"
+    },
+    {
+      "key": "aiFabFailed",
+      "value": "This question did not go through. Try again later, or open All sessions for details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：这一轮失败（异常路径，handler 侧）"
+    },
+    {
+      "key": "aiFabNoModel",
+      "value": "No model available yet. Configure a provider and API key in LLM management first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：没有可用模型（异常路径，handler 侧）"
+    },
+    {
+      "key": "aiFabTools",
+      "value": "This turn queried data ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：工具次数前缀，后接数字（handler 侧）"
+    },
+    {
+      "key": "aiFabToolsUnit",
+      "value": " times.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：工具次数后缀，接在数字后（handler 侧）"
+    },
+    {
+      "key": "aiFabTruncated",
+      "value": "The question was too long and has been cut to the first 4000 characters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：输入被截断（handler 侧）"
+    },
+    {
+      "key": "asnAction",
+      "value": "Assign",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnAdmins",
+      "value": "Admins",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnHint",
+      "value": "Assigned admins and role members see this record under My lists; clearing every checkbox revokes the assignment.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnNoAdmins",
+      "value": "No admins available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnNoRoles",
+      "value": "No assignable roles.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnRoles",
+      "value": "Roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnSave",
+      "value": "Save assignment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnTitle",
+      "value": "Assign",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "attrActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrEmptyTitle",
+      "value": "No attribute groups yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrKeyCol",
+      "value": "Key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrListValsAct",
+      "value": "Values",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrName",
+      "value": "Attribute group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrValuesCol",
+      "value": "Values",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrVar",
+      "value": "Variation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "auditLeadAll",
+      "value": "Read-only log: tool calls from all accounts, newest first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "catFindAncestor",
+      "value": "Ancestor path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category tree ancestor context label"
+    },
+    {
+      "key": "catFindMatched",
+      "value": "Match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category tree matched-row badge"
+    },
+    {
+      "key": "catParentEmpty",
+      "value": "No matching categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category parent picker empty result"
+    },
+    {
+      "key": "catParentFind",
+      "value": "Search parent category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category parent picker search label"
+    },
+    {
+      "key": "catParentFindPh",
+      "value": "Search parents by name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category parent picker search placeholder"
+    },
+    {
+      "key": "catParentScope",
+      "value": "(other project)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品分类：父级属于别的工程的可见提示（列表行徽章 + 抽屉父级下拉） (en)"
+    },
+    {
+      "key": "commonActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "commonCancel",
+      "value": "Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "commonSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "couponAssign",
+      "value": "Assign coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "ctHintCntMod",
+      "value": "The content module is not wired up, so a preview sample cannot be picked automatically.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintEntMiss",
+      "value": "Automatic preview samples are not supported for this entity type (only products and articles are supported on this page).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintNoArt",
+      "value": "This project has no articles yet, so the article detail template cannot be previewed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintNoProd",
+      "value": "This project has no products yet, so the product detail template cannot be previewed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintProdMod",
+      "value": "The product module is not wired up, so a preview sample cannot be picked automatically.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctImpUnavail",
+      "value": "Reference lookup is not wired up: this page cannot list the pages and instances that use this template; please confirm manually before deleting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 引用面不可用"
+    },
+    {
+      "key": "ctImpUnpars",
+      "value": "%s document(s) could not be parsed, so the impact may be incomplete (they may still reference this template).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 引用面可能不完整"
+    },
+    {
+      "key": "dashActOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页头动作（订单管理）"
+    },
+    {
+      "key": "dashActProducts",
+      "value": "Products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页头动作"
+    },
+    {
+      "key": "dashActionPages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页头动作"
+    },
+    {
+      "key": "dashAiDismiss",
+      "value": "Hide answer",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAiHint",
+      "value": "Ask anything: how were sales these two weeks? Which orders have not shipped? (Enter to send, Shift+Enter for a new line)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAiResume",
+      "value": "Continue last chat",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAiTitle",
+      "value": "Ask AI (business data)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskCusts",
+      "value": "How many customers are there?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskReviews",
+      "value": "Which comments are awaiting review?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskSales",
+      "value": "How are sales doing these two weeks?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskShipDue",
+      "value": "Which orders have not shipped yet?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskTraffic",
+      "value": "How is traffic this week?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashChartTabs",
+      "value": "Chart metric",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 图表 Tab 组无障碍标签"
+    },
+    {
+      "key": "dashClamped",
+      "value": " (range clipped to the maximum length)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间被收敛时的提示（拼在日期串后面）"
+    },
+    {
+      "key": "dashColProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 最近页面列头"
+    },
+    {
+      "key": "dashGranDay",
+      "value": "Day",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashGranMonth",
+      "value": "Month",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashGranWeek",
+      "value": "Week",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashKindArchive",
+      "value": "Archive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（归档页）"
+    },
+    {
+      "key": "dashKindArticle",
+      "value": "Article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（文章）"
+    },
+    {
+      "key": "dashKindHome",
+      "value": "Home",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（首页）"
+    },
+    {
+      "key": "dashKindNotSeen",
+      "value": "Not found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（404）"
+    },
+    {
+      "key": "dashKindPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（单页）"
+    },
+    {
+      "key": "dashKindSearch",
+      "value": "Search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（搜索结果）"
+    },
+    {
+      "key": "dashKindTag",
+      "value": "Tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（标签页）"
+    },
+    {
+      "key": "dashKpiNewCusts",
+      "value": "New customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: KPI 标签（区间新客）"
+    },
+    {
+      "key": "dashKpiOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间订单数 KPI"
+    },
+    {
+      "key": "dashKpiPgViews",
+      "value": "Page views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间全站页面浏览总量 KPI（PV）"
+    },
+    {
+      "key": "dashKpiSales",
+      "value": "Sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间净销售额 KPI"
+    },
+    {
+      "key": "dashKpiShipPend",
+      "value": "To ship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 待发货 KPI"
+    },
+    {
+      "key": "dashOrdersUnit",
+      "value": "orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 趋势图柱子的悬浮说明（单量单位）"
+    },
+    {
+      "key": "dashOvwUnavail",
+      "value": "Some overview data is not available yet (the module is not wired).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 概览数据源未接线时的提示"
+    },
+    {
+      "key": "dashPgsColPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面排行表头（路径）"
+    },
+    {
+      "key": "dashPgsColViews",
+      "value": "Views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面排行表头（浏览量）"
+    },
+    {
+      "key": "dashRangeCustom",
+      "value": "Custom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：自定义区间"
+    },
+    {
+      "key": "dashRangeMonth",
+      "value": "This month",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：本月（1 号起）"
+    },
+    {
+      "key": "dashRangeToday",
+      "value": "Today",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：今日"
+    },
+    {
+      "key": "dashRangeWeek",
+      "value": "This week",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：本周（ISO 周，周一起）"
+    },
+    {
+      "key": "dashRangeYear",
+      "value": "This year",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：本年（1 月 1 日起）"
+    },
+    {
+      "key": "dashRankProds",
+      "value": "Top products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 排行榜 Tab：热销商品"
+    },
+    {
+      "key": "dashRankTabPgs",
+      "value": "Top pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 排行榜 Tab：热门页面"
+    },
+    {
+      "key": "dashRankTabs",
+      "value": "Ranking metric",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 排行榜 Tab 组无障碍标签"
+    },
+    {
+      "key": "dashSalesKpi",
+      "value": "Sales",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTabSales",
+      "value": "Sales and orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 图表 Tab：销售额与订单"
+    },
+    {
+      "key": "dashTabViews",
+      "value": "Page views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 图表 Tab：页面浏览"
+    },
+    {
+      "key": "dashTitle",
+      "value": "Dashboard",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html"
+    },
+    {
+      "key": "dashTitleMonth",
+      "value": "Trend (monthly)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTitleWeek",
+      "value": "Trend (weekly)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTopAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（销售额）"
+    },
+    {
+      "key": "dashTopColProd",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（商品）"
+    },
+    {
+      "key": "dashTopColRank",
+      "value": "Rank",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（名次）"
+    },
+    {
+      "key": "dashTopQuantity",
+      "value": "Sold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（销量）"
+    },
+    {
+      "key": "dashTopTitle",
+      "value": "Rankings (this range)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品块标题"
+    },
+    {
+      "key": "dashTrendAria",
+      "value": "Sales trend bar chart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 趋势 SVG 的无障碍标签（不含粒度，粒度在标题里）"
+    },
+    {
+      "key": "dashTrendGran",
+      "value": "Granularity",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTrendGranHr",
+      "value": "Hour",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTrendTtlDay",
+      "value": "Trend (daily)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTrendTtlHr",
+      "value": "Trend (hourly)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashViewsAria",
+      "value": "Page views bar chart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 浏览量 SVG 的无障碍标签"
+    },
+    {
+      "key": "dashViewsUnit",
+      "value": "views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 浏览量柱子提示里的单位"
+    },
+    {
+      "key": "dashYesterday",
+      "value": "Yesterday",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：昨日"
+    },
+    {
+      "key": "fxAddRate",
+      "value": "Add rate manually",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxApprove",
+      "value": "Approve",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxAtPh",
+      "value": "Empty = now (RFC3339)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxAudits",
+      "value": "Recent setting changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxAutoSync",
+      "value": "Enable daily auto-sync",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBaseCur",
+      "value": "Base currency: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBaseHint",
+      "value": "Change it under System settings → Trade defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBlockStale",
+      "value": "Block stale rates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxCardSync",
+      "value": "Base currency & auto-sync",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColAt",
+      "value": "Effective at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColBase",
+      "value": "Base currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColDay",
+      "value": "Sync day",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColDev",
+      "value": "Deviation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColPair",
+      "value": "Pair",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColQuote",
+      "value": "Quote currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColRate",
+      "value": "Rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxDevHint",
+      "value": "If a new rate deviates more than this from the previous one, it is held for manual review instead of being stored.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxDeviation",
+      "value": "Deviation threshold (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxHistory",
+      "value": "Rate history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxHistoryHint",
+      "value": "Read-only: rates cannot be edited or deleted; values are only appended.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxIgnore",
+      "value": "Ignore",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxLogs",
+      "value": "Sync log & pending review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxNoAudits",
+      "value": "No setting changes yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxNoLogs",
+      "value": "No sync records yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxNoRates",
+      "value": "No rate recorded for this pair yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxProvider",
+      "value": "Rate provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxRateHint",
+      "value": "1 unit of the base currency equals this amount of the quote currency; must be positive.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxSrcAuto",
+      "value": "Auto",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxSrcManual",
+      "value": "Manual",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStApproved",
+      "value": "Approved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStFail",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStIgnored",
+      "value": "Ignored",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStOk",
+      "value": "OK",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStPending",
+      "value": "Pending review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStaleDays",
+      "value": "Stale alert (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxSub",
+      "value": "Rates are append-only: a new rate only affects later documents; frozen ones keep their rate.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxTitle",
+      "value": "Currencies & rates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "lngAllDeleted",
+      "value": "Deleted %s entry(ies) (the build falls back to the built-in Chinese defaults).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "lngAllSkipped",
+      "value": "None of the %s entry(ies) could be deleted; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "lngBulkNoneSel",
+      "value": "No entries selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "lngBulkPartial",
+      "value": "Deleted %s; %s could not be deleted (possibly already deleted).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "loginCaptBusy",
+      "value": "Too many captcha refreshes, please try again later",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptFailed",
+      "value": "Failed to load captcha, please retry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptRetry",
+      "value": "Click to refresh",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptcha",
+      "value": "Captcha",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptchaTtl",
+      "value": "Click to refresh (valid for %s seconds)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginDevHint",
+      "value": "No password, localhost only; not available in release builds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/login.html"
+    },
+    {
+      "key": "loginDevLogin",
+      "value": "One-click dev sign-in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/login.html"
+    },
+    {
+      "key": "loginFailed",
+      "value": "Sign-in failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginNetworkErr",
+      "value": "Network error, please retry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginPassword",
+      "value": "Password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginSubmit",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginTitle",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginUsername",
+      "value": "Username",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "logoutBtn",
+      "value": "Sign out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "menuActDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColIcon",
+      "value": "Icon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColPerms",
+      "value": "Permissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menus.html: 列表列头"
+    },
+    {
+      "key": "menuColSort",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuConfirmDel",
+      "value": "Delete this item?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCountPrefix",
+      "value": " (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCountSuffix",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCreate",
+      "value": "New menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCreateSend",
+      "value": "Create menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuEditPrefix",
+      "value": "Edit menu: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuEmpty",
+      "value": "No menus yet. Use New menu in the top right to create one.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuExpandAll",
+      "value": "Expand all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree expand all rows button"
+    },
+    {
+      "key": "menuFieldIcon",
+      "value": "Icon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldParent",
+      "value": "Parent menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldPathPh",
+      "value": "e.g. /admin/menus",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldPerms",
+      "value": "Permissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menu_perm_field.html: 表单字段"
+    },
+    {
+      "key": "menuFieldRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldSort",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldTitle",
+      "value": "Menu title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldTtlPh",
+      "value": "e.g. Menu management",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFilterEmpty",
+      "value": "No menu items match.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "menuFilterHint",
+      "value": "Filter: title / path / remark / permission code…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFindMatched",
+      "value": "Match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree matched-row badge"
+    },
+    {
+      "key": "menuFindParent",
+      "value": "Ancestor path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree ancestor context label"
+    },
+    {
+      "key": "menuFoldAll",
+      "value": "Collapse all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree collapse all rows button"
+    },
+    {
+      "key": "menuHeading",
+      "value": "Menu management",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuNewTitle",
+      "value": "New menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuParentRoot",
+      "value": "(root menu)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuPermsEmpty",
+      "value": "No matching permissions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menu_perm_field.html: 搜索空态"
+    },
+    {
+      "key": "menuPermsSearch",
+      "value": "Search code or name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menu_perm_field.html: 搜索框"
+    },
+    {
+      "key": "menuSaveSubmit",
+      "value": "Save changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuStatusOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeButton",
+      "value": "Button",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeDir",
+      "value": "Directory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeLink",
+      "value": "External link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeMenu",
+      "value": "Menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeUnknown",
+      "value": "Unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "myAiAudit",
+      "value": "My tool calls",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myAiSessions",
+      "value": "My AI sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myAiTokens",
+      "value": "My access tokens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myAuditLead",
+      "value": "Read-only log: tools called by this account, newest first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myCampaigns",
+      "value": "My campaigns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myCenter",
+      "value": "Personal center",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "myCouponsTitle",
+      "value": "My coupons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myNav",
+      "value": "My",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的自助页菜单组"
+    },
+    {
+      "key": "myOrdersTitle",
+      "value": "My orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单可见分配"
+    },
+    {
+      "key": "myPassword",
+      "value": "Change password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myProductsTitle",
+      "value": "My products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myProfile",
+      "value": "My profile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的资料页标题"
+    },
+    {
+      "key": "myProfileAvatar",
+      "value": "Avatar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的资料头像字段"
+    },
+    {
+      "key": "myPurchaseTitle",
+      "value": "My purchases",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myPwdConfirm",
+      "value": "Confirm new password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myPwdNew",
+      "value": "New password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myPwdOld",
+      "value": "Current password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myTplsTitle",
+      "value": "My content templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "navClose",
+      "value": "Close navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navOpen",
+      "value": "Open navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navTrEmptyTitle",
+      "value": "No menu text to translate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navTrFilterHint",
+      "value": "Menu label / link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Navigation translation filter placeholder"
+    },
+    {
+      "key": "navTrFltKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Navigation translation filter label"
+    },
+    {
+      "key": "navTrLangLabel",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navTrNilAction",
+      "value": "Go to navigation menus",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Navigation translation empty action"
+    },
+    {
+      "key": "navTrNoMatchAct",
+      "value": "Clear filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Navigation translation no-match action"
+    },
+    {
+      "key": "navTrNoMatchTtl",
+      "value": "No matching menu labels",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Navigation translation no-match heading"
+    },
+    {
+      "key": "navTrNoPrjTitle",
+      "value": "No site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Navigation translation no-project heading"
+    },
+    {
+      "key": "navTrNoProjAct",
+      "value": "Go to pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Navigation translation no-project action"
+    },
+    {
+      "key": "ordAssignTitle",
+      "value": "Assign order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单可见分配"
+    },
+    {
+      "key": "pActDone",
+      "value": "Done.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品页写动作成功回执（product_jump.go）"
+    },
+    {
+      "key": "pActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pAttrsTitle",
+      "value": "Attribute references",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pBrand",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pBulkNoneSel",
+      "value": "No products selected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品批量动作未勾选任何行时的提示（product_jump.go）"
+    },
+    {
+      "key": "pCats",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pComboGen",
+      "value": "Generate combinations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pDefImage",
+      "value": "Main image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品主图字段"
+    },
+    {
+      "key": "pDesc",
+      "value": "Product description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：描述富文本字段"
+    },
+    {
+      "key": "pEditDefPrice",
+      "value": "Default price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：默认价格字段"
+    },
+    {
+      "key": "pEditHintFields",
+      "value": "This page edits the product's own fields. An empty number field (default price / weight) means \"not set\" and is never written as 0; an empty container SKU means \"leave it unchanged\" (existing codes are never rewritten).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：字段口径悬浮说明"
+    },
+    {
+      "key": "pEditHintLang",
+      "value": "Language versions are reached from the top right of this page: they edit the translations of this product's fields, and the storefront picks them up per language.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：多语言入口说明"
+    },
+    {
+      "key": "pEditPrice",
+      "value": "Leave empty to leave it unset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：默认价格占位符"
+    },
+    {
+      "key": "pEditSku",
+      "value": "Leave empty to keep it unchanged",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：SKU 占位符"
+    },
+    {
+      "key": "pEditSlug",
+      "value": "Leave empty to keep it unchanged (clearing the path breaks existing links)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：URL 段占位符"
+    },
+    {
+      "key": "pEditTitle",
+      "value": "Edit product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：标题"
+    },
+    {
+      "key": "pEditWeight",
+      "value": "Leave empty to leave it unset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：重量占位符"
+    },
+    {
+      "key": "pFltReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：重置（清掉关键词与状态）"
+    },
+    {
+      "key": "pFltSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：提交按钮"
+    },
+    {
+      "key": "pHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pImages",
+      "value": "Images",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：图集"
+    },
+    {
+      "key": "pKw",
+      "value": "Product name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：关键词占位符"
+    },
+    {
+      "key": "pListEmptyFlt",
+      "value": "Try a different keyword or status, or clear the filters to see all products.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表空态：筛出来是空的"
+    },
+    {
+      "key": "pListEmptyTitle",
+      "value": "No products yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pListTagCount",
+      "value": "{n} tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product list tag cell count fallback"
+    },
+    {
+      "key": "pMediaAdd",
+      "value": "Add images",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品图集多图控件"
+    },
+    {
+      "key": "pMediaAltPh",
+      "value": "Alt text for this image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品图集多图控件"
+    },
+    {
+      "key": "pMediaEmpty",
+      "value": "No images yet. Use \"Add images\" to pick from the media library — uploads happen there too.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品图集多图控件"
+    },
+    {
+      "key": "pMediaTitle",
+      "value": "Media",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_edit.html"
+    },
+    {
+      "key": "pMsgSaved",
+      "value": "Product saved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页保存成功的回执（无占位符）"
+    },
+    {
+      "key": "pNameCol",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pNewTplBindHint",
+      "value": "After creating, bind a template on the product detail page, preview, and open the visual customizer (this product only).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pNewTplNoneHint",
+      "value": "No product detail template yet; the default structure will be used for publishing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pNoMatchesTitle",
+      "value": "No products match the filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表空态：筛出来是空的（与「还没有商品」区分）"
+    },
+    {
+      "key": "pOptNoBrand",
+      "value": "(no brand)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product brand empty option"
+    },
+    {
+      "key": "pOptNoMainCat",
+      "value": "(no primary category)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product primary category empty option"
+    },
+    {
+      "key": "pPrevHead",
+      "value": "Detail preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPrevHint",
+      "value": "This renders the product with its detail template, so you see what visitors see (gallery, variant groups, related sections). It reflects **saved** content only: save first, then hit \"Refresh preview\".",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPrevNeedSave",
+      "value": "Save this product to see its real detail-page form here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPrevOpenFull",
+      "value": "Open in new tab (1:1)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页预览：1:1 入口"
+    },
+    {
+      "key": "pPrevReload",
+      "value": "Refresh preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPriceRange",
+      "value": "Price range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pRatingDelAsk",
+      "value": "Delete this rating? The product's average and count are recomputed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pRatingHeader",
+      "value": "Ratings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表评分明细条数列"
+    },
+    {
+      "key": "pRatingsEmpty",
+      "value": "This product has no ratings yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pRowDetail",
+      "value": "Detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pRowEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表操作列：编辑（多语言入口移入编辑页）"
+    },
+    {
+      "key": "pRowMore",
+      "value": "More",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html"
+    },
+    {
+      "key": "pRowView",
+      "value": "View",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html"
+    },
+    {
+      "key": "pSeoDrawerHint",
+      "value": "Scoring follows the product page weight profile and covers title, description, keywords, content and images. The score is advisory: it never blocks a save, never writes to the database and never changes artifacts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品 SEO 抽屉：评测说明 (en)"
+    },
+    {
+      "key": "pSeoTitle",
+      "value": "SEO check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pSlugCol",
+      "value": "URL slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pStatusAll",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：状态维度「全部」"
+    },
+    {
+      "key": "pStatusArchived",
+      "value": "Archived",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品状态：已下架"
+    },
+    {
+      "key": "pStatusDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品状态：草稿"
+    },
+    {
+      "key": "pStatusLive",
+      "value": "Published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品状态：已上架"
+    },
+    {
+      "key": "pStockLink",
+      "value": "Stock detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页只读：变体表末列表头（只读页没有操作列）"
+    },
+    {
+      "key": "pSub",
+      "value": "Subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：副标题"
+    },
+    {
+      "key": "pTagsNone",
+      "value": "This product has no tags yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页只读：标签空态"
+    },
+    {
+      "key": "pTplAbsentHint",
+      "value": "Template capability is not wired; the product will be published with the default structure.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pUnit",
+      "value": "Unit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：单位"
+    },
+    {
+      "key": "pVarNew",
+      "value": "New variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVars",
+      "value": "Variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarsEmpty",
+      "value": "This product has no variants yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarsTitle",
+      "value": "Variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pWeight",
+      "value": "Weight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：重量"
+    },
+    {
+      "key": "pageTrRebuild",
+      "value": "Saved {count} translations. The changes marked the whole site for rebuild (they take effect at the next build).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Translation workbench save receipt with rebuild notice (page_jump.go)"
+    },
+    {
+      "key": "pageTrSaved",
+      "value": "Saved {count} translations.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Translation workbench save receipt (page_jump.go)"
+    },
+    {
+      "key": "pdBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdBackDetail",
+      "value": "Back to product detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_seo.html"
+    },
+    {
+      "key": "pdBasicTitle",
+      "value": "Basic information",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdDocumentMode",
+      "value": "Standalone document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdHintAutoTags",
+      "value": "Automatic tags are read-only - their membership is maintained by rule recalculation, so manual edits get overwritten on the next run.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页改只读：自动标签说明"
+    },
+    {
+      "key": "pdHintRating",
+      "value": "Ratings live in their own detail table: the average and count are derived from it. No ratings and rated 0 are different things - the former does not take part in minimum-rating filters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页改只读：评分口径说明"
+    },
+    {
+      "key": "pdHintReadonly",
+      "value": "This page is read-only: attribute references, categories and brands, manual tags, the variant list, ratings, the SEO check and the detail-page template actions are all edited on the product edit page (reached via Edit in the product list row). This page only answers what the product is made of.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页改只读：页头悬浮说明"
+    },
+    {
+      "key": "pdManageRating",
+      "value": "Manage ratings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdManageTpl",
+      "value": "Publish settings & template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdManageTplList",
+      "value": "Manage templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdNoFound",
+      "value": "This product cannot be read: it may belong to another project, or it has been deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdNoFoundTitle",
+      "value": "Product not found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdOnlineURL",
+      "value": "Live URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "pdOpenSeo",
+      "value": "Open SEO check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdPresetHint",
+      "value": "Make layout changes in the template editor: edit once and every product following that template updates together. To change one product alone, saving structural changes will offer to convert it into a standalone document.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdPublishStatus",
+      "value": "Publish status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "pdPublishTitle",
+      "value": "Publish & template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdReapplyPreset",
+      "value": "Reapply preset (back to following the template)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdRenderMode",
+      "value": "Render mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "pdTitle",
+      "value": "Product detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdTplCustomize",
+      "value": "Customize (this product only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplDocHint",
+      "value": "This document belongs to this product: changes affect only this product, and template updates are not synced here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplDraftHint",
+      "value": "A template is bound but not published yet: finish the first publish above, then open the visual customizer.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplEdit",
+      "value": "Edit template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplModeTpl",
+      "value": "Follows template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplNoPubHint",
+      "value": "This product has no published detail page yet: after the first publish you can preview and open the visual customizer here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplNow",
+      "value": "Current template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplPresetEdit",
+      "value": "A newer template version exists — click \"Reapply preset\" to follow it (discards this product standalone changes).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplUndo",
+      "value": "Roll back to a historical version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplUndoHint",
+      "value": "Rollback republishes the document from that historical version (entity data is taken from the latest).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplUndoSubmit",
+      "value": "Roll back document and republish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "permActCreate",
+      "value": "New permission",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActionReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActionSave",
+      "value": "Save changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permApiPath",
+      "value": "API path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColApiPath",
+      "value": "API path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColCode",
+      "value": "Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColMethod",
+      "value": "Method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColModule",
+      "value": "Module",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permConfirmDel",
+      "value": "Delete this permission?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permCreateSend",
+      "value": "Create permission",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permEditTitle",
+      "value": "Edit permission: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permEmptyTitle",
+      "value": "No permissions yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html: 空态标题"
+    },
+    {
+      "key": "permFieldCode",
+      "value": "Permission code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldMethod",
+      "value": "Method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldModule",
+      "value": "Module",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldName",
+      "value": "Permission name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permListClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permListHeading",
+      "value": "Permission resources (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhApiPathEx",
+      "value": "e.g. /api/admin/list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhCode",
+      "value": "Permission code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhCodeEx",
+      "value": "e.g. role:list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhModule",
+      "value": "Module",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhModuleEx",
+      "value": "e.g. admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permStatusOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "prAtomicHint",
+      "value": "Only the field used by the selected rule is read: multiplier for cost multiplied by a factor, amount for cost plus markup or a fixed price, and margin for target gross margin (0.3 means 30%). Filter scope requires a project and at least one condition. Narrow the filters if the batch exceeds the product limit. If any variant lacks a required cost or produces an out-of-range price, the entire application is rejected. Review and fix those items in the preview first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "prFixedArgs",
+      "value": "amount: required, 0-9999999999.99 (ignore cost, set this price for all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prFixedDesc",
+      "value": "Fixed price {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prFixedName",
+      "value": "Fixed price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prFltBrandId",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltCatId",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltTagId",
+      "value": "Tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prHistoryEmpty",
+      "value": "No price changes yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "prLineChange",
+      "value": "Reprice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview line status"
+    },
+    {
+      "key": "prLineSame",
+      "value": "Price unchanged",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview line status"
+    },
+    {
+      "key": "prLineSkipped",
+      "value": "Skipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview line status"
+    },
+    {
+      "key": "prMarginArgs",
+      "value": "margin: required, decimal 0.0001-0.95 (price = cost / (1 - margin); e.g. 0.3 means a 30% margin)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prMarginDesc",
+      "value": "Target margin {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prMarginName",
+      "value": "Target margin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prMarkupArgs",
+      "value": "amount: required, 0-1000000000 (price = cost + amount)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prMarkupDesc",
+      "value": "Cost + {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prMarkupName",
+      "value": "Cost markup",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prMultipleArgs",
+      "value": "multiplier: required, 0.01-100 (price = cost x multiplier)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prMultipleDesc",
+      "value": "Cost x {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prMultipleName",
+      "value": "Cost multiplier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prPreviewEmpty",
+      "value": "No variants to preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "prRoundEnd9",
+      "value": "Ending 9 (round up so the jiao digit is 9)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundEnd99",
+      "value": "Ending 99 (round up so the fen digits are 99)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundInt",
+      "value": "Round up to whole yuan",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundNone",
+      "value": "No rounding (round to cent)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundUnknown",
+      "value": "Unknown rounding: {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "unknown rounding value"
+    },
+    {
+      "key": "prRuleArgsBad",
+      "value": "Invalid parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter invalid"
+    },
+    {
+      "key": "prRuleUnknown",
+      "value": "Unknown pricing rule: {type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "unknown pricing rule type"
+    },
+    {
+      "key": "prScopeFlt",
+      "value": "Filtered product set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing scope label"
+    },
+    {
+      "key": "prScopeProd",
+      "value": "All variants of one product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing scope label"
+    },
+    {
+      "key": "prScopeSku",
+      "value": "Single SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing scope label"
+    },
+    {
+      "key": "prScopeUnknown",
+      "value": "Unknown scope",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "unknown pricing scope"
+    },
+    {
+      "key": "prSkipCostMiss",
+      "value": "No cost price; cost-based rules cannot compute",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview skip reason"
+    },
+    {
+      "key": "prSkipOutRange",
+      "value": "Result is negative or above 9999999999.99",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview skip reason"
+    },
+    {
+      "key": "prodAssignTitle",
+      "value": "Assign product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "pwdMismatch",
+      "value": "The new passwords do not match",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "pwdOldWrong",
+      "value": "Current password is incorrect",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "pwdSame",
+      "value": "New password must differ from the current one",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "pwdUpdated",
+      "value": "Password updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "redirEmptyTitle",
+      "value": "No redirects yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "roleActCreate",
+      "value": "New role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActionPerms",
+      "value": "Permissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/roles.html"
+    },
+    {
+      "key": "roleActionReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActionSave",
+      "value": "Save changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleBadgeSystem",
+      "value": "System",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColCode",
+      "value": "Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColSort",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleConfirmDel",
+      "value": "Delete this role?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleCreateSend",
+      "value": "Create role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleEditTitle",
+      "value": "Edit role: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleEmptyTitle",
+      "value": "No roles yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html: 空态标题"
+    },
+    {
+      "key": "roleFieldCode",
+      "value": "Role code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldName",
+      "value": "Role name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldSort",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleListClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleListHeading",
+      "value": "Roles (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "rolePermActAll",
+      "value": "Select all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermActNone",
+      "value": "Clear",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermActSave",
+      "value": "Save permissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermEmpty",
+      "value": "No menus to assign yet. Create directories and menus under Menu Management first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermExpand",
+      "value": "Expand all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermFold",
+      "value": "Collapse all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermIntro",
+      "value": "Tick the directories, menus and buttons this role may use. Ticking a child also ticks its parent menu and directory (otherwise the role can call the API but has no sidebar entry); unticking a parent untickes its whole subtree. Saving replaces the entire permission set with the current selection.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermNilAct",
+      "value": "Go to menu management",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/role_permissions.html: 权限树为空时的空态动作（去菜单管理建菜单）"
+    },
+    {
+      "key": "rolePermPhFind",
+      "value": "Search by menu name or permission code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermTitle",
+      "value": "Permissions: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermToggle",
+      "value": "Expand / collapse children",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePhCode",
+      "value": "e.g. editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "rolePhKeyword",
+      "value": "Keyword: code / name / notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleStatusOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "ruleActCreate",
+      "value": "New data rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActionBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarule_edit.html"
+    },
+    {
+      "key": "ruleActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActionReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleBackToEdit",
+      "value": "Back to editing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "数据规则编辑页的返回入口（admin_page.go）"
+    },
+    {
+      "key": "ruleColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColDomain",
+      "value": "Data domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColName",
+      "value": "Rule name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleConditions",
+      "value": "Conditions (groups are AND-ed; inside a group the selected logic applies)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleConfirmDel",
+      "value": "Delete this rule?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleCreateSend",
+      "value": "Create rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleCreateShort",
+      "value": "New rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleEdAddGroup",
+      "value": "+ Add group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdAddRow",
+      "value": "+ Add condition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdDelGroup",
+      "value": "Remove group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdDelRow",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdDomClash",
+      "value": "The new domain does not support the current conditions or omitted fields. Adjust the configuration first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "规则编辑器"
+    },
+    {
+      "key": "ruleEdFieldHint",
+      "value": "Select a field",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "datarule editor: field select placeholder"
+    },
+    {
+      "key": "ruleEdFieldNeed",
+      "value": "Select a field first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "datarule editor: operator select needs field first"
+    },
+    {
+      "key": "ruleEdGroup",
+      "value": "Group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdLoadFail",
+      "value": "Fields could not be loaded. Please try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "规则编辑器"
+    },
+    {
+      "key": "ruleEdLoading",
+      "value": "Loading fields. Please wait.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "规则编辑器"
+    },
+    {
+      "key": "ruleEdLogicAnd",
+      "value": "All conditions (AND)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdLogicOr",
+      "value": "Any condition (OR)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdValueHint",
+      "value": "Value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEditPageTtl",
+      "value": "Edit data rule #",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarule_edit.html"
+    },
+    {
+      "key": "ruleEmptyTitle",
+      "value": "No data rules yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html: 空态标题"
+    },
+    {
+      "key": "ruleFieldDomain",
+      "value": "Data domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleFieldName",
+      "value": "Rule name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleFieldRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleFieldStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleListClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleListHeading",
+      "value": "Data permission rules (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleOmitFields",
+      "value": "Omitted fields (these columns are not returned by queries)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleParenClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleParenOpen",
+      "value": " (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "rulePhDomain",
+      "value": "Data domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleSavePlain",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarule_edit.html"
+    },
+    {
+      "key": "ruleStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleStatusOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleUpdatedAt",
+      "value": "Updated at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "seoAltCover",
+      "value": "Alt coverage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoAltCoverHint",
+      "value": "Add a descriptive alt to every content image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoAltCoverRule",
+      "value": "100% of content images have a functional alt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoAnchorDesc",
+      "value": "Descriptive anchors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoAnchorHint",
+      "value": "Make the anchor state the target page topic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoAnchorRule",
+      "value": "No generic anchors such as click here",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoApiLogin",
+      "value": "API login",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/dataforseo.html"
+    },
+    {
+      "key": "seoApiPassword",
+      "value": "API password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/dataforseo.html"
+    },
+    {
+      "key": "seoCanon",
+      "value": "Canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoCanonHint",
+      "value": "Set canonical explicitly in the page SEO settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoCanonRule",
+      "value": "Explicit or derivable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoClientID",
+      "value": "Client ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoClientSecret",
+      "value": "Client secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoCmpTable",
+      "value": "Comparison table",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoCmpTableHint",
+      "value": "Add a comparison table or matrix that supports a decision instead of repeating the spec list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoCmpTableRule",
+      "value": "Comparison and purchase intent pages need a structured comparison table (not required for informational)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoConfigured",
+      "value": "Configured",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoConnect",
+      "value": "Connect Google",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoConnected",
+      "value": "Connected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoDbExt",
+      "value": "Database extensions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoDensityHint",
+      "value": "Above 3% is stuffing; replace with synonyms or entity terms",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoDensityRule",
+      "value": "0.5-2.0%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoDescEmpty",
+      "value": "(no description)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo serp preview placeholder"
+    },
+    {
+      "key": "seoDfs",
+      "value": "DataForSEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/dataforseo.html"
+    },
+    {
+      "key": "seoDisconnect",
+      "value": "Disconnect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoDupKindBrand",
+      "value": "Brand ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindCat",
+      "value": "Category ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindPage",
+      "value": "Page ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindPost",
+      "value": "Article ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindProd",
+      "value": "Product ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupLine",
+      "value": "Duplicate title ({title}) across {count} pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title line"
+    },
+    {
+      "key": "seoExtAvailable",
+      "value": "Available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtCmd",
+      "value": "Init command",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtEnhanced",
+      "value": "Enhanced",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtInstalled",
+      "value": "Installed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtName",
+      "value": "Extension",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtProfile",
+      "value": "Retrieval profile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtStandard",
+      "value": "Standard",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtraKws",
+      "value": "Secondary keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoExtraKwsHint",
+      "value": "Add 2-3 semantic or long-tail terms",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoExtraKwsRule",
+      "value": "2-3 secondary terms present",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoFormatHint",
+      "value": "Switch to WebP/AVIF (SVG for icons)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoFormatRule",
+      "value": "WebP/AVIF/SVG at least 80%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoGa4Prop",
+      "value": "GA4 property",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoGoogle",
+      "value": "Google authorization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoGradeGood",
+      "value": "Good",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.good"
+    },
+    {
+      "key": "seoGradeGreat",
+      "value": "Excellent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.excellent"
+    },
+    {
+      "key": "seoGradeImprove",
+      "value": "Needs work",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.needsWork"
+    },
+    {
+      "key": "seoGradeMissing",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.missing"
+    },
+    {
+      "key": "seoGradePoor",
+      "value": "Poor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.poor"
+    },
+    {
+      "key": "seoGscProp",
+      "value": "GSC property",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoH1HasKw",
+      "value": "Keyword in H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoH1HasKwHint",
+      "value": "Work the primary keyword into the H1 naturally",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoH1HasKwRule",
+      "value": "H1 contains the primary keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoHeadTree",
+      "value": "Heading hierarchy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoHeadTreeHint",
+      "value": "Restore the missing levels instead of jumping from H2 to H4",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoHeadTreeRule",
+      "value": "H1 to H2 to H3 without skipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoHttps",
+      "value": "HTTPS",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoHttpsHint",
+      "value": "Force HTTPS site-wide with a 301 redirect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoHttpsRule",
+      "value": "HTTPS enforced",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoImageFormat",
+      "value": "Image format",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoImageWeight",
+      "value": "Image weight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoImgSizeHint",
+      "value": "Compress or serve a WebP variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoImgSizeRule",
+      "value": "Hero < 200KB / content < 150KB / icons < 30KB",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoInLinkCount",
+      "value": "Internal links",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoInLinkHint",
+      "value": "Add 3-5 contextual internal links per 1000 words",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoInLinkRule",
+      "value": "2-15 links depending on length",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoIssueLine",
+      "value": "{label}: {actual} (benchmark {benchmark}) -> {hint}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score failing check line"
+    },
+    {
+      "key": "seoKwDensity",
+      "value": "Keyword density",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoKwPos",
+      "value": "Keyword placement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoKwPosHint",
+      "value": "Fill in the missing placements",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoKwPosRule",
+      "value": "title / H1 / first 100 words / URL / alt / meta",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoMetaCtaHint",
+      "value": "End with an action word such as Shop now or Learn more",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoMetaCtaRule",
+      "value": "Contains a verb-based CTA",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoMetaHasCta",
+      "value": "Call to action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoMetaLen",
+      "value": "Description length",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoMetaLenHint",
+      "value": "Fill in 150-160 characters so the SERP does not truncate it",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoMetaLenRule",
+      "value": "150-160 characters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoOutLinks",
+      "value": "External links",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoOutLinksHint",
+      "value": "Cite authoritative sources such as official docs or research",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoOutLinksRule",
+      "value": "At least one authoritative external link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoParaLen",
+      "value": "Paragraph length",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoParaLenHint",
+      "value": "Split into paragraphs with one point each",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoParaLenRule",
+      "value": "Max 150 words / 200 characters per paragraph",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoPropsWarn",
+      "value": "Could not load Google property candidates; enter property IDs manually.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoSchemaExists",
+      "value": "Structured data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoSchemaHint",
+      "value": "Add Article/Product structured data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoSchemaRule",
+      "value": "JSON-LD per page type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoSecHeads",
+      "value": "Heading structure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecImages",
+      "value": "Image optimization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecKws",
+      "value": "Keyword optimization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecLinks",
+      "value": "Internal & external links",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecMeta",
+      "value": "Meta description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecTech",
+      "value": "Page technology",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecText",
+      "value": "Content quality",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecTitle",
+      "value": "Title tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecretKeep",
+      "value": "Configured; leave blank to keep",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoSentLen",
+      "value": "Sentence length",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoSentLenHint",
+      "value": "Shorten long sentences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoSentLenRule",
+      "value": "Long sentences under 20%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoSerpUrlEmpty",
+      "value": "(public path unknown)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo serp preview placeholder"
+    },
+    {
+      "key": "seoSingleH1",
+      "value": "Single H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoSingleH1Hint",
+      "value": "Keep one H1 and demote the rest to H2",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoSingleH1Rule",
+      "value": "Exactly one H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTextLen",
+      "value": "Content length",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTextLenHint",
+      "value": "Add subtopics, FAQ, cases and evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTextLenRule",
+      "value": "By search intent (informational 1500+ / transactional 500+)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTitleEmpty",
+      "value": "(no title)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo serp preview placeholder"
+    },
+    {
+      "key": "seoTitleExists",
+      "value": "Title present",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTitleKwFirst",
+      "value": "Keyword position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTitleKwHint",
+      "value": "Move the primary keyword into the first 30 characters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTitleKwRule",
+      "value": "Primary keyword in the first half of the title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTitleLen",
+      "value": "Title length",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTitleLenHint",
+      "value": "Drop filler words, put the brand last and the keyword first (about 30 Chinese characters)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTitleLenRule",
+      "value": "40-60 display units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTitleReqHint",
+      "value": "Write an SEO title for the page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTitleReqRule",
+      "value": "Non-empty and at least 20 characters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoUnboundOpt",
+      "value": "(Unbound)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoUnset",
+      "value": "Not configured",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoUrlClean",
+      "value": "Clean URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoUrlCleanHint",
+      "value": "Shorten the URL and drop query strings and mixed case",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoUrlCleanRule",
+      "value": "Max 75 characters, no query string, lowercase hyphens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "sysDefCountry",
+      "value": "Default country",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "field: default country"
+    },
+    {
+      "key": "sysFieldDefCurr",
+      "value": "Default currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "field: default currency"
+    },
+    {
+      "key": "sysFieldDefLang",
+      "value": "Default language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "field: default language"
+    },
+    {
+      "key": "sysGroupMissing",
+      "value": "A config group is missing. Run the database migrations (make migrate) and reopen this page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "missing group hint"
+    },
+    {
+      "key": "sysLangURLMode",
+      "value": "Language URL scheme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "field: language URL scheme"
+    },
+    {
+      "key": "sysLocaleSec",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "section: language"
+    },
+    {
+      "key": "sysSaved",
+      "value": "System settings saved (global defaults take effect for readers immediately)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "save success receipt"
+    },
+    {
+      "key": "sysSectionTrade",
+      "value": "Trade defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "section: trade defaults"
+    },
+    {
+      "key": "sysSubmit",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "save button"
+    },
+    {
+      "key": "sysTitle",
+      "value": "System settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "system settings page title"
+    },
+    {
+      "key": "sysWriteNoJs",
+      "value": "Enable JavaScript to save settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "System settings JSON form"
+    },
+    {
+      "key": "tagActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagEmptyTitle",
+      "value": "No tags yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagHits",
+      "value": "Hits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagKindCol",
+      "value": "Kind",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagManualKind",
+      "value": "Manual",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "tag kind label"
+    },
+    {
+      "key": "tagNameCol",
+      "value": "Tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagNewArgs",
+      "value": "days: required, integer 1-365 (publish time comes from products.published_at)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter doc"
+    },
+    {
+      "key": "tagNewDesc",
+      "value": "Published within {days} days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagNewName",
+      "value": "New arrivals (published within N days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule display name"
+    },
+    {
+      "key": "tagPriceArgs",
+      "value": "minPrice / maxPrice: provide at least one, non-negative 0-1000000000, minPrice <= maxPrice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter doc"
+    },
+    {
+      "key": "tagPriceBoth",
+      "value": "Price {min} - {max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagPriceMax",
+      "value": "Price <= {max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagPriceMin",
+      "value": "Price >= {min}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagPriceName",
+      "value": "Price range (an enabled variant falls inside)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule display name"
+    },
+    {
+      "key": "tagRecalcAt",
+      "value": "Recalculated at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagRecalcNone",
+      "value": "Never recalculated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "tag recalc time placeholder"
+    },
+    {
+      "key": "tagRuleArgsBad",
+      "value": "Invalid parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter invalid"
+    },
+    {
+      "key": "tagRuleCol",
+      "value": "Rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagRuleKind",
+      "value": "Automatic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "tag kind label"
+    },
+    {
+      "key": "tagRulesNote",
+      "value": "Built-in rules and parameters available to automatic tags (read-only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagSaleArgs",
+      "value": "No parameters (leave empty as {}); matches products with an enabled variant whose compare-at price exceeds the sale price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter doc"
+    },
+    {
+      "key": "tagSaleDesc",
+      "value": "Has a compare-at price (above the sale price)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagSaleName",
+      "value": "On sale (has a compare-at price)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule display name"
+    },
+    {
+      "key": "themeActDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeActionCfg",
+      "value": "Settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeActivate",
+      "value": "Activate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeCreate",
+      "value": "New theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeCreatedAt",
+      "value": "Created at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeDelPrefix",
+      "value": "Delete the theme ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeDelSuffix",
+      "value": "?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeHeading",
+      "value": "Theme management",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeInactive",
+      "value": "Inactive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeNameHint",
+      "value": "Theme name, e.g. Spring sale",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeNameLabel",
+      "value": "Theme name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "themeNoProject",
+      "value": "Create a site project under Pages before managing themes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeTableAria",
+      "value": "Theme list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeUpdatedAt",
+      "value": "Updated at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "tplActionsTitle",
+      "value": "Publish actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "tplAssignTitle",
+      "value": "Assign content template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "tplDepsMiss",
+      "value": "The detail-page template capability is not wired up (a content template or the auto-publish contract is missing).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product/inbound/http: 详情页模板页依赖未装配（五个写入口经 ?err= 回带）"
+    },
+    {
+      "key": "tplHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplManageList",
+      "value": "Manage templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "tplNameLabel",
+      "value": "New template name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplNamedActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplNamesEmpty",
+      "value": "No templates yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplPrevHint",
+      "value": "The preview opens the rendered result in a new browser tab - exactly the bytes publishing will produce.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplPublishTitle",
+      "value": "Publish detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "trEmptyTitle",
+      "value": "No text to translate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "trErrCtxBad",
+      "value": "Invalid context: not a translatable product field",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trErrShapeScope",
+      "value": "Translation shape mismatch: if the source contains HTML tags, the translation must too",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trErrSrcSkipped",
+      "value": "Source is not translated (empty, numeric-only, or punctuation-only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trErrTgtEmpty",
+      "value": "Translation cannot be empty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "trProductAlts",
+      "value": "Image alt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trSavedMarkFail",
+      "value": "Saved {n} translation(s), but failed to mark pages for rebuild — please republish manually, otherwise the site still shows the old text.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation saved but stale mark failed"
+    },
+    {
+      "key": "trSavedNone",
+      "value": "Nothing to write.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation nothing to write"
+    },
+    {
+      "key": "trSavedNote",
+      "value": "Saved {n} translation(s); changes are marked for rebuild (effective on the next build).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation saved note"
+    },
+    {
+      "key": "trTypeAttr",
+      "value": "Product attribute",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeBrand",
+      "value": "Product brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeCat",
+      "value": "Product category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeProd",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeTag",
+      "value": "Product tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "uiActCancel",
+      "value": "Cancel",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActDel",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：行内删除（行已指明实体，按钮不再重复实体名）"
+    },
+    {
+      "key": "uiActEdit",
+      "value": "Edit",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActPrev",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：预览（行内不重复实体名）"
+    },
+    {
+      "key": "uiActSave",
+      "value": "Save",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "会员等级编辑页"
+    },
+    {
+      "key": "uiActionCancel",
+      "value": "Cancel",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionCreate",
+      "value": "New",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：行内删除（行已指明实体，按钮不再重复实体名）"
+    },
+    {
+      "key": "uiActionEdit",
+      "value": "Edit",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionPages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用入口：页面管理"
+    },
+    {
+      "key": "uiActionReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：筛选重置"
+    },
+    {
+      "key": "uiActionSave",
+      "value": "Save",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：操作列表头"
+    },
+    {
+      "key": "uiBulkDel",
+      "value": "Delete selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：批量删除动作"
+    },
+    {
+      "key": "uiBulkDelete",
+      "value": "Delete selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：批量删除动作"
+    },
+    {
+      "key": "uiBulkSel",
+      "value": "{n} selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：选中计数（{n} 由前端替换）"
+    },
+    {
+      "key": "uiBulkSelectAll",
+      "value": "Select all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列表头：全选勾选框的无障碍标签"
+    },
+    {
+      "key": "uiBulkSelectRow",
+      "value": "Select this row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列：行勾选框的无障碍标签"
+    },
+    {
+      "key": "uiBulkSelected",
+      "value": "{n} selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：选中计数（{n} 由前端替换）"
+    },
+    {
+      "key": "uiColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：操作列表头"
+    },
+    {
+      "key": "uiFieldKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：关键词筛选标签"
+    },
+    {
+      "key": "uiFieldKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：关键词筛选标签"
+    },
+    {
+      "key": "uiFieldProj",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：页头的站点工程选择标签"
+    },
+    {
+      "key": "uiFieldProject",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：页头的站点工程选择标签"
+    },
+    {
+      "key": "uiFilterOptAll",
+      "value": "(All)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：下拉筛选项的「不过滤」分支"
+    },
+    {
+      "key": "uiFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：清掉全部筛选条件（筛选栏与「筛出来是空的」空态共用）"
+    },
+    {
+      "key": "uiFilterSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：筛选栏的提交按钮（商品域四个子列表页共用）"
+    },
+    {
+      "key": "uiFltEmptyHint",
+      "value": "Try another keyword, or clear the filter to see everything.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：筛选无结果时的空态描述（与 .empty-actions 里的重置按钮同现）"
+    },
+    {
+      "key": "uiFltOptAll",
+      "value": "(All)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：下拉筛选项的「不过滤」分支"
+    },
+    {
+      "key": "uiFltReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：清掉全部筛选条件（筛选栏与「筛出来是空的」空态共用）"
+    },
+    {
+      "key": "uiFltSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：筛选栏的提交按钮（商品域四个子列表页共用）"
+    },
+    {
+      "key": "uiHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：页头说明按钮的无障碍标签"
+    },
+    {
+      "key": "uiLoadFailDesc",
+      "value": "See the notice at the top for the cause; retry shortly, or use another menu meanwhile.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html · admin/coupons.html · admin/returns.html: 装载失败空态的说明句（指向页顶归口提示）"
+    },
+    {
+      "key": "uiLoadFailTitle",
+      "value": "This list could not be loaded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html · admin/coupons.html · admin/returns.html: 列表装载失败时的空态标题（替代「还没有数据」那一档）"
+    },
+    {
+      "key": "uiLocaleEmpty",
+      "value": "No languages yet. Keep at least one language, and the default one must stay enabled.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 语言清单空态提示"
+    },
+    {
+      "key": "uiLocaleEnabled",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 行内「启用」勾选框文案"
+    },
+    {
+      "key": "uiLocalePhLang",
+      "value": "Language code, e.g. zh-CN",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 语言码输入框 placeholder"
+    },
+    {
+      "key": "uiSelectAllRows",
+      "value": "Select all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列表头：全选勾选框的无障碍标签"
+    },
+    {
+      "key": "uiSelectListRow",
+      "value": "Select this row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列：行勾选框的无障碍标签"
+    },
+    {
+      "key": "uiViewCards",
+      "value": "Cards",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiViewList",
+      "value": "List",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiViewLoading",
+      "value": "Loading",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiViewToggle",
+      "value": "Switch view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    }
+  ]
+}

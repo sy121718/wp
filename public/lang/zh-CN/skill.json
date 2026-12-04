@@ -1,0 +1,46 @@
+{
+  "module": "skill",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "skillDependency",
+      "value": "技能依赖未装配",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skillDisabled",
+      "value": "技能未启用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skillInvalid",
+      "value": "技能请求无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skillMissing",
+      "value": "技能不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skillParams",
+      "value": "技能参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    }
+  ]
+}

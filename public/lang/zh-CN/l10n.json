@@ -1,0 +1,636 @@
+{
+  "module": "l10n",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "l10nAIApprove",
+      "value": "批量审核通过",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAIBatch",
+      "value": "批量 AI 预译",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAICancel",
+      "value": "取消排队",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAISettings",
+      "value": "AI 预译",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAITranslate",
+      "value": "AI 翻译",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActApprove",
+      "value": "保存并生效",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActClear",
+      "value": "回退主语言",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActImport",
+      "value": "导入",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActTM",
+      "value": "套用记忆",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActionEdit",
+      "value": "去翻译",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAutoAI",
+      "value": "保存或发布时自动预译缺译/过期槽位",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nBackList",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nBadParam",
+      "value": "请求参数有误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nBatchLimit",
+      "value": "单批上限",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColApproved",
+      "value": "生效译文对应原文",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColEntity",
+      "value": "实体",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColPath",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColSlots",
+      "value": "槽位",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColSource",
+      "value": "主语言原文",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColState",
+      "value": "完成度",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColTarget",
+      "value": "译文",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nConcurrency",
+      "value": "并发",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nConflict",
+      "value": "译文已被其他人修改，请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nDraftAI",
+      "value": "AI 草稿",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nEditLocked",
+      "value": "当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。",
+      "scope": "admin_ui"
+    },
+    {
+      "key": "l10nEditingLang",
+      "value": "编辑语种",
+      "scope": "admin_ui"
+    },
+    {
+      "key": "l10nEditorTitle",
+      "value": "译文编辑",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nEmpty",
+      "value": "没有匹配的内容实体",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nExpCsv",
+      "value": "导出 CSV",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nExpJson",
+      "value": "导出 JSON",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nGoTranslate",
+      "value": "去翻译",
+      "scope": "admin_ui"
+    },
+    {
+      "key": "l10nImportDone",
+      "value": "已写入草稿",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nImportFail",
+      "value": "导入内容无法解析",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nImportHint",
+      "value": "粘贴 JSON 或两列 CSV",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nJobBadOut",
+      "value": "AI 输出不符合槽位约束",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobFailed",
+      "value": "AI 预译失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobLease",
+      "value": "作业超时未完成，已释放",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobManual",
+      "value": "人工草稿优先，AI 结果已丢弃",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobMedia",
+      "value": "媒体槽位不参与 AI 文本翻译",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobNoAI",
+      "value": "未配置可用的 AI 供应商，无法预译",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSlotGone",
+      "value": "槽位已删除，AI 结果已丢弃",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSlug",
+      "value": "本地化路径不合规，已拒绝写入",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSrcChg",
+      "value": "原文已再次变更，AI 结果已丢弃",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobStale",
+      "value": "槽位已变化，AI 结果已丢弃",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSupersd",
+      "value": "人工已保存译文，AI 结果已丢弃",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nLblDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblLang",
+      "value": "目标语种",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblProject",
+      "value": "工程",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblSync",
+      "value": "同步度",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblType",
+      "value": "内容类型",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nMediaHint",
+      "value": "媒体地址 URL",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nNoEntity",
+      "value": "内容实体不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nNoSlot",
+      "value": "该实体没有可翻译槽位",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nNotFound",
+      "value": "译文不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nOpApproved",
+      "value": "已审核生效",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOpCanceled",
+      "value": "已取消排队作业",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOpQueued",
+      "value": "已派发 AI 预译",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptDraftRd",
+      "value": "待审草稿",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptDraftSt",
+      "value": "草稿过期",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptMissing",
+      "value": "缺译",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptStale",
+      "value": "原文已改",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptSynced",
+      "value": "已同步",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nPhModel",
+      "value": "模型（留空自动选择）",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nPhProvider",
+      "value": "AI 供应商（留空自动选择）",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nPhSearch",
+      "value": "按名称或路径搜索",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSaveAI",
+      "value": "保存设置",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSaveDraft",
+      "value": "存草稿",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSlugHint",
+      "value": "本地化路径片段",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateDraft",
+      "value": "有草稿",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateMiss",
+      "value": "缺译",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateStale",
+      "value": "原文已改",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateSynced",
+      "value": "已同步",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTitle",
+      "value": "多语言内容",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTmHint",
+      "value": "翻译记忆建议",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeArticle",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeBlock",
+      "value": "全局区块",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeCat",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeNav",
+      "value": "导航",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypePage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nUrlHint",
+      "value": "链接地址",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nWriteFail",
+      "value": "保存译文失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "wbLangLabel",
+      "value": "编辑语种",
+      "scope": "admin_ui"
+    }
+  ]
+}

@@ -1,0 +1,1598 @@
+{
+  "module": "user",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrUsrAccLocked",
+      "value": "账号已锁定，请在 %s 后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrAccOff",
+      "value": "账号已被禁用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrAccPend",
+      "value": "账号尚未完成邮箱验证，请先查收验证邮件",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadActv",
+      "value": "验证链接无效或已过期",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadCreds",
+      "value": "账号或密码不正确",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadOldPwd",
+      "value": "当前密码不正确",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadParam",
+      "value": "参数不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadPgSize",
+      "value": "每页条数超出允许范围",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadVis",
+      "value": "主页可见性取值不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrCustStBad",
+      "value": "账号状态取值不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrEmailBad",
+      "value": "邮箱格式不正确",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrEmailNeed",
+      "value": "邮箱不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrInternal",
+      "value": "操作失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrLoginNeed",
+      "value": "请输入账号和密码",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrLogout",
+      "value": "退出登录失败，请重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrLongName",
+      "value": "用户名最多 32 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrMailNA",
+      "value": "验证邮件暂时发不出去，请稍后重试或联系管理员",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrMailTaken",
+      "value": "邮箱已被注册",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrNoSession",
+      "value": "请先登录",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrPwdOff",
+      "value": "该账号不支持密码登录，请使用第三方账号登录",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrSamePwd",
+      "value": "新密码不能与当前密码相同",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrSessMiss",
+      "value": "登录设备不存在或已被移除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrSessStale",
+      "value": "登录已过期，请重新登录",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrShortName",
+      "value": "用户名至少 3 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrShortPwd",
+      "value": "密码至少 8 个字符",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrUserMiss",
+      "value": "用户不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrUserNeed",
+      "value": "用户名不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrUserTaken",
+      "value": "用户名已被占用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUserMissing",
+      "value": "用户不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgUsrActivated",
+      "value": "邮箱验证成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrCustOff",
+      "value": "账号已停用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrEnabled",
+      "value": "账号已启用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrFailsClr",
+      "value": "账号未处于锁定状态，登录失败计数已清零",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrLoginOk",
+      "value": "登录成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrLogoutOk",
+      "value": "已退出登录",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrNotLocked",
+      "value": "该账号没有处于锁定状态，无需解除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrPrefSaved",
+      "value": "偏好已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrProfileOk",
+      "value": "资料已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrPwdChg",
+      "value": "密码已修改，其它设备已退出登录",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrRegOk",
+      "value": "注册成功，请查收验证邮件",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrResetSent",
+      "value": "如果该邮箱已注册，重置邮件已发出",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrUnlocked",
+      "value": "账号已解除锁定",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "custAccNotLock",
+      "value": "该账号当前没有被锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custActionAcc",
+      "value": "这个账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custActionOff",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html + admin/customer_detail.html: 状态按钮动词"
+    },
+    {
+      "key": "custActionOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html + admin/customer_detail.html: 状态按钮动词"
+    },
+    {
+      "key": "custBadgeActive",
+      "value": "正常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeLocked",
+      "value": "已锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeOff",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgePend",
+      "value": "待激活",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeUnver",
+      "value": "邮箱未验证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeVerif",
+      "value": "邮箱已验证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBulkDisable",
+      "value": "批量停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量条「批量停用」按钮"
+    },
+    {
+      "key": "custBulkEnable",
+      "value": "批量启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量条「批量启用」按钮"
+    },
+    {
+      "key": "custBulkNoneSel",
+      "value": "批量操作：没有勾选任何账号，请先勾选左侧复选框再执行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "customer bulk action without selection"
+    },
+    {
+      "key": "custBulkOffAsk",
+      "value": "停用选中的客户？停用后他们立刻登不上去，且不会自动恢复。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量停用确认"
+    },
+    {
+      "key": "custBulkOnAsk",
+      "value": "启用选中的客户？启用后他们可以重新登录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量启用确认"
+    },
+    {
+      "key": "custBulkStat",
+      "value": "已更新 {done} 个客户，{skipped} 个未处理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "admin/user/customer_bulk_status_result.html"
+    },
+    {
+      "key": "custBulkUnl",
+      "value": "批量解除锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量条「批量解除锁定」按钮"
+    },
+    {
+      "key": "custBulkUnlAsk",
+      "value": "解除选中客户的登录锁定？只清登录失败计数与锁定时间，不改账号状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量解除锁定确认"
+    },
+    {
+      "key": "custBulkUnlock",
+      "value": "已解除锁定 {unlocked} 个，已清零失败计数 {cleared} 个，{noop} 个本来就未锁定，{skipped} 个未处理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "admin/user/customer_bulk_unlock_result.html"
+    },
+    {
+      "key": "custBuyersNote",
+      "value": "这段时间里有已付款订单的人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（区间下单客户）"
+    },
+    {
+      "key": "custCohColCoh",
+      "value": "首单月份",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 表头（首单月份）"
+    },
+    {
+      "key": "custCohColFirst",
+      "value": "首月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 列头（第 0 列）"
+    },
+    {
+      "key": "custCohColSize",
+      "value": "人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 表头（本群人数）"
+    },
+    {
+      "key": "custCohCustNum",
+      "value": "新客户合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页脚（人数标签）"
+    },
+    {
+      "key": "custCohEmpty",
+      "value": "这段时间里没有新客户：可能是还没有站点工程，也可能确实没有新客户在这里下过单。换个时间段试试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 无数据空态"
+    },
+    {
+      "key": "custCohMonthSfx",
+      "value": "月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 列头「+N月」的后缀"
+    },
+    {
+      "key": "custCohNoRows",
+      "value": "这段时间里没有新客户：没有人的第一单落在这里。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 有观测窗但没有群"
+    },
+    {
+      "key": "custCohScope",
+      "value": "区间：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页脚区间前缀"
+    },
+    {
+      "key": "custCohTitle",
+      "value": "群组留存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页标题"
+    },
+    {
+      "key": "custCohTotals",
+      "value": "群数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页脚（群数标签）"
+    },
+    {
+      "key": "custCohUnavail",
+      "value": "群组留存暂时不可用（数据没接上）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 端口缺席时的说明"
+    },
+    {
+      "key": "custColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColCustomer",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColRegAt",
+      "value": "注册时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custDtlActsHead",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlBack",
+      "value": "返回客户列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlBadLogin",
+      "value": "登录失败次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlHeading",
+      "value": "客户详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlLockSt",
+      "value": "锁定状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlLoginAt",
+      "value": "最近登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlLoginIP",
+      "value": "最近登录 IP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlNoTitle",
+      "value": "客户信息读不出来",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custDtlPeriod",
+      "value": "。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlRegAt",
+      "value": "注册时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlRegSrc",
+      "value": "注册来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlStLocked",
+      "value": "这个账号的状态当前不能在这里修改。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlUnlock",
+      "value": "解除锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlUsername",
+      "value": "登录名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custEmptyDesc",
+      "value": "客户是访客在站点上自己注册出来的，后台不能直接新建 —— 完成注册后会出现在这里。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custEmptyHead",
+      "value": "还没有客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html: 客户列表空状态标题"
+    },
+    {
+      "key": "custFailLead",
+      "value": "（但还有 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custFailTail",
+      "value": " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custFieldRegAt",
+      "value": "注册时间（起）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFieldRegTo",
+      "value": "注册时间（止）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFieldRfm",
+      "value": "RFM 分段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（RFM 分段）"
+    },
+    {
+      "key": "custFieldSeg",
+      "value": "消费分段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（消费分段）"
+    },
+    {
+      "key": "custFieldTier",
+      "value": "会员等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（会员等级）"
+    },
+    {
+      "key": "custFieldUser",
+      "value": "登录名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFiltRfmNA",
+      "value": "按 RFM 分段筛选暂时不可用（数据没接上），请先用其它条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "客户列表 RFM 分段维度整维失败（user_page.go）"
+    },
+    {
+      "key": "custFiltSegNA",
+      "value": "按消费分段筛选暂时不可用（数据没接上），请先用其它条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "客户列表消费分段维度整维失败（user_page.go）"
+    },
+    {
+      "key": "custFiltTierCut",
+      "value": "该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "客户列表会员等级维度达到翻页上限后整维作失败（user_page.go）"
+    },
+    {
+      "key": "custFiltTierNA",
+      "value": "按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "客户列表会员等级维度整维失败（user_page.go）"
+    },
+    {
+      "key": "custFilterNone",
+      "value": "该筛选条件下暂时没有账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选态空态标题（原先库中无此 key，英文界面回落中文兜底）"
+    },
+    {
+      "key": "custFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFormBadId",
+      "value": "客户编号不合法，请回到列表页重新操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "customer page parameter-level notice"
+    },
+    {
+      "key": "custHeading",
+      "value": "客户管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custHelpLocked",
+      "value": "已锁定：因连续登录失败被临时锁定，到点会自动解除；确认是本人操作时点「解除锁定」，不必等。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 状态列表头 .help —— 已锁定"
+    },
+    {
+      "key": "custLastLogin",
+      "value": "最近登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custListAria",
+      "value": "客户列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custListNoCap",
+      "value": "客户管理能力没有接进来（装配问题），下面只有页面框架。请联系开发确认用户模块的后台契约是否已注入 —— 页面本身没有问题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custLockAuto",
+      "value": "（到时间会自动解除）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockCleared",
+      "value": "未锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockLocked",
+      "value": "已锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockUntil",
+      "value": " 至 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockedUntil",
+      "value": " 至 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custMbrBenefits",
+      "value": "权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrDefTier",
+      "value": "默认等级（这个客户还没有会员归属）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrDiscount",
+      "value": "折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrFailed",
+      "value": "会员等级暂时读不出来 —— 客户资料本身不受影响。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrFreeShip",
+      "value": "免运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrHeading",
+      "value": "会员等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrNoPerks",
+      "value": "该等级没有配置权益",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrNoProj",
+      "value": "还没有站点工程：会员等级按工程计算，选定工程后才能看到。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrTier",
+      "value": "当前等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrUnavail",
+      "value": "会员模块尚未接入，这里看不到等级。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMinOrdAny",
+      "value": "不限次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（不限）"
+    },
+    {
+      "key": "custMinOrders",
+      "value": "复购次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（复购次数）"
+    },
+    {
+      "key": "custMinOrders10",
+      "value": "下过 ≥10 单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥10）"
+    },
+    {
+      "key": "custMinOrders2",
+      "value": "下过 ≥2 单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥2）"
+    },
+    {
+      "key": "custMinOrders3",
+      "value": "下过 ≥3 单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥3）"
+    },
+    {
+      "key": "custMinOrders5",
+      "value": "下过 ≥5 单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥5）"
+    },
+    {
+      "key": "custNoneSel",
+      "value": "请先选择客户。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "user",
+      "remark": "admin/user/customer_bulk_status_result.html"
+    },
+    {
+      "key": "custOrdHeading",
+      "value": "订单摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdLastAt",
+      "value": "最近一单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdNoOrder",
+      "value": "这个客户在当前工程里还没有下过单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdNoProj",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custOrdNumLead",
+      "value": "订单数 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdPaidLead",
+      "value": "计入消费 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdPaidTail",
+      "value": " 单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdProjLink",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdSumFail",
+      "value": "订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdUnavail",
+      "value": "订单摘要不可用：订单模块未装配（装配缺陷），客户资料本身不受影响。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "customer detail order summary unavailable"
+    },
+    {
+      "key": "custOrderWindow",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customers.html"
+    },
+    {
+      "key": "custOvEmpty",
+      "value": "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: 无数据空态"
+    },
+    {
+      "key": "custOvNew",
+      "value": "新客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（新客）"
+    },
+    {
+      "key": "custOvNewNote",
+      "value": "首次下单落在这段时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（新客）"
+    },
+    {
+      "key": "custOvOrdering",
+      "value": "区间下单客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（区间下单客户）"
+    },
+    {
+      "key": "custOvRebuyRate",
+      "value": "复购率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（复购率）"
+    },
+    {
+      "key": "custOvRebuyers",
+      "value": "复购客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（复购客户）"
+    },
+    {
+      "key": "custOvReturning",
+      "value": "回头客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（回头客）"
+    },
+    {
+      "key": "custOvTitle",
+      "value": "客户概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: 页标题"
+    },
+    {
+      "key": "custPhKeywShort",
+      "value": "邮箱 / 用户名 / 昵称 / 展示名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custRebuyRtNote",
+      "value": "复购人数 ÷ 区间下单客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（复购率）"
+    },
+    {
+      "key": "custRebuyersTip",
+      "value": "其中新客：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（复购中的新客）"
+    },
+    {
+      "key": "custRegWindow",
+      "value": "注册时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customers.html"
+    },
+    {
+      "key": "custReturnNote",
+      "value": "首单在这段时间之前",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（回头客）"
+    },
+    {
+      "key": "custRfmAll",
+      "value": "不限分段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（不限）"
+    },
+    {
+      "key": "custRfmColCust",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（客户）"
+    },
+    {
+      "key": "custRfmColFreq",
+      "value": "区间单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（区间单数）"
+    },
+    {
+      "key": "custRfmColSeg",
+      "value": "分段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（分段）"
+    },
+    {
+      "key": "custRfmColTotal",
+      "value": "总分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（总分）"
+    },
+    {
+      "key": "custRfmDaysAgo",
+      "value": " 天前",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 距今天数后缀"
+    },
+    {
+      "key": "custRfmEmpty",
+      "value": "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 无数据空态"
+    },
+    {
+      "key": "custRfmLastOrd",
+      "value": "最近下单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（最近下单）"
+    },
+    {
+      "key": "custRfmLow",
+      "value": "一般",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（一般）"
+    },
+    {
+      "key": "custRfmLowValue",
+      "value": "一般",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段名（一般）"
+    },
+    {
+      "key": "custRfmMonetary",
+      "value": "区间消费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（区间消费）"
+    },
+    {
+      "key": "custRfmNoRows",
+      "value": "这个分段在这段时间里没有客户。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 该分段无数据"
+    },
+    {
+      "key": "custRfmPossible",
+      "value": "潜力",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段名（潜力）"
+    },
+    {
+      "key": "custRfmPromis",
+      "value": "潜力",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（潜力）"
+    },
+    {
+      "key": "custRfmRecency",
+      "value": "距今",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（距今）"
+    },
+    {
+      "key": "custRfmScope",
+      "value": "范围：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 区间回显前缀"
+    },
+    {
+      "key": "custRfmScores",
+      "value": "R / F / M",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（三项分数）"
+    },
+    {
+      "key": "custRfmSegVip",
+      "value": "高价值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段名（高价值）"
+    },
+    {
+      "key": "custRfmTabAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段徽章（全部）"
+    },
+    {
+      "key": "custRfmTitle",
+      "value": "RFM 分析",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 页标题"
+    },
+    {
+      "key": "custRfmUnavail",
+      "value": "RFM 分析暂时不可用（数据没接上），请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "客户 RFM 明细取数不可用（user_page.go）"
+    },
+    {
+      "key": "custRfmUnnamed",
+      "value": "客户 #",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 无姓名时的兜底（后接 id）"
+    },
+    {
+      "key": "custRfmVip",
+      "value": "高价值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（高价值）"
+    },
+    {
+      "key": "custSegRebuy",
+      "value": "复购客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（复购）"
+    },
+    {
+      "key": "custSegReturn",
+      "value": "回头客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（回头客）"
+    },
+    {
+      "key": "custSegmentAll",
+      "value": "全部客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（全部）"
+    },
+    {
+      "key": "custSegmentNew",
+      "value": "新客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（新客）"
+    },
+    {
+      "key": "custSpendLead",
+      "value": "累计消费 ¥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custStHelpFails",
+      "value": "失败次数未清零（状态仍是「正常」）：再失败几次就会进入锁定。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 状态列表头 .help —— 失败次数未清零"
+    },
+    {
+      "key": "custStHelpPend",
+      "value": "待激活：客户还没完成邮箱验证，这类账号本来就登不上去 —— 验证完邮箱后状态会变成「正常」，那时再决定是否停用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 状态列表头 .help —— 待激活"
+    },
+    {
+      "key": "custStLocked",
+      "value": "已锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custTierNone",
+      "value": "不限等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 等级选项（不限）"
+    },
+    {
+      "key": "custUnlock",
+      "value": "解除锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custWriteNoJs",
+      "value": "修改客户状态和解除锁定需要 JavaScript。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer JSON write"
+    },
+    {
+      "key": "regMailQueued",
+      "value": "账号已创建。验证邮件已加入发送队列，请留意收件箱。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "站点注册邮件入队回执"
+    },
+    {
+      "key": "regMailRetry",
+      "value": "账号已创建，但验证邮件暂未发送。请稍后重新申请验证码。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "站点注册邮件未入队回执"
+    },
+    {
+      "key": "usrRegQueued",
+      "value": "邮件已受理，请稍后查收。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "register-done page: queued notice"
+    }
+  ]
+}

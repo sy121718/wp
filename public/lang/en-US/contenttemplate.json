@@ -1,0 +1,278 @@
+{
+  "module": "contenttemplate",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrFieldBindBad",
+      "value": "A field binding in the template is not allowed: the field does not exist, or it does not belong to this template's data source.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrFieldBindingInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "ErrStructInUse",
+      "value": "This structure template (header or footer) is still bound by other templates and cannot be deleted. Unbind it there first.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrStructureTemplateInUse had no i18n entry in any language"
+    },
+    {
+      "key": "ErrTplInUse",
+      "value": "This template is still used by auto-published instances and cannot be deleted. Handle those instances first.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrTemplateInUse had no i18n entry in any language"
+    },
+    {
+      "key": "ctplDeleteDone",
+      "value": "Deleted {done}, skipped {skipped}.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_delete_result.html"
+    },
+    {
+      "key": "tplBulkDelAsk",
+      "value": "Delete the selected templates? Their version history goes with them; templates still referenced by pages, instances or other templates are kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html: 批量条删除确认"
+    },
+    {
+      "key": "tplCatAll",
+      "value": "All Templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatArt",
+      "value": "Article Templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatCom",
+      "value": "Storefront & System",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatProd",
+      "value": "Product Templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatStruct",
+      "value": "Shell & Popups",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondBadge",
+      "value": "Condition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondBrand",
+      "value": "Brand IDs/slugs (comma-separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondCat",
+      "value": "Category IDs/slugs (comma-separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondEdit",
+      "value": "Conditions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondPrio",
+      "value": "Priority",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondTags",
+      "value": "Tags (comma-separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplEntAnn",
+      "value": "Announcement (Structure)",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplEntCom",
+      "value": "Commerce Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplEntPopup",
+      "value": "Site Popup",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplEntSys",
+      "value": "System Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplMailTab",
+      "value": "Mail Templates ↗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplNewBtn",
+      "value": "New Template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplNewTitle",
+      "value": "New Content Template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRole404",
+      "value": "404 Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleAcct",
+      "value": "Account Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleAuto",
+      "value": "Auto (default for type)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRoleCart",
+      "value": "Cart Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleChk",
+      "value": "Checkout Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleField",
+      "value": "Template Role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRoleOrders",
+      "value": "Orders Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleSearch",
+      "value": "Search Page",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplSlotAnn",
+      "value": "Announcement",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplSlotPopup",
+      "value": "Popup",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplTypeLabel",
+      "value": "Template Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    }
+  ]
+}

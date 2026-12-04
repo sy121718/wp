@@ -1,0 +1,62 @@
+{
+  "module": "publication",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAuditFailed",
+      "value": "SEO 体检失败，请查看服务端日志",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "ErrLiveRouteRen",
+      "value": "已激活的线上路径不能直接改名，请通过页面改 URL 流程操作",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "ErrRcptPending",
+      "value": "存在未完成的发布回执，请先恢复或标记失败",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "ErrRouteMissing",
+      "value": "路径占用不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "ErrRouteTaken",
+      "value": "目标路径已被其他页面占用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "MsgDeactivated",
+      "value": "取消激活成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "MsgRolledBack",
+      "value": "回滚成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/publication/enums/publication_enums.go"
+    }
+  ]
+}

@@ -1,0 +1,5030 @@
+{
+  "module": "product",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrExtSKUBad",
+      "value": "外部编码不合法：长度需在 128 个字符以内且不含控制字符",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrExtSKUInUse",
+      "value": "该外部编码在本仓已挂在另一个商品上：同一个外部编码在同一仓库内只能属于同一个商品（同一商品的多个口味可以共用一个外部编码）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrMoveBadRange",
+      "value": "时间筛选不合法（格式不对，或起始晚于截止）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrReasonDirBad",
+      "value": "原因方向必须是 in / out / adjust",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrReasonMiss",
+      "value": "变动原因不在字典里（不接受自由文本）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrSKUSourceBad",
+      "value": "SKU 来源取值不合法：只支持「自己创建」与「从仓库选」",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkManyLines",
+      "value": "变动清单行数超过单批上限",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkNeedLines",
+      "value": "变动清单不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkNeedNote",
+      "value": "库存调整必须填写备注（说明这次调整的依据）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkNeedWh",
+      "value": "生成库存记录必须给出仓库（或可兜底的默认仓）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkQtyNoTrk",
+      "value": "不跟踪（无限）的库存行不允许带数量：要写具体数量请先切换成跟踪库存",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockCostBad",
+      "value": "成本价不合法（显式传入的成本必须是不小于 0 的数值）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockDirBad",
+      "value": "方向不是 in / out / adjust",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockLow",
+      "value": "可用量不足，扣减已整体拒绝",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockMissing",
+      "value": "库存记录不存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockPrdNeed",
+      "value": "变动必须能确定商品（行内 / 已有库存记录）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockQtyBad",
+      "value": "数量不合法（入 / 出必须为正，调整不得为负）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockQtyNeed",
+      "value": "跟踪库存时必须填写数量（0 表示已卖光，需要自己填出来，留空不等于 0）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockSKUNeed",
+      "value": "缺少仓库侧 SKU 编码：请传裸码（不带仓码前缀，如 DRAWERSMOKE_001）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockVarNeed",
+      "value": "生成库存记录必须给出变体",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockWhyNeed",
+      "value": "变动原因必填",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrVirtWhDef",
+      "value": "虚拟仓没有实体收发能力，不能作为默认仓",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWarehouseOff",
+      "value": "已停用的仓库不能作为归属仓",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCfgInvalid",
+      "value": "第三方仓对接配置不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCodeBad",
+      "value": "短码只允许字母与数字（SKU 编码前缀只允许 A-Z 0-9）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCodeNeed",
+      "value": "仓库短码必填",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCodeTaken",
+      "value": "同工程下短码已占用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCredBad",
+      "value": "API 凭据不合法（过长或含控制字符）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhHasStock",
+      "value": "仓内仍有非零库存，不能删除",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhIsDefault",
+      "value": "默认仓不能删除，也不能取消默认或停用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhMissing",
+      "value": "仓库不存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhNameNeed",
+      "value": "仓库名称必填",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhNoCredKey",
+      "value": "未配置敏感配置加密密钥（app.secret），凭据不能保存；可改用凭据引用名",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhProjDiff",
+      "value": "仓库不属于该工程",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhSKUCodeDup",
+      "value": "该仓已有同一条 SKU 编码的库存行（我们自己的 SKU 在仓内唯一），请改用另一个仓库或另一个仓库 SKU",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhSKUMissing",
+      "value": "该仓库里没有这条仓库 SKU：请确认仓库选对了，或先在该仓建好这条货的库存记录",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhSKUNeed",
+      "value": "从仓库选 SKU 时必须先选仓库并指明该仓的那条仓库 SKU",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhStatusBad",
+      "value": "状态不是 active / disabled",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhTypeBad",
+      "value": "仓库类型不合法（仅支持自营 / 第三方 / 虚拟）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyBuiltin",
+      "value": "内置原因不可改名（只能停用）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyCodeBad",
+      "value": "原因 code 只允许小写字母 / 数字 / 下划线",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyCodeNeed",
+      "value": "原因 code 必填",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyCodeTaken",
+      "value": "同工程（或内置）下 code 已占用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyDirDiff",
+      "value": "原因方向与本次变动方向不符",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyNameNeed",
+      "value": "原因名称必填",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyStatusBad",
+      "value": "原因状态不是 active / disabled",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "MsgSkipBadRange",
+      "value": "计算结果为负或超过可存储上限，已跳过",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: PricingSkipOutOfRange 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgSkipNoCost",
+      "value": "该变体没有成本价，按成本类规则无法计算，已跳过",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: PricingSkipCostMissing 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "adjDirectionAdj",
+      "value": "盘点（填目标绝对量）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "adjDirectionOut",
+      "value": "报损（填本次减少量）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "attrBulkConfirm",
+      "value": "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attributes.html: 批量条删除确认"
+    },
+    {
+      "key": "attrDelConfirm",
+      "value": "删除该属性组及其全部属性值？被商品引用时会拒绝删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrFltKw",
+      "value": "名称 / 标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html: 关键词输入框占位（服务端按 name / key 子串匹配）"
+    },
+    {
+      "key": "attrGroupName",
+      "value": "属性组名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrGroupNameEg",
+      "value": "属性组名称（如 颜色）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrIntro",
+      "value": "属性组（颜色 / 尺寸 / 口味）在工程内定义一次，可被多个商品引用；「参与变体」的组会参与变体规格组合的生成。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrIsVar",
+      "value": "参与变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrKeyEg",
+      "value": "标识（留空自动生成，如 color）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrKeyPh",
+      "value": "标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrListEmpty",
+      "value": "这个工程还没有属性组。用上面的表单建一个，之后任意商品都可以引用它。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrListSave",
+      "value": "保存属性组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrListTitle",
+      "value": "属性组列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrNewSubmit",
+      "value": "新建属性组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrNoMatches",
+      "value": "没有匹配的属性组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html: 筛选无结果时的空态标题（区别于此前的「还没有属性组」）"
+    },
+    {
+      "key": "attrNoVar",
+      "value": "不参与变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrSaveValues",
+      "value": "保存属性值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrTitle",
+      "value": "商品属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrValsAdd",
+      "value": "添加值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 「添加值」按钮（前面的 + 是符号，不入词条）"
+    },
+    {
+      "key": "attrValsOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 行内「启用」勾选框文案"
+    },
+    {
+      "key": "attrValsSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 表头「排序」列"
+    },
+    {
+      "key": "attrValueLabel",
+      "value": "显示名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 表头「显示名」列"
+    },
+    {
+      "key": "brandActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 操作列"
+    },
+    {
+      "key": "brandBulkAsk",
+      "value": "删除选中的品牌？被商品引用的会被拒绝，其余照常删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_brands.html: 批量条删除确认"
+    },
+    {
+      "key": "brandDelAsk",
+      "value": "删除该品牌？被商品引用时会被拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandDescLabel",
+      "value": "品牌描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandDescPh",
+      "value": "品牌描述（可留空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandEdit",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandEmptyDesc",
+      "value": "建一个品牌后，可以在商品页把它挂到商品上；被商品引用的品牌不能删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 空状态说明"
+    },
+    {
+      "key": "brandEmptyTitle",
+      "value": "还没有品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 空状态标题"
+    },
+    {
+      "key": "brandFltKw",
+      "value": "品牌名 / URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 关键词输入框占位（服务端按 name 子串匹配）"
+    },
+    {
+      "key": "brandHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 说明按钮无障碍标签"
+    },
+    {
+      "key": "brandIntro",
+      "value": "品牌是独立实体：名称、slug（工程内唯一）、logo、描述与 SEO 字段都定义一次，多个商品可以引用同一个品牌；被商品引用的品牌不能删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandListSave",
+      "value": "保存品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandListTitle",
+      "value": "品牌列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNameCol",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandNameEg",
+      "value": "品牌名称（如 山野）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNameLabel",
+      "value": "品牌名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNewSubmit",
+      "value": "新建品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNewTitle",
+      "value": "新建品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNoMatches",
+      "value": "没有匹配的品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 筛选无结果时的空态标题（区别于此前的「还没有品牌」）"
+    },
+    {
+      "key": "brandNoneSel",
+      "value": "没有勾选任何品牌，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "admin/product/product_brands.html: 批量条空选提示"
+    },
+    {
+      "key": "brandSlugCol",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandSlugLabel",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandSlugPh",
+      "value": "URL 段（留空自动生成）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandSortCol",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandSortPh",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandTitle",
+      "value": "商品品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "catActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 操作列"
+    },
+    {
+      "key": "catBulkConfirm",
+      "value": "删除选中的分类？有子分类或被商品引用的会被拒绝，其余照常删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 批量删除确认"
+    },
+    {
+      "key": "catDelConfirm",
+      "value": "删除该分类？有子分类或被商品引用时会被拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catDesc",
+      "value": "分类描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catEmptyDesc",
+      "value": "建一个顶级分类，再从它的「父级」里选它来建子分类。商品可以挂多个分类并指定一个主分类。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 空状态说明"
+    },
+    {
+      "key": "catEmptyTitle",
+      "value": "还没有分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 空状态标题"
+    },
+    {
+      "key": "catFltKw",
+      "value": "分类名 / URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 关键词输入框占位（服务端按 name 子串匹配）"
+    },
+    {
+      "key": "catHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 说明按钮无障碍标签"
+    },
+    {
+      "key": "catIntro",
+      "value": "分类是树：可以建父子层级（父级下拉里带缩进），同级按排序号排；工程内 slug 唯一，另带分类图与 SEO 标题 / 描述。商品可以挂多个分类并指定其中一个为主分类；被商品引用的分类不能删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catListSave",
+      "value": "保存分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catListTitle",
+      "value": "分类树",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catMatchInfo",
+      "value": "匹配 {count} 条；上级路径仅供定位",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "分类搜索完整结果句"
+    },
+    {
+      "key": "catNameCol",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 列头"
+    },
+    {
+      "key": "catNameLabel",
+      "value": "分类名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catNewSubmit",
+      "value": "新建分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catNewTitle",
+      "value": "新建分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catNoMatches",
+      "value": "没有匹配的分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 筛选无结果时的空态标题（区别于此前的「还没有分类」）"
+    },
+    {
+      "key": "catOptTopLevel",
+      "value": "（顶级分类）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catParent",
+      "value": "父级分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catSlugCol",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 列头"
+    },
+    {
+      "key": "catSlugLabel",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catSortCol",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 列头"
+    },
+    {
+      "key": "catSortPh",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catTitle",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "commonNo",
+      "value": "否",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "commonYes",
+      "value": "是",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "errNoDefaultWh",
+      "value": "该工程没有默认仓可兜底，请先建一个仓库并设为默认仓",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "invActionDone",
+      "value": "操作已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "invBulkSrcDone",
+      "value": "已删除 %s 个货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "invBulkSrcPart",
+      "value": "已删除 %s 个，%s 个未能删除（仍被采购单或历史流水引用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "invCostUnknown",
+      "value": "未核算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "pAffectedCount",
+      "value": "（影响 {count} 个商品）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrBadge",
+      "value": "{name} × {count}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrInUse",
+      "value": "属性组已被商品引用，不能删除",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrInUse 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrKeyReq",
+      "value": "属性组标识不能改为空",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrKeyRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrKeyTaken",
+      "value": "同工程下属性组标识已占用，请换一个",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrKeyTaken 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrLabelReq",
+      "value": "属性值名称必填",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrValueLabelMissing 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrLink",
+      "value": "商品属性",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrNameReq",
+      "value": "属性组名称必填",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrNameRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrNotFound",
+      "value": "属性组不存在",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrPartial",
+      "value": "已删除 %s 个，%s 个未能删除（属性组不存在或被商品引用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pAttrScope",
+      "value": "该属性组不属于这个商品所在的工程",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrProjectMismatch 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrTitle",
+      "value": "商品属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pAttrVarBadge",
+      "value": "{name}（参与变体） × {count}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAvailCol",
+      "value": "合计可售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBdlCandidates",
+      "value": "可引用商品：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBdlConfigTitle",
+      "value": "整套配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlDiscount",
+      "value": "折扣率（%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlItem",
+      "value": "套装明细引用的商品无效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlMaxTotal",
+      "value": "整套最多件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlMinTotal",
+      "value": "整套最少件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlNested",
+      "value": "套装不能嵌套套装",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlPriceDisc",
+      "value": "按所选合计折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlPriceFix",
+      "value": "固定价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlPricing",
+      "value": "定价方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlQty",
+      "value": "套装明细数量不合法（最少 ≤ 默认，且不超过最多）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlSelf",
+      "value": "套装不能引用自己",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlShowQty",
+      "value": "显示数量选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlShowThumb",
+      "value": "显示缩略图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBoxSkuInvalid",
+      "value": "主体 SKU 不合法：必须是非空字符串",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pBoxSkuTaken",
+      "value": "该主体 SKU 在本工程已被其它商品占用（主体编码在工程内唯一）",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pBrandInUse",
+      "value": "品牌已被商品引用，不能删除",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandInUse 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pBrandLink",
+      "value": "商品品牌",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pBrandNameReq",
+      "value": "品牌名称必填",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandNameRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pBrandNotFound",
+      "value": "品牌不存在",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pBrandPartial",
+      "value": "已删除 %s 个，%s 个未能删除（品牌不存在或被商品引用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBrandScope",
+      "value": "该品牌不属于这个商品所在的工程",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandProjectMismatch 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pBrandSlugTaken",
+      "value": "同工程下品牌 slug 已占用，请换一个",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandSlugTaken 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pBrandTitle",
+      "value": "商品品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pBulkAttrDone",
+      "value": "已删除 %s 个属性组（连同其全部属性值）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkBrandDone",
+      "value": "已删除 %s 个品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkCatDone",
+      "value": "已删除 %s 个分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkCatPartial",
+      "value": "已删除 %s 个，%s 个未能删除（有子分类或被商品引用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkDelConfirm",
+      "value": "删除选中的商品及其全部变体？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html: 批量条删除确认（片段只收成品文案，取词在调用点）"
+    },
+    {
+      "key": "pBulkPrice",
+      "value": "批量设价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBulkPricePick",
+      "value": "勾选要改价的变量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBulkProdDone",
+      "value": "已删除 %s 个商品（连同其全部变体）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkReject",
+      "value": "批量操作被拒绝，请按列出的原因逐条处理后重试",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product blocked errors"
+    },
+    {
+      "key": "pBulkScopeHint",
+      "value": "作用范围是列表里勾选的商品：每个商品的全部变体都按同一条规则改价。只想改一部分时，先回列表取消勾选那几个。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "pBulkTagDone",
+      "value": "已删除 %s 个标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkTagPartial",
+      "value": "已删除 %s 个，%s 个未能删除（标签不存在或已被删除）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBundleDefault",
+      "value": "默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleEmpty",
+      "value": "还没有明细。下方填入明细行后保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleHint",
+      "value": "勾选要纳入套装的商品；最少=0 即「可选」。提交后整单替换明细。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBundleItem",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleLines",
+      "value": "明细行（每行：商品ID|最少|默认|最多）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleMax",
+      "value": "最多",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleMin",
+      "value": "最少",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleNoCand",
+      "value": "还没有可引用的非套装商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBundleOptional",
+      "value": "可选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleTitle",
+      "value": "套装明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pCatCycle",
+      "value": "不能把分类挂到自身或自己的下级分类下",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryCycle 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatHasChildren",
+      "value": "该分类下仍有子分类，不能删除",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryHasChildren 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatInUse",
+      "value": "分类已被商品引用，不能删除",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryInUse 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatLink",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pCatNameReq",
+      "value": "分类名称必填",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryNameRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatNotFound",
+      "value": "分类不存在",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatParentScope",
+      "value": "父分类不属于该分类所在的工程",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryParentMismatch 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatScope",
+      "value": "该分类不属于这个商品所在的工程",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryProjectMismatch 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatSlugTaken",
+      "value": "同工程下分类 slug 已占用，请换一个",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategorySlugTaken 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCatTitle",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pCollFilterBad",
+      "value": "过滤维度不在该集合源允许的范围内",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCollectionFilterInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pCollSourceBad",
+      "value": "集合源标识不合法：不是本模块提供的集合源",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCollectionSourceInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pComboAdded",
+      "value": "已追加 %d 行到清单（还没保存）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboFail",
+      "value": "生成失败：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboGenAll",
+      "value": "生成全部组合",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pComboGenSel",
+      "value": "生成勾选组合",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pComboNone",
+      "value": "没有需要追加的组合：清单与库里都已有",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboPrevHint",
+      "value": "生成只是把组合显示在清单里，点「保存变体清单」才写入数据库。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComparePrice",
+      "value": "对比价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pCostPrice",
+      "value": "成本价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pCreateNoAttr",
+      "value": "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pCreated",
+      "value": "商品 {name} 已创建",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pDefPrice",
+      "value": "默认价格（首个变体继承）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pDetailLink",
+      "value": "查看详情页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pDetailTplTitle",
+      "value": "详情页模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「详情页模板」区标题"
+    },
+    {
+      "key": "pEditNoCat",
+      "value": "这个工程还没有分类，先建一个。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pEditNoTag",
+      "value": "这个工程还没有手工标签，先建一个。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pEditTail",
+      "value": "变体、评分、属性引用、分类与品牌、手工标签都在详情页只读展示；要改就在本页改 —— 本页是商品域唯一的编辑界面。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pExternalSku",
+      "value": "外部编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pExternalSkuPh",
+      "value": "该仓的第三方编码，留空即带入所选仓库 SKU 的编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pExtraBlock",
+      "value": "单品附加可视化区块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "pExtraBlockPh",
+      "value": "可选：填全局块 ID，模板内放入「单品附加区块槽位」即可生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "pHintAttrs",
+      "value": "商品属性页定义属性组，同一个属性组可以被多个商品引用；商品分类与商品品牌页定义分类和品牌，商品可以挂多个分类（其中一个为主分类）并指定品牌；商品标签页定义标签，手工标签可手动挂载，自动标签按内置规则自动维护归属。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pHintEdit",
+      "value": "多语言与商品基本字段在编辑页里改；「预览」按当前详情页模板渲染前台效果。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pHintVariants",
+      "value": "变体与评分属于单个商品，在商品的编辑页维护（点行的「编辑」进入）。评分是独立明细：平均值与条数由明细算出，改评分不改动商品字段；「没有评分」与「评分 0 分」是两回事。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pInBundle",
+      "value": "该商品被套装引用，不能删除",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pListEmpty",
+      "value": "还没有商品。用上面的表单新建一个，系统会自动生成它的第一个变体。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pListTitle",
+      "value": "商品列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pNamePh",
+      "value": "商品名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pNameRequired",
+      "value": "商品名称必填",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrNameRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pNewAttrs",
+      "value": "引用的属性组（可多选，可留空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "pNewSetDefPrice",
+      "value": "设置默认价格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "商品创建界面"
+    },
+    {
+      "key": "pNewSubmit",
+      "value": "新建商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pNewTitle",
+      "value": "基础信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「基础信息」区标题"
+    },
+    {
+      "key": "pNoAttrShort",
+      "value": "这个工程还没有属性组，先建一个（可留空）。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pNoSkuWarn",
+      "value": "未配置 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pPrice",
+      "value": "价格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pPriceAdjMiss",
+      "value": "调价批次不存在",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingAdjustmentNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceApplyOk",
+      "value": "调价已应用（已落库并留痕）",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: MsgPricingApplySuccess 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceArgBounds",
+      "value": "{field} 必须在 {min}~{max} 之间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgNaN",
+      "value": "{field} 缺失或不是数字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgNum",
+      "value": "{field} 必须是数字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgRange",
+      "value": "{field} 必须在 {min}~{max} 之间，实际 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgReq",
+      "value": "{field} 必填",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgsBad",
+      "value": "定价规则参数不合法：未知键、类型不符或取值越界",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingRuleParamsInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceBatchSize",
+      "value": "{n} 个商品超过单批上限 {max}，请收紧筛选条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing batch limit error detail"
+    },
+    {
+      "key": "pPriceChanged",
+      "value": "定价范围已发生变化，请重新预览后再应用",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pPriceCostMiss",
+      "value": "未填成本价，按成本类规则无法计算",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pPriceExtraKeys",
+      "value": "不支持的参数键：{keys}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceFilterCtx",
+      "value": "筛选集范围必须指定工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing filter scope error detail"
+    },
+    {
+      "key": "pPriceFilterNil",
+      "value": "筛选没有命中任何商品，为避免全表改价已中止",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingFilterEmpty 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceFilterReq",
+      "value": "筛选集至少要给一个筛选条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing filter scope error detail"
+    },
+    {
+      "key": "pPriceHint",
+      "value": "想先看每个 SKU 的「原价 → 新价」，去定价工具页试算（不落库）。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pPriceNoneSel",
+      "value": "批量改价：没有勾选任何商品，请先勾选左侧复选框再执行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_page_handle.go"
+    },
+    {
+      "key": "pPriceNotFound",
+      "value": "定价目标（SKU 或商品）不存在",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingTargetNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceObjectReq",
+      "value": "参数必须是 JSON 对象",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPricePreviewOk",
+      "value": "试算完成（未落库）",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: MsgPricingPreviewSuccess 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceRangeBad",
+      "value": "计算结果为负或超过 9999999999.99",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pPriceRoundBad",
+      "value": "尾数处理方式不是内置类型",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingRoundingInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceRoundName",
+      "value": "未知尾数处理：{value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rounding error detail"
+    },
+    {
+      "key": "pPriceRuleBad",
+      "value": "定价规则类型不是内置类型",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingRuleTypeInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceRuleName",
+      "value": "未知定价规则：{type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule type error detail"
+    },
+    {
+      "key": "pPriceScopeBad",
+      "value": "作用范围不是内置类型",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingScopeInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceTargetReq",
+      "value": "该作用范围需要指定目标：单个 SKU 或单个商品必须给出目标 id",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingTargetRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceTitle",
+      "value": "定价工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pPriceTooMany",
+      "value": "筛选命中的商品数超过单批上限，请缩小范围后重试",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingTargetTooMany 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPriceUnchanged",
+      "value": "没有任何变体的价格需要改动，未写库也未留痕",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingNothingChanged 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPricingLink",
+      "value": "定价工具",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pProductPartial",
+      "value": "已删除 %s 个，%s 个未能删除（商品不存在或被其它数据引用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pProductType",
+      "value": "商品类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pProjectMissing",
+      "value": "构建期拿不到工程上下文，无法读取实体字段（属装配缺陷，请联系管理员）",
+      "scope": "enum",
+      "httpCode": 500,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrMissingProjectContext 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pPubActive",
+      "value": "已上线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubArtifact",
+      "value": "产物版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubEmptyDesc",
+      "value": "当前筛选下没有商品。换个状态或清空关键词再试；商品本身在商品列表页维护。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubEmptyHead",
+      "value": "没有符合条件的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistEmpty",
+      "value": "这个商品还没有发布尝试记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistFail",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistHint",
+      "value": "行内「发布历史」列出这个商品的每一次发布尝试（含自动重建与失败），默认最近 10 次，可加载更多。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistLead",
+      "value": "每一次发布尝试都记在这里，含自动重建与失败：失败会留下原因原文。默认显示最近 10 次。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistMore",
+      "value": "加载更多",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistOk",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTAuto",
+      "value": "自动重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTManual",
+      "value": "手动发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTNew",
+      "value": "首次发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTSwitch",
+      "value": "换模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTUndo",
+      "value": "回滚",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTUrl",
+      "value": "改 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTitle",
+      "value": "发布历史",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTrigger",
+      "value": "触发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLang",
+      "value": "语言与线上路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLangNoLive",
+      "value": "该语言还没发布成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLead",
+      "value": "这里看的是每个商品当前的发布状态：有没有建详情页实例、线上路径是什么、什么时候发的、产物是哪一版、要不要重建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLiveAt",
+      "value": "发布时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubNoInstHint",
+      "value": "还没有详情页实例：在编辑页选一套详情页模板并发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubNoVar",
+      "value": "商品至少需要一条启用变量才能上架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pPubOnline",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubOverride",
+      "value": "改文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubPathUnknown",
+      "value": "线上路径未登记",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubProd",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubRepublish",
+      "value": "重新发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubSite",
+      "value": "站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubSkuMiss",
+      "value": "每条启用变量至少需要一条 SKU 构成才能上架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pPubSkuOff",
+      "value": "SKU 构成引用了不存在或已停用的 SKU，无法上架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pPubStaleHint",
+      "value": "「待重建」表示商品的字段或模板变过、线上还是旧产物：点「重新发布」按当前模板再发一次。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusAll",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusDraft",
+      "value": "有实例未上线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusNone",
+      "value": "未建实例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusStale",
+      "value": "待重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubTitle",
+      "value": "发布记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubTotalNote",
+      "value": "共 %s 个商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pQty",
+      "value": "不跟踪时留空（无限）；跟踪时填数量，0 = 没货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pQtyHint",
+      "value": "不填数量 = 不跟踪 = 无限；显式填数字 = 跟踪并写入该数量（0 是合法的明确值）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pQtyTrack",
+      "value": "跟踪数量（不勾 = 无限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pRating",
+      "value": "评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingAdd",
+      "value": "添加评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingCount",
+      "value": "· {count} 条",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pRatingScore",
+      "value": "评分 0~5",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingsAria",
+      "value": "商品评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingsSrc",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingsTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRefGuardBlock",
+      "value": "引用面 {columns}；命中 {n} 个商品、涉及 {projects} 个工程（{refs}）。请先在对应工程解绑后重试（守卫不自动清理）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "cross-project delete guard error detail"
+    },
+    {
+      "key": "pRelatedInvalid",
+      "value": "相关商品引用不合法：引用的商品必须存在、属于本工程，且不能指向自己",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pRelatedMissing",
+      "value": "不存在（{n} 个：{ids}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "related product reference error detail"
+    },
+    {
+      "key": "pRelatedScope",
+      "value": "不属于本工程（{n} 个：{ids}；每条形如 商品id@所属工程id）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "related product reference error detail"
+    },
+    {
+      "key": "pRelatedSelf",
+      "value": "不能指向自己（{n} 个：{ids}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "related product reference error detail"
+    },
+    {
+      "key": "pReviewBuyReq",
+      "value": "购买过该商品才能发表评论",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/product/service/product_comment_policy.go"
+    },
+    {
+      "key": "pRowDelConfirm",
+      "value": "删除该商品及其全部变体？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowDetailTpl",
+      "value": "详情页模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowPrev",
+      "value": "预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowSeoScore",
+      "value": "SEO 评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowTrans",
+      "value": "多语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pSetBasics",
+      "value": "基础资料",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetBdlLayout",
+      "value": "套装默认样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetBehavior",
+      "value": "商品行为",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutGrid",
+      "value": "网格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutList",
+      "value": "列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutTable",
+      "value": "表格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetSub",
+      "value": "商品行为开关与基础资料入口；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetTitle",
+      "value": "商品设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetTplApply",
+      "value": "设为默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplArchive",
+      "value": "默认商品列表模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplCurrent",
+      "value": "当前",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplDetail",
+      "value": "默认商品详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplDispatch",
+      "value": "条件分发与全部模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplEdit",
+      "value": "编辑该模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplSub",
+      "value": "设默认商品详情/列表模板；切换即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplTitle",
+      "value": "前端模板绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetWarnCost",
+      "value": "售价低于 SKU 构成成本合计时提示（仅提示不拦截）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSkipDuplicate",
+      "value": "与清单里前面的行重复，已忽略",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkipMissing",
+      "value": "这一行对应的变体已不存在（可能已被别处删除）",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkipMovement",
+      "value": "有过库存流水（已被订单或库存变动用过），未删除（请改为停用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant movement skip reason"
+    },
+    {
+      "key": "pSkipStock",
+      "value": "仍有库存，未删除（请先处理库存或改为停用）",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkuBoxMissing",
+      "value": "SKU 编码无法生成：商品 URL 段不含 ASCII 字符，请显式填写 SKU 编码",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkuLabel",
+      "value": "SKU 编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pSkuPh",
+      "value": "留空自动生成；填了并选择了仓库时自动加仓库码前缀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pSkuSrcWhHint",
+      "value": "主体 SKU 由「仓库短码_仓库 SKU」自动拼成，不用手填；同一仓库内一个外部编码只能属于同一个商品（同一商品的多个口味共用一个编码是允许的）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pSkuTaken",
+      "value": "同商品下 SKU 编码已占用，请换一个",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrSkuTaken 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pSlugPh",
+      "value": "URL 段（留空自动生成）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pSoldOut",
+      "value": "不可售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSpec",
+      "value": "规格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pStock",
+      "value": "库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pStockAdd",
+      "value": "添加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStockAddLabel",
+      "value": "选择要挂到本变体的仓库货品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStockExpand",
+      "value": "展开分仓库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockInf",
+      "value": "∞ 无限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockInfShort",
+      "value": "∞",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockNone",
+      "value": "未入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockTrackHint",
+      "value": "这一行不跟踪库存（无限）。要填具体数量，请先到库存页把这一行切成跟踪。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStockUnknown",
+      "value": "库存读取失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/products.html"
+    },
+    {
+      "key": "pStocksAddPh",
+      "value": "选一条仓库里的货…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksDup",
+      "value": "这个仓里的这条货已经挂上了：直接改它的数量即可，不用再加一行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksEmpty",
+      "value": "这个变体还没有挂任何仓库货行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksQty",
+      "value": "该仓在库数量（目标值）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksRemove",
+      "value": "移除这条货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksToggle",
+      "value": "仓库明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "pStocksUnlimit",
+      "value": "无限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pSynthAttr",
+      "value": "属性名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthAttrDef",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthNoSKU",
+      "value": "SKU 目录为空，请先在库存 SKU 主档建档。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pSynthSkus",
+      "value": "从 SKU 目录多选（每行或逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthSubmit",
+      "value": "合成变量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthTitle",
+      "value": "从 SKU 合成变量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabAdvanced",
+      "value": "高级（分类/标签）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabAttrs",
+      "value": "属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabBundle",
+      "value": "套装",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabVars",
+      "value": "变量 / SKU 构成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTagArgBounds",
+      "value": "{field} 必须在 {min}~{max} 之间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgInt",
+      "value": "{field} 必须是整数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgNum",
+      "value": "{field} 必须是数字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgRange",
+      "value": "{field} 必须在 {min}~{max} 之间，实际 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgReq",
+      "value": "{field} 必填",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagCrossScope",
+      "value": "标签仍被其它工程的商品引用，不能删除",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pTagExtraKeys",
+      "value": "不支持的参数键：{keys}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagKindInvalid",
+      "value": "标签类型只支持 manual（手工）或 rule（自动）",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagKindInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagLink",
+      "value": "商品标签",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pTagNameReq",
+      "value": "标签名称必填",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagNameRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagNotFound",
+      "value": "标签不存在",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagNotManual",
+      "value": "自动标签的归属由规则重算维护，不能手工挂载",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagNotManual 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagObjectReq",
+      "value": "参数必须是 JSON 对象",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagPriceOrder",
+      "value": "minPrice 不能大于 maxPrice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag price range params error detail"
+    },
+    {
+      "key": "pTagPriceReq",
+      "value": "minPrice 与 maxPrice 至少要给一个",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag price range params error detail"
+    },
+    {
+      "key": "pTagRuleArgsBad",
+      "value": "规则参数不合法：键、类型或取值范围有问题",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagRuleParamsInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagRuleDenied",
+      "value": "手工标签不能携带自动规则",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagRuleNotAllowed 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagRuleName",
+      "value": "未知规则类型：{type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule type error detail"
+    },
+    {
+      "key": "pTagRuleTypeBad",
+      "value": "规则类型不是内置类型，不支持自定义表达式",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagRuleTypeInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagScope",
+      "value": "该标签不属于这个商品所在的工程",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagProjectMismatch 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagSlugTaken",
+      "value": "同工程下标签 slug 已占用，请换一个",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagSlugTaken 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pTagTitle",
+      "value": "商品标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pTagsAuto",
+      "value": "自动标签（按规则重算维护，不能手工改动）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTagsManual",
+      "value": "手工标签（可多选，一个都不勾即解绑全部手工标签）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTagsTitle",
+      "value": "商品标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxBrand",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxCats",
+      "value": "挂载分类（可多选，一个都不勾即解绑全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxMain",
+      "value": "主分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxTitle",
+      "value": "分类与品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTitle",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTypeBundle",
+      "value": "套装",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pTypeSimple",
+      "value": "简单商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pTypeVariable",
+      "value": "可变商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pVarAdd",
+      "value": "新增变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarAttrBad",
+      "value": "勾选的属性组没有参与该商品的变体，不能用于生成",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationAttributeInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarAttrOutside",
+      "value": "属性组 {attribute} 未参与该商品的变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant attribute error detail"
+    },
+    {
+      "key": "pVarAttrUnused",
+      "value": "属性组 {attribute} 未被该商品引用，或未标记为参与变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant attribute error detail"
+    },
+    {
+      "key": "pVarCountExcess",
+      "value": "{n} 个组合超过上限 {max}（请减少勾选的属性值或属性维度）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant combination limit error detail"
+    },
+    {
+      "key": "pVarCountLimit",
+      "value": "生成的变体组合数超过上限，请减少属性值或维度",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationCountLimit 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarDimExcess",
+      "value": "{n} 个维度超过上限 {max}（请减少参与变体的属性组）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant dimension limit error detail"
+    },
+    {
+      "key": "pVarDimLimit",
+      "value": "参与变体的属性维度超过上限，请减少参与生成变体的属性组",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationDimensionLimit 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarDimMissing",
+      "value": "没有可用于生成变体的属性值，请先为商品填好属性",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationNoDimension 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarGenSuccess",
+      "value": "变体组合生成成功",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: MsgVariantGenerateSuccess 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarHasStock",
+      "value": "该变体仍有库存，不能删除；请改为停用",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariantHasStock 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarListDup",
+      "value": "变体清单包含重复规格，请移除重复行后重新保存",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pVarNoChange",
+      "value": "变体清单与库里一致，没有需要保存的变化。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pVarOptionsBad",
+      "value": "变体的规格组合不合法：属性组或属性值不属于该商品",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pVarPendingSave",
+      "value": "保存后生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarPrice",
+      "value": "价格（留空继承商品默认值）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarRemove",
+      "value": "移除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaveFail",
+      "value": "清单序列化失败，请刷新页面后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaveList",
+      "value": "保存变体清单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaveWh",
+      "value": "新增变体的归属仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaved",
+      "value": "已保存变体清单：新增 %s 个、修改 SKU %s 个、删除 %s 个。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pVarSelectEmpty",
+      "value": "未勾选任何属性值",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationSelectionEmpty 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarSkipped",
+      "value": "跳过 %s 个：%s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pVarSkuEmpty",
+      "value": "变体的 SKU 编码不能为空：请填写一个编码（或改回系统生成的编码）",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pVarSkuLabel",
+      "value": "SKU 编码（可编辑）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSkuPh",
+      "value": "SKU 编码（留空自动生成）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarStockDup",
+      "value": "库存清单里同一仓库同一 SKU 出现了多行，请合并后再保存",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "product blocked errors"
+    },
+    {
+      "key": "pVarStockLink",
+      "value": "各仓库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarValueBad",
+      "value": "勾选的属性值不属于该属性组，或已被停用",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationValueInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pVarValueOff",
+      "value": "属性组 {attribute} 下没有启用中的属性值 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant attribute value error detail"
+    },
+    {
+      "key": "pVarsAria",
+      "value": "商品变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarsListHint",
+      "value": "清单里的「生成 / 移除」都不写库：生成只是把组合显示在这里，「保存变体清单」才落库。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pWh",
+      "value": "归属仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pWhDefOpt",
+      "value": "（默认仓）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pWhs",
+      "value": "建在哪些仓（可多选，不勾即默认仓）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pWhsHint",
+      "value": "按本表顺序第一个勾中的仓是认领仓（决定主体 SKU 的仓码前缀）；仓库里已有同编码的行会复用、不新建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pdCurTplBound",
+      "value": "当前模板：随实例绑定",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdCurTplDefault",
+      "value": "当前模板：未指定时按类型取默认",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdNamedTitle",
+      "value": "命名模板（{count} 套）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdPageTitle",
+      "value": "{name} · 详情页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdPublishURLPh",
+      "value": "发布 URL（留空按商品 slug 生成 {path}）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdSkuScope",
+      "value": "在本工程内唯一（同工程的两个商品不能共用同一主体 SKU），变体 SKU 以它为主体拼接。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pdTplOption",
+      "value": "{name}（v{version}）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdTplOptionDef",
+      "value": "{name}（v{version}） · 类型默认",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prApplyAmount",
+      "value": "amount（成本加价 / 统一售价）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyBrandId",
+      "value": "品牌 id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyCatId",
+      "value": "分类 id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyConfirm",
+      "value": "按当前规则应用调价？售价会立刻写库，并留下调价台账。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyFlt",
+      "value": "筛选集",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyKw",
+      "value": "关键词（商品名）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyMargin",
+      "value": "margin（目标毛利率，0.3 = 30%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyMult",
+      "value": "multiplier（成本乘倍数）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyNote",
+      "value": "备注（写进留痕台账，如「国庆前提价」）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyPrev",
+      "value": "预览试算（不落库）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyRound",
+      "value": "尾数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyRule",
+      "value": "规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyScope",
+      "value": "范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyScopeFlt",
+      "value": "筛选出的商品集",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyScopeSku",
+      "value": "单个 SKU（变体 id）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyStatus",
+      "value": "status（draft / published / archived）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplySubmit",
+      "value": "应用调价（落库）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyTagId",
+      "value": "标签 id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyTgtId",
+      "value": "目标 id（SKU 范围填变体 id，商品范围填商品 id）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyTitle",
+      "value": "按规则改价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prArgs",
+      "value": "参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prCostPrice",
+      "value": "成本价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prDesc",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prDiff",
+      "value": "差值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prFilterLabel",
+      "value": "筛选条件：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html: 页面说明按钮的无障碍标签"
+    },
+    {
+      "key": "prHistChanged",
+      "value": "改动 {changed}/{total} 个变体 · {time}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prHistChangedOp",
+      "value": "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prHistEmpty",
+      "value": "这个工程还没有调价记录。应用一次调价后，这里会逐批记录规则、范围、改动数量与逐变体「原价 → 新价」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistNoItems",
+      "value": "这一批没有逐变体明细。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistTableAria",
+      "value": "调价明细（可横向滚动查看）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistTitle",
+      "value": "调价留痕",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistoryCount",
+      "value": "共 {count} 批（逐变体「原价 → 新价」）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prIntro",
+      "value": "按规则批量生成售价：成本乘倍数 / 成本加价 / 目标毛利率 / 统一售价，含尾数处理；可对单个 SKU、单个商品的全部变体、或筛选出的商品集应用。算完的售价直接写库（不是运行时计算），应用前先预览，每次应用都留下台账。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prNewPrice",
+      "value": "新价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prNoteLabel",
+      "value": "备注：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prOldPrice",
+      "value": "原价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevEmpty",
+      "value": "这个范围下没有变体。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumChange",
+      "value": " 个变体（改价 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumRound",
+      "value": " · 尾数：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumRule",
+      "value": "规则：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumSame",
+      "value": " / 价格不变 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumScope",
+      "value": " · 范围：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSummary",
+      "value": "参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "admin/product/pricing_preview_result.html: 预览汇总"
+    },
+    {
+      "key": "prPrevTableAria",
+      "value": "试算明细（可横向滚动查看）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevTitle",
+      "value": "试算预览（未落库）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prProd",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPubLink",
+      "value": "翻译与发布",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prPubProgram",
+      "value": "发布的具体动作在「翻译与发布」页；模板绑定在商品的编辑页。本页与它们读同一份发布真源。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prResult",
+      "value": "结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRoundAria",
+      "value": "尾数处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRoundHint",
+      "value": "尾数处理一律「向上取」：只抬不降，保证按规则算出的售价不会被凑尾数压低。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRuleAria",
+      "value": "定价规则类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesAria",
+      "value": "内置定价规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesHint",
+      "value": "规则与参数只有服务端一份定义：未知类型、未知参数键、类型不符与取值越界一律拒绝，不接受自由表达式（没有 SQL / 脚本入口）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesNeedCost",
+      "value": "（需要成本价）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesNote",
+      "value": "四种规则与各自要填的参数（只读）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html: 内置定价规则折叠区说明"
+    },
+    {
+      "key": "prRulesTitle",
+      "value": "内置定价规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prScopeAria",
+      "value": "作用范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prScopeProduct",
+      "value": "单个商品的全部变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prSkipSummary",
+      "value": " / 跳过 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prTargetSummary",
+      "value": " · 参与 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prTitle",
+      "value": "定价工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prdBrandLblLogo",
+      "value": "logo URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "prdBulkDelAsk",
+      "value": "删除选中的商品及其全部变体？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html: 批量条删除确认（片段只收成品文案，取词在调用点）"
+    },
+    {
+      "key": "prdCatLabelImg",
+      "value": "分类图 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "prdOvTitle",
+      "value": "商品概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "商品概览标题"
+    },
+    {
+      "key": "tagArgs",
+      "value": "参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagBulkConfirm",
+      "value": "删除选中的标签？商品上的这些标签会被一并解绑。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_tags.html: 批量条删除确认"
+    },
+    {
+      "key": "tagBulkNoneSel",
+      "value": "没有勾选任何标签，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "admin/product/product_tags.html: 批量条空选提示"
+    },
+    {
+      "key": "tagDays",
+      "value": "days（上架 N 天内，1~365）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagDaysShort",
+      "value": "days（1~365）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagDelConfirm",
+      "value": "删除该标签？商品上的这个标签会被一并解绑。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagDesc",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagFltKw",
+      "value": "标签名 / URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html: 关键词输入框占位（服务端按 name 子串匹配）"
+    },
+    {
+      "key": "tagHitCount",
+      "value": "{count} 个商品",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "标签完整参数句"
+    },
+    {
+      "key": "tagHitInfo",
+      "value": "命中 {count} 个商品",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "标签完整参数句"
+    },
+    {
+      "key": "tagIntro",
+      "value": "手工标签由人工挂到商品；自动标签只接受内置规则类型 + 参数（不接受自由表达式），归属在明确的重算时机更新：商品写操作后、变体写操作后、标签规则变更后，以及这里的「重算」按钮。重算只替换该自动标签自己的归属，不会覆盖手工标签。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagKindLabel",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListEmpty",
+      "value": "这个工程还没有标签。用上面的表单建一个手工标签去商品页挂载，或者建一个自动标签按规则维护归属。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListHitAria",
+      "value": "命中的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListHitEmpty",
+      "value": "当前没有商品命中这个标签。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListHitTitle",
+      "value": "命中的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListRecalc",
+      "value": "立即重算这个标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListSave",
+      "value": "保存标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListTitle",
+      "value": "标签列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagManualLabel",
+      "value": "手工标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNameLabel",
+      "value": "标签名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNewHint",
+      "value": "类型选「自动」时才读取规则与参数：新品填 days，价格区间填 minPrice / maxPrice（至少一个），促销规则无参数。类型选「手工」时规则与参数一概忽略。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNewSubmit",
+      "value": "新建标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNewTitle",
+      "value": "新建标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNoMatches",
+      "value": "没有匹配的标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html: 筛选无结果时的空态标题（区别于此前的「还没有标签」）"
+    },
+    {
+      "key": "tagProd",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagProjAria",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRecalcAll",
+      "value": "重算本工程全部自动标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleEmpty",
+      "value": "（手工标签留空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleKindText",
+      "value": "自动标签（按规则）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleLabel",
+      "value": "规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleUnknown",
+      "value": "未知规则类型：{type}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "标签完整参数句"
+    },
+    {
+      "key": "tagRulesAria",
+      "value": "内置规则类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRulesHint",
+      "value": "规则参数越界或带未知键一律拒绝；类型与参数只有服务端一份定义。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRulesTitle",
+      "value": "内置规则类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagSlugCol",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagSlugLabel",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagTitle",
+      "value": "商品标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tplApplySubmit",
+      "value": "切换模板并重新发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplBackArrow",
+      "value": "← 返回商品列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplBackToList",
+      "value": "返回商品列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplCopyFrom",
+      "value": "复制自",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplEditUrl",
+      "value": "改 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplEditUrlHint",
+      "value": "改 URL 不动商品数据与模板绑定：只重建产物到新路径并处置旧链接。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplIntro",
+      "value": "同一商品类型下可建多套命名模板，每套各自版本化（版本号每次修改自增）。商品发布时可选一套；没有显式选择的实例按该类型的默认模板发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplKeepRedirect",
+      "value": "旧链接 301",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplLive",
+      "value": "已发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNameCol",
+      "value": "模板名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamePh",
+      "value": "新模板名（例如：夏季活动详情页）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedBind",
+      "value": "当前使用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedEditAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedEmpty",
+      "value": "这个商品类型还没有任何模板。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedNew",
+      "value": "新建命名模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedTypeDef",
+      "value": "类型默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedVersion",
+      "value": "当前版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamesAria",
+      "value": "商品详情模板列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNoLive",
+      "value": "未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplPrevSubmit",
+      "value": "预览渲染效果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplPrevTpl",
+      "value": "预览模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplPubSubmit",
+      "value": "发布详情页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplTitle",
+      "value": "商品详情页模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplUrlSubmit",
+      "value": "改 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplUseTpl",
+      "value": "使用模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplVisualEdit",
+      "value": "可视化编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "trEmpty",
+      "value": "没有可翻译文本（只有白名单字段参与翻译；纯数字 / 纯符号与链接、色值等字段不翻译）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trErrorsTitle",
+      "value": "未保存：请先修正以下问题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trField",
+      "value": "字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trGroupInfo",
+      "value": "（{count} 条 · {type}）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trLang",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trNoJsSwitch",
+      "value": "切换",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trNoLangTitle",
+      "value": "没有可翻译的目标语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "trNoTargetDesc",
+      "value": "站点语言清单里只有默认语言（翻译的源语言），没有第二种语言可以作为翻译目标。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trNoTgtLangAct",
+      "value": "去站点设置启用更多语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "trOrigin",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trProgress",
+      "value": "完成度 {done} / {total} 条",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trProj",
+      "value": "工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trRichHint",
+      "value": "原文含 HTML 标签时译文也必须含标签（形态一致）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trSaveAll",
+      "value": "保存全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trSaveHint",
+      "value": "写入 sys_translation（来源 manual）并按同一语境的 hash 寻址；改原文后旧译文自动失效。清空输入框表示「本行不写入」，不会删除已有译文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trScopeInfo",
+      "value": "商品域可翻译文本：商品名 / 副标题 / 描述 / 图片 alt、分类名与描述、品牌名与描述、标签名、属性组名与属性值展示文本。slug / SKU / 条码 / 价格 / 属性值 key 不参与翻译（它们进 URL、筛选参数与规格组合）。无译文时产物逐字节回退原文。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trSourceOnly",
+      "value": "站点语言清单里只有默认语言「{lang}」（翻译的源语言），没有第二种语言可以作为翻译目标。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trSrc",
+      "value": "原文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trStateDone",
+      "value": "已翻译",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trStateMiss",
+      "value": "缺失",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trTargetCol",
+      "value": "译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trTargetPh",
+      "value": "填写译文（留空则不写入）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trTitle",
+      "value": "商品多语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trViewProj",
+      "value": "查看整个工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "uiBulkSelect",
+      "value": "选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "uiDef",
+      "value": "默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「默认」选项"
+    },
+    {
+      "key": "uiDefault",
+      "value": "默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「默认」选项"
+    }
+  ]
+}

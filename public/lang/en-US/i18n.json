@@ -1,0 +1,222 @@
+{
+  "module": "i18n",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "lngActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngActionFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngActionSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngCellMissing",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: marks a language with no translation"
+    },
+    {
+      "key": "lngColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 操作列表头"
+    },
+    {
+      "key": "lngEditedTag",
+      "value": "Edited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: marks operator-edited entries"
+    },
+    {
+      "key": "lngHintSeedMeta",
+      "value": "Category, remark, scope and status code follow the shipped dictionary; only the text is edited here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n_form.html: edit-mode hint"
+    },
+    {
+      "key": "lngLabelLang",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLabelRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLabelValue",
+      "value": "Content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLblCategory",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLblMissing",
+      "value": "Missing language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: missing-translation filter"
+    },
+    {
+      "key": "lngLblScope",
+      "value": "Scope",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: scope column and filter"
+    },
+    {
+      "key": "lngLblUpdatedAt",
+      "value": "Updated at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngListEmptyTtl",
+      "value": "No matching entries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 词条列表空状态标题"
+    },
+    {
+      "key": "lngOnlyEdited",
+      "value": "Edited only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: only keys with operator-edited text"
+    },
+    {
+      "key": "lngOptAllCats",
+      "value": "All categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngOptAllLangs",
+      "value": "All languages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngOptAllScopes",
+      "value": "All scopes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: scope filter default"
+    },
+    {
+      "key": "lngOptNoMissing",
+      "value": "Any missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: default of the missing-translation filter"
+    },
+    {
+      "key": "lngOptUiAvail",
+      "value": "(UI translated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "i18n new-entry dropdown: this language already has UI translations"
+    },
+    {
+      "key": "lngPhKeyword",
+      "value": "key or content keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngPhRemark",
+      "value": "Source or reason for the change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngRestore",
+      "value": "Restore default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: restore factory text"
+    },
+    {
+      "key": "lngRestoreAsk",
+      "value": "Restore the factory text for this entry? Your edit will be lost.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: restore confirmation"
+    },
+    {
+      "key": "lngTitle",
+      "value": "Text entries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    }
+  ]
+}

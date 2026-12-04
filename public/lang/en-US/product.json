@@ -1,0 +1,5030 @@
+{
+  "module": "product",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrExtSKUBad",
+      "value": "Invalid external code: at most 128 characters and no control characters",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrExtSKUInUse",
+      "value": "This external code is already mapped to another product in this warehouse: one external code may only belong to one product per warehouse (variants of the same product may share it)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrMoveBadRange",
+      "value": "Invalid time filter (bad format, or start later than end)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrReasonDirBad",
+      "value": "Reason direction must be in, out or adjust",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrReasonMiss",
+      "value": "The reason is not in the dictionary (free text is not accepted)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrSKUSourceBad",
+      "value": "Invalid SKU source: only \"create your own\" and \"pick from warehouse\" are supported",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkManyLines",
+      "value": "Too many lines in one batch",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkNeedLines",
+      "value": "The change list cannot be empty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkNeedNote",
+      "value": "A remark is required to explain this adjustment",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkNeedWh",
+      "value": "A warehouse (or a default one) is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStkQtyNoTrk",
+      "value": "Untracked (unlimited) stock rows cannot carry a quantity; switch to tracked stock first",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockCostBad",
+      "value": "Invalid cost price (an explicit cost must be a number not less than 0)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockDirBad",
+      "value": "Direction must be in, out or adjust",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockLow",
+      "value": "Insufficient available stock; the whole change was rejected",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockMissing",
+      "value": "Stock record not found",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockPrdNeed",
+      "value": "The product cannot be determined for this change",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockQtyBad",
+      "value": "Invalid quantity (in/out must be positive, adjust cannot be negative)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockQtyNeed",
+      "value": "A quantity is required when tracking stock (0 means sold out and must be entered explicitly; leaving it empty is not 0)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockSKUNeed",
+      "value": "Warehouse-side SKU code is required: pass the bare code without a warehouse prefix (e.g. DRAWERSMOKE_001)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockVarNeed",
+      "value": "A variant is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrStockWhyNeed",
+      "value": "A change reason is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrVirtWhDef",
+      "value": "A virtual warehouse cannot be the default warehouse",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWarehouseOff",
+      "value": "A disabled warehouse cannot hold stock",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCfgInvalid",
+      "value": "Invalid third-party warehouse configuration",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCodeBad",
+      "value": "Warehouse code allows letters and digits only (A-Z 0-9)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCodeNeed",
+      "value": "Warehouse code is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCodeTaken",
+      "value": "Warehouse code already used in this project",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhCredBad",
+      "value": "Invalid API credential (too long or contains control characters)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhHasStock",
+      "value": "Warehouse still holds non-zero stock",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhIsDefault",
+      "value": "The default warehouse cannot be deleted, unset or disabled",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhMissing",
+      "value": "Warehouse not found",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhNameNeed",
+      "value": "Warehouse name is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhNoCredKey",
+      "value": "Sensitive-config encryption key (app.secret) is not configured; use a credential reference instead",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhProjDiff",
+      "value": "Warehouse does not belong to this project",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhSKUCodeDup",
+      "value": "This warehouse already has a stock row with the same SKU code (our SKUs are unique per warehouse); pick another warehouse or warehouse SKU",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhSKUMissing",
+      "value": "No such warehouse SKU in this warehouse: check the warehouse, or create its stock row first",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhSKUNeed",
+      "value": "Picking an SKU from a warehouse requires both a warehouse and one of its warehouse SKUs",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhStatusBad",
+      "value": "Status must be active or disabled",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhTypeBad",
+      "value": "Invalid warehouse type (self / third-party / virtual)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyBuiltin",
+      "value": "A built-in reason cannot be renamed (only disabled)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyCodeBad",
+      "value": "Reason code allows lowercase letters, digits and underscores only",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyCodeNeed",
+      "value": "Reason code is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyCodeTaken",
+      "value": "Reason code already used in this project",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyDirDiff",
+      "value": "The reason direction does not match this change",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyNameNeed",
+      "value": "Reason name is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "ErrWhyStatusBad",
+      "value": "Reason status must be active or disabled",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "MsgSkipBadRange",
+      "value": "The computed price is negative or above the storable limit; skipped.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: PricingSkipOutOfRange had no i18n entry in any language"
+    },
+    {
+      "key": "MsgSkipNoCost",
+      "value": "This variant has no cost price, so cost-based rules cannot price it; skipped.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: PricingSkipCostMissing had no i18n entry in any language"
+    },
+    {
+      "key": "adjDirectionAdj",
+      "value": "Stocktake (enter the target absolute quantity)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "adjDirectionOut",
+      "value": "Write-off (enter the decrease)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "attrBulkConfirm",
+      "value": "Delete the selected attribute groups and all their values? Ones referenced by products are refused; the rest are deleted as usual.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attributes.html: 批量条删除确认"
+    },
+    {
+      "key": "attrDelConfirm",
+      "value": "Delete this attribute group and all of its values? Deletion is refused while a product references it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrFltKw",
+      "value": "Name / key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html: 关键词输入框占位（服务端按 name / key 子串匹配）"
+    },
+    {
+      "key": "attrGroupName",
+      "value": "Attribute group name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrGroupNameEg",
+      "value": "Attribute group name (e.g. Color)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrIntro",
+      "value": "Attribute groups (color / size / flavour) are defined once per project and can be referenced by several products; a group marked as \"drives variants\" takes part in generating variant combinations.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrIsVar",
+      "value": "Drives variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrKeyEg",
+      "value": "Key (leave blank to generate, e.g. color)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrKeyPh",
+      "value": "Key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrListEmpty",
+      "value": "This project has no attribute groups yet. Create one with the form above; any product can reference it afterwards.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrListSave",
+      "value": "Save attribute group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrListTitle",
+      "value": "Attribute groups",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrNewSubmit",
+      "value": "New attribute group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrNoMatches",
+      "value": "No matching attribute groups",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html: 筛选无结果时的空态标题（区别于此前的「还没有属性组」）"
+    },
+    {
+      "key": "attrNoVar",
+      "value": "Does not drive variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrSaveValues",
+      "value": "Save attribute values",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrSort",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrTitle",
+      "value": "Product attributes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_attributes.html"
+    },
+    {
+      "key": "attrValsAdd",
+      "value": "Add value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 「添加值」按钮（前面的 + 是符号，不入词条）"
+    },
+    {
+      "key": "attrValsOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 行内「启用」勾选框文案"
+    },
+    {
+      "key": "attrValsSort",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 表头「排序」列"
+    },
+    {
+      "key": "attrValueLabel",
+      "value": "Label",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_attribute_rows.html: 表头「显示名」列"
+    },
+    {
+      "key": "brandActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 操作列"
+    },
+    {
+      "key": "brandBulkAsk",
+      "value": "Delete the selected brands? Ones referenced by products are refused; the rest are deleted as usual.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_brands.html: 批量条删除确认"
+    },
+    {
+      "key": "brandDelAsk",
+      "value": "Delete this brand? Deletion is refused while a product references it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandDescLabel",
+      "value": "Brand description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandDescPh",
+      "value": "Brand description (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandEdit",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandEmptyDesc",
+      "value": "Create a brand, then attach it to products on the product page. A brand referenced by a product cannot be deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 空状态说明"
+    },
+    {
+      "key": "brandEmptyTitle",
+      "value": "No brands yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 空状态标题"
+    },
+    {
+      "key": "brandFltKw",
+      "value": "Brand name / slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 关键词输入框占位（服务端按 name 子串匹配）"
+    },
+    {
+      "key": "brandHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 说明按钮无障碍标签"
+    },
+    {
+      "key": "brandIntro",
+      "value": "A brand is its own entity: name, slug (unique within the project), logo, description and SEO fields are defined once, and several products can reference the same brand; a brand that a product references cannot be deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandListSave",
+      "value": "Save brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandListTitle",
+      "value": "Brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNameCol",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandNameEg",
+      "value": "Brand name (e.g. Shanye)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNameLabel",
+      "value": "Brand name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNewSubmit",
+      "value": "New brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNewTitle",
+      "value": "New brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandNoMatches",
+      "value": "No matching brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 筛选无结果时的空态标题（区别于此前的「还没有品牌」）"
+    },
+    {
+      "key": "brandNoneSel",
+      "value": "No brands selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "admin/product/product_brands.html: 批量条空选提示"
+    },
+    {
+      "key": "brandSlugCol",
+      "value": "URL slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandSlugLabel",
+      "value": "URL segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandSlugPh",
+      "value": "URL segment (leave blank to generate)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandSortCol",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html: 列头"
+    },
+    {
+      "key": "brandSortPh",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "brandTitle",
+      "value": "Product brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "catActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 操作列"
+    },
+    {
+      "key": "catBulkConfirm",
+      "value": "Delete the selected categories? Ones with children or referenced by products are skipped; the rest are deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 批量删除确认"
+    },
+    {
+      "key": "catDelConfirm",
+      "value": "Delete this category? Deletion is refused while it has subcategories or is referenced by a product.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catDesc",
+      "value": "Category description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catEmptyDesc",
+      "value": "Create a top-level category first, then pick it as the parent to build children. A product can be attached to several categories with one of them marked primary.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 空状态说明"
+    },
+    {
+      "key": "catEmptyTitle",
+      "value": "No categories yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 空状态标题"
+    },
+    {
+      "key": "catFltKw",
+      "value": "Category name / slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 关键词输入框占位（服务端按 name 子串匹配）"
+    },
+    {
+      "key": "catHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 说明按钮无障碍标签"
+    },
+    {
+      "key": "catIntro",
+      "value": "Categories form a tree: you can build parent/child levels (the parent dropdown is indented) and siblings are ordered by their sort value. The slug is unique within the project, and each category carries an image plus an SEO title / description. A product can be attached to several categories with one of them marked primary; a category that a product references cannot be deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catListSave",
+      "value": "Save category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catListTitle",
+      "value": "Category tree",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catMatchInfo",
+      "value": "{count} matches; ancestor paths are shown for context only",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "Category search complete result sentence"
+    },
+    {
+      "key": "catNameCol",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 列头"
+    },
+    {
+      "key": "catNameLabel",
+      "value": "Category name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catNewSubmit",
+      "value": "New category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catNewTitle",
+      "value": "New category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catNoMatches",
+      "value": "No matching categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 筛选无结果时的空态标题（区别于此前的「还没有分类」）"
+    },
+    {
+      "key": "catOptTopLevel",
+      "value": "(top level)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catParent",
+      "value": "Parent category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catSlugCol",
+      "value": "URL slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 列头"
+    },
+    {
+      "key": "catSlugLabel",
+      "value": "URL segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catSortCol",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html: 列头"
+    },
+    {
+      "key": "catSortPh",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "catTitle",
+      "value": "Product categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "commonNo",
+      "value": "No",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "commonYes",
+      "value": "Yes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "errNoDefaultWh",
+      "value": "This project has no default warehouse to fall back to",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/enums"
+    },
+    {
+      "key": "invActionDone",
+      "value": "Done.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "invBulkSrcDone",
+      "value": "Deleted %s source(s)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "invBulkSrcPart",
+      "value": "Deleted %s; %s could not be deleted (still referenced by purchase orders or movement history)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "invCostUnknown",
+      "value": "Not costed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+    },
+    {
+      "key": "pAffectedCount",
+      "value": "({count} products affected)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrBadge",
+      "value": "{name} × {count}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrInUse",
+      "value": "This attribute group is still used by products and cannot be deleted.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrInUse had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrKeyReq",
+      "value": "The attribute group key cannot be left empty.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrKeyRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrKeyTaken",
+      "value": "This attribute group key is already used in this project.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrKeyTaken had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrLabelReq",
+      "value": "Every attribute value needs a name.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrValueLabelMissing had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrLink",
+      "value": "Product attributes",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrNameReq",
+      "value": "Attribute group name is required.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrNameRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrNotFound",
+      "value": "Attribute group not found.",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrNotFound had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrPartial",
+      "value": "Deleted %s; %s could not be deleted (the attribute group does not exist or is referenced by a product)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pAttrScope",
+      "value": "This attribute group does not belong to the product's project.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrAttrProjectMismatch had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrTitle",
+      "value": "Product attributes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pAttrVarBadge",
+      "value": "{name} (variant attribute) × {count}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAvailCol",
+      "value": "Total available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBdlCandidates",
+      "value": "Available products: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBdlConfigTitle",
+      "value": "Bundle configuration",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlDiscount",
+      "value": "Discount (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlItem",
+      "value": "A bundle item references an invalid product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlMaxTotal",
+      "value": "Max total qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlMinTotal",
+      "value": "Min total qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlNested",
+      "value": "A bundle cannot contain another bundle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlPriceDisc",
+      "value": "Discount on selected total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlPriceFix",
+      "value": "Fixed price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlPricing",
+      "value": "Pricing mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlQty",
+      "value": "Invalid bundle item quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlSelf",
+      "value": "A bundle cannot reference itself",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pBdlShowQty",
+      "value": "Show quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBdlShowThumb",
+      "value": "Show thumbnail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBoxSkuInvalid",
+      "value": "Invalid container SKU: it must be a non-empty string",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pBoxSkuTaken",
+      "value": "This container SKU is already used by another product in this project (the container code is unique per project)",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pBrandInUse",
+      "value": "This brand is still used by products and cannot be deleted.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandInUse had no i18n entry in any language"
+    },
+    {
+      "key": "pBrandLink",
+      "value": "Product brands",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pBrandNameReq",
+      "value": "Brand name is required.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandNameRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pBrandNotFound",
+      "value": "Brand not found.",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandNotFound had no i18n entry in any language"
+    },
+    {
+      "key": "pBrandPartial",
+      "value": "Deleted %s; %s could not be deleted (the brand does not exist or is referenced by a product)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBrandScope",
+      "value": "This brand does not belong to the product's project.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandProjectMismatch had no i18n entry in any language"
+    },
+    {
+      "key": "pBrandSlugTaken",
+      "value": "This brand slug is already used in this project.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrBrandSlugTaken had no i18n entry in any language"
+    },
+    {
+      "key": "pBrandTitle",
+      "value": "Product brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pBulkAttrDone",
+      "value": "Deleted %s attribute group(s) (with all of their values)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkBrandDone",
+      "value": "Deleted %s brand(s)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkCatDone",
+      "value": "Deleted %s category(ies)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkCatPartial",
+      "value": "Deleted %s; %s could not be deleted (it has child categories or is referenced by a product)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkDelConfirm",
+      "value": "Delete the selected products and all their variants?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html: 批量条删除确认（片段只收成品文案，取词在调用点）"
+    },
+    {
+      "key": "pBulkPrice",
+      "value": "Bulk price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBulkPricePick",
+      "value": "Select variants to reprice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBulkProdDone",
+      "value": "Deleted %s product(s) (with all of their variants)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkReject",
+      "value": "The batch operation was rejected. Fix the listed items and try again.",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product blocked errors"
+    },
+    {
+      "key": "pBulkScopeHint",
+      "value": "The scope is the products ticked in the list: every variant of each product is repriced by the same rule. To reprice only some of them, go back to the list and untick the others.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "pBulkTagDone",
+      "value": "Deleted %s tag(s)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkTagPartial",
+      "value": "Deleted %s; %s could not be deleted (the tag does not exist or was already deleted)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBundleDefault",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleEmpty",
+      "value": "No items yet. Fill lines below and save.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleHint",
+      "value": "Check products to include; min=0 means optional. Saving replaces all items.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBundleItem",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleLines",
+      "value": "Lines (productId|min|default|max)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleMax",
+      "value": "Max",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleMin",
+      "value": "Min",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleNoCand",
+      "value": "No non-bundle products to reference yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pBundleOptional",
+      "value": "Optional",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pBundleTitle",
+      "value": "Bundle items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pCatCycle",
+      "value": "A category cannot be moved under itself or one of its own descendants.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryCycle had no i18n entry in any language"
+    },
+    {
+      "key": "pCatHasChildren",
+      "value": "This category still has subcategories and cannot be deleted.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryHasChildren had no i18n entry in any language"
+    },
+    {
+      "key": "pCatInUse",
+      "value": "This category is still used by products and cannot be deleted.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryInUse had no i18n entry in any language"
+    },
+    {
+      "key": "pCatLink",
+      "value": "Product categories",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pCatNameReq",
+      "value": "Category name is required.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryNameRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pCatNotFound",
+      "value": "Category not found.",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryNotFound had no i18n entry in any language"
+    },
+    {
+      "key": "pCatParentScope",
+      "value": "The parent category does not belong to the same project as this category.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryParentMismatch had no i18n entry in any language"
+    },
+    {
+      "key": "pCatScope",
+      "value": "This category does not belong to the product's project.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategoryProjectMismatch had no i18n entry in any language"
+    },
+    {
+      "key": "pCatSlugTaken",
+      "value": "This category slug is already used in this project.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCategorySlugTaken had no i18n entry in any language"
+    },
+    {
+      "key": "pCatTitle",
+      "value": "Product categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pCollFilterBad",
+      "value": "This filter dimension is not allowed for the collection source.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCollectionFilterInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pCollSourceBad",
+      "value": "The collection source key is invalid: it is not one of the sources this module provides.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrCollectionSourceInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pComboAdded",
+      "value": "%d row(s) appended to the list (not saved yet)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboFail",
+      "value": "Generation failed: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboGenAll",
+      "value": "Generate all combinations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pComboGenSel",
+      "value": "Generate checked combinations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pComboNone",
+      "value": "No combinations to append: the list and the database already have them all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboPrevHint",
+      "value": "Generating only shows the combinations in the list; the database is written only when you save the variant list.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComparePrice",
+      "value": "Compare-at price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pCostPrice",
+      "value": "Cost price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pCreateNoAttr",
+      "value": "This project has no attribute groups yet. Create one first (you can leave it empty and link it later from the product detail page).",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pCreated",
+      "value": "Product {name} created",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pDefPrice",
+      "value": "Default price (inherited by the first variant)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pDetailLink",
+      "value": "View detail page",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pDetailTplTitle",
+      "value": "Detail page template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「详情页模板」区标题"
+    },
+    {
+      "key": "pEditNoCat",
+      "value": "This project has no categories yet. Create one first.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pEditNoTag",
+      "value": "This project has no manual tags yet. Create one first.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pEditTail",
+      "value": "Variants, ratings, attribute references, categories, brands and manual tags are read-only on the detail page. Edit them here — this page is the only editing surface for the product.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pExternalSku",
+      "value": "External code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pExternalSkuPh",
+      "value": "The third-party code in that warehouse; leave empty to reuse the picked warehouse SKU code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pExtraBlock",
+      "value": "Product extra visual block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "pExtraBlockPh",
+      "value": "Optional: global block ID rendered by Extra Slot in template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "pHintAttrs",
+      "value": "Attribute groups are defined on the product attributes page and can be shared by many products. Categories and brands are defined on their own pages; a product can have several categories (one marked primary) and one brand. Tags are defined on the product tags page; manual tags are attached by hand and rule tags keep their membership automatically.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pHintEdit",
+      "value": "Translations and the basic product fields are edited on the edit page; \"Preview\" renders the storefront with the current detail template.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pHintVariants",
+      "value": "Variants and ratings belong to a single product and are maintained on the product edit page (open it from the row). Ratings are a separate ledger: the average and count are computed from the entries, and editing a rating never changes product fields. \"No ratings\" and \"a rating of 0\" are different states.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pInBundle",
+      "value": "This product is referenced by a bundle and cannot be deleted",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pListEmpty",
+      "value": "No products yet. Create one with the form above and the system will generate its first variant automatically.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pListTitle",
+      "value": "Product list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pNamePh",
+      "value": "Product name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pNameRequired",
+      "value": "Product name is required.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrNameRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pNewAttrs",
+      "value": "Referenced attribute groups (multi-select, optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "pNewSetDefPrice",
+      "value": "Set a default price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "商品创建界面"
+    },
+    {
+      "key": "pNewSubmit",
+      "value": "New product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pNewTitle",
+      "value": "Basics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「基础信息」区标题"
+    },
+    {
+      "key": "pNoAttrShort",
+      "value": "This project has no attribute groups yet. Create one first (you can leave it empty).",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pNoSkuWarn",
+      "value": "No SKU configured",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pPrice",
+      "value": "Price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pPriceAdjMiss",
+      "value": "Pricing adjustment batch not found.",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingAdjustmentNotFound had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceApplyOk",
+      "value": "Price adjustment applied and recorded.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: MsgPricingApplySuccess had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceArgBounds",
+      "value": "{field} must be between {min} and {max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgNaN",
+      "value": "{field} is missing or not a number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgNum",
+      "value": "{field} must be a number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgRange",
+      "value": "{field} must be between {min} and {max}, got {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgReq",
+      "value": "{field} is required",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceArgsBad",
+      "value": "The pricing rule parameters are invalid: unknown key, wrong type, or value out of range.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingRuleParamsInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceBatchSize",
+      "value": "{n} products exceed the per-batch limit of {max}; narrow the filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing batch limit error detail"
+    },
+    {
+      "key": "pPriceChanged",
+      "value": "The pricing scope has changed. Preview the current selection again before applying prices.",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pPriceCostMiss",
+      "value": "A cost price is required for this pricing rule.",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pPriceExtraKeys",
+      "value": "Unsupported parameter keys: {keys}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPriceFilterCtx",
+      "value": "A filtered scope must specify the project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing filter scope error detail"
+    },
+    {
+      "key": "pPriceFilterNil",
+      "value": "The filter matched no products; the run was stopped to avoid repricing everything.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingFilterEmpty had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceFilterReq",
+      "value": "A filtered scope needs at least one filter condition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing filter scope error detail"
+    },
+    {
+      "key": "pPriceHint",
+      "value": "To preview the old → new price of every SKU first, run it on the pricing page (nothing is written).",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pPriceNoneSel",
+      "value": "Bulk repricing: no product selected; tick the checkboxes on the left first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_page_handle.go"
+    },
+    {
+      "key": "pPriceNotFound",
+      "value": "The pricing target (SKU or product) does not exist.",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingTargetNotFound had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceObjectReq",
+      "value": "Parameters must be a JSON object",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule params error detail"
+    },
+    {
+      "key": "pPricePreviewOk",
+      "value": "Preview calculated (nothing saved).",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: MsgPricingPreviewSuccess had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceRangeBad",
+      "value": "The calculated price is negative or exceeds 9999999999.99.",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pPriceRoundBad",
+      "value": "The rounding mode is not one of the built-in ones.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingRoundingInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceRoundName",
+      "value": "Unknown rounding: {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rounding error detail"
+    },
+    {
+      "key": "pPriceRuleBad",
+      "value": "The pricing rule type is not one of the built-in ones.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingRuleTypeInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceRuleName",
+      "value": "Unknown pricing rule: {type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "pricing rule type error detail"
+    },
+    {
+      "key": "pPriceScopeBad",
+      "value": "The pricing scope is not one of the built-in ones.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingScopeInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceTargetReq",
+      "value": "This scope needs a target: a single SKU or product must be given an id.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingTargetRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceTitle",
+      "value": "Pricing tool",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pPriceTooMany",
+      "value": "The filter matched more products than one batch allows; narrow it down and try again.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingTargetTooMany had no i18n entry in any language"
+    },
+    {
+      "key": "pPriceUnchanged",
+      "value": "No variant price needs changing; nothing was written.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrPricingNothingChanged had no i18n entry in any language"
+    },
+    {
+      "key": "pPricingLink",
+      "value": "Pricing tool",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pProductPartial",
+      "value": "Deleted %s; %s could not be deleted (the product does not exist or is referenced by other data)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pProductType",
+      "value": "Product type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pProjectMissing",
+      "value": "The build lost its project context and cannot read entity fields (a wiring defect; contact an administrator).",
+      "scope": "enum",
+      "httpCode": 500,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrMissingProjectContext had no i18n entry in any language"
+    },
+    {
+      "key": "pPubActive",
+      "value": "Live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubArtifact",
+      "value": "Artifact version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubEmptyDesc",
+      "value": "No products match the current filter. Try another status or clear the keyword; products themselves are maintained on the product list page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubEmptyHead",
+      "value": "No matching products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistEmpty",
+      "value": "No publish attempts recorded for this product yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistFail",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistHint",
+      "value": "The in-row Publish history button lists every publish attempt for this product, including automatic rebuilds and failures; the latest 10 are shown first and more can be loaded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistLead",
+      "value": "Every publish attempt is recorded here, including automatic rebuilds and failures: a failure keeps the original error text. The latest 10 are shown by default.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistMore",
+      "value": "Load more",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistOk",
+      "value": "Succeeded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTAuto",
+      "value": "Auto rebuild",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTManual",
+      "value": "Manual publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTNew",
+      "value": "First publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTSwitch",
+      "value": "Template switch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTUndo",
+      "value": "Rollback",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTUrl",
+      "value": "URL change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTitle",
+      "value": "Publish history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubHistTrigger",
+      "value": "Trigger",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLang",
+      "value": "Language and live path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLangNoLive",
+      "value": "This language has not been published successfully",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLead",
+      "value": "What you see here is each product's current publishing state: whether a detail-page instance exists, what the live path is, when it was published, which artifact version it is, and whether it needs a rebuild.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubLiveAt",
+      "value": "Published at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubNoInstHint",
+      "value": "No detail-page instance yet: pick a detail-page template on the edit page and publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubNoVar",
+      "value": "A product needs at least one enabled variant to publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pPubOnline",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubOverride",
+      "value": "Document edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubPathUnknown",
+      "value": "Live path not recorded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubProd",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubRepublish",
+      "value": "Republish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubSkuMiss",
+      "value": "Each enabled variant needs at least one SKU line to publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pPubSkuOff",
+      "value": "A SKU line references a missing or disabled SKU; cannot publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pPubStaleHint",
+      "value": "Needs rebuild means the product fields or template changed while the live artifact is still the old one: use Republish to publish again with the current template.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusAll",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusDraft",
+      "value": "Instance, not live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusNone",
+      "value": "No instance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubStatusStale",
+      "value": "Needs rebuild",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubTitle",
+      "value": "Publish records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pPubTotalNote",
+      "value": "%s products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_publish_records.html"
+    },
+    {
+      "key": "pQty",
+      "value": "Leave empty when untracked (unlimited); enter a number when tracked, 0 = out of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pQtyHint",
+      "value": "No quantity means untracked (unlimited); an explicit number means tracked and written as-is (0 is a valid, explicit value).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pQtyTrack",
+      "value": "Track quantity (unchecked = unlimited)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pRating",
+      "value": "Rating",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingAdd",
+      "value": "Add rating",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingCount",
+      "value": "· {count} ratings",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pRatingScore",
+      "value": "Rating 0~5",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingsAria",
+      "value": "Product ratings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingsSrc",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRatingsTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRefGuardBlock",
+      "value": "Referenced by {columns}; {n} product(s) across {projects} project(s) ({refs}). Unbind them in their own projects first (the guard never auto-cleans)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "cross-project delete guard error detail"
+    },
+    {
+      "key": "pRelatedInvalid",
+      "value": "Invalid related product reference: every related product must exist, belong to this project, and must not be the product itself",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pRelatedMissing",
+      "value": "Not found ({n}: {ids})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "related product reference error detail"
+    },
+    {
+      "key": "pRelatedScope",
+      "value": "Not in this project ({n}: {ids}; each entry is product-id@project-id)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "related product reference error detail"
+    },
+    {
+      "key": "pRelatedSelf",
+      "value": "Cannot point to itself ({n}: {ids})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "related product reference error detail"
+    },
+    {
+      "key": "pReviewBuyReq",
+      "value": "Only customers who have purchased this product can post a review.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/product/service/product_comment_policy.go"
+    },
+    {
+      "key": "pRowDelConfirm",
+      "value": "Delete this product and all of its variants?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowDetailTpl",
+      "value": "Detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowPrev",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowSeoScore",
+      "value": "SEO score",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pRowTrans",
+      "value": "Translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pSetBasics",
+      "value": "Base data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetBdlLayout",
+      "value": "Default bundle layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetBehavior",
+      "value": "Behavior",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutGrid",
+      "value": "Grid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutList",
+      "value": "List",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutTable",
+      "value": "Table",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetSub",
+      "value": "Product behavior switches and links to base data; saved changes take effect immediately and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetTitle",
+      "value": "Product settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSetTplApply",
+      "value": "Set default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplArchive",
+      "value": "Default product listing template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplCurrent",
+      "value": "current",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplDetail",
+      "value": "Default product detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplDispatch",
+      "value": "Conditional dispatch & all templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplEdit",
+      "value": "Edit template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplSub",
+      "value": "Set default product detail/archive templates; changes apply immediately and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetTplTitle",
+      "value": "Front-end template binding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pSetWarnCost",
+      "value": "Warn when price is below the SKU composition cost total (warning only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSkipDuplicate",
+      "value": "Duplicate of an earlier row in the list, ignored",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkipMissing",
+      "value": "The variant for this row no longer exists (it may have been deleted elsewhere)",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkipMovement",
+      "value": "This variant has inventory movements and was not deleted; disable it instead",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant movement skip reason"
+    },
+    {
+      "key": "pSkipStock",
+      "value": "Still has stock, not deleted (handle the stock first, or disable it instead)",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkuBoxMissing",
+      "value": "Cannot generate an SKU code: the product URL slug contains no ASCII characters; please fill in the SKU code explicitly",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkuLabel",
+      "value": "SKU code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pSkuPh",
+      "value": "Leave empty to generate automatically; if filled and a warehouse is selected, the warehouse code prefix is added automatically",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pSkuSrcWhHint",
+      "value": "The container SKU is built automatically as <warehouse code>_<warehouse SKU>; within one warehouse an external code may belong to one product only (variants of the same product may share it).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pSkuTaken",
+      "value": "This SKU code is already used by another variant of this product.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrSkuTaken had no i18n entry in any language"
+    },
+    {
+      "key": "pSlugPh",
+      "value": "URL segment (leave blank to generate)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pSoldOut",
+      "value": "Sold out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d"
+    },
+    {
+      "key": "pSpec",
+      "value": "Spec",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pStock",
+      "value": "Stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pStockAdd",
+      "value": "Add",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStockAddLabel",
+      "value": "Pick a warehouse stock item to attach to this variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStockExpand",
+      "value": "Expand per-warehouse stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockInf",
+      "value": "∞ Unlimited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockInfShort",
+      "value": "∞",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockNone",
+      "value": "Not stocked yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pStockTrackHint",
+      "value": "This row does not track stock (unlimited). To set a specific quantity, switch this row to tracked on the inventory page first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStockUnknown",
+      "value": "Stock unavailable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/products.html"
+    },
+    {
+      "key": "pStocksAddPh",
+      "value": "Pick a stock item…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksDup",
+      "value": "This stock item is already attached: change its quantity instead of adding another row.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksEmpty",
+      "value": "This variant has no warehouse stock items yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksQty",
+      "value": "Stock in this warehouse (target)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksRemove",
+      "value": "Remove this stock item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pStocksToggle",
+      "value": "Warehouse details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/product_edit.html"
+    },
+    {
+      "key": "pStocksUnlimit",
+      "value": "Unlimited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/variant_stock_panel.html"
+    },
+    {
+      "key": "pSynthAttr",
+      "value": "Attribute name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthAttrDef",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthNoSKU",
+      "value": "SKU catalog is empty; create SKU master records in inventory first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "pSynthSkus",
+      "value": "Pick SKUs from catalog (one per line or comma separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthSubmit",
+      "value": "Synthesize variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pSynthTitle",
+      "value": "Synthesize variants from SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabAdvanced",
+      "value": "Advanced (categories/tags)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabAttrs",
+      "value": "Attributes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabBundle",
+      "value": "Bundle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTabVars",
+      "value": "Variants / SKU composition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d4"
+    },
+    {
+      "key": "pTagArgBounds",
+      "value": "{field} must be between {min} and {max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgInt",
+      "value": "{field} must be an integer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgNum",
+      "value": "{field} must be a number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgRange",
+      "value": "{field} must be between {min} and {max}, got {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagArgReq",
+      "value": "{field} is required",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagCrossScope",
+      "value": "The tag is still referenced by products in other projects and cannot be deleted",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pTagExtraKeys",
+      "value": "Unsupported parameter keys: {keys}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagKindInvalid",
+      "value": "The tag kind must be manual or rule.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagKindInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pTagLink",
+      "value": "Product tags",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pTagNameReq",
+      "value": "Tag name is required.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagNameRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pTagNotFound",
+      "value": "Tag not found.",
+      "scope": "enum",
+      "httpCode": 404,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagNotFound had no i18n entry in any language"
+    },
+    {
+      "key": "pTagNotManual",
+      "value": "Automatic tags are maintained by rule runs and cannot be assigned by hand.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagNotManual had no i18n entry in any language"
+    },
+    {
+      "key": "pTagObjectReq",
+      "value": "Parameters must be a JSON object",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule params error detail"
+    },
+    {
+      "key": "pTagPriceOrder",
+      "value": "minPrice cannot be greater than maxPrice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag price range params error detail"
+    },
+    {
+      "key": "pTagPriceReq",
+      "value": "Provide at least one of minPrice and maxPrice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag price range params error detail"
+    },
+    {
+      "key": "pTagRuleArgsBad",
+      "value": "The rule parameters are invalid: unknown key, wrong type, or value out of range.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagRuleParamsInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pTagRuleDenied",
+      "value": "A manual tag cannot carry an automatic rule.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagRuleNotAllowed had no i18n entry in any language"
+    },
+    {
+      "key": "pTagRuleName",
+      "value": "Unknown rule type: {type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "tag rule type error detail"
+    },
+    {
+      "key": "pTagRuleTypeBad",
+      "value": "The rule type is not one of the built-in ones; custom expressions are not supported.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagRuleTypeInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pTagScope",
+      "value": "This tag does not belong to the product's project.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagProjectMismatch had no i18n entry in any language"
+    },
+    {
+      "key": "pTagSlugTaken",
+      "value": "This tag slug is already used in this project.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrTagSlugTaken had no i18n entry in any language"
+    },
+    {
+      "key": "pTagTitle",
+      "value": "Product tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pTagsAuto",
+      "value": "Automatic tags (recalculated from their rules; not editable by hand)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTagsManual",
+      "value": "Manual tags (multi-select; leaving all unchecked unbinds every manual tag)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTagsTitle",
+      "value": "Product tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxBrand",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxCats",
+      "value": "Attached categories (multi-select; leaving all unchecked unbinds every category)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxMain",
+      "value": "Primary category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTaxTitle",
+      "value": "Categories and brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTitle",
+      "value": "Products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pTypeBundle",
+      "value": "Bundle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pTypeSimple",
+      "value": "Simple product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pTypeVariable",
+      "value": "Variable product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d2"
+    },
+    {
+      "key": "pVarAdd",
+      "value": "Add variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarAttrBad",
+      "value": "A selected attribute group is not part of this product's variants and cannot be used.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationAttributeInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pVarAttrOutside",
+      "value": "Attribute group {attribute} does not participate in the variations of this product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant attribute error detail"
+    },
+    {
+      "key": "pVarAttrUnused",
+      "value": "Attribute group {attribute} is not referenced by this product, or is not marked as a variation dimension",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant attribute error detail"
+    },
+    {
+      "key": "pVarCountExcess",
+      "value": "{n} combinations exceed the limit of {max} (reduce the selected attribute values or dimensions)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant combination limit error detail"
+    },
+    {
+      "key": "pVarCountLimit",
+      "value": "The generated variant combinations exceed the limit; use fewer attribute values or dimensions.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationCountLimit had no i18n entry in any language"
+    },
+    {
+      "key": "pVarDimExcess",
+      "value": "{n} dimensions exceed the limit of {max} (reduce the attribute groups used for variations)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant dimension limit error detail"
+    },
+    {
+      "key": "pVarDimLimit",
+      "value": "The number of attribute dimensions for variants is over the limit; use fewer attribute groups.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationDimensionLimit had no i18n entry in any language"
+    },
+    {
+      "key": "pVarDimMissing",
+      "value": "There are no attribute values to build variants from; fill in the product's attributes first.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationNoDimension had no i18n entry in any language"
+    },
+    {
+      "key": "pVarGenSuccess",
+      "value": "Variant combinations generated.",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: MsgVariantGenerateSuccess had no i18n entry in any language"
+    },
+    {
+      "key": "pVarHasStock",
+      "value": "This variant still has stock and cannot be deleted. Deactivate it instead.",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariantHasStock had no i18n entry in any language"
+    },
+    {
+      "key": "pVarListDup",
+      "value": "The variant list contains duplicate specifications. Remove the duplicate rows and save again.",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "pVarNoChange",
+      "value": "The variant list matches the database; nothing to save.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pVarOptionsBad",
+      "value": "Invalid variant option combination: the attribute group or value does not belong to this product",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pVarPendingSave",
+      "value": "Applied after saving",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarPrice",
+      "value": "Price (leave blank to inherit the product default)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarRemove",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaveFail",
+      "value": "Failed to serialize the list; refresh the page and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaveList",
+      "value": "Save variant list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaveWh",
+      "value": "Home warehouse for new variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSaved",
+      "value": "Variant list saved: %s added, %s SKU updated, %s deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pVarSelectEmpty",
+      "value": "No attribute value is selected.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationSelectionEmpty had no i18n entry in any language"
+    },
+    {
+      "key": "pVarSkipped",
+      "value": "%s skipped: %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pVarSkuEmpty",
+      "value": "Variant SKU code cannot be empty: fill in a code (or restore the system-generated one)",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pVarSkuLabel",
+      "value": "SKU code (editable)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pVarSkuPh",
+      "value": "SKU code (leave blank to generate)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarStockDup",
+      "value": "The same warehouse and SKU appear more than once in the stock list. Merge those rows and save again.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "product blocked errors"
+    },
+    {
+      "key": "pVarStockLink",
+      "value": "Stock by warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarValueBad",
+      "value": "A selected attribute value does not belong to its attribute group, or has been disabled.",
+      "scope": "enum",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "internal/module/product/enums/product_enums.go: ErrVariationValueInvalid had no i18n entry in any language"
+    },
+    {
+      "key": "pVarValueOff",
+      "value": "Attribute group {attribute} has no enabled value {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "variant attribute value error detail"
+    },
+    {
+      "key": "pVarsAria",
+      "value": "Product variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pVarsListHint",
+      "value": "Generating and removing rows write nothing to the database; only \"Save variant list\" persists the list.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pWh",
+      "value": "Owning warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pWhDefOpt",
+      "value": "(default warehouse)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/products.html"
+    },
+    {
+      "key": "pWhs",
+      "value": "Warehouses to stock (multi-select; none = default warehouse)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pWhsHint",
+      "value": "The first checked warehouse in this list is the claiming one (it sets the container SKU prefix); an existing row with the same code is reused, not duplicated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pdCurTplBound",
+      "value": "Current template: bound to the instance",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdCurTplDefault",
+      "value": "Current template: type default when unspecified",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdNamedTitle",
+      "value": "Named templates ({count})",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdPageTitle",
+      "value": "{name} · detail page",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdPublishURLPh",
+      "value": "Publish URL (leave blank to derive it from the product slug: {path})",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdSkuScope",
+      "value": "Unique within this project (two products in the same project cannot share one container SKU); variant SKUs are built on top of it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pdTplOption",
+      "value": "{name} (v{version})",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdTplOptionDef",
+      "value": "{name} (v{version}) · type default",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prApplyAmount",
+      "value": "amount (cost + markup / flat price)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyBrandId",
+      "value": "Brand id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyCatId",
+      "value": "Category id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyConfirm",
+      "value": "Apply the current rule? Prices are written to the database immediately and the run is recorded in the ledger.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyFlt",
+      "value": "Filter set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyKw",
+      "value": "Keyword (product name)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyMargin",
+      "value": "margin (target gross margin, 0.3 = 30%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyMult",
+      "value": "multiplier (cost × multiplier)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyNote",
+      "value": "Note (stored in the ledger, e.g. \"markup before the holiday\")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyPrev",
+      "value": "Preview (no writes)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyRound",
+      "value": "Rounding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyRule",
+      "value": "Rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyScope",
+      "value": "Scope",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyScopeFlt",
+      "value": "A filtered set of products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyScopeSku",
+      "value": "A single SKU (variant id)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyStatus",
+      "value": "status (draft / published / archived)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplySubmit",
+      "value": "Apply pricing (writes)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyTagId",
+      "value": "Tag id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyTgtId",
+      "value": "Target id (variant id for SKU scope, product id for product scope)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyTitle",
+      "value": "Reprice by rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prArgs",
+      "value": "Parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prCostPrice",
+      "value": "Cost price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prDiff",
+      "value": "Difference",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prFilterLabel",
+      "value": "Filters: ",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html: 页面说明按钮的无障碍标签"
+    },
+    {
+      "key": "prHistChanged",
+      "value": "Changed {changed}/{total} variants · {time}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prHistChangedOp",
+      "value": "Changed {changed}/{total} variants · {time} · by {id}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prHistEmpty",
+      "value": "No pricing runs recorded for this project yet. After one run, this section lists each batch with its rule, scope, number of changes and the per-variant \"old price → new price\".",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistNoItems",
+      "value": "This batch has no per-variant detail.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistTableAria",
+      "value": "Pricing detail (scroll horizontally to see it all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistTitle",
+      "value": "Pricing ledger",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prHistoryCount",
+      "value": "{count} batches (old → new price per variant)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prIntro",
+      "value": "Generate prices in bulk from rules: cost × multiplier, cost + markup, target gross margin or a flat price, with rounding. Apply to a single SKU, to every variant of one product, or to a filtered set of products. The computed prices are written straight to the database (they are not evaluated at runtime); preview before applying, and every run leaves a ledger entry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prNewPrice",
+      "value": "New price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prNoteLabel",
+      "value": "Note: ",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prOldPrice",
+      "value": "Old price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevEmpty",
+      "value": "No variants in this scope.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumChange",
+      "value": " variants (changed ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumRound",
+      "value": " · rounding: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumRule",
+      "value": "Rule: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumSame",
+      "value": " / unchanged ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSumScope",
+      "value": " · scope: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevSummary",
+      "value": "{target} variants affected (price changed {changed} / unchanged {same} / skipped {skipped})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "admin/product/pricing_preview_result.html: 预览汇总"
+    },
+    {
+      "key": "prPrevTableAria",
+      "value": "Preview detail (scroll horizontally to see it all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPrevTitle",
+      "value": "Preview (nothing written yet)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prProd",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prPubLink",
+      "value": "Translation and publishing",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prPubProgram",
+      "value": "Publishing happens on the translation and publishing page; template binding happens on the product edit page. This page reads the same publish source as both.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "prResult",
+      "value": "Result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRoundAria",
+      "value": "Rounding mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRoundHint",
+      "value": "Rounding always goes up: it only raises a price, so a computed price can never be pushed down to hit a nicer ending.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRuleAria",
+      "value": "Pricing rule type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesAria",
+      "value": "Built-in pricing rules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesHint",
+      "value": "Rules and parameters have exactly one definition, on the server: unknown types, unknown parameter keys, mismatched types and out-of-range values are all rejected. Free-form expressions are not accepted (there is no SQL or script entry point).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesNeedCost",
+      "value": " (requires cost price)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRulesNote",
+      "value": "Four rules and the parameters each one takes (read-only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html: 内置定价规则折叠区说明"
+    },
+    {
+      "key": "prRulesTitle",
+      "value": "Built-in pricing rules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prScopeAria",
+      "value": "Scope of the change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prScopeProduct",
+      "value": "Every variant of one product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prSkipSummary",
+      "value": " / skipped ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prTargetSummary",
+      "value": " · targets: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prTitle",
+      "value": "Pricing tools",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prdBrandLblLogo",
+      "value": "Logo URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_brands.html"
+    },
+    {
+      "key": "prdBulkDelAsk",
+      "value": "Delete the selected products and all their variants?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html: 批量条删除确认（片段只收成品文案，取词在调用点）"
+    },
+    {
+      "key": "prdCatLabelImg",
+      "value": "Category image URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_categories.html"
+    },
+    {
+      "key": "prdOvTitle",
+      "value": "Product overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "商品概览标题"
+    },
+    {
+      "key": "tagArgs",
+      "value": "Parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagBulkConfirm",
+      "value": "Delete the selected tags? They are unbound from the products that carry them.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_tags.html: 批量条删除确认"
+    },
+    {
+      "key": "tagBulkNoneSel",
+      "value": "No tags selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "product",
+      "remark": "admin/product/product_tags.html: 批量条空选提示"
+    },
+    {
+      "key": "tagDays",
+      "value": "days (listed within N days, 1~365)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagDaysShort",
+      "value": "days (1~365)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagDelConfirm",
+      "value": "Delete this tag? It is also unbound from every product that carries it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagFltKw",
+      "value": "Tag name / slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html: 关键词输入框占位（服务端按 name 子串匹配）"
+    },
+    {
+      "key": "tagHitCount",
+      "value": "{count} products",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "标签完整参数句"
+    },
+    {
+      "key": "tagHitInfo",
+      "value": "{count} matching products",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "标签完整参数句"
+    },
+    {
+      "key": "tagIntro",
+      "value": "Manual tags are attached to products by hand; automatic tags only accept the built-in rule types and their parameters (no free-form expressions), and their memberships are refreshed at well-defined moments: after a product write, after a variant write, after a tag rule changes, and when you press Recalculate here. A recalculation only replaces the memberships of that automatic tag; manual tags are never overwritten.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagKindLabel",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListEmpty",
+      "value": "This project has no tags yet. Create a manual tag with the form above and attach it on the product page, or create an automatic tag and let its rule maintain the memberships.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListHitAria",
+      "value": "Matched products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListHitEmpty",
+      "value": "No product currently matches this tag.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListHitTitle",
+      "value": "Matched products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListRecalc",
+      "value": "Recalculate this tag now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListSave",
+      "value": "Save tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagListTitle",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagManualLabel",
+      "value": "Manual tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNameLabel",
+      "value": "Tag name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNewHint",
+      "value": "Rules and parameters are only read when the type is Automatic: use days for new arrivals, minPrice / maxPrice (at least one) for a price range, and no parameters for the sale rule. With the Manual type, rules and parameters are ignored entirely.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNewSubmit",
+      "value": "New tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNewTitle",
+      "value": "New tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagNoMatches",
+      "value": "No matching tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html: 筛选无结果时的空态标题（区别于此前的「还没有标签」）"
+    },
+    {
+      "key": "tagProd",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagProjAria",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRecalcAll",
+      "value": "Recalculate every automatic tag in this project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleEmpty",
+      "value": "(leave blank for a manual tag)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleKindText",
+      "value": "Automatic tag (by rule)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleLabel",
+      "value": "Rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRuleUnknown",
+      "value": "Unknown rule type: {type}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "标签完整参数句"
+    },
+    {
+      "key": "tagRulesAria",
+      "value": "Built-in rule types",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRulesHint",
+      "value": "Out-of-range parameters or unknown keys are rejected; the types and their parameters have exactly one definition, on the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagRulesTitle",
+      "value": "Built-in rule types",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagSlugCol",
+      "value": "URL segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagSlugLabel",
+      "value": "URL segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagSort",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagTitle",
+      "value": "Product tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tplApplySubmit",
+      "value": "Switch template and republish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplBackArrow",
+      "value": "← Back to the product list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplBackToList",
+      "value": "Back to the product list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplCopyFrom",
+      "value": "Copy from",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplEditUrl",
+      "value": "Change URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplEditUrlHint",
+      "value": "Changing the URL leaves the product data and the template binding alone: it only rebuilds the artifact at the new path and handles the old links.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplIntro",
+      "value": "One product type can hold several named templates, each versioned on its own (the version number increments on every change). When publishing a product you may pick one; instances without an explicit choice are published with the default template of their type.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplKeepRedirect",
+      "value": "301 the old link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplLive",
+      "value": "Published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNameCol",
+      "value": "Template name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamePh",
+      "value": "New template name (e.g. Summer campaign detail page)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedBind",
+      "value": "In use",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedEditAt",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedEmpty",
+      "value": "This product type has no templates yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedNew",
+      "value": "New named template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedTypeDef",
+      "value": "Type default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamedVersion",
+      "value": "Current version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNamesAria",
+      "value": "Product detail template list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplNoLive",
+      "value": "Not published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplPrevSubmit",
+      "value": "Preview rendering",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplPrevTpl",
+      "value": "Preview template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplPubSubmit",
+      "value": "Publish detail page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplTitle",
+      "value": "Product detail templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplUrlSubmit",
+      "value": "Change URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplUseTpl",
+      "value": "Use template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplVisualEdit",
+      "value": "Visual editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "trEmpty",
+      "value": "Nothing to translate here (only whitelisted fields are translated; pure numbers, pure symbols, links and colour values are left alone).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trErrorsTitle",
+      "value": "Not saved: fix the following problems first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trField",
+      "value": "Field",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trGroupInfo",
+      "value": "({count} entries · {type})",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trLang",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trNoJsSwitch",
+      "value": "Switch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trNoLangTitle",
+      "value": "No target language to translate into",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "trNoTargetDesc",
+      "value": "The site language list contains only the default language, which is the source language. There is no second language to translate into.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trNoTgtLangAct",
+      "value": "Enable more languages in site settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin"
+    },
+    {
+      "key": "trOrigin",
+      "value": "Origin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trProgress",
+      "value": "Translated: {done} / {total} entries",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trProj",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trRichHint",
+      "value": "When the source contains HTML tags, the translation must contain them too (keep the shape identical)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trSaveAll",
+      "value": "Save all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trSaveHint",
+      "value": "Writes to sys_translation (origin manual), addressed by the hash of the same context; editing the source invalidates the old translation automatically. Clearing a box means \"do not write this row\" — it never deletes an existing translation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trScopeInfo",
+      "value": "Translatable product text: product names, subtitles, descriptions, image alt text, category and brand names and descriptions, tag names, attribute names and display values. Slugs, SKUs, barcodes, prices and attribute value keys are not translated because they are used in URLs, filters and variant combinations. Published output falls back to the original text byte for byte when no translation exists.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trSourceOnly",
+      "value": "The site language list contains only the default language \"{lang}\", which is the source language. There is no second language to translate into.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品翻译完整句"
+    },
+    {
+      "key": "trSrc",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trStateDone",
+      "value": "Translated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trStateMiss",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trTargetCol",
+      "value": "Translation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trTargetPh",
+      "value": "Enter the translation (leave blank to skip this row)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trTitle",
+      "value": "Product translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "trViewProj",
+      "value": "View the whole project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_translations.html"
+    },
+    {
+      "key": "uiBulkSelect",
+      "value": "Select",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "stage-d5"
+    },
+    {
+      "key": "uiDef",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「默认」选项"
+    },
+    {
+      "key": "uiDefault",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products_new.html: 「默认」选项"
+    }
+  ]
+}

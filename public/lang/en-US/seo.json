@@ -1,0 +1,462 @@
+{
+  "module": "seo",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrSeoApprClash",
+      "value": "Approval does not match the operation, target or parameters",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoApprStale",
+      "value": "Approval has expired",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoBlocked",
+      "value": "Crawl target blocked",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoJobDeps",
+      "value": "Job dependency is not ready",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoNeedAppr",
+      "value": "This operation requires approval",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoNeedBudg",
+      "value": "Budget is not configured for this currency",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoOverBudg",
+      "value": "Budget exceeded",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoResultUnk",
+      "value": "External call outcome is unknown; reconcile before retrying",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoAuditIntro",
+      "value": "The audit reads the activated HTML artifacts and checks titles, descriptions, canonical, image alt text, internal links, and hreflang.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditNoPerm",
+      "value": "SEO audit permission is required to run this check.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditPh",
+      "value": "Run the audit to see SEO issues in the current artifacts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditRun",
+      "value": "Run audit for this site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditTitle",
+      "value": "Artifact SEO audit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoBudgetAmount",
+      "value": "Invalid budget amount",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoClean",
+      "value": "Scanned ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoColIssue",
+      "value": "Issue",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoColLevel",
+      "value": "Severity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoColPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoConnMissing",
+      "value": "Connection not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlBad",
+      "value": "Invalid crawl request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlMissing",
+      "value": "Crawl run not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlRunning",
+      "value": "Crawl run is already running",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoIndexBad",
+      "value": "Invalid or inconsistent index snapshot",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoIssueFmt",
+      "value": "{label}: {actual} (target {benchmark}) → {hint}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.issueFormat"
+    },
+    {
+      "key": "seoJobBad",
+      "value": "Invalid AI job request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobMissing",
+      "value": "AI job not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobNoClaim",
+      "value": "No claimable job node",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobQuota",
+      "value": "The active AI job quota has been reached",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobState",
+      "value": "AI job state does not allow this action",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoLabelProject",
+      "value": "Site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoNoCipher",
+      "value": "Encryption key is not configured",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoNotConn",
+      "value": "Google is not connected",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoOAuthFail",
+      "value": "Google authorization request failed",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoOAuthState",
+      "value": "Authorization state is invalid or expired",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoPathEmptyTip",
+      "value": "Once pages get traffic, the top paths of the last 30 days are listed here by views.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "seoPathVisitors",
+      "value": "Visitors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsColPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsEmpty",
+      "value": "This site has no visit data to show yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsTitle",
+      "value": "Top paths",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsViews",
+      "value": "Views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoProjectBad",
+      "value": "A valid project is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoProviderBad",
+      "value": "Unsupported provider",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoReportBad",
+      "value": "Invalid report request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoReportMiss",
+      "value": "Report run not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoResearchBad",
+      "value": "Invalid research request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoResearchErr",
+      "value": "Research request failed",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoResvGone",
+      "value": "Budget reservation is missing or settled",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoReviewerRole",
+      "value": "An independent reviewer role is required",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoSerpNoDesc",
+      "value": "(no SEO description)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.serpDescEmpty"
+    },
+    {
+      "key": "seoSerpNoTitle",
+      "value": "(no SEO title)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.serpTitleEmpty"
+    },
+    {
+      "key": "seoSitemapFail",
+      "value": "Sitemap could not be fetched",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskBad",
+      "value": "Invalid task request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskEmpty",
+      "value": "Report has no actionable findings",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskMissing",
+      "value": "Task not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskState",
+      "value": "Task state does not allow this action",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTitle",
+      "value": "SEO console",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoWriterAudit",
+      "value": "The writer cannot audit their own result",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    }
+  ]
+}

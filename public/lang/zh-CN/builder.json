@@ -1,0 +1,1806 @@
+{
+  "module": "builder",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "aballposts",
+      "value": "查看全部文章",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+    },
+    {
+      "key": "abempty",
+      "value": "暂无作者信息",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+    },
+    {
+      "key": "abrole",
+      "value": "本文作者",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+    },
+    {
+      "key": "acaria",
+      "value": "文章正文",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articlecontent/article_content.jet"
+    },
+    {
+      "key": "acempty",
+      "value": "暂无文章正文",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articlecontent/article_content.jet"
+    },
+    {
+      "key": "addcartbtn",
+      "value": "加入购物车",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "addcartunavail",
+      "value": "当前商品暂不可购买",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "afterimage",
+      "value": "处理后",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "agnext",
+      "value": "下一张",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/arcgallery/arcgallery.jet"
+    },
+    {
+      "key": "agprev",
+      "value": "上一张",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/arcgallery/arcgallery.jet"
+    },
+    {
+      "key": "ahcopied",
+      "value": "已复制链接",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "ahempty",
+      "value": "暂无文章标题",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "ahminread",
+      "value": "分钟阅读",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "ahshare",
+      "value": "分享文章",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+    },
+    {
+      "key": "announcement",
+      "value": "公告",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/announcementbar/announcementbar.jet"
+    },
+    {
+      "key": "ataria",
+      "value": "文章标签与分享",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atcopied",
+      "value": "已复制",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atcopy",
+      "value": "复制链接",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atlabel",
+      "value": "标签：",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "atocempty",
+      "value": "暂无章节目录",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletoc/article_toc.jet"
+    },
+    {
+      "key": "atoctitle",
+      "value": "文章目录",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletoc/article_toc.jet"
+    },
+    {
+      "key": "atshare",
+      "value": "分享：",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+    },
+    {
+      "key": "beforeimage",
+      "value": "处理前",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "buynowbtn",
+      "value": "立即购买",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "cardopenlink",
+      "value": "查看详情",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/container/jet.go"
+    },
+    {
+      "key": "cartlabel",
+      "value": "购物车",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/cart_icon.jet"
+    },
+    {
+      "key": "cartloading",
+      "value": "正在加载购物车…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/{cart_icon.jet,site_cart.jet}"
+    },
+    {
+      "key": "cartnoscript",
+      "value": "请启用 JavaScript 后使用购物车。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "cartnotice",
+      "value": "购物车暂不可用（未取到站点工程）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/{cart_icon.jet,site_cart.jet}"
+    },
+    {
+      "key": "cartremove",
+      "value": "移除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/carticon/site_cart.jet"
+    },
+    {
+      "key": "cearia",
+      "value": "商品多维筛选目录",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cebrands",
+      "value": "品牌",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cecats",
+      "value": "分类",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceclear",
+      "value": "清空全部",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cecloseflt",
+      "value": "关闭筛选",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceempty",
+      "value": "没有符合筛选条件的商品",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cefilters",
+      "value": "筛选条件",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceopenflt",
+      "value": "筛选",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceprice",
+      "value": "价格区间",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceresults",
+      "value": "件商品",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesale",
+      "value": "仅看特惠商品",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesort",
+      "value": "排序方式",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesortasc",
+      "value": "价格从低到高",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesortdef",
+      "value": "默认推荐",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "cesortdesc",
+      "value": "价格从高到低",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "ceview",
+      "value": "视图切换",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+    },
+    {
+      "key": "checkoutback",
+      "value": "返回购物车",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "checkoutnojs",
+      "value": "请启用 JavaScript 后提交订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "checkoutsubmit",
+      "value": "提交订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "checkoutunavail",
+      "value": "结算表单暂不可用（未取到站点工程）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "comparepos",
+      "value": "对比位置",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "cookienotice",
+      "value": "Cookie 提示",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/cookiebanner/cookiebanner.jet"
+    },
+    {
+      "key": "cookiepolicy",
+      "value": "隐私政策",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/cookiebanner/cookiebanner.jet"
+    },
+    {
+      "key": "countDays",
+      "value": "天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "countHours",
+      "value": "时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "countMinutes",
+      "value": "分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "countSeconds",
+      "value": "秒",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/countdown/jet.go"
+    },
+    {
+      "key": "couponlabel",
+      "value": "优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "couponph",
+      "value": "有优惠码就填在这里",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "crumbHome",
+      "value": "首页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/seo_head.go"
+    },
+    {
+      "key": "dialogclose",
+      "value": "关闭",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/dialog/dialog.jet"
+    },
+    {
+      "key": "dragsortlist",
+      "value": "可排序列表",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/dragsort/dragsort.jet"
+    },
+    {
+      "key": "ecaria",
+      "value": "评论区",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "eccancel",
+      "value": "取消回复",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecempty",
+      "value": "暂无评论，欢迎发表第一条观点。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecerror",
+      "value": "提交失败，请稍后重试",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecloading",
+      "value": "正在加载评论...",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "eclogin",
+      "value": "请先登录后发表评论",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecpending",
+      "value": "评论已提交，审核通过后展示。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecplaceholder",
+      "value": "写下你的想法...",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecrating",
+      "value": "综合评分分布",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecreply",
+      "value": "回复",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecstar",
+      "value": "星",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ecsubmit",
+      "value": "发表评论",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ectitle",
+      "value": "评论与讨论",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "ectotalrev",
+      "value": "条评价",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+    {
+      "key": "fabqrclose",
+      "value": "关闭二维码",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/fabmenu/fabmenu.jet"
+    },
+    {
+      "key": "fabqrimage",
+      "value": "二维码",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/fabmenu/fabmenu.jet"
+    },
+    {
+      "key": "grpbilling",
+      "value": "账单地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "grpcontact",
+      "value": "联系信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "grpshipping",
+      "value": "收货地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "keepscrolling",
+      "value": "继续向下滚动",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "loaderlabel",
+      "value": "加载中",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/loader/loader.jet"
+    },
+    {
+      "key": "lqslidervalue",
+      "value": "数值",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/liquidslider/liquidslider.jet"
+    },
+    {
+      "key": "nextslide",
+      "value": "下一项",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "numstepdecrease",
+      "value": "减少",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/numberstepper/numberstepper.jet"
+    },
+    {
+      "key": "numstepincrease",
+      "value": "增加",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/numberstepper/numberstepper.jet"
+    },
+    {
+      "key": "olAllOrders",
+      "value": "全部订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olApplyReturn",
+      "value": "申请退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olBack",
+      "value": "返回订单列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olBackToDetail",
+      "value": "返回详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olCancelled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olCompleted",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olCreated",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olDetail",
+      "value": "查看详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olDiscount",
+      "value": "优惠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olEmpty",
+      "value": "还没有订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olForbidden",
+      "value": "当前账号无权查看此订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olHistory",
+      "value": "订单进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olLoading",
+      "value": "正在读取订单…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olLoginHint",
+      "value": "登录后可以查看你的订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.jet}"
+    },
+    {
+      "key": "olLoginText",
+      "value": "去登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.jet}"
+    },
+    {
+      "key": "olNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olNoReturnable",
+      "value": "这笔订单当前没有可申请退货的商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olNotFound",
+      "value": "订单不存在或已无法查看。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olOrderNo",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPaid",
+      "value": "已付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPayment",
+      "value": "付款方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPending",
+      "value": "待付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olPrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olQuantity",
+      "value": "退货数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olRefunded",
+      "value": "已退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olRemark",
+      "value": "订单备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olRetry",
+      "value": "重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnApprove",
+      "value": "已批准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnCancel",
+      "value": "已撤销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReason",
+      "value": "退货原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReceive",
+      "value": "已收货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnRefund",
+      "value": "已退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReject",
+      "value": "已拒绝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnReview",
+      "value": "待审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnSelect",
+      "value": "选择商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnSuccess",
+      "value": "退货申请已提交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnTitle",
+      "value": "退货申请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnWhyPh",
+      "value": "请说明退货原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturnable",
+      "value": "可退数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olReturns",
+      "value": "售后进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olScriptHint",
+      "value": "请启用 JavaScript 查看订单和提交售后申请。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olShipAddress",
+      "value": "收货信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olShipped",
+      "value": "已发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olShipping",
+      "value": "运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olSubmitReturn",
+      "value": "提交申请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olSubtotal",
+      "value": "商品小计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olTax",
+      "value": "税费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olTotalPaid",
+      "value": "实付金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "olUnavailable",
+      "value": "订单暂不可用，请稍后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/orderlist/i18n.go"
+    },
+    {
+      "key": "pagination",
+      "value": "分页",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/pager/pager.jet"
+    },
+    {
+      "key": "pbaria",
+      "value": "品牌墙",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productbrands/product_brands.jet"
+    },
+    {
+      "key": "pbempty",
+      "value": "暂无合作品牌",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productbrands/product_brands.jet"
+    },
+    {
+      "key": "pcaria",
+      "value": "商品分类橱窗",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productcategories/product_categories.jet"
+    },
+    {
+      "key": "pcempty",
+      "value": "暂无商品分类",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productcategories/product_categories.jet"
+    },
+    {
+      "key": "pgclose",
+      "value": "关闭大图预览",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pgempty",
+      "value": "暂无商品图片",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pgthumb",
+      "value": "商品缩略图导航",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pgzoom",
+      "value": "放大查看",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+    },
+    {
+      "key": "pharia",
+      "value": "场景热区导购",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "phclose",
+      "value": "关闭商品浮窗",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "phempty",
+      "value": "请设置场景主图",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "phview",
+      "value": "立即选购",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "pnaria",
+      "value": "上下篇导航",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+    },
+    {
+      "key": "pnhome",
+      "value": "首页",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "pnnext",
+      "value": "下一篇",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+    },
+    {
+      "key": "pnprev",
+      "value": "上一篇",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+    },
+    {
+      "key": "pnvaria",
+      "value": "商品导航",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "pnvnext",
+      "value": "下一件",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "pnvprev",
+      "value": "上一件",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+    },
+    {
+      "key": "prevslide",
+      "value": "上一项",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "pscopied",
+      "value": "已复制链接",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "pspecaria",
+      "value": "商品规格参数",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productspecs/product_specs.jet"
+    },
+    {
+      "key": "pspecempty",
+      "value": "暂无规格参数",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productspecs/product_specs.jet"
+    },
+    {
+      "key": "psrating",
+      "value": "商品评分",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "psreviews",
+      "value": "条评价",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "psshare",
+      "value": "分享商品",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "pssku",
+      "value": "SKU：",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+    },
+    {
+      "key": "ptaria",
+      "value": "商品多页签展示",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+    },
+    {
+      "key": "ptempty",
+      "value": "该分组暂无商品",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+    },
+    {
+      "key": "ptsaria",
+      "value": "商品详情选项卡",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.jet"
+    },
+    {
+      "key": "ptsempty",
+      "value": "暂无详情内容",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.jet"
+    },
+    {
+      "key": "ptview",
+      "value": "查看详情",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+    },
+    {
+      "key": "qtyaria",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "qtydec",
+      "value": "减少数量",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "qtyinc",
+      "value": "增加数量",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "rangehigh",
+      "value": "上限",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+    },
+    {
+      "key": "rangelow",
+      "value": "下限",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+    },
+    {
+      "key": "siteFormSubmit",
+      "value": "提交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/form/jet.go"
+    },
+    {
+      "key": "siteLangsLabel",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/languages/jet.go"
+    },
+    {
+      "key": "sitePrdsApply",
+      "value": "应用价格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsCurPage",
+      "value": "第 %s 页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsFilters",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMax",
+      "value": "最高",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMaxAria",
+      "value": "最高价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMin",
+      "value": "最低",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsMinAria",
+      "value": "最低价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsOnSale",
+      "value": "在售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPager",
+      "value": "分页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPgSize",
+      "value": "每页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsPrice",
+      "value": "价格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsRating",
+      "value": "评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsView",
+      "value": "视图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "siteRatingLabel",
+      "value": "评分 %s / %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/rating/jet.go"
+    },
+    {
+      "key": "siteSearchLabel",
+      "value": "搜索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.jet}"
+    },
+    {
+      "key": "siteSearchSend",
+      "value": "搜索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.jet}"
+    },
+    {
+      "key": "siteStockNote",
+      "value": "以结算时库存为准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/product/{i18n.go,product.jet}"
+    },
+    {
+      "key": "skipsession",
+      "value": "跳过本节",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "stackCardZoom",
+      "value": "放大第 %s 张卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackClose",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackCloseZoom",
+      "value": "关闭放大的卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackDeckAria",
+      "value": "可滑动切换的卡片堆叠（左右方向键也可切换）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackDragAria",
+      "value": "可拖拽旋转的卡片环（左右方向键也可旋转）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackPrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "stackZoomAria",
+      "value": "放大这张卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+    },
+    {
+      "key": "tablelabel",
+      "value": "表格",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/table/table.jet + pkg/builder/components/text/text.jet"
+    },
+    {
+      "key": "tablesupported",
+      "value": "支持",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/table/table.jet"
+    },
+    {
+      "key": "tableunsupport",
+      "value": "不支持",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/table/table.jet"
+    },
+    {
+      "key": "taginputlabel",
+      "value": "添加标签",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/taginput/taginput.jet"
+    },
+    {
+      "key": "timelinenav",
+      "value": "叙事节点",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "treemenu",
+      "value": "树状菜单",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/treemenu/treemenu.jet"
+    },
+    {
+      "key": "ufTitleAccount",
+      "value": "我的账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleForgot",
+      "value": "找回密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleLogin",
+      "value": "登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitlePassword",
+      "value": "修改密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleProfile",
+      "value": "账号资料",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleRegister",
+      "value": "注册",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleReset",
+      "value": "重置密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTitleSessions",
+      "value": "登录设备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "ufTtlPreference",
+      "value": "账号偏好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/components/userforms/{i18n.go,userforms.go}"
+    },
+    {
+      "key": "variantaria",
+      "value": "请选择规格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "videoembed",
+      "value": "视频",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/video/video.jet"
+    },
+    {
+      "key": "videopause",
+      "value": "暂停动画",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/video/video.jet"
+    },
+    {
+      "key": "videoplay",
+      "value": "播放视频",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/video/video.jet"
+    },
+    {
+      "key": "wbSearchToggle",
+      "value": "搜索结构树",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "pkg/builder/editor/templates/editor/navigator.html"
+    }
+  ]
+}

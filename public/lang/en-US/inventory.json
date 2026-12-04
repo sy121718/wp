@@ -1,0 +1,3382 @@
+{
+  "module": "inventory",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAttachNeed",
+      "value": "Both shipping and receiving require voucher attachments",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrExtSkuOwner",
+      "value": "This external code already belongs to product {name} in this warehouse",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "external SKU conflict owner detail"
+    },
+    {
+      "key": "ErrImpFileBad",
+      "value": "The spreadsheet could not be read",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpFileBig",
+      "value": "Spreadsheet exceeds the 10MB limit",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpFileEmpty",
+      "value": "No spreadsheet received",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpFileType",
+      "value": "Only .xlsx and .csv are supported",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpRowsEmpty",
+      "value": "The spreadsheet has no data rows",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpRowsMax",
+      "value": "At most 2000 rows per import",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrImpUnderResv",
+      "value": "Target on hand is below the reserved quantity",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrLongStockMsg",
+      "value": "The stock note exceeds the maximum length",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutMissing",
+      "value": "Outbound order not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutNeedLines",
+      "value": "Outbound order lines are required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutNeedProof",
+      "value": "An outbound proof document is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutSrcTaken",
+      "value": "This source is already linked to an outbound order",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrOutStatusBad",
+      "value": "The outbound order status does not allow this operation",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrReserveLow",
+      "value": "The quantity to release exceeds what this row has reserved",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_stock_reserve.go"
+    },
+    {
+      "key": "ErrRetInLines",
+      "value": "Valid return receipt lines are required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrRetInMissing",
+      "value": "Return receipt not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrRetInState",
+      "value": "The return receipt status does not allow this operation",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrSrcWhNoItem",
+      "value": "That stock row does not belong to the source warehouse",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStkBarLimit",
+      "value": "at most {max} characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStkNoteLimit",
+      "value": "at most {max} characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStkTooLow",
+      "value": "Not enough available stock (reserved quantity cannot be transferred)",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStockFXBad",
+      "value": "Invalid stock exchange rate",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStockFreight",
+      "value": "Invalid stock freight",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrStockImgMax",
+      "value": "at most {max} characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStockNameMax",
+      "value": "at most {max} characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/service/inventory_warehouse_sku.go"
+    },
+    {
+      "key": "ErrStockStatBad",
+      "value": "Invalid stock status",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrRejectWhy",
+      "value": "A rejection must state a reason so the requester knows what to change",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums/inventory_enums.go"
+    },
+    {
+      "key": "ErrTrToWhReq",
+      "value": "Pick the destination warehouse before receiving",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrWhyTooLong",
+      "value": "Rejection reason is too long: at most 500 characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums/inventory_enums.go"
+    },
+    {
+      "key": "ErrTransferMiss",
+      "value": "Transfer not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrfLinesNeed",
+      "value": "A transfer needs at least one line",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrfSameWh",
+      "value": "Source and target warehouses must differ",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrTrfStatusBad",
+      "value": "The transfer is not in a state that allows this",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "MsgInvChangeOk",
+      "value": "Stock change recorded",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "MsgInvDeductOk",
+      "value": "Stock deducted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "adjActionLabel",
+      "value": "Stock adjustment (stocktake / write-off)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "adjPhRemark",
+      "value": "Required: explain the basis for this adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "alertColSuggest",
+      "value": "Suggested reorder",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertInTransit",
+      "value": "In transit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsLow",
+      "value": "Low stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsLowEmpty",
+      "value": "No low-stock SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOut",
+      "value": "Out of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOutEmpty",
+      "value": "No out-of-stock SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOver",
+      "value": "Overstock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOverEmpty",
+      "value": "No overstock SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsSub",
+      "value": "Computed live: out of stock / low / overstock; priority SKU fixed threshold > dynamic reorder point.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsTitle",
+      "value": "Stock alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "impColCur",
+      "value": "Current on hand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColDelta",
+      "value": "Delta",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColMatched",
+      "value": "Matched warehouse SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColRaw",
+      "value": "Sheet code / name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColRow",
+      "value": "Row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impColTarget",
+      "value": "Target on hand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impCreateNew",
+      "value": "Create warehouse SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impFuzzy",
+      "value": "Fuzzy match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impLead",
+      "value": "File: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impPreview",
+      "value": "Parse and review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impRemark",
+      "value": "Stocktake note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impSheet",
+      "value": "Spreadsheet file",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSheetHint",
+      "value": "Upload a .xlsx / .csv (columns: SKU / name / qty) to the media library first, then pick it here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSheetPick",
+      "value": "Pick a spreadsheet from the media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSubmit",
+      "value": "Apply to stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impTitle",
+      "value": "Batch stock update from spreadsheet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impToWh",
+      "value": " · Target warehouse: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impUnmatched",
+      "value": "Unmatched",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impWhHint",
+      "value": "The import only touches the selected warehouse; other warehouses are unaffected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "invActAdjust",
+      "value": "Stocktake adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invActIn",
+      "value": "Stock in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invActOut",
+      "value": "Stock out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAlert",
+      "value": "Alert threshold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_sku_new.html"
+    },
+    {
+      "key": "invAlertHint",
+      "value": "When available stock drops to or below this value it counts as a low-stock alert; set 0 to disable threshold alerts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_sku_new.html"
+    },
+    {
+      "key": "invAlertPh",
+      "value": "Blank = unchanged; 0 = disable threshold alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_sku_edit.html"
+    },
+    {
+      "key": "invAllDirs",
+      "value": "(all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAllReasons",
+      "value": "(all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAllWhs",
+      "value": "(all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invAttachHint",
+      "value": "Manual stock in/out and stocktake adjustments both require voucher attachments (delivery notes / stocktake photos). Without them you cannot prove later who moved the goods.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_adjust.html"
+    },
+    {
+      "key": "invBulkDeleted",
+      "value": "Deleted %d warehouses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invBulkPartial",
+      "value": "Deleted %d, skipped %d (default warehouse or non-zero stock)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invBulkWhyDone",
+      "value": "Updated %s reasons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory reason batch status"
+    },
+    {
+      "key": "invBulkWhyPart",
+      "value": "Updated %s reasons; %s could not be updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory reason batch status"
+    },
+    {
+      "key": "invChangeLblQty",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeLblSku",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeLblWh",
+      "value": "Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeLblWhy",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeOptWh",
+      "value": "(warehouse: default)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangeOptWhy",
+      "value": "(movement reason)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangePhQty",
+      "value": "Quantity (target quantity for an adjustment)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangePick",
+      "value": "(SKU to move)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invChangeRemark",
+      "value": "Note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeSrcRef",
+      "value": "Source reference",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invChangeSubmit",
+      "value": "Submit movement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invColAlert",
+      "value": "Alert threshold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invColCode",
+      "value": "Warehouse code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invColName",
+      "value": "Warehouse name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invColType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invCreateSubmit",
+      "value": "New warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invCreateWhPh",
+      "value": "Pick a warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invDefWarehouse",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invDefWhSuffix",
+      "value": "· default warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invDelConfirm",
+      "value": "Delete this warehouse? Deletion is refused for the default warehouse or while non-zero stock remains in it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invDirIn",
+      "value": "Inbound (enter the added quantity)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_adjust.html"
+    },
+    {
+      "key": "invDirectionAdj",
+      "value": "Adjust",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory movement direction"
+    },
+    {
+      "key": "invDirectionIn",
+      "value": "Inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory movement direction"
+    },
+    {
+      "key": "invDirectionOut",
+      "value": "Outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory movement direction"
+    },
+    {
+      "key": "invEmptyHeading",
+      "value": "No warehouses yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invEnterSkus",
+      "value": "View this warehouse SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_warehouses.html"
+    },
+    {
+      "key": "invErrReserved",
+      "value": "SKU {sku} has {reserved} reserved; target cannot be lower",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "invFieldProj",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invFieldProject",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invFilterAll",
+      "value": "(all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invFilterSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invFltAllStatus",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "invFltKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invHelp",
+      "value": "Show help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invLabelCode",
+      "value": "Warehouse short code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invLabelName",
+      "value": "Warehouse name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invListSave",
+      "value": "Save warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invListTtlLead",
+      "value": "Warehouses (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invListTtlTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColDelta",
+      "value": "Change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColDir",
+      "value": "Direction",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColWh",
+      "value": "Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveColWhy",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invMoveNilHead",
+      "value": "No stock movements match the filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invMoveQtyDiff",
+      "value": "Quantity change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invNoWhyPicked",
+      "value": "Select reasons to update",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory reason batch status"
+    },
+    {
+      "key": "invOverviewList",
+      "value": "Warehouses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOverviewTtl",
+      "value": "Inventory overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwSkuCount",
+      "value": "SKU count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwTotalQty",
+      "value": "Total quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwUnlimited",
+      "value": "Unlimited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invOvwViewSkus",
+      "value": "View SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "invPhCode",
+      "value": "Warehouse short code (e.g. SZ, uppercase letters and digits)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPhName",
+      "value": "Warehouse name (e.g. Suzhou warehouse)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPhSku",
+      "value": "Or type a SKU code directly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPhSort",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invPurchAssign",
+      "value": "Assign purchase order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "invReasonBuyIn",
+      "value": "Purchase receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invReasonProdIn",
+      "value": "Production inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invReasonTrfIn",
+      "value": "Transfer inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invReasonTrfOut",
+      "value": "Transfer outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invSetAlert",
+      "value": "Dynamic alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetAlertOn",
+      "value": "Enable stock alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetCycle",
+      "value": "Replenish cycle (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetDefault",
+      "value": "Make default warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invSetLead",
+      "value": "Default lead days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetOver",
+      "value": "Overstock window (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetRetV",
+      "value": "Require voucher for return inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetRevalV",
+      "value": "Require voucher for cost revaluation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetSafety",
+      "value": "Default safety days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetShipV",
+      "value": "Require voucher for outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetSub",
+      "value": "Dynamic alert parameters and voucher requirements; saved changes take effect and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetTitle",
+      "value": "Warehouse settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetTrV",
+      "value": "Require voucher for transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetVoucher",
+      "value": "Voucher requirements",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "invSrcRefHint",
+      "value": "Source reference (e.g. document number)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invStatusActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invTitle",
+      "value": "Inventory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invTrApprHint",
+      "value": "Approving re-checks the source warehouse's available quantity — since the request, orders may have reserved that stock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprKeepTo",
+      "value": "Keep the requested destination",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprSubmit",
+      "value": "Approve",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprToWh",
+      "value": "Destination (editable)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApprove",
+      "value": "Approve",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrApproveTtl",
+      "value": "Approve this transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrAttach",
+      "value": "Voucher",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrAttachAdd",
+      "value": "Pick vouchers from media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrAttachNil",
+      "value": "No vouchers picked yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCancelled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColItems",
+      "value": "Lines",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColNo",
+      "value": "Transfer no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColReject",
+      "value": "Rejection reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColRoute",
+      "value": "Warehouses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrColSumQty",
+      "value": "Total quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCompleted",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCreate",
+      "value": "New transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCreateSend",
+      "value": "Create",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrCreatedAt",
+      "value": "Created at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrFilterKwPh",
+      "value": "Number or remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrFromWh",
+      "value": "Source warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrInTransit",
+      "value": "In transit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrLineAdd",
+      "value": "Add a line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrLines",
+      "value": "Transfer lines",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrLinesEmpty",
+      "value": "Nothing transferable in this warehouse (available is 0)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrListLead",
+      "value": "Transfers (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrNilHeading",
+      "value": "No transfers yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrReceive",
+      "value": "Receive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRecvSubmit",
+      "value": "Confirm receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrReject",
+      "value": "Reject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejectSend",
+      "value": "Confirm rejection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejectTtl",
+      "value": "Reject this transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejectWhy",
+      "value": "Rejection reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRejected",
+      "value": "Rejected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrRequested",
+      "value": "Awaiting approval",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrSameWhHint",
+      "value": "Source and target must differ — moving stock to itself is not a transfer.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrShip",
+      "value": "Ship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrShipSubmit",
+      "value": "Confirm shipment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrStatusPend",
+      "value": "Pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrTitle",
+      "value": "Stock transfers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrToWh",
+      "value": "Target warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invWhyBuiltin",
+      "value": "Built-in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColDir",
+      "value": "Direction",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColOrigin",
+      "value": "Origin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyColState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyCreate",
+      "value": "New custom reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyCustom",
+      "value": "Custom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyDamage",
+      "value": "Damage write-off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invWhyEmptyHead",
+      "value": "No change reasons yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "invWhyLabelCode",
+      "value": "Reason code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyLabelName",
+      "value": "Reason name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyManual",
+      "value": "Manual adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyPhCode",
+      "value": "Reason code (e.g. vip_gift_out)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyPhName",
+      "value": "Reason name (e.g. member gift issue)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyReturn",
+      "value": "Return inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhySale",
+      "value": "Sales outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyStocktake",
+      "value": "Stocktake adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
+    },
+    {
+      "key": "invWhyTitle",
+      "value": "Change reason dictionary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "invWhyTitleLead",
+      "value": "Movement reason dictionary (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyTitleTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "moveColItem",
+      "value": "Item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveColSource",
+      "value": "Source / operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveColUnitCost",
+      "value": "Unit cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveListLead",
+      "value": "Stock movements (this page: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "moveTitle",
+      "value": "Stock movements",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "mvVoucher",
+      "value": "Vouchers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_movements.html"
+    },
+    {
+      "key": "odCarrier",
+      "value": "Carrier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColAddress",
+      "value": "Address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColCode",
+      "value": "Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColModel",
+      "value": "Model / flavor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColReceiver",
+      "value": "Receiver",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColRef",
+      "value": "Order ref",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColSku",
+      "value": "Shipped SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchHint",
+      "value": "Assign each order line a package number (same number = same package) and quantity; one outbound per package, order becomes ready-to-ship. Stock only deducted when the warehouse ships.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchOK",
+      "value": "Confirm",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchPkg",
+      "value": "Package #",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odDispatchQty",
+      "value": "Qty in package",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odEstProfit",
+      "value": "Est. profit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishHint",
+      "value": "Finishing freezes the order: later edits go through correction, late refunds/fees use post-adjustment. Requires all packages shipped and no in-progress after-sales.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishOrder",
+      "value": "Order no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishRemark",
+      "value": "Remark (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odFinishSubmit",
+      "value": "Finish & freeze",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odOutEmpty",
+      "value": "No pending outbound.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odOutSub",
+      "value": "Outbound orders created by dispatch; pick actual warehouse, fill shipped qty and attach a logistics voucher, then ship — shipping deducts stock and freezes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odOutTitle",
+      "value": "Pending outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundAmount",
+      "value": "Refund amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundHint",
+      "value": "Refund without return: records refund and remark only, no stock change, keeps original frozen FX rate.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundReason",
+      "value": "Refund reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundSubmit",
+      "value": "Confirm refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRefundTotal",
+      "value": "Order amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetDispo",
+      "value": "Disposition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetEmpty",
+      "value": "No pending return inbound.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetGood",
+      "value": "Restock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetHint",
+      "value": "Good items restock at original cost (warehouse required); scrap stays out and cost remains with the order. Logistics voucher required.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetReceive",
+      "value": "Inspect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetScrap",
+      "value": "Scrap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetSub",
+      "value": "Return inbound orders created by returns; inspect each line as good or scrap, then freeze.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetSubmit",
+      "value": "Confirm",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetTitle",
+      "value": "Return inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetWh",
+      "value": "Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipCost",
+      "value": "Shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipQty",
+      "value": "Shipped qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipSubmit",
+      "value": "Ship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipTitle",
+      "value": "Ship outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipWh",
+      "value": "Actual warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipWhPh",
+      "value": "Warehouse ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odTracking",
+      "value": "Tracking no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odVoucherHint",
+      "value": "Attach at least one logistics voucher per warehouse settings. Shipping freezes the outbound; typos go through correction.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odVouchers",
+      "value": "Voucher IDs (comma separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odWeight",
+      "value": "Weight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-e"
+    },
+    {
+      "key": "ovAlertLow",
+      "value": "Low stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovAlertOut",
+      "value": "Out of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovAlertOver",
+      "value": "Overstock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovAlerts",
+      "value": "Live alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColAvail",
+      "value": "Available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColDaily",
+      "value": "Daily avg",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColDos",
+      "value": "Days of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColOnHand",
+      "value": "On hand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColPeriodOut",
+      "value": "Outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColShare",
+      "value": "Share",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColSku",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColSkuCount",
+      "value": "SKU count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColValue",
+      "value": "Stock value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovColWarehouse",
+      "value": "Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovGoAlerts",
+      "value": "View alert list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovNoOut",
+      "value": "No outbound records this period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovNoWarehouses",
+      "value": "No active warehouses yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovOnHand",
+      "value": "On hand / available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovPeriodOut",
+      "value": "Outbound units in period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovStockValue",
+      "value": "Total stock value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovTopSku",
+      "value": "Top 20 outbound SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhCount",
+      "value": "Active warehouses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhOutCmp",
+      "value": "Per-warehouse outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhSub",
+      "value": "Stock value, per-warehouse outbound comparison, SKU outbound ranking and live alerts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhTitle",
+      "value": "Warehouse overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "purCancel",
+      "value": "Cancel order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purCancelAsk",
+      "value": "Cancel this purchase order? Stock already received stays in the warehouse.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purFinish",
+      "value": "Close early",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purFinishAsk",
+      "value": "Close this purchase order early? The remaining quantity is no longer expected and the order becomes final.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "purStatCanceled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_purchases.html"
+    },
+    {
+      "key": "revalCost",
+      "value": "New cost (base currency)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalHint",
+      "value": "Revaluation changes only this warehouse SKU's base-currency weighted-average cost for future outbound; history and frozen documents are untouched.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalPick",
+      "value": "Pick a voucher from the media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalSubmit",
+      "value": "Submit revaluation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalTitle",
+      "value": "Cost revaluation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "revalVoucher",
+      "value": "Voucher",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "skuAlertFixed",
+      "value": "Alert fixed threshold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuAlertOff",
+      "value": "Exclude this SKU from alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuBarcode",
+      "value": "Barcode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuBaseCurrPh",
+      "value": "Leave empty = same as cost currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuBold",
+      "value": "one SKU can exist in several warehouses, and one warehouse can hold several rows for the same product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCatEmpty",
+      "value": "No SKU master data yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatList",
+      "value": "SKU master data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatNew",
+      "value": "New SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatSub",
+      "value": "SKU master data: name / spec / barcode / alert overrides; stock and cost live under warehouse stock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCatTitle",
+      "value": "SKU catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuCode",
+      "value": "Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuColAvailable",
+      "value": "Available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "skuColBarcode",
+      "value": "Barcode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColCode",
+      "value": "SKU code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColCost",
+      "value": "Cost / freight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColExtSku",
+      "value": "External code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuColFreight",
+      "value": "Freight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColItem",
+      "value": "Item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColQty",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuColReserved",
+      "value": "Reserved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory.html"
+    },
+    {
+      "key": "skuColSpec",
+      "value": "Spec",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColUnit",
+      "value": "Unit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColUpdatedAt",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuColVariants",
+      "value": "Used by",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColWarehouse",
+      "value": "Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuCost",
+      "value": "Cost price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCostBaseCurr",
+      "value": "Base currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCostCurrency",
+      "value": "Cost currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCostPh",
+      "value": "Leave empty = not costed yet (not 0)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCreate",
+      "value": "New warehouse SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuCreateSubmit",
+      "value": "Create",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuEmptyHeading",
+      "value": "No stock rows yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuExtSkuHint",
+      "value": "Register the external code of this stock row in this warehouse; saving it empty removes the mapping (back to our own SKU)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuExtSkuPh",
+      "value": "Empty = use our own SKU in this warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuExtSkuSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "skuFxMissing",
+      "value": "FX rate not locked in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuFxRate",
+      "value": "FX rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuFxRatePh",
+      "value": "Only when the currencies differ; empty = not locked in, never fill 0",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuIdentityHint",
+      "value": "Warehouse and code are frozen: they are the identity of this row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuImageUrl",
+      "value": "Image URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuInitialQty",
+      "value": "Initial quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuKeywordPh",
+      "value": "SKU / name / barcode / external code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuLead",
+      "value": "A stock row is identified by warehouse + warehouse SKU: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuListLead",
+      "value": "Warehouse SKUs (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuName",
+      "value": "Product name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuNameHint",
+      "value": "Name / barcode / image live in SKU master data; edit them under SKU catalog.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "skuNamePh",
+      "value": "A name operators recognise (e.g. Black tea 500ml)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuNoVariant",
+      "value": "Not used by any product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuSkuCode",
+      "value": "Warehouse SKU code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuSkuCodeHint",
+      "value": "Unique inside the warehouse. A warehouse prefix is optional; the server strips it and de-duplicates by warehouse + code.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuSkuCodePh",
+      "value": "Item code inside this warehouse (no warehouse prefix)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuStatusOn",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "skuTail",
+      "value": " (own code, customer code, different batches). Code and warehouse are frozen after creation - changing them means a different row, and history plus variant references would dangle. To sell this stock, attach it on the product variant, not here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuTitle",
+      "value": "Stock of one SKU by warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuTtl",
+      "value": "Warehouse SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuVariantCount",
+      "value": "variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuVariantMore",
+      "value": "and",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "srcBulkDelAsk",
+      "value": "Delete the selected sources? This cannot be undone; ones still referenced by purchase orders or history are skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory/inventory_sources.html: 批量条删除确认"
+    },
+    {
+      "key": "srcListEmptyTtl",
+      "value": "No sources yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html: 空态标题（无筛选条件时）"
+    },
+    {
+      "key": "stkActionHint",
+      "value": "Toggle tracking for this SKU in this warehouse and set the quantity; switching to tracked writes a manual-adjustment movement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkColTracking",
+      "value": "Tracking & quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkNoStockHint",
+      "value": "This warehouse has no stock row for the SKU yet (not stocked); it appears after an inbound or an adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkNotStocked",
+      "value": "Not stocked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkQtyPh",
+      "value": "Quantity (empty when unlimited)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkTrack",
+      "value": "Track stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "stkUnlimited",
+      "value": "Unlimited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory.html"
+    },
+    {
+      "key": "trCreate",
+      "value": "New transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "sys_menus 267 title_key"
+    },
+    {
+      "key": "trRecvFileHint",
+      "value": "Upload at least one receipt voucher (signed delivery note / receiver signature photo). Without it you cannot prove who signed for the goods.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trRecvToHint",
+      "value": "If no destination was set at creation, set it here: the stock is booked into whichever warehouse receives it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_action.html"
+    },
+    {
+      "key": "trRecvToPh",
+      "value": "Choose the receiving warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_action.html"
+    },
+    {
+      "key": "trRejectWhyHint",
+      "value": "Say why it cannot move: not enough stock / destination full / request again for another warehouse…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trShipFileHint",
+      "value": "Upload at least one hand-over voucher (delivery note / outbound slip photo). Without it you cannot prove who handed the goods over.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trToWhLater",
+      "value": "Decide when receiving",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_new.html"
+    },
+    {
+      "key": "whAddress",
+      "value": "Address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whAllowsShip",
+      "value": "Allows shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whBulkDelAsk",
+      "value": "Delete the selected warehouses? The default warehouse, or one that still holds non-zero stock, is skipped; the rest are deleted as usual.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory/inventory_warehouses.html: 批量条删除确认"
+    },
+    {
+      "key": "whContact",
+      "value": "Contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whCredential",
+      "value": "API credential",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whDeductOrder",
+      "value": "Deduct priority",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_warehouses.html"
+    },
+    {
+      "key": "whExternalCode",
+      "value": "External warehouse code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whOption",
+      "value": "{name} ({code})",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "whOptionDefault",
+      "value": "{name} ({code}) · default warehouse",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "product",
+      "remark": "商品界面完整句"
+    },
+    {
+      "key": "whPhCredSet",
+      "value": "Configured (****): leave blank to keep it unchanged",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhCredential",
+      "value": "Leave blank to keep it unchanged; the value is encrypted at rest and only shown as a mask",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhExtCode",
+      "value": "Warehouse code in the provider system",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhProvider",
+      "value": "Third-party provider name, e.g. Cainiao",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whPhSecretRef",
+      "value": "e.g. kms://warehouse/nanjing; the value is configured by the deployment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whProvider",
+      "value": "Provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whSecretRef",
+      "value": "Credential reference",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whSellable",
+      "value": "Participates in sales (only sellable warehouses count toward availability and reservations)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b rework"
+    },
+    {
+      "key": "whThirdParty",
+      "value": "Third-party",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whTitle",
+      "value": "Warehouses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "whTypeSelf",
+      "value": "Self-operated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
+      "key": "whTypeVirtual",
+      "value": "Virtual",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    }
+  ]
+}

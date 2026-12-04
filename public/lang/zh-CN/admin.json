@@ -1,0 +1,6870 @@
+{
+  "module": "admin",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAIUserNeed",
+      "value": "请先登录后再使用 AI 功能",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai: 调用大模型的第一关卡（未登录 / 取不到 user_id）"
+    },
+    {
+      "key": "ErrAccountLock",
+      "value": "账号已被锁定，请 %s 后重试",
+      "scope": "response",
+      "httpCode": 423,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmIDType",
+      "value": "用户ID类型错误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmMailDup",
+      "value": "该邮箱已存在",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmPhoneDup",
+      "value": "手机号码重复，请修改",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdmUserDup",
+      "value": "用户名已存在，请修改",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdminDelSelf",
+      "value": "不能删除当前登录管理员",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdminMissing",
+      "value": "管理员不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrAdminOff",
+      "value": "管理员已被禁用",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBadAssign",
+      "value": "无效的数据规则分配目标",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBadDomain",
+      "value": "不支持的数据域",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBadMethod",
+      "value": "请求方法只允许 GET 或 POST",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBulkBadSel",
+      "value": "提交的记录标识无法识别，整批未执行",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrBulkEmptySel",
+      "value": "没有选中任何要删除的记录",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCaptExpired",
+      "value": "验证码错误或已过期",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeExists",
+      "value": "权限编码已存在",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeFixed",
+      "value": "权限编码创建后不可修改",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeNotBind",
+      "value": "目录、iframe 和外链不能绑定权限编码",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeNotOn",
+      "value": "绑定的权限编码不存在或未启用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrCodeRequired",
+      "value": "菜单和按钮类型必须绑定权限编码",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrContextBad",
+      "value": "语境非法：导航标签只接受 %s",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.contextInvalid"
+    },
+    {
+      "key": "ErrCountryUnk",
+      "value": "选择的默认国家不在字典里（可能已被停用），请重新选择",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "国家不在字典"
+    },
+    {
+      "key": "ErrDelRootAdmin",
+      "value": "不能删除超级管理员",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrFieldLocked",
+      "value": "不允许外部修改",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrI18NKeyEmpty",
+      "value": "词条 key 不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrI18NLangNil",
+      "value": "词条语言不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrI18NSelEmpty",
+      "value": "没有选中任何词条",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrI18NValueNil",
+      "value": "词条内容不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrI18nNoEntry",
+      "value": "选中的词条已不存在，请刷新后重选",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrInternal",
+      "value": "操作失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuCircle",
+      "value": "不能将菜单移动到自身或其子级下",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuDepthHit",
+      "value": "菜单层级超过上限（3 级）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuHasKids",
+      "value": "该菜单下有子菜单，无法删除",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuInUse",
+      "value": "该权限被菜单引用，无法删除",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuIsSystem",
+      "value": "系统内置菜单不可删除或修改类型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuNeedDir",
+      "value": "菜单/外链的父级必须是目录",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuNoParent",
+      "value": "父级菜单不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrMenuNotFound",
+      "value": "菜单不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrNavTrBlocked",
+      "value": "%s：该菜单文字不参与翻译（纯数字或纯符号）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.notTranslatable"
+    },
+    {
+      "key": "ErrPermAssigned",
+      "value": "该权限已分配，请先解除角色和用户授权",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrPermMissing",
+      "value": "权限点不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrProjListFail",
+      "value": "读取工程列表失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.projectListFailed"
+    },
+    {
+      "key": "ErrRoleCodeDup",
+      "value": "角色编码已存在",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRoleCodeNum",
+      "value": "角色编码不能为纯数字",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRoleIsSystem",
+      "value": "系统内置角色不可删除",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRoleNotFound",
+      "value": "角色不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRootAdmDup",
+      "value": "系统已存在超级管理员，不能重复创建",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRootAdmOnly",
+      "value": "无权操作超管账号（仅超管可操作超管账号/超管角色）",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRowCountDiff",
+      "value": "提交的行数不一致，请刷新后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.rowCountMismatch"
+    },
+    {
+      "key": "ErrRuleBadField",
+      "value": "规则引用了数据域白名单之外的字段",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleBadLogic",
+      "value": "条件组合逻辑只允许 AND 或 OR",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleCfgBad",
+      "value": "数据规则配置不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleNotFound",
+      "value": "数据规则不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrRuleOpNotOK",
+      "value": "规则使用了该字段未声明的操作符",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "ErrSaveFailed",
+      "value": "保存失败：%s",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.saveFailed"
+    },
+    {
+      "key": "ErrSortDirBad",
+      "value": "无效的排序方向：只支持 asc / desc",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrSortFieldBad",
+      "value": "无效的排序字段：请改用列表支持的排序字段",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "ErrSrcChanged",
+      "value": "菜单文字已变化，请刷新后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.sourceChanged"
+    },
+    {
+      "key": "ErrStoreUnavail",
+      "value": "译文存储不可用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigation_translations.err.storageUnavailable"
+    },
+    {
+      "key": "ErrSysCurrUnk",
+      "value": "选择的默认货币不在字典里（可能已被停用），请重新选择",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "货币不在字典"
+    },
+    {
+      "key": "ErrSysLangUnk",
+      "value": "选择的默认语言不在字典里（可能已被停用），请重新选择",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "语言不在字典"
+    },
+    {
+      "key": "MsgAdmLogoutOk",
+      "value": "退出成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "MsgCustsUnlock",
+      "value": "已解除锁定 {unlocked} 个，已清零失败计数 {cleared} 个，{noop} 个本来就未锁定，{skipped} 个未处理。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer JSON write"
+    },
+    {
+      "key": "admActionCreate",
+      "value": "新建管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admActionSave",
+      "value": "保存修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admBulkDone",
+      "value": "已删除 %s 个%s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounMenu",
+      "value": "菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounPerm",
+      "value": "权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounRole",
+      "value": "角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkNounRule",
+      "value": "数据规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admBulkPartial",
+      "value": "已删除 %s 个%s，%s 个未能删除（受保护或被引用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColName",
+      "value": "姓名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColPhone",
+      "value": "手机号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admColUsername",
+      "value": "用户名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admCollArticle",
+      "value": "文章列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "collection source label: article list (workbench dropdown)"
+    },
+    {
+      "key": "admCollCategory",
+      "value": "分类列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "collection source label: category list (workbench dropdown)"
+    },
+    {
+      "key": "admCollProduct",
+      "value": "商品列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "collection source label: product list (workbench dropdown)"
+    },
+    {
+      "key": "admConfirmDel",
+      "value": "确认删除？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admCreateSubmit",
+      "value": "创建管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admEditTitle",
+      "value": "编辑管理员：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admEmptyTitle",
+      "value": "还没有管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html: 空态标题"
+    },
+    {
+      "key": "admFieldEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldLogin",
+      "value": "用户名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldPass",
+      "value": "密码（≥6位）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldPhone",
+      "value": "手机号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admGrantsHead",
+      "value": "角色与菜单授权",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "管理员编辑页授权区"
+    },
+    {
+      "key": "admListClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admListHeading",
+      "value": "管理员列表（共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admMenuAction",
+      "value": "菜单权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 行操作"
+    },
+    {
+      "key": "admMenuInherit",
+      "value": "来自角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_menu_drawer.html: 继承项徽标"
+    },
+    {
+      "key": "admMenuIntro",
+      "value": "勾选该管理员额外需要的菜单入口（超出角色已有的部分）。标着「来自角色」的项由角色授权，在这里取消不会生效，要去角色里改。保存按整棵树的当前勾选做全量替换。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_menu_drawer.html: 说明"
+    },
+    {
+      "key": "admMenuSave",
+      "value": "保存菜单权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_menu_drawer.html: 提交"
+    },
+    {
+      "key": "admMenuTitle",
+      "value": "菜单权限：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admNounAdmin",
+      "value": "管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "admPhEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admPhName",
+      "value": "姓名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admRoleAction",
+      "value": "分配角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 行操作"
+    },
+    {
+      "key": "admRoleEmpty",
+      "value": "还没有可分配的角色，先去「角色管理」建一个。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 空态"
+    },
+    {
+      "key": "admRoleEmptyAct",
+      "value": "去角色管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 空态动作"
+    },
+    {
+      "key": "admRoleIntro",
+      "value": "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「菜单权限」抽屉里显示为「来自角色」且不可在那里取消。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 说明"
+    },
+    {
+      "key": "admRoleMissing",
+      "value": "未知角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 已绑定但角色表查不到的码"
+    },
+    {
+      "key": "admRoleSave",
+      "value": "保存角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/admin_role_drawer.html: 提交"
+    },
+    {
+      "key": "admRoleTitle",
+      "value": "分配角色：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admStatusBanned",
+      "value": "封禁",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admStatusOff",
+      "value": "禁用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admStatusOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admStatusUnk",
+      "value": "未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/administrators.html"
+    },
+    {
+      "key": "aiFabEmpty",
+      "value": "没有拿到回答。可以到「全部会话」里看这一轮的详情。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：既无回答也无工具事件（handler 侧）"
+    },
+    {
+      "key": "aiFabEmptyInput",
+      "value": "还没写问题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：空输入（异常路径，handler 侧）"
+    },
+    {
+      "key": "aiFabFailed",
+      "value": "这次提问没有成功，请稍后再试，或到「全部会话」里看详情。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：这一轮失败（异常路径，handler 侧）"
+    },
+    {
+      "key": "aiFabNoModel",
+      "value": "还没有可用的模型。请先在「大模型管理」里配置供应商与 API 密钥。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：没有可用模型（异常路径，handler 侧）"
+    },
+    {
+      "key": "aiFabTools",
+      "value": "这轮查了数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：工具次数前缀，后接数字（handler 侧）"
+    },
+    {
+      "key": "aiFabToolsUnit",
+      "value": " 次。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：工具次数后缀，接在数字后（handler 侧）"
+    },
+    {
+      "key": "aiFabTruncated",
+      "value": "问题太长，已按前 4000 字截断。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球：输入被截断（handler 侧）"
+    },
+    {
+      "key": "asnAction",
+      "value": "分配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnAdmins",
+      "value": "管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnHint",
+      "value": "被分配的管理员和角色成员会在「我的」列表里看到这条记录；取消全部勾选等于收回分配。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnNoAdmins",
+      "value": "没有可选的管理员。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnNoRoles",
+      "value": "没有可分配的角色。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnRoles",
+      "value": "角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnSave",
+      "value": "保存分配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "asnTitle",
+      "value": "分配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "attrActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrEmptyTitle",
+      "value": "还没有属性组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrKeyCol",
+      "value": "标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrListValsAct",
+      "value": "属性值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrName",
+      "value": "属性组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrValuesCol",
+      "value": "属性值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "attrVar",
+      "value": "变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "auditLeadAll",
+      "value": "只读流水：全站账号的工具调用，按时间倒序。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "catFindAncestor",
+      "value": "上级路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category tree ancestor context label"
+    },
+    {
+      "key": "catFindMatched",
+      "value": "匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category tree matched-row badge"
+    },
+    {
+      "key": "catParentEmpty",
+      "value": "没有匹配的分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category parent picker empty result"
+    },
+    {
+      "key": "catParentFind",
+      "value": "搜索父级分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category parent picker search label"
+    },
+    {
+      "key": "catParentFindPh",
+      "value": "按名称搜索父级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product category parent picker search placeholder"
+    },
+    {
+      "key": "catParentScope",
+      "value": "（不属于本工程）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品分类：父级属于别的工程的可见提示（列表行徽章 + 抽屉父级下拉）"
+    },
+    {
+      "key": "commonActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "commonCancel",
+      "value": "取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "commonSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "couponAssign",
+      "value": "分配优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "ctHintCntMod",
+      "value": "内容模块未装配，无法自动选取预览样例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintEntMiss",
+      "value": "暂不支持该实体类型的预览样例自动选取（本页只支持商品与文章）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintNoArt",
+      "value": "工程内还没有文章，无法预览文章详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintNoProd",
+      "value": "工程内还没有商品，无法预览商品详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctHintProdMod",
+      "value": "商品模块未装配，无法自动选取预览样例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 样例实体提示"
+    },
+    {
+      "key": "ctImpUnavail",
+      "value": "引用反查能力未装配：本页无法列出引用这套模板的页面与实例，删除前请人工确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 引用面不可用"
+    },
+    {
+      "key": "ctImpUnpars",
+      "value": "有 %s 份文档无法解析，影响面可能不完整（这些文档仍可能引用本模板）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate: 引用面可能不完整"
+    },
+    {
+      "key": "dashActOrders",
+      "value": "订单管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页头动作（订单管理）"
+    },
+    {
+      "key": "dashActProducts",
+      "value": "商品管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页头动作"
+    },
+    {
+      "key": "dashActionPages",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页头动作"
+    },
+    {
+      "key": "dashAiDismiss",
+      "value": "收起回答",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAiHint",
+      "value": "问点什么：这两周卖得怎么样？哪几单还没发货？（Enter 发送，Shift+Enter 换行）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAiResume",
+      "value": "继续上次对话",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAiTitle",
+      "value": "问 AI（经营数据）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskCusts",
+      "value": "这个后台有多少客户？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskReviews",
+      "value": "有哪些评论在等审核？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskSales",
+      "value": "这两周卖得怎么样？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskShipDue",
+      "value": "哪几单还没发货？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashAskTraffic",
+      "value": "这周流量怎么样？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashChartTabs",
+      "value": "图表维度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 图表 Tab 组无障碍标签"
+    },
+    {
+      "key": "dashClamped",
+      "value": "（区间已按上限截取）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间被收敛时的提示（拼在日期串后面）"
+    },
+    {
+      "key": "dashColProject",
+      "value": "所属工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 最近页面列头"
+    },
+    {
+      "key": "dashGranDay",
+      "value": "天",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashGranMonth",
+      "value": "月",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashGranWeek",
+      "value": "周",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashKindArchive",
+      "value": "归档页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（归档页）"
+    },
+    {
+      "key": "dashKindArticle",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（文章）"
+    },
+    {
+      "key": "dashKindHome",
+      "value": "首页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（首页）"
+    },
+    {
+      "key": "dashKindNotSeen",
+      "value": "未找到",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（404）"
+    },
+    {
+      "key": "dashKindPage",
+      "value": "单页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（单页）"
+    },
+    {
+      "key": "dashKindSearch",
+      "value": "搜索结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（搜索结果）"
+    },
+    {
+      "key": "dashKindTag",
+      "value": "标签页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面类型标签（标签页）"
+    },
+    {
+      "key": "dashKpiNewCusts",
+      "value": "新客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: KPI 标签（区间新客）"
+    },
+    {
+      "key": "dashKpiOrders",
+      "value": "订单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间订单数 KPI"
+    },
+    {
+      "key": "dashKpiPgViews",
+      "value": "页面浏览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间全站页面浏览总量 KPI（PV）"
+    },
+    {
+      "key": "dashKpiSales",
+      "value": "销售额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 区间净销售额 KPI"
+    },
+    {
+      "key": "dashKpiShipPend",
+      "value": "待发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 待发货 KPI"
+    },
+    {
+      "key": "dashOrdersUnit",
+      "value": "单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 趋势图柱子的悬浮说明（单量单位）"
+    },
+    {
+      "key": "dashOvwUnavail",
+      "value": "部分概览数据暂不可用（对应模块未接线）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 概览数据源未接线时的提示"
+    },
+    {
+      "key": "dashPgsColPath",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面排行表头（路径）"
+    },
+    {
+      "key": "dashPgsColViews",
+      "value": "浏览量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 页面排行表头（浏览量）"
+    },
+    {
+      "key": "dashRangeCustom",
+      "value": "自定义",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：自定义区间"
+    },
+    {
+      "key": "dashRangeMonth",
+      "value": "本月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：本月（1 号起）"
+    },
+    {
+      "key": "dashRangeToday",
+      "value": "今日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：今日"
+    },
+    {
+      "key": "dashRangeWeek",
+      "value": "本周",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：本周（ISO 周，周一起）"
+    },
+    {
+      "key": "dashRangeYear",
+      "value": "本年",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：本年（1 月 1 日起）"
+    },
+    {
+      "key": "dashRankProds",
+      "value": "热销商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 排行榜 Tab：热销商品"
+    },
+    {
+      "key": "dashRankTabPgs",
+      "value": "热门页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 排行榜 Tab：热门页面"
+    },
+    {
+      "key": "dashRankTabs",
+      "value": "排行维度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 排行榜 Tab 组无障碍标签"
+    },
+    {
+      "key": "dashSalesKpi",
+      "value": "销售数据",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTabSales",
+      "value": "销售额与订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 图表 Tab：销售额与订单"
+    },
+    {
+      "key": "dashTabViews",
+      "value": "页面浏览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 图表 Tab：页面浏览"
+    },
+    {
+      "key": "dashTitle",
+      "value": "仪表盘",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html"
+    },
+    {
+      "key": "dashTitleMonth",
+      "value": "趋势（按月）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTitleWeek",
+      "value": "趋势（按周）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTopAmount",
+      "value": "销售额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（销售额）"
+    },
+    {
+      "key": "dashTopColProd",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（商品）"
+    },
+    {
+      "key": "dashTopColRank",
+      "value": "名次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（名次）"
+    },
+    {
+      "key": "dashTopQuantity",
+      "value": "销量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品表头（销量）"
+    },
+    {
+      "key": "dashTopTitle",
+      "value": "排行榜（当前区间）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 热销商品块标题"
+    },
+    {
+      "key": "dashTrendAria",
+      "value": "销售趋势柱状图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 趋势 SVG 的无障碍标签（不含粒度，粒度在标题里）"
+    },
+    {
+      "key": "dashTrendGran",
+      "value": "聚合粒度",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTrendGranHr",
+      "value": "小时",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTrendTtlDay",
+      "value": "趋势（按天）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashTrendTtlHr",
+      "value": "趋势（按小时）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "dashViewsAria",
+      "value": "页面浏览柱状图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 浏览量 SVG 的无障碍标签"
+    },
+    {
+      "key": "dashViewsUnit",
+      "value": "浏览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 浏览量柱子提示里的单位"
+    },
+    {
+      "key": "dashYesterday",
+      "value": "昨日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/dashboard.html: 时间筛选条：昨日"
+    },
+    {
+      "key": "fxAddRate",
+      "value": "手工新增汇率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxApprove",
+      "value": "确认入表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxAtPh",
+      "value": "留空 = 现在（RFC3339）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxAudits",
+      "value": "最近设置改动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxAutoSync",
+      "value": "启用每日自动同步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBaseCur",
+      "value": "站点主币种：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBaseHint",
+      "value": "在「系统设置 → 交易默认值」里修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBlockStale",
+      "value": "过期时阻断使用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxCardSync",
+      "value": "主币种与自动同步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColAt",
+      "value": "生效时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColBase",
+      "value": "基准币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColDay",
+      "value": "同步日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColDev",
+      "value": "偏离",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColPair",
+      "value": "币对",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColQuote",
+      "value": "计价币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColRate",
+      "value": "汇率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColSource",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxDevHint",
+      "value": "新汇率相对上一条偏离超过该值时暂不入表，转待人工确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxDeviation",
+      "value": "偏离阈值（%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxHistory",
+      "value": "汇率历史",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxHistoryHint",
+      "value": "只读：汇率不可编辑或删除，新值只能追加。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxIgnore",
+      "value": "忽略",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxLogs",
+      "value": "同步日志与待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxNoAudits",
+      "value": "还没有设置改动记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxNoLogs",
+      "value": "还没有同步记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxNoRates",
+      "value": "还没有该币对的汇率记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxProvider",
+      "value": "汇率提供方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxRateHint",
+      "value": "1 单位基准币种 = 该数量的计价币种；必须是正数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxSrcAuto",
+      "value": "自动同步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxSrcManual",
+      "value": "手工录入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStApproved",
+      "value": "已确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStFail",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStIgnored",
+      "value": "已忽略",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStOk",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStPending",
+      "value": "待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStaleDays",
+      "value": "过期告警天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxSub",
+      "value": "汇率是追加式历史：新汇率只影响之后的单据，已冻结单据的汇率不变。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxTitle",
+      "value": "币种与汇率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "lngAllDeleted",
+      "value": "已删除 %s 条词条（构建时回退到组件包内的中文兜底）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "lngAllSkipped",
+      "value": "%s 条词条都未能删除，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "lngBulkNoneSel",
+      "value": "没有勾选任何词条，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "lngBulkPartial",
+      "value": "已删除 %s 条，%s 条未能删除（可能已被删除）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/admin/inbound/http/admin_err.go"
+    },
+    {
+      "key": "loginCaptBusy",
+      "value": "验证码刷新过于频繁，请稍后再试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptFailed",
+      "value": "验证码加载失败，请重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptRetry",
+      "value": "点击刷新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptcha",
+      "value": "验证码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginCaptchaTtl",
+      "value": "点击刷新（%s 秒内有效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginDevHint",
+      "value": "免密码，仅本机可访问；release 模式不提供",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/login.html"
+    },
+    {
+      "key": "loginDevLogin",
+      "value": "开发环境一键登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/login.html"
+    },
+    {
+      "key": "loginFailed",
+      "value": "登录失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginNetworkErr",
+      "value": "网络异常，请重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginPassword",
+      "value": "密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginSubmit",
+      "value": "登 录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginTitle",
+      "value": "登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginUsername",
+      "value": "用户名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "logoutBtn",
+      "value": "退出登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "menuActDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColIcon",
+      "value": "图标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColPath",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColPerms",
+      "value": "权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menus.html: 列表列头"
+    },
+    {
+      "key": "menuColSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuColType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuConfirmDel",
+      "value": "确认删除？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCountPrefix",
+      "value": "（共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCountSuffix",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCreate",
+      "value": "新建菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuCreateSend",
+      "value": "创建菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuEditPrefix",
+      "value": "编辑菜单：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuEmpty",
+      "value": "还没有菜单，点右上「新建菜单」创建一个。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuExpandAll",
+      "value": "展开全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree expand all rows button"
+    },
+    {
+      "key": "menuFieldIcon",
+      "value": "图标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldParent",
+      "value": "上级菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldPath",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldPathPh",
+      "value": "如：/admin/menus",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldPerms",
+      "value": "权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menu_perm_field.html: 表单字段"
+    },
+    {
+      "key": "menuFieldRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldTitle",
+      "value": "菜单标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldTtlPh",
+      "value": "如：菜单管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFieldType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFilterEmpty",
+      "value": "没有匹配的菜单项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "menuFilterHint",
+      "value": "筛选：标题 / 路径 / 备注 / 权限点…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuFindMatched",
+      "value": "匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree matched-row badge"
+    },
+    {
+      "key": "menuFindParent",
+      "value": "上级路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree ancestor context label"
+    },
+    {
+      "key": "menuFoldAll",
+      "value": "折叠全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "menu tree collapse all rows button"
+    },
+    {
+      "key": "menuHeading",
+      "value": "菜单管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuNewTitle",
+      "value": "新建菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuParentRoot",
+      "value": "（根菜单）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuPermsEmpty",
+      "value": "没有匹配的权限点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menu_perm_field.html: 搜索空态"
+    },
+    {
+      "key": "menuPermsSearch",
+      "value": "搜索权限码或权限名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/menu_perm_field.html: 搜索框"
+    },
+    {
+      "key": "menuSaveSubmit",
+      "value": "保存修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuStatusOff",
+      "value": "禁用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuStatusOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeButton",
+      "value": "按钮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeDir",
+      "value": "目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeLink",
+      "value": "外链",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeMenu",
+      "value": "菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "menuTypeUnknown",
+      "value": "未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/menus.html"
+    },
+    {
+      "key": "myAiAudit",
+      "value": "我的工具调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myAiSessions",
+      "value": "我的 AI 会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myAiTokens",
+      "value": "我的访问令牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myAuditLead",
+      "value": "只读流水：这里是当前账号调用过的工具，按时间倒序。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的 AI 页面"
+    },
+    {
+      "key": "myCampaigns",
+      "value": "我的邮件活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myCenter",
+      "value": "个人中心",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "myCouponsTitle",
+      "value": "我的优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myNav",
+      "value": "我的",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的自助页菜单组"
+    },
+    {
+      "key": "myOrdersTitle",
+      "value": "我的订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单可见分配"
+    },
+    {
+      "key": "myPassword",
+      "value": "修改密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myProductsTitle",
+      "value": "我的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myProfile",
+      "value": "我的资料",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的资料页标题"
+    },
+    {
+      "key": "myProfileAvatar",
+      "value": "头像",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "我的资料头像字段"
+    },
+    {
+      "key": "myPurchaseTitle",
+      "value": "我的采购",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "myPwdConfirm",
+      "value": "确认新密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myPwdNew",
+      "value": "新密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myPwdOld",
+      "value": "旧密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myTplsTitle",
+      "value": "我的内容模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "navClose",
+      "value": "关闭导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navOpen",
+      "value": "打开导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navTrEmptyTitle",
+      "value": "没有可翻译的菜单文字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navTrFilterHint",
+      "value": "菜单文字 / 链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航译文筛选占位"
+    },
+    {
+      "key": "navTrFltKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航译文筛选标签"
+    },
+    {
+      "key": "navTrLangLabel",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navTrNilAction",
+      "value": "去导航菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航译文无数据出口"
+    },
+    {
+      "key": "navTrNoMatchAct",
+      "value": "清除筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航译文筛选零结果动作"
+    },
+    {
+      "key": "navTrNoMatchTtl",
+      "value": "没有匹配的菜单文字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航译文筛选零结果标题"
+    },
+    {
+      "key": "navTrNoPrjTitle",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航译文无工程标题"
+    },
+    {
+      "key": "navTrNoProjAct",
+      "value": "去页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航译文无工程出口"
+    },
+    {
+      "key": "ordAssignTitle",
+      "value": "分配订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单可见分配"
+    },
+    {
+      "key": "pActDone",
+      "value": "操作已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品页写动作成功回执（product_jump.go）"
+    },
+    {
+      "key": "pActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pAttrsTitle",
+      "value": "属性引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pBrand",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pBulkNoneSel",
+      "value": "未选择任何商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品批量动作未勾选任何行时的提示（product_jump.go）"
+    },
+    {
+      "key": "pCats",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pComboGen",
+      "value": "生成组合",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pDefImage",
+      "value": "主图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品主图字段"
+    },
+    {
+      "key": "pDesc",
+      "value": "商品描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：描述富文本字段"
+    },
+    {
+      "key": "pEditDefPrice",
+      "value": "默认价格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：默认价格字段"
+    },
+    {
+      "key": "pEditHintFields",
+      "value": "这里改的是商品自身的字段。留空的数字字段（默认价格 / 重量）表示「不设置」，不会被写成 0；主体 SKU 留空表示不改（存量编码一律不重写）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：字段口径悬浮说明"
+    },
+    {
+      "key": "pEditHintLang",
+      "value": "多语言在本页右上角进入：改的是这个商品各字段的译文，保存后前台按语言取用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：多语言入口说明"
+    },
+    {
+      "key": "pEditPrice",
+      "value": "留空即不设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：默认价格占位符"
+    },
+    {
+      "key": "pEditSku",
+      "value": "留空即不改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：SKU 占位符"
+    },
+    {
+      "key": "pEditSlug",
+      "value": "留空即不改（清空路径会让旧链接失效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：URL 段占位符"
+    },
+    {
+      "key": "pEditTitle",
+      "value": "编辑商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：标题"
+    },
+    {
+      "key": "pEditWeight",
+      "value": "留空即不设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页：重量占位符"
+    },
+    {
+      "key": "pFltReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：重置（清掉关键词与状态）"
+    },
+    {
+      "key": "pFltSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：提交按钮"
+    },
+    {
+      "key": "pHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pImages",
+      "value": "图集",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：图集"
+    },
+    {
+      "key": "pKw",
+      "value": "商品名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：关键词占位符"
+    },
+    {
+      "key": "pListEmptyFlt",
+      "value": "换个关键词或状态再试，也可以清掉筛选看全部商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表空态：筛出来是空的"
+    },
+    {
+      "key": "pListEmptyTitle",
+      "value": "还没有商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pListTagCount",
+      "value": "{n} 个",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product list tag cell count fallback"
+    },
+    {
+      "key": "pMediaAdd",
+      "value": "添加图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品图集多图控件"
+    },
+    {
+      "key": "pMediaAltPh",
+      "value": "这张图的 alt 文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品图集多图控件"
+    },
+    {
+      "key": "pMediaEmpty",
+      "value": "还没有图片。点「添加图片」从媒体库里挑 —— 上传也在媒体库里做。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品图集多图控件"
+    },
+    {
+      "key": "pMediaTitle",
+      "value": "媒体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_edit.html"
+    },
+    {
+      "key": "pMsgSaved",
+      "value": "商品已保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品编辑页保存成功的回执（无占位符）"
+    },
+    {
+      "key": "pNameCol",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pNewTplBindHint",
+      "value": "创建后在商品详情页绑定模板、预览并进入可视化自定义（只影响该商品）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pNewTplNoneHint",
+      "value": "暂无商品详情模板，将使用默认结构发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pNoMatchesTitle",
+      "value": "没有符合条件的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表空态：筛出来是空的（与「还没有商品」区分）"
+    },
+    {
+      "key": "pOptNoBrand",
+      "value": "（不指定品牌）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product brand empty option"
+    },
+    {
+      "key": "pOptNoMainCat",
+      "value": "（不指定主分类）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product primary category empty option"
+    },
+    {
+      "key": "pPrevHead",
+      "value": "详情页预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPrevHint",
+      "value": "这里用详情页模板渲染这个商品，看到的就是访客看到的样子（图集、变体分组、关联分区都在）。它只反映**已保存**的内容：改完先点保存，再点「刷新预览」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPrevNeedSave",
+      "value": "保存这个商品后，这里会显示它的详情页真实形态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPrevOpenFull",
+      "value": "新标签打开（1:1）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页预览：1:1 入口"
+    },
+    {
+      "key": "pPrevReload",
+      "value": "刷新预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "pPriceRange",
+      "value": "价格区间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pRatingDelAsk",
+      "value": "删除该条评分？商品的平均分与条数会随之重算。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pRatingHeader",
+      "value": "评分数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表评分明细条数列"
+    },
+    {
+      "key": "pRatingsEmpty",
+      "value": "这个商品还没有评分。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pRowDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pRowEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表操作列：编辑（多语言入口移入编辑页）"
+    },
+    {
+      "key": "pRowMore",
+      "value": "更多",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html"
+    },
+    {
+      "key": "pRowView",
+      "value": "查看",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/products.html"
+    },
+    {
+      "key": "pSeoDrawerHint",
+      "value": "评测按商品页的权重档案，覆盖标题、描述、关键词、内容与图片等维度。分数是提示性的：它不会拦住保存，也不会写库或改动产物。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品 SEO 抽屉：评测说明"
+    },
+    {
+      "key": "pSeoTitle",
+      "value": "SEO 检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pSlugCol",
+      "value": "URL 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pStatusAll",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表筛选：状态维度「全部」"
+    },
+    {
+      "key": "pStatusArchived",
+      "value": "已下架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品状态：已下架"
+    },
+    {
+      "key": "pStatusDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品状态：草稿"
+    },
+    {
+      "key": "pStatusLive",
+      "value": "已上架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品状态：已上架"
+    },
+    {
+      "key": "pStockLink",
+      "value": "库存明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页只读：变体表末列表头（只读页没有操作列）"
+    },
+    {
+      "key": "pSub",
+      "value": "副标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：副标题"
+    },
+    {
+      "key": "pTagsNone",
+      "value": "这个商品还没有标签。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页只读：标签空态"
+    },
+    {
+      "key": "pTplAbsentHint",
+      "value": "模板能力未装配，商品将使用默认结构发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pUnit",
+      "value": "单位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：单位"
+    },
+    {
+      "key": "pVarNew",
+      "value": "新建变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarOff",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVars",
+      "value": "变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarsEmpty",
+      "value": "这个商品还没有变体。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pVarsTitle",
+      "value": "变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pWeight",
+      "value": "重量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品字段：重量"
+    },
+    {
+      "key": "pageTrRebuild",
+      "value": "已保存 {count} 条译文。译文变更已标记全站待重建（下次构建生效）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "翻译工作台保存回执 + 全站待重建（page_jump.go）"
+    },
+    {
+      "key": "pageTrSaved",
+      "value": "已保存 {count} 条译文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "翻译工作台保存回执（page_jump.go，jump.html 取词）"
+    },
+    {
+      "key": "pdBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdBackDetail",
+      "value": "返回商品详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_seo.html"
+    },
+    {
+      "key": "pdBasicTitle",
+      "value": "基本信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdDocumentMode",
+      "value": "独立文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdHintAutoTags",
+      "value": "自动标签只读 —— 它的归属由规则重算维护，手工改会被下一次重算覆盖。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页改只读：自动标签说明"
+    },
+    {
+      "key": "pdHintRating",
+      "value": "评分是独立明细：平均值与条数由明细算出；「没有评分」与「评分 0 分」是两回事，它不参与最低评分筛选。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页改只读：评分口径说明"
+    },
+    {
+      "key": "pdHintReadonly",
+      "value": "本页是**只读**的：属性引用、分类与品牌、手工标签、变体清单、评分、SEO 检查、详情页模板的改动都在「编辑」页（商品列表行的「编辑」进入）。这里只回答这个商品由什么组成。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情页改只读：页头悬浮说明"
+    },
+    {
+      "key": "pdManageRating",
+      "value": "维护评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdManageTpl",
+      "value": "发布设置与模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdManageTplList",
+      "value": "管理模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdNoFound",
+      "value": "这个商品读不出来：链接里的商品可能在另一个工程，或者它已经被删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdNoFoundTitle",
+      "value": "商品不存在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdOnlineURL",
+      "value": "线上地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "pdOpenSeo",
+      "value": "打开 SEO 检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdPresetHint",
+      "value": "布局改动请到模板编辑器：改一次，跟随该模板的商品一起更新。想把某个商品单独改，保存结构改动时会提示你转为独立文档。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdPublishStatus",
+      "value": "发布状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "pdPublishTitle",
+      "value": "发布与模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail.html"
+    },
+    {
+      "key": "pdReapplyPreset",
+      "value": "重新套用预设（回到跟随模板）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdRenderMode",
+      "value": "渲染方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "pdTitle",
+      "value": "商品详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品详情拆页配套（列表页只留商品表）"
+    },
+    {
+      "key": "pdTplCustomize",
+      "value": "进入自定义（仅此商品）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplDocHint",
+      "value": "这是该商品自己的文档：改动只影响这一个商品，模板更新不会同步过来。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplDraftHint",
+      "value": "模板已绑定但尚未发布：先在上方完成首次发布，再进入可视化自定义。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplEdit",
+      "value": "编辑模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplModeTpl",
+      "value": "跟随模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplNoPubHint",
+      "value": "该商品还没有发布详情页：完成首次发布后可在此预览与进入可视化自定义。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplNow",
+      "value": "当前模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplPresetEdit",
+      "value": "模板已有新版本 —— 点「重新套用预设」即可跟进（会放弃本商品的独立改动）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplUndo",
+      "value": "回滚到历史版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplUndoHint",
+      "value": "回滚取该历史版本的文档重新发布（实体数据取最新）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "pdTplUndoSubmit",
+      "value": "回滚文档并重发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "permActCreate",
+      "value": "新建权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActionReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permActionSave",
+      "value": "保存修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permApiPath",
+      "value": "API 路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColApiPath",
+      "value": "API 路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColCode",
+      "value": "编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColMethod",
+      "value": "方法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColModule",
+      "value": "模块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permConfirmDel",
+      "value": "确认删除？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permCreateSend",
+      "value": "创建权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permEditTitle",
+      "value": "编辑权限点：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permEmptyTitle",
+      "value": "还没有权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html: 空态标题"
+    },
+    {
+      "key": "permFieldCode",
+      "value": "权限编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldMethod",
+      "value": "方法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldModule",
+      "value": "所属模块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldName",
+      "value": "权限名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permFieldStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permListClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permListHeading",
+      "value": "权限资源列表（共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhApiPathEx",
+      "value": "如：/api/admin/list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhCode",
+      "value": "权限编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhCodeEx",
+      "value": "如：role:list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhModule",
+      "value": "所属模块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permPhModuleEx",
+      "value": "如：admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permStatusOff",
+      "value": "禁用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permStatusOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/permissions.html"
+    },
+    {
+      "key": "prAtomicHint",
+      "value": "规则参数只取当前规则类型用得上的那一格：成本乘倍数填 multiplier，成本加价与统一售价填 amount，目标毛利率填 margin（0.3 表示 30%）。筛选集范围必须指定工程（页面顶部切换），空筛选不会全表改价；单批命中商品数有上限，超过请收紧条件。任何变体缺少成本价或算价越界时，整批应用都会被拒绝；请先在预览中查看并修正这些条目。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product atomic writes"
+    },
+    {
+      "key": "prFixedArgs",
+      "value": "amount：必填，0~9999999999.99（不看成本，全部改为此售价）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prFixedDesc",
+      "value": "统一售价 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prFixedName",
+      "value": "统一售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prFltBrandId",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltCatId",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prFltTagId",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing filter condition label"
+    },
+    {
+      "key": "prHistoryEmpty",
+      "value": "还没有调价记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "prLineChange",
+      "value": "改价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview line status"
+    },
+    {
+      "key": "prLineSame",
+      "value": "价格不变",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview line status"
+    },
+    {
+      "key": "prLineSkipped",
+      "value": "跳过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview line status"
+    },
+    {
+      "key": "prMarginArgs",
+      "value": "margin：必填，0.0001~0.95 的小数（售价 = 成本 ÷ (1 - margin)，如 0.3 表示毛利率 30%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prMarginDesc",
+      "value": "目标毛利率 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prMarginName",
+      "value": "目标毛利率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prMarkupArgs",
+      "value": "amount：必填，0~1000000000（售价 = 成本 + amount）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prMarkupDesc",
+      "value": "成本 + {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prMarkupName",
+      "value": "成本加价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prMultipleArgs",
+      "value": "multiplier：必填，0.01~100（售价 = 成本 × multiplier）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter doc"
+    },
+    {
+      "key": "prMultipleDesc",
+      "value": "成本 × {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule description"
+    },
+    {
+      "key": "prMultipleName",
+      "value": "成本乘倍数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule display name"
+    },
+    {
+      "key": "prPreviewEmpty",
+      "value": "没有可试算的变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "prRoundEnd9",
+      "value": "尾数 9（向上取到角位为 9）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundEnd99",
+      "value": "尾数 99（向上取到分为 99）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundInt",
+      "value": "向上取整到元",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundNone",
+      "value": "不舍入（四舍五入到分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin rounding option name"
+    },
+    {
+      "key": "prRoundUnknown",
+      "value": "未知尾数处理：{value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "unknown rounding value"
+    },
+    {
+      "key": "prRuleArgsBad",
+      "value": "参数不合法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin pricing rule parameter invalid"
+    },
+    {
+      "key": "prRuleUnknown",
+      "value": "未知定价规则：{type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "unknown pricing rule type"
+    },
+    {
+      "key": "prScopeFlt",
+      "value": "筛选出的商品集",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing scope label"
+    },
+    {
+      "key": "prScopeProd",
+      "value": "单个商品的全部变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing scope label"
+    },
+    {
+      "key": "prScopeSku",
+      "value": "单个 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing scope label"
+    },
+    {
+      "key": "prScopeUnknown",
+      "value": "未知作用范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "unknown pricing scope"
+    },
+    {
+      "key": "prSkipCostMiss",
+      "value": "未填成本价，按成本类规则无法计算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview skip reason"
+    },
+    {
+      "key": "prSkipOutRange",
+      "value": "计算结果为负或超过 9999999999.99",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pricing preview skip reason"
+    },
+    {
+      "key": "prodAssignTitle",
+      "value": "分配商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "pwdMismatch",
+      "value": "两次输入的新密码不一致",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "pwdOldWrong",
+      "value": "旧密码不正确",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "pwdSame",
+      "value": "新密码不能与旧密码相同",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "pwdUpdated",
+      "value": "密码已修改",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "internal/module/admin/enums/admin_enums.go"
+    },
+    {
+      "key": "redirEmptyTitle",
+      "value": "还没有重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "roleActCreate",
+      "value": "新建角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActionPerms",
+      "value": "权限分配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/roles.html"
+    },
+    {
+      "key": "roleActionReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleActionSave",
+      "value": "保存修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleBadgeSystem",
+      "value": "系统",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColCode",
+      "value": "编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleConfirmDel",
+      "value": "确认删除？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleCreateSend",
+      "value": "创建角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleEditTitle",
+      "value": "编辑角色：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleEmptyTitle",
+      "value": "还没有角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html: 空态标题"
+    },
+    {
+      "key": "roleFieldCode",
+      "value": "角色编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldName",
+      "value": "角色名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleFieldStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleListClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleListHeading",
+      "value": "角色管理（共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "rolePermActAll",
+      "value": "全选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermActNone",
+      "value": "清空",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermActSave",
+      "value": "保存权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermEmpty",
+      "value": "没有可分配的菜单，先去「菜单管理」建目录与菜单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermExpand",
+      "value": "展开全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermFold",
+      "value": "折叠全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermIntro",
+      "value": "勾选该角色可用的目录、菜单与按钮。勾选子项会自动补齐它所属的菜单与目录（不补齐会出现「接口能调、侧栏却没有入口」的分裂授权）；取消父项会同时取消其下全部子项。保存按整棵树的当前勾选做全量替换。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermNilAct",
+      "value": "去菜单管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/role_permissions.html: 权限树为空时的空态动作（去菜单管理建菜单）"
+    },
+    {
+      "key": "rolePermPhFind",
+      "value": "搜索菜单名称或权限码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermTitle",
+      "value": "权限分配：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePermToggle",
+      "value": "展开 / 收起子项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/role_permissions.html"
+    },
+    {
+      "key": "rolePhCode",
+      "value": "如：editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "rolePhKeyword",
+      "value": "关键词：编码 / 名称 / 备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleStatusOff",
+      "value": "禁用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "roleStatusOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/roles.html"
+    },
+    {
+      "key": "ruleActCreate",
+      "value": "新建数据规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActionBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarule_edit.html"
+    },
+    {
+      "key": "ruleActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleActionReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleBackToEdit",
+      "value": "返回编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "数据规则编辑页的返回入口（admin_page.go）"
+    },
+    {
+      "key": "ruleColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColDomain",
+      "value": "数据域",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColName",
+      "value": "规则名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleConditions",
+      "value": "过滤条件（条件组之间为 AND，组内按所选逻辑组合）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleConfirmDel",
+      "value": "确认删除？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleCreateSend",
+      "value": "创建规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleCreateShort",
+      "value": "新建规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleEdAddGroup",
+      "value": "+ 添加条件组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdAddRow",
+      "value": "+ 添加条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdDelGroup",
+      "value": "删除本组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdDelRow",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdDomClash",
+      "value": "新数据域与当前条件或屏蔽字段不匹配，请先调整配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "规则编辑器"
+    },
+    {
+      "key": "ruleEdFieldHint",
+      "value": "请选择字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "datarule editor: field select placeholder"
+    },
+    {
+      "key": "ruleEdFieldNeed",
+      "value": "请先选择字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "datarule editor: operator select needs field first"
+    },
+    {
+      "key": "ruleEdGroup",
+      "value": "条件组",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdLoadFail",
+      "value": "字段加载失败，请重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "规则编辑器"
+    },
+    {
+      "key": "ruleEdLoading",
+      "value": "正在加载字段，请稍候",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "规则编辑器"
+    },
+    {
+      "key": "ruleEdLogicAnd",
+      "value": "组内全部满足（AND）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdLogicOr",
+      "value": "组内任一满足（OR）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEdValueHint",
+      "value": "条件值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleEditPageTtl",
+      "value": "编辑数据规则 #",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarule_edit.html"
+    },
+    {
+      "key": "ruleEmptyTitle",
+      "value": "还没有数据规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html: 空态标题"
+    },
+    {
+      "key": "ruleFieldDomain",
+      "value": "数据域",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleFieldName",
+      "value": "规则名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleFieldRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleFieldStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleListClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleListHeading",
+      "value": "数据权限规则（共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleOmitFields",
+      "value": "屏蔽字段（查询结果中不返回这些列）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/datarule_config_editor.html"
+    },
+    {
+      "key": "ruleParenClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleParenOpen",
+      "value": "（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "rulePhDomain",
+      "value": "数据域",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleSavePlain",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarule_edit.html"
+    },
+    {
+      "key": "ruleStatusOff",
+      "value": "禁用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleStatusOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
+    },
+    {
+      "key": "seoAltCover",
+      "value": "alt 覆盖率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoAltCoverHint",
+      "value": "为每张内容图补描述性 alt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoAltCoverRule",
+      "value": "内容图 100% 有功能性 alt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoAnchorDesc",
+      "value": "锚文本描述性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoAnchorHint",
+      "value": "锚文本写清目标页主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoAnchorRule",
+      "value": "无「点击这里」类锚文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoApiLogin",
+      "value": "API 登录名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/dataforseo.html"
+    },
+    {
+      "key": "seoApiPassword",
+      "value": "API 密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/dataforseo.html"
+    },
+    {
+      "key": "seoCanon",
+      "value": "canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoCanonHint",
+      "value": "在页面 SEO 设置里显式填写 canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoCanonRule",
+      "value": "显式配置或可推导",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoClientID",
+      "value": "客户端 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoClientSecret",
+      "value": "客户端密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoCmpTable",
+      "value": "对比表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoCmpTableHint",
+      "value": "补一张对比表或矩阵（逐项对照、可据以决策），而不是把规格再列一遍",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoCmpTableRule",
+      "value": "比较型 / 购买型意图需有结构化对比表（信息型不要求）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoConfigured",
+      "value": "已配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoConnect",
+      "value": "连接 Google",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoConnected",
+      "value": "已连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoDbExt",
+      "value": "数据库扩展",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoDensityHint",
+      "value": ">3% 属堆砌，用同义词/实体词替换",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoDensityRule",
+      "value": "0.5-2.0%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoDescEmpty",
+      "value": "（未填写描述）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo serp preview placeholder"
+    },
+    {
+      "key": "seoDfs",
+      "value": "DataForSEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/dataforseo.html"
+    },
+    {
+      "key": "seoDisconnect",
+      "value": "断开连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoDupKindBrand",
+      "value": "品牌 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindCat",
+      "value": "分类 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindPage",
+      "value": "页面 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindPost",
+      "value": "文章 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupKindProd",
+      "value": "商品 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title page kind"
+    },
+    {
+      "key": "seoDupLine",
+      "value": "重复的 title（{title}）出现在 {count} 个页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo duplicate title line"
+    },
+    {
+      "key": "seoExtAvailable",
+      "value": "可安装",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtCmd",
+      "value": "初始化命令",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtEnhanced",
+      "value": "增强档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtInstalled",
+      "value": "已安装",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtName",
+      "value": "扩展",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtProfile",
+      "value": "检索档位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtStandard",
+      "value": "标准档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/extensions.html"
+    },
+    {
+      "key": "seoExtraKws",
+      "value": "次级关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoExtraKwsHint",
+      "value": "补 2-3 个语义词/长尾词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoExtraKwsRule",
+      "value": "2-3 个次级词出现",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoFormatHint",
+      "value": "改用 WebP/AVIF（图标用 SVG）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoFormatRule",
+      "value": "WebP/AVIF/SVG 占比 ≥80%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoGa4Prop",
+      "value": "GA4 属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoGoogle",
+      "value": "Google 授权",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoGradeGood",
+      "value": "良好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.good"
+    },
+    {
+      "key": "seoGradeGreat",
+      "value": "优秀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.excellent"
+    },
+    {
+      "key": "seoGradeImprove",
+      "value": "需改进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.needsWork"
+    },
+    {
+      "key": "seoGradeMissing",
+      "value": "缺失",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.missing"
+    },
+    {
+      "key": "seoGradePoor",
+      "value": "差",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.grade.poor"
+    },
+    {
+      "key": "seoGscProp",
+      "value": "GSC 属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoH1HasKw",
+      "value": "H1 含关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoH1HasKwHint",
+      "value": "在 H1 中自然带上主关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoH1HasKwRule",
+      "value": "H1 含主关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoHeadTree",
+      "value": "层级递进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoHeadTreeHint",
+      "value": "补回缺失的中间层级，避免 H2 直接跳到 H4",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoHeadTreeRule",
+      "value": "H1→H2→H3 无跳级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoHttps",
+      "value": "HTTPS",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoHttpsHint",
+      "value": "全站强制 HTTPS 并做 301 跳转",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoHttpsRule",
+      "value": "强制 HTTPS",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoImageFormat",
+      "value": "图片格式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoImageWeight",
+      "value": "图片体积",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoImgSizeHint",
+      "value": "压缩或用 WebP 变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoImgSizeRule",
+      "value": "Hero<200KB / 内容<150KB / 图标<30KB",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoInLinkCount",
+      "value": "内链数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoInLinkHint",
+      "value": "每千字加 3-5 条上下文内链",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoInLinkRule",
+      "value": "按篇幅 2-15 条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoIssueLine",
+      "value": "{label}：{actual}（基准 {benchmark}）→ {hint}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score failing check line"
+    },
+    {
+      "key": "seoKwDensity",
+      "value": "关键词密度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoKwPos",
+      "value": "关键词点位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoKwPosHint",
+      "value": "补齐缺失点位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoKwPosRule",
+      "value": "title / H1 / 首 100 词 / URL / alt / meta 六点位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoMetaCtaHint",
+      "value": "结尾加「立即选购 / 了解更多」这类动作词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoMetaCtaRule",
+      "value": "含动词型 CTA",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoMetaHasCta",
+      "value": "含行动号召",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoMetaLen",
+      "value": "描述长度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoMetaLenHint",
+      "value": "补齐到 150-160 字符，避免 SERP 截断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoMetaLenRule",
+      "value": "150-160 字符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoOutLinks",
+      "value": "外部链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoOutLinksHint",
+      "value": "引用权威来源（官方文档/研究）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoOutLinksRule",
+      "value": "≥1 条权威外链",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoParaLen",
+      "value": "段落长度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoParaLenHint",
+      "value": "拆成多段，每段一个要点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoParaLenRule",
+      "value": "单段 ≤150 词 / ≤200 字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoPropsWarn",
+      "value": "暂未能从 Google 拉取候选资源列表，可直接手填属性标识保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoSchemaExists",
+      "value": "结构化数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoSchemaHint",
+      "value": "为文章/商品补 Article/Product 结构化数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoSchemaRule",
+      "value": "按页型输出 JSON-LD",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoSecHeads",
+      "value": "标题结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecImages",
+      "value": "图片优化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecKws",
+      "value": "关键词优化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecLinks",
+      "value": "内外链",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecMeta",
+      "value": "元描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecTech",
+      "value": "页面技术",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecText",
+      "value": "内容质量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecTitle",
+      "value": "标题标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score section name"
+    },
+    {
+      "key": "seoSecretKeep",
+      "value": "已配置，留空不改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoSentLen",
+      "value": "句子长度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoSentLenHint",
+      "value": "长句拆短，降低阅读负担",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoSentLenRule",
+      "value": "长句占比 ≤20%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoSerpUrlEmpty",
+      "value": "（线上路径未知）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo serp preview placeholder"
+    },
+    {
+      "key": "seoSingleH1",
+      "value": "唯一 H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoSingleH1Hint",
+      "value": "保留一个 H1，其余降为 H2",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoSingleH1Rule",
+      "value": "恰好 1 个 H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTextLen",
+      "value": "内容长度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTextLenHint",
+      "value": "补充子主题、FAQ、案例与证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTextLenRule",
+      "value": "按查询意图分档（信息型 1500+ / 交易型 500+）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTitleEmpty",
+      "value": "（未填写标题）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo serp preview placeholder"
+    },
+    {
+      "key": "seoTitleExists",
+      "value": "标题存在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTitleKwFirst",
+      "value": "关键词位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTitleKwHint",
+      "value": "把主关键词挪到标题前 30 个字符内",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTitleKwRule",
+      "value": "主关键词出现在标题前半段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTitleLen",
+      "value": "标题长度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoTitleLenHint",
+      "value": "删掉冗余词，品牌名放末尾，关键词前置（中文按约 30 字）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTitleLenRule",
+      "value": "40-60 宽度单位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoTitleReqHint",
+      "value": "为页面填写 SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoTitleReqRule",
+      "value": "非空且长度 ≥ 20 字符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "seoUnboundOpt",
+      "value": "（未绑定）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/traffic_bindings.html"
+    },
+    {
+      "key": "seoUnset",
+      "value": "未配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
+      "key": "seoUrlClean",
+      "value": "URL 简洁",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check name"
+    },
+    {
+      "key": "seoUrlCleanHint",
+      "value": "精简 URL，去掉查询参数与大小写混用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check hint"
+    },
+    {
+      "key": "seoUrlCleanRule",
+      "value": "≤75 字符、无参数、小写短横线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "seo score check benchmark"
+    },
+    {
+      "key": "sysDefCountry",
+      "value": "默认国家",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "字段：默认国家"
+    },
+    {
+      "key": "sysFieldDefCurr",
+      "value": "默认货币",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "字段：默认货币"
+    },
+    {
+      "key": "sysFieldDefLang",
+      "value": "默认语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "字段：默认语言"
+    },
+    {
+      "key": "sysGroupMissing",
+      "value": "配置分组缺失，请先执行数据库迁移（make migrate）后再打开本页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "分组缺失提示"
+    },
+    {
+      "key": "sysLangURLMode",
+      "value": "语言 URL 方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "字段：语言 URL 方案"
+    },
+    {
+      "key": "sysLocaleSec",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "分组标题：语言"
+    },
+    {
+      "key": "sysSaved",
+      "value": "系统设置已保存（全局默认值立即对读取方生效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "保存成功回执"
+    },
+    {
+      "key": "sysSectionTrade",
+      "value": "交易默认值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "分组标题：交易默认值"
+    },
+    {
+      "key": "sysSubmit",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "保存按钮"
+    },
+    {
+      "key": "sysTitle",
+      "value": "系统设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "系统设置页标题"
+    },
+    {
+      "key": "sysWriteNoJs",
+      "value": "保存设置需要启用 JavaScript。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "System settings JSON form"
+    },
+    {
+      "key": "tagActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagEmptyTitle",
+      "value": "还没有标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagHits",
+      "value": "命中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagKindCol",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagManualKind",
+      "value": "手工",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "tag kind label"
+    },
+    {
+      "key": "tagNameCol",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagNewArgs",
+      "value": "days：必填，1~365 的整数（上架时间以 products.published_at 为准）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter doc"
+    },
+    {
+      "key": "tagNewDesc",
+      "value": "上架 {days} 天内",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagNewName",
+      "value": "新品（上架 N 天内）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule display name"
+    },
+    {
+      "key": "tagPriceArgs",
+      "value": "minPrice / maxPrice：至少给一个，0~1000000000 的非负数，minPrice ≤ maxPrice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter doc"
+    },
+    {
+      "key": "tagPriceBoth",
+      "value": "价格 {min} ~ {max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagPriceMax",
+      "value": "价格 ≤ {max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagPriceMin",
+      "value": "价格 ≥ {min}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagPriceName",
+      "value": "价格区间（存在启用变体落在区间内）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule display name"
+    },
+    {
+      "key": "tagRecalcAt",
+      "value": "重算时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagRecalcNone",
+      "value": "未按规则重算过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "tag recalc time placeholder"
+    },
+    {
+      "key": "tagRuleArgsBad",
+      "value": "参数不合法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter invalid"
+    },
+    {
+      "key": "tagRuleCol",
+      "value": "规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagRuleKind",
+      "value": "自动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "tag kind label"
+    },
+    {
+      "key": "tagRulesNote",
+      "value": "自动标签可选的内置规则与参数（只读）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tagSaleArgs",
+      "value": "无参数（留空即 {}）；命中条件为存在启用变体且对比价高于售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule parameter doc"
+    },
+    {
+      "key": "tagSaleDesc",
+      "value": "有划线价（对比价高于售价）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule description"
+    },
+    {
+      "key": "tagSaleName",
+      "value": "促销（有划线价）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "builtin tag rule display name"
+    },
+    {
+      "key": "themeActDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeActionCfg",
+      "value": "设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeActivate",
+      "value": "激活",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeActive",
+      "value": "激活中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeCreate",
+      "value": "新建主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeCreatedAt",
+      "value": "创建时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeDelPrefix",
+      "value": "确定删除主题「",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeDelSuffix",
+      "value": "」？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeHeading",
+      "value": "主题管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeInactive",
+      "value": "未激活",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeNameHint",
+      "value": "主题名称，如：春季促销版",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeNameLabel",
+      "value": "主题名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "themeNoProject",
+      "value": "请先在「页面」里创建一个站点工程，再管理主题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeTableAria",
+      "value": "主题列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "themeUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
+      "key": "tplActionsTitle",
+      "value": "发布动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "tplAssignTitle",
+      "value": "分配内容模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "可见分配"
+    },
+    {
+      "key": "tplDepsMiss",
+      "value": "详情页模板能力未装配（缺少内容模板或自动发布契约）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product/inbound/http: 详情页模板页依赖未装配（五个写入口经 ?err= 回带）"
+    },
+    {
+      "key": "tplHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplManageList",
+      "value": "管理模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "tplNameLabel",
+      "value": "新模板名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplNamedActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplNamesEmpty",
+      "value": "还没有模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplPrevHint",
+      "value": "预览在浏览器新标签页里打开渲染结果 —— 看到的就是发布会产出的字节。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplPublishTitle",
+      "value": "发布详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/product_detail_template.html"
+    },
+    {
+      "key": "trEmptyTitle",
+      "value": "没有可翻译文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "trErrCtxBad",
+      "value": "语境非法：不是商品域的可翻译字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trErrShapeScope",
+      "value": "译文形态与原文不一致：原文含 HTML 标签时译文也必须含标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trErrSrcSkipped",
+      "value": "原文不参与翻译（空串、纯数字或纯符号）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trErrTgtEmpty",
+      "value": "译文不能为空",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation row validation"
+    },
+    {
+      "key": "trHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "trProductAlts",
+      "value": "图片 alt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trSavedMarkFail",
+      "value": "已保存 {n} 条译文，但未能标记页面待重建 —— 请手动重新发布一次，否则前台仍是旧译文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation saved but stale mark failed"
+    },
+    {
+      "key": "trSavedNone",
+      "value": "没有需要写入的变化。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation nothing to write"
+    },
+    {
+      "key": "trSavedNote",
+      "value": "已保存 {n} 条译文；译文变更已标记待重建（下次构建生效）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "product translation saved note"
+    },
+    {
+      "key": "trTypeAttr",
+      "value": "商品属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeBrand",
+      "value": "商品品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeCat",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeProd",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "trTypeTag",
+      "value": "商品标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable entity type label"
+    },
+    {
+      "key": "uiActCancel",
+      "value": "取消",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActDel",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：行内删除（行已指明实体，按钮不再重复实体名）"
+    },
+    {
+      "key": "uiActEdit",
+      "value": "编辑",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActPrev",
+      "value": "预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：预览（行内不重复实体名）"
+    },
+    {
+      "key": "uiActSave",
+      "value": "保存",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "会员等级编辑页"
+    },
+    {
+      "key": "uiActionCancel",
+      "value": "取消",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionCreate",
+      "value": "新建",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：行内删除（行已指明实体，按钮不再重复实体名）"
+    },
+    {
+      "key": "uiActionEdit",
+      "value": "编辑",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActionPages",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用入口：页面管理"
+    },
+    {
+      "key": "uiActionReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用动作：筛选重置"
+    },
+    {
+      "key": "uiActionSave",
+      "value": "保存",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/admin/enums"
+    },
+    {
+      "key": "uiActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：操作列表头"
+    },
+    {
+      "key": "uiBulkDel",
+      "value": "批量删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：批量删除动作"
+    },
+    {
+      "key": "uiBulkDelete",
+      "value": "批量删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：批量删除动作"
+    },
+    {
+      "key": "uiBulkSel",
+      "value": "已选 {n} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：选中计数（{n} 由前端替换）"
+    },
+    {
+      "key": "uiBulkSelectAll",
+      "value": "全选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列表头：全选勾选框的无障碍标签"
+    },
+    {
+      "key": "uiBulkSelectRow",
+      "value": "选择该行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列：行勾选框的无障碍标签"
+    },
+    {
+      "key": "uiBulkSelected",
+      "value": "已选 {n} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：选中计数（{n} 由前端替换）"
+    },
+    {
+      "key": "uiColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：操作列表头"
+    },
+    {
+      "key": "uiFieldKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：关键词筛选标签"
+    },
+    {
+      "key": "uiFieldKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：关键词筛选标签"
+    },
+    {
+      "key": "uiFieldProj",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：页头的站点工程选择标签"
+    },
+    {
+      "key": "uiFieldProject",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用字段：页头的站点工程选择标签"
+    },
+    {
+      "key": "uiFilterOptAll",
+      "value": "（全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：下拉筛选项的「不过滤」分支"
+    },
+    {
+      "key": "uiFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：清掉全部筛选条件（筛选栏与「筛出来是空的」空态共用）"
+    },
+    {
+      "key": "uiFilterSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：筛选栏的提交按钮（商品域四个子列表页共用）"
+    },
+    {
+      "key": "uiFltEmptyHint",
+      "value": "换个关键词再试，或清掉筛选看全部。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：筛选无结果时的空态描述（与 .empty-actions 里的重置按钮同现）"
+    },
+    {
+      "key": "uiFltOptAll",
+      "value": "（全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：下拉筛选项的「不过滤」分支"
+    },
+    {
+      "key": "uiFltReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：清掉全部筛选条件（筛选栏与「筛出来是空的」空态共用）"
+    },
+    {
+      "key": "uiFltSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：筛选栏的提交按钮（商品域四个子列表页共用）"
+    },
+    {
+      "key": "uiHelp",
+      "value": "查看说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "通用：页头说明按钮的无障碍标签"
+    },
+    {
+      "key": "uiLoadFailDesc",
+      "value": "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html · admin/coupons.html · admin/returns.html: 装载失败空态的说明句（指向页顶归口提示）"
+    },
+    {
+      "key": "uiLoadFailTitle",
+      "value": "这一页的数据没能读出来",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html · admin/coupons.html · admin/returns.html: 列表装载失败时的空态标题（替代「还没有数据」那一档）"
+    },
+    {
+      "key": "uiLocaleEmpty",
+      "value": "还没有语言清单。至少保留一种语言，且默认语言必须启用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 语言清单空态提示"
+    },
+    {
+      "key": "uiLocaleEnabled",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 行内「启用」勾选框文案"
+    },
+    {
+      "key": "uiLocalePhLang",
+      "value": "语言码，如 zh-CN",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 语言码输入框 placeholder"
+    },
+    {
+      "key": "uiSelectAllRows",
+      "value": "全选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列表头：全选勾选框的无障碍标签"
+    },
+    {
+      "key": "uiSelectListRow",
+      "value": "选择该行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表首列：行勾选框的无障碍标签"
+    },
+    {
+      "key": "uiViewCards",
+      "value": "卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiViewList",
+      "value": "列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiViewLoading",
+      "value": "加载中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiViewToggle",
+      "value": "切换视图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    }
+  ]
+}

@@ -1,0 +1,5510 @@
+{
+  "module": "order",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAlreadyRfd",
+      "value": "订单已退款，不能再操作",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCancelWhyReq",
+      "value": "请填写取消原因",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCarrierBad",
+      "value": "承运商状态只能是启用或停用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrCarrierDup",
+      "value": "该承运商代码已被占用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrCarrierMiss",
+      "value": "承运商不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrCouponInUse",
+      "value": "该优惠码已有核销记录，不能删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCouponMinSub",
+      "value": "订单金额未达到该优惠码的使用门槛",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCouponMiss",
+      "value": "优惠码不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCouponUsedUp",
+      "value": "优惠码已被用完",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnBadTarget",
+      "value": "目标状态不合法，本次没有处理任何优惠码。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/coupon_page_handle.go"
+    },
+    {
+      "key": "ErrCpnBadType",
+      "value": "优惠类型只支持按比例折扣或固定金额",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnBadVal",
+      "value": "优惠值不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnBadWindow",
+      "value": "生效时间不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnCodeDup",
+      "value": "这个优惠码已经存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnNeedCode",
+      "value": "请填写优惠码",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnNotYet",
+      "value": "优惠码尚未开始",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnUserCap",
+      "value": "你已使用过该优惠码",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCustEmailBad",
+      "value": "客户邮箱格式不正确",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCustEmailReq",
+      "value": "请填写客户邮箱",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrItemLimitHit",
+      "value": "单笔订单的商品项超出上限",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrNoteTooLong",
+      "value": "备注内容过长",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdBadParam",
+      "value": "参数不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdCouponExp",
+      "value": "优惠码已过期",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdCouponOff",
+      "value": "优惠码已停用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdCurrUnk",
+      "value": "该币种不在系统货币字典里（可能已被停用），请重新选择",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "建单币种白名单校验"
+    },
+    {
+      "key": "ErrOrdFrozen",
+      "value": "订单已冻结，无法修改",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdInternal",
+      "value": "操作失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdItemsNeed",
+      "value": "订单至少需要一个商品项",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoCancel",
+      "value": "只有未发货的订单可以取消",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoLines",
+      "value": "订单缺少商品项，数据不完整",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoRefund",
+      "value": "只有已付款的订单可以退款",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoReturn",
+      "value": "该订单当前状态不支持退货",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoShip",
+      "value": "只有已付款的订单可以发货",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdOrderMiss",
+      "value": "订单不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdPayChan",
+      "value": "支付未成功，请稍后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdProjNeed",
+      "value": "缺少站点工程",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdQtyBad",
+      "value": "商品数量必须为正整数",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdShipWhReq",
+      "value": "请指定这一行从哪个仓发货",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdStatusBad",
+      "value": "订单状态取值不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdStockLow",
+      "value": "库存不足，无法下单",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdStockNA",
+      "value": "库存服务暂时不可用，请稍后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdVarMiss",
+      "value": "商品规格不存在或已下架",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdWasVoid",
+      "value": "订单已取消，不能再操作",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrderNoBad",
+      "value": "订单号格式不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrderNoTaken",
+      "value": "订单号已被占用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrPayMethodReq",
+      "value": "缺少支付方式",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNeedItems",
+      "value": "请至少选择一件要退的商品",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNeedWhy",
+      "value": "请填写拒绝原因",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNoCancel",
+      "value": "该申请已进入处理流程，无法撤销",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNoReceive",
+      "value": "该申请不在待收货状态（或已完成）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNoReview",
+      "value": "该申请不在待审核状态",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnMiss",
+      "value": "退货申请不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnQtyBad",
+      "value": "退货数量必须是正整数",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnQtyHit",
+      "value": "退货数量超过可退数量",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnWhyReq",
+      "value": "请说明退货原因",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrShipKeyClash",
+      "value": "重复的发货请求",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrShipLinesReq",
+      "value": "请至少选择一行发货明细",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrShipQtyHit",
+      "value": "发货数量超过订单数量",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrShipTplBad",
+      "value": "跟踪页模板只能使用 {tracking_no} 占位符",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTransition",
+      "value": "订单当前状态不支持该操作",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgCpnCreated",
+      "value": "优惠码已创建",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgCpnDeleted",
+      "value": "优惠码已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgCpnUpdated",
+      "value": "优惠码已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgNoteUpdated",
+      "value": "备注已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdCancelled",
+      "value": "订单已取消",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdChanged",
+      "value": "订单状态已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdCreateOk",
+      "value": "订单已创建",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdPaid",
+      "value": "支付成功，订单已确认",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdRefunded",
+      "value": "订单已退款",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgRetCanceled",
+      "value": "退货申请已撤销",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgRetRequested",
+      "value": "退货申请已提交，等待审核",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgReturnAppr",
+      "value": "退货申请已同意",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgReturnRecvd",
+      "value": "退货已入库，退款完成",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgReturnReject",
+      "value": "退货申请已拒绝",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "carrierActive",
+      "value": "启用中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierCodePh",
+      "value": "如 SF / YTO（工程内唯一，大小写不敏感）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierColCode",
+      "value": "代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierColSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierCreate",
+      "value": "新建承运商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierDisabled",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierListLead",
+      "value": "承运商（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierNamePh",
+      "value": "如 顺丰速运",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierNilHead",
+      "value": "还没有承运商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierTitle",
+      "value": "承运商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierTrackUrl",
+      "value": "跟踪页模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "cpnActionBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "cpnActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnActionEdit",
+      "value": "修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnBulkDelAsk",
+      "value": "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条删除确认"
+    },
+    {
+      "key": "cpnBulkDelete",
+      "value": "批量删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条「批量删除」按钮"
+    },
+    {
+      "key": "cpnBulkFlipAsk",
+      "value": "把选中的优惠码改成上面选的状态？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "优惠码页批量启停按钮的二次确认（data-confirm）"
+    },
+    {
+      "key": "cpnBulkTarget",
+      "value": "目标状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条「目标状态」下拉标签"
+    },
+    {
+      "key": "cpnBulkToggle",
+      "value": "批量启停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条「批量启停」按钮"
+    },
+    {
+      "key": "cpnCodeAria",
+      "value": "券码（不可修改）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColCode",
+      "value": "券码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColDiscount",
+      "value": "折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColMinSubtot",
+      "value": "门槛",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColPerUser",
+      "value": "每人限次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColUsage",
+      "value": "已用 / 上限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColUsed",
+      "value": "已用 / 上限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "cpnColWindow",
+      "value": "时间窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnCreateSubmit",
+      "value": "新建优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnDelConfirm",
+      "value": "删除该优惠码？有核销记录的券会被拒绝，请改用停用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnDetailHead",
+      "value": "修改优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnDetailSubmit",
+      "value": "保存修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnDiscountYuan",
+      "value": "{value} 元",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon amount label"
+    },
+    {
+      "key": "cpnEditMinHint",
+      "value": "使用门槛（分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnEditPhEndsAt",
+      "value": "结束时间（留空 = 不限），如 2026-01-31 23:59",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnEditPhName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnEditPhRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html: 编辑抽屉 remark 字段标签（原先只有 placeholder）"
+    },
+    {
+      "key": "cpnEditValHint",
+      "value": "折扣值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnErrPrefix",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFilterClear",
+      "value": "清掉筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFilterSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFixedOff",
+      "value": "减 {value} 元",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount label: fixed"
+    },
+    {
+      "key": "cpnForeignProj",
+      "value": "这张优惠码不属于当前选中的站点工程，请切回它所属的工程再操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon page parameter-level notice"
+    },
+    {
+      "key": "cpnFormBadId",
+      "value": "优惠码编号不合法，请回到列表页重新操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon page parameter-level notice"
+    },
+    {
+      "key": "cpnFormDisabled",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon form status option: disabled"
+    },
+    {
+      "key": "cpnFormEnabled",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon form status option: enabled"
+    },
+    {
+      "key": "cpnGuestUse",
+      "value": "匿名访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon redemption anonymous user"
+    },
+    {
+      "key": "cpnHeading",
+      "value": "优惠码管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListEmptyPrj",
+      "value": "这个工程还没有优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListHeading",
+      "value": "优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListNilNoPrj",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListSumLead",
+      "value": "（共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListSumTail",
+      "value": " 张）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnMaxUsesHint",
+      "value": "总次数上限（0 = 不限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html: 编辑抽屉 maxUses 字段标签（原先只有 placeholder）"
+    },
+    {
+      "key": "cpnNewMinHint",
+      "value": "使用门槛（分，0 = 无门槛）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNewPhCode",
+      "value": "券码（工程内唯一，如 SAVE20）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNewPhName",
+      "value": "名称（如 双十一全场券）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNewValHint",
+      "value": "折扣值（必填，单位见下）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNilByStatus",
+      "value": "这个状态下没有优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoLimitBold",
+      "value": "不限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoMatchLead",
+      "value": "没有匹配「",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoMatchTail",
+      "value": "」的优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoProjLink",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNotStarted",
+      "value": "未开始",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: not started"
+    },
+    {
+      "key": "cpnPctOff",
+      "value": "减 {value}%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount label: percent"
+    },
+    {
+      "key": "cpnPhEndsAt",
+      "value": "结束时间（留空 = 不限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhKwShort",
+      "value": "券码 / 名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnPhMaxUses",
+      "value": "总次数上限（0 = 不限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhPerUserMax",
+      "value": "每人限次（0 = 不限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhRemark",
+      "value": "备注（活动说明 / 内部口径）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhStartsAt",
+      "value": "开始时间（留空 = 不限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnRedemptions",
+      "value": "核销记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnStartAtHint",
+      "value": "开始时间（留空 = 不限），如 2026-01-01 09:00",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnStatusAllOpt",
+      "value": "（状态：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnStatusExp",
+      "value": "已过期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: expired"
+    },
+    {
+      "key": "cpnStatusOff",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnStatusOn",
+      "value": "生效中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: enabled"
+    },
+    {
+      "key": "cpnStatusUsedUp",
+      "value": "已用完",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: exhausted"
+    },
+    {
+      "key": "cpnTypeFixed",
+      "value": "固定金额（单位：分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount type option: fixed"
+    },
+    {
+      "key": "cpnTypePercent",
+      "value": "按比例（折扣力度 1..100）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount type option: percent"
+    },
+    {
+      "key": "cpnUnknownLead",
+      "value": "（未知状态：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 未知状态文案 ①（拼接段，英文以空格结尾）"
+    },
+    {
+      "key": "cpnUnknownTail",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 未知状态文案 ②"
+    },
+    {
+      "key": "cpnUnlimited",
+      "value": "不限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "cpnUseColTime",
+      "value": "核销时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseColUser",
+      "value": "核销人 userId",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseDiscount",
+      "value": "抵扣金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseEmpty",
+      "value": "这张券还没有被核销过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseHeading",
+      "value": "核销记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseOrderNo",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseTotalLead",
+      "value": "共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseTotalMid",
+      "value": " 条，下面列出最近 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseTotalTail",
+      "value": " 条。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUserCapHint",
+      "value": "每人限次（0 = 不限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html: 编辑抽屉 perUserLimit 字段标签（原先只有 placeholder）"
+    },
+    {
+      "key": "cpnWriteNoJs",
+      "value": "本页的新建、修改、删除与批量动作需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "优惠码页 noscript 提示（新建/编辑/列表三个片段的 <noscript>）"
+    },
+    {
+      "key": "odAdjNew",
+      "value": "记调整单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceHint",
+      "value": "换品会释放旧的预占并预占新 SKU，留一条不可改删的原购记录；不影响已发包裹。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceItem",
+      "value": "原订单行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceQty",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceSku",
+      "value": "新 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceVar",
+      "value": "新变体 ID（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReshipHint",
+      "value": "补发件数 > 0 的行会单独生成一个补发出库单；订单转「补发中」。仓库发包时才扣库存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReshipQty",
+      "value": "补发件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetWhPh",
+      "value": "选择落仓（良品必选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipping",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjDay",
+      "value": "记账日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjEmpty",
+      "value": "还没有调整单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjHint",
+      "value": "晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjTitle",
+      "value": "完结后调整单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountBase",
+      "value": "主币种合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountFX",
+      "value": "冻结汇率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountTax",
+      "value": "税",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountTitle",
+      "value": "金额拆解与利润",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountTotal",
+      "value": "订单合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmtDisc",
+      "value": "优惠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmtShip",
+      "value": "客户运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmtSub",
+      "value": "商品小计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnAdjust",
+      "value": "完结后调整单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnDispatch",
+      "value": "分包推单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnFinish",
+      "value": "完结订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnRefundNR",
+      "value": "退款不退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnReplace",
+      "value": "凭证换品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnReship",
+      "value": "补发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrDiscount",
+      "value": "优惠（分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipAddr",
+      "value": "收货地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipFee",
+      "value": "客户运费（分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipName",
+      "value": "收件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipPhone",
+      "value": "电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeEmpty",
+      "value": "这一单还没有费用记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeKind",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeOther",
+      "value": "其他费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeePay",
+      "value": "支付手续费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeReason",
+      "value": "原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeRefund",
+      "value": "退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeReturnShip",
+      "value": "退货运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeTitle",
+      "value": "费用与退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFrozenAt",
+      "value": "冻结时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeListKeywordPh",
+      "value": "订单号 / 客户 / 运单号 / 承运商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvByPay",
+      "value": "支付方式拆解",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvBySource",
+      "value": "来源拆解",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvDay",
+      "value": "日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEmpty",
+      "value": "这段时间没有已结算订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEstList",
+      "value": "预估利润（未完结）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEstProfit",
+      "value": "预估利润",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEstimated",
+      "value": "预估（未完结 · 不相加）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvItem",
+      "value": "项目",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvLoss",
+      "value": "亏损订单（已结算）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvNoLoss",
+      "value": "没有亏损订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvOpen",
+      "value": "查看",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvOrderNo",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvOrders",
+      "value": "订单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvPay",
+      "value": "支付方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvProfit",
+      "value": "利润",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSales",
+      "value": "销售额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSettled",
+      "value": "已结算（完结 · 冻结利润）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSlow",
+      "value": "滞销榜（销量最低）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSource",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvTitle",
+      "value": "订单概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvTrend",
+      "value": "已结算收入趋势",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvUnits",
+      "value": "销量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvValue",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvWf",
+      "value": "利润瀑布（已结算）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oePkgEmpty",
+      "value": "这一单还没有分包。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oePkgTitle",
+      "value": "包裹与出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitAmount",
+      "value": "利润",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitCost",
+      "value": "净出库成本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitEst",
+      "value": "预估（未完结）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitFee",
+      "value": "手续费及其他",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitFrozen",
+      "value": "冻结（已完结）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitMode",
+      "value": "口径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitRefund",
+      "value": "退款合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitShip",
+      "value": "实际运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeRetEmpty",
+      "value": "这一单没有售后记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeRetNo",
+      "value": "退货单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeRetTitle",
+      "value": "售后（退货）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetCarriers",
+      "value": "承运商管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetCoupons",
+      "value": "优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetHint",
+      "value": "修改只影响之后的订单；已下单订单按各自冻结快照。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetPrefix",
+      "value": "订单号前缀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetRemind",
+      "value": "待完结提醒（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetReturn",
+      "value": "退货窗口（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetSub",
+      "value": "支付与售后时长、订单号规则；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetTiming",
+      "value": "支付与售后",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetTitle",
+      "value": "订单设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetUnpaid",
+      "value": "未支付自动取消（分钟）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "ordActionCancel",
+      "value": "取消订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordActionCreate",
+      "value": "代客建单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 列表页工具条「代客建单」入口"
+    },
+    {
+      "key": "ordActionNoPerm",
+      "value": "你没有执行该动作的权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "ordActionRefund",
+      "value": "退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordActionView",
+      "value": "查看详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAdminNotePh",
+      "value": "这单的来龙去脉（如「电话单，客户要求顺丰」）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 后台备注输入框占位符"
+    },
+    {
+      "key": "ordAllSources",
+      "value": "全部来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "ordAmtClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtDiscount",
+      "value": " · 优惠 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtShipping",
+      "value": " · 运费 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtSubtotal",
+      "value": "（小计 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtTax",
+      "value": " · 税 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordBillingAddr",
+      "value": "账单地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordBulkAllDone",
+      "value": "%s %s 个%s。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkCancel",
+      "value": "批量取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条「批量取消」按钮"
+    },
+    {
+      "key": "ordBulkConfirm",
+      "value": "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单列表页批量流转按钮的二次确认（data-confirm）"
+    },
+    {
+      "key": "ordBulkDone",
+      "value": "已处理 {count} 个订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkNone",
+      "value": "没有选中任何订单，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkNoneSel",
+      "value": "没有勾选任何%s。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkPart",
+      "value": "已处理 {done} 个订单，另有 {skipped} 个被跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkPartial",
+      "value": "%s %s 个%s，跳过 %s 个（状态不允许或已不存在）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkSkip",
+      "value": "没有订单被处理：{skipped} 个被跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkSkipAll",
+      "value": "0 个%s%s，%s 个被跳过（状态不允许或已不存在）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkStatus",
+      "value": "批量流转",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条「批量流转」按钮"
+    },
+    {
+      "key": "ordBulkTarget",
+      "value": "目标状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条「目标状态」下拉标签"
+    },
+    {
+      "key": "ordBulkVoidAsk",
+      "value": "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量取消确认"
+    },
+    {
+      "key": "ordCancelled",
+      "value": "订单已取消，未发货部分库存已归还。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCarrierSaved",
+      "value": "承运商已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColAmount",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColCreatedAt",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColCustomer",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColFul",
+      "value": "履约",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "ordColLineSub",
+      "value": "行小计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColLineTax",
+      "value": "税",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColLineTotal",
+      "value": "行合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColOrderNo",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColPayment",
+      "value": "支付方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColQuantity",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "ordColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColUnitPrice",
+      "value": "单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColVariant",
+      "value": "规格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordCpCreated",
+      "value": "优惠码已创建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCpDeleted",
+      "value": "优惠码已删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCpUpdated",
+      "value": "优惠码已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCreatedVia",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "ordCustNamePh",
+      "value": "电话单 / 线下单建议填上，列表的「客户」列才认得出人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户姓名输入框占位符"
+    },
+    {
+      "key": "ordDtlAdminNote",
+      "value": "后台备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlAmount",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCancelWhy",
+      "value": "取消原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCreatedAt",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCustNote",
+      "value": "客户备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCustomer",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlDoneAt",
+      "value": "完成时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlHeading",
+      "value": "订单详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlNotFilled",
+      "value": "（未填写）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlPaidAt",
+      "value": "付款时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlPay",
+      "value": "支付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlPayTxn",
+      "value": " · 通道流水号 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlSalesTtl",
+      "value": "销售概览",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ordDtlTotal",
+      "value": " 合计 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlVia",
+      "value": "入口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordErrPrefix",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordFieldProject",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "ordFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordFilterSales",
+      "value": "已成交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/orders.html"
+    },
+    {
+      "key": "ordFilterSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordFulCancelled",
+      "value": "已取消",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulException",
+      "value": "履约异常",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulFailed",
+      "value": "履约失败",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulPaid",
+      "value": "待发货",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulPartial",
+      "value": "部分发货",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulPending",
+      "value": "待履约",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulReceived",
+      "value": "已收货",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulRefunded",
+      "value": "已退款",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulReship",
+      "value": "换货补发",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulRetDone",
+      "value": "退货完成",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulReturned",
+      "value": "已退货",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulShipped",
+      "value": "已发货",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordHeading",
+      "value": "订单管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemsEmpty",
+      "value": "这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemsHeading",
+      "value": "订单项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLineDiscount",
+      "value": "优惠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLineMaxLead",
+      "value": "一次最多 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细行上限提示 ①（拼接段，中文以空格结尾）"
+    },
+    {
+      "key": "ordLineMaxTail",
+      "value": " 行明细，需要更多请分单建立。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细行上限提示 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "ordLinesAddRow",
+      "value": "添加明细行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细区「添加明细行」按钮"
+    },
+    {
+      "key": "ordListEmptyPrj",
+      "value": "这个工程还没有订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordListNilNoPrj",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsColFrom",
+      "value": "从",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsColOper",
+      "value": "操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsColTo",
+      "value": "到",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsEmpty",
+      "value": "这一单还没有任何流转记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsHeading",
+      "value": "状态流转链",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsOperType",
+      "value": "操作人类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordNewAccount",
+      "value": "客户账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「客户账号」"
+    },
+    {
+      "key": "ordNewActBack",
+      "value": "返回订单列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单底部「返回」按钮"
+    },
+    {
+      "key": "ordNewActSubmit",
+      "value": "创建订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单底部「创建订单」提交按钮"
+    },
+    {
+      "key": "ordNewAddress",
+      "value": "详细地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 详细地址字段标签"
+    },
+    {
+      "key": "ordNewAdminNote",
+      "value": "后台备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 后台备注字段标签"
+    },
+    {
+      "key": "ordNewAmount",
+      "value": "金额与优惠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「金额与优惠」"
+    },
+    {
+      "key": "ordNewBillName",
+      "value": "账单联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 账单联系人字段标签"
+    },
+    {
+      "key": "ordNewBillPhone",
+      "value": "账单电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 账单电话字段标签"
+    },
+    {
+      "key": "ordNewBilling",
+      "value": "账单地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「账单地址」"
+    },
+    {
+      "key": "ordNewCity",
+      "value": "市",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 市字段标签"
+    },
+    {
+      "key": "ordNewColQty",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细表头「数量」列"
+    },
+    {
+      "key": "ordNewColVar",
+      "value": "变体（商品 · SKU）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细表头「变体」列"
+    },
+    {
+      "key": "ordNewCountry",
+      "value": "国家 / 地区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 国家/地区字段标签（收货与账单共用）"
+    },
+    {
+      "key": "ordNewCoupon",
+      "value": "优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 优惠码字段标签"
+    },
+    {
+      "key": "ordNewCurrDef",
+      "value": "用站点默认币",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "代客建单页：币种下拉的默认项"
+    },
+    {
+      "key": "ordNewCurrency",
+      "value": "订单币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "代客建单页：订单币种下拉"
+    },
+    {
+      "key": "ordNewCustName",
+      "value": "客户姓名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户姓名字段标签"
+    },
+    {
+      "key": "ordNewCustPhone",
+      "value": "客户电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户电话字段标签"
+    },
+    {
+      "key": "ordNewCustomer",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「客户」"
+    },
+    {
+      "key": "ordNewDistrict",
+      "value": "区 / 县",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 区县字段标签"
+    },
+    {
+      "key": "ordNewEmail",
+      "value": "客户邮箱（必填）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户邮箱字段标签"
+    },
+    {
+      "key": "ordNewErrPrefix",
+      "value": "建单未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 提交失败时页顶错误前缀"
+    },
+    {
+      "key": "ordNewErrorHint",
+      "value": "标红的字段需要修正后再提交，其余内容已经保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 提交失败时字段级错误提示"
+    },
+    {
+      "key": "ordNewHeading",
+      "value": "代客建单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 页头标题"
+    },
+    {
+      "key": "ordNewHintCurr",
+      "value": "外币单按当前汇率写一份快照；没有配汇率也能下单，报表里显示「未固化」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "代客建单页：币种说明"
+    },
+    {
+      "key": "ordNewItems",
+      "value": "商品明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「商品明细」"
+    },
+    {
+      "key": "ordNewOptAvail",
+      "value": "可用 %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 变体下拉选项的可用量（Go 侧拼接，order_create_page_handle.go）"
+    },
+    {
+      "key": "ordNewOptChoose",
+      "value": "请选择 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 变体下拉的默认选项"
+    },
+    {
+      "key": "ordNewPayMethod",
+      "value": "支付方式（码）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式码字段标签"
+    },
+    {
+      "key": "ordNewPayTitle",
+      "value": "支付方式（展示名）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式展示名字段标签"
+    },
+    {
+      "key": "ordNewPayment",
+      "value": "支付与备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「支付与备注」"
+    },
+    {
+      "key": "ordNewPhCoupon",
+      "value": "可选；填了以服务端试算为准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 优惠码输入框占位符"
+    },
+    {
+      "key": "ordNewPhEmail",
+      "value": "客户联系用邮箱，如 customer@example.com",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户邮箱输入框占位符"
+    },
+    {
+      "key": "ordNewPhPayTtl",
+      "value": "如 PayPal（模拟）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式展示名输入框占位符"
+    },
+    {
+      "key": "ordNewPhRemark",
+      "value": "客户说的话（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户备注输入框占位符"
+    },
+    {
+      "key": "ordNewPhShipSum",
+      "value": "如 1500 表示 15.00 元；留空按 0",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 运费输入框占位符"
+    },
+    {
+      "key": "ordNewProvince",
+      "value": "省",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 省字段标签"
+    },
+    {
+      "key": "ordNewProvision",
+      "value": "同时给客户开号，并把初始密码发到这个邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 「同时开号」复选框标签"
+    },
+    {
+      "key": "ordNewRemark",
+      "value": "客户备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户备注字段标签"
+    },
+    {
+      "key": "ordNewShipName",
+      "value": "收货人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 收货人字段标签"
+    },
+    {
+      "key": "ordNewShipPhone",
+      "value": "收货人电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 收货人电话字段标签"
+    },
+    {
+      "key": "ordNewShipTotal",
+      "value": "运费（单位：分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 运费字段标签"
+    },
+    {
+      "key": "ordNewShipping",
+      "value": "收货地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「收货地址」"
+    },
+    {
+      "key": "ordNewZip",
+      "value": "邮编",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 邮编字段标签"
+    },
+    {
+      "key": "ordNoCountry",
+      "value": "（不填写）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 国家下拉的「（不填写）」空项"
+    },
+    {
+      "key": "ordNoPickItems",
+      "value": "当前关键词下没有可选的变体 —— 请在上面调整关键词，或先去商品管理启用变体。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细区无候选变体空态"
+    },
+    {
+      "key": "ordNoPrjHeading",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "ordNoProjLink",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordNoteHeading",
+      "value": "后台备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordNoteSaved",
+      "value": "后台备注已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordNounCoupon",
+      "value": "优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordNounOrder",
+      "value": "订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordNounReturn",
+      "value": "退货申请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordOperAdmin",
+      "value": "后台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page operator type label: admin"
+    },
+    {
+      "key": "ordOperTypeCust",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page operator type label: customer"
+    },
+    {
+      "key": "ordOperTypeSys",
+      "value": "系统",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page operator type label: system"
+    },
+    {
+      "key": "ordPayWayPh",
+      "value": "如 paypal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式码输入框占位符"
+    },
+    {
+      "key": "ordPendingShip",
+      "value": "待发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_pending_ship.html"
+    },
+    {
+      "key": "ordPhBulkRemark",
+      "value": "备注（可选；批量取消时作为取消原因，必填）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条备注占位符"
+    },
+    {
+      "key": "ordPhPayShort",
+      "value": "如 paypal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "ordPickHeading",
+      "value": "候选 SKU 检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索区标题"
+    },
+    {
+      "key": "ordPickKeyword",
+      "value": "关键词（商品名）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索关键词字段标签"
+    },
+    {
+      "key": "ordPickNumLead",
+      "value": "候选 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选计数 ①（拼接段，中文以空格结尾）"
+    },
+    {
+      "key": "ordPickNumTail",
+      "value": " 个变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选计数 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "ordPickPh",
+      "value": "留空 = 该工程全部启用变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索关键词输入框占位符"
+    },
+    {
+      "key": "ordPickSubmit",
+      "value": "查询候选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索提交按钮"
+    },
+    {
+      "key": "ordRefunded",
+      "value": "订单已退款。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordRetApproved",
+      "value": "退货申请已通过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordRetReceived",
+      "value": "退货已收货，库存与退款已处理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordRetRejected",
+      "value": "退货申请已拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordSalesBack",
+      "value": "订单列表",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ordSameBill",
+      "value": "同收货地址（勾选后下面的账单地址不适用，服务端按收货地址落库）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 「同收货地址」复选框标签"
+    },
+    {
+      "key": "ordSaved",
+      "value": "已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordShipped",
+      "value": "已发货，库存已按明细扣减。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordShippingAddr",
+      "value": "收货地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordStChanged",
+      "value": "订单状态已流转。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordTransition",
+      "value": "流转状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordVerbApproved",
+      "value": "已同意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbCanceled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbDeleted",
+      "value": "已删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbDisabled",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbEnabled",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbFlowed",
+      "value": "已流转",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbRejected",
+      "value": "已拒绝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordViaAdmin",
+      "value": "后台自建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page created-via label: admin"
+    },
+    {
+      "key": "ordViaApi",
+      "value": "接口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page created-via label: api"
+    },
+    {
+      "key": "ordViaCheckout",
+      "value": "访客结算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page created-via label: checkout"
+    },
+    {
+      "key": "ordWriteNoJs",
+      "value": "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单列表页 noscript 提示（列表页 <noscript>）"
+    },
+    {
+      "key": "owActionDenied",
+      "value": "没有权限执行此订单操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owActions",
+      "value": "当前操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owActiveCase",
+      "value": "存在进行中的售后单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAddFee",
+      "value": "补记通道费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAdjustments",
+      "value": "完结后售后调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAdminNote",
+      "value": "后台备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAfterFinish",
+      "value": "完结后",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAftersale",
+      "value": "售后单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAov",
+      "value": "平均客单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAsActive",
+      "value": "售后中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAsStage",
+      "value": "来源阶段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAsType",
+      "value": "售后类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAutoDays",
+      "value": "自动完结天数（1–365 天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAutoFinish",
+      "value": "发货后无售后自动完结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAutoHint",
+      "value": "仅全包已发、到期且无进行中售后的订单会自动完结并冻结。此后请发起完结后售后。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitFinish",
+      "value": "已发待完结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitRefund",
+      "value": "待退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitReview",
+      "value": "待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitStock",
+      "value": "待仓库处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBeforeFinish",
+      "value": "完结前",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBookDate",
+      "value": "记账日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkConfirm",
+      "value": "确认完结选中的订单？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkCount",
+      "value": "已选 {n} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkFinish",
+      "value": "批量确认完结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkSuccess",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owByDay",
+      "value": "按日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owByMonth",
+      "value": "按月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owByWeek",
+      "value": "按周",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCancelOrder",
+      "value": "取消订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCompleted",
+      "value": "已完结订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCompletedAt",
+      "value": "完结时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owConfirmPay",
+      "value": "确认付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owConfirmRefund",
+      "value": "确认已退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCostReturn",
+      "value": "成本回报率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCreateAs",
+      "value": "新建售后单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCustomer",
+      "value": "客户 / 收件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDateFrom",
+      "value": "开始日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDateTo",
+      "value": "结束日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDispatch",
+      "value": "分包推仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDoneCount",
+      "value": "完结单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owEditShip",
+      "value": "改收货地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owExchange",
+      "value": "换货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFees",
+      "value": "手续费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFinish",
+      "value": "确认完结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFinishUnship",
+      "value": "未全包发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owGift",
+      "value": "赠送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owMargin",
+      "value": "毛利率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owMonthRevenue",
+      "value": "本月完结净实收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owMorePackages",
+      "value": "继续分包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNetCost",
+      "value": "净出库成本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNetProfit",
+      "value": "真实净利",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNetSales",
+      "value": "净销售额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNoAftersales",
+      "value": "没有符合条件的售后单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNoOrders",
+      "value": "没有符合条件的订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNoProducts",
+      "value": "没有符合条件的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOrderAmounts",
+      "value": "订单金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOrderNo",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOverdue",
+      "value": "超期可完结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPackageStatus",
+      "value": "包裹进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPaid",
+      "value": "实付金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPending",
+      "value": "待处理订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPendingAll",
+      "value": "全部待处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPeriod",
+      "value": "周期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPickVoucher",
+      "value": "选择凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPlacedAt",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPostAs",
+      "value": "发起完结后售后",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProductStats",
+      "value": "商品概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProducts",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProfit",
+      "value": "订单利润",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProfitView",
+      "value": "查看订单利润",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProject",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReason",
+      "value": "原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRefresh",
+      "value": "刷新列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRefundCents",
+      "value": "退款金额（原币分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRefundOnly",
+      "value": "仅退款 / 补差价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRejected",
+      "value": "已拒绝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReplace",
+      "value": "凭证换品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReship",
+      "value": "补发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReshipQty",
+      "value": "换发 / 补寄数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReturnQty",
+      "value": "退货数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReturnRefund",
+      "value": "退货退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSales",
+      "value": "销售额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSearchOrder",
+      "value": "搜索订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSelectAll",
+      "value": "全选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSettledBy",
+      "value": "完结周期汇总",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipAddress",
+      "value": "详细地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipCity",
+      "value": "城市",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipCost",
+      "value": "实际运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipCountry",
+      "value": "国家或地区代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipDistrict",
+      "value": "区 / 县",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipName",
+      "value": "收件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipPhone",
+      "value": "电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipProvince",
+      "value": "省 / 州",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipZip",
+      "value": "邮编",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipping",
+      "value": "发货中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSold",
+      "value": "卖了什么货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owToAftersale",
+      "value": "转售后",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owTotalCost",
+      "value": "总成本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owUnits",
+      "value": "件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owUnpaid",
+      "value": "待付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owUnshipped",
+      "value": "未发货 / 待分包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owViewDetail",
+      "value": "查看详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owVoidAs",
+      "value": "作废售后单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owVoided",
+      "value": "已作废",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owVouchers",
+      "value": "凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "poOvAvailable",
+      "value": "当前可售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvByProfit",
+      "value": "毛利排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvBySales",
+      "value": "净销售额排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvByUnits",
+      "value": "销量排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvEmpty",
+      "value": "这段时间没有计入消费的商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvNoUnconf",
+      "value": "没有未配置 SKU 的商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvProfitHint",
+      "value": "毛利按订单出库成本快照分摊，未完结订单不计入。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvReturnRate",
+      "value": "退货率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvReturned",
+      "value": "退货件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvSlow",
+      "value": "滞销榜（销量最低）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvStats",
+      "value": "按商品统计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvUnconf",
+      "value": "未配置 SKU 体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvUnits",
+      "value": "销量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "retActApprove",
+      "value": "同意退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActNotRecvd",
+      "value": "当前状态不能补退款：只有已入库、退款未完成的退货单可以补退款。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retActReceive",
+      "value": "确认收货并退货（先入库、后退款）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActRetryRfd",
+      "value": "补退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActionBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retActionReject",
+      "value": "拒绝申请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActionView",
+      "value": "查看 / 审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retAskedNote",
+      "value": "客户已提交，等待审核：同意后可以勾「立即完成入库 + 退款」（货已经在手上时），也可以等货到仓库再点确认收货。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retAutoRecvMini",
+      "value": "同意并立即完成入库 + 退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "retBackDetail",
+      "value": "返回详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retBulkApprove",
+      "value": "批量同意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量条「批量同意」按钮"
+    },
+    {
+      "key": "retBulkDenyAsk",
+      "value": "拒绝选中的退货申请？客户会看到拒绝结果，拒绝理由请先填在备注框里。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量拒绝确认"
+    },
+    {
+      "key": "retBulkDenyPh",
+      "value": "批量拒绝理由（必填）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/returns.html: 批量拒绝备注框"
+    },
+    {
+      "key": "retBulkReject",
+      "value": "批量拒绝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量条「批量拒绝」按钮"
+    },
+    {
+      "key": "retColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColCreatedAt",
+      "value": "申请时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColCustomer",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColLineRfd",
+      "value": "行退款额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColOrderNo",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColPendLines",
+      "value": "待入库行数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retColProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColQuantity",
+      "value": "申请数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColRecvdQty",
+      "value": "已入库数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColReturnNo",
+      "value": "退货单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColRfdAmount",
+      "value": "退款金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColUnitPrice",
+      "value": "单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColVariant",
+      "value": "规格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColWarehouse",
+      "value": "原发货仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retDenyNoteHint",
+      "value": "拒绝原因（必填，客户要知道为什么）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDoneNote",
+      "value": "这单已完成：货已入库、款已退。没有可执行的操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retDtlAdminNote",
+      "value": "审核意见",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlCreatedAt",
+      "value": "申请时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlCustomer",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlHeading",
+      "value": "退货单详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlOrder",
+      "value": "订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlPendLines",
+      "value": "待入库行数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retDtlReason",
+      "value": "退货原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlRecvdAt",
+      "value": "入库时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlRefundSum",
+      "value": "退款合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlReviewAt",
+      "value": "审核时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlReviewer",
+      "value": "审核人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlRfdAt",
+      "value": "退款时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlTxn",
+      "value": "退款流水号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlViewOrder",
+      "value": "查看订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retDtlWarehouse",
+      "value": "原发货仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retErrPrefix",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFilterIDBold",
+      "value": "ID ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFilterSubmit",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFltPendHint",
+      "value": "当前有 {pending} 单待审核、{refund} 单已入库待退款 —— 这两个状态是有人在等着处理的。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return page pending-work hint"
+    },
+    {
+      "key": "retFormDefWh",
+      "value": " · 默认仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return warehouse option default marker"
+    },
+    {
+      "key": "retHeading",
+      "value": "退货入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retItemsEmpty",
+      "value": "这张退货单没有明细行 —— 正常提交不会出现这种情况，请人工核查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retItemsHeading",
+      "value": "退货明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retListEmptyPrj",
+      "value": "这个工程还没有退货申请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retListNilNoPrj",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retNoProjLink",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retNotApproved",
+      "value": "当前状态不能收货：只有已同意、等待收货的退货单可以确认收货。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retNotRequested",
+      "value": "当前状态不能审核：只有待审核的退货单可以同意或拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retNoteApproved",
+      "value": "已同意，等待收货：货到仓库后点下面的「确认收货并退货」—— 它会先入库、入库成功后立刻退款。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retNoteCanceled",
+      "value": "客户已撤销这单申请（终态）。没有可执行的操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retNoteReceived",
+      "value": "货已入库，但退款没做完：点下面的「补退款」重试退款即可（入库那一步已完成，不会重复加库存）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retNoteRejected",
+      "value": "这单已被拒绝（终态）。客户如有异议，需要他重新提交退货申请。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retOptNoteHint",
+      "value": "备注（可选，如「外箱破损已拍照」）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOptTxnHint",
+      "value": "退款流水号（可选，留空则沿用原流水号）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdCreatedAt",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdCustomer",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdHeading",
+      "value": "订单摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdMissing",
+      "value": "取不到订单摘要（订单可能已被删除）—— 审核前请人工核对，不要凭这一屏就放行。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdShipAddr",
+      "value": "收货地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdShipTo",
+      "value": "收货人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdTotal",
+      "value": "订单总额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrderClear",
+      "value": "清除该筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrderFltLead",
+      "value": "正在筛选订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrderFltMid",
+      "value": " 的退货申请 —— 列表为空通常就是这个筛选在起作用（这个订单没有退货申请，或申请不在当前状态筛选里）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retPhBulkRemark",
+      "value": "备注（同意时可选；批量拒绝时作为拒绝理由，必填）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量条备注占位符"
+    },
+    {
+      "key": "retPhKwShort",
+      "value": "退货单号 / 订单号 / 客户邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "retPhRemarkMini",
+      "value": "备注（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retReturnable",
+      "value": "可退数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retReviewNotePh",
+      "value": "审核意见（可选，客户可见）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retStatApproved",
+      "value": "待收货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: approved"
+    },
+    {
+      "key": "retStatCanceled",
+      "value": "已撤销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: cancelled"
+    },
+    {
+      "key": "retStatReceived",
+      "value": "待退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: received"
+    },
+    {
+      "key": "retStatRejected",
+      "value": "已拒绝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: rejected"
+    },
+    {
+      "key": "retStatusAsked",
+      "value": "待审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: requested"
+    },
+    {
+      "key": "retStatusDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: completed"
+    },
+    {
+      "key": "retWarehouseDef",
+      "value": "入库仓库（默认仓）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retWriteNoJs",
+      "value": "本页的审核、收货与两个批量动作需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "退货页 noscript 提示（列表页 <noscript>）"
+    },
+    {
+      "key": "returnFiled",
+      "value": "退货申请已提交，等待审核。申请单号：{number}；申请退款金额：{amount}（订单币种）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "访客退货申请回执"
+    },
+    {
+      "key": "shipCarrier",
+      "value": "承运商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipCarrierNone",
+      "value": "（不填：自营配送 / 客户自提）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColQuantity",
+      "value": "订单数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColRemain",
+      "value": "剩余",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColShipped",
+      "value": "已发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColWh",
+      "value": "发货仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipMissingWh",
+      "value": "（下单时没定仓，需指定）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipNowQty",
+      "value": "本次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipOrder",
+      "value": "订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipSubmit",
+      "value": "确认发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipTotal",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipTrackHelp",
+      "value": "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "shipTrackNoPh",
+      "value": "承运商给的运单号（客户会看到）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipTrackURLPh",
+      "value": "如 https://example.com/track?no={tracking_no}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "shipTrackingNo",
+      "value": "运单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "uiBulkColumn",
+      "value": "选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量列表头「选择」列"
+    }
+  ]
+}

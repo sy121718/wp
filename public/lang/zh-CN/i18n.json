@@ -1,0 +1,222 @@
+{
+  "module": "i18n",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "lngActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngActionFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngActionSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngCellMissing",
+      "value": "缺译",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 多语言对照视图的缺译标记"
+    },
+    {
+      "key": "lngColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 操作列表头"
+    },
+    {
+      "key": "lngEditedTag",
+      "value": "已改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 运营改过的词条标记"
+    },
+    {
+      "key": "lngHintSeedMeta",
+      "value": "分类 / 备注 / 作用域 / 状态码随出厂词库同步；这里只改译文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n_form.html: 编辑态说明"
+    },
+    {
+      "key": "lngLabelLang",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLabelRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLabelValue",
+      "value": "内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLblCategory",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngLblMissing",
+      "value": "缺译语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 缺译筛选"
+    },
+    {
+      "key": "lngLblScope",
+      "value": "作用域",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 作用域列与筛选项"
+    },
+    {
+      "key": "lngLblUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngListEmptyTtl",
+      "value": "没有匹配的词条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 词条列表空状态标题"
+    },
+    {
+      "key": "lngOnlyEdited",
+      "value": "仅看已改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 只看运营改过译文的词条"
+    },
+    {
+      "key": "lngOptAllCats",
+      "value": "全部分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngOptAllLangs",
+      "value": "全部语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngOptAllScopes",
+      "value": "全部作用域",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 作用域筛选默认项"
+    },
+    {
+      "key": "lngOptNoMissing",
+      "value": "不限缺译",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 缺译筛选的默认项"
+    },
+    {
+      "key": "lngOptUiAvail",
+      "value": "（界面已有译文）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "i18n 新建词条下拉：该语言的界面文案已有译文"
+    },
+    {
+      "key": "lngPhKeyword",
+      "value": "key 或内容关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngPhRemark",
+      "value": "来源或修改原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
+      "key": "lngRestore",
+      "value": "恢复默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 恢复出厂译文"
+    },
+    {
+      "key": "lngRestoreAsk",
+      "value": "恢复为该词条的出厂译文？运营改动会丢失。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html: 恢复默认确认"
+    },
+    {
+      "key": "lngTitle",
+      "value": "文案词条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "module": "build",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrBadMenuKind",
+      "value": "菜单类型无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "build",
+      "remark": "internal/module/build/enums"
+    },
+    {
+      "key": "ErrExecutorMiss",
+      "value": "该来源类型没有注册构建执行器，任务无法执行",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "build",
+      "remark": "internal/module/build/enums/build_enums.go: ErrExecutorMissing 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrJobNotFound",
+      "value": "构建任务不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "build",
+      "remark": "internal/module/build/enums/build_enums.go: ErrJobNotFound 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgJobRetried",
+      "value": "失败任务已重新入队",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "build",
+      "remark": "internal/module/build/enums/build_enums.go: MsgJobRetried 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgQueueFound",
+      "value": "队列状态查询成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "build",
+      "remark": "internal/module/build/enums/build_enums.go: MsgQueueFound 此前无 zh-CN / en-US 词条"
+    }
+  ]
+}

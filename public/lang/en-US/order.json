@@ -1,0 +1,5510 @@
+{
+  "module": "order",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAlreadyRfd",
+      "value": "Order is already refunded",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCancelWhyReq",
+      "value": "Cancellation reason is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCarrierBad",
+      "value": "Carrier status must be active or disabled",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrCarrierDup",
+      "value": "That carrier code is already taken",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrCarrierMiss",
+      "value": "Carrier not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrCouponInUse",
+      "value": "This coupon has redemptions and cannot be deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCouponMinSub",
+      "value": "Order total does not reach this coupon threshold",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCouponMiss",
+      "value": "Coupon not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCouponUsedUp",
+      "value": "Coupon has been fully redeemed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnBadTarget",
+      "value": "Invalid target status; no coupon was processed.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/coupon_page_handle.go"
+    },
+    {
+      "key": "ErrCpnBadType",
+      "value": "Coupon type must be percentage or fixed amount",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnBadVal",
+      "value": "Invalid coupon value",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnBadWindow",
+      "value": "Invalid validity window",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnCodeDup",
+      "value": "This coupon code already exists",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnNeedCode",
+      "value": "Coupon code is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnNotYet",
+      "value": "Coupon is not active yet",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCpnUserCap",
+      "value": "You have already used this coupon",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCustEmailBad",
+      "value": "Invalid customer email",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrCustEmailReq",
+      "value": "Customer email is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrItemLimitHit",
+      "value": "Too many items in one order",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrNoteTooLong",
+      "value": "Note is too long",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdBadParam",
+      "value": "Invalid parameter",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdCouponExp",
+      "value": "Coupon has expired",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdCouponOff",
+      "value": "Coupon is disabled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdCurrUnk",
+      "value": "That currency is not in the site currency dictionary (it may be disabled); pick another one",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "Order currency whitelist check"
+    },
+    {
+      "key": "ErrOrdFrozen",
+      "value": "The order is frozen and cannot be changed",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdInternal",
+      "value": "The operation failed. Please try again later.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdItemsNeed",
+      "value": "An order needs at least one item",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoCancel",
+      "value": "Only unshipped orders can be cancelled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoLines",
+      "value": "Order has no items; data is incomplete",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoRefund",
+      "value": "Only paid orders can be refunded",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoReturn",
+      "value": "The current order status does not allow returns",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdNoShip",
+      "value": "Only paid orders can be shipped",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdOrderMiss",
+      "value": "Order not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdPayChan",
+      "value": "Payment failed, please try again later",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdProjNeed",
+      "value": "Site project is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdQtyBad",
+      "value": "Quantity must be a positive integer",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdShipWhReq",
+      "value": "Choose which warehouse ships this line",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdStatusBad",
+      "value": "Invalid order status",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdStockLow",
+      "value": "Out of stock",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdStockNA",
+      "value": "Inventory service is temporarily unavailable, please try again later",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdVarMiss",
+      "value": "Product variant not found or no longer available",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrdWasVoid",
+      "value": "Order is already cancelled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrderNoBad",
+      "value": "Invalid order number format",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrOrderNoTaken",
+      "value": "Order number is already in use",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrPayMethodReq",
+      "value": "Payment method is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNeedItems",
+      "value": "Select at least one item to return",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNeedWhy",
+      "value": "Rejection reason is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNoCancel",
+      "value": "This request is already being processed and cannot be cancelled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNoReceive",
+      "value": "This request is not awaiting receipt (or is already complete)",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrRetNoReview",
+      "value": "This request is not awaiting review",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnMiss",
+      "value": "Return request not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnQtyBad",
+      "value": "Return quantity must be a positive integer",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnQtyHit",
+      "value": "Return quantity exceeds what can be returned",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrReturnWhyReq",
+      "value": "Please describe the reason for the return",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "ErrShipKeyClash",
+      "value": "Duplicate shipping request",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrShipLinesReq",
+      "value": "Pick at least one line to ship",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrShipQtyHit",
+      "value": "Shipping more than the ordered quantity",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrShipTplBad",
+      "value": "The tracking URL template may only use the {tracking_no} placeholder",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTransition",
+      "value": "The current order status does not allow this action",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgCpnCreated",
+      "value": "Coupon created",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgCpnDeleted",
+      "value": "Coupon deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgCpnUpdated",
+      "value": "Coupon updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgNoteUpdated",
+      "value": "Note saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdCancelled",
+      "value": "Order cancelled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdChanged",
+      "value": "Order status updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdCreateOk",
+      "value": "Order created",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdPaid",
+      "value": "Payment received, order confirmed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgOrdRefunded",
+      "value": "Order refunded",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgRetCanceled",
+      "value": "Return request cancelled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgRetRequested",
+      "value": "Return request submitted, pending review",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgReturnAppr",
+      "value": "Return request approved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgReturnRecvd",
+      "value": "Return received and refunded",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "MsgReturnReject",
+      "value": "Return request rejected",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "carrierActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierCodePh",
+      "value": "e.g. SF / YTO (unique per project, case-insensitive)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierColCode",
+      "value": "Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierColSort",
+      "value": "Sort",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierCreate",
+      "value": "New carrier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierDisabled",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierListLead",
+      "value": "Carriers (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierNamePh",
+      "value": "e.g. SF Express",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierNilHead",
+      "value": "No carriers yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierTitle",
+      "value": "Carriers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierTrackUrl",
+      "value": "Tracking URL template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "cpnActionBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "cpnActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnBulkDelAsk",
+      "value": "Delete the selected coupons? Ones that already have redemptions are refused (disable them instead); the rest are deleted as usual.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条删除确认"
+    },
+    {
+      "key": "cpnBulkDelete",
+      "value": "Delete selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条「批量删除」按钮"
+    },
+    {
+      "key": "cpnBulkFlipAsk",
+      "value": "Apply the status selected above to the chosen coupons?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "优惠码页批量启停按钮的二次确认（data-confirm）"
+    },
+    {
+      "key": "cpnBulkTarget",
+      "value": "Target status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条「目标状态」下拉标签"
+    },
+    {
+      "key": "cpnBulkToggle",
+      "value": "Enable / disable selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量条「批量启停」按钮"
+    },
+    {
+      "key": "cpnCodeAria",
+      "value": "Coupon code (read-only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColCode",
+      "value": "Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColDiscount",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColMinSubtot",
+      "value": "Minimum",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColPerUser",
+      "value": "Per-user limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColUsage",
+      "value": "Used / Limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnColUsed",
+      "value": "Used / limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "cpnColWindow",
+      "value": "Window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnCreateSubmit",
+      "value": "Create coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnDelConfirm",
+      "value": "Delete this coupon? Coupons with redemptions are rejected - disable it instead.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnDetailHead",
+      "value": "Edit coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnDetailSubmit",
+      "value": "Save changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnDiscountYuan",
+      "value": "{value} CNY",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon amount label"
+    },
+    {
+      "key": "cpnEditMinHint",
+      "value": "Minimum order (cents)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnEditPhEndsAt",
+      "value": "End time (blank = no limit), e.g. 2026-01-31 23:59",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnEditPhName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnEditPhRemark",
+      "value": "Note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html: 编辑抽屉 remark 字段标签（原先只有 placeholder）"
+    },
+    {
+      "key": "cpnEditValHint",
+      "value": "Discount value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnErrPrefix",
+      "value": "The last action did not complete: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFilterClear",
+      "value": "Clear filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFilterSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnFixedOff",
+      "value": "{value} CNY off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount label: fixed"
+    },
+    {
+      "key": "cpnForeignProj",
+      "value": "This coupon belongs to another project. Switch back to its project and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon page parameter-level notice"
+    },
+    {
+      "key": "cpnFormBadId",
+      "value": "Invalid coupon id. Go back to the list and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon page parameter-level notice"
+    },
+    {
+      "key": "cpnFormDisabled",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon form status option: disabled"
+    },
+    {
+      "key": "cpnFormEnabled",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon form status option: enabled"
+    },
+    {
+      "key": "cpnGuestUse",
+      "value": "Anonymous visitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon redemption anonymous user"
+    },
+    {
+      "key": "cpnHeading",
+      "value": "Coupons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListEmptyPrj",
+      "value": "this project has no coupons yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListHeading",
+      "value": "Coupons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListNilNoPrj",
+      "value": "no site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListSumLead",
+      "value": " (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnListSumTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnMaxUsesHint",
+      "value": "Total usage limit (0 = unlimited)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html: 编辑抽屉 maxUses 字段标签（原先只有 placeholder）"
+    },
+    {
+      "key": "cpnNewMinHint",
+      "value": "Minimum order (in cents, 0 = no minimum)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNewPhCode",
+      "value": "Coupon code (unique within the project, e.g. SAVE20)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNewPhName",
+      "value": "Name (e.g. Black Friday sitewide)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNewValHint",
+      "value": "Discount value (required; the unit depends on the type below)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNilByStatus",
+      "value": "no coupon has this status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoLimitBold",
+      "value": "unlimited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoMatchLead",
+      "value": "no coupon matches \"",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoMatchTail",
+      "value": "\"",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoProjLink",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNotStarted",
+      "value": "Not started",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: not started"
+    },
+    {
+      "key": "cpnPctOff",
+      "value": "{value}% off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount label: percent"
+    },
+    {
+      "key": "cpnPhEndsAt",
+      "value": "End time (blank = no limit)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhKwShort",
+      "value": "Code / name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnPhMaxUses",
+      "value": "Total usage limit (0 = unlimited)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhPerUserMax",
+      "value": "Per-user limit (0 = unlimited)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhRemark",
+      "value": "Remark (campaign note / internal note)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnPhStartsAt",
+      "value": "Start time (blank = no limit)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnRedemptions",
+      "value": "Redemptions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnStartAtHint",
+      "value": "Start time (blank = no limit), e.g. 2026-01-01 09:00",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnStatusAllOpt",
+      "value": "(Status: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnStatusExp",
+      "value": "Expired",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: expired"
+    },
+    {
+      "key": "cpnStatusOff",
+      "value": "disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnStatusOn",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: enabled"
+    },
+    {
+      "key": "cpnStatusUsedUp",
+      "value": "Used up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon display state label: exhausted"
+    },
+    {
+      "key": "cpnTypeFixed",
+      "value": "Fixed amount (in cents)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount type option: fixed"
+    },
+    {
+      "key": "cpnTypePercent",
+      "value": "Percentage (1..100)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "coupon discount type option: percent"
+    },
+    {
+      "key": "cpnUnknownLead",
+      "value": "(unknown status: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 未知状态文案 ①（拼接段，英文以空格结尾）"
+    },
+    {
+      "key": "cpnUnknownTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 未知状态文案 ②"
+    },
+    {
+      "key": "cpnUnlimited",
+      "value": "Unlimited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "cpnUseColTime",
+      "value": "Redeemed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseColUser",
+      "value": "Redeemed by userId",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseDiscount",
+      "value": "Amount deducted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseEmpty",
+      "value": "This coupon has not been redeemed yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseHeading",
+      "value": "Redemption records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseOrderNo",
+      "value": "Order no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseTotalLead",
+      "value": "Total ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseTotalMid",
+      "value": " records; the latest ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUseTotalTail",
+      "value": " are listed below.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnUserCapHint",
+      "value": "Per-user limit (0 = unlimited)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/coupons.html: 编辑抽屉 perUserLimit 字段标签（原先只有 placeholder）"
+    },
+    {
+      "key": "cpnWriteNoJs",
+      "value": "Creating, editing, deleting and bulk actions on this page require JavaScript: the browser calls the API directly. Please enable JavaScript and retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "优惠码页 noscript 提示（新建/编辑/列表三个片段的 <noscript>）"
+    },
+    {
+      "key": "odAdjNew",
+      "value": "Record adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceHint",
+      "value": "Replacement releases the old reservation, reserves the new SKU and keeps an immutable purchase record; shipped packages are unaffected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceItem",
+      "value": "Original order line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceQty",
+      "value": "Qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceSku",
+      "value": "New SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReplaceVar",
+      "value": "New variant ID (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReshipHint",
+      "value": "Rows with qty > 0 become a separate reship outbound; order goes to reshipping. Stock is deducted only when the warehouse ships.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odReshipQty",
+      "value": "Reship qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odRetWhPh",
+      "value": "Choose warehouse (required for good items)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "odShipping",
+      "value": "Qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjDay",
+      "value": "Posting date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjEmpty",
+      "value": "No adjustments yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjHint",
+      "value": "Late refunds/fees are posted on their own date and never change the frozen profit.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAdjTitle",
+      "value": "Post-finish adjustments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountBase",
+      "value": "Base currency total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountFX",
+      "value": "Frozen FX rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountTax",
+      "value": "Tax",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountTitle",
+      "value": "Amount breakdown & profit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmountTotal",
+      "value": "Order total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmtDisc",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmtShip",
+      "value": "Customer shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeAmtSub",
+      "value": "Subtotal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnAdjust",
+      "value": "Post-adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnDispatch",
+      "value": "Dispatch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnFinish",
+      "value": "Finish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnRefundNR",
+      "value": "Refund w/o return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnReplace",
+      "value": "Replace item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeBtnReship",
+      "value": "Reship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrDiscount",
+      "value": "Discount (cents)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipAddr",
+      "value": "Address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipFee",
+      "value": "Customer shipping (cents)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipName",
+      "value": "Recipient",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeCorrShipPhone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeEmpty",
+      "value": "No fee records yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeKind",
+      "value": "Kind",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeOther",
+      "value": "Other fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeePay",
+      "value": "Payment fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeReason",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeRefund",
+      "value": "Refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeReturnShip",
+      "value": "Return shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFeeTitle",
+      "value": "Fees & refunds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeFrozenAt",
+      "value": "Frozen at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeListKeywordPh",
+      "value": "Order no. / customer / tracking no. / carrier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvByPay",
+      "value": "By payment method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvBySource",
+      "value": "By source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvDay",
+      "value": "Date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEmpty",
+      "value": "No settled orders in this period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEstList",
+      "value": "Estimated profit (open)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEstProfit",
+      "value": "Est. profit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvEstimated",
+      "value": "Estimated (open · never summed)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvItem",
+      "value": "Item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvLoss",
+      "value": "Loss orders (settled)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvNoLoss",
+      "value": "No loss orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvOpen",
+      "value": "Open",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvOrderNo",
+      "value": "Order no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvPay",
+      "value": "Payment method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvProfit",
+      "value": "Profit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSales",
+      "value": "Sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSettled",
+      "value": "Settled (finished · frozen profit)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSlow",
+      "value": "Slow movers (lowest units)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvTitle",
+      "value": "Order overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvTrend",
+      "value": "Settled revenue trend",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvUnits",
+      "value": "Units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvValue",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvWf",
+      "value": "Profit waterfall (settled)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oePkgEmpty",
+      "value": "No packages yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oePkgTitle",
+      "value": "Packages & outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitAmount",
+      "value": "Profit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitCost",
+      "value": "Net outbound cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitEst",
+      "value": "Estimated (open)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitFee",
+      "value": "Fees",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitFrozen",
+      "value": "Frozen (finished)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitMode",
+      "value": "Basis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitRefund",
+      "value": "Refunds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeProfitShip",
+      "value": "Actual shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeRetEmpty",
+      "value": "No after-sales records.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeRetNo",
+      "value": "Return no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeRetTitle",
+      "value": "After-sales (returns)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetCarriers",
+      "value": "Carriers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetCoupons",
+      "value": "Coupons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetHint",
+      "value": "Changes apply to new orders only; existing orders keep their frozen snapshot.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetPrefix",
+      "value": "Order no. prefix",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetRemind",
+      "value": "Pending-finish reminder (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetReturn",
+      "value": "Return window (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetSub",
+      "value": "Payment/after-sales timings and order-number rules; saving takes effect immediately and writes an audit log.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetTiming",
+      "value": "Payment & after-sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetTitle",
+      "value": "Order settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeSetUnpaid",
+      "value": "Unpaid auto-cancel (minutes)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "ordActionCancel",
+      "value": "Cancel order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordActionCreate",
+      "value": "Create order on behalf",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 列表页工具条「代客建单」入口"
+    },
+    {
+      "key": "ordActionNoPerm",
+      "value": "You do not have permission for this action.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "ordActionRefund",
+      "value": "Refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordActionView",
+      "value": "View details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAdminNotePh",
+      "value": "context for this order (e.g. \"phone order, customer asked for SF Express\")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 后台备注输入框占位符"
+    },
+    {
+      "key": "ordAllSources",
+      "value": "All sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "ordAmtClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtDiscount",
+      "value": " · Discount ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtShipping",
+      "value": " · Shipping ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtSubtotal",
+      "value": "(Subtotal ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAmtTax",
+      "value": " · Tax ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordBillingAddr",
+      "value": "Billing address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordBulkAllDone",
+      "value": "%s %s %s(s).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkCancel",
+      "value": "Cancel selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条「批量取消」按钮"
+    },
+    {
+      "key": "ordBulkConfirm",
+      "value": "Apply the status selected above to the chosen orders? Orders where the transition is not allowed will be skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单列表页批量流转按钮的二次确认（data-confirm）"
+    },
+    {
+      "key": "ordBulkDone",
+      "value": "Processed {count} orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkNone",
+      "value": "No orders selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkNoneSel",
+      "value": "No %s selected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkPart",
+      "value": "Processed {done} orders; {skipped} more were skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkPartial",
+      "value": "%s %s %s(s), %s skipped (status not allowed or no longer exists).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkSkip",
+      "value": "No order was processed: {skipped} were skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_bulk_result.html"
+    },
+    {
+      "key": "ordBulkSkipAll",
+      "value": "0 %s %s(s), %s skipped (status not allowed or no longer exists).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordBulkStatus",
+      "value": "Advance status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条「批量流转」按钮"
+    },
+    {
+      "key": "ordBulkTarget",
+      "value": "Target status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条「目标状态」下拉标签"
+    },
+    {
+      "key": "ordBulkVoidAsk",
+      "value": "Cancel the selected orders? Stock for the part that has not shipped is returned; shipped / completed ones are skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量取消确认"
+    },
+    {
+      "key": "ordCancelled",
+      "value": "Order cancelled; stock for unshipped items was returned.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCarrierSaved",
+      "value": "Carrier saved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColCreatedAt",
+      "value": "Placed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColCustomer",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColFul",
+      "value": "Fulfilment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "ordColLineSub",
+      "value": "Line subtotal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColLineTax",
+      "value": "Tax",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColLineTotal",
+      "value": "Line total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColOrderNo",
+      "value": "Order no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColPayment",
+      "value": "Payment method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColQuantity",
+      "value": "Qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "ordColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColUnitPrice",
+      "value": "Unit price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordColVariant",
+      "value": "Variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordCpCreated",
+      "value": "Coupon created.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCpDeleted",
+      "value": "Coupon deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCpUpdated",
+      "value": "Coupon saved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordCreatedVia",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "ordCustNamePh",
+      "value": "recommended for phone/offline orders; the \"Customer\" column needs it to tell people apart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户姓名输入框占位符"
+    },
+    {
+      "key": "ordDtlAdminNote",
+      "value": "Admin note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCancelWhy",
+      "value": "Cancel reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCreatedAt",
+      "value": "Placed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCustNote",
+      "value": "Customer note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlCustomer",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlDoneAt",
+      "value": "Completed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlHeading",
+      "value": "Order detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlNotFilled",
+      "value": "(not provided)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlPaidAt",
+      "value": "Paid at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlPay",
+      "value": "Payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlPayTxn",
+      "value": " · Gateway transaction ID ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlSalesTtl",
+      "value": "Sales Overview",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ordDtlTotal",
+      "value": " total ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordDtlVia",
+      "value": "Channel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordErrPrefix",
+      "value": "The last action did not complete: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordFieldProject",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "ordFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordFilterSales",
+      "value": "Completed sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/orders.html"
+    },
+    {
+      "key": "ordFilterSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordFulCancelled",
+      "value": "Cancelled",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulException",
+      "value": "Fulfilment exception",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulFailed",
+      "value": "Fulfilment failed",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulPaid",
+      "value": "Awaiting shipment",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulPartial",
+      "value": "Partially shipped",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulPending",
+      "value": "Pending fulfilment",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulReceived",
+      "value": "Received",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulRefunded",
+      "value": "Refunded",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulReship",
+      "value": "Replacement shipped",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulRetDone",
+      "value": "Return closed",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulReturned",
+      "value": "Returned",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordFulShipped",
+      "value": "Shipped",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+    },
+    {
+      "key": "ordHeading",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemsEmpty",
+      "value": "This order has no line items — a normal checkout cannot produce this, please check it manually.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemsHeading",
+      "value": "Line items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLineDiscount",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLineMaxLead",
+      "value": "At most ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细行上限提示 ①（拼接段，中英均以空格结尾）"
+    },
+    {
+      "key": "ordLineMaxTail",
+      "value": " item rows per order; split into separate orders if you need more.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细行上限提示 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "ordLinesAddRow",
+      "value": "Add item row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细区「添加明细行」按钮"
+    },
+    {
+      "key": "ordListEmptyPrj",
+      "value": "this project has no orders yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordListNilNoPrj",
+      "value": "no site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsColFrom",
+      "value": "From",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsColOper",
+      "value": "Operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsColTo",
+      "value": "To",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsEmpty",
+      "value": "This order has no transition records yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsHeading",
+      "value": "Status history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsOperType",
+      "value": "Operator type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordLogsRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordNewAccount",
+      "value": "Customer account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「客户账号」"
+    },
+    {
+      "key": "ordNewActBack",
+      "value": "Back to orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单底部「返回」按钮"
+    },
+    {
+      "key": "ordNewActSubmit",
+      "value": "Create order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单底部「创建订单」提交按钮"
+    },
+    {
+      "key": "ordNewAddress",
+      "value": "Street address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 详细地址字段标签"
+    },
+    {
+      "key": "ordNewAdminNote",
+      "value": "Staff note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 后台备注字段标签"
+    },
+    {
+      "key": "ordNewAmount",
+      "value": "Amount & discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「金额与优惠」"
+    },
+    {
+      "key": "ordNewBillName",
+      "value": "Billing contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 账单联系人字段标签"
+    },
+    {
+      "key": "ordNewBillPhone",
+      "value": "Billing phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 账单电话字段标签"
+    },
+    {
+      "key": "ordNewBilling",
+      "value": "Billing address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「账单地址」"
+    },
+    {
+      "key": "ordNewCity",
+      "value": "City",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 市字段标签"
+    },
+    {
+      "key": "ordNewColQty",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细表头「数量」列"
+    },
+    {
+      "key": "ordNewColVar",
+      "value": "Variant (product · SKU)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细表头「变体」列"
+    },
+    {
+      "key": "ordNewCountry",
+      "value": "Country / Region",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 国家/地区字段标签（收货与账单共用）"
+    },
+    {
+      "key": "ordNewCoupon",
+      "value": "Coupon code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 优惠码字段标签"
+    },
+    {
+      "key": "ordNewCurrDef",
+      "value": "Site default currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "Order create form: default currency option"
+    },
+    {
+      "key": "ordNewCurrency",
+      "value": "Order currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "Order create form: currency select"
+    },
+    {
+      "key": "ordNewCustName",
+      "value": "Customer name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户姓名字段标签"
+    },
+    {
+      "key": "ordNewCustPhone",
+      "value": "Customer phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户电话字段标签"
+    },
+    {
+      "key": "ordNewCustomer",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「客户」"
+    },
+    {
+      "key": "ordNewDistrict",
+      "value": "District",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 区县字段标签"
+    },
+    {
+      "key": "ordNewEmail",
+      "value": "Customer email (required)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户邮箱字段标签"
+    },
+    {
+      "key": "ordNewErrPrefix",
+      "value": "Order not created:",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 提交失败时页顶错误前缀"
+    },
+    {
+      "key": "ordNewErrorHint",
+      "value": "Fix the fields marked in red and submit again — everything else has been kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 提交失败时字段级错误提示"
+    },
+    {
+      "key": "ordNewHeading",
+      "value": "Create order on behalf",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 页头标题"
+    },
+    {
+      "key": "ordNewHintCurr",
+      "value": "Foreign-currency orders snapshot the current rate. You can still order without a configured rate; reports show it as unconverted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "Order create form: currency hint"
+    },
+    {
+      "key": "ordNewItems",
+      "value": "Items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「商品明细」"
+    },
+    {
+      "key": "ordNewOptAvail",
+      "value": "%s available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 变体下拉选项的可用量（Go 侧拼接，order_create_page_handle.go）"
+    },
+    {
+      "key": "ordNewOptChoose",
+      "value": "Select a SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 变体下拉的默认选项"
+    },
+    {
+      "key": "ordNewPayMethod",
+      "value": "Payment method (code)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式码字段标签"
+    },
+    {
+      "key": "ordNewPayTitle",
+      "value": "Payment method (display name)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式展示名字段标签"
+    },
+    {
+      "key": "ordNewPayment",
+      "value": "Payment & notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「支付与备注」"
+    },
+    {
+      "key": "ordNewPhCoupon",
+      "value": "optional; the server-side calculation wins",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 优惠码输入框占位符"
+    },
+    {
+      "key": "ordNewPhEmail",
+      "value": "email used to reach the customer, e.g. customer@example.com",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户邮箱输入框占位符"
+    },
+    {
+      "key": "ordNewPhPayTtl",
+      "value": "e.g. PayPal (mock)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式展示名输入框占位符"
+    },
+    {
+      "key": "ordNewPhRemark",
+      "value": "what the customer said (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户备注输入框占位符"
+    },
+    {
+      "key": "ordNewPhShipSum",
+      "value": "e.g. 1500 means 15.00; empty counts as 0",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 运费输入框占位符"
+    },
+    {
+      "key": "ordNewProvince",
+      "value": "Province",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 省字段标签"
+    },
+    {
+      "key": "ordNewProvision",
+      "value": "Also create a customer account and mail the initial password to this address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 「同时开号」复选框标签"
+    },
+    {
+      "key": "ordNewRemark",
+      "value": "Customer note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 客户备注字段标签"
+    },
+    {
+      "key": "ordNewShipName",
+      "value": "Recipient",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 收货人字段标签"
+    },
+    {
+      "key": "ordNewShipPhone",
+      "value": "Recipient phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 收货人电话字段标签"
+    },
+    {
+      "key": "ordNewShipTotal",
+      "value": "Shipping fee (in cents)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 运费字段标签"
+    },
+    {
+      "key": "ordNewShipping",
+      "value": "Shipping address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 表单区标题「收货地址」"
+    },
+    {
+      "key": "ordNewZip",
+      "value": "Postal code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 邮编字段标签"
+    },
+    {
+      "key": "ordNoCountry",
+      "value": "(not set)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 国家下拉的「（不填写）」空项"
+    },
+    {
+      "key": "ordNoPickItems",
+      "value": "No selectable variant matches this keyword — adjust the keyword above, or enable variants in the product catalog first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 明细区无候选变体空态"
+    },
+    {
+      "key": "ordNoPrjHeading",
+      "value": "No site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "ordNoProjLink",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordNoteHeading",
+      "value": "Admin note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordNoteSaved",
+      "value": "Admin note saved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordNounCoupon",
+      "value": "coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordNounOrder",
+      "value": "order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordNounReturn",
+      "value": "return request",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordOperAdmin",
+      "value": "Admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page operator type label: admin"
+    },
+    {
+      "key": "ordOperTypeCust",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page operator type label: customer"
+    },
+    {
+      "key": "ordOperTypeSys",
+      "value": "System",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page operator type label: system"
+    },
+    {
+      "key": "ordPayWayPh",
+      "value": "e.g. paypal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 支付方式码输入框占位符"
+    },
+    {
+      "key": "ordPendingShip",
+      "value": "Pending shipment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_pending_ship.html"
+    },
+    {
+      "key": "ordPhBulkRemark",
+      "value": "Note (optional; required as the cancellation reason when bulk cancelling)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/orders.html: 批量条备注占位符"
+    },
+    {
+      "key": "ordPhPayShort",
+      "value": "e.g. paypal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "ordPickHeading",
+      "value": "Candidate SKU search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索区标题"
+    },
+    {
+      "key": "ordPickKeyword",
+      "value": "Keyword (product name)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索关键词字段标签"
+    },
+    {
+      "key": "ordPickNumLead",
+      "value": "Candidates: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选计数 ①（拼接段，中英均以空格结尾）"
+    },
+    {
+      "key": "ordPickNumTail",
+      "value": " variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选计数 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "ordPickPh",
+      "value": "empty = every enabled variant in this project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索关键词输入框占位符"
+    },
+    {
+      "key": "ordPickSubmit",
+      "value": "Search candidates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 候选检索提交按钮"
+    },
+    {
+      "key": "ordRefunded",
+      "value": "Order refunded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordRetApproved",
+      "value": "Return request approved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordRetReceived",
+      "value": "Return received; stock and refund were processed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordRetRejected",
+      "value": "Return request rejected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordSalesBack",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ordSameBill",
+      "value": "Same as shipping (when ticked the fields below are ignored; the server stores the shipping address)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/order_new.html: 「同收货地址」复选框标签"
+    },
+    {
+      "key": "ordSaved",
+      "value": "Saved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordShipped",
+      "value": "Shipped; stock was deducted per line.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordShippingAddr",
+      "value": "Shipping address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordStChanged",
+      "value": "Order status changed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordTransition",
+      "value": "Change status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordVerbApproved",
+      "value": "Approved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbCanceled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbDeleted",
+      "value": "Deleted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbDisabled",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbEnabled",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbFlowed",
+      "value": "Moved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordVerbRejected",
+      "value": "Rejected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/inbound/http/order_page_query.go"
+    },
+    {
+      "key": "ordViaAdmin",
+      "value": "Created in admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page created-via label: admin"
+    },
+    {
+      "key": "ordViaApi",
+      "value": "API",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page created-via label: api"
+    },
+    {
+      "key": "ordViaCheckout",
+      "value": "Visitor checkout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "order page created-via label: checkout"
+    },
+    {
+      "key": "ordWriteNoJs",
+      "value": "Transitioning, cancelling, refunding, saving notes and the two bulk actions on this page require JavaScript: the browser calls the API directly. Please enable JavaScript and retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "订单列表页 noscript 提示（列表页 <noscript>）"
+    },
+    {
+      "key": "owActionDenied",
+      "value": "You do not have permission to perform this order action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owActiveCase",
+      "value": "An after-sales case is still open",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAddFee",
+      "value": "Record processing fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAdjustments",
+      "value": "Post-completion adjustments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAdminNote",
+      "value": "Internal note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAfterFinish",
+      "value": "After completion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAftersale",
+      "value": "After-sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAov",
+      "value": "Average order value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAsActive",
+      "value": "After-sales in progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAsStage",
+      "value": "Order stage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAsType",
+      "value": "Service type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAutoDays",
+      "value": "Auto-completion period (1–365 days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAutoFinish",
+      "value": "Automatically complete orders with no active after-sales case",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAutoHint",
+      "value": "Fully shipped orders with no open after-sales case are completed and frozen when due. Use post-completion after-sales for later issues.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitFinish",
+      "value": "Shipped, awaiting completion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitRefund",
+      "value": "Awaiting refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitReview",
+      "value": "Awaiting confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owAwaitStock",
+      "value": "Awaiting warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBeforeFinish",
+      "value": "Before completion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBookDate",
+      "value": "Accounting date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkConfirm",
+      "value": "Complete the selected orders?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkCount",
+      "value": "{n} selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkFinish",
+      "value": "Complete selected orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owBulkSuccess",
+      "value": "Succeeded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owByDay",
+      "value": "Daily",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owByMonth",
+      "value": "Monthly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owByWeek",
+      "value": "Weekly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCancelOrder",
+      "value": "Cancel order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCompleted",
+      "value": "Completed orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCompletedAt",
+      "value": "Completed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owConfirmPay",
+      "value": "Confirm payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owConfirmRefund",
+      "value": "Confirm refund sent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCostReturn",
+      "value": "Return on cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCreateAs",
+      "value": "New after-sales case",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owCustomer",
+      "value": "Customer / recipient",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDateFrom",
+      "value": "Start date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDateTo",
+      "value": "End date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDispatch",
+      "value": "Allocate packages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owDoneCount",
+      "value": "Completed orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owEditShip",
+      "value": "Edit shipping address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owExchange",
+      "value": "Exchange",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFees",
+      "value": "Fees",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFinish",
+      "value": "Complete order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owFinishUnship",
+      "value": "Not all packages have shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owGift",
+      "value": "Gift",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owMargin",
+      "value": "Gross margin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owMonthRevenue",
+      "value": "Net receipts from orders completed this month",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owMorePackages",
+      "value": "Allocate remaining items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNetCost",
+      "value": "Net fulfillment cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNetProfit",
+      "value": "Net profit after adjustments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNetSales",
+      "value": "Net sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNoAftersales",
+      "value": "No matching after-sales cases",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNoOrders",
+      "value": "No matching orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owNoProducts",
+      "value": "No matching products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOrderAmounts",
+      "value": "Order amounts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOrderNo",
+      "value": "Order number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOverdue",
+      "value": "Overdue for completion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPackageStatus",
+      "value": "Package progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPaid",
+      "value": "Paid amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPending",
+      "value": "Pending orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPendingAll",
+      "value": "All pending orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPeriod",
+      "value": "Period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPickVoucher",
+      "value": "Select supporting documents",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPlacedAt",
+      "value": "Placed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owPostAs",
+      "value": "Start post-completion after-sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProductStats",
+      "value": "Product overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProducts",
+      "value": "Products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProfit",
+      "value": "Order profit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProfitView",
+      "value": "View order profit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReason",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRefresh",
+      "value": "Refresh list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRefundCents",
+      "value": "Refund amount (minor units)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRefundOnly",
+      "value": "Refund or price adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owRejected",
+      "value": "Rejected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReplace",
+      "value": "Replace item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReship",
+      "value": "Reship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReshipQty",
+      "value": "Replacement or reship quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReturnQty",
+      "value": "Return quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReturnRefund",
+      "value": "Return and refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSales",
+      "value": "Sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSearchOrder",
+      "value": "Search orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSelectAll",
+      "value": "Select all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSettledBy",
+      "value": "Settlement by period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipAddress",
+      "value": "Street address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipCity",
+      "value": "City",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipCost",
+      "value": "Actual shipping cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipCountry",
+      "value": "Country or region code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipDistrict",
+      "value": "District",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipName",
+      "value": "Recipient",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipPhone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipProvince",
+      "value": "Province or state",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipZip",
+      "value": "Postal code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owShipping",
+      "value": "In fulfillment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owSold",
+      "value": "Products sold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owToAftersale",
+      "value": "Open after-sales case",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owTotalCost",
+      "value": "Total cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owUnits",
+      "value": "Units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owUnpaid",
+      "value": "Awaiting payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owUnshipped",
+      "value": "Awaiting allocation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owViewDetail",
+      "value": "View details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owVoidAs",
+      "value": "Void case",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owVoided",
+      "value": "Voided",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owVouchers",
+      "value": "Supporting documents",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "poOvAvailable",
+      "value": "Available now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvByProfit",
+      "value": "Profit ranking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvBySales",
+      "value": "Net sales ranking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvByUnits",
+      "value": "Units ranking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvEmpty",
+      "value": "No products counted in this period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvNoUnconf",
+      "value": "No products with unconfigured SKUs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvProfitHint",
+      "value": "Profit is allocated from the order outbound cost snapshot; open orders are excluded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvReturnRate",
+      "value": "Return rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvReturned",
+      "value": "Returned units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvSlow",
+      "value": "Slow movers (lowest units)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvStats",
+      "value": "By product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvUnconf",
+      "value": "Unconfigured SKU check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvUnits",
+      "value": "Units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "retActApprove",
+      "value": "Approve return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActNotRecvd",
+      "value": "The current status cannot retry refund: only received returns with incomplete refund can retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retActReceive",
+      "value": "Confirm receipt and restock (restock first, refund after)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActRetryRfd",
+      "value": "Retry refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActionBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retActionReject",
+      "value": "Reject request",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retActionView",
+      "value": "View / review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retAskedNote",
+      "value": "The customer has submitted this request and it is waiting for review. If you already have the goods, tick \"Approve and complete restock + refund now\"; otherwise wait for the goods to reach the warehouse and then confirm receipt.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retAutoRecvMini",
+      "value": "Approve and complete receipt + refund immediately",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "retBackDetail",
+      "value": "Back to detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retBulkApprove",
+      "value": "Approve selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量条「批量同意」按钮"
+    },
+    {
+      "key": "retBulkDenyAsk",
+      "value": "Reject the selected return requests? The customer sees the rejection, so put the reason in the note field first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量拒绝确认"
+    },
+    {
+      "key": "retBulkDenyPh",
+      "value": "Reason for bulk rejection (required)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/returns.html: 批量拒绝备注框"
+    },
+    {
+      "key": "retBulkReject",
+      "value": "Reject selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量条「批量拒绝」按钮"
+    },
+    {
+      "key": "retColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColCreatedAt",
+      "value": "Requested at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColCustomer",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColLineRfd",
+      "value": "Line refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColOrderNo",
+      "value": "Order no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColPendLines",
+      "value": "Pending lines",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retColProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColQuantity",
+      "value": "Requested qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColRecvdQty",
+      "value": "Restocked qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColReturnNo",
+      "value": "Return no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColRfdAmount",
+      "value": "Refund amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColUnitPrice",
+      "value": "Unit price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColVariant",
+      "value": "Variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retColWarehouse",
+      "value": "Shipped from",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retDenyNoteHint",
+      "value": "Rejection reason (required; the customer needs to know why)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDoneNote",
+      "value": "This request is complete: the goods were restocked and the refund was paid out. There is nothing left to do.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retDtlAdminNote",
+      "value": "Review note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlCreatedAt",
+      "value": "Requested at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlCustomer",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlHeading",
+      "value": "Return detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlOrder",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlPendLines",
+      "value": "Pending lines",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retDtlReason",
+      "value": "Return reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlRecvdAt",
+      "value": "Restocked at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlRefundSum",
+      "value": "Refund total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlReviewAt",
+      "value": "Reviewed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlReviewer",
+      "value": "Reviewer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlRfdAt",
+      "value": "Refunded at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlTxn",
+      "value": "Refund transaction ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retDtlViewOrder",
+      "value": "View order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retDtlWarehouse",
+      "value": "Shipped from",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "B6/B7 订单与退货页新增列与提示"
+    },
+    {
+      "key": "retErrPrefix",
+      "value": "The last action did not complete: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFilterIDBold",
+      "value": "ID ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFilterSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retFltPendHint",
+      "value": "{pending} awaiting review and {refund} awaiting refund — someone is waiting on both.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return page pending-work hint"
+    },
+    {
+      "key": "retFormDefWh",
+      "value": " · default warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return warehouse option default marker"
+    },
+    {
+      "key": "retHeading",
+      "value": "Returns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retItemsEmpty",
+      "value": "This return has no line items — a normal submission cannot produce this, please check it manually.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retItemsHeading",
+      "value": "Returned items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retListEmptyPrj",
+      "value": "this project has no return requests yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retListNilNoPrj",
+      "value": "no site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retNoProjLink",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retNotApproved",
+      "value": "The current status cannot receive: only approved returns can be received.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retNotRequested",
+      "value": "The current status cannot be reviewed: only requested returns can be approved or rejected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "页面动作与只读事实"
+    },
+    {
+      "key": "retNoteApproved",
+      "value": "Approved and waiting for the goods. Once they reach the warehouse, click \"Confirm receipt and restock\" below — it restocks first and refunds right after the restock succeeds.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retNoteCanceled",
+      "value": "The customer cancelled this request (a terminal state). There is nothing left to do.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retNoteReceived",
+      "value": "The goods are restocked but the refund did not finish. Click \"Retry refund\" below (the restock step is already done — stock is never added twice).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retNoteRejected",
+      "value": "This request was rejected (a terminal state). If the customer disagrees, they have to submit a new return request.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html: 当前状态说明（.help）"
+    },
+    {
+      "key": "retOptNoteHint",
+      "value": "Note (optional, e.g. \"outer box damage photographed\")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOptTxnHint",
+      "value": "Refund transaction ID (optional; blank keeps the original one)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdCreatedAt",
+      "value": "Placed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdCustomer",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdHeading",
+      "value": "Order summary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdMissing",
+      "value": "The order summary cannot be read (the order may have been deleted) — verify manually before approving; do not go ahead on the strength of this screen alone.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdShipAddr",
+      "value": "Shipping address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdShipTo",
+      "value": "Recipient",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrdTotal",
+      "value": "Order total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrderClear",
+      "value": "Clear this filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrderFltLead",
+      "value": "Filtering return requests for order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retOrderFltMid",
+      "value": " — an empty list is usually this filter at work (the order has no return request, or the request is not in the current status filter).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retPhBulkRemark",
+      "value": "Note (optional when approving; required as the rejection reason when bulk rejecting)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/returns.html: 批量条备注占位符"
+    },
+    {
+      "key": "retPhKwShort",
+      "value": "Return no. / order no. / customer email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "retPhRemarkMini",
+      "value": "Note (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retReturnable",
+      "value": "Returnable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retReviewNotePh",
+      "value": "Review note (optional, visible to the customer)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retStatApproved",
+      "value": "Awaiting receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: approved"
+    },
+    {
+      "key": "retStatCanceled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: cancelled"
+    },
+    {
+      "key": "retStatReceived",
+      "value": "Refund pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: received"
+    },
+    {
+      "key": "retStatRejected",
+      "value": "Rejected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: rejected"
+    },
+    {
+      "key": "retStatusAsked",
+      "value": "Pending review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: requested"
+    },
+    {
+      "key": "retStatusDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "return status label: completed"
+    },
+    {
+      "key": "retWarehouseDef",
+      "value": "Restock warehouse (default warehouse)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/returns.html"
+    },
+    {
+      "key": "retWriteNoJs",
+      "value": "Reviewing, receiving and the two bulk actions on this page require JavaScript: the browser calls the API directly. Please enable JavaScript and retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "退货页 noscript 提示（列表页 <noscript>）"
+    },
+    {
+      "key": "returnFiled",
+      "value": "Return request submitted for review. Request: {number}; requested refund: {amount} (in the order currency).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "访客退货申请回执"
+    },
+    {
+      "key": "shipCarrier",
+      "value": "Carrier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipCarrierNone",
+      "value": "(none: own delivery / pickup)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColQuantity",
+      "value": "Ordered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColRemain",
+      "value": "Remaining",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipColWh",
+      "value": "Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipMissingWh",
+      "value": "(no warehouse pinned at order time; specify one)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipNowQty",
+      "value": "This shipment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipOrder",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipSubmit",
+      "value": "Ship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipTotal",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipTrackHelp",
+      "value": "Only the {tracking_no} placeholder is allowed; empty means this carrier has no public tracking page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "shipTrackNoPh",
+      "value": "Tracking number from the carrier (visible to the customer)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "shipTrackURLPh",
+      "value": "e.g. https://example.com/track?no={tracking_no}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "shipTrackingNo",
+      "value": "Tracking number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "uiBulkColumn",
+      "value": "Select",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/order/coupons.html: 批量列表头「选择」列"
+    }
+  ]
+}

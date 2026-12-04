@@ -1,0 +1,1950 @@
+{
+  "module": "content",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrArtImpNoPg",
+      "value": "Importing needs the page capability, which is not wired up. Contact an administrator.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.noPageCapability"
+    },
+    {
+      "key": "ErrArtSrcChange",
+      "value": "{context}: the source text has changed; refresh and try again",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.sourceChanged"
+    },
+    {
+      "key": "ErrArtTrBadCtx",
+      "value": "Invalid context: not a translatable article field",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.contextInvalid"
+    },
+    {
+      "key": "ErrArtTrBlocked",
+      "value": "The source text is not translatable (empty, numeric or punctuation only)",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.notTranslatable"
+    },
+    {
+      "key": "ErrArtTrNoDeps",
+      "value": "The content module is not wired up",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.depsMissing"
+    },
+    {
+      "key": "ErrCollUnsup",
+      "value": "This content service does not implement collection source metadata, so the collection information is unavailable.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "content",
+      "remark": "internal/module/content/enums/content_enums.go: ErrCollectionUnsupported had no i18n entry in any language"
+    },
+    {
+      "key": "ErrCountFailed",
+      "value": "Failed to read the article count: {detail}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.countFailed"
+    },
+    {
+      "key": "ErrDepsMiss",
+      "value": "Publishing is not wired up; this page only shows the article content.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.depsMissing"
+    },
+    {
+      "key": "ErrDepsMissing",
+      "value": "The page capability is not wired up; this page only shows the article content.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.depsMissing"
+    },
+    {
+      "key": "ErrEmptyBody",
+      "value": "The article body is empty, so there is nothing to import. Write something first.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.emptyBody"
+    },
+    {
+      "key": "ErrInvalidField",
+      "value": "This field is not allowed for the content type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go: ErrInvalidField had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrInvalidType",
+      "value": "Unsupported content type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go: ErrInvalidType had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrListFailed",
+      "value": "Failed to read the article list: {detail}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.listFailed"
+    },
+    {
+      "key": "ErrMissingID",
+      "value": "The article id is missing; go back to the list and try again.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.err.missingID"
+    },
+    {
+      "key": "ErrMissingSlug",
+      "value": "Enter the article path (slug) first.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.err.missingSlug"
+    },
+    {
+      "key": "ErrMissingTitle",
+      "value": "Enter the article title first.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.err.missingTitle"
+    },
+    {
+      "key": "ErrNewPathNeed",
+      "value": "Enter the new path.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.newPathRequired"
+    },
+    {
+      "key": "ErrNoPath",
+      "value": "Enter the path of the new page.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.noPath"
+    },
+    {
+      "key": "ErrNoProj",
+      "value": "Select the site project this article belongs to first.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.noProject"
+    },
+    {
+      "key": "ErrNoProject",
+      "value": "Select the target site project first.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.noProject"
+    },
+    {
+      "key": "ErrNoTplPick",
+      "value": "Choose an article detail template.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.noTemplatePick"
+    },
+    {
+      "key": "ErrNoURLPath",
+      "value": "Enter the path of the article detail page.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.noURLPath"
+    },
+    {
+      "key": "ErrPageChanged",
+      "value": "The page number has changed; refresh and try again",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.pageChanged"
+    },
+    {
+      "key": "ErrRichMismatch",
+      "value": "The translation shape differs from the source: if the source contains HTML tags, the translation must contain them too",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.richMismatch"
+    },
+    {
+      "key": "ErrRowNumDiff",
+      "value": "The submitted row counts disagree; refresh and try again",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.rowCountMismatch"
+    },
+    {
+      "key": "ErrSaveFail",
+      "value": "Save failed: {detail}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.saveFailed"
+    },
+    {
+      "key": "ErrSlugTaken",
+      "value": "This slug already exists for the content type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go: ErrSlugTaken had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrStorageNA",
+      "value": "Translation storage is unavailable",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.storageUnavailable"
+    },
+    {
+      "key": "ErrUnavailable",
+      "value": "Publishing is not wired up. Contact an administrator.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.unavailable"
+    },
+    {
+      "key": "MsgCollListOk",
+      "value": "Collection source metadata loaded.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess had no i18n entry in any language"
+    },
+    {
+      "key": "artBackToList",
+      "value": "← Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCanonStrong",
+      "value": "canonical and structured data are not yours to fill in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCanonTail",
+      "value": ": when an article detail page is published, the system writes canonical from the instance public path and emits JSON-LD per article type. These two items therefore always pass — they are listed only to show that the artifact has them, not as a to-do.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artContentLabel",
+      "value": "Content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCopies",
+      "value": "Standalone pages created from this article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章副本区块标题"
+    },
+    {
+      "key": "artCopiesEmpty",
+      "value": "No standalone page has been created from this article yet. After one copy, its draft and public URLs will be listed here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章副本空态"
+    },
+    {
+      "key": "artCopiesFailed",
+      "value": "Failed to load standalone pages; refresh to retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章副本读取失败"
+    },
+    {
+      "key": "artCopyMode",
+      "value": "Copies the saved title, cover (including alternative text) and body into a page draft. Publish it separately in the workbench; later edits on either side do not sync to the other.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "复制为独立页面语义"
+    },
+    {
+      "key": "artCoverAlt",
+      "value": "Cover alternative text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章封面替代文字标签"
+    },
+    {
+      "key": "artCoverLabel",
+      "value": "Cover image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCoverUse",
+      "value": "Whether the article detail page shows the cover and its alternative text depends on the detail template binding. Copying to a standalone page carries the saved cover and alternative text.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "封面与替代文字去向提示"
+    },
+    {
+      "key": "artEditTemplate",
+      "value": "Edit detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artExcerptHint",
+      "value": "One line shown on list cards",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artExcerptLabel",
+      "value": "Excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpActDrop",
+      "value": "Dropped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.drop"
+    },
+    {
+      "key": "artImpActTrim",
+      "value": "Trimmed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.trim"
+    },
+    {
+      "key": "artImpActUnwrap",
+      "value": "Unwrapped, content kept",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.unwrap"
+    },
+    {
+      "key": "artImpActionPh",
+      "value": "Placeholder (not recoverable)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.placeholder"
+    },
+    {
+      "key": "artImpContainer",
+      "value": "Container",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.container"
+    },
+    {
+      "key": "artImpEmpty",
+      "value": "No preview yet. Use \"Preview conversion\" to see how many components the body becomes and whether anything is lost.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: empty state"
+    },
+    {
+      "key": "artImpEmptyBody",
+      "value": "The body is still empty — the import would produce zero components; write some content above first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpHintNoPrj",
+      "value": "No site project yet: create one under \"Pages\" first — the import needs to know which site the page belongs to.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.hint.noProject"
+    },
+    {
+      "key": "artImpLossless",
+      "value": "Lossless conversion: all of this stays editable on the canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: lossless badge"
+    },
+    {
+      "key": "artImpLossy",
+      "value": "Lossy conversion: the items below were downgraded during import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: lossy badge"
+    },
+    {
+      "key": "artImpNoPreview",
+      "value": "No preview yet. Click \"Preview conversion\" to see how many components the body becomes and whether anything is lost.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpPathLabel",
+      "value": "New page path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpResultNum",
+      "value": "Conversion result: {count} components",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: component count line, {count} placeholder"
+    },
+    {
+      "key": "artImpSaveFirst",
+      "value": "Save this article first, then come back to import it into the canvas.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.hint.saveFirst"
+    },
+    {
+      "key": "artImportOk",
+      "value": "Page draft created.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_imported.html: 导入结论"
+    },
+    {
+      "key": "artImportPrev",
+      "value": "Preview conversion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImportPrjLbl",
+      "value": "Target project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artKeepRedirect",
+      "value": "Keep a 301 redirect from the old link (unchecked: the old link stops working immediately)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artLastError",
+      "value": "The last action did not finish: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artMakeCopy",
+      "value": "Copy as standalone page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章转独立页面入口"
+    },
+    {
+      "key": "artNewHeading",
+      "value": "New article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_new.html: 页头标题"
+    },
+    {
+      "key": "artNewSubmit",
+      "value": "Save and keep editing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_new.html: 提交按钮"
+    },
+    {
+      "key": "artNewTitleHint",
+      "value": "Article title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_new.html: 标题输入框占位符"
+    },
+    {
+      "key": "artNoDetail",
+      "value": "This project has no usable article detail template. You can explicitly copy it as a standalone page below; this does not publish the original article.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "缺文章详情模板提示"
+    },
+    {
+      "key": "artNodeDivider",
+      "value": "Divider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.divider"
+    },
+    {
+      "key": "artNodeHeading",
+      "value": "Heading",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.heading"
+    },
+    {
+      "key": "artNodeImage",
+      "value": "Image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.image"
+    },
+    {
+      "key": "artNodeList",
+      "value": "List",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.list"
+    },
+    {
+      "key": "artNodeQuote",
+      "value": "Quote",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.quote"
+    },
+    {
+      "key": "artNodeTable",
+      "value": "Table",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.table"
+    },
+    {
+      "key": "artNodeText",
+      "value": "Text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.text"
+    },
+    {
+      "key": "artNotLive",
+      "value": "The original article detail page is not published yet. A standalone page has its own draft and public URL.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情页未发布说明"
+    },
+    {
+      "key": "artOkCreated",
+      "value": "Article created. Remember to save after writing the body.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.ok.created"
+    },
+    {
+      "key": "artOkDeleted",
+      "value": "Article deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.ok.deleted"
+    },
+    {
+      "key": "artOkSaved",
+      "value": "Saved. Pages referencing this article and its published detail pages are marked for rebuild.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.ok.saved"
+    },
+    {
+      "key": "artOpenMedia",
+      "value": "Open the media library to upload an image (new tab)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章封面媒体库入口"
+    },
+    {
+      "key": "artPathLabel",
+      "value": "Change public path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPathSubmit",
+      "value": "Change URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPickSite",
+      "value": "Create a project in Pages first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "无工程时引导创建"
+    },
+    {
+      "key": "artPrevNeedSave",
+      "value": "Save this article to see its real detail-page form here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPrevOpenFull",
+      "value": "Open in new tab (1:1)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页预览：1:1 入口"
+    },
+    {
+      "key": "artPrevRealHead",
+      "value": "Detail preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPrevRefresh",
+      "value": "Refresh preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPreviewEmpty",
+      "value": "Nothing to render yet: create a content template of type article first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPreviewFail",
+      "value": "Preview failed to render (most likely this article has no usable detail template yet).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPreviewNA",
+      "value": "Preview unavailable: the publishing capability is not wired.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artProjectLabel",
+      "value": "Site project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPubHintNoTpl",
+      "value": "This site has no article detail template (a content template with entityType=article), so there is nothing to render this article. Creating templates is not available from the admin yet: build an article-type content template first, then come back to publish.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.hint.noTemplate"
+    },
+    {
+      "key": "artPubOkRebuilt",
+      "value": "Re-published. The artifact at the existing path was updated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.rebuilt"
+    },
+    {
+      "key": "artPubPathLabel",
+      "value": "Public path: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPubSaveFirst",
+      "value": "Save this article first, then come back to check its publish status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.hint.saveFirst"
+    },
+    {
+      "key": "artPubURLDone",
+      "value": "URL changed. The new path is live; the old one was handled as you chose (301 redirect or deactivated).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.urlUpdated"
+    },
+    {
+      "key": "artPublishHead",
+      "value": "Publishing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPublishOkPub",
+      "value": "Published. The article detail page is live and immediately visible.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.published"
+    },
+    {
+      "key": "artPublishSend",
+      "value": "Publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artRepublish",
+      "value": "Republish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artRescore",
+      "value": "Re-score",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artRetryDetail",
+      "value": "A detail instance exists but no accessible artifact yet. Publish again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情实例待重建"
+    },
+    {
+      "key": "artSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoBaseTail",
+      "value": " (title / description / URL), ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoBasic",
+      "value": "basics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoCntTail",
+      "value": " (length / paragraphs / sentence readability), ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoKwTail",
+      "value": " (density / placement), ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoLinks",
+      "value": "links and images",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoLinksTail",
+      "value": " (internal links / anchor text / image alt).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreCnt",
+      "value": "content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreHead",
+      "value": "SEO check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreKws",
+      "value": "keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreLead",
+      "value": "The check covers four dimensions: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSerpNoDesc",
+      "value": "(no excerpt / SEO description)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.score.serpDescEmpty"
+    },
+    {
+      "key": "artSerpNoTitle",
+      "value": "(no article title)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.score.serpTitleEmpty"
+    },
+    {
+      "key": "artShowSite",
+      "value": "View this project’s publishing status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "切换工程查看发布状态"
+    },
+    {
+      "key": "artSlugLabel",
+      "value": "Path (slug)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSourceDetail",
+      "value": "Original article detail page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章发布卡标题"
+    },
+    {
+      "key": "artStale",
+      "value": "Content updated, artifact needs a rebuild",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artStatePub",
+      "value": "Published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.state.published"
+    },
+    {
+      "key": "artStateUnpub",
+      "value": "Unpublished",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.state.unpublished"
+    },
+    {
+      "key": "artTemplateLbl",
+      "value": "Detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artTitleHint",
+      "value": "Article title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artTitleLabel",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artToVisual",
+      "value": "Convert to visual page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
+      "key": "artTplHint",
+      "value": "Creates a detail template from the default article structure; after creation you can open it for visual editing from the list.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情模板创建说明"
+    },
+    {
+      "key": "artTplNew",
+      "value": "Create article detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情模板后台创建入口"
+    },
+    {
+      "key": "artTrBody",
+      "value": "Text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.field.body"
+    },
+    {
+      "key": "artTrEmptyTitle",
+      "value": "No article content to translate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "artTrExcerpt",
+      "value": "Excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.field.excerpt"
+    },
+    {
+      "key": "artTrFilterHint",
+      "value": "Article title / slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Article translation filter placeholder"
+    },
+    {
+      "key": "artTrFltKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Article translation filter label"
+    },
+    {
+      "key": "artTrHasTarget",
+      "value": "has a translation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrHeading",
+      "value": "Article translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrLangLabel",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "artTrNilAction",
+      "value": "Go to articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Article translation empty action"
+    },
+    {
+      "key": "artTrNoMatchAct",
+      "value": "Clear filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Article translation no-match action"
+    },
+    {
+      "key": "artTrNoMatchTtl",
+      "value": "No matching articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Article translation no-match heading"
+    },
+    {
+      "key": "artTrSaveSubmit",
+      "value": "Save translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSaved",
+      "value": "Saved {count} translation(s) (effective on the next build).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.saved"
+    },
+    {
+      "key": "artTrSavedNone",
+      "value": "There were no changes to write.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.savedNone"
+    },
+    {
+      "key": "artTrSourceLbl",
+      "value": "Source: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumArts",
+      "value": " articles / ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumFields",
+      "value": " translatable fields, ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumLead",
+      "value": "Total: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumTail",
+      "value": " translated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSwitchLang",
+      "value": "Switch language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.field.title"
+    },
+    {
+      "key": "artUnavailable",
+      "value": "Article details are temporarily unavailable; what follows is the content you submitted. Keep it, then go back to the list and reopen the article.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 文章信息暂时不可用的提示（模板兜底逐字照抄）"
+    },
+    {
+      "key": "artUpToDate",
+      "value": "Up to date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artUrlPathLabel",
+      "value": "Public path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artVerMiddle",
+      "value": ", last updated ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artVersionPre",
+      "value": "Version v",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artViewOnline",
+      "value": "View live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artVisualCreate",
+      "value": "Create a page and open the visual editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 可视化编辑卡主按钮"
+    },
+    {
+      "key": "artVisualOpen",
+      "value": "Open the visual editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_imported.html: 导入后续链接"
+    },
+    {
+      "key": "artsAllClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsAllHeading",
+      "value": "All articles (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsBulkDelAsk",
+      "value": "Delete the selected articles? Pages that reference them lose their content on the next build.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 批量条删除确认"
+    },
+    {
+      "key": "artsColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColExcerpt",
+      "value": "Excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColRevision",
+      "value": "Revision",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColSlug",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsCreateSend",
+      "value": "Create and start editing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsDelConfirm",
+      "value": "Delete this article? Pages that reference it will lose the content on the next build.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsEmptyTitle",
+      "value": "No articles yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "artsFilterEmpty",
+      "value": "No articles match. Try another keyword, or clear it to see them all.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "artsFilterHint",
+      "value": "Title / slug / excerpt / state",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html: 客户端筛选输入框占位符"
+    },
+    {
+      "key": "artsFilterLabel",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "artsHeading",
+      "value": "Articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsLastError",
+      "value": "The last action did not finish: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsOnline",
+      "value": "Live",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "admin.articles.filter.project"
+    },
+    {
+      "key": "artsStaleHead",
+      "value": "Rebuild impact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 待重建影响面卡标题"
+    },
+    {
+      "key": "artsStaleLead",
+      "value": "(the list shows only the first ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 截断清单说明 ①（拼接段，中英均以空格结尾）"
+    },
+    {
+      "key": "artsStaleNone",
+      "value": "Nothing is pending a rebuild right now: every page artifact matches the latest content.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 无待重建页面时空态"
+    },
+    {
+      "key": "artsStaleTail",
+      "value": " items; the rest are counted only. Walk the page list to see the full set.)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "artsTableAria",
+      "value": "Article list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsUpdatedAt",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "cntBulkDeleted",
+      "value": "Deleted %s article(s).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "cntBulkNoneSel",
+      "value": "No articles selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "cntBulkPartial",
+      "value": "Deleted %s; %s could not be deleted (possibly already deleted).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "cntBulkSkipped",
+      "value": "None of the %s article(s) could be deleted; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "pBadField",
+      "value": "This field is not allowed for the content type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go: ErrInvalidField had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "pBadType",
+      "value": "Unsupported content type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go: ErrInvalidType had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "pSlugTaken",
+      "value": "This slug already exists for the content type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go: ErrSlugTaken had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "tplActivate",
+      "value": "Activate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplActiveBadge",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplArticlesLink",
+      "value": "the article edit page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColRefs",
+      "value": "References",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplColRevision",
+      "value": "Revision",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplColType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplColUpdatedAt",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEditEntry",
+      "value": "Edit entry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEmptyTitle",
+      "value": "No content templates yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplEntityAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEntityArt",
+      "value": "Article detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: article detail"
+    },
+    {
+      "key": "tplEntityBrand",
+      "value": "Brand archive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: brand archive"
+    },
+    {
+      "key": "tplEntityCat",
+      "value": "Category archive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: category archive"
+    },
+    {
+      "key": "tplEntityCnt",
+      "value": "Content entities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 实体类型下拉的 optgroup 分组标签（product / article）"
+    },
+    {
+      "key": "tplEntityFooter",
+      "value": "Footer (structure template)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplEntityHeader",
+      "value": "Header (structure template)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplEntityLabel",
+      "value": "Entity type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEntityProd",
+      "value": "Product detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: product detail"
+    },
+    {
+      "key": "tplEntityStruct",
+      "value": "Structure templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 实体类型下拉的 optgroup 分组标签（页眉 / 页脚）"
+    },
+    {
+      "key": "tplEntityTag",
+      "value": "Tag archive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: tag archive"
+    },
+    {
+      "key": "tplErrorLead",
+      "value": "Note: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplFooterLead",
+      "value": "Product detail templates are still created and published on",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplFooterMiddle",
+      "value": "; articles are published on",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplFooterTail",
+      "value": ".",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplHeading",
+      "value": "Content templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplHeadingClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplImpactFail",
+      "value": "This request could not read the reference information (the project list failed to load); confirm manually before deleting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "contenttemplate/inbound/http: 装载失败时的引用面提示（区别于「引用反查能力未装配」）"
+    },
+    {
+      "key": "tplListHeading",
+      "value": "Templates (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplLoadFailTtl",
+      "value": "The list could not be loaded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 装载失败时的空态标题（不是「还没有内容模板」）"
+    },
+    {
+      "key": "tplLoadFailed",
+      "value": "This request could not fetch the template list (this is not \"no templates yet\") — check the notice above and refresh to retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 装载失败时的空态说明"
+    },
+    {
+      "key": "tplNoVisualEdit",
+      "value": "No visual editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplNotReady",
+      "value": "The content template capability is not wired up; this page is unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplProductsLink",
+      "value": "Products → Detail page templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplProjectLabel",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplRefInstances",
+      "value": "Instances",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRefNone",
+      "value": "No references",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRefPages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRefUnknown",
+      "value": "References unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRoleArchive",
+      "value": "Archive page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template role: archive page"
+    },
+    {
+      "key": "tplRoleDetail",
+      "value": "Detail page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template role: detail page"
+    },
+    {
+      "key": "tplRoleLabel",
+      "value": "Role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplSlotFooter",
+      "value": "Footer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template structure slot: footer"
+    },
+    {
+      "key": "tplSlotHeader",
+      "value": "Header",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template structure slot: header"
+    },
+    {
+      "key": "tplTableAria",
+      "value": "Content template list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplVisualOpen",
+      "value": "Visual edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplWriteNoJs",
+      "value": "Enable JavaScript to activate or delete content templates.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Content template JSON write"
+    },
+    {
+      "key": "uiClearMedia",
+      "value": "Clear",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「清除」按钮"
+    },
+    {
+      "key": "uiMediaClear",
+      "value": "Clear",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「清除」按钮"
+    },
+    {
+      "key": "uiMediaPick",
+      "value": "Media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「媒体库」按钮"
+    },
+    {
+      "key": "uiPickMedia",
+      "value": "Media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「媒体库」按钮"
+    }
+  ]
+}

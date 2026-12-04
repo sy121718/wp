@@ -1,0 +1,462 @@
+{
+  "module": "seo",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrSeoApprClash",
+      "value": "审批与操作、对象或参数不一致",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoApprStale",
+      "value": "审批已过期",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoBlocked",
+      "value": "抓取目标被拒绝",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoJobDeps",
+      "value": "任务依赖未就绪",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoNeedAppr",
+      "value": "该操作需要审批",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoNeedBudg",
+      "value": "工程未配置该币种预算",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoOverBudg",
+      "value": "预算余额不足",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "ErrSeoResultUnk",
+      "value": "外部调用结果未知，需先核对读回值",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoAuditIntro",
+      "value": "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditNoPerm",
+      "value": "需要 SEO 体检权限才能运行检查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditPh",
+      "value": "运行体检后，此处显示当前产物中的 SEO 问题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditRun",
+      "value": "运行当前站点体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoAuditTitle",
+      "value": "产物 SEO 体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoBudgetAmount",
+      "value": "预算金额格式无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoClean",
+      "value": "已扫描 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoColIssue",
+      "value": "问题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoColLevel",
+      "value": "级别",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoColPath",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoConnMissing",
+      "value": "连接不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlBad",
+      "value": "抓取参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlMissing",
+      "value": "抓取批次不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlRunning",
+      "value": "抓取批次已在运行",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoIndexBad",
+      "value": "收录快照参数无效或数量不守恒",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoIssueFmt",
+      "value": "{label}：{actual}（基准 {benchmark}）→ {hint}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.issueFormat"
+    },
+    {
+      "key": "seoJobBad",
+      "value": "AI 任务参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobMissing",
+      "value": "AI 任务不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobNoClaim",
+      "value": "当前没有可领取的任务节点",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobQuota",
+      "value": "未结束的 AI 任务已达上限",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoJobState",
+      "value": "AI 任务状态不允许此操作",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoLabelProject",
+      "value": "站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoNoCipher",
+      "value": "未配置加密密钥，无法保存凭据",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoNotConn",
+      "value": "尚未连接 Google",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoOAuthFail",
+      "value": "Google 授权请求失败",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoOAuthState",
+      "value": "授权状态无效或已过期",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoPathEmptyTip",
+      "value": "页面被访问后，这里按浏览量列出前 30 天的路径。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "seoPathVisitors",
+      "value": "访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsColPath",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsEmpty",
+      "value": "当前站点还没有可展示的访问数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsTitle",
+      "value": "热门路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoPathsViews",
+      "value": "浏览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoProjectBad",
+      "value": "缺少有效工程",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoProviderBad",
+      "value": "不支持的连接类型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoReportBad",
+      "value": "报告参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoReportMiss",
+      "value": "报告批次不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoResearchBad",
+      "value": "研究参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoResearchErr",
+      "value": "研究拉取失败",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoResvGone",
+      "value": "预算预留不存在或已结算",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoReviewerRole",
+      "value": "需要独立的 reviewer 角色",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoSerpNoDesc",
+      "value": "（未填写 SEO 描述）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.serpDescEmpty"
+    },
+    {
+      "key": "seoSerpNoTitle",
+      "value": "（未填写 SEO 标题）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.seo.score.serpTitleEmpty"
+    },
+    {
+      "key": "seoSitemapFail",
+      "value": "Sitemap 读取失败",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskBad",
+      "value": "报告任务参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskEmpty",
+      "value": "报告没有可转任务的 findings",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskMissing",
+      "value": "任务不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTaskState",
+      "value": "任务状态不允许此操作",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoTitle",
+      "value": "SEO 控制台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/seo.html"
+    },
+    {
+      "key": "seoWriterAudit",
+      "value": "writer 不能复核自己的结果",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "module": "workbench",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "wbSwitchEmpty",
+      "value": "暂无匹配结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSwitchEnt",
+      "value": "预览实体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSwitchPh",
+      "value": "搜索并切换预览实体…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    }
+  ]
+}

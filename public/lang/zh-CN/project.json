@@ -1,0 +1,1446 @@
+{
+  "module": "project",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrBadLangURL",
+      "value": "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 语言 URL 方案在保存时校验（与构建期同一枚举）"
+    },
+    {
+      "key": "ErrBadSettings",
+      "value": "站点设置必须是合法的 JSON 对象",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrBadThemeCfg",
+      "value": "无效的主题设置",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrBaseShipFee",
+      "value": "基础运费必须是不小于 0 的数字（单位：元，最多两位小数），且不超过 10000 元",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 站点设置页保存基础运费时校验（与读取侧同一判据）"
+    },
+    {
+      "key": "ErrFieldInvalid",
+      "value": "这个值不合法：只能填颜色（#3d444f）、尺寸（16px）这类 CSS 值。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.err.fieldInvalid"
+    },
+    {
+      "key": "ErrFreeShipMin",
+      "value": "满额免运费门槛必须是不小于 0 的数字（单位：元，最多两位小数），且不超过 10000 元；留空或 0 表示不启用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 站点设置页保存免运费门槛时校验（与读取侧同一判据）"
+    },
+    {
+      "key": "ErrGA4IDInvalid",
+      "value": "GA4 测量 ID 格式不合法（形如 G-XXXXXXXXXX，只允许字母与数字）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: GA4 测量 ID 在保存时校验（与构建期注入同一判据）"
+    },
+    {
+      "key": "ErrGSCVerifyBad",
+      "value": "Search Console 验证 token 格式不合法（base64url：字母、数字、- 与 _，8~128 位）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: GSC 验证 token 在保存时校验（与构建期注入同一判据）"
+    },
+    {
+      "key": "ErrInvalidName",
+      "value": "站点工程名称不能为空且不能超过 200 个字符",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrLocaleNoTrs",
+      "value": "该语言还没有任何界面词条，不能启用：请先在「文案管理」里补齐该语言的词条，再回来启用。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "U1 站点级语言准入：新增/新启用的语言在 sys_i18n 的启用词条数必须 > 0"
+    },
+    {
+      "key": "ErrLong404HTML",
+      "value": "自定义 404 页内容过长（上限 32 KiB）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 自定义 404 页长度上限（模板 maxlength 是体验，这里是判据）"
+    },
+    {
+      "key": "ErrProjInternal",
+      "value": "工程服务内部错误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrProjRequired",
+      "value": "请先选择要操作的站点工程",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 页面入口没有工程作用域（存量 key，本批首次登记词条）"
+    },
+    {
+      "key": "ErrSiteNeedName",
+      "value": "工程与站点名称不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 站点设置保存缺少工程或站点名"
+    },
+    {
+      "key": "ErrThemeDupName",
+      "value": "同名主题已存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrThemeIDNeed",
+      "value": "缺少主题 id",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 主题设置页缺 id（页面出口走 ?err=）"
+    },
+    {
+      "key": "ErrThemeIsLive",
+      "value": "激活主题不可删除，请先切换到其他主题",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrThemeMissing",
+      "value": "主题不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrThemeNameReq",
+      "value": "主题名称不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrThmInternal",
+      "value": "主题服务内部错误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrThmProjIDNil",
+      "value": "工程 ID 不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "MsgProjUpdated",
+      "value": "站点工程更新成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "MsgThmRegenFail",
+      "value": "主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "project",
+      "remark": "project/inbound/http: 保存成功但整站刷新失败（部分成功提示）"
+    },
+    {
+      "key": "cfgBadBodyCode",
+      "value": "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/site_scripts_keys.go"
+    },
+    {
+      "key": "cfgBadHeadCode",
+      "value": "自定义 Head 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/site_scripts_keys.go"
+    },
+    {
+      "key": "cfgBaseShipHint",
+      "value": "留空或 0 = 不收运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgBodyCodeHint",
+      "value": "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgBodyScripts",
+      "value": "自定义 Body 代码（高级）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgFreeShipHint",
+      "value": "留空或 0 = 不启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgFreeShipMin",
+      "value": "满额免运费门槛（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgHeadCodeHint",
+      "value": "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgHeadScripts",
+      "value": "自定义 Head 代码（高级）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgLangAllPre",
+      "value": "all_prefix — 所有语言一律加短码前缀（/zh/about）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 多语言路径方案选项（all_prefix）"
+    },
+    {
+      "key": "cfgLangDefPlain",
+      "value": "default_plain — 默认语言无前缀（/about），其余语言加短码（/en/about）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 多语言路径方案选项（default_plain）"
+    },
+    {
+      "key": "cfgLangModeLbl",
+      "value": "多语言访问路径方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 「多语言访问路径方案」字段标签"
+    },
+    {
+      "key": "cfgLangModeOff",
+      "value": "off — 单语言：各语言共用同一路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 多语言路径方案选项（off）"
+    },
+    {
+      "key": "cfgSectionShip",
+      "value": "运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgShipBaseFee",
+      "value": "基础运费（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgSitemapDef",
+      "value": "默认：单个 sitemap.xml，超过 1 万条自动分片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgSitemapMode",
+      "value": "Sitemap 方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgSitemapSplit",
+      "value": "按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "projCreated",
+      "value": "站点工程创建成功",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "seoBindings",
+      "value": "流量绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "themeAnnTpl",
+      "value": "公告条模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeBlockUnset",
+      "value": "（未设置）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.block.unset"
+    },
+    {
+      "key": "themeColorHint",
+      "value": "如 #3d444f；留空 = 内置默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeCustEmpty",
+      "value": "先选一个模板再自定义",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeCustomize",
+      "value": "自定义",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/project/theme_settings.html: 页眉 / 页脚块旁的「自定义」链接与按钮"
+    },
+    {
+      "key": "themeFooterTpl",
+      "value": "页脚模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "themeGroupItems",
+      "value": "项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme_settings.html: 字段组折叠卡 summary 的计数单位（N 项）"
+    },
+    {
+      "key": "themeHead",
+      "value": "主题设置：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeHeaderTpl",
+      "value": "页眉模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "themeOkSaved",
+      "value": "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.ok.saved"
+    },
+    {
+      "key": "themePopupTpl",
+      "value": "全站弹窗模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeSave",
+      "value": "保存并应用到该主题页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeStruct",
+      "value": "结构模板（页眉 / 页脚 / 公告条）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeStructHint",
+      "value": "页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeStructNone",
+      "value": "（未绑定）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeStructNote",
+      "value": "3 项 —— 全站页面编译期内联生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmAccentColor",
+      "value": "成功色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.accentColor"
+    },
+    {
+      "key": "thmAltColor",
+      "value": "点缀色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.secondaryColor"
+    },
+    {
+      "key": "thmBodyColor",
+      "value": "标题色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.bodyColor"
+    },
+    {
+      "key": "thmBodySize",
+      "value": "行高",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.bodySize"
+    },
+    {
+      "key": "thmBorderColor",
+      "value": "字重",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.borderColor"
+    },
+    {
+      "key": "thmBorderDash",
+      "value": "点线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderDashed"
+    },
+    {
+      "key": "thmBorderDot",
+      "value": "双线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderDotted"
+    },
+    {
+      "key": "thmBorderDouble",
+      "value": "无边框",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderDouble"
+    },
+    {
+      "key": "thmBorderNone",
+      "value": "悬停时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderNone"
+    },
+    {
+      "key": "thmBorderSolid",
+      "value": "虚线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optBorderSolid"
+    },
+    {
+      "key": "thmBorderStyle",
+      "value": "阴影",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.borderStyle"
+    },
+    {
+      "key": "thmBorderWidth",
+      "value": "边框样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.borderWidth"
+    },
+    {
+      "key": "thmButton",
+      "value": "表面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.button"
+    },
+    {
+      "key": "thmButtonBg",
+      "value": "文字色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.buttonBackground"
+    },
+    {
+      "key": "thmCardSurface",
+      "value": "边框色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.cardSurface"
+    },
+    {
+      "key": "thmColor",
+      "value": "圆角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.buttonTextColor"
+    },
+    {
+      "key": "thmColors",
+      "value": "排版 · 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.colors"
+    },
+    {
+      "key": "thmCurStruct",
+      "value": "（当前生效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.structure.current"
+    },
+    {
+      "key": "thmDangerColor",
+      "value": "正文色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.dangerColor"
+    },
+    {
+      "key": "thmDefShadow",
+      "value": "懒加载默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.defaultShadow"
+    },
+    {
+      "key": "thmDelNote",
+      "value": "该主题的颜色 / 字体 / 页眉页脚设置会一并删除；挂在这套主题下的页面会自动改挂到当前激活主题。激活中的主题不能删除，请先切换到其它主题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme.html: 删除主题确认说明"
+    },
+    {
+      "key": "thmEasing",
+      "value": "默认入场",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.easing"
+    },
+    {
+      "key": "thmEmptyTitle",
+      "value": "还没有主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme.html: 无主题空态标题"
+    },
+    {
+      "key": "thmEntrance",
+      "value": "默认入场",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.entrance"
+    },
+    {
+      "key": "thmFontBody",
+      "value": "排版 · 链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.typographyBody"
+    },
+    {
+      "key": "thmFontDefault",
+      "value": "Inter / 现代无衬线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontThemeDefault"
+    },
+    {
+      "key": "thmFontFamily",
+      "value": "字号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.fontFamily"
+    },
+    {
+      "key": "thmFontGeorgia",
+      "value": "衬线体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontGeorgia"
+    },
+    {
+      "key": "thmFontHeading",
+      "value": "排版 · 正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.typographyHeading"
+    },
+    {
+      "key": "thmFontLink",
+      "value": "按钮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.typographyLink"
+    },
+    {
+      "key": "thmFontSysRec",
+      "value": "默认（跟随主题）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontSystemRecommended"
+    },
+    {
+      "key": "thmFontWeight",
+      "value": "基准字号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.fontWeight"
+    },
+    {
+      "key": "thmFontZhSans",
+      "value": "中文无衬线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontChineseSans"
+    },
+    {
+      "key": "thmGlobalRadius",
+      "value": "默认阴影",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.globalRadius"
+    },
+    {
+      "key": "thmHeadSpacing",
+      "value": "字体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.headingSpacing"
+    },
+    {
+      "key": "thmHeadingColor",
+      "value": "页面背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.headingColor"
+    },
+    {
+      "key": "thmHeadingSize",
+      "value": "标题下间距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.headingSize"
+    },
+    {
+      "key": "thmHoverBg",
+      "value": "悬停文字色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.hoverBackground"
+    },
+    {
+      "key": "thmHoverColor",
+      "value": "边框宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.hoverTextColor"
+    },
+    {
+      "key": "thmImages",
+      "value": "动效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.images"
+    },
+    {
+      "key": "thmLazyDefault",
+      "value": "懒加载骨架屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.lazyDefault"
+    },
+    {
+      "key": "thmLazySkeleton",
+      "value": "过渡时长",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.lazySkeleton"
+    },
+    {
+      "key": "thmLine14Tight",
+      "value": "1.6（常用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight14Tight"
+    },
+    {
+      "key": "thmLine16Normal",
+      "value": "1.7（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight16Common"
+    },
+    {
+      "key": "thmLine17Rec",
+      "value": "1.8（宽松）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight17Recommended"
+    },
+    {
+      "key": "thmLine18Loose",
+      "value": "系统默认（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLineHeight18Loose"
+    },
+    {
+      "key": "thmLineHeight",
+      "value": "悬停色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.lineHeight"
+    },
+    {
+      "key": "thmLinkHover",
+      "value": "下划线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.linkHoverColor"
+    },
+    {
+      "key": "thmMotion",
+      "value": "动效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.motion"
+    },
+    {
+      "key": "thmNoProjAction",
+      "value": "去页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/theme.html: 无站点工程空态操作"
+    },
+    {
+      "key": "thmOkActivated",
+      "value": "主题已激活，该主题下页面已标记待重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "project/inbound/http: 主题激活成功回执（整页提示）"
+    },
+    {
+      "key": "thmOkCreated",
+      "value": "主题已创建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "project/inbound/http: 主题新建成功回执（整页提示）"
+    },
+    {
+      "key": "thmOkDeleted",
+      "value": "主题已删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "project/inbound/http: 主题删除成功回执（整页提示）"
+    },
+    {
+      "key": "thmOptDefault",
+      "value": "无",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optDefault"
+    },
+    {
+      "key": "thmOptDur200Rec",
+      "value": "1.4（紧凑）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optDuration200Recommended"
+    },
+    {
+      "key": "thmOptDurNone",
+      "value": "8px（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optDurationNone"
+    },
+    {
+      "key": "thmOptFadeIn",
+      "value": "淡入·上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFadeIn"
+    },
+    {
+      "key": "thmOptFadeUp",
+      "value": "上滑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFadeUp"
+    },
+    {
+      "key": "thmOptFontInter",
+      "value": "Georgia（衬线）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontInter"
+    },
+    {
+      "key": "thmOptFontMono",
+      "value": "中文无衬线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontMono"
+    },
+    {
+      "key": "thmOptFontSerif",
+      "value": "等宽体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optFontSerif"
+    },
+    {
+      "key": "thmOptLarge",
+      "value": "特大",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optLarge"
+    },
+    {
+      "key": "thmOptMedium",
+      "value": "大",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optMedium"
+    },
+    {
+      "key": "thmOptNone",
+      "value": "小",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optNone"
+    },
+    {
+      "key": "thmOptOff",
+      "value": "开启（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optOff"
+    },
+    {
+      "key": "thmOptOn",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optOn"
+    },
+    {
+      "key": "thmOptOnRec",
+      "value": "常规",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optOnRecommended"
+    },
+    {
+      "key": "thmOptRad10Rec",
+      "value": "12px（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadius10Recommended"
+    },
+    {
+      "key": "thmOptRad12Rec",
+      "value": "16px（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadius12Recommended"
+    },
+    {
+      "key": "thmOptRad8Rec",
+      "value": "10px（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadius8Recommended"
+    },
+    {
+      "key": "thmOptRadNone",
+      "value": "胶囊",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadiusNone"
+    },
+    {
+      "key": "thmOptRadPill",
+      "value": "实线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optRadiusPill"
+    },
+    {
+      "key": "thmOptSize16Rec",
+      "value": "20px（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSize16Recommended"
+    },
+    {
+      "key": "thmOptSize20Rec",
+      "value": "32px（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSize20Recommended"
+    },
+    {
+      "key": "thmOptSize32Rec",
+      "value": "200ms（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSize32Recommended"
+    },
+    {
+      "key": "thmOptSlideUp",
+      "value": "缩放",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSlideUp"
+    },
+    {
+      "key": "thmOptSmall",
+      "value": "中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optSmall"
+    },
+    {
+      "key": "thmOptULAlways",
+      "value": "开启",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optUnderlineAlways"
+    },
+    {
+      "key": "thmOptULHover",
+      "value": "始终",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optUnderlineHover"
+    },
+    {
+      "key": "thmOptWtBold",
+      "value": "淡入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightBold"
+    },
+    {
+      "key": "thmOptWtMedium",
+      "value": "半粗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightMedium"
+    },
+    {
+      "key": "thmOptWtRegular",
+      "value": "中等",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightRegular"
+    },
+    {
+      "key": "thmOptXLarge",
+      "value": "直角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optXLarge"
+    },
+    {
+      "key": "thmOptZoomIn",
+      "value": "无（瞬时）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optZoomIn"
+    },
+    {
+      "key": "thmPaddingX",
+      "value": "悬停背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.paddingX"
+    },
+    {
+      "key": "thmPaddingY",
+      "value": "横向内边距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.paddingY"
+    },
+    {
+      "key": "thmPgBackground",
+      "value": "卡片底色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.pageBackground"
+    },
+    {
+      "key": "thmPrimaryColor",
+      "value": "次色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.primaryColor"
+    },
+    {
+      "key": "thmRadius",
+      "value": "纵向内边距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.radius"
+    },
+    {
+      "key": "thmShadow",
+      "value": "全局圆角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.shadow"
+    },
+    {
+      "key": "thmSuccessColor",
+      "value": "警告色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.successColor"
+    },
+    {
+      "key": "thmSurface",
+      "value": "图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.surface"
+    },
+    {
+      "key": "thmTransDur",
+      "value": "缓动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.transitionDuration"
+    },
+    {
+      "key": "thmUnderline",
+      "value": "背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.underline"
+    },
+    {
+      "key": "thmWarningColor",
+      "value": "危险色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.warningColor"
+    },
+    {
+      "key": "thmWtSemiBold",
+      "value": "粗体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.theme_settings.label.optWeightSemiBold"
+    },
+    {
+      "key": "wbHdrGrp",
+      "value": "页眉滚动与叠压行为",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrOn",
+      "value": "开启",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrOverlap",
+      "value": "透明叠压首屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrSticky",
+      "value": "滚动吸顶模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkBg",
+      "value": "吸顶背景色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkBlur",
+      "value": "吸顶毛玻璃",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkFg",
+      "value": "吸顶文字色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkOff",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkShd",
+      "value": "吸顶底边阴影",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkSmart",
+      "value": "上滑显示",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrStkStick",
+      "value": "固定吸顶",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbHdrThresh",
+      "value": "滚动变色阈值(px)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvAnn",
+      "value": "公告条模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvFollow",
+      "value": "跟随主题默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvFooter",
+      "value": "页脚模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvHeader",
+      "value": "页眉模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvHide",
+      "value": "本页隐藏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvInherit",
+      "value": "跟随页眉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvOverlap",
+      "value": "本页页眉透明叠压",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvOverlapOff",
+      "value": "实底",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvOverlapOn",
+      "value": "透明叠压",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvPopup",
+      "value": "全站弹窗模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbOvSticky",
+      "value": "本页页眉吸顶",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbStructGrp",
+      "value": "站点外壳与页眉（本页覆写）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    }
+  ]
+}

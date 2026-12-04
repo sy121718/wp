@@ -1,0 +1,166 @@
+{
+  "module": "webhook",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrWhBadParam",
+      "value": "Invalid parameter",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhCipherNA",
+      "value": "Encryption key is not configured; cannot decrypt the webhook signing secret",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": "webhook.delivery.err.cipherUnavailable"
+    },
+    {
+      "key": "ErrWhDlvMissing",
+      "value": "Delivery not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhDlvNotFail",
+      "value": "Only failed deliveries can be retried",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhDlvNotPend",
+      "value": "Delivery is already queued or delivered",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhEndpMiss",
+      "value": "Endpoint not found or deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": "webhook.delivery.err.endpointMissing"
+    },
+    {
+      "key": "ErrWhNeedEvtTyp",
+      "value": "Event type is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhNoEndpoint",
+      "value": "Endpoint not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhNoURLHost",
+      "value": "Target URL is missing a host",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhRmtStatus",
+      "value": "Remote returned a non-2xx status (HTTP {http})",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": "webhook.delivery.err.remoteStatus"
+    },
+    {
+      "key": "ErrWhSecretNeed",
+      "value": "Signing secret is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhTgtUrlNeed",
+      "value": "Target URL is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhURLScheme",
+      "value": "Only http and https target URLs are supported",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhUrlBad",
+      "value": "Malformed target URL",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhUrlDenied",
+      "value": "Target resolves to a private or reserved address",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "ErrWhUrlNoDNS",
+      "value": "Target host cannot be resolved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhDeleteOk",
+      "value": "Deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhRetryQueue",
+      "value": "Requeued",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhSaveOk",
+      "value": "Saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
+      "key": "MsgWhStSuccess",
+      "value": "Status updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    }
+  ]
+}

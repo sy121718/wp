@@ -1,0 +1,62 @@
+{
+  "module": "artifact",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrArtfMismatch",
+      "value": "The artifact content does not match the database record.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: ErrArtifactMismatch had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrArtifactMiss",
+      "value": "Build artifact not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: ErrArtifactNotFound had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBadArtifact",
+      "value": "The build artifact is incomplete.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: ErrInvalidArtifact had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrCntRefQuery",
+      "value": "Failed to look up where this content object is referenced; the cleanup stopped to avoid deleting a shared object.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "artifact",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: ErrContentRefQueryFailed had no i18n entry in any language"
+    },
+    {
+      "key": "ErrObjDelNoop",
+      "value": "Deleting the content object did not take effect: it still exists after the delete. Try again later or contact an administrator.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "artifact",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: ErrContentObjectDeleteNotApplied had no i18n entry in any language"
+    },
+    {
+      "key": "MsgArtfSaved",
+      "value": "Build artifact archived.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: MsgArtifactSaved had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgArtifactSeen",
+      "value": "Build artifact loaded.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: MsgArtifactFound had a zh-CN entry but no en-US one"
+    }
+  ]
+}

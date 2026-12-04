@@ -1,0 +1,636 @@
+{
+  "module": "l10n",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "l10nAIApprove",
+      "value": "Approve drafts",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAIBatch",
+      "value": "Batch AI pre-translate",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAICancel",
+      "value": "Cancel queue",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAISettings",
+      "value": "AI pre-translate",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAITranslate",
+      "value": "AI translate",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActApprove",
+      "value": "Save and publish",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActClear",
+      "value": "Revert to source",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActImport",
+      "value": "Import",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActTM",
+      "value": "Use memory",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nActionEdit",
+      "value": "Translate",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAutoAI",
+      "value": "Pre-translate missing or stale slots on save/publish",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nBackList",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nBadParam",
+      "value": "Invalid request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nBatchLimit",
+      "value": "Batch limit",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColApproved",
+      "value": "Source of the active translation",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColEntity",
+      "value": "Entity",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColSlots",
+      "value": "Slots",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColSource",
+      "value": "Source text",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColState",
+      "value": "Completion",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nColTarget",
+      "value": "Translation",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nConcurrency",
+      "value": "Concurrency",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nConflict",
+      "value": "Translation changed by another editor; reload and retry",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nDraftAI",
+      "value": "AI draft",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nEditLocked",
+      "value": "Editing a non-primary language: the main form is locked; only the translation slots below are editable.",
+      "scope": "admin_ui"
+    },
+    {
+      "key": "l10nEditingLang",
+      "value": "Editing language",
+      "scope": "admin_ui"
+    },
+    {
+      "key": "l10nEditorTitle",
+      "value": "Translation editor",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nEmpty",
+      "value": "No matching content entities",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nExpCsv",
+      "value": "Export CSV",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nExpJson",
+      "value": "Export JSON",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nGoTranslate",
+      "value": "Translate now",
+      "scope": "admin_ui"
+    },
+    {
+      "key": "l10nImportDone",
+      "value": "Drafts written",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nImportFail",
+      "value": "Import payload could not be parsed",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nImportHint",
+      "value": "Paste JSON or two-column CSV",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nJobBadOut",
+      "value": "AI output does not satisfy slot constraints",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobFailed",
+      "value": "AI pre-translation failed, try again later",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobLease",
+      "value": "Job lease expired and was released",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobManual",
+      "value": "Manual draft wins; AI result discarded",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobMedia",
+      "value": "Media slots are not translated by AI",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobNoAI",
+      "value": "No usable AI provider configured for pre-translation",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSlotGone",
+      "value": "Slot removed; AI result discarded",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSlug",
+      "value": "Localized path is invalid and was rejected",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSrcChg",
+      "value": "Source text changed again; AI result discarded",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobStale",
+      "value": "Slot changed; AI result discarded",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nJobSupersd",
+      "value": "A user saved a translation; AI result discarded",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nLblDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblLang",
+      "value": "Target language",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblSync",
+      "value": "Sync state",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nLblType",
+      "value": "Content type",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nMediaHint",
+      "value": "Media URL",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nNoEntity",
+      "value": "Content entity not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nNoSlot",
+      "value": "This entity has no translatable slot",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nNotFound",
+      "value": "Translation not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nOpApproved",
+      "value": "Drafts approved",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOpCanceled",
+      "value": "Queued jobs canceled",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOpQueued",
+      "value": "AI jobs queued",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptDraftRd",
+      "value": "Draft ready",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptDraftSt",
+      "value": "Draft stale",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptMissing",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptStale",
+      "value": "Source changed",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nOptSynced",
+      "value": "Synced",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nPhModel",
+      "value": "Model (auto if empty)",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nPhProvider",
+      "value": "AI provider (auto if empty)",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nPhSearch",
+      "value": "Search by name or path",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSaveAI",
+      "value": "Save settings",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSaveDraft",
+      "value": "Save draft",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSlugHint",
+      "value": "Localized path segment",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateDraft",
+      "value": "Has draft",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateMiss",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateStale",
+      "value": "Source changed",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nStateSynced",
+      "value": "Synced",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTitle",
+      "value": "Localized content",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTmHint",
+      "value": "Translation memory suggestion",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeArticle",
+      "value": "Article",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeBlock",
+      "value": "Global block",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeCat",
+      "value": "Product category",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeNav",
+      "value": "Navigation",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypePage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTypeProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nUrlHint",
+      "value": "Link URL",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nWriteFail",
+      "value": "Failed to save translation",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "wbLangLabel",
+      "value": "Editing language",
+      "scope": "admin_ui"
+    }
+  ]
+}

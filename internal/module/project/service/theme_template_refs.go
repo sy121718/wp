@@ -9,8 +9,8 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/rls"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -65,7 +65,7 @@ func (s *Service) lockAndCheckThemeRefsTx(ctx context.Context, tx *gorm.DB, proj
 	if len(ids) == 0 {
 		return nil
 	}
-	if err := i18n.LockProjectContentWrite(ctx, tx, projectID); err != nil {
+	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
 		return err
 	}
 	if s.templateCheck == nil {

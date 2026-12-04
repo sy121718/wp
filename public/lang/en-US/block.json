@@ -1,0 +1,654 @@
+{
+  "module": "block",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrBadBlkPreset",
+      "value": "Invalid block preset",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
+      "key": "ErrBlkNeedParam",
+      "value": "Block parameters are required.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockParamRequired had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlkPresetNA",
+      "value": "Block preset unavailable",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
+      "key": "ErrBlkReuseBad",
+      "value": "Invalid block reuse mode; only global or template is supported.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockInvalidReuseMode had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlkVerClash",
+      "value": "This global block was changed by someone else (now at version %s); refresh and try again",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "block",
+      "remark": "block/service: stale expectedVersion on save (B2 migration 676)"
+    },
+    {
+      "key": "ErrBlockBadCat",
+      "value": "Invalid block category.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockInvalidCategory had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlockBadDoc",
+      "value": "Invalid block document.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockInvalidDoc had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlockBadKind",
+      "value": "Invalid block kind.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockInvalidKind had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlockDup",
+      "value": "A block with this name already exists.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockDuplicate had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlockInUse",
+      "value": "This global block is used by pages or themes, so it cannot be deleted or switched to a one-off copy. You can still force-delete it; the pages using it will lose the block.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockInUse had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlockMissing",
+      "value": "The global block does not exist",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "block",
+      "remark": "block/inbound/http: 工作台保存块内容时块不存在（本批补 en-US）"
+    },
+    {
+      "key": "ErrBlockNameReq",
+      "value": "Block name is required.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrBlockNameRequired had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBlockPrjNeed",
+      "value": "No site project in scope to resolve the block owner",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
+      "key": "ErrProjMissing",
+      "value": "Project not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go: ErrProjectNotFound had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgBlockCloned",
+      "value": "Block copied; the copy is independent from the source block.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/block/enums/block_enums.go: MsgBlockCloned had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgBlockTitle",
+      "value": "Global blocks",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/block/enums/block_enums.go: MsgBlockTitle had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgBlocksTitle",
+      "value": "Global blocks",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/block/inbound/http/block_page_handle.go:29: 全局块页面标题（本批补 en-US）"
+    },
+    {
+      "key": "MsgUseBlockDoc",
+      "value": "referenced by another block document tree",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUseCntTpl",
+      "value": "referenced by a content template",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePageDoc",
+      "value": "referenced by a page document tree",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePageRev",
+      "value": "referenced by a page revision",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePageShell",
+      "value": "bound as a page header/footer/slot",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePresInst",
+      "value": "referenced by an automatic publishing instance",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUseThemeSlot",
+      "value": "bound as a theme header/footer slot",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "blkActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkBulkDelAsk",
+      "value": "Delete the selected blocks? Global blocks still referenced by pages must be unreferenced first; the rest are deleted as usual.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/blocks.html: 批量条删除确认"
+    },
+    {
+      "key": "blkColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkColImpact",
+      "value": "Impact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/blocks.html: 列表「影响面」列"
+    },
+    {
+      "key": "blkColKind",
+      "value": "Kind",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "blkColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkColReuse",
+      "value": "Reuse mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "blkColUpdatedAt",
+      "value": "Updated at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkCreate",
+      "value": "Create and edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkCreated",
+      "value": "Block \"{name}\" created; opening the editor.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_created.html"
+    },
+    {
+      "key": "blkDelBoundSfx",
+      "value": "? Pages of the themes that bind it will be rebuilt.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkDelDone",
+      "value": "Deleted {count} blocks.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkDelNone",
+      "value": "No block was deleted: {skipped} were missing or still referenced.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkDelPart",
+      "value": "Deleted {done} blocks; {skipped} more were skipped (missing or still referenced).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkDelPrefix",
+      "value": "Delete the block ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkDelSuffix",
+      "value": "?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkFilterEmpty",
+      "value": "No matching blocks.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "blkFilterHint",
+      "value": "Name / kind / reuse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 客户端筛选输入框占位符"
+    },
+    {
+      "key": "blkFltKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "blkHeading",
+      "value": "Global blocks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkImpactHelp",
+      "value": "Blocks, content, themes or navigation changed, but the published bytes still carry the old version. These pages are rebuilt automatically; if they stay here for long, the rebuild failed or the build queue is backed up (see the service log).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 待重建徽章旁的悬浮解释"
+    },
+    {
+      "key": "blkImpactNoPg",
+      "value": "The page capability is not wired up (the assembly layer did not pass the page contract to the block admin page), so the rebuild impact cannot be counted this time.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.impact.unavailable.noPageCapability"
+    },
+    {
+      "key": "blkImpactNone",
+      "value": "Nothing is pending a rebuild right now: every page artifact matches the latest content.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/blocks.html: 无待重建页面时空态"
+    },
+    {
+      "key": "blkImpactProjNA",
+      "value": "Reading the site projects failed, so the rebuild impact cannot be counted this time.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.impact.unavailable.projectReadFailed"
+    },
+    {
+      "key": "blkImpactTail",
+      "value": " pages have unpublished changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 页头待重建徽章的计数后缀"
+    },
+    {
+      "key": "blkKindAbout",
+      "value": "About us",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindAnn",
+      "value": "Announcement bar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindBanner",
+      "value": "Banner",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindBlock",
+      "value": "Block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindBrands",
+      "value": "Brand wall",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindContact",
+      "value": "Contact details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindCrumb",
+      "value": "Breadcrumb",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindCta",
+      "value": "CTA section",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindDrawer",
+      "value": "Drawer navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindFooter",
+      "value": "Footer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindGrid",
+      "value": "Multi-column layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindHeader",
+      "value": "Header",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindSearch",
+      "value": "Search box",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindSidebar",
+      "value": "Sidebar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindSnippet",
+      "value": "Snippet template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindTrust",
+      "value": "Trust badges",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkListEmpty",
+      "value": "No global blocks yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 合并成一张表后的唯一空态"
+    },
+    {
+      "key": "blkModeGlobal",
+      "value": "Reference",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.reuseMode.global"
+    },
+    {
+      "key": "blkNameHint",
+      "value": "Block name, e.g. Site header",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkNoProjectTtl",
+      "value": "No site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "blkNoneSel",
+      "value": "No blocks selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkOpenEdit",
+      "value": "Open the editor now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_created.html"
+    },
+    {
+      "key": "blkRefCountNone",
+      "value": "Not referenced by any page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.refCount.none"
+    },
+    {
+      "key": "blkRefCountPgs",
+      "value": "Referenced by {count} page(s)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.refCount.pages"
+    },
+    {
+      "key": "blkRefCountUnk",
+      "value": "Unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.refCount.unknown"
+    },
+    {
+      "key": "blkReuseGlobal",
+      "value": "Global reference (edit once, every referencing page updates)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkReuseModeTpl",
+      "value": "Copy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.reuseMode.template"
+    },
+    {
+      "key": "blkReuseTpl",
+      "value": "One-off copy (independent of the source as soon as it is inserted)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkSaved",
+      "value": "Block \"{name}\" saved; related pages are marked for rebuild.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_content_saved.html"
+    },
+    {
+      "key": "blkSavedRepub",
+      "value": "Saved. Related pages are marked for rebuild.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "block content saved; related pages marked stale"
+    },
+    {
+      "key": "blkUsageMore",
+      "value": " and {count} more",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.usage.more"
+    }
+  ]
+}

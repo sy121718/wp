@@ -1,0 +1,2118 @@
+{
+  "module": "purchase",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrBuyLinesNeed",
+      "value": "A purchase order needs at least one line.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrBuyStatusBad",
+      "value": "The status filter is not one of draft / ordered / partially received / received / exception / finished / cancelled",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrProdCostBad",
+      "value": "Invalid production cost",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrProdSrcExt",
+      "value": "A production source must be internal",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrProdVarNeed",
+      "value": "Production inbound requires an SKU variant.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurAttachNA",
+      "value": "Purchase attachment not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurCodeBad",
+      "value": "Invalid purchase order number",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurCodeTaken",
+      "value": "The purchase order number is already in use",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLineDup",
+      "value": "Duplicate purchase order line",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLineLimit",
+      "value": "Too many purchase order lines",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLineMiss",
+      "value": "Purchase order line not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurLinesLock",
+      "value": "The purchase order lines are locked and cannot be changed",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNeedCode",
+      "value": "A purchase order number is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNeedLine",
+      "value": "A purchase order line is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNeedSrc",
+      "value": "A purchase source is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurNoCancel",
+      "value": "Only draft / ordered / partially received / exception orders can be cancelled; fully received stock already sits in the warehouse",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoExcept",
+      "value": "Only ordered / partially received / received purchase orders can be marked as an exception (a draft is not ordered yet; finished and cancelled orders are final)",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoFinish",
+      "value": "Only received or partially received purchase orders can be closed early",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoPlace",
+      "value": "Only a draft can be placed; re-placing an ordered purchase order changes nothing",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoReceive",
+      "value": "Only ordered or partially received purchase orders accept receipts (a draft is not ordered; received, finished and cancelled orders are final; clear the exception first)",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurNoResume",
+      "value": "Only an order marked as an exception can be resumed",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": "internal/module/purchase/enums/purchase_enums.go"
+    },
+    {
+      "key": "ErrPurOrdFrozen",
+      "value": "The purchase order is frozen and cannot be changed",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurOrdMiss",
+      "value": "Purchase order not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurPriceBad",
+      "value": "Invalid purchase price",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurQtyBad",
+      "value": "Invalid purchase quantity",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurSrcMiss",
+      "value": "Purchase source not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPurSrcOff",
+      "value": "The purchase source is disabled",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptLineDup",
+      "value": "Duplicate receipt line",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptLinesReq",
+      "value": "The receipt list cannot be empty.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptOrdDone",
+      "value": "This purchase order is fully received; nothing left to receive.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptQtyBad",
+      "value": "Invalid receipt quantity",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptQtyOver",
+      "value": "The receipt quantity exceeds the outstanding quantity",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrRcptReqBad",
+      "value": "Invalid receipt request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcCodeBad",
+      "value": "Invalid source code",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcCodeTaken",
+      "value": "The source code is already in use",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcConfigBad",
+      "value": "Invalid source configuration",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcFilterBad",
+      "value": "Invalid source filter",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNeedCode",
+      "value": "A source code is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNeedName",
+      "value": "A source name is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNeedParty",
+      "value": "An internal source must be linked to a counterparty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcNoSettle",
+      "value": "Only internal sources can set a settlement price",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcSettleBad",
+      "value": "Invalid source settlement price",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcStatusBad",
+      "value": "Invalid source status",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrSrcTypeBad",
+      "value": "Invalid source type",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "MsgReceiptOk",
+      "value": "Purchase receipt recorded",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "alertColBasis",
+      "value": "Trigger basis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "alertColReorder",
+      "value": "Reorder point",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "alertGoAdjust",
+      "value": "Adjust",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "alertGoPO",
+      "value": "Create purchase order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "alertGoTransfer",
+      "value": "Transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "alertOverride",
+      "value": "Alert override",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "basisDyn",
+      "value": "Dynamic reorder point",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "basisFixed",
+      "value": "Fixed threshold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "basisOut",
+      "value": "Out of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "billAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "billHint",
+      "value": "Booking freezes immediately: converted at the rate at booking time; due date = booking date + term snapshot.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "billNo",
+      "value": "Bill number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "billVoucher",
+      "value": "Voucher",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "corrFrozenHint",
+      "value": "This document is frozen. Use correction for typos; it keeps a version snapshot and never changes stock cost.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrOther",
+      "value": "Other fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrShipping",
+      "value": "Shipping fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrTax",
+      "value": "Tax",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "corrTitle",
+      "value": "Correction",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetFallback",
+      "value": "Fallback threshold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetInTransit",
+      "value": "Count in-transit as available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetMinDays",
+      "value": "Min history days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetPrevSub",
+      "value": "Sample daily out = 10 with current settings:",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetPreview",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "invSetWindow",
+      "value": "Stats window (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "ovColReserved",
+      "value": "Reserved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "payBill",
+      "value": "Bill (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "payHint",
+      "value": "The gap between payment and bill rates goes to FX difference, not stock cost; leave bill empty for deposit/prepayment.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "payMethod",
+      "value": "Payment method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "payTitle",
+      "value": "Payables aging",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "payableAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableB30",
+      "value": "Overdue 1-30 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableB60",
+      "value": "Overdue 31-60 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableB90",
+      "value": "Overdue 60+ days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableBucket",
+      "value": "Bucket",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableBuckets",
+      "value": "Overdue buckets",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableDueSoon",
+      "value": "Due soon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableNotDue",
+      "value": "Not due",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableOverdue",
+      "value": "Overdue",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableSub",
+      "value": "Bucketed by bill due date: not due, 1-30, 31-60, 60+ days overdue.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableTitle",
+      "value": "Payables aging",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "payableTotal",
+      "value": "Total payable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poBillMenu",
+      "value": "Purchase bills",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poColSku",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "poFeeHint",
+      "value": "Order-level fees, spread into per-unit landed cost by total ordered quantity at receipt.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeeOther",
+      "value": "Other fees",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeeShip",
+      "value": "Order shipping fee",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeeTax",
+      "value": "Order tax",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFeesTitle",
+      "value": "Order fees",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poFinance",
+      "value": "Bills & payments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "poOvFx",
+      "value": "Total FX difference",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvLast",
+      "value": "Latest price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvMax",
+      "value": "Highest price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvMin",
+      "value": "Lowest price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSpend",
+      "value": "Period spend (base currency)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSpread",
+      "value": "Recent price spread for the same SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSub",
+      "value": "Period spend, payables aging, supplier share, FX difference and same-SKU price spread.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvSuppliers",
+      "value": "Supplier purchase share",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poOvTitle",
+      "value": "Purchase overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "poQuickSku",
+      "value": "Quick-create warehouse SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase"
+    },
+    {
+      "key": "poRecordBill",
+      "value": "Record bill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "poRecordPay",
+      "value": "Record payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "poRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "poSetCur",
+      "value": "Default currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetCurPh",
+      "value": "Empty = site base currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetDue",
+      "value": "Due reminder (days ahead)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetGeneral",
+      "value": "Purchase defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetMatch",
+      "value": "Three-way match & reminders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetPrefix",
+      "value": "PO number prefix",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetSub",
+      "value": "Default currency, payment terms, three-way match tolerance and voucher requirements; changes are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTerm",
+      "value": "Default payment terms (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTitle",
+      "value": "Purchase settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTol",
+      "value": "Tolerance (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetTolHint",
+      "value": "Differences beyond this ratio are highlighted but do not block saving.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "poSetVoucher",
+      "value": "Require voucher for receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c"
+    },
+    {
+      "key": "prVoucher",
+      "value": "Receiving voucher",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "prWarehouse",
+      "value": "Receiving warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "prWhKeep",
+      "value": "Keep the order warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "purColCode",
+      "value": "Purchase order no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColDoc",
+      "value": "Document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColOperator",
+      "value": "Operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColOrderedAt",
+      "value": "Ordered at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColProgress",
+      "value": "Receipt progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColQty",
+      "value": "Ordered qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColReceived",
+      "value": "Received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColStatus",
+      "value": "Order status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purColUnitPrice",
+      "value": "Unit price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purColWarehouse",
+      "value": "Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateOptSku",
+      "value": "(pick a SKU)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateOptSrc",
+      "value": "(source: pick a supply source)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateOptWh",
+      "value": "(receiving warehouse: default)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateSubmit",
+      "value": "New purchase order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purCreateTitle",
+      "value": "New purchase order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purDefWhSuffix",
+      "value": "· default warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purDetailTail",
+      "value": "· A receipt may only cover up to the outstanding quantity (over-receipt is rejected); submitting it updates stock, the ledger and the cost price together.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purEmptyHeading",
+      "value": "No purchase orders match the filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purExceptAsk",
+      "value": "Mark this order as an exception? Receiving is paused until the exception is cleared.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purException",
+      "value": "Mark exception",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purFilterLblKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purFilterSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purFltOptSrcAll",
+      "value": "(source: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purFltPhKeyword",
+      "value": "Order number / note keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purHasException",
+      "value": "Exception",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purKindPurchase",
+      "value": "Purchase receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "receipt kind label"
+    },
+    {
+      "key": "purLastError",
+      "value": "The last action did not finish: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purNewLinesHint",
+      "value": "Purchase lines (one SKU per line; blank lines are ignored; the same SKU may appear only once per order):",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purNoInnerTitle",
+      "value": "No internal source yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purNoSrcsHead",
+      "value": "No enabled source yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purNoSrcsLink",
+      "value": "source management",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purNoteLead",
+      "value": " · note ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purOptCostLabel",
+      "value": " (cost {value})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "purchase variant option cost suffix"
+    },
+    {
+      "key": "purOptCostTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purOptCostUnset",
+      "value": "Not set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "purchase variant option cost placeholder"
+    },
+    {
+      "key": "purOptionAll",
+      "value": "(status: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purOptionCost",
+      "value": " (cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purOrderedLead",
+      "value": "Ordered at ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purOutstanding",
+      "value": "Outstanding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPhCode",
+      "value": "Purchase order number (e.g. PO-20260101-001)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPhLineQty",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPhRemark",
+      "value": "Note (e.g. contract number / delivery batch)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purPlace",
+      "value": "Place order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purPlaceConfirm",
+      "value": "Place this order? Lines are locked afterwards and receipts are posted against it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purProdLabelQty",
+      "value": "Quantity received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdLabelSku",
+      "value": "SKU code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdLabelSrc",
+      "value": "Production source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdLblCost",
+      "value": "Unit cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purProdOpen",
+      "value": "Production inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdOptSku",
+      "value": "(select a SKU)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdOptSrc",
+      "value": "(internal source: own factory)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdSubmit",
+      "value": "Production receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purProdTitle",
+      "value": "Production receipt (own factory)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purRcptNoLines",
+      "value": "This purchase order has no lines.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purRcptSendAll",
+      "value": "Post receipts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purRcptSendHint",
+      "value": "Quantity now defaults to the outstanding amount; lines left at 0 are not received this time.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purReceiptFull",
+      "value": "Fully received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purReceiptOpen",
+      "value": "Register receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "purReceiptPhQty",
+      "value": "Quantity now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purRecvCostHint",
+      "value": "Delivered price this time (blank = order price)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purResume",
+      "value": "Clear exception",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purResumeAsk",
+      "value": "Clear the exception? The status is re-derived from received quantities and receiving opens again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purSaveDraft",
+      "value": "Save as draft (not ordered yet; place the order from the list later)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchase_create_form.html"
+    },
+    {
+      "key": "purSetTitle",
+      "value": "Purchase settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "purStatDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatFinished",
+      "value": "Finished",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatOrdered",
+      "value": "Ordered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatPartial",
+      "value": "Partially received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purStatReceived",
+      "value": "Received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purTitle",
+      "value": "Purchase receipts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purUnitCostHint",
+      "value": "Unit price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "retColCost",
+      "value": "Original cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retColQty",
+      "value": "Return qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retColReceived",
+      "value": "Received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retEmpty",
+      "value": "No received SKU on this order yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retHint",
+      "value": "Purchase returns deduct stock at original cost and reduce payables (fees not refunded); use correction for typos.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retReason",
+      "value": "Return reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retSubmit",
+      "value": "Submit return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "retTitle",
+      "value": "Purchase return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "skuCatEdit",
+      "value": "Edit / alert override",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "skuCatSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c-fix"
+    },
+    {
+      "key": "srcAllWithOff",
+      "value": "All (including disabled)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcColCode",
+      "value": "Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcContact",
+      "value": "Contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcCurrency",
+      "value": "Default currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcDefRelType",
+      "value": "Default by type / keep unchanged",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory source related-party tri-state default"
+    },
+    {
+      "key": "srcDelConfirm",
+      "value": "Delete this source? This cannot be undone.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEditOptKeep",
+      "value": "(keep / follow the type default)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEditPhConfig",
+      "value": "Integration config (JSON object)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEditSettlePh",
+      "value": "Internal settlement price (blank = none)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcEmptyHeading",
+      "value": "No sources match the filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFilterLblKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFilterSubmit",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcFltLabelType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFltLblStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcFltPhKeyword",
+      "value": "Name / code keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcHasRelation",
+      "value": "Related party",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcHasSettle",
+      "value": "With settlement price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcLabelCode",
+      "value": "Source code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcLabelName",
+      "value": "Source name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcLastError",
+      "value": "The last action did not finish: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcListSave",
+      "value": "Save source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcNewSubmit",
+      "value": "New source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcNewTitle",
+      "value": "New source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcNoRelation",
+      "value": "Not a related party",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOnlyRelated",
+      "value": "Related parties only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOnlyUnlinked",
+      "value": "Non-related parties only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOptionActive",
+      "value": "(status: active)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcOptionAll",
+      "value": "(type: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhCode",
+      "value": "Source code (e.g. SZ_SUPPLIER)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhConfig",
+      "value": "Integration config (JSON object, e.g. {\"erp\":\"sap\",\"endpoint\":\"https://ERP_HOST/api\",\"warehouseCode\":\"SZ01\"})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhName",
+      "value": "Source name (e.g. Suzhou Tongda Electronics)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcPhone",
+      "value": "Contact phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcRelAllOpt",
+      "value": "(related party: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcRelated",
+      "value": "Related party",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcRelatedDef",
+      "value": "Use the type default / leave unchanged",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/sources.html"
+    },
+    {
+      "key": "srcSettleHint",
+      "value": "Internal settlement price (internal sources only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcSettlePrice",
+      "value": "Settlement price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "srcStatsColNum",
+      "value": "Count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsColType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsExt",
+      "value": "External suppliers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsInner",
+      "value": "Internal sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsRelated",
+      "value": "Related party",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsTitle",
+      "value": "Related-party report breakdown (type × related party)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatsTotal",
+      "value": "Sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcStatusActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/sources.html"
+    },
+    {
+      "key": "srcStatusOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/sources.html"
+    },
+    {
+      "key": "srcTerm",
+      "value": "Default payment terms (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c2"
+    },
+    {
+      "key": "srcTitle",
+      "value": "Source management",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_sources.html"
+    },
+    {
+      "key": "srcTypeInternal",
+      "value": "Internal (group company / own factory)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory source type label"
+    },
+    {
+      "key": "supplier",
+      "value": "Supplier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeBilled",
+      "value": "Billed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeOrdered",
+      "value": "Ordered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeOverTol",
+      "value": "Over tolerance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeReceived",
+      "value": "Received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    },
+    {
+      "key": "threeWay",
+      "value": "Three-way match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "stage-c ui"
+    }
+  ]
+}

@@ -1,0 +1,590 @@
+{
+  "module": "payment",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "acctname",
+      "value": "收款人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "acctno",
+      "value": "银行账户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "apikey",
+      "value": "API 密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "appbaseurl",
+      "value": "应用地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "bacs",
+      "value": "银行转账",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "bankname",
+      "value": "银行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "bicswift",
+      "value": "SWIFT 代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "brandname",
+      "value": "品牌名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "cardlist",
+      "value": "支持卡种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "clientid",
+      "value": "客户端 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "clientsecret",
+      "value": "客户端密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "cod",
+      "value": "货到付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "extapp",
+      "value": "外部支付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "iban",
+      "value": "IBAN",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "localgws",
+      "value": "本地方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "md5key",
+      "value": "验签密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "merchantid",
+      "value": "商户号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payAmount",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payBadSignature",
+      "value": "支付验签失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payBps",
+      "value": "费率（万分比）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payCancel",
+      "value": "取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payChannel",
+      "value": "通道",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payChecking",
+      "value": "支付结果待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payConfigure",
+      "value": "配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payConflict",
+      "value": "支付状态冲突",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payCountries",
+      "value": "支持国家",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payCurrencies",
+      "value": "支持币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payDesc",
+      "value": "描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payEnabled",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payFixed",
+      "value": "固定手续费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payIcon",
+      "value": "图标地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payInstructions",
+      "value": "付款说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payInvalid",
+      "value": "支付参数无效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payLogs",
+      "value": "回调日志",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMax",
+      "value": "最高金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMin",
+      "value": "最低金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMismatch",
+      "value": "支付币种或金额不匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMissing",
+      "value": "支付记录不存在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payMode",
+      "value": "模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payNoRefund",
+      "value": "通道不支持原路退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payOrder",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payOrigRefund",
+      "value": "原路退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payPayload",
+      "value": "报文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payPrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payProject",
+      "value": "工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payRefundFailed",
+      "value": "原路退款失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payRefundWait",
+      "value": "原路退款待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payReturn",
+      "value": "支付结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paySave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paySet",
+      "value": "支付设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paySort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payTest",
+      "value": "测试连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payTimeout",
+      "value": "超时（秒）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payTx",
+      "value": "支付流水",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payUnavailable",
+      "value": "支付通道暂不可用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "payVerified",
+      "value": "验签通过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "paypal",
+      "value": "PayPal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "privkey",
+      "value": "商户私钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "publishkey",
+      "value": "公开密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "refundable",
+      "value": "支持退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "secretkey",
+      "value": "私密密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "sharedsecret",
+      "value": "共享密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "sitedomain",
+      "value": "站点域名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "stripe",
+      "value": "Stripe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "webhookid",
+      "value": "回调 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "webhookkey",
+      "value": "回调密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "wtpcard",
+      "value": "Wintopay 信用卡",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "wtppubkey",
+      "value": "网关公钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "wtpredir",
+      "value": "Wintopay 跳转支付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    }
+  ]
+}

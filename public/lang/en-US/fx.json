@@ -1,0 +1,54 @@
+{
+  "module": "fx",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrFxCodeBad",
+      "value": "Invalid currency code",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxProvFail",
+      "value": "The exchange rate provider is unavailable",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxRateBad",
+      "value": "The exchange rate must be a positive number",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxRateNone",
+      "value": "No exchange rate is available for this currency pair yet; add one under Currencies & Rates",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxRateStale",
+      "value": "The exchange rate is stale and blocked by settings",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "ErrFxSyncFail",
+      "value": "Exchange rate sync failed",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "fx",
+      "remark": "internal/module/fx/enums"
+    }
+  ]
+}

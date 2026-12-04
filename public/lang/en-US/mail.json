@@ -1,0 +1,4246 @@
+{
+  "module": "mail",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrMlAccMissing",
+      "value": "Sending account not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlAccPartial",
+      "value": "Sending account is incomplete (missing host / port / sender)",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlAccountOff",
+      "value": "Sending account is disabled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlAutoMiss",
+      "value": "Automation flow not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadCond",
+      "value": "Node {node}: invalid condition: {reason}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.badCondition"
+    },
+    {
+      "key": "ErrMlBadEntry",
+      "value": "The entry node does not exist: {node}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.entryNotExist"
+    },
+    {
+      "key": "ErrMlBadGraph",
+      "value": "Invalid flow definition",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadParam",
+      "value": "Invalid parameter",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadTrigger",
+      "value": "Invalid trigger type",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadTrkLink",
+      "value": "This link is invalid or has expired",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "mail/inbound/http: 点击追踪端点 /_t/c/{token} 验签失败或链接过期（访客面短句）"
+    },
+    {
+      "key": "ErrMlBadUnsub",
+      "value": "This unsubscribe link is invalid or has expired",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "mail/inbound/http: 退订端点 /_t/u/{token} 失败（token 无效 / 联系人查不到 / 写库失败，原文只进日志）"
+    },
+    {
+      "key": "ErrMlCampLocked",
+      "value": "Only draft campaigns can be edited",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCampMiss",
+      "value": "Campaign not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCampNoRcpt",
+      "value": "No recipients; nothing to send",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCampSends",
+      "value": "Campaign is sending and cannot be deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCipherNA",
+      "value": "Mailbox password cannot be decrypted; the key may have changed, please re-enter it",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCtMailUsed",
+      "value": "This email already exists. Edit the existing contact instead of creating a duplicate.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "service/mail_contact_save.go: duplicate email on create or rename"
+    },
+    {
+      "key": "ErrMlCtMissing",
+      "value": "Contact not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCtTagEmpty",
+      "value": "Fill in at least one tag to add or remove.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "service/mail_contact_tag.go: bulk tag with empty add and remove"
+    },
+    {
+      "key": "ErrMlCycle",
+      "value": "The flow contains a cycle: {path}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.cycle"
+    },
+    {
+      "key": "ErrMlEdgeNoTgt",
+      "value": "Node {from} points to a node that does not exist: {to}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.edgeTargetMissing"
+    },
+    {
+      "key": "ErrMlEmailBad",
+      "value": "Invalid email address",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlEmailNeed",
+      "value": "Email is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlEntryMiss",
+      "value": "No entry node is set.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.entryMissing"
+    },
+    {
+      "key": "ErrMlGraphEmpty",
+      "value": "The flow definition is empty.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.graphEmpty"
+    },
+    {
+      "key": "ErrMlGraphJSON",
+      "value": "The flow definition is not valid JSON: {reason}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.requestNotJSON"
+    },
+    {
+      "key": "ErrMlImpEmpty",
+      "value": "Nothing to import",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlImportSize",
+      "value": "Import is too large",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlInternal",
+      "value": "Operation failed, please try again later",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/mail/enums/mail_enums.go"
+    },
+    {
+      "key": "ErrMlNeed2Arms",
+      "value": "Node {node}: a condition branch needs both the yes and no edges",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needTwoArms"
+    },
+    {
+      "key": "ErrMlNeedCond",
+      "value": "Node {node}: a condition branch needs at least one condition",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needCondition"
+    },
+    {
+      "key": "ErrMlNeedCons",
+      "value": "A consent source is required to mark a contact as subscribed: record who consented and when.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "service/mail_contact_save.go: subscribing without a consent source"
+    },
+    {
+      "key": "ErrMlNeedMins",
+      "value": "Node {node}: a delay node needs a positive number of minutes",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needMinutes"
+    },
+    {
+      "key": "ErrMlNeedTagAct",
+      "value": "Node {node}: a tag node needs add or remove",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needTagAction"
+    },
+    {
+      "key": "ErrMlNeedTpl",
+      "value": "Node {node}: an email node needs a template_key",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needTemplate"
+    },
+    {
+      "key": "ErrMlNeedVars",
+      "value": "Node {node}: an A/B split needs 2 to 5 variants.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needVariants"
+    },
+    {
+      "key": "ErrMlNeedWhURL",
+      "value": "Node {node}: a webhook node needs an https URL.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needWebhookURL"
+    },
+    {
+      "key": "ErrMlNoCryptKey",
+      "value": "Encryption key is not configured (config.yaml app.secret), cannot store the mailbox password",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlNoNode",
+      "value": "A flow needs at least one node.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.noNode"
+    },
+    {
+      "key": "ErrMlNoNodeKey",
+      "value": "There is a node without a key.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.nodeKeyMissing"
+    },
+    {
+      "key": "ErrMlNoRoute",
+      "value": "Some nodes are unreachable from the entry: {nodes}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.unreachable"
+    },
+    {
+      "key": "ErrMlNodeKeyDup",
+      "value": "Duplicate node key: {node}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.nodeKeyDuplicate"
+    },
+    {
+      "key": "ErrMlNodeTypUnk",
+      "value": "Node {node}: unknown node type: {type}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.unknownNodeType"
+    },
+    {
+      "key": "ErrMlNotGraph",
+      "value": "The flow definition is not a valid graph structure: {reason}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.notGraph"
+    },
+    {
+      "key": "ErrMlOutletMiss",
+      "value": "Node {node}: outlet(s) {outlet} are not connected.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.outletMissing"
+    },
+    {
+      "key": "ErrMlRunExists",
+      "value": "This contact is already in this flow",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlRunMissing",
+      "value": "Automation run not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlSuppressed",
+      "value": "This address is on the suppression list and cannot be mailed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlTplMissing",
+      "value": "Email template not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlTplSyntax",
+      "value": "Template syntax error",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlUnkOutlet",
+      "value": "Node {node}: unknown outlet name: {outlet}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.unknownOutlet"
+    },
+    {
+      "key": "ErrMlVarWeight",
+      "value": "Node {node}: variant weights must add up to 100 (currently {weight}).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.variantWeightBad"
+    },
+    {
+      "key": "ErrMlVariantDup",
+      "value": "Node {node}: duplicate variant id: {variant}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.variantDuplicate"
+    },
+    {
+      "key": "ErrMlWhDenied",
+      "value": "Node {node}: the webhook URL must not point at a private network.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.webhookDenied"
+    },
+    {
+      "key": "MsgMailFailed",
+      "value": "Operation failed, please try again later",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgMlAllDone",
+      "value": "%s %s %s.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Mail bulk write: all succeeded (mailBulkAllDoneMsg)"
+    },
+    {
+      "key": "MsgMlAllSkipped",
+      "value": "0 %s %s: %s skipped (missing or rejected by the server).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Mail bulk write: all skipped (mailBulkAllSkippedMsg)"
+    },
+    {
+      "key": "MsgMlAutoStart",
+      "value": "Added to the flow",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlAutoTick",
+      "value": "Re-queued %s due instances.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Manual tick of due automation runs (mailAutomationTickMsg)"
+    },
+    {
+      "key": "MsgMlCampIDNeed",
+      "value": "Pick a campaign from the list first, then open its report.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Missing campaignId guidance (mailCampaignIDRequiredMsg)"
+    },
+    {
+      "key": "MsgMlCampStart",
+      "value": "Campaign started",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlCtStBad",
+      "value": "Invalid target status; no contacts were processed.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Bulk contact status: target status not allowed (mailContactStatusBadMsg)"
+    },
+    {
+      "key": "MsgMlDeleteOk",
+      "value": "Deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlImpSuccess",
+      "value": "Import complete",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlPartial",
+      "value": "%s %s %s; %s more were skipped (missing or rejected by the server).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Mail bulk write: partially succeeded (mailBulkPartialMsg)"
+    },
+    {
+      "key": "MsgMlRunIDNeed",
+      "value": "Pick a run from the list first, then open its troubleshooting detail.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Missing runId guidance (mailRunIDRequiredMsg)"
+    },
+    {
+      "key": "MsgMlSaveOk",
+      "value": "Saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlSendOk",
+      "value": "Sent",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlTestSent",
+      "value": "Test email sent",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlTplFailed",
+      "value": "Reading the template list failed; nothing was deleted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Template list load failed; bulk delete did not run (mailTemplateListFailedMsg)"
+    },
+    {
+      "key": "MsgMlUnsubBody",
+      "value": "%s will no longer receive our marketing emails.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功页正文，%s = 收件人邮箱（Go 侧 ReplaceAll 注入）"
+    },
+    {
+      "key": "MsgMlUnsubNote",
+      "value": "Transactional emails (such as password resets and order notifications) are not affected.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功页补充说明（退订只影响营销邮件）"
+    },
+    {
+      "key": "MsgMlUnsubTitle",
+      "value": "Unsubscribed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功页标题（<title> 与 <h2> 共用）"
+    },
+    {
+      "key": "mail1ClickMiss",
+      "value": "Missing the One-Click unsubscribe parameter",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "mail/inbound/http: RFC 8058 One-Click 退订缺少 List-Unsubscribe 参数"
+    },
+    {
+      "key": "mailAccBounce",
+      "value": "Bounce-rate circuit breaker % (0 = off)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 发送风控熔断"
+    },
+    {
+      "key": "mailAccDaily",
+      "value": "Daily limit (0 = unlimited)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 发送风控日限"
+    },
+    {
+      "key": "mailAccDelDone",
+      "value": "Deleted {count} sending accounts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccDelNone",
+      "value": "No account was deleted: {skipped} were missing or rejected by the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccDelPart",
+      "value": "Deleted {done} sending accounts; {skipped} more were skipped (missing or rejected by the server).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccGap",
+      "value": "Minimum gap per domain in seconds (0 = off)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 发送风控同域间隔"
+    },
+    {
+      "key": "mailAccNoneSel",
+      "value": "No sending accounts selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccPaused",
+      "value": "Account paused: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 风控暂停状态"
+    },
+    {
+      "key": "mailAccProvider",
+      "value": "Delivery method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: provider 切换"
+    },
+    {
+      "key": "mailAccResume",
+      "value": "Resume sending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail.html: 熔断恢复"
+    },
+    {
+      "key": "mailAccResumeOk",
+      "value": "Resume sending for this account? Confirm the bounce rate has recovered.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail.html: 熔断恢复确认"
+    },
+    {
+      "key": "mailAccTestSent",
+      "value": "Test email sent to {email}.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_tested.html"
+    },
+    {
+      "key": "mailAutoDelDone",
+      "value": "Deleted {count} automations.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoDelNone",
+      "value": "No automation was deleted: {skipped} were missing or rejected by the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoDelPart",
+      "value": "Deleted {done} automations; {skipped} more were skipped (missing or rejected by the server).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoNoneSel",
+      "value": "No automations selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoStSet",
+      "value": "Automation status changed to {status}.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_status.html"
+    },
+    {
+      "key": "mailAutoTick",
+      "value": "Re-queued {count} due runs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_tick.html"
+    },
+    {
+      "key": "mailBatchReject",
+      "value": "The batch was not executed. Correct the items that cannot be processed and try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "mailBlockAcct",
+      "value": "Account unavailable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailBlockBase",
+      "value": "Site base URL missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailBlockNoAud",
+      "value": "No audience",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailBlockNoTpl",
+      "value": "Missing template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailCampAt",
+      "value": "Schedule at (leave empty to send now)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 定时时间输入"
+    },
+    {
+      "key": "mailCampCancel",
+      "value": "Cancel schedule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 取消定时"
+    },
+    {
+      "key": "mailCampPlan",
+      "value": "Start / schedule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 启动或定时入口"
+    },
+    {
+      "key": "mailCampSch",
+      "value": "Scheduled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 定时活动状态徽标"
+    },
+    {
+      "key": "mailCampSeg",
+      "value": "Target segment (empty = all subscribed)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCampSegCnt",
+      "value": " (~",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCampSegCnt2",
+      "value": " people)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCampSegCol",
+      "value": "Target segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCancelOk",
+      "value": "Cancel the schedule? The campaign returns to draft and will not be sent.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 取消定时确认"
+    },
+    {
+      "key": "mailCaptchaBad",
+      "value": "CAPTCHA is wrong or expired",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "mail/service: 公共订阅验证码"
+    },
+    {
+      "key": "mailCmpDelDone",
+      "value": "Deleted {count} campaigns.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpDelNone",
+      "value": "No campaign was deleted: {skipped} were missing, sending, or rejected by the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpDelPart",
+      "value": "Deleted {done} campaigns; {skipped} more were skipped (missing, sending, or rejected by the server).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpNoneSel",
+      "value": "No campaigns selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpStarted",
+      "value": "The campaign started sending to {total} recipients; refresh the list below to see progress.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_started.html"
+    },
+    {
+      "key": "mailCsvBad",
+      "value": "The CSV content could not be parsed. Check the format and try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "mailCtcDelDone",
+      "value": "Deleted {count} contacts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcDelNone",
+      "value": "No contact was deleted: {skipped} were missing or rejected by the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcDelPart",
+      "value": "Deleted {done} contacts; {skipped} more were skipped (missing or rejected by the server).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcNoneSel",
+      "value": "No contacts selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcStDone",
+      "value": "Updated the status of {count} contacts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_bulk_status.html"
+    },
+    {
+      "key": "mailCtcStNone",
+      "value": "No contact was updated: {skipped} were missing or rejected by the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_bulk_status.html"
+    },
+    {
+      "key": "mailCtcStPart",
+      "value": "Updated {done} contacts; {skipped} more were skipped (missing or rejected by the server).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_bulk_status.html"
+    },
+    {
+      "key": "mailCtcStSaved",
+      "value": "Contact status updated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_status.html"
+    },
+    {
+      "key": "mailCtcTagDone",
+      "value": "Updated tags for {count} contacts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_tag_result.html"
+    },
+    {
+      "key": "mailCtcTagNone",
+      "value": "No contact was tagged: {skipped} were missing or rejected by the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_tag_result.html"
+    },
+    {
+      "key": "mailCtcTagPart",
+      "value": "Updated tags for {done} contacts; {skipped} more were skipped (missing or rejected by the server).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_tag_result.html"
+    },
+    {
+      "key": "mailImpDone",
+      "value": "Import complete: {imported} added, {updated} updated, {skipped} skipped, {suppressed} suppressed, {bad} invalid.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_import_result.html"
+    },
+    {
+      "key": "mailListGone",
+      "value": "List not found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailNoBaseURL",
+      "value": "Site base URL is not configured; tracking and unsubscribe links cannot be generated",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "mail/service: 营销发送缺少 WP_SITE_BASE_URL"
+    },
+    {
+      "key": "mailOptInDone",
+      "value": "Subscription confirmed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailOptInPend",
+      "value": "Subscription requires email confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefAll",
+      "value": "Unsubscribe all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefLink",
+      "value": "Manage preferences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "fragments/mail_template_unsubscribe.jet: 偏好中心入口"
+    },
+    {
+      "key": "mailPrefList",
+      "value": "List",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefOn",
+      "value": "Receive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefSave",
+      "value": "Save preferences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefSaved",
+      "value": "Preferences saved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefSub",
+      "value": "Subscribed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefTitle",
+      "value": "Email preferences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPresetCart",
+      "value": "Abandoned cart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetHi",
+      "value": "Welcome",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetInv",
+      "value": "Event invite",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetMon",
+      "value": "Monthly digest",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetNew",
+      "value": "New arrivals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetNote",
+      "value": "Simple notice",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetOrder",
+      "value": "Order confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetSale",
+      "value": "Promotion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailRiskBounce",
+      "value": "Bounce rate is too high; circuit breaker tripped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailRiskDaily",
+      "value": "Daily sending limit reached",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailRiskDomain",
+      "value": "Minimum gap to this recipient domain not met",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailRiskDup",
+      "value": "The same subject was already sent to this address recently",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailSegCond",
+      "value": "Condition (JSON)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegCondBad",
+      "value": "Invalid segment condition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegCount",
+      "value": "Members",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegEmpty",
+      "value": "No segments yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegEst",
+      "value": "Estimated count: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegHead",
+      "value": "Contact segments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegNew",
+      "value": "New segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegNotFound",
+      "value": "Segment not found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegPreview",
+      "value": "Preview count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegSave",
+      "value": "Save segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSesAk",
+      "value": "SES Access Key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: SES Access Key"
+    },
+    {
+      "key": "mailSesRegion",
+      "value": "SES region (SES accounts only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: SES 区域"
+    },
+    {
+      "key": "mailSesSk",
+      "value": "SES Secret Key (leave empty to keep)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: SES Secret Key"
+    },
+    {
+      "key": "mailTplConflict",
+      "value": "The template was changed by someone else; reload before saving",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "mail/service: 模板乐观锁冲突"
+    },
+    {
+      "key": "mailTplDelDone",
+      "value": "Deleted {count} email templates.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTplDelNone",
+      "value": "No template was deleted: {skipped} were missing or rejected by the server.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTplDelPart",
+      "value": "Deleted {done} email templates; {skipped} more were skipped (missing or rejected by the server).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTplNoneSel",
+      "value": "No email templates selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTrgSegJoin",
+      "value": "Joined a segment",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/enums: 自动化触发器"
+    },
+    {
+      "key": "mailTrgUnsub",
+      "value": "Unsubscribed entirely",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/enums: 自动化触发器"
+    },
+    {
+      "key": "mailUnsubDone",
+      "value": "%s will no longer receive our marketing emails.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功提示"
+    },
+    {
+      "key": "mailUnsubLink",
+      "value": "Unsubscribe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "fragments/mail_template_unsubscribe.jet: 营销邮件底部退订链接"
+    },
+    {
+      "key": "mailWhKey",
+      "value": "Webhook signing secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: webhook 密钥"
+    },
+    {
+      "key": "mailWhUrl",
+      "value": "Callback URL: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: webhook 地址展示"
+    },
+    {
+      "key": "mlABTestHint",
+      "value": "Assign contacts to variants by weight (2 to 5 variants, weights summing to 100).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.ab_test.hint"
+    },
+    {
+      "key": "mlABTestLabel",
+      "value": "A/B split",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.ab_test.label"
+    },
+    {
+      "key": "mlAccActionEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccActionTest",
+      "value": "Send test",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccAskDelete",
+      "value": "Delete this sending account? Mail currently sent through it will fail.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccBulkDelAsk",
+      "value": "Delete the selected mail accounts? This cannot be undone.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail.html: 发信账号批量条删除确认"
+    },
+    {
+      "key": "mlAccColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColFrom",
+      "value": "From",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColHost",
+      "value": "Server",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColPurpose",
+      "value": "Purpose",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColPwd",
+      "value": "Password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccDefBadge",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccEditFull",
+      "value": "Edit sending account: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccEmptyTitle",
+      "value": "No sending account yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccFormCrypto",
+      "value": "Encryption",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormFromNm",
+      "value": "From name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormHost",
+      "value": "Host",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormNew",
+      "value": "New sending account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccFormPhPwd",
+      "value": "leave blank to keep it unchanged",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormPort",
+      "value": "Port",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormPwd",
+      "value": "Password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormRate",
+      "value": "Hourly limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormSave",
+      "value": "Save account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormUser",
+      "value": "Username",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFromEmail",
+      "value": "From email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccHeading",
+      "value": "Sending accounts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccLastCheck",
+      "value": "Last check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccNoCrypto",
+      "value": "None",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPhRcpt",
+      "value": "Recipient",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPurpose",
+      "value": "Purpose",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPurposeMkt",
+      "value": "Marketing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPurposeTx",
+      "value": "Transactional",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPwdSet",
+      "value": "Set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPwdUnset",
+      "value": "Not set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccReplyTo",
+      "value": "Reply-to",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccSetDefault",
+      "value": "Set as default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAutoActionOn",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoAskDelete",
+      "value": "Delete this automation? Running instances will be stopped first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoBulkDelQ",
+      "value": "Delete the selected flows? Running instances are stopped first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_automation.html: 批量删除流程的确认文案"
+    },
+    {
+      "key": "mlAutoById",
+      "value": "Filter by automation id: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoByStatus",
+      "value": "Filter by status: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColActs",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColDetail",
+      "value": "Note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColNode",
+      "value": "Current / next node",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColTrig",
+      "value": "Trigger",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoEditNone",
+      "value": "(leave this row unused)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_edit.row.none"
+    },
+    {
+      "key": "mlAutoEmptyHead",
+      "value": "No flows yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAutoFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoFilterAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoHeading",
+      "value": "Automations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoListHead",
+      "value": "Automations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNewLink",
+      "value": "New automation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNextRun",
+      "value": "Next run",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumRun",
+      "value": "Running",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumStop",
+      "value": "Stopped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumWait",
+      "value": "Waiting",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoPause",
+      "value": "Pause",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoRunLink",
+      "value": "Troubleshoot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoRunsEmpty",
+      "value": "No runs yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAutoRunsHead",
+      "value": "Run instances (troubleshooting)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStActive",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStChanged",
+      "value": "Status changed to {status}.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail automation status changed notice ({status} = localized status label)"
+    },
+    {
+      "key": "mlAutoStDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStPaused",
+      "value": "Paused",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStUnknown",
+      "value": "Unknown status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail automation status notice: unknown status"
+    },
+    {
+      "key": "mlAutoTick",
+      "value": "Re-queue due instances (scan one round)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTotalLead",
+      "value": " (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTotalTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTrigEvent",
+      "value": "Triggered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoVersion",
+      "value": "Version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlBulkTagAddPh",
+      "value": "Add tags: vip,APAC",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: bulk bar add-tags placeholder"
+    },
+    {
+      "key": "mlBulkTagApply",
+      "value": "Add / remove tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: bulk tag button"
+    },
+    {
+      "key": "mlBulkTagDelPh",
+      "value": "Remove tags: vip",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: bulk bar remove-tags placeholder"
+    },
+    {
+      "key": "mlCampAllClicks",
+      "value": "Total clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampBack",
+      "value": "Back to campaigns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampBounced",
+      "value": "Bounces",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampClickEvts",
+      "value": "Click events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColClick",
+      "value": "Clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColCts",
+      "value": "Unique clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColError",
+      "value": "Error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColLink",
+      "value": "Link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColMetric",
+      "value": "Metric",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColOpened",
+      "value": "Opens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColRate",
+      "value": "Rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampColSentAt",
+      "value": "Sent at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColValue",
+      "value": "Value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampComplaint",
+      "value": "Complaints",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampDlvHead",
+      "value": "Delivery and engagement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampEmptyAct",
+      "value": "Back to campaigns to start sending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html: 链接排行与收件人明细为空时的空态动作（回营销页看活动状态 / 启动）"
+    },
+    {
+      "key": "mlCampEstShort",
+      "value": "Estimate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampFormAcc",
+      "value": "Sending account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormSave",
+      "value": "Save campaign",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormSubj",
+      "value": "Email subject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormTpl",
+      "value": "Mail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampHeading",
+      "value": "Campaign report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.campaign.heading"
+    },
+    {
+      "key": "mlCampLinksHead",
+      "value": "Link click ranking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetClick",
+      "value": "Unique clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetOpened",
+      "value": "Unique opens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetSent",
+      "value": "Delivered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetTarget",
+      "value": "Target recipients",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetUnsub",
+      "value": "Unsubscribes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampNewHead",
+      "value": "New campaign",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampNoLinks",
+      "value": "No click data yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampNoRcpts",
+      "value": "No delivery records yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampOpenEvts",
+      "value": "Open events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampRcptsHead",
+      "value": "Recipients",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampStFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampStLabel",
+      "value": "Status: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampStSending",
+      "value": "Sending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampStSent",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampSubjLabel",
+      "value": "Subject: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampsAllSub",
+      "value": "All subscribed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsAskStart",
+      "value": "Start this campaign? Subscribed contacts matching the target tag are queued for sending in batches.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampsBulkDelQ",
+      "value": "Delete the selected campaigns? Their delivery records and reports go too; campaigns that are sending right now are kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 活动批量条删除确认"
+    },
+    {
+      "key": "mlCampsColActs",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsColProg",
+      "value": "Progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsColSt",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsDelAsk",
+      "value": "Delete this campaign? Delivery records and reports go with it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampsEmpty",
+      "value": "No campaigns yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampsHeading",
+      "value": "Campaigns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsReport",
+      "value": "Report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCanvasAria",
+      "value": "Flow canvas: Tab selects a node, arrow keys move it, Enter edits parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasEmpty",
+      "value": "This flow has no nodes yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasFieldNm",
+      "value": "Flow name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.name"
+    },
+    {
+      "key": "mlCanvasFit",
+      "value": "Auto-layout and scroll back to the top-left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.fit"
+    },
+    {
+      "key": "mlCanvasFitText",
+      "value": "Auto-layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.fit_label"
+    },
+    {
+      "key": "mlCanvasFreq",
+      "value": "Frequency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.frequency"
+    },
+    {
+      "key": "mlCanvasKey",
+      "value": "Node key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasMailOff",
+      "value": "Configure a marketing SMTP account under Sending accounts first, then come back to add the email node.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.email_disabled"
+    },
+    {
+      "key": "mlCanvasNamePh",
+      "value": "e.g. New subscriber welcome",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.name_ph"
+    },
+    {
+      "key": "mlCanvasNewTag",
+      "value": "New flow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.badge.new"
+    },
+    {
+      "key": "mlCanvasNodeDel",
+      "value": "Delete this node",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.delete_node"
+    },
+    {
+      "key": "mlCanvasParam",
+      "value": "Parameter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasRedo",
+      "value": "Redo (Ctrl+Shift+Z)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.redo"
+    },
+    {
+      "key": "mlCanvasSave",
+      "value": "Save structure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasSavePos",
+      "value": "Save positions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasTitle",
+      "value": "Flow canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.title"
+    },
+    {
+      "key": "mlCanvasTrigger",
+      "value": "Trigger",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.trigger"
+    },
+    {
+      "key": "mlCanvasType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasUndo",
+      "value": "Undo (Ctrl+Z)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.undo"
+    },
+    {
+      "key": "mlCtConsSrcPh",
+      "value": "e.g. opted in on the website form",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: consent source placeholder"
+    },
+    {
+      "key": "mlCtDelAsk",
+      "value": "Delete this contact? Unsubscribe / complaint records stay in the suppression list — deleting the contact does not let them receive mail again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: single delete confirm"
+    },
+    {
+      "key": "mlCtEditTitle",
+      "value": "Edit contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: edit drawer title"
+    },
+    {
+      "key": "mlCtFormConsSrc",
+      "value": "Consent source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: consent source field label"
+    },
+    {
+      "key": "mlCtFormEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: row edit button"
+    },
+    {
+      "key": "mlCtFormEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: email field label"
+    },
+    {
+      "key": "mlCtFormEmailPh",
+      "value": "name@example.com",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: email placeholder"
+    },
+    {
+      "key": "mlCtFormName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: name field label"
+    },
+    {
+      "key": "mlCtFormNew",
+      "value": "New contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: new contact drawer button"
+    },
+    {
+      "key": "mlCtFormSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: drawer save button"
+    },
+    {
+      "key": "mlCtFormStHint",
+      "value": "Pending contacts are never mailed; setting a contact to \"Subscribed\" requires a consent source.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: status field hint (matches the server-side rule)"
+    },
+    {
+      "key": "mlCtFormStatus",
+      "value": "Consent status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: status field label"
+    },
+    {
+      "key": "mlCtFormTags",
+      "value": "Tags (comma separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: tags field label"
+    },
+    {
+      "key": "mlCtStPick",
+      "value": "(choose a target status)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 目标状态下拉占位项"
+    },
+    {
+      "key": "mlCtStSubscribe",
+      "value": "Subscribe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCtStTarget",
+      "value": "Target status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 「目标状态」字段标签"
+    },
+    {
+      "key": "mlCtStUnsub",
+      "value": "Unsubscribe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCtsEmptyClear",
+      "value": "Clear filters to see all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html: 联系人空态（有筛选档）的动作"
+    },
+    {
+      "key": "mlCtsNoMatch",
+      "value": "No matching contacts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCtsNoneYet",
+      "value": "No contacts yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: unfiltered contact empty title"
+    },
+    {
+      "key": "mlCtsNumLead",
+      "value": " (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCtsNumTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlDelayLabel",
+      "value": "Wait",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.delay.label"
+    },
+    {
+      "key": "mlEmailLabel",
+      "value": "Send email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.email.label"
+    },
+    {
+      "key": "mlErrPrefix",
+      "value": "The last action did not complete: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlFreqEachTime",
+      "value": "Run on every trigger",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.frequency.every_time"
+    },
+    {
+      "key": "mlFreqOnce",
+      "value": "Run at most once per contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.frequency.once"
+    },
+    {
+      "key": "mlHeading",
+      "value": "Mail settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlImpConsLead",
+      "value": "this list ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpConsSrcPh",
+      "value": "e.g. collected at the Sept 2026 trade show, verbal consent given",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpConsStrong",
+      "value": "has consented",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpConsTail",
+      "value": " to receiving marketing email (ticking it sets them to \"subscribed\" and records the source)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpUpdLead",
+      "value": "Update tags on contacts that already exist (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpUpdStrong",
+      "value": "will not",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpUpdTail",
+      "value": " change their consent status)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportCntPh",
+      "value": "a@example.com&#10;b@example.com&#10;or CSV: email,name,tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "mlImportConsSrc",
+      "value": "Consent source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportContent",
+      "value": "Content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportHeading",
+      "value": "Import contacts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportSubmit",
+      "value": "Import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportTags",
+      "value": "Bulk tags (comma-separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportTagsPh",
+      "value": "vip,APAC",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "mlListBrHint",
+      "value": "Subscribed, pending and not-in-list each take their own edge.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.list_status_branch.hint"
+    },
+    {
+      "key": "mlListBrLabel",
+      "value": "Split by subscription status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.list_status_branch.label"
+    },
+    {
+      "key": "mlMiniMapTitle",
+      "value": "Overview: click to move the viewport there",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.mini.title"
+    },
+    {
+      "key": "mlMktBulkDelAsk",
+      "value": "Delete the selected contacts? Unsubscribe / complaint records stay in the suppression list — deleting them does not let them receive mail again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: bulk delete confirm"
+    },
+    {
+      "key": "mlMktBulkStAsk",
+      "value": "Set the selected contacts to the chosen status? Switching to Unsubscribed also writes them to the suppression list, so no later campaign reaches them.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 联系人批量改状态确认"
+    },
+    {
+      "key": "mlMktBulkStSend",
+      "value": "Change status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 联系人批量条「批量改状态」按钮"
+    },
+    {
+      "key": "mlMktBulkTagAdd",
+      "value": "Add tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: bulk bar add-tags input"
+    },
+    {
+      "key": "mlMktBulkTagAsk",
+      "value": "Tag the selected contacts? Tags listed under \"remove\" will be taken off them.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: bulk tag confirm"
+    },
+    {
+      "key": "mlMktBulkTagRm",
+      "value": "Remove tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: bulk bar remove-tags input"
+    },
+    {
+      "key": "mlMktComplained",
+      "value": "Complaint",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColActs",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColSrc",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColSt",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColTags",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtConsSrc",
+      "value": "Consent source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtHeading",
+      "value": "Contacts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktErrPrefix",
+      "value": "The last action did not complete: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktFilterKeyw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlMktFilterSt",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlMktFilterTags",
+      "value": "Tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: tag filter label"
+    },
+    {
+      "key": "mlMktPhKeyword",
+      "value": "Email or name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktPhTags",
+      "value": "e.g. vip (comma separated)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: tag filter placeholder"
+    },
+    {
+      "key": "mlMktProgFailed",
+      "value": " / Failed ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktProgSent",
+      "value": "Sent ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktProgTarget",
+      "value": " / Target ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStBounced",
+      "value": "Hard bounce",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStUnsub",
+      "value": "Unsubscribed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStatusAll",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStatusPend",
+      "value": "Pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStatusSub",
+      "value": "Subscribed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlNodeDelayHint",
+      "value": "Wait a number of minutes before continuing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.delay.hint"
+    },
+    {
+      "key": "mlNodeEmailHint",
+      "value": "Send one email using a template.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.email.hint"
+    },
+    {
+      "key": "mlNodeEndHint",
+      "value": "The flow ends here; no parameters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.end.hint"
+    },
+    {
+      "key": "mlNodeEndLabel",
+      "value": "End",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.end.label"
+    },
+    {
+      "key": "mlNodeHint",
+      "value": "Take yes when the conditions hold, no otherwise.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.filter.hint"
+    },
+    {
+      "key": "mlNodeLabel",
+      "value": "Condition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.filter.label"
+    },
+    {
+      "key": "mlNodeTagHint",
+      "value": "Add or remove tags on the contact.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.tag.hint"
+    },
+    {
+      "key": "mlNodeTagLabel",
+      "value": "Tag contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.tag.label"
+    },
+    {
+      "key": "mlNodeTrigHint",
+      "value": "The flow starts here; no parameters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.trigger.hint"
+    },
+    {
+      "key": "mlNodeTrigLabel",
+      "value": "Entry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.trigger.label"
+    },
+    {
+      "key": "mlPaletteAria",
+      "value": "Nodes you can add",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.palette.aria"
+    },
+    {
+      "key": "mlPaletteHead",
+      "value": "Add a node",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.palette.head"
+    },
+    {
+      "key": "mlRcptNumLead",
+      "value": " (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlRcptNumTail",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlRelAutomation",
+      "value": "Automation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlRunAbVariant",
+      "value": "Assigned to variant {variant}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.abVariant"
+    },
+    {
+      "key": "mlRunAutoGone",
+      "value": "The flow has been deleted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.automationDeleted"
+    },
+    {
+      "key": "mlRunBasicHead",
+      "value": "Basics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunBranchNo",
+      "value": "Conditions not met; taking the no branch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.branchNo"
+    },
+    {
+      "key": "mlRunBranchOut",
+      "value": "Taking the {outlet} branch by contact status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.branchOut"
+    },
+    {
+      "key": "mlRunBranchYes",
+      "value": "Conditions met; taking the yes branch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.branchYes"
+    },
+    {
+      "key": "mlRunCondMiss",
+      "value": "Conditional branch has no conditions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.condMissing"
+    },
+    {
+      "key": "mlRunCondNoTag",
+      "value": "has_tag condition is missing the tag name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.condTagMissing"
+    },
+    {
+      "key": "mlRunCondUnk",
+      "value": "Unknown condition: {condition}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.condUnknown"
+    },
+    {
+      "key": "mlRunCtMissing",
+      "value": "Contact not found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.contactMissing"
+    },
+    {
+      "key": "mlRunDefInvalid",
+      "value": "Flow definition is invalid: {reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.definitionInvalid"
+    },
+    {
+      "key": "mlRunDelayNext",
+      "value": "Waiting {minutes} minute(s) before continuing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.delayContinue"
+    },
+    {
+      "key": "mlRunDidTag",
+      "value": "Tags added {added}, removed {removed}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.tagsApplied"
+    },
+    {
+      "key": "mlRunEmailSent",
+      "value": "Email sent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSent"
+    },
+    {
+      "key": "mlRunEmailSupp",
+      "value": "Address is on the suppression list; not sent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSuppressed"
+    },
+    {
+      "key": "mlRunEnded",
+      "value": "Flow finished",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.ended"
+    },
+    {
+      "key": "mlRunEntryNode",
+      "value": "Flow entry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.entryNode"
+    },
+    {
+      "key": "mlRunNextAt",
+      "value": "Next run",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunNodeMiss",
+      "value": "Node not found: {node}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.nodeMissing"
+    },
+    {
+      "key": "mlRunNodeTypUnk",
+      "value": "Unknown node type: {type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.unknownNodeType"
+    },
+    {
+      "key": "mlRunNumLead",
+      "value": "Total ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlRunNumTail",
+      "value": " instances.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlRunOutletMiss",
+      "value": "Node {node} has no connection for outlet {outlet}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.outletMissing"
+    },
+    {
+      "key": "mlRunProgDone",
+      "value": "Executed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunProgMid",
+      "value": " of",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunProgTail",
+      "value": " nodes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunReplyStop",
+      "value": "The contact replied, so the flow exited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.stoppedByReply"
+    },
+    {
+      "key": "mlRunSendFailed",
+      "value": "Send failed: {reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.sendFailed"
+    },
+    {
+      "key": "mlRunSentSubj",
+      "value": "Email sent (subject override: {subject})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSentSubject"
+    },
+    {
+      "key": "mlRunStepsOver",
+      "value": "Flow exceeded the step limit; the graph may contain a cycle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.stepsExceeded"
+    },
+    {
+      "key": "mlRunSuppSubj",
+      "value": "Address is on the suppression list; not sent (subject override: {subject})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSuppressedSubject"
+    },
+    {
+      "key": "mlRunTimeEmpty",
+      "value": "No execution records yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlRunTimeHead",
+      "value": "Node timeline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunTimeTry",
+      "value": "Refresh",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html: 执行记录为空时的空态动作（任务还没跑到，刷新看进度）"
+    },
+    {
+      "key": "mlRunTriggered",
+      "value": "Entered the flow (trigger)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.triggerEntered"
+    },
+    {
+      "key": "mlRunUIBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIColNode",
+      "value": "Node",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIColType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIDetail",
+      "value": "Detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIHeading",
+      "value": "Instance troubleshooting",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIResult",
+      "value": "Result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowAuto",
+      "value": "Automation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowCt",
+      "value": "Contact",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowError",
+      "value": "Error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowNode",
+      "value": "Current / next node",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowProg",
+      "value": "Progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowSpan",
+      "value": "Started / finished",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowSt",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowTrig",
+      "value": "Triggered by",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUnsetTime",
+      "value": "(no scheduled time)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.whenUnset"
+    },
+    {
+      "key": "mlRunWebhookOk",
+      "value": "Webhook delivered (HTTP {status})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookOk"
+    },
+    {
+      "key": "mlRunWhDenied",
+      "value": "The webhook URL points at a private network and was rejected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookDenied"
+    },
+    {
+      "key": "mlRunWhFailed",
+      "value": "Webhook failed: {reason} (the flow continues)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookFailed"
+    },
+    {
+      "key": "mlRunWhNoURL",
+      "value": "The webhook node has no URL configured",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookNoUrl"
+    },
+    {
+      "key": "mlRunWhyDone",
+      "value": "Completed ({count} node(s) executed)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.completed"
+    },
+    {
+      "key": "mlRunWhyFailed",
+      "value": "Failed at node {node}: {reason} (fix it and the run can be triggered again)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.failed"
+    },
+    {
+      "key": "mlRunWhyRunning",
+      "value": "In progress; processing node {node}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.running"
+    },
+    {
+      "key": "mlRunWhyStopWhy",
+      "value": "Stopped: {reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.stoppedReason"
+    },
+    {
+      "key": "mlRunWhyStopped",
+      "value": "Stopped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.stopped"
+    },
+    {
+      "key": "mlRunWhyUnkSt",
+      "value": "Unknown status: {status}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.unknownStatus"
+    },
+    {
+      "key": "mlRunWhyWaiting",
+      "value": "Waiting; resumes at {when} (next node {node})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.waiting"
+    },
+    {
+      "key": "mlRunWhyWhyUnk",
+      "value": "Reason unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.reasonUnknown"
+    },
+    {
+      "key": "mlTestCfg",
+      "value": "The test email could not be sent (a configuration problem that needs a manual fix). See the server log for details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: configuration problem"
+    },
+    {
+      "key": "mlTestMailHtml",
+      "value": "<div style=\"font-family:system-ui,sans-serif;line-height:1.6\"><h2>Mail configuration connectivity test</h2><p>If you can read this email, the sending account is configured correctly:</p><ul><li>SMTP connection and authentication succeed</li><li>Non-ASCII subject encoding works</li><li>Both HTML and plain-text bodies render fine</li></ul><p style=\"color:#888;font-size:13px\">Triggered by the &ldquo;test send&rdquo; action in the admin.</p></div>",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.test.mailHtml"
+    },
+    {
+      "key": "mlTestMailSubj",
+      "value": "go_wp mail configuration test",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTestMailText",
+      "value": "Mail configuration connectivity test\n\nIf you can read this email, the sending account is configured correctly:\n- SMTP connection and authentication succeed\n- The sender address is accepted by the server",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTestPermanent",
+      "value": "The test email could not be sent (the receiving server rejected it permanently). See the server log for details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: permanently rejected"
+    },
+    {
+      "key": "mlTestTemporary",
+      "value": "The test email could not be sent (a temporary failure that may succeed if you retry). See the server log for details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: temporary failure"
+    },
+    {
+      "key": "mlTestUnknown",
+      "value": "The test email could not be sent (unclassified). See the server log for details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: unclassified"
+    },
+    {
+      "key": "mlTplAskDelete",
+      "value": "Delete this template? Mail using it will fail to send.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplAttrsPane",
+      "value": "Properties",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.attrs"
+    },
+    {
+      "key": "mlTplBulkDelAsk",
+      "value": "Delete the selected mail templates? Mail that uses them will fail to send.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail.html: 邮件模板批量条删除确认"
+    },
+    {
+      "key": "mlTplCanvasAria",
+      "value": "Blocks inside the selected block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.canvas.aria"
+    },
+    {
+      "key": "mlTplCanvasPane",
+      "value": "Canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.canvas"
+    },
+    {
+      "key": "mlTplColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColKey",
+      "value": "Key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColLocale",
+      "value": "Locale",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColSubject",
+      "value": "Subject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplEdBack",
+      "value": "Back to templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.back"
+    },
+    {
+      "key": "mlTplEdFieldKey",
+      "value": "Key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.key"
+    },
+    {
+      "key": "mlTplEdFieldNm",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.name"
+    },
+    {
+      "key": "mlTplEdHeading",
+      "value": "Template editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.heading"
+    },
+    {
+      "key": "mlTplEdLocale",
+      "value": "Locale",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.locale"
+    },
+    {
+      "key": "mlTplEdPaneTree",
+      "value": "Structure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.tree"
+    },
+    {
+      "key": "mlTplEdPhLocale",
+      "value": "Empty = the shared one",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.ph.locale"
+    },
+    {
+      "key": "mlTplEdRedo",
+      "value": "Redo (Ctrl+Shift+Z)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.redo"
+    },
+    {
+      "key": "mlTplEdSave",
+      "value": "Save and refresh preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.save"
+    },
+    {
+      "key": "mlTplEdSubject",
+      "value": "Subject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.subject"
+    },
+    {
+      "key": "mlTplEdTitle",
+      "value": "Template editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.title"
+    },
+    {
+      "key": "mlTplEdTreeAria",
+      "value": "Block tree",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.tree.aria"
+    },
+    {
+      "key": "mlTplEdUndo",
+      "value": "Undo (Ctrl+Z)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.undo"
+    },
+    {
+      "key": "mlTplEdVars",
+      "value": "Variables",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.vars"
+    },
+    {
+      "key": "mlTplEmptyTitle",
+      "value": "No mail templates yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplFormNew",
+      "value": "New / overwrite template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplHeading",
+      "value": "Mail templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplLocaleCom",
+      "value": "Common",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplPrevHead",
+      "value": "Email preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.preview.title"
+    },
+    {
+      "key": "mlTplPrevPane",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.preview"
+    },
+    {
+      "key": "mlTplPrevText",
+      "value": "Plain-text body",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.preview.text"
+    },
+    {
+      "key": "mlTplVariables",
+      "value": "Variables",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTrigCtCreated",
+      "value": "New contact created",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.contact_created"
+    },
+    {
+      "key": "mlTrigCtSub",
+      "value": "Becomes subscribed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.contact_subscribed"
+    },
+    {
+      "key": "mlTrigEmailOpen",
+      "value": "Opened a marketing email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.email_opened"
+    },
+    {
+      "key": "mlTrigMailClick",
+      "value": "Clicked a marketing link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.email_clicked"
+    },
+    {
+      "key": "mlTrigManual",
+      "value": "Added manually (pick contacts in the admin)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.manual"
+    },
+    {
+      "key": "mlTrigTagAdded",
+      "value": "Tagged with a tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.tag_added"
+    },
+    {
+      "key": "mlWebhookHint",
+      "value": "POST to an https URL (private addresses are rejected).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.webhook.hint"
+    },
+    {
+      "key": "mlWebhookLabel",
+      "value": "Webhook",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.webhook.label"
+    }
+  ]
+}

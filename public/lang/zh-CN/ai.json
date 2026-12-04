@@ -1,0 +1,2926 @@
+{
+  "module": "ai",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAIBadEvtKind",
+      "value": "不支持的事件类型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "ErrAIBadFoldRng",
+      "value": "折叠区间不正确，请重新选择",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrFoldRangeInvalid"
+    },
+    {
+      "key": "ErrAIBadParam",
+      "value": "请求参数不正确",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrInvalidParam"
+    },
+    {
+      "key": "ErrAICipherNA",
+      "value": "未配置加密密钥，无法保存 API 密钥",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrCipherUnavailable"
+    },
+    {
+      "key": "ErrAIDispNmNeed",
+      "value": "请填写显示名称",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrDisplayNameRequired"
+    },
+    {
+      "key": "ErrAIEmbedFail",
+      "value": "Embedding 请求失败",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
+      "key": "ErrAIEmptyEvent",
+      "value": "事件内容不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventContentEmpty"
+    },
+    {
+      "key": "ErrAIEmptyReply",
+      "value": "模型没有返回内容，请重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatEmptyReply"
+    },
+    {
+      "key": "ErrAIFoldEmpty",
+      "value": "折叠摘要不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrFoldSummaryEmpty"
+    },
+    {
+      "key": "ErrAIInternal",
+      "value": "服务器内部错误，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrInternal"
+    },
+    {
+      "key": "ErrAIModelIdDup",
+      "value": "模型 ID 重复，请检查后再保存",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrModelIDDuplicated"
+    },
+    {
+      "key": "ErrAIModelsFail",
+      "value": "获取可用模型失败，请检查 API 地址与密钥",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrModelsFetchFailed"
+    },
+    {
+      "key": "ErrAINeedChatMD",
+      "value": "请选择要使用的供应商与模型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatModelRequired"
+    },
+    {
+      "key": "ErrAINeedInput",
+      "value": "请输入消息内容",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatInputRequired"
+    },
+    {
+      "key": "ErrAINeedModel",
+      "value": "模型 ID 不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrModelIDRequired"
+    },
+    {
+      "key": "ErrAINeedProv",
+      "value": "请填写供应商标识（如 openai、deepseek）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProviderKeyRequired"
+    },
+    {
+      "key": "ErrAINeedScopes",
+      "value": "请至少选择一个权限点",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: 创建时 scope 为空"
+    },
+    {
+      "key": "ErrAINeedSess",
+      "value": "会话标识缺失",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionKeyMissing"
+    },
+    {
+      "key": "ErrAINeedTokNm",
+      "value": "请填写令牌用途",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: 创建时用途为空"
+    },
+    {
+      "key": "ErrAINeedURL",
+      "value": "请先填写 API 地址，再获取可用模型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrBaseURLRequired"
+    },
+    {
+      "key": "ErrAINeedVer",
+      "value": "缺少版本号，请刷新页面后重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrVersionRequired"
+    },
+    {
+      "key": "ErrAINoModelSel",
+      "value": "请先勾选要添加的模型。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "ai_msg_presets.go: 未勾选或勾中的都已在目录"
+    },
+    {
+      "key": "ErrAINoPreset",
+      "value": "该供应商没有内置默认模型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrNoBuiltinModels"
+    },
+    {
+      "key": "ErrAINoURLHost",
+      "value": "API 地址缺少主机名",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLHostMissing"
+    },
+    {
+      "key": "ErrAIProtoUnsup",
+      "value": "不支持的 API 协议",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProtocolUnsupported"
+    },
+    {
+      "key": "ErrAIProvKeyDup",
+      "value": "该供应商标识已存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProviderKeyExists"
+    },
+    {
+      "key": "ErrAIProvMiss",
+      "value": "供应商不存在或已被删除",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrProviderNotFound"
+    },
+    {
+      "key": "ErrAIRekeyURL",
+      "value": "更换 API 地址后需要重新填写密钥",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrAPIKeyRequiredOnBaseURLChange"
+    },
+    {
+      "key": "ErrAISessArch",
+      "value": "会话已归档，不能再写入",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionArchived"
+    },
+    {
+      "key": "ErrAISessChatNA",
+      "value": "当前未接入对话能力，无法在这里发消息",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionChatUnavailable"
+    },
+    {
+      "key": "ErrAISessClash",
+      "value": "该会话已被其他人修改，请刷新页面后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionConflict"
+    },
+    {
+      "key": "ErrAISessMiss",
+      "value": "会话不存在或已被删除",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionNotFound"
+    },
+    {
+      "key": "ErrAISessProv",
+      "value": "该会话标识已绑定其它供应商或模型，请换一个会话标识",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionProviderMismatch"
+    },
+    {
+      "key": "ErrAITokExpPast",
+      "value": "过期时间必须晚于当前时间",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: 过期日已过去"
+    },
+    {
+      "key": "ErrAITokScope",
+      "value": "包含未知的权限点",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "service/ai_token_service.go: scope 含未登记的权限点"
+    },
+    {
+      "key": "ErrAITokenBad",
+      "value": "访问令牌无效",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "ai",
+      "remark": "enums/ai_token_enums.go: ErrTokenInvalid（不存在 / 已撤销 / 已过期统一说法）"
+    },
+    {
+      "key": "ErrAITokenMiss",
+      "value": "令牌不存在或已被删除",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_token_enums.go: ErrTokenNotFound"
+    },
+    {
+      "key": "ErrAIToolDenied",
+      "value": "没有权限执行该操作",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrToolForbidden"
+    },
+    {
+      "key": "ErrAIToolRounds",
+      "value": "模型连续调用工具次数过多，已停止，请重试或换个说法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrSessionToolRoundsExceeded"
+    },
+    {
+      "key": "ErrAIToolRun",
+      "value": "工具执行失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrToolRunFailed"
+    },
+    {
+      "key": "ErrAIURLScheme",
+      "value": "API 地址只支持 http / https",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLSchemeUnsupported"
+    },
+    {
+      "key": "ErrAIUrlBad",
+      "value": "API 地址格式不正确",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLMalformed"
+    },
+    {
+      "key": "ErrAIUrlDenied",
+      "value": "API 地址指向内网或保留地址，已拒绝",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLDenied"
+    },
+    {
+      "key": "ErrAIUrlNoDNS",
+      "value": "API 地址无法解析",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrURLUnresolvable"
+    },
+    {
+      "key": "ErrAIVerClash",
+      "value": "该供应商已被其他人修改，请刷新页面后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: ErrVersionConflict"
+    },
+    {
+      "key": "MsgAIDeleted",
+      "value": "已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgDeleted"
+    },
+    {
+      "key": "MsgAIModelList",
+      "value": "已拉回 {n} 个可用模型，新增 {m} 个",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsFetchedDetail（参数化回执）"
+    },
+    {
+      "key": "MsgAIModelsAdd",
+      "value": "已添加 {n} 个模型。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "ai_msg_presets.go: 勾选追加结果"
+    },
+    {
+      "key": "MsgAIModelsBack",
+      "value": "已恢复默认模型",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsRestored"
+    },
+    {
+      "key": "MsgAIModelsGot",
+      "value": "已获取可用模型",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsFetched"
+    },
+    {
+      "key": "MsgAIModelsSave",
+      "value": "模型目录已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgModelsSaved"
+    },
+    {
+      "key": "MsgAISaved",
+      "value": "已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgSaved"
+    },
+    {
+      "key": "MsgAISessAdded",
+      "value": "事件已追加",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionAppended"
+    },
+    {
+      "key": "MsgAISessFolded",
+      "value": "已折叠该段历史",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionFolded"
+    },
+    {
+      "key": "MsgAISessRename",
+      "value": "会话已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionRenamed"
+    },
+    {
+      "key": "MsgAISessSent",
+      "value": "消息已发送，模型已回复",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: MsgSessionSent"
+    },
+    {
+      "key": "MsgAIStChanged",
+      "value": "状态已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "enums/ai_msg.go: MsgStatusChanged"
+    },
+    {
+      "key": "MsgMcpBadToken",
+      "value": "访问令牌无效",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "ai",
+      "remark": "inbound/http/ai_handle.go: MCP JSON-RPC error（与 ai.err.tokenInvalid 同文案，界面域 key）"
+    },
+    {
+      "key": "MsgMcpRunFail",
+      "value": "工具执行失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "ai",
+      "remark": "inbound/http/ai_handle.go: MCP JSON-RPC content text（与 ai.err.toolRunFailed 同文案，界面域 key）"
+    },
+    {
+      "key": "aiActionDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 操作按钮"
+    },
+    {
+      "key": "aiActionEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 操作按钮"
+    },
+    {
+      "key": "aiApprovalNone",
+      "value": "没有审批",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiApprovals",
+      "value": "写动作审批",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiApprovalsNone",
+      "value": "没有待审批写动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiBlocksEmpty",
+      "value": "暂无数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/ai/ui_blocks.html: 四类视图块空态"
+    },
+    {
+      "key": "aiBudgetCur",
+      "value": "币种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetEmpty",
+      "value": "还没有预算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetHold",
+      "value": "预留",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetLimit",
+      "value": "上限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetSpent",
+      "value": "已花费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiBudgetTitle",
+      "value": "预算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiCacheHitsNote",
+      "value": "分母：命中率只在这些调用上成立，未上报的不计入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 分母说明"
+    },
+    {
+      "key": "aiCallsColLat",
+      "value": "耗时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用流水列头"
+    },
+    {
+      "key": "aiCallsColSt",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用流水列头"
+    },
+    {
+      "key": "aiCallsColTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用流水列头"
+    },
+    {
+      "key": "aiCallsOk",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用成功徽标"
+    },
+    {
+      "key": "aiCallsTitle",
+      "value": "最近调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 悬浮卡流水段标题"
+    },
+    {
+      "key": "aiCallsTokens",
+      "value": "Token",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用流水列头（单次调用用量）"
+    },
+    {
+      "key": "aiCallsTotal",
+      "value": "共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用总条数前缀"
+    },
+    {
+      "key": "aiCallsUnit",
+      "value": "次调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用总条数后缀"
+    },
+    {
+      "key": "aiCompacts",
+      "value": "已折叠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：已折叠次数"
+    },
+    {
+      "key": "aiConfirmDelete",
+      "value": "删除该供应商？它下面的模型目录会一并删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 删除确认"
+    },
+    {
+      "key": "aiContextWindow",
+      "value": "上下文窗口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 字段标签"
+    },
+    {
+      "key": "aiCreatePreset",
+      "value": "添加提供商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 预设 tab 提交"
+    },
+    {
+      "key": "aiCreateSendCus",
+      "value": "添加模型 API",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 自定义 tab 提交"
+    },
+    {
+      "key": "aiCreateTitle",
+      "value": "新建供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 新建表单标题"
+    },
+    {
+      "key": "aiCtxCostNote",
+      "value": "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 压缩开销说明"
+    },
+    {
+      "key": "aiDetailEvents",
+      "value": "事件条数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：事件条数"
+    },
+    {
+      "key": "aiDetailProv",
+      "value": "供应商 / 模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：供应商与模型"
+    },
+    {
+      "key": "aiDetailTitle",
+      "value": "会话详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情区标题"
+    },
+    {
+      "key": "aiDetailVisible",
+      "value": "当前上下文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 详情卡：当前可见上下文的 token 数"
+    },
+    {
+      "key": "aiEmpty",
+      "value": "还没有配置任何 AI 供应商。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 空态"
+    },
+    {
+      "key": "aiEventData",
+      "value": "数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiFabBackToDash",
+      "value": "回概览继续",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabFail",
+      "value": "这次没能拿到回答，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabHistory",
+      "value": "全部会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 面板右上角去会话页的链接"
+    },
+    {
+      "key": "aiFabImageRm",
+      "value": "移除这张图",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabPh",
+      "value": "问点什么…（Enter 发送，Shift+Enter 换行）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 输入框占位与无障碍名"
+    },
+    {
+      "key": "aiFabPickImage",
+      "value": "加图片",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabSend",
+      "value": "发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 提交按钮"
+    },
+    {
+      "key": "aiFabStop",
+      "value": "停止",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabThinking",
+      "value": "正在思考…（这一步可能要跑几次数据查询，请稍等）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabThought",
+      "value": "思考过程",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabTitle",
+      "value": "问 AI（当前页面）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 面板标题；「当前页面」要留着——它说明了上下文来源"
+    },
+    {
+      "key": "aiFabToggle",
+      "value": "问 AI",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "partials/ai_fab.html: 悬浮球按钮的无障碍名与提示"
+    },
+    {
+      "key": "aiFieldApiKey",
+      "value": "API 密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 字段标签"
+    },
+    {
+      "key": "aiFieldBaseUrl",
+      "value": "API 地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 字段标签"
+    },
+    {
+      "key": "aiFieldDispName",
+      "value": "显示名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 字段标签"
+    },
+    {
+      "key": "aiFieldPreset",
+      "value": "提供商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 字段标签"
+    },
+    {
+      "key": "aiFieldProtocol",
+      "value": "API 协议",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 字段标签"
+    },
+    {
+      "key": "aiFieldProvKey",
+      "value": "供应商标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 字段标签"
+    },
+    {
+      "key": "aiFieldSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 字段标签"
+    },
+    {
+      "key": "aiFieldStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 字段标签"
+    },
+    {
+      "key": "aiFieldTypes",
+      "value": "输入类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 字段标签"
+    },
+    {
+      "key": "aiHitRateEmpty",
+      "value": "供应商没有上报缓存字段，算不出命中率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 命中率说明（无数据时）"
+    },
+    {
+      "key": "aiHitRateNote",
+      "value": "命中 / 上报缓存的调用输入；健康区间 95–97%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 命中率说明（有数据时）"
+    },
+    {
+      "key": "aiInputImage",
+      "value": "图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 输入类型选项"
+    },
+    {
+      "key": "aiInputText",
+      "value": "文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 输入类型选项"
+    },
+    {
+      "key": "aiJobActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobAdd",
+      "value": "创建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobApprovals",
+      "value": "审批",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobBack",
+      "value": "返回任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobCancel",
+      "value": "取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobCancelled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobCost",
+      "value": "费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobCreate",
+      "value": "新建任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobEventKind",
+      "value": "事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobEventSeq",
+      "value": "序号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobEvents",
+      "value": "事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobFailCnt",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobGoal",
+      "value": "任务目标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobGoalPh",
+      "value": "例如：汇总退款政策中与七天期限相关的条款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobNoEvents",
+      "value": "没有事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNoNodes",
+      "value": "没有节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeError",
+      "value": "失败原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeKey",
+      "value": "节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeResult",
+      "value": "结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodeRole",
+      "value": "角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobNodes",
+      "value": "角色节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobPause",
+      "value": "暂停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobPaused",
+      "value": "已暂停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobProgress",
+      "value": "进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobReady",
+      "value": "待开始",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobResume",
+      "value": "恢复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobRunCnt",
+      "value": "运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobRunning",
+      "value": "运行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobStart",
+      "value": "开始",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobSucceeded",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobToolCalls",
+      "value": "工具调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobVerdicts",
+      "value": "复核结论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobView",
+      "value": "任务详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiJobWaiting",
+      "value": "等待原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobsEmpty",
+      "value": "还没有 AI 任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiJobsTitle",
+      "value": "任务工作流",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiMaxOutTokens",
+      "value": "最大输出 token 数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 字段标签"
+    },
+    {
+      "key": "aiMcpEndpTitle",
+      "value": "接入地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 接入地址小节"
+    },
+    {
+      "key": "aiMcpSwConfirm",
+      "value": "确认开启对外接入？开启后，持有令牌的外部客户端可以读取本站业务数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开启前的二次确认（不可逆后果要说清）"
+    },
+    {
+      "key": "aiMcpSwDisable",
+      "value": "关闭接入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 按钮：关闭"
+    },
+    {
+      "key": "aiMcpSwEnable",
+      "value": "开启接入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 按钮：开启"
+    },
+    {
+      "key": "aiMcpSwOff",
+      "value": "已关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开关状态徽标：关"
+    },
+    {
+      "key": "aiMcpSwOffDone",
+      "value": "已关闭对外接入点（最晚 5 秒后对任何请求回 404）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 关闭后的回执"
+    },
+    {
+      "key": "aiMcpSwOn",
+      "value": "已开启",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开关状态徽标：开"
+    },
+    {
+      "key": "aiMcpSwOnDone",
+      "value": "已开启对外接入点（最迟 5 秒后生效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 开启后的回执"
+    },
+    {
+      "key": "aiMcpTitle",
+      "value": "MCP 与外部访问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 页面标题"
+    },
+    {
+      "key": "aiMcpToolColNm",
+      "value": "工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具表头"
+    },
+    {
+      "key": "aiMcpToolDesc",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具说明表头"
+    },
+    {
+      "key": "aiMcpToolEmpty",
+      "value": "当前没有注册工具（装配期未注册任何模块的工具）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具空态"
+    },
+    {
+      "key": "aiMcpToolPerm",
+      "value": "所需权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具权限表头"
+    },
+    {
+      "key": "aiMcpToolSec",
+      "value": "可用工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 工具小节标题"
+    },
+    {
+      "key": "aiModelsAddRow",
+      "value": "添加模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 添加行按钮"
+    },
+    {
+      "key": "aiModelsDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 展开详情"
+    },
+    {
+      "key": "aiModelsDispNm",
+      "value": "显示名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 列标题"
+    },
+    {
+      "key": "aiModelsEmpty",
+      "value": "还没有模型。可以「获取可用模型」拉取候选，或手工添加。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 空态"
+    },
+    {
+      "key": "aiModelsFetch",
+      "value": "获取可用模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 操作按钮"
+    },
+    {
+      "key": "aiModelsModelId",
+      "value": "模型 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 列标题"
+    },
+    {
+      "key": "aiModelsRestore",
+      "value": "恢复默认模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 操作按钮"
+    },
+    {
+      "key": "aiModelsRmRow",
+      "value": "移除该模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 行内删除按钮"
+    },
+    {
+      "key": "aiModelsSave",
+      "value": "保存模型目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 保存按钮"
+    },
+    {
+      "key": "aiModelsTitle",
+      "value": "模型目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 分组标题"
+    },
+    {
+      "key": "aiNoAccess",
+      "value": "你没有任何 AI 功能的访问权限，请联系管理员。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 两个标签都无权限时的空态"
+    },
+    {
+      "key": "aiNoEvents",
+      "value": "这个会话还没有任何事件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 空态"
+    },
+    {
+      "key": "aiNodeProof",
+      "value": "证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiNodeTries",
+      "value": "尝试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiNodeWait",
+      "value": "待领取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiOperation",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiOverviewLink",
+      "value": "用量概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/sessions.html"
+    },
+    {
+      "key": "aiOverviewTitle",
+      "value": "AI 用量概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/overview.html"
+    },
+    {
+      "key": "aiPhApiKeyNew",
+      "value": "填写后加密存储，页面只回是否已配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 输入占位"
+    },
+    {
+      "key": "aiPhApiKeySet",
+      "value": "已配置 —— 输入新值可替换",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 输入占位"
+    },
+    {
+      "key": "aiPhBaseUrl",
+      "value": "提供商默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 输入占位"
+    },
+    {
+      "key": "aiPhBaseUrlCus",
+      "value": "如 https://gateway.example.com/v1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: API 地址占位符"
+    },
+    {
+      "key": "aiPhDisplayName",
+      "value": "如 DeepSeek",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 输入占位"
+    },
+    {
+      "key": "aiPhModelDispNm",
+      "value": "列表里显示的名字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 输入占位"
+    },
+    {
+      "key": "aiPhModelId",
+      "value": "如 deepseek-chat",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_models.html: 输入占位"
+    },
+    {
+      "key": "aiPhPreset",
+      "value": "选择提供商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 下拉首项"
+    },
+    {
+      "key": "aiPhProtoPreset",
+      "value": "按提供商预设",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 协议下拉首项"
+    },
+    {
+      "key": "aiPhProvKeyCus",
+      "value": "如 acme-gateway",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 供应商标识占位符"
+    },
+    {
+      "key": "aiPickClose",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: 关闭按钮"
+    },
+    {
+      "key": "aiPickEmpty",
+      "value": "该提供商没有返回可添加的模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: 候选为空"
+    },
+    {
+      "key": "aiPickInCatalog",
+      "value": "已在目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: 已在目录标记"
+    },
+    {
+      "key": "aiPickNoMatch",
+      "value": "没有匹配的模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: 筛选无结果"
+    },
+    {
+      "key": "aiPickNoPerm",
+      "value": "没有追加模型的权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "admin/ai/provider_picker.html: 无 ai:provider_models_append 时的说明"
+    },
+    {
+      "key": "aiPickSearch",
+      "value": "搜索模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: 搜索框占位符"
+    },
+    {
+      "key": "aiPickSubmit",
+      "value": "添加所选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: 弹窗提交"
+    },
+    {
+      "key": "aiPickTitle",
+      "value": "选择要添加的模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_picker.html: 弹窗标题"
+    },
+    {
+      "key": "aiPresetNamePh",
+      "value": "留空使用提供商默认名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 显示名占位符"
+    },
+    {
+      "key": "aiProviderTitle",
+      "value": "模型供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/providers.html"
+    },
+    {
+      "key": "aiReportTasks",
+      "value": "报告任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewActors",
+      "value": "writer / reviewer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewApprove",
+      "value": "通过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewEmpty",
+      "value": "没有待审核任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewExpires",
+      "value": "有效期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewJob",
+      "value": "任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewNote",
+      "value": "审批说明（打回必填）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewReject",
+      "value": "打回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewTarget",
+      "value": "对象",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiReviewTitle",
+      "value": "审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiReviewVerdict",
+      "value": "结论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiSaveProvider",
+      "value": "保存供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 保存按钮"
+    },
+    {
+      "key": "aiSectionCustom",
+      "value": "自定义设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 自定义分组标题"
+    },
+    {
+      "key": "aiSessAllModel",
+      "value": "全部模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 模型筛选"
+    },
+    {
+      "key": "aiSessAllProv",
+      "value": "全部供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 供应商筛选"
+    },
+    {
+      "key": "aiSessAllUser",
+      "value": "全部创建人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 创建人筛选默认项"
+    },
+    {
+      "key": "aiSessColEvents",
+      "value": "事件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列-事件数"
+    },
+    {
+      "key": "aiSessColModel",
+      "value": "模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列-模型"
+    },
+    {
+      "key": "aiSessColProv",
+      "value": "供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列-供应商"
+    },
+    {
+      "key": "aiSessColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列-状态"
+    },
+    {
+      "key": "aiSessColTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列-标题"
+    },
+    {
+      "key": "aiSessColTokens",
+      "value": "上下文 token",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列-上下文 token"
+    },
+    {
+      "key": "aiSessEmpty",
+      "value": "还没有任何会话。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列表空态"
+    },
+    {
+      "key": "aiSessListTitle",
+      "value": "会话列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列表标题"
+    },
+    {
+      "key": "aiSessListTotal",
+      "value": "共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列表计数前缀"
+    },
+    {
+      "key": "aiSessSearchPh",
+      "value": "搜索标题或会话标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 搜索占位"
+    },
+    {
+      "key": "aiSessStActive",
+      "value": "进行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 状态-进行中"
+    },
+    {
+      "key": "aiSessStArch",
+      "value": "已归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 状态-已归档"
+    },
+    {
+      "key": "aiSessStatusAll",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 状态筛选"
+    },
+    {
+      "key": "aiSessUpdated",
+      "value": "最后更新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 列-最后更新"
+    },
+    {
+      "key": "aiSessUser",
+      "value": "创建人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 创建人筛选"
+    },
+    {
+      "key": "aiSessionTitle",
+      "value": "AI 会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/sessions.html"
+    },
+    {
+      "key": "aiStDisabled",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 状态徽标"
+    },
+    {
+      "key": "aiStatCacheHits",
+      "value": "上报缓存的调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 用量卡标签（分母）"
+    },
+    {
+      "key": "aiStatCtxCost",
+      "value": "摘要占用上下文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 用量卡标签（压缩开销）"
+    },
+    {
+      "key": "aiStatEvents",
+      "value": "事件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 指标卡-事件数"
+    },
+    {
+      "key": "aiStatHitRate",
+      "value": "前缀缓存命中率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 用量卡标签（命中率）"
+    },
+    {
+      "key": "aiStatSessions",
+      "value": "会话数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 指标卡-会话数"
+    },
+    {
+      "key": "aiStatTokens",
+      "value": "累计 token",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 指标卡-累计 token"
+    },
+    {
+      "key": "aiStatusEnabled",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/provider_card.html: 状态徽标"
+    },
+    {
+      "key": "aiTabCustom",
+      "value": "自定义模型 API",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 添加区页签"
+    },
+    {
+      "key": "aiTabPreset",
+      "value": "第三方模型提供商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 添加区页签"
+    },
+    {
+      "key": "aiTaskAction",
+      "value": "处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskApproved",
+      "value": "已通过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCancelled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCreate",
+      "value": "从结果创建任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCreated",
+      "value": "已创建任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskCreatedAt",
+      "value": "创建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskEvidence",
+      "value": "证据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskMarkDone",
+      "value": "标记完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskNote",
+      "value": "审批说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskPending",
+      "value": "待审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskRejected",
+      "value": "已打回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskReport",
+      "value": "报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskSeverity",
+      "value": "严重度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksColTitle",
+      "value": "任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksColURL",
+      "value": "URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksEmpty",
+      "value": "还没有任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksOpen",
+      "value": "任务中心",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksPending",
+      "value": "待审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTasksTitle",
+      "value": "任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTimeline",
+      "value": "事件时间线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 时间线小节标题"
+    },
+    {
+      "key": "aiTitle",
+      "value": "模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/providers.html: 页面标题"
+    },
+    {
+      "key": "aiTokColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（操作）"
+    },
+    {
+      "key": "aiTokColExpires",
+      "value": "过期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（过期）"
+    },
+    {
+      "key": "aiTokColName",
+      "value": "用途",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（用途）"
+    },
+    {
+      "key": "aiTokColPrefix",
+      "value": "令牌前缀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（前缀）"
+    },
+    {
+      "key": "aiTokColScopes",
+      "value": "权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（权限点）"
+    },
+    {
+      "key": "aiTokColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（状态）"
+    },
+    {
+      "key": "aiTokEmpty",
+      "value": "还没有令牌。上面生成一把，之后在这张表里撤销。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌空态"
+    },
+    {
+      "key": "aiTokLastUsed",
+      "value": "最近使用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌表头（最近使用）"
+    },
+    {
+      "key": "aiTokNever",
+      "value": "从未使用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 未使用占位"
+    },
+    {
+      "key": "aiTokNewExpires",
+      "value": "过期日（可空，当天有效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌过期日字段"
+    },
+    {
+      "key": "aiTokNewName",
+      "value": "用途备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌用途字段"
+    },
+    {
+      "key": "aiTokNewNamePh",
+      "value": "例如：dsh 本地客户端",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai/mcp.html: 用途备注占位符"
+    },
+    {
+      "key": "aiTokNewScopes",
+      "value": "选择权限点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌权限点字段"
+    },
+    {
+      "key": "aiTokNewSection",
+      "value": "生成新令牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 生成令牌小节标题"
+    },
+    {
+      "key": "aiTokNewSubmit",
+      "value": "生成令牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 生成令牌按钮"
+    },
+    {
+      "key": "aiTokNoExpiry",
+      "value": "不过期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 无过期占位"
+    },
+    {
+      "key": "aiTokNoScopes",
+      "value": "当前没有注册任何工具，因此没有可勾选的权限点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai/mcp.html: 无工具可授权"
+    },
+    {
+      "key": "aiTokOnceHint",
+      "value": "现在复制并保存到安全的地方。库里只存哈希，关掉这块之后再也看不到明文，只能重新生成。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 一次性明文提示正文"
+    },
+    {
+      "key": "aiTokOnceTitle",
+      "value": "令牌只显示这一次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 一次性明文提示标题"
+    },
+    {
+      "key": "aiTokRevoke",
+      "value": "撤销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 撤销按钮"
+    },
+    {
+      "key": "aiTokRevokeAsk",
+      "value": "确定撤销这把令牌？撤销后立即失效且无法恢复。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 撤销二次确认文案"
+    },
+    {
+      "key": "aiTokRevokeDone",
+      "value": "已撤销该令牌（立即失效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "ai/mcp.html: 撤销成功回执"
+    },
+    {
+      "key": "aiTokSection",
+      "value": "访问令牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/mcp.html: 令牌小节标题"
+    },
+    {
+      "key": "aiTokStRevoked",
+      "value": "已撤销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/ai/mcp_tokens.html: 令牌状态（已撤销）"
+    },
+    {
+      "key": "aiTokStatusLive",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/ai/mcp_tokens.html: 令牌状态（有效）"
+    },
+    {
+      "key": "aiTokenStatNote",
+      "value": "按事件正文估算，非当前上下文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 累计 token 口径"
+    },
+    {
+      "key": "aiToolNone",
+      "value": "没有工具调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiToolOp",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiToolRead",
+      "value": "读回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiTrendEmpty",
+      "value": "这段时间还没有事件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 趋势空态"
+    },
+    {
+      "key": "aiTrendOther",
+      "value": "其他",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 折线图图例的合并线"
+    },
+    {
+      "key": "aiTrendPeak",
+      "value": "峰值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 趋势峰值"
+    },
+    {
+      "key": "aiTrendTitle",
+      "value": "Token 用量趋势",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 趋势图标题"
+    },
+    {
+      "key": "aiUsageNotSaved",
+      "value": "未记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 529 之前的历史事件"
+    },
+    {
+      "key": "aiUsageParts",
+      "value": "Token 消耗（按供应商 / 模型）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 悬浮卡标题"
+    },
+    {
+      "key": "aiVerdictPass",
+      "value": "通过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiVerdictReject",
+      "value": "拒绝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiVerdictRevise",
+      "value": "返工",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiVerdicts",
+      "value": "复核结论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiVerdictsNone",
+      "value": "还没有复核结论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "auditAllStatus",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditAllStatus"
+    },
+    {
+      "key": "auditColArgs",
+      "value": "参数摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColArgs"
+    },
+    {
+      "key": "auditColLatency",
+      "value": "耗时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColLatency"
+    },
+    {
+      "key": "auditColLen",
+      "value": "结果字符数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColLen"
+    },
+    {
+      "key": "auditColPruned",
+      "value": "模型结果已剪枝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColPruned"
+    },
+    {
+      "key": "auditColResult",
+      "value": "结果摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColResult"
+    },
+    {
+      "key": "auditColSession",
+      "value": "会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColSession"
+    },
+    {
+      "key": "auditColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColStatus"
+    },
+    {
+      "key": "auditColTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColTime"
+    },
+    {
+      "key": "auditColTool",
+      "value": "工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditColTool"
+    },
+    {
+      "key": "auditEmptyDesc",
+      "value": "这里显示全站账号的工具调用流水；发生调用后即刻出现。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditEmptyDesc"
+    },
+    {
+      "key": "auditEmptyMine",
+      "value": "这里显示你自己的工具调用流水；发生调用后即刻出现。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditEmptyMine"
+    },
+    {
+      "key": "auditEmptyTitle",
+      "value": "还没有工具调用记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditEmptyTitle"
+    },
+    {
+      "key": "auditFilterPh",
+      "value": "工具名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditFilterPh"
+    },
+    {
+      "key": "auditFilterTool",
+      "value": "工具",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditFilterTool"
+    },
+    {
+      "key": "auditHint",
+      "value": "参数与结果都是摘要（非原文），长文本会被截断；“模型结果已剪枝”表示交给模型的结果被剪枝，与摘要截断无关。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditHint"
+    },
+    {
+      "key": "auditLead",
+      "value": "只读流水：这里是当前登录账号调用过的工具，按时间倒序。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditLead"
+    },
+    {
+      "key": "auditNo",
+      "value": "未剪枝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditNo"
+    },
+    {
+      "key": "auditSession",
+      "value": "会话 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditSession"
+    },
+    {
+      "key": "auditStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditStatus"
+    },
+    {
+      "key": "auditTitle",
+      "value": "工具调用审计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditTitle"
+    },
+    {
+      "key": "auditTotal",
+      "value": "共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditTotal"
+    },
+    {
+      "key": "auditYes",
+      "value": "已剪枝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: auditYes"
+    },
+    {
+      "key": "mcpAccessSet",
+      "value": "接入设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/mcp.html"
+    },
+    {
+      "key": "skCatalog",
+      "value": "技能目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColDesc",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColError",
+      "value": "错误",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColName",
+      "value": "技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColStarted",
+      "value": "开始",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skColVersion",
+      "value": "版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skDisabled",
+      "value": "未启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skEnabled",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoHits",
+      "value": "没有引用片段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoResult",
+      "value": "还没有运行结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoRuns",
+      "value": "还没有运行记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoSkills",
+      "value": "还没有技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skParams",
+      "value": "参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skParamsPh",
+      "value": "参数 JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRecent",
+      "value": "最近运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skResult",
+      "value": "运行结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRun",
+      "value": "运行技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRunAction",
+      "value": "运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skTitle",
+      "value": "Skills",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "statusArgsErr",
+      "value": "参数错误",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusArgsErr"
+    },
+    {
+      "key": "statusFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusFailed"
+    },
+    {
+      "key": "statusForbidden",
+      "value": "无权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusForbidden"
+    },
+    {
+      "key": "statusOk",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/audit.html: statusOk"
+    }
+  ]
+}

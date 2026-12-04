@@ -1,0 +1,222 @@
+{
+  "module": "cart",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrAddressNeed",
+      "value": "请填写收货地址",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartBadParam",
+      "value": "参数不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCartFull",
+      "value": "购物车里放不下更多商品了，请先结算或清空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCartNil",
+      "value": "购物车是空的",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCbAmount",
+      "value": "回调金额与订单金额不一致",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCbNoOrd",
+      "value": "回调对应的订单不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCbSign",
+      "value": "回调签名校验失败",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartEmailBad",
+      "value": "邮箱格式不正确",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartEmailReq",
+      "value": "请填写邮箱，订单与账号信息会发到这里",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartInternal",
+      "value": "操作失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartNameNeed",
+      "value": "请填写收货人姓名",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartNoItem",
+      "value": "购物车里没有这件商品",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartPhoneReq",
+      "value": "请填写联系电话",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartProjNeed",
+      "value": "缺少站点工程",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartQtyBad",
+      "value": "商品数量必须为正整数",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartVarMiss",
+      "value": "商品规格不存在或已下架",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartVarNeed",
+      "value": "缺少商品规格",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrOutOfStock",
+      "value": "库存不足，无法下单",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrQtyTooMany",
+      "value": "单件商品的数量超出上限",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "MsgCartCbDone",
+      "value": "回调已入账",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: applied"
+    },
+    {
+      "key": "MsgCartCbReview",
+      "value": "支付成功但订单已终态，已记流水待人工核对",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: needs review"
+    },
+    {
+      "key": "MsgCartCbSeen",
+      "value": "回调已接收",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: received"
+    },
+    {
+      "key": "MsgCartCbUnpaid",
+      "value": "通道通知支付未成功，订单保持待付款",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: unpaid"
+    },
+    {
+      "key": "MsgCbPaidBefore",
+      "value": "订单此前已付款，本次未改动（幂等命中）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: idempotent hit"
+    },
+    {
+      "key": "cartCleared",
+      "value": "购物车已清空",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "cartPayFailed",
+      "value": "支付未成功，订单已创建，请稍后在订单中继续支付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "cartUpdated",
+      "value": "购物车已更新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    }
+  ]
+}

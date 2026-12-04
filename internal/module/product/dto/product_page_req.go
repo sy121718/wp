@@ -76,6 +76,9 @@ type ProductEditPageReq struct {
 	ProjectID string `form:"project"`
 
 	ProductID string `form:"product"`
+
+	// Lang 是当前编辑语种：非主语言时编辑页锁定非本地化字段、只解锁可翻译槽位。
+	Lang string `form:"lang"`
 }
 
 // TaxonomyEntityPageReq 是主数据（属性 / 分类 / 品牌 / 标签）新建与编辑页的查询参数。
@@ -95,21 +98,6 @@ type ProductDetailTemplatePageReq struct {
 	ProjectID string `form:"project"`
 
 	ProductID string `form:"product" binding:"required"`
-}
-
-type ProductTranslationsPageReq struct {
-	ProjectID string `form:"project"`
-	ProductID string `form:"product"`
-	Lang      string `form:"lang"`
-}
-
-type SaveProductTranslationsReq struct {
-	ProjectID string   `json:"projectId" form:"projectId"`
-	ProductID string   `json:"productId" form:"productId" binding:"required"`
-	Lang      string   `json:"lang" form:"lang"`
-	Targets   []string `json:"rowTarget" form:"rowTarget"`
-	Contexts  []string `json:"rowContext" form:"rowContext"`
-	Hashes    []string `json:"rowHash" form:"rowHash"`
 }
 
 type ProductPreviewFrameReq struct {

@@ -1,0 +1,5174 @@
+{
+  "module": "common",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrActTgtInUse",
+      "value": "这个目标仍被页面或区块引用，请先替换引用后再删除",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrAuthUnavail",
+      "value": "认证状态暂时不可用",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrAuthzFailed",
+      "value": "权限验证失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrAuthzUnready",
+      "value": "权限系统未初始化",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrBadPassword",
+      "value": "用户名或密码错误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrBlockEncFail",
+      "value": "块文档序列化失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: block marshal failed"
+    },
+    {
+      "key": "ErrBuildFailed",
+      "value": "实例构建失败",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrBulkRejected",
+      "value": "整批未执行：有条目不能处理，请按明细修正后重试",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrCacheError",
+      "value": "缓存错误",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrCntTplEditNA",
+      "value": "内容模板编辑能力未装配",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench template editor: port not wired"
+    },
+    {
+      "key": "ErrCntTplPrevNA",
+      "value": "内容模板预览能力未装配",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench template preview: port not wired"
+    },
+    {
+      "key": "ErrCompScBuild",
+      "value": "组件 schema 生成失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: component schema build failed"
+    },
+    {
+      "key": "ErrCompScEncode",
+      "value": "组件 schema 序列化失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: component schema marshal failed"
+    },
+    {
+      "key": "ErrDBQueryError",
+      "value": "数据库查询错误",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrDraftDecFail",
+      "value": "草稿文档解析失败",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench draft: document cannot be parsed"
+    },
+    {
+      "key": "ErrDraftDocNil",
+      "value": "草稿文档为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench seo score: empty document"
+    },
+    {
+      "key": "ErrDraftEncFail",
+      "value": "草稿文档序列化失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: draft marshal failed"
+    },
+    {
+      "key": "ErrEntityMiss",
+      "value": "内容实体不存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrEnvAbnormal",
+      "value": "环境异常，请重新登录",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrForcedLogout",
+      "value": "账号已被强制下线",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrFormBadOpt",
+      "value": "表单选项无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrFormLongVal",
+      "value": "表单字段超过长度上限",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrFormNeedVal",
+      "value": "请填写必填字段",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrFormRate",
+      "value": "提交过于频繁，请稍后再试",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrInstDocGone",
+      "value": "这个实例还没有可编辑的文档：它既没有发布过快照，也没有自己的覆盖文档。请先到它的详情页点「重新套用预设」生成初始文档，再回到工作台编辑。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrInstEditNA",
+      "value": "实例编辑能力未装配",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench instance editor: port not wired"
+    },
+    {
+      "key": "ErrInstSaveDeny",
+      "value": "保存没通过：这份文档没有编译成功（组件必需槽位留空 / 字段绑定越界 / 引用的模板或块不可用都会走到这里）。你的改动没有写入，线上内容保持不变 —— 请按画布与检查器里的提示修正后重试；想回到跟随模板的状态，用详情页的「重新套用预设」。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrInstanceMiss",
+      "value": "实例不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench instance editor: instance not found"
+    },
+    {
+      "key": "ErrInvalidBody",
+      "value": "请求体格式错误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrInvalidToken",
+      "value": "Token无效",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrMissBlockId",
+      "value": "缺少块 id",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench canvas: block id missing"
+    },
+    {
+      "key": "ErrNoTemplate",
+      "value": "该类型无可用内容模板",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrNotFound",
+      "value": "请求资源不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrOrdCancelWhy",
+      "value": "批量取消需要先填原因（表单里的备注框），本次没有处理任何订单。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "order bulk cancel without reason"
+    },
+    {
+      "key": "ErrPresDetachOK",
+      "value": "该操作会放弃模板同步（商品页转为独立文档），需要先确认",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrPresSnapDiff",
+      "value": "该版本不属于这个商品，不能用来回滚",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrPresTgtInUse",
+      "value": "这个目标仍被页面或区块引用，请先替换引用后再删除",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrPresUndoFail",
+      "value": "回滚失败：线上版本保持不变",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrPrevArgsMiss",
+      "value": "预览参数不完整",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench draft preview: params incomplete"
+    },
+    {
+      "key": "ErrPrevArgsNeed",
+      "value": "缺少 template / entityType / entityId",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: required params missing"
+    },
+    {
+      "key": "ErrPrevBindNA",
+      "value": "这份文档里有「字段绑定」，但页面与全局块不是内容实体实例，编译时不解析绑定。请到画布里选中带绑定的组件，清空绑定槽位改用静态内容（或删掉该组件）；需要按实体字段显示的内容，请放进对应的内容模板。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrPrevEntityID",
+      "value": "缺少预览样例实体 entityId（字段绑定预览需要一条真实 {type} 记录）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: sample entity id missing, {type} placeholder"
+    },
+    {
+      "key": "ErrPrevTgtGone",
+      "value": "所选跳转目标当前不可用。请选中相关组件，在内容检查器的「跳转到」中重新选择可用的已发布目标，或恢复默认流程；需要保留该目标时，请先重新发布目标页面。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrRateLimited",
+      "value": "请求过于频繁",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrRegistryMiss",
+      "value": "实体类型注册表未装配，请联系管理员",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrRegistryMissing 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrRetRejectWhy",
+      "value": "批量拒绝需要先填理由（表单里的备注框），本次没有处理任何退货申请。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "return bulk reject without reason"
+    },
+    {
+      "key": "ErrRetReqClash",
+      "value": "这个退货请求已用于另一份申请，请重新发起",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrSamePath",
+      "value": "新路径与当前路径相同，无需修改",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrSamePath 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrSaveArgsMiss",
+      "value": "保存参数不完整",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench instance save: params incomplete"
+    },
+    {
+      "key": "ErrSessExpired",
+      "value": "登录会话已失效，请重新登录",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrStructBind",
+      "value": "这份页眉 / 页脚里有「字段绑定」：结构模板是站点级结构，不是某个内容实体的实例，同一份页眉在商品页与文章页会拿到不同的值，所以构建时不解析绑定。请到画布里选中带绑定的组件（标题 / 正文 / 图片 / 商品卡等），清空它的绑定槽位改用静态内容；要让某段内容随实体变化，请把那个组件放进对应的内容模板。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrStructPrevNA",
+      "value": "无实体模板预览能力未装配",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench structure template preview: page port not wired"
+    },
+    {
+      "key": "ErrSystemError",
+      "value": "系统异常",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrTokenExpired",
+      "value": "Token已过期",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrTplBindBad",
+      "value": "模板里的字段绑定越界：绑定的字段不属于当前内容类型的数据源，或字段名已被改名 / 删除。请回到工作台检查带绑定的组件，改用本类型数据源里确实存在的字段（白名单由实体类型决定）。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrTplEntityDif",
+      "value": "这套模板是给另一种内容类型用的（例如拿商品模板渲染文章），不能这样预览 —— 模板的数据源与当前实体的字段对不上。请换成与当前类型一致的模板；要新建就到「内容模板」页按当前类型建一套。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrTplParamNeed",
+      "value": "缺少 template",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: template param missing"
+    },
+    {
+      "key": "ErrTplProjScope",
+      "value": "预览的工程作用域没定下来：站点里有多个工程时必须显式指定。请从对应工程的入口（页面列表 / 商品详情）重新打开工作台，让地址里带上 projectId。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrTplTypeDiff",
+      "value": "所选模板与内容实体类型不匹配，请改选该类型对应的模板",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrTemplateTypeMismatch 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrUnauthorized",
+      "value": "未登录或登录已过期",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUndoTgtMiss",
+      "value": "回滚目标不存在：该版本不属于这个商品，或产物文件已缺失",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrUplCfgMiss",
+      "value": "上传配置缺失",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplConfigBad",
+      "value": "上传配置无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplFileEmpty",
+      "value": "上传文件不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplNameReq",
+      "value": "上传文件名不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplNotInit",
+      "value": "上传组件未初始化",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplProvMiss",
+      "value": "上传存储提供者不存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplReqFailed",
+      "value": "上传请求失败",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplRespBad",
+      "value": "上传响应无效",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplSystemErr",
+      "value": "上传系统异常",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplTokenFail",
+      "value": "上传签名生成失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplWriteFail",
+      "value": "上传写入失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUserExists",
+      "value": "用户已存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUserInfoMiss",
+      "value": "未获取到用户信息",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUserNotFound",
+      "value": "用户不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrWbBlockMiss",
+      "value": "全局块不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench canvas: global block not found"
+    },
+    {
+      "key": "ErrWbDetachOK",
+      "value": "这次改动会让本商品转为独立文档：之后模板更新不再同步到这里；想回到跟随时，在商品详情页点「重新套用预设」即可。继续保存？",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "workbench instance save: detach confirmation prompt"
+    },
+    {
+      "key": "ErrWbDraftStale",
+      "value": "草稿版本已更新，请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "workbench draft: version conflict"
+    },
+    {
+      "key": "ErrWbMetaEncode",
+      "value": "编辑器元数据序列化失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: meta marshal failed"
+    },
+    {
+      "key": "ErrWbMissPageId",
+      "value": "缺少页面 id",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench canvas: page id missing"
+    },
+    {
+      "key": "ErrWbPgMissing",
+      "value": "页面不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench canvas: page not found"
+    },
+    {
+      "key": "ErrWbPrevDocBad",
+      "value": "画布文档没通过校验：多半是某个组件的配置不完整（组件必需的槽位留空 —— 例如轮播没有 slide、表单缺提交按钮、图片缺地址），或组件树嵌套超过上限。请按画布与检查器里的提示逐项补齐、把结构拍平，再重新预览。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrWbTplDocNil",
+      "value": "模板文档为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: empty document"
+    },
+    {
+      "key": "ErrWbTplEncFail",
+      "value": "模板文档序列化失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: template marshal failed"
+    },
+    {
+      "key": "ErrWbTplMissing",
+      "value": "模板不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench canvas: content template not found"
+    },
+    {
+      "key": "MsgArticlesTtl",
+      "value": "文章",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/article_handle.go"
+    },
+    {
+      "key": "MsgArtsEditTtl",
+      "value": "编辑文章",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/article_handle.go"
+    },
+    {
+      "key": "MsgBlocksTitle",
+      "value": "全局块",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgCompileFail",
+      "value": "预览编译失败",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgContentTpls",
+      "value": "内容模板",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "contenttemplate: /admin/content-templates 页标题"
+    },
+    {
+      "key": "MsgDashTitle",
+      "value": "仪表盘",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgDelSuccess",
+      "value": "删除成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "pkg/enums/messages.go"
+    },
+    {
+      "key": "MsgFieldNeed",
+      "value": "必填字段不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgInvPurchList",
+      "value": "采购入库",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "product/inventory: /admin/inventory/purchases 页标题"
+    },
+    {
+      "key": "MsgInvSrcsTitle",
+      "value": "货源管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "product/inventory: /admin/inventory/sources 页标题"
+    },
+    {
+      "key": "MsgMasterChgs",
+      "value": "变更记录",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "masterdata: /admin/masterdata/changes 页标题"
+    },
+    {
+      "key": "MsgMenusTitle",
+      "value": "菜单管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgNavTitle",
+      "value": "导航菜单",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgPagesTitle",
+      "value": "页面管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgPrevSuccess",
+      "value": "预览渲染成功（未落库、未上线）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: MsgPreviewSuccess 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgProductsTtl",
+      "value": "商品",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/product_handle.go"
+    },
+    {
+      "key": "MsgRebuildOk",
+      "value": "实例重建成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "MsgRolesTitle",
+      "value": "角色管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgSaveSuccess",
+      "value": "保存成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "pkg/enums/messages.go"
+    },
+    {
+      "key": "MsgSiteCfgSaved",
+      "value": "站点设置已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgSiteCfgTitle",
+      "value": "站点设置",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgThemeCfg",
+      "value": "主题设置",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgThemeCfgBad",
+      "value": "主题设置不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgThemesTitle",
+      "value": "主题管理",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/enums/dashboard_enums.go"
+    },
+    {
+      "key": "MsgUpdSuccess",
+      "value": "更新成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "pkg/enums/messages.go"
+    },
+    {
+      "key": "MsgUpdateURLOk",
+      "value": "实例访问路径已更新（新路径已生效，旧路径已按策略处理）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: MsgUpdateURLSuccess 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "adminTitle",
+      "value": "管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/administrators.html"
+    },
+    {
+      "key": "aiFabBadImage",
+      "value": "图片格式不认识，只支持直接粘贴或选择的图片文件。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabImageBig",
+      "value": "有图片太大了（单张上限约 3MB），请换一张小的。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabImgTooMany",
+      "value": "一次最多带 4 张图。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabThinkLabel",
+      "value": "思考过程",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "attrBulkNoneSel",
+      "value": "没有勾选任何属性组，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrBulkRefresh",
+      "value": "刷新列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrListDeleted",
+      "value": "属性组已删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrSaved",
+      "value": "已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrValsSaved",
+      "value": "属性值已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "bulkIdsTooMany",
+      "value": "一次最多操作 %s 项，当前 %s 项，请分批进行",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/shell/bulk.go"
+    },
+    {
+      "key": "cartcheckout",
+      "value": "去结算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartclear",
+      "value": "清空购物车",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartempty",
+      "value": "购物车是空的",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartqtyaria",
+      "value": "数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "carttotalprefix",
+      "value": "合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartupdate",
+      "value": "更新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "catBulkNoneSel",
+      "value": "没有勾选任何分类，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "catBulkRefresh",
+      "value": "刷新列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "chkmailed",
+      "value": "账号初始密码已发送至 %s，登录后可在账号中心查看订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkorderno",
+      "value": "订单号：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkpaid",
+      "value": "下单成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkpending",
+      "value": "订单已创建，支付未完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chktotal",
+      "value": "合计：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkunavail",
+      "value": "结算功能尚未接入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/cart.go"
+    },
+    {
+      "key": "cmtauthor",
+      "value": "访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtbodylong",
+      "value": "评论太长了（最多 2000 字）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtbodyph",
+      "value": "说点什么…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtbodyreq",
+      "value": "评论内容不能为空。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtcsrf",
+      "value": "页面已过期，请刷新后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtempty",
+      "value": "还没有评论，来说点什么吧。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtentitybad",
+      "value": "这个页面的评论对象类型不被支持，请联系站点管理员。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtentitymiss",
+      "value": "这个页面还没指定评论对象（实体类型与实体 id）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtformtitle",
+      "value": "写下你的评论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtguest",
+      "value": "登录后可以发表评论。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtlistfail",
+      "value": "评论暂时读不出来 —— 稍后刷新页面再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtmore",
+      "value": "更多评论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtpending",
+      "value": "评论已提交，待审核通过后显示。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtprojectmiss",
+      "value": "这个页面还没指定站点工程，评论无法显示。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtratelimit",
+      "value": "评论太频繁了，休息一会儿再发。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtreply",
+      "value": "回复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtsubmit",
+      "value": "发表评论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmttitle",
+      "value": "评论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtunavail",
+      "value": "评论功能暂时不可用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "dataruleTitle",
+      "value": "数据权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/datarules.html"
+    },
+    {
+      "key": "devCsrfFailed",
+      "value": "轮换 CSRF token 失败，详情见服务端日志",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "admin dev login: csrf rotate failed"
+    },
+    {
+      "key": "devFailed",
+      "value": "开发登录失败，详情见服务端日志",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "admin dev login: login failed"
+    },
+    {
+      "key": "devLoopbackOnly",
+      "value": "开发登录仅限本机访问",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "admin dev login: loopback only"
+    },
+    {
+      "key": "devSessionFail",
+      "value": "写会话失败，详情见服务端日志",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "admin dev login: session write failed"
+    },
+    {
+      "key": "ferrcapmissing",
+      "value": "片段能力不存在",
+      "scope": "admin_ui",
+      "httpCode": 404,
+      "category": "ui",
+      "remark": "fragment endpoint: unknown capability"
+    },
+    {
+      "key": "ferrcontext",
+      "value": "片段语义上下文不合法",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/registry.go: 语义上下文不在枚举内（非法值只进日志，不回显）"
+    },
+    {
+      "key": "ferrformparse",
+      "value": "片段请求表单无法解析",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/endpoint.go: POST 表单解析失败（客户端请求体格式问题）"
+    },
+    {
+      "key": "ferrinternal",
+      "value": "片段请求处理失败",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "ui",
+      "remark": "runtimefragment/fragment_err.go: 归口文案（判定表未命中时使用）"
+    },
+    {
+      "key": "ferrloginreq",
+      "value": "需要登录",
+      "scope": "admin_ui",
+      "httpCode": 401,
+      "category": "ui",
+      "remark": "fragment endpoint: sign-in required"
+    },
+    {
+      "key": "ferrmanyparams",
+      "value": "片段请求参数过多",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/endpoint.go: 参数名数量超过 GET/POST 上限"
+    },
+    {
+      "key": "ferrmethod",
+      "value": "片段能力不支持该请求方法",
+      "scope": "admin_ui",
+      "httpCode": 405,
+      "category": "ui",
+      "remark": "fragment endpoint: method not allowed"
+    },
+    {
+      "key": "ferrparam",
+      "value": "片段请求参数不合法",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/endpoint.go: 参数名超 64 字节或参数值超长度上限"
+    },
+    {
+      "key": "ferrrender",
+      "value": "片段渲染失败",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "ui",
+      "remark": "fragment endpoint: handler render failed"
+    },
+    {
+      "key": "fmsgcartempty",
+      "value": "购物车为空",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsginternal",
+      "value": "操作失败，请稍后重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsginvalid",
+      "value": "参数不合法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgloginreq",
+      "value": "请先登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgordnotfound",
+      "value": "订单不存在或无权查看。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgordunavail",
+      "value": "订单暂不可用，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgprodunavail",
+      "value": "商品已下架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgqtyinvalid",
+      "value": "数量无效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgretitems",
+      "value": "请至少选择一件要退的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgretunavail",
+      "value": "退货申请暂不可用，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgstocklow",
+      "value": "库存不足",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "formAnswers",
+      "value": "提交内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "提交的字段及值"
+    },
+    {
+      "key": "formInbox",
+      "value": "表单收件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "运营表单收件入口"
+    },
+    {
+      "key": "formInboxEmpty",
+      "value": "此表单尚未收到提交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "表单空收件箱"
+    },
+    {
+      "key": "formInstance",
+      "value": "发布表单实例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "发布表单实例筛选"
+    },
+    {
+      "key": "formNoneOnPage",
+      "value": "此发布页面没有表单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "发布页面无表单"
+    },
+    {
+      "key": "formReceived",
+      "value": "已收到你的提交，我们会尽快处理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "站点表单提交成功回执"
+    },
+    {
+      "key": "formReceivedAt",
+      "value": "收件时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "表单提交时间"
+    },
+    {
+      "key": "gologin",
+      "value": "去登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "httpConflict",
+      "value": "数据发生冲突，请检查后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "admin/errors/failure.html: 409 兜底文案"
+    },
+    {
+      "key": "httpTitle",
+      "value": "请求未完成",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "error",
+      "remark": "admin/errors/page.html: 整页错误标题"
+    },
+    {
+      "key": "hxError",
+      "value": "请求失败，请重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/layout.html"
+    },
+    {
+      "key": "hxNetwork",
+      "value": "网络异常，请求未送达",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/layout.html"
+    },
+    {
+      "key": "hxTimeout",
+      "value": "请求超时，请重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/layout.html"
+    },
+    {
+      "key": "langUrlOffWarn",
+      "value": "当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/project/settings.html"
+    },
+    {
+      "key": "lpncontinue",
+      "value": "继续购物",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/capability.go"
+    },
+    {
+      "key": "lpnloginreg",
+      "value": "登录 / 注册",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/capability.go"
+    },
+    {
+      "key": "lpxdelisted",
+      "value": "该规格已下架，以结算为准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/live_price.go"
+    },
+    {
+      "key": "lpxupdated",
+      "value": "价格已更新为 %s，以结算为准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/live_price.go"
+    },
+    {
+      "key": "mbrdefhint",
+      "value": "还不是会员：消费累积到门槛后会自动升级。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrdiscount",
+      "value": "%d%% 折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrfailed",
+      "value": "会员信息暂时读不出来 —— 稍后刷新页面再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrfreeship",
+      "value": "免运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrguest",
+      "value": "登录后可以查看你的会员等级与专属权益。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrnone",
+      "value": "这个等级暂无专属权益。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrprojmiss",
+      "value": "这个页面还没指定站点工程，会员信息无法显示。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrtitle",
+      "value": "我的会员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrunavail",
+      "value": "会员信息暂时不可用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "navActClose",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navActFlipTheme",
+      "value": "切换主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navBrand",
+      "value": "管理后台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navFlipChildren",
+      "value": "展开 / 收起子菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/nav-nodes.html"
+    },
+    {
+      "key": "navLangLabel",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "ordCanceled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordCompleted",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordPaid",
+      "value": "已付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordPending",
+      "value": "待付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordSiteRefund",
+      "value": "已退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordSiteShipped",
+      "value": "已发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordcurrency",
+      "value": "元",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "orddetail",
+      "value": "查看明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "orddiscount",
+      "value": "优惠",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordempty",
+      "value": "这里还没有订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordgoshop",
+      "value": "去看看",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordlogindetail",
+      "value": "登录后可以查看订单明细。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordloginlist",
+      "value": "登录后可以查看你的订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordnextpage",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordnoreturn",
+      "value": "这单当前没有可退的商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordpageraria",
+      "value": "订单分页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordpaymethod",
+      "value": "支付方式：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordprevpage",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordreadfail",
+      "value": "订单查询尚未接入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordreason",
+      "value": "退货原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordreasonph",
+      "value": "例如：尺码不合适 / 收到时已破损",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordremark",
+      "value": "备注：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretapply",
+      "value": "申请退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordrethint",
+      "value": "只填要退的数量，留空表示这一行不退。提交后由客服审核，审核通过并收到货后按原支付方式退款。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretqtyaria",
+      "value": "退货数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretqtyhint",
+      "value": "买了 %d 件，可退 %d 件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretqtyph",
+      "value": "退几件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretsubmit",
+      "value": "提交退货申请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordrettitle",
+      "value": "退货申请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordshipaddr",
+      "value": "收货地址：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordshipping",
+      "value": "运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordsubtotal",
+      "value": "商品合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordtaball",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordtabsaria",
+      "value": "订单状态筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordtotal",
+      "value": "共 %d 单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordunavail",
+      "value": "订单暂不可用，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "pNotFound",
+      "value": "请求资源不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "pTplNameReq",
+      "value": "模板名不能为空",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pTplPathReq",
+      "value": "请填写新的访问路径。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pTplPreviewNil",
+      "value": "预览未生成有效内容，请检查模板后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pTplUnavailable",
+      "value": "详情页模板能力尚未就绪，请稍后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pageHeadingLink",
+      "value": "选择本页标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "按本页可见标题选择跳转目标"
+    },
+    {
+      "key": "pager",
+      "value": "分页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/pagination.html"
+    },
+    {
+      "key": "pagerInfo",
+      "value": "共 %s 条，第 %s-%s 条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerLabel",
+      "value": "分页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/pagination.html"
+    },
+    {
+      "key": "pagerNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerNextPage",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerPageInfo",
+      "value": "共 %s 条，第 %s-%s 条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerPrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerPrevPage",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "permTitle",
+      "value": "权限资源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/permissions.html"
+    },
+    {
+      "key": "reterr",
+      "value": "提交未完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retlogin",
+      "value": "请先登录再申请退货。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retok",
+      "value": "退货申请已提交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retprovfail",
+      "value": "退货功能尚未接入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retreason",
+      "value": "退货原因：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retrefund",
+      "value": "预计退款 %s —— 客服审核通过并收到货后按原支付方式退回。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retstatus",
+      "value": "申请单号 %s · 当前状态：%s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "schemaProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "seoAbsent",
+      "value": "评分不可用（草稿为空或评分失败）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: empty state"
+    },
+    {
+      "key": "seoBadLink",
+      "value": "站内链接指向不存在的路径",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoCoverPartial",
+      "value": "重复标题检查未覆盖以下来源：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDetailHref",
+      "value": "链接：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDetailSrc",
+      "value": "图片：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDetailTitle",
+      "value": "标题：",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDupTitle",
+      "value": "多个页面使用了同一个标题",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoHreflang",
+      "value": "hreflang 只有一条，缺少互指",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoIssuePaths",
+      "value": "受影响的路径",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoIssueUnknown",
+      "value": "未识别的检查项（后端返回了界面尚未覆盖的标识）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoIssues",
+      "value": "已扫描 {scanned} 个产物，发现 {count} 个问题。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoJumpHint",
+      "value": "点击定位到需要修改的位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: issue jump tooltip"
+    },
+    {
+      "key": "seoLevelErr",
+      "value": "严重",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoLevelInfo",
+      "value": "提示",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoLevelNone",
+      "value": "未标注级别",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoLevelWarn",
+      "value": "警告",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissAlt",
+      "value": "图片缺少替代文本",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissCanon",
+      "value": "页面没有 canonical",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissDesc",
+      "value": "页面没有 meta description",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissTitle",
+      "value": "页面没有标题",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoModeGuide",
+      "value": "长文指南",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoModeLanding",
+      "value": "落地页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoModeWeight",
+      "value": "页型权重：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: profile weight prefix"
+    },
+    {
+      "key": "seoNoArtHelp",
+      "value": "发布页面后再运行体检；没有产物时体检不会给出结论。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoNoArtifacts",
+      "value": "当前站点还没有可检查的产物。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoTotalTip",
+      "value": "SEO 评分（0-100）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: total tip"
+    },
+    {
+      "key": "sessnotready",
+      "value": "会话未就绪，请刷新页面后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "sidePinnedHint",
+      "value": "点击空白处不收起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sideUnpinHint",
+      "value": "点击空白处收起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sidebarPin",
+      "value": "固定侧栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sidebarPinTitle",
+      "value": "固定后点击空白处不收起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sidebarPinned",
+      "value": "已固定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "siteFormStale",
+      "value": "此表单已失效，未保存提交。请重新加载页面后再提交。",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "presentation",
+      "remark": "站点表单发布版本已变更"
+    },
+    {
+      "key": "siteGalleryNext",
+      "value": "下一张",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/gallery.jet"
+    },
+    {
+      "key": "siteGalleryPrev",
+      "value": "上一张",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/gallery.jet"
+    },
+    {
+      "key": "siteNavLabel",
+      "value": "站点导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/nav.jet"
+    },
+    {
+      "key": "siteSlideLabel",
+      "value": "第 %s 张",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/slider.jet + internal/builder/enhance.js"
+    },
+    {
+      "key": "siteSliderNext",
+      "value": "下一张",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/slider.jet"
+    },
+    {
+      "key": "siteSliderPrev",
+      "value": "上一张",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/slider.jet"
+    },
+    {
+      "key": "srchdegraded",
+      "value": "搜索功能暂未接入，请稍后再试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/search_results.go"
+    },
+    {
+      "key": "srchqueryempty",
+      "value": "请输入搜索关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/search_results.go"
+    },
+    {
+      "key": "srchresults",
+      "value": "没有找到与「%s」相关的内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/search_results.go"
+    },
+    {
+      "key": "stockcheckout",
+      "value": "以结算时库存为准",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "stockin",
+      "value": "库存充足",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "stocklow",
+      "value": "仅剩 %d 件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "stockoffshelf",
+      "value": "商品已下架，请移除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "cart line availability text: delisted"
+    },
+    {
+      "key": "stockout",
+      "value": "暂时缺货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "sysErrBadParam",
+      "value": "请求参数错误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go: ErrInvalidParams"
+    },
+    {
+      "key": "sysErrNoPerm",
+      "value": "无权限访问",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "pkg/enums/errors.go: ErrPermissionDenied"
+    },
+    {
+      "key": "sysErrTooLarge",
+      "value": "请求体过大",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "error",
+      "remark": "pkg/enums/errors.go: ErrRequestEntityTooLarge"
+    },
+    {
+      "key": "uacEmailNotify",
+      "value": "接收邮件通知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacGenderFemale",
+      "value": "女",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacGenderMale",
+      "value": "男",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacGenderUnset",
+      "value": "未填写",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacRevokeOthers",
+      "value": "退出其它所有设备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacUnavailPref",
+      "value": "账号偏好暂不可用，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacVisMembers",
+      "value": "仅登录用户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacVisPrivate",
+      "value": "仅自己",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacVisPublic",
+      "value": "所有人可见",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacaddress",
+      "value": "地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacbio",
+      "value": "简介",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacbirthday",
+      "value": "生日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacchgpass",
+      "value": "修改密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccity",
+      "value": "城市",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccompany",
+      "value": "公司 / 组织",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccountry",
+      "value": "国家 / 地区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccurdevice",
+      "value": "当前设备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccurpass",
+      "value": "当前密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacemail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacfirstname",
+      "value": "名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacgender",
+      "value": "性别",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacipunknown",
+      "value": "IP 未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaclastactive",
+      "value": "最近活跃",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaclastlogin",
+      "value": "上次登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaclastname",
+      "value": "姓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacloggedinat",
+      "value": "登录于",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedpass",
+      "value": "请先登录后再修改密码。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedpref",
+      "value": "请先登录后再查看账号偏好。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedprofile",
+      "value": "请先登录后再查看账号资料。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedsess",
+      "value": "请先登录后再查看登录设备。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacnewpass",
+      "value": "新密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacnickname",
+      "value": "昵称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacpagesize",
+      "value": "每页条数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacpasshint",
+      "value": "至少 8 位。修改成功后所有设备都会退出登录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacphone",
+      "value": "电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacprovince",
+      "value": "省 / 州",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacregat",
+      "value": "注册时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacrevoke",
+      "value": "踢出",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsavepref",
+      "value": "保存偏好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsaveprofile",
+      "value": "保存资料",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsessempty",
+      "value": "没有其它登录设备。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsessunavail",
+      "value": "登录设备暂不可用，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacshowonline",
+      "value": "公开我的在线状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsmsnotify",
+      "value": "接收短信通知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uactimezone",
+      "value": "时区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacunavail",
+      "value": "账号资料暂不可用，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacunknownbr",
+      "value": "未知浏览器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacunverified",
+      "value": "未验证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacusername",
+      "value": "用户名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacverified",
+      "value": "已验证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacvisibility",
+      "value": "主页可见性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacwebsite",
+      "value": "个人主页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaczip",
+      "value": "邮编",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufActionUnavail",
+      "value": "已登录。目标暂不可用，你可以在这里继续管理账号。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufNoScript",
+      "value": "请启用 JavaScript 以安全使用账号表单。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevForbidden",
+      "value": "此操作暂不可用，请重新登录后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevLoading",
+      "value": "正在加载账号信息…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevSending",
+      "value": "正在提交，请稍候…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevSuccess",
+      "value": "操作已完成，你的账号信息已更新。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevSvcErr",
+      "value": "暂时无法连接，请稍后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevValidErr",
+      "value": "请检查已填写的信息后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPreviewEmpty",
+      "value": "还没有可显示的资料。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufRetry",
+      "value": "重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufgbacklogin",
+      "value": "返回登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufgemail",
+      "value": "注册邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufgprivacy",
+      "value": "如果该邮箱已注册，你将收到一封包含重置验证码的邮件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufgsent",
+      "value": "若邮箱已注册，请查收 8 位验证码并设置新密码。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufgsubmit",
+      "value": "发送重置验证码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uiDelConfirm",
+      "value": "确定要删除吗？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/i18n.html"
+    },
+    {
+      "key": "uiFilterClear",
+      "value": "清除",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterFrom",
+      "value": "开始日期",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterHint",
+      "value": "选择日期区间",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterSep",
+      "value": "至",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterTo",
+      "value": "结束日期",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiOpSuccess",
+      "value": "操作成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/partials/write_success.html"
+    },
+    {
+      "key": "uiRangeHalfYear",
+      "value": "近半年",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeMonth",
+      "value": "本月",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangePrevDay",
+      "value": "昨天",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangePrevMon",
+      "value": "上个月",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeToday",
+      "value": "今天",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeWeek",
+      "value": "本周",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeYear",
+      "value": "本年",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiViewColumns",
+      "value": "字段显示",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pkg/view/ui/templates/admin/partials/list_shell.html"
+    },
+    {
+      "key": "uiViewRefresh",
+      "value": "刷新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pkg/view/ui/templates/admin/partials/list_shell.html"
+    },
+    {
+      "key": "uiWriteReload",
+      "value": "刷新列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "ulgforgot",
+      "value": "忘记密码？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgidentity",
+      "value": "邮箱或用户名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgnoaccount",
+      "value": "还没有账号？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgpassword",
+      "value": "密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgregister",
+      "value": "去注册",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgremember",
+      "value": "记住我（7 天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgsubmit",
+      "value": "登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplacctcenter",
+      "value": "进入账号中心",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplaccthint",
+      "value": "（资料 / 偏好 / 改密码 / 登录设备）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplguest",
+      "value": "你还没有登录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplloggedin",
+      "value": "你已登录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "upllogout",
+      "value": "退出登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplnoaccount",
+      "value": "没有账号？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplregister",
+      "value": "注册一个",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgactivated",
+      "value": "邮箱验证成功，请登录。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgafternote",
+      "value": "注册后在这里输入邮箱验证码，完成账号激活。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgback",
+      "value": "返回注册",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgemail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urghasaccount",
+      "value": "已经有账号？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urghavecode",
+      "value": "已有验证码？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urglogin",
+      "value": "去登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgmailfail",
+      "value": "账号已创建，验证邮件暂未发送，请重试发送验证码。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgnickname",
+      "value": "昵称（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgpassword",
+      "value": "密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgresend",
+      "value": "重新发送验证码",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgsubmit",
+      "value": "注册",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgusername",
+      "value": "用户名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgverifycode",
+      "value": "邮箱验证码",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgverifynote",
+      "value": "请输入邮箱收到的 8 位验证码。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgverifysubmit",
+      "value": "完成激活",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urscode",
+      "value": "邮箱验证码",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ursemail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urspassword",
+      "value": "新密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ursrevokenote",
+      "value": "改完密码会撤销该账号的全部登录会话（包括其它设备）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urssubmit",
+      "value": "设置新密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "wbA11YBps",
+      "value": "响应式断点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench breakpoint switcher aria-label"
+    },
+    {
+      "key": "wbAccPassUnset",
+      "value": "未设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccPasswordPh",
+      "value": "输入新密码后点「设置」",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessApply",
+      "value": "设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessMembers",
+      "value": "登录可见",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessPassLbl",
+      "value": "访问密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessPassSet",
+      "value": "已设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessPublic",
+      "value": "公开",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbActCheckout",
+      "value": "前往结账",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbActCollapse",
+      "value": "收起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "panel collapse tooltip"
+    },
+    {
+      "key": "wbActSaveDraft",
+      "value": "存草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbActionAuthed",
+      "value": "登录后跳转",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbActionClose",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media modal close tooltip"
+    },
+    {
+      "key": "wbActionLogin",
+      "value": "前往登录",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbActionPreview",
+      "value": "预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbActionPublish",
+      "value": "发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbBlockPrefix",
+      "value": "编辑块：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench block canvas title prefix"
+    },
+    {
+      "key": "wbBottomRedo",
+      "value": "重做",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "bottombar action"
+    },
+    {
+      "key": "wbBottomUndo",
+      "value": "撤销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "bottombar action"
+    },
+    {
+      "key": "wbBpDesktop",
+      "value": "桌面（自适应宽度）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint tooltip"
+    },
+    {
+      "key": "wbBpDesktopMini",
+      "value": "桌面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint chip label"
+    },
+    {
+      "key": "wbBpMobile",
+      "value": "手机竖屏 375px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint tooltip"
+    },
+    {
+      "key": "wbBpTablet",
+      "value": "平板 768px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint tooltip"
+    },
+    {
+      "key": "wbBrCopy",
+      "value": "复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu / quick bar copy item"
+    },
+    {
+      "key": "wbBrCut",
+      "value": "剪切",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu cut item"
+    },
+    {
+      "key": "wbBrDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu / quick bar delete item"
+    },
+    {
+      "key": "wbBrEditText",
+      "value": "编辑文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu / quick bar edit item"
+    },
+    {
+      "key": "wbBrHoverLift",
+      "value": "悬浮上浮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu hover item"
+    },
+    {
+      "key": "wbBrInsert",
+      "value": "插入组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: insert-here floating button"
+    },
+    {
+      "key": "wbBrMoveDown",
+      "value": "下移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu move-down item"
+    },
+    {
+      "key": "wbBrMoveUp",
+      "value": "上移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu move-up item"
+    },
+    {
+      "key": "wbBrPasteInside",
+      "value": "粘贴到内部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu paste-inside item"
+    },
+    {
+      "key": "wbBrand",
+      "value": "工作台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench canvas window title suffix"
+    },
+    {
+      "key": "wbCanonicalHint",
+      "value": "规范链接，留空则由页面 URL 推导",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: canonical placeholder"
+    },
+    {
+      "key": "wbCanvasPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCanvasResp",
+      "value": "响应式",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCanvasTitle",
+      "value": "画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas iframe title attribute"
+    },
+    {
+      "key": "wbCfgAccessPass",
+      "value": "密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbCfgCanonical",
+      "value": "Canonical 链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: canonical label"
+    },
+    {
+      "key": "wbCfgFocusKwPh",
+      "value": "如 disposable vape",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: focus keyword placeholder"
+    },
+    {
+      "key": "wbCfgFollowOff",
+      "value": "不跟随",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots follow option"
+    },
+    {
+      "key": "wbCfgFollowOn",
+      "value": "跟随",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots follow option"
+    },
+    {
+      "key": "wbCfgIndexOff",
+      "value": "不索引",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots index option"
+    },
+    {
+      "key": "wbCfgIndexOn",
+      "value": "索引",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots index option"
+    },
+    {
+      "key": "wbCfgIntent",
+      "value": "查询意图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent label"
+    },
+    {
+      "key": "wbCfgIntentInfo",
+      "value": "信息型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbCfgIntentTxn",
+      "value": "交易型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbCfgLayBoxed",
+      "value": "定宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: layout mode option"
+    },
+    {
+      "key": "wbCfgLayoutFull",
+      "value": "全宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: layout mode option"
+    },
+    {
+      "key": "wbCfgLayoutMode",
+      "value": "版心模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: layout mode label"
+    },
+    {
+      "key": "wbCfgNoThmHint",
+      "value": "到后台「主题管理」创建并激活主题后，这里可就地调整。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings panel: no-theme hint"
+    },
+    {
+      "key": "wbCfgOgImagePh",
+      "value": "OG/Twitter 卡片图，建议 1200×630",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: OG image placeholder"
+    },
+    {
+      "key": "wbCfgSaveFailed",
+      "value": "主题设置未保存，请检查输入值。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings panel: save failed"
+    },
+    {
+      "key": "wbCfgSaveHint",
+      "value": "保存后主题设置批量合入全部页面文档，已发布页面需重新构建才会带新主题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings panel: save hint"
+    },
+    {
+      "key": "wbCfgSchemaAuto",
+      "value": "自动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbCfgSchemaProd",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbCfgSchemaSite",
+      "value": "网站",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbCfgSchemaType",
+      "value": "结构化数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type label"
+    },
+    {
+      "key": "wbCfgSecKwsHint",
+      "value": "空格分隔，如 puff count battery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: secondary keywords placeholder"
+    },
+    {
+      "key": "wbCfgSeoDesc",
+      "value": "SEO 描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO description label"
+    },
+    {
+      "key": "wbCfgSeoDescPh",
+      "value": "搜索结果里的摘要文案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO description placeholder"
+    },
+    {
+      "key": "wbCfgSeoTitle",
+      "value": "SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO title label"
+    },
+    {
+      "key": "wbCfgSeoTitlePh",
+      "value": "浏览器标签页与搜索结果标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO title placeholder"
+    },
+    {
+      "key": "wbCollapsePrev",
+      "value": "收起面板并预览",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCommonLoading",
+      "value": "加载中…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "panel loading placeholder"
+    },
+    {
+      "key": "wbCornerBotL",
+      "value": "左下",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCornerBotR",
+      "value": "右下",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCornerTopL",
+      "value": "左上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCornerTopR",
+      "value": "右上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCurrentFlow",
+      "value": "当前区块内流程",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCurrentTarget",
+      "value": "当前已选目标",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbDefaultOption",
+      "value": "（默认）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector select: default option"
+    },
+    {
+      "key": "wbDiagCount",
+      "value": "共 {count} 个问题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: issue count"
+    },
+    {
+      "key": "wbDiagEmpty",
+      "value": "未发现问题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: empty state"
+    },
+    {
+      "key": "wbDiagRun",
+      "value": "重新检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: rerun"
+    },
+    {
+      "key": "wbDiagSevBad",
+      "value": "严重",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: invalid severity"
+    },
+    {
+      "key": "wbDiagSevIncomp",
+      "value": "未完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: incomplete severity"
+    },
+    {
+      "key": "wbDimHint",
+      "value": "如 16px / 1.5rem",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector dimension placeholder"
+    },
+    {
+      "key": "wbDirectHint",
+      "value": "双击文字直接编辑",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditAriaLabel",
+      "value": "组件编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component edit panel aria-label"
+    },
+    {
+      "key": "wbEditEditing",
+      "value": "正在编辑",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditEmpty",
+      "value": "在画布或大纲树中选择节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector empty state"
+    },
+    {
+      "key": "wbEditOpenLib",
+      "value": "打开组件库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "back to library tooltip"
+    },
+    {
+      "key": "wbEditTabCnt",
+      "value": "内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector tab label"
+    },
+    {
+      "key": "wbEditTabLayout",
+      "value": "布局",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditTabMotion",
+      "value": "动效",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditTabStyle",
+      "value": "样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector tab label"
+    },
+    {
+      "key": "wbEditorActBack",
+      "value": "返回购物车",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorActList",
+      "value": "查看全部",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorDefFlow",
+      "value": "默认流程",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorDests",
+      "value": "跳转到",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorPrefix",
+      "value": "编辑器 · ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench canvas title prefix before draft path"
+    },
+    {
+      "key": "wbEditorPres",
+      "value": "展示页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorPrevLbl",
+      "value": "模拟预览",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorRetry",
+      "value": "重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorStateOk",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorTgtsNil",
+      "value": "尚无已发布目标，请先发布目标页面",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFlowNoStock",
+      "value": "缺货",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFlowSubmit",
+      "value": "提交中",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFlowSvcErr",
+      "value": "服务失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFocusKeyword",
+      "value": "焦点关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: focus keyword label"
+    },
+    {
+      "key": "wbHistoryEmpty",
+      "value": "还没有修订历史。每次保存草稿都会生成一条快照。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "history panel: empty state"
+    },
+    {
+      "key": "wbInsBpDesktop",
+      "value": "桌面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector breakpoint label"
+    },
+    {
+      "key": "wbInsBpMobile",
+      "value": "手机",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector breakpoint label"
+    },
+    {
+      "key": "wbInsBpTablet",
+      "value": "平板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector breakpoint label"
+    },
+    {
+      "key": "wbInsCorners",
+      "value": "圆角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corners control default label"
+    },
+    {
+      "key": "wbInsDirBottom",
+      "value": "下",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsDirLeft",
+      "value": "左",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsDirRight",
+      "value": "右",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsDirTop",
+      "value": "上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsNavAny",
+      "value": "（不限）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector entityref empty option"
+    },
+    {
+      "key": "wbInsPhClasses",
+      "value": "逗号或空格分隔，禁 sky- 前缀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector classes placeholder"
+    },
+    {
+      "key": "wbInsPhCssDecls",
+      "value": "只写样式/布局/动画属性，分号分隔，如 font-size:16px; padding:12px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector css declarations placeholder"
+    },
+    {
+      "key": "wbInsPickMedia",
+      "value": "选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector media pick button"
+    },
+    {
+      "key": "wbInsRangeHint",
+      "value": "每行一个档位；上限留空表示「以上」（如 799+）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector range list hint"
+    },
+    {
+      "key": "wbInsRangeMax",
+      "value": "止（留空 = 以上）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector range list: upper bound placeholder"
+    },
+    {
+      "key": "wbInsRangeMin",
+      "value": "起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector range list: lower bound placeholder"
+    },
+    {
+      "key": "wbInsSectionCnt",
+      "value": "内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbInsSectionLay",
+      "value": "布局",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbInspectorNil",
+      "value": "在画布或大纲树中选择组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector panel empty state"
+    },
+    {
+      "key": "wbIntentCommerc",
+      "value": "商业型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbIntentLocal",
+      "value": "本地型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbKindFooter",
+      "value": "页脚",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbKindHeader",
+      "value": "页眉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbLandmarkNone",
+      "value": "不用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: no main landmark option"
+    },
+    {
+      "key": "wbLibCategories",
+      "value": "组件分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbLibSearchHint",
+      "value": "搜索组件…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library search placeholder"
+    },
+    {
+      "key": "wbLibTabBlocks",
+      "value": "全局块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library tab"
+    },
+    {
+      "key": "wbLibraryHead",
+      "value": "组件库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library panel heading"
+    },
+    {
+      "key": "wbMainLandmark",
+      "value": "页面地标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: main landmark label"
+    },
+    {
+      "key": "wbMediaFindCat",
+      "value": "搜索分类…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker category search"
+    },
+    {
+      "key": "wbMediaFindFile",
+      "value": "搜索文件名…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker file search"
+    },
+    {
+      "key": "wbMediaHeading",
+      "value": "媒体库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker heading"
+    },
+    {
+      "key": "wbMediaListHint",
+      "value": "每行一个图片地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector media list placeholder"
+    },
+    {
+      "key": "wbMediaUpload",
+      "value": "上传文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker upload button"
+    },
+    {
+      "key": "wbMobFooter",
+      "value": "页脚（移动端）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbMobHeader",
+      "value": "页眉（移动端）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbModeDocument",
+      "value": "独立文档（只影响这个商品）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench dual-track status: standalone document"
+    },
+    {
+      "key": "wbModeFollowTpl",
+      "value": "跟随模板中（模板更新会同步到这里）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench dual-track status: following template"
+    },
+    {
+      "key": "wbNavBack",
+      "value": "返回后台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench topbar: back to admin"
+    },
+    {
+      "key": "wbNavDiag",
+      "value": "检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail: read-only diagnostics"
+    },
+    {
+      "key": "wbNavGlobal",
+      "value": "全局设置（主题）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail: global settings (theme)"
+    },
+    {
+      "key": "wbNavHistory",
+      "value": "修订历史",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail: revision history"
+    },
+    {
+      "key": "wbNavPageMenu",
+      "value": "页面菜单",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbNavPgSettings",
+      "value": "页面设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail/bottom: page settings"
+    },
+    {
+      "key": "wbOutHiddenHint",
+      "value": "编辑期隐藏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree hidden node tooltip"
+    },
+    {
+      "key": "wbOutHiddenTag",
+      "value": "隐",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree hidden node badge"
+    },
+    {
+      "key": "wbOutLockBadge",
+      "value": "锁",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree locked node badge"
+    },
+    {
+      "key": "wbOutLockedHint",
+      "value": "已锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree locked node tooltip"
+    },
+    {
+      "key": "wbOutOpDel",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: delete"
+    },
+    {
+      "key": "wbOutOpDown",
+      "value": "下移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: move down"
+    },
+    {
+      "key": "wbOutOpDup",
+      "value": "复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: duplicate"
+    },
+    {
+      "key": "wbOutOpUp",
+      "value": "上移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: move up"
+    },
+    {
+      "key": "wbOutToggle",
+      "value": "展开/收起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree caret tooltip"
+    },
+    {
+      "key": "wbPageStructure",
+      "value": "页面结构",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbPrevIncomp",
+      "value": "待完善内容",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbPrevReadonly",
+      "value": "模拟预览：不会提交真实数据，请在发布页面中操作。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbPreviewFirst",
+      "value": "画布就绪后可选择目标",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbRepDown",
+      "value": "下移（面板一起移动）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater row action: move down"
+    },
+    {
+      "key": "wbRepMatch",
+      "value": "{noun}与面板数量一致（{count}）：↑ ↓ 可整体调序，面板内容在画布中编辑。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater count matched hint"
+    },
+    {
+      "key": "wbRepMismatch",
+      "value": "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater count mismatch warning"
+    },
+    {
+      "key": "wbRepRemove",
+      "value": "删除该{noun}（同时删除对应面板）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater row action: remove, {noun} placeholder"
+    },
+    {
+      "key": "wbRepUp",
+      "value": "上移（面板一起移动）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater row action: move up"
+    },
+    {
+      "key": "wbRestore",
+      "value": "恢复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "history panel: restore button"
+    },
+    {
+      "key": "wbRestorePanel",
+      "value": "恢复编辑面板",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbRobotsFollow",
+      "value": "链接跟踪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots follow label"
+    },
+    {
+      "key": "wbRobotsIndex",
+      "value": "搜索引擎收录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots index label"
+    },
+    {
+      "key": "wbSchemaArticle",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbSecBackground",
+      "value": "背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecBorder",
+      "value": "边框",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecHover",
+      "value": "悬停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecMotion",
+      "value": "动效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecResponsive",
+      "value": "响应式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecStyle",
+      "value": "基础",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecTransform",
+      "value": "变换",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecondaryKws",
+      "value": "次级关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: secondary keywords label"
+    },
+    {
+      "key": "wbSettingsAcc",
+      "value": "访问权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbSettingsNoThm",
+      "value": "当前页面未挂接主题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings empty state"
+    },
+    {
+      "key": "wbSettingsOgImg",
+      "value": "社交分享图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: OG image label"
+    },
+    {
+      "key": "wbStateDefault",
+      "value": "正常",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateDenied",
+      "value": "无权限",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateEmpty",
+      "value": "空内容",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateGuest",
+      "value": "未登录",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateLoading",
+      "value": "加载中",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateNotFound",
+      "value": "不存在",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateValidErr",
+      "value": "输入错误",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateVarNeed",
+      "value": "未选规格",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStatusReady",
+      "value": "就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas status pill"
+    },
+    {
+      "key": "wbStructTplHint",
+      "value": "结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas structure template tooltip"
+    },
+    {
+      "key": "wbStructureTpl",
+      "value": "结构模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas structure template badge"
+    },
+    {
+      "key": "wbTabComponents",
+      "value": "组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library tab"
+    },
+    {
+      "key": "wbTargetUnavail",
+      "value": "当前目标不可用，请重新选择",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "text",
+      "remark": ""
+    },
+    {
+      "key": "wbTargetsFailed",
+      "value": "目标读取失败，请重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTargetsLoad",
+      "value": "正在读取已发布目标…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTargetsPart",
+      "value": "部分目标无法读取；仍可选择已列出的页面。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTgtReselect",
+      "value": "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "text",
+      "remark": ""
+    },
+    {
+      "key": "wbThemeOverride",
+      "value": "主题覆盖（留空 = 跟随站点主题）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: theme override group heading"
+    },
+    {
+      "key": "wbThmOverridePh",
+      "value": "留空跟随站点主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: theme override field placeholder"
+    },
+    {
+      "key": "wbTitleEditor",
+      "value": "可视化编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench canvas title without a page"
+    },
+    {
+      "key": "wbTitleInstance",
+      "value": "自定义商品页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench instance canvas title"
+    },
+    {
+      "key": "wbTplPrefix",
+      "value": "编辑模板：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench template canvas title prefix"
+    },
+    {
+      "key": "wbTreeFold",
+      "value": "折叠结构树",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTreeHeading",
+      "value": "结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline panel heading"
+    },
+    {
+      "key": "wbTreeSearchPh",
+      "value": "搜索组件或 ID…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree search placeholder"
+    }
+  ]
+}

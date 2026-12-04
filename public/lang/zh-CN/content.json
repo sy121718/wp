@@ -1,0 +1,1950 @@
+{
+  "module": "content",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrArtImpNoPg",
+      "value": "导入需要页面能力（未装配），请联系管理员。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.noPageCapability"
+    },
+    {
+      "key": "ErrArtSrcChange",
+      "value": "{context}：原文已变化，请刷新后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.sourceChanged"
+    },
+    {
+      "key": "ErrArtTrBadCtx",
+      "value": "语境非法：不是文章的可翻译字段",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.contextInvalid"
+    },
+    {
+      "key": "ErrArtTrBlocked",
+      "value": "原文不参与翻译（空串、纯数字或纯符号）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.notTranslatable"
+    },
+    {
+      "key": "ErrArtTrNoDeps",
+      "value": "内容模块未装配",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.depsMissing"
+    },
+    {
+      "key": "ErrCollUnsup",
+      "value": "当前内容服务未实现集合源元数据能力，无法取得集合信息",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "content",
+      "remark": "internal/module/content/enums/content_enums.go: ErrCollectionUnsupported 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrCountFailed",
+      "value": "读取文章总数失败：{detail}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.countFailed"
+    },
+    {
+      "key": "ErrDepsMiss",
+      "value": "发布能力未装配（装配缺陷），本页只显示文章内容。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.depsMissing"
+    },
+    {
+      "key": "ErrDepsMissing",
+      "value": "页面能力未装配（装配缺陷），本页只显示文章内容。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.depsMissing"
+    },
+    {
+      "key": "ErrEmptyBody",
+      "value": "这篇文章的正文是空的，没有可导入的内容。先写点东西再导入。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.emptyBody"
+    },
+    {
+      "key": "ErrInvalidField",
+      "value": "内容字段不在白名单",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
+      "key": "ErrInvalidType",
+      "value": "不支持的内容类型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
+      "key": "ErrListFailed",
+      "value": "读取文章列表失败：{detail}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.listFailed"
+    },
+    {
+      "key": "ErrMissingID",
+      "value": "缺少文章标识，请回到列表页重试。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.err.missingID"
+    },
+    {
+      "key": "ErrMissingSlug",
+      "value": "请先填写文章路径（slug）。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.err.missingSlug"
+    },
+    {
+      "key": "ErrMissingTitle",
+      "value": "请先填写文章标题。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.err.missingTitle"
+    },
+    {
+      "key": "ErrNewPathNeed",
+      "value": "请填写新的访问路径。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.newPathRequired"
+    },
+    {
+      "key": "ErrNoPath",
+      "value": "请填写新页面的访问路径。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.noPath"
+    },
+    {
+      "key": "ErrNoProj",
+      "value": "请先选择这篇文章属于哪个站点工程。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.noProject"
+    },
+    {
+      "key": "ErrNoProject",
+      "value": "请先选择目标站点工程。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.err.noProject"
+    },
+    {
+      "key": "ErrNoTplPick",
+      "value": "请选择一套文章详情模板。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.noTemplatePick"
+    },
+    {
+      "key": "ErrNoURLPath",
+      "value": "请填写文章详情页的访问路径。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.noURLPath"
+    },
+    {
+      "key": "ErrPageChanged",
+      "value": "列表页码已变化，请刷新后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.pageChanged"
+    },
+    {
+      "key": "ErrRichMismatch",
+      "value": "正文译文的形态与原文不一致：原文含 HTML 标签时译文也必须含标签",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.richMismatch"
+    },
+    {
+      "key": "ErrRowNumDiff",
+      "value": "提交的行数不一致，请刷新后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.rowCountMismatch"
+    },
+    {
+      "key": "ErrSaveFail",
+      "value": "保存失败：{detail}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.saveFailed"
+    },
+    {
+      "key": "ErrSlugTaken",
+      "value": "同类型下 slug 已存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
+      "key": "ErrStorageNA",
+      "value": "译文存储不可用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.err.storageUnavailable"
+    },
+    {
+      "key": "ErrUnavailable",
+      "value": "发布能力未装配，请联系管理员。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.err.unavailable"
+    },
+    {
+      "key": "MsgCollListOk",
+      "value": "集合源元数据获取成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "artBackToList",
+      "value": "← 返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCanonStrong",
+      "value": "canonical 与结构化数据不由你填",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCanonTail",
+      "value": "：发布文章详情页时，系统会按实例的线上路径写 canonical，并按文章类型输出 JSON-LD。评测里的这两项因此恒为达标 —— 它们标出来只是说明「这页产物有这些」，不是待办。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artContentLabel",
+      "value": "内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCopies",
+      "value": "由本文创建的独立页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章副本区块标题"
+    },
+    {
+      "key": "artCopiesEmpty",
+      "value": "还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章副本空态"
+    },
+    {
+      "key": "artCopiesFailed",
+      "value": "独立页面列表读取失败，请刷新重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章副本读取失败"
+    },
+    {
+      "key": "artCopyMode",
+      "value": "将已保存的标题、封面（含替代文字）和正文复制为页面草稿。请在工作台单独发布；以后修改任一方都不会同步到另一方。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "复制为独立页面语义"
+    },
+    {
+      "key": "artCoverAlt",
+      "value": "封面替代文字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章封面替代文字标签"
+    },
+    {
+      "key": "artCoverLabel",
+      "value": "封面图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCoverUse",
+      "value": "文章详情是否显示封面及替代文字，取决于详情模板的绑定。复制为独立页面会带上已保存的封面和替代文字。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "封面与替代文字去向提示"
+    },
+    {
+      "key": "artEditTemplate",
+      "value": "编辑详情页模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artExcerptHint",
+      "value": "列表卡片上显示的一句话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artExcerptLabel",
+      "value": "摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpActDrop",
+      "value": "已丢弃",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.drop"
+    },
+    {
+      "key": "artImpActTrim",
+      "value": "已裁剪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.trim"
+    },
+    {
+      "key": "artImpActUnwrap",
+      "value": "去壳保留内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.unwrap"
+    },
+    {
+      "key": "artImpActionPh",
+      "value": "占位（不可还原）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.action.placeholder"
+    },
+    {
+      "key": "artImpContainer",
+      "value": "容器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.container"
+    },
+    {
+      "key": "artImpEmpty",
+      "value": "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: empty state"
+    },
+    {
+      "key": "artImpEmptyBody",
+      "value": "正文还是空的 —— 导入会得到零个组件，先去上面写点内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpHintNoPrj",
+      "value": "还没有站点工程：先在「页面」里建一个工程，导入需要知道页面挂到哪个站。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.hint.noProject"
+    },
+    {
+      "key": "artImpLossless",
+      "value": "无损转换：这些内容都能在画布里继续编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: lossless badge"
+    },
+    {
+      "key": "artImpLossy",
+      "value": "有损转换：下面这些内容在导入时发生了降级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: lossy badge"
+    },
+    {
+      "key": "artImpNoPreview",
+      "value": "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpPathLabel",
+      "value": "新页面路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImpResultNum",
+      "value": "转换结果：{count} 个组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article import preview: component count line, {count} placeholder"
+    },
+    {
+      "key": "artImpSaveFirst",
+      "value": "先保存这篇文章，再回来把它导入画布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.hint.saveFirst"
+    },
+    {
+      "key": "artImportOk",
+      "value": "页面草稿已创建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_imported.html: 导入结论"
+    },
+    {
+      "key": "artImportPrev",
+      "value": "预览转换结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artImportPrjLbl",
+      "value": "目标工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artKeepRedirect",
+      "value": "旧链接保留 301 跳转（不勾则旧链接直接失效）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artLastError",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artMakeCopy",
+      "value": "复制为独立页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章转独立页面入口"
+    },
+    {
+      "key": "artNewHeading",
+      "value": "新建文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_new.html: 页头标题"
+    },
+    {
+      "key": "artNewSubmit",
+      "value": "保存并继续编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_new.html: 提交按钮"
+    },
+    {
+      "key": "artNewTitleHint",
+      "value": "文章标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_new.html: 标题输入框占位符"
+    },
+    {
+      "key": "artNoDetail",
+      "value": "这个工程还没有可用的文章详情模板。你可以在下方明确选择复制为独立页面；这不会发布原文章。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "缺文章详情模板提示"
+    },
+    {
+      "key": "artNodeDivider",
+      "value": "分隔线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.divider"
+    },
+    {
+      "key": "artNodeHeading",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.heading"
+    },
+    {
+      "key": "artNodeImage",
+      "value": "图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.image"
+    },
+    {
+      "key": "artNodeList",
+      "value": "列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.list"
+    },
+    {
+      "key": "artNodeQuote",
+      "value": "引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.quote"
+    },
+    {
+      "key": "artNodeTable",
+      "value": "表格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.table"
+    },
+    {
+      "key": "artNodeText",
+      "value": "正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.import.node.text"
+    },
+    {
+      "key": "artNotLive",
+      "value": "原文章详情页尚未发布。独立页面有自己的草稿和公开地址。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情页未发布说明"
+    },
+    {
+      "key": "artOkCreated",
+      "value": "文章已创建。写完正文后记得保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.ok.created"
+    },
+    {
+      "key": "artOkDeleted",
+      "value": "文章已删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.ok.deleted"
+    },
+    {
+      "key": "artOkSaved",
+      "value": "已保存。引用这篇文章的页面与已发布的详情页已标记待重建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.ok.saved"
+    },
+    {
+      "key": "artOpenMedia",
+      "value": "打开媒体库上传图片（新标签页）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章封面媒体库入口"
+    },
+    {
+      "key": "artPathLabel",
+      "value": "修改访问路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPathSubmit",
+      "value": "改 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPickSite",
+      "value": "先到页面管理创建工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "无工程时引导创建"
+    },
+    {
+      "key": "artPrevNeedSave",
+      "value": "保存这篇文章后，这里会显示它的详情页真实形态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPrevOpenFull",
+      "value": "新标签打开（1:1）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页预览：1:1 入口"
+    },
+    {
+      "key": "artPrevRealHead",
+      "value": "详情页预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPrevRefresh",
+      "value": "刷新预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPreviewEmpty",
+      "value": "还没有可渲染的详情页：先给 article 类型建一套内容模板。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPreviewFail",
+      "value": "预览渲染失败（多半是这篇还没有可用的详情页模板）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artPreviewNA",
+      "value": "预览不可用：发布能力未装配。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "详情页真实预览"
+    },
+    {
+      "key": "artProjectLabel",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPubHintNoTpl",
+      "value": "这个站还没有「文章详情模板」（entityType=article 的内容模板），所以现在没有东西可以渲染这篇文章。模板的建立与内容编辑链路目前没有后台入口，需要先建一套 article 类型的内容模板，再回来发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.hint.noTemplate"
+    },
+    {
+      "key": "artPubOkRebuilt",
+      "value": "已重新发布。原路径的产物已更新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.rebuilt"
+    },
+    {
+      "key": "artPubPathLabel",
+      "value": "线上路径：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPubSaveFirst",
+      "value": "先保存这篇文章，再回来看发布状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.hint.saveFirst"
+    },
+    {
+      "key": "artPubURLDone",
+      "value": "已改 URL。新路径已上线，旧路径按你的选择处理（301 跳转或直接失效）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.urlUpdated"
+    },
+    {
+      "key": "artPublishHead",
+      "value": "发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artPublishOkPub",
+      "value": "已发布。文章详情页已上线，访问面立即可见。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.published"
+    },
+    {
+      "key": "artPublishSend",
+      "value": "发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artRepublish",
+      "value": "重新发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artRescore",
+      "value": "重新评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artRetryDetail",
+      "value": "已有详情实例，但还没有可访问的产物。请重新发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情实例待重建"
+    },
+    {
+      "key": "artSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoBaseTail",
+      "value": "（标题/描述/URL）、",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoBasic",
+      "value": "基础",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoCntTail",
+      "value": "（字数/段落/句长可读性）、",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoKwTail",
+      "value": "（密度/出现位置）、",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoLinks",
+      "value": "链接与图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoLinksTail",
+      "value": "（内链数/锚文本/图片 alt）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreCnt",
+      "value": "内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreHead",
+      "value": "SEO 评测",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreKws",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoScoreLead",
+      "value": "评测覆盖四个维度：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSerpNoDesc",
+      "value": "（未填写摘要 / SEO 描述）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.score.serpDescEmpty"
+    },
+    {
+      "key": "artSerpNoTitle",
+      "value": "（未填写文章标题）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.score.serpTitleEmpty"
+    },
+    {
+      "key": "artShowSite",
+      "value": "查看该工程的发布状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "切换工程查看发布状态"
+    },
+    {
+      "key": "artSlugLabel",
+      "value": "路径（slug）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSourceDetail",
+      "value": "原文章详情页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章发布卡标题"
+    },
+    {
+      "key": "artStale",
+      "value": "内容有更新，产物待重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artStatePub",
+      "value": "已发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.state.published"
+    },
+    {
+      "key": "artStateUnpub",
+      "value": "未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.state.unpublished"
+    },
+    {
+      "key": "artTemplateLbl",
+      "value": "详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artTitleHint",
+      "value": "文章标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artTitleLabel",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artToVisual",
+      "value": "转为可视化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
+      "key": "artTplHint",
+      "value": "用默认文章结构创建一套详情模板；创建后可在列表里进入可视化编辑。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情模板创建说明"
+    },
+    {
+      "key": "artTplNew",
+      "value": "新建文章详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "文章详情模板后台创建入口"
+    },
+    {
+      "key": "artTrBody",
+      "value": "正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.field.body"
+    },
+    {
+      "key": "artTrEmptyTitle",
+      "value": "没有可翻译的文章内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "artTrExcerpt",
+      "value": "摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.field.excerpt"
+    },
+    {
+      "key": "artTrFilterHint",
+      "value": "文章标题 / 路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "文章译文筛选占位"
+    },
+    {
+      "key": "artTrFltKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "文章译文筛选标签"
+    },
+    {
+      "key": "artTrHasTarget",
+      "value": "已有译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrHeading",
+      "value": "文章翻译",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrLangLabel",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "artTrNilAction",
+      "value": "去文章管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "文章译文无数据出口"
+    },
+    {
+      "key": "artTrNoMatchAct",
+      "value": "清除筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "文章译文筛选零结果动作"
+    },
+    {
+      "key": "artTrNoMatchTtl",
+      "value": "没有匹配的文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "文章译文筛选零结果标题"
+    },
+    {
+      "key": "artTrSaveSubmit",
+      "value": "保存译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSaved",
+      "value": "已保存 {count} 条译文（下次构建生效）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.saved"
+    },
+    {
+      "key": "artTrSavedNone",
+      "value": "没有需要写入的变化。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.savedNone"
+    },
+    {
+      "key": "artTrSourceLbl",
+      "value": "原文：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumArts",
+      "value": " 篇文章 / ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumFields",
+      "value": " 个可翻译字段，已翻译 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumLead",
+      "value": "共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSumTail",
+      "value": " 个。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrSwitchLang",
+      "value": "切换语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_translations.html"
+    },
+    {
+      "key": "artTrTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.translations.field.title"
+    },
+    {
+      "key": "artUnavailable",
+      "value": "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 文章信息暂时不可用的提示（模板兜底逐字照抄）"
+    },
+    {
+      "key": "artUpToDate",
+      "value": "已是最新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artUrlPathLabel",
+      "value": "访问路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artVerMiddle",
+      "value": "，最近更新 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artVersionPre",
+      "value": "版本 v",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artViewOnline",
+      "value": "查看线上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artVisualCreate",
+      "value": "创建页面并进入可视化编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 可视化编辑卡主按钮"
+    },
+    {
+      "key": "artVisualOpen",
+      "value": "打开可视化编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_imported.html: 导入后续链接"
+    },
+    {
+      "key": "artsAllClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsAllHeading",
+      "value": "全部文章（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsBulkDelAsk",
+      "value": "删除选中的文章？引用它们的页面会在下次构建时失去内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 批量条删除确认"
+    },
+    {
+      "key": "artsColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColExcerpt",
+      "value": "摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColRevision",
+      "value": "版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColSlug",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsCreateSend",
+      "value": "创建并开始编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsDelConfirm",
+      "value": "删除这篇文章？引用它的页面会在下次构建时失去内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsEmptyTitle",
+      "value": "还没有文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "artsFilterEmpty",
+      "value": "没有匹配的文章。换一个关键词，或清空关键词看全部。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "artsFilterHint",
+      "value": "标题 / 路径 / 摘要 / 状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html: 客户端筛选输入框占位符"
+    },
+    {
+      "key": "artsFilterLabel",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "artsHeading",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsLastError",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsOnline",
+      "value": "线上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsProject",
+      "value": "工程",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "admin.articles.filter.project"
+    },
+    {
+      "key": "artsStaleHead",
+      "value": "待重建影响面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 待重建影响面卡标题"
+    },
+    {
+      "key": "artsStaleLead",
+      "value": "（清单只列了前 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 截断清单说明 ①（拼接段，中英均以空格结尾）"
+    },
+    {
+      "key": "artsStaleNone",
+      "value": "当前没有待重建的页面：所有页面的产物都与最新内容一致。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 无待重建页面时空态"
+    },
+    {
+      "key": "artsStaleTail",
+      "value": " 条，其余只有计数；完整清单请按页面视图逐个查看。）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "artsTableAria",
+      "value": "文章列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/articles.html"
+    },
+    {
+      "key": "cntBulkDeleted",
+      "value": "已删除 %s 篇文章。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "cntBulkNoneSel",
+      "value": "没有选中任何文章，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "cntBulkPartial",
+      "value": "已删除 %s 篇，%s 篇未能删除（可能已被删除）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "cntBulkSkipped",
+      "value": "%s 篇文章都未能删除，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "pBadField",
+      "value": "内容字段不在白名单",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
+      "key": "pBadType",
+      "value": "不支持的内容类型",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
+      "key": "pSlugTaken",
+      "value": "同类型下 slug 已存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
+      "key": "tplActivate",
+      "value": "设为生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplActiveBadge",
+      "value": "当前生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplArticlesLink",
+      "value": "文章编辑页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColRefs",
+      "value": "引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplColRevision",
+      "value": "版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplColType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplColUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEditEntry",
+      "value": "编辑入口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEmptyTitle",
+      "value": "还没有内容模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "tplEntityAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEntityArt",
+      "value": "文章详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: article detail"
+    },
+    {
+      "key": "tplEntityBrand",
+      "value": "品牌归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: brand archive"
+    },
+    {
+      "key": "tplEntityCat",
+      "value": "分类归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: category archive"
+    },
+    {
+      "key": "tplEntityCnt",
+      "value": "内容实体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 实体类型下拉的 optgroup 分组标签（product / article）"
+    },
+    {
+      "key": "tplEntityFooter",
+      "value": "页脚（结构模板）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplEntityHeader",
+      "value": "页眉（结构模板）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplEntityLabel",
+      "value": "实体类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplEntityProd",
+      "value": "商品详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: product detail"
+    },
+    {
+      "key": "tplEntityStruct",
+      "value": "结构模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 实体类型下拉的 optgroup 分组标签（页眉 / 页脚）"
+    },
+    {
+      "key": "tplEntityTag",
+      "value": "标签归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template entity type: tag archive"
+    },
+    {
+      "key": "tplErrorLead",
+      "value": "提示：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplFooterLead",
+      "value": "商品详情模板的新建 / 发布仍在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplFooterMiddle",
+      "value": "；文章发布在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplFooterTail",
+      "value": "。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplHeading",
+      "value": "内容模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplHeadingClose",
+      "value": "）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplImpactFail",
+      "value": "本次没取到引用面（工程列表未读到），删除前请人工确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "contenttemplate/inbound/http: 装载失败时的引用面提示（区别于「引用反查能力未装配」）"
+    },
+    {
+      "key": "tplListHeading",
+      "value": "模板列表（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplLoadFailTtl",
+      "value": "列表没读出来",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 装载失败时的空态标题（不是「还没有内容模板」）"
+    },
+    {
+      "key": "tplLoadFailed",
+      "value": "这一次没取到模板清单（不是「还没有模板」）—— 先看上方的提示，刷新后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html: 装载失败时的空态说明"
+    },
+    {
+      "key": "tplNoVisualEdit",
+      "value": "无可视化编辑入口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplNotReady",
+      "value": "内容模板能力未装配，本页暂不可用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplProductsLink",
+      "value": "商品列表 → 详情页模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplProjectLabel",
+      "value": "工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplRefInstances",
+      "value": "实例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRefNone",
+      "value": "无引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRefPages",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRefUnknown",
+      "value": "引用未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplRoleArchive",
+      "value": "归档页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template role: archive page"
+    },
+    {
+      "key": "tplRoleDetail",
+      "value": "详情页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template role: detail page"
+    },
+    {
+      "key": "tplRoleLabel",
+      "value": "角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "tplSlotFooter",
+      "value": "页脚",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template structure slot: footer"
+    },
+    {
+      "key": "tplSlotHeader",
+      "value": "页眉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content template structure slot: header"
+    },
+    {
+      "key": "tplTableAria",
+      "value": "内容模板列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplVisualOpen",
+      "value": "可视化编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplWriteNoJs",
+      "value": "启用和删除内容模板需要 JavaScript。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Content template JSON write"
+    },
+    {
+      "key": "uiClearMedia",
+      "value": "清除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「清除」按钮"
+    },
+    {
+      "key": "uiMediaClear",
+      "value": "清除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「清除」按钮"
+    },
+    {
+      "key": "uiMediaPick",
+      "value": "媒体库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「媒体库」按钮"
+    },
+    {
+      "key": "uiPickMedia",
+      "value": "媒体库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_edit.html: 媒体选择器「媒体库」按钮"
+    }
+  ]
+}

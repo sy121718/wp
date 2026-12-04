@@ -1,0 +1,5086 @@
+{
+  "module": "common",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrActTgtInUse",
+      "value": "This target is still referenced by pages or blocks. Replace the references before deleting it.",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrAuthUnavail",
+      "value": "Authentication temporarily unavailable",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrAuthzFailed",
+      "value": "Authorization verification failed",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrAuthzUnready",
+      "value": "Authorization system not initialized",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrBadPassword",
+      "value": "Invalid username or password",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrBlockEncFail",
+      "value": "Failed to serialize the block document",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: block marshal failed"
+    },
+    {
+      "key": "ErrBuildFailed",
+      "value": "Building the instance failed.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrBuildFailed had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrBulkRejected",
+      "value": "The batch was not executed. Correct the items that cannot be processed and try again.",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrCacheError",
+      "value": "Cache error",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrCntTplEditNA",
+      "value": "Content template editing is not available on this deployment",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench template editor: port not wired"
+    },
+    {
+      "key": "ErrCntTplPrevNA",
+      "value": "Content template preview is not available on this deployment",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench template preview: port not wired"
+    },
+    {
+      "key": "ErrCompScBuild",
+      "value": "Failed to build the component schema",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: component schema build failed"
+    },
+    {
+      "key": "ErrCompScEncode",
+      "value": "Failed to serialize the component schema",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: component schema marshal failed"
+    },
+    {
+      "key": "ErrDBQueryError",
+      "value": "Database query error",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrDraftDecFail",
+      "value": "Could not parse the draft document",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench draft: document cannot be parsed"
+    },
+    {
+      "key": "ErrDraftDocNil",
+      "value": "The draft document is empty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench seo score: empty document"
+    },
+    {
+      "key": "ErrDraftEncFail",
+      "value": "Failed to serialize the draft document",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: draft marshal failed"
+    },
+    {
+      "key": "ErrEntityMiss",
+      "value": "The content entity does not exist.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrEntityMissing had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrEnvAbnormal",
+      "value": "Environment abnormal, please login again",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrForcedLogout",
+      "value": "Account has been force-logged-out",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrFormBadOpt",
+      "value": "Invalid form option",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrFormLongVal",
+      "value": "The form field exceeds the maximum length",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrFormNeedVal",
+      "value": "A required field is missing",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrFormRate",
+      "value": "Too many submissions. Please try again later.",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums"
+    },
+    {
+      "key": "ErrInstDocGone",
+      "value": "This instance has no editable document yet: it has never been published and has no override document of its own. Open its detail page, click Reapply preset to create the initial document, then come back to the workbench.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrInstEditNA",
+      "value": "Instance editing is not available on this deployment",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench instance editor: port not wired"
+    },
+    {
+      "key": "ErrInstSaveDeny",
+      "value": "The save was rejected: this document did not compile (an empty required slot, an out-of-range field binding, or an unavailable template or block all land here). Your changes were not written and the live site is unchanged. Fix what the canvas and inspector flag and retry, or use Reapply preset on the detail page to go back to following the template.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrInstanceMiss",
+      "value": "Instance not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench instance editor: instance not found"
+    },
+    {
+      "key": "ErrInvalidBody",
+      "value": "Invalid request body",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrInvalidToken",
+      "value": "Invalid token",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrMissBlockId",
+      "value": "Missing block id",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench canvas: block id missing"
+    },
+    {
+      "key": "ErrNoTemplate",
+      "value": "No content template is available for this type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrNoTemplate had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrNotFound",
+      "value": "Resource not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrOrdCancelWhy",
+      "value": "Bulk cancel needs a reason in the note field; no order was processed.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "order bulk cancel without reason"
+    },
+    {
+      "key": "ErrPresDetachOK",
+      "value": "This will detach the page from its template (the product gets its own document); confirmation is required.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrPresSnapDiff",
+      "value": "That version does not belong to this product and cannot be used to roll back.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrPresTgtInUse",
+      "value": "This target is still referenced by pages or blocks. Replace the references before deleting it.",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrPresUndoFail",
+      "value": "Rollback failed; the live version was left unchanged.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrPrevArgsMiss",
+      "value": "Incomplete preview parameters",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench draft preview: params incomplete"
+    },
+    {
+      "key": "ErrPrevArgsNeed",
+      "value": "Missing template / entityType / entityId",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: required params missing"
+    },
+    {
+      "key": "ErrPrevBindNA",
+      "value": "This document contains a field binding, but pages and global blocks are not content entity instances and bindings are not resolved when compiling. In the canvas, clear the binding slot on that component (or delete it) and use static content instead. Content that must follow entity fields belongs in the matching content template.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrPrevEntityID",
+      "value": "Missing the sample entity entityId (field-binding preview needs a real {type} record)",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: sample entity id missing, {type} placeholder"
+    },
+    {
+      "key": "ErrPrevTgtGone",
+      "value": "The selected destination is unavailable. Select the component and choose an available published destination under Destination in the content inspector, or restore its default flow. Republish the destination page if you need to keep using it.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrRateLimited",
+      "value": "Too many requests",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrRegistryMiss",
+      "value": "The entity type registry is not wired up. Contact an administrator.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrRegistryMissing had no i18n entry in any language"
+    },
+    {
+      "key": "ErrRetRejectWhy",
+      "value": "Bulk reject needs a reason in the note field; no return request was processed.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "return bulk reject without reason"
+    },
+    {
+      "key": "ErrRetReqClash",
+      "value": "This return request has already been used for another application. Please start a new request.",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ErrSamePath",
+      "value": "The new path is the same as the current one; nothing to change.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrSamePath had no i18n entry in any language"
+    },
+    {
+      "key": "ErrSaveArgsMiss",
+      "value": "Incomplete save parameters",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench instance save: params incomplete"
+    },
+    {
+      "key": "ErrSessExpired",
+      "value": "Login session expired, please login again",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrStructBind",
+      "value": "This header or footer contains a field binding. Structure templates are site-wide structure rather than instances of a content entity: the same header would show different values on a product page and on an article page, so bindings are not resolved at build time. In the canvas, select the bound component (heading, text, image, product card), clear its binding slot and use static content instead. To make a piece of content follow the entity, move that component into the matching content template.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrStructPrevNA",
+      "value": "Structure template preview is not available on this deployment",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "workbench structure template preview: page port not wired"
+    },
+    {
+      "key": "ErrSystemError",
+      "value": "System error",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrTokenExpired",
+      "value": "Token expired",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrTplBindBad",
+      "value": "A field binding in this template is out of range: the bound field does not belong to the data source of the current content type, or the field has been renamed or removed. Check the bound components in the workbench and use fields that really exist in this type data source (the whitelist comes from the entity type).",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrTplEntityDif",
+      "value": "This template is built for another content type (for example a product template rendering an article), so it cannot be previewed here: the template data source and the current entity fields do not match. Pick a template matching the current type, or create one from the content templates page for this type.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrTplParamNeed",
+      "value": "Missing \"template\"",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: template param missing"
+    },
+    {
+      "key": "ErrTplProjScope",
+      "value": "The project scope for this preview is unresolved: on a site with several projects it must be given explicitly. Reopen the workbench from the entry of the project you want (page list or product detail) so the URL carries projectId.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrTplTypeDiff",
+      "value": "The chosen template does not match the content entity type. Pick a template built for this type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: ErrTemplateTypeMismatch had no i18n entry in any language"
+    },
+    {
+      "key": "ErrUnauthorized",
+      "value": "Unauthorized",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUndoTgtMiss",
+      "value": "Rollback target not found: that version does not belong to this product, or its artifact file is missing.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
+      "key": "ErrUplCfgMiss",
+      "value": "Upload config is missing",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplConfigBad",
+      "value": "Upload config is invalid",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplFileEmpty",
+      "value": "Upload file cannot be empty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplNameReq",
+      "value": "Upload file name is required",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplNotInit",
+      "value": "Upload component is not initialized",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplProvMiss",
+      "value": "Upload provider not found",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplReqFailed",
+      "value": "Upload request failed",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplRespBad",
+      "value": "Upload response is invalid",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplSystemErr",
+      "value": "Upload system error",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplTokenFail",
+      "value": "Upload token/sign generation failed",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUplWriteFail",
+      "value": "Upload write failed",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUserExists",
+      "value": "User already exists",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUserInfoMiss",
+      "value": "User info not found",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrUserNotFound",
+      "value": "User not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrWbBlockMiss",
+      "value": "Global block not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench canvas: global block not found"
+    },
+    {
+      "key": "ErrWbDetachOK",
+      "value": "This change turns the product into a standalone document: template updates will no longer sync here. To go back to following the template, use \"Re-apply preset\" on the product detail page. Save anyway?",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "workbench instance save: detach confirmation prompt"
+    },
+    {
+      "key": "ErrWbDraftStale",
+      "value": "The draft has been updated — refresh and try again",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "workbench draft: version conflict"
+    },
+    {
+      "key": "ErrWbMetaEncode",
+      "value": "Failed to serialize editor metadata",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: meta marshal failed"
+    },
+    {
+      "key": "ErrWbMissPageId",
+      "value": "Missing page id",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench canvas: page id missing"
+    },
+    {
+      "key": "ErrWbPgMissing",
+      "value": "Page not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench canvas: page not found"
+    },
+    {
+      "key": "ErrWbPrevDocBad",
+      "value": "The canvas document did not pass validation: usually a component is incomplete (a required slot is empty, for example a carousel with no slide, a form without a submit button, an image without a URL), or the component tree is nested too deep. Fill in what the canvas and inspector flag, flatten the structure, then preview again.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": ""
+    },
+    {
+      "key": "ErrWbTplDocNil",
+      "value": "The template document is empty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "workbench template preview: empty document"
+    },
+    {
+      "key": "ErrWbTplEncFail",
+      "value": "Failed to serialize the template document",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "workbench canvas: template marshal failed"
+    },
+    {
+      "key": "ErrWbTplMissing",
+      "value": "Template not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "workbench canvas: content template not found"
+    },
+    {
+      "key": "MsgArticlesTtl",
+      "value": "Articles",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/article_handle.go"
+    },
+    {
+      "key": "MsgArtsEditTtl",
+      "value": "Edit article",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/article_handle.go"
+    },
+    {
+      "key": "MsgContentTpls",
+      "value": "Content Templates",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "contenttemplate: /admin/content-templates 页标题"
+    },
+    {
+      "key": "MsgDelSuccess",
+      "value": "Deleted successfully",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "pkg/enums/messages.go"
+    },
+    {
+      "key": "MsgInvPurchList",
+      "value": "Purchase Receiving",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "product/inventory: /admin/inventory/purchases 页标题"
+    },
+    {
+      "key": "MsgInvSrcsTitle",
+      "value": "Sources",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "product/inventory: /admin/inventory/sources 页标题"
+    },
+    {
+      "key": "MsgMasterChgs",
+      "value": "Change Log",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "masterdata: /admin/masterdata/changes 页标题"
+    },
+    {
+      "key": "MsgPrevSuccess",
+      "value": "Preview rendered (not saved and not published).",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: MsgPreviewSuccess had no i18n entry in any language"
+    },
+    {
+      "key": "MsgProductsTtl",
+      "value": "Products",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/product_handle.go"
+    },
+    {
+      "key": "MsgRebuildOk",
+      "value": "Instance rebuilt.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: MsgRebuildSuccess had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "MsgSaveSuccess",
+      "value": "Saved successfully",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "pkg/enums/messages.go"
+    },
+    {
+      "key": "MsgSiteCfgSaved",
+      "value": "Site settings saved.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "058 遗留词条，Go 侧无引用（本批补 en-US）"
+    },
+    {
+      "key": "MsgUpdSuccess",
+      "value": "Updated successfully",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "msg",
+      "remark": "pkg/enums/messages.go"
+    },
+    {
+      "key": "MsgUpdateURLOk",
+      "value": "The instance URL has been updated: the new path is live and the old one was handled per policy.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "presentation",
+      "remark": "internal/module/presentation/enums/presentation_enums.go: MsgUpdateURLSuccess had no i18n entry in any language"
+    },
+    {
+      "key": "adminTitle",
+      "value": "Administrators",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/administrators.html"
+    },
+    {
+      "key": "aiFabBadImage",
+      "value": "Unrecognized image format. Paste or pick an image file directly.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabImageBig",
+      "value": "An image is too large (about 3MB each). Please use a smaller one.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabImgTooMany",
+      "value": "At most 4 images per question.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "aiFabThinkLabel",
+      "value": "Reasoning",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "attrBulkNoneSel",
+      "value": "No attribute groups selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrBulkRefresh",
+      "value": "Refresh list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrListDeleted",
+      "value": "Attribute group deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrSaved",
+      "value": "Saved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "attrValsSaved",
+      "value": "Attribute values saved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "bulkIdsTooMany",
+      "value": "At most %s items can be operated at once; %s selected, please split into batches.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/shell/bulk.go"
+    },
+    {
+      "key": "cartcheckout",
+      "value": "Checkout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartclear",
+      "value": "Clear cart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartempty",
+      "value": "Your cart is empty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartqtyaria",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "carttotalprefix",
+      "value": "Total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "cartupdate",
+      "value": "Update",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/cart_view.jet"
+    },
+    {
+      "key": "catBulkNoneSel",
+      "value": "No categories selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "catBulkRefresh",
+      "value": "Refresh list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "chkmailed",
+      "value": "Your account password was sent to %s. Sign in to view your orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkorderno",
+      "value": "Order no.: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkpaid",
+      "value": "Order placed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkpending",
+      "value": "Order created; payment pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chktotal",
+      "value": "Total: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "fragments/checkout_result.jet"
+    },
+    {
+      "key": "chkunavail",
+      "value": "Checkout is not available yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/cart.go"
+    },
+    {
+      "key": "cmtauthor",
+      "value": "Guest",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtbodylong",
+      "value": "This comment is too long (2000 characters at most).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtbodyph",
+      "value": "Say something...",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtbodyreq",
+      "value": "The comment cannot be empty.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtcsrf",
+      "value": "This page has expired - please refresh and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtempty",
+      "value": "No comments yet - be the first to say something.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtentitybad",
+      "value": "Comments are not supported for this kind of content - please contact the site administrator.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtentitymiss",
+      "value": "This page does not specify what is being commented on (entity type and id).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtformtitle",
+      "value": "Write a comment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtguest",
+      "value": "Sign in to post a comment.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtlistfail",
+      "value": "Comments could not be loaded - refresh the page and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtmore",
+      "value": "More comments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtpending",
+      "value": "Your comment was submitted and will appear once it is reviewed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtprojectmiss",
+      "value": "This page does not specify a site project, so comments cannot be shown.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtratelimit",
+      "value": "You are commenting too fast - please wait a moment.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtreply",
+      "value": "Reply",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtsubmit",
+      "value": "Post comment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmttitle",
+      "value": "Comments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "cmtunavail",
+      "value": "Comments are unavailable right now.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment comment fragments"
+    },
+    {
+      "key": "dataruleTitle",
+      "value": "Data rules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/datarules.html"
+    },
+    {
+      "key": "devCsrfFailed",
+      "value": "Could not rotate the CSRF token; see the server log for details",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "admin dev login: csrf rotate failed"
+    },
+    {
+      "key": "devFailed",
+      "value": "Dev login failed; see the server log for details",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "admin dev login: login failed"
+    },
+    {
+      "key": "devLoopbackOnly",
+      "value": "Dev login is only available from this machine",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "admin dev login: loopback only"
+    },
+    {
+      "key": "devSessionFail",
+      "value": "Could not write the session; see the server log for details",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "admin dev login: session write failed"
+    },
+    {
+      "key": "ferrcapmissing",
+      "value": "Fragment capability not found",
+      "scope": "admin_ui",
+      "httpCode": 404,
+      "category": "ui",
+      "remark": "fragment endpoint: unknown capability"
+    },
+    {
+      "key": "ferrcontext",
+      "value": "Invalid fragment semantic context",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/registry.go: 语义上下文不在枚举内（非法值只进日志，不回显）"
+    },
+    {
+      "key": "ferrformparse",
+      "value": "Could not parse the fragment request form",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/endpoint.go: POST 表单解析失败（客户端请求体格式问题）"
+    },
+    {
+      "key": "ferrinternal",
+      "value": "Fragment request failed",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "ui",
+      "remark": "runtimefragment/fragment_err.go: 归口文案（判定表未命中时使用）"
+    },
+    {
+      "key": "ferrloginreq",
+      "value": "Sign-in required",
+      "scope": "admin_ui",
+      "httpCode": 401,
+      "category": "ui",
+      "remark": "fragment endpoint: sign-in required"
+    },
+    {
+      "key": "ferrmanyparams",
+      "value": "Too many fragment request parameters",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/endpoint.go: 参数名数量超过 GET/POST 上限"
+    },
+    {
+      "key": "ferrmethod",
+      "value": "Fragment capability does not support this method",
+      "scope": "admin_ui",
+      "httpCode": 405,
+      "category": "ui",
+      "remark": "fragment endpoint: method not allowed"
+    },
+    {
+      "key": "ferrparam",
+      "value": "Invalid fragment request parameter",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "ui",
+      "remark": "runtimefragment/endpoint.go: 参数名超 64 字节或参数值超长度上限"
+    },
+    {
+      "key": "ferrrender",
+      "value": "Fragment rendering failed",
+      "scope": "admin_ui",
+      "httpCode": 500,
+      "category": "ui",
+      "remark": "fragment endpoint: handler render failed"
+    },
+    {
+      "key": "fmsgcartempty",
+      "value": "Your cart is empty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsginternal",
+      "value": "Something went wrong. Please try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsginvalid",
+      "value": "Invalid parameter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgloginreq",
+      "value": "Please sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgordnotfound",
+      "value": "Order not found or access denied.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgordunavail",
+      "value": "Orders are temporarily unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgprodunavail",
+      "value": "Product unavailable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgqtyinvalid",
+      "value": "Invalid quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgretitems",
+      "value": "Select at least one item to return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgretunavail",
+      "value": "Returns are temporarily unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "fmsgstocklow",
+      "value": "Insufficient stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "formAnswers",
+      "value": "Submitted fields",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "提交的字段及值"
+    },
+    {
+      "key": "formInbox",
+      "value": "Form submissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "运营表单收件入口"
+    },
+    {
+      "key": "formInboxEmpty",
+      "value": "No submissions for this form yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "表单空收件箱"
+    },
+    {
+      "key": "formInstance",
+      "value": "Published form instance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "发布表单实例筛选"
+    },
+    {
+      "key": "formNoneOnPage",
+      "value": "This published page has no forms",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "发布页面无表单"
+    },
+    {
+      "key": "formReceived",
+      "value": "We have received your submission and will process it as soon as possible.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "站点表单提交成功回执"
+    },
+    {
+      "key": "formReceivedAt",
+      "value": "Received at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "表单提交时间"
+    },
+    {
+      "key": "gologin",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "httpConflict",
+      "value": "Data conflict; please review and retry",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "admin/errors/failure.html: 409 兜底文案"
+    },
+    {
+      "key": "httpTitle",
+      "value": "Request not completed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "error",
+      "remark": "admin/errors/page.html: 整页错误标题"
+    },
+    {
+      "key": "hxError",
+      "value": "Request failed, please try again",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/layout.html"
+    },
+    {
+      "key": "hxNetwork",
+      "value": "Network error, the request was not sent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/layout.html"
+    },
+    {
+      "key": "hxTimeout",
+      "value": "Request timed out, please try again",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/layout.html"
+    },
+    {
+      "key": "langUrlOffWarn",
+      "value": "Language URL mode is off: all locales share the same path, so the language switcher will not render. Set i18n.site_lang_url_mode to default_plain or all_prefix for separate locale URLs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/project/settings.html"
+    },
+    {
+      "key": "lpncontinue",
+      "value": "Continue shopping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/capability.go"
+    },
+    {
+      "key": "lpnloginreg",
+      "value": "Sign in / Sign up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/capability.go"
+    },
+    {
+      "key": "lpxdelisted",
+      "value": "This option is unavailable; price confirmed at checkout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/live_price.go"
+    },
+    {
+      "key": "lpxupdated",
+      "value": "Price updated to %s; confirmed at checkout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/live_price.go"
+    },
+    {
+      "key": "mbrdefhint",
+      "value": "Not a member yet: tiers upgrade automatically once cumulative spend reaches a threshold.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrdiscount",
+      "value": "%d%% off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrfailed",
+      "value": "Membership information could not be loaded - refresh the page and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrfreeship",
+      "value": "Free shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrguest",
+      "value": "Sign in to see your membership tier and its benefits.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrnone",
+      "value": "This tier has no benefits configured.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrprojmiss",
+      "value": "This page does not specify a site project, so membership information cannot be shown.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrtitle",
+      "value": "My membership",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "mbrunavail",
+      "value": "Membership information is unavailable right now.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment membership fragments"
+    },
+    {
+      "key": "navActClose",
+      "value": "Close",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navActFlipTheme",
+      "value": "Toggle theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navBrand",
+      "value": "Admin Console",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navFlipChildren",
+      "value": "Expand / collapse submenu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/nav-nodes.html"
+    },
+    {
+      "key": "navLangLabel",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "ordCanceled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordCompleted",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordPaid",
+      "value": "Paid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordPending",
+      "value": "Pending payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordSiteRefund",
+      "value": "Refunded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordSiteShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordcurrency",
+      "value": "CNY",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "orddetail",
+      "value": "View details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "orddiscount",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordempty",
+      "value": "No orders yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordgoshop",
+      "value": "Browse shop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordlogindetail",
+      "value": "Sign in to view order details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordloginlist",
+      "value": "Sign in to view your orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordnextpage",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordnoreturn",
+      "value": "Nothing returnable on this order.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordpageraria",
+      "value": "Order pagination",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordpaymethod",
+      "value": "Payment method: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordprevpage",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordreadfail",
+      "value": "Order lookup is not available yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordreason",
+      "value": "Return reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordreasonph",
+      "value": "e.g. wrong size / damaged on arrival",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordremark",
+      "value": "Note: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretapply",
+      "value": "Request a return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordrethint",
+      "value": "Enter quantities to return; leave blank to skip a line. Refunds are processed after review and receipt.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretqtyaria",
+      "value": "Return quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretqtyhint",
+      "value": "Purchased %d · returnable %d",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretqtyph",
+      "value": "Qty to return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordretsubmit",
+      "value": "Submit return request",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordrettitle",
+      "value": "Return requests",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordshipaddr",
+      "value": "Shipping address: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordshipping",
+      "value": "Shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordsubtotal",
+      "value": "Subtotal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordtaball",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordtabsaria",
+      "value": "Filter by order status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordtotal",
+      "value": "%d orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ordunavail",
+      "value": "Orders are temporarily unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "pNotFound",
+      "value": "Resource not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "pTplNameReq",
+      "value": "Template name is required",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pTplPathReq",
+      "value": "Enter the new URL path.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pTplPreviewNil",
+      "value": "The preview produced no content. Check the template and try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pTplUnavailable",
+      "value": "Product detail templates are unavailable. Please try again later.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "pageHeadingLink",
+      "value": "Choose a heading on this page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "按本页可见标题选择跳转目标"
+    },
+    {
+      "key": "pager",
+      "value": "Pagination",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/pagination.html"
+    },
+    {
+      "key": "pagerInfo",
+      "value": "%s items, showing %s-%s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerLabel",
+      "value": "Pagination",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/pagination.html"
+    },
+    {
+      "key": "pagerNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerNextPage",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerPageInfo",
+      "value": "%s items, showing %s-%s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "pagerPrevPage",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+    },
+    {
+      "key": "permTitle",
+      "value": "Permissions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/permissions.html"
+    },
+    {
+      "key": "reterr",
+      "value": "Submission incomplete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retlogin",
+      "value": "Sign in to request a return.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retok",
+      "value": "Return request submitted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retprovfail",
+      "value": "Returns are not available yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retreason",
+      "value": "Reason: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retrefund",
+      "value": "Estimated refund %s — processed after review and receipt.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "retstatus",
+      "value": "Request %s · status: %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "schemaProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "seoAbsent",
+      "value": "Score unavailable (empty draft or scoring failed)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: empty state"
+    },
+    {
+      "key": "seoBadLink",
+      "value": "An internal link points to a path that does not exist",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoCoverPartial",
+      "value": "Duplicate-title checks do not cover:",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDetailHref",
+      "value": "Link: ",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDetailSrc",
+      "value": "Image: ",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDetailTitle",
+      "value": "Title: ",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoDupTitle",
+      "value": "Multiple pages share the same title",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoHreflang",
+      "value": "Only one hreflang is declared, with no cross-reference",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoIssuePaths",
+      "value": "Affected paths",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoIssueUnknown",
+      "value": "Unrecognized check (the backend returned an identifier this page does not cover yet)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoIssues",
+      "value": "Scanned {scanned} artifacts and found {count} issues.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoJumpHint",
+      "value": "Click to jump to what needs fixing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: issue jump tooltip"
+    },
+    {
+      "key": "seoLevelErr",
+      "value": "Error",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoLevelInfo",
+      "value": "Info",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoLevelNone",
+      "value": "Level not provided",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoLevelWarn",
+      "value": "Warning",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissAlt",
+      "value": "An image is missing alt text",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissCanon",
+      "value": "The page has no canonical URL",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissDesc",
+      "value": "The page has no meta description",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoMissTitle",
+      "value": "The page has no title",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoModeGuide",
+      "value": "Long-form guide",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoModeLanding",
+      "value": "Landing page",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoModeWeight",
+      "value": "Page-type weights: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: profile weight prefix"
+    },
+    {
+      "key": "seoNoArtHelp",
+      "value": "Publish a page and run the audit again; without artifacts the audit draws no conclusion.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoNoArtifacts",
+      "value": "This site has no artifacts to check yet.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "seoTotalTip",
+      "value": "SEO score (0-100)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: total tip"
+    },
+    {
+      "key": "sessnotready",
+      "value": "Session not ready. Please refresh and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "sidePinnedHint",
+      "value": "Stays open when clicking outside",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sideUnpinHint",
+      "value": "Collapses when clicking outside",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sidebarPin",
+      "value": "Pin sidebar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sidebarPinTitle",
+      "value": "Keep the sidebar open when clicking outside",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "sidebarPinned",
+      "value": "Pinned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/sidebar.html"
+    },
+    {
+      "key": "siteFormStale",
+      "value": "This form is no longer current. Nothing was saved. Reload the page and submit again.",
+      "scope": "admin_ui",
+      "httpCode": 409,
+      "category": "presentation",
+      "remark": "站点表单发布版本已变更"
+    },
+    {
+      "key": "siteGalleryNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/gallery.jet"
+    },
+    {
+      "key": "siteGalleryPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/gallery.jet"
+    },
+    {
+      "key": "siteNavLabel",
+      "value": "Site navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/nav.jet"
+    },
+    {
+      "key": "siteSlideLabel",
+      "value": "Slide %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/slider.jet + internal/builder/enhance.js"
+    },
+    {
+      "key": "siteSliderNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/slider.jet"
+    },
+    {
+      "key": "siteSliderPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/components/slider.jet"
+    },
+    {
+      "key": "srchdegraded",
+      "value": "Search is unavailable. Please try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/search_results.go"
+    },
+    {
+      "key": "srchqueryempty",
+      "value": "Enter a search term",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/search_results.go"
+    },
+    {
+      "key": "srchresults",
+      "value": "No results for \"%s\"",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/search_results.go"
+    },
+    {
+      "key": "stockcheckout",
+      "value": "Stock confirmed at checkout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "stockin",
+      "value": "In stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "stocklow",
+      "value": "Only %d left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "stockoffshelf",
+      "value": "This product is unavailable. Please remove it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "cart line availability text: delisted"
+    },
+    {
+      "key": "stockout",
+      "value": "Out of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "runtimefragment/variant_availability.go"
+    },
+    {
+      "key": "sysErrBadParam",
+      "value": "Invalid request parameters",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "pkg/enums/errors.go: ErrInvalidParams"
+    },
+    {
+      "key": "sysErrNoPerm",
+      "value": "Permission denied",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "pkg/enums/errors.go: ErrPermissionDenied"
+    },
+    {
+      "key": "sysErrTooLarge",
+      "value": "Request entity too large",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "error",
+      "remark": "pkg/enums/errors.go: ErrRequestEntityTooLarge"
+    },
+    {
+      "key": "uacEmailNotify",
+      "value": "Email notifications",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacGenderFemale",
+      "value": "Female",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacGenderMale",
+      "value": "Male",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacGenderUnset",
+      "value": "Not set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacRevokeOthers",
+      "value": "Sign out all other devices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacUnavailPref",
+      "value": "Preferences are temporarily unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacVisMembers",
+      "value": "Signed-in users only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacVisPrivate",
+      "value": "Only me",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacVisPublic",
+      "value": "Public",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacaddress",
+      "value": "Address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacbio",
+      "value": "Bio",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacbirthday",
+      "value": "Birthday",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacchgpass",
+      "value": "Change password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccity",
+      "value": "City",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccompany",
+      "value": "Company",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccountry",
+      "value": "Country / region",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccurdevice",
+      "value": "This device",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaccurpass",
+      "value": "Current password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacemail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacfirstname",
+      "value": "First name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacgender",
+      "value": "Gender",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacipunknown",
+      "value": "IP unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaclastactive",
+      "value": "Last active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaclastlogin",
+      "value": "Last sign-in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaclastname",
+      "value": "Last name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacloggedinat",
+      "value": "Signed in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedpass",
+      "value": "Sign in to change your password.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedpref",
+      "value": "Sign in to view preferences.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedprofile",
+      "value": "Sign in to view your profile.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacneedsess",
+      "value": "Sign in to view your devices.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacnewpass",
+      "value": "New password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacnickname",
+      "value": "Nickname",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacpagesize",
+      "value": "Items per page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacpasshint",
+      "value": "At least 8 characters. All devices will be signed out after a successful change.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacphone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacprovince",
+      "value": "State / province",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacregat",
+      "value": "Registered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacrevoke",
+      "value": "Revoke",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsavepref",
+      "value": "Save preferences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsaveprofile",
+      "value": "Save profile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsessempty",
+      "value": "No other signed-in devices.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsessunavail",
+      "value": "Devices are temporarily unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacshowonline",
+      "value": "Show online status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacsmsnotify",
+      "value": "SMS notifications",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uactimezone",
+      "value": "Timezone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacunavail",
+      "value": "Profile is temporarily unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacunknownbr",
+      "value": "Unknown browser",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacunverified",
+      "value": "Unverified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacusername",
+      "value": "Username",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacverified",
+      "value": "Verified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacvisibility",
+      "value": "Profile visibility",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uacwebsite",
+      "value": "Website",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uaczip",
+      "value": "Postal code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufActionUnavail",
+      "value": "You are signed in. Continue managing your account here while the destination is unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufNoScript",
+      "value": "Enable JavaScript to use account forms securely.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevForbidden",
+      "value": "This action is unavailable. Sign in again and retry.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevLoading",
+      "value": "Loading account information…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevSending",
+      "value": "Submitting. Please wait…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevSuccess",
+      "value": "Your account information has been updated.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevSvcErr",
+      "value": "Unable to connect. Please try again later.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPrevValidErr",
+      "value": "Check the information you entered and try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufPreviewEmpty",
+      "value": "There is no account information to show yet.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufRetry",
+      "value": "Retry",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufgbacklogin",
+      "value": "Back to sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufgemail",
+      "value": "Registered email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufgprivacy",
+      "value": "If the email is registered, you will receive a password reset code.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ufgsent",
+      "value": "If the email is registered, check for an 8-character code and set a new password.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ufgsubmit",
+      "value": "Send reset code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uiDelConfirm",
+      "value": "Are you sure to delete?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/system/i18n.html"
+    },
+    {
+      "key": "uiFilterClear",
+      "value": "Clear",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterFrom",
+      "value": "Start date",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterHint",
+      "value": "Pick a date range",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterSep",
+      "value": "to",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFilterTo",
+      "value": "End date",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiInternalErr",
+      "value": "Internal error, please try again later",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "shell.PageInternalText 的页面级归口文案"
+    },
+    {
+      "key": "uiOpSuccess",
+      "value": "Operation successful",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin/partials/write_success.html"
+    },
+    {
+      "key": "uiRangeHalfYear",
+      "value": "Last 6 months",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeMonth",
+      "value": "This month",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangePrevDay",
+      "value": "Yesterday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangePrevMon",
+      "value": "Last month",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeToday",
+      "value": "Today",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeWeek",
+      "value": "This week",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRangeYear",
+      "value": "This year",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiViewColumns",
+      "value": "Columns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pkg/view/ui/templates/admin/partials/list_shell.html"
+    },
+    {
+      "key": "uiViewRefresh",
+      "value": "Refresh",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "pkg/view/ui/templates/admin/partials/list_shell.html"
+    },
+    {
+      "key": "uiWriteReload",
+      "value": "Refresh list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "admin product bulk writes"
+    },
+    {
+      "key": "ulgforgot",
+      "value": "Forgot password?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgidentity",
+      "value": "Email or username",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgnoaccount",
+      "value": "Don't have an account?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgpassword",
+      "value": "Password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgregister",
+      "value": "Register",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgremember",
+      "value": "Remember me (7 days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ulgsubmit",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplacctcenter",
+      "value": "Account center",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplaccthint",
+      "value": "(Profile, preferences, password, devices)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplguest",
+      "value": "You are not signed in.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplloggedin",
+      "value": "You are signed in.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "upllogout",
+      "value": "Sign out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplnoaccount",
+      "value": "No account?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "uplregister",
+      "value": "Create one",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgactivated",
+      "value": "Your email is verified. Please sign in.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgafternote",
+      "value": "After registering, enter your email verification code here to activate your account.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgback",
+      "value": "Back to registration",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgemail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urghasaccount",
+      "value": "Already have an account?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urghavecode",
+      "value": "Already have a code?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urglogin",
+      "value": "Sign in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgmailfail",
+      "value": "Your account was created, but the email could not be sent. Please resend the code.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgnickname",
+      "value": "Nickname (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgpassword",
+      "value": "Password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgresend",
+      "value": "Resend verification code",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgsubmit",
+      "value": "Register",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgusername",
+      "value": "Username",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urgverifycode",
+      "value": "Email verification code",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgverifynote",
+      "value": "Enter the 8-character code sent to your email.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urgverifysubmit",
+      "value": "Activate account",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "urscode",
+      "value": "Email verification code",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "ursemail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urspassword",
+      "value": "New password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "ursrevokenote",
+      "value": "Changing your password signs out all devices.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "urssubmit",
+      "value": "Set new password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "157 user/order fragments"
+    },
+    {
+      "key": "wbA11YBps",
+      "value": "Responsive breakpoints",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench breakpoint switcher aria-label"
+    },
+    {
+      "key": "wbAccPassUnset",
+      "value": "Not set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccPasswordPh",
+      "value": "Type a new password, then click Set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessApply",
+      "value": "Set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessMembers",
+      "value": "Signed-in visitors only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessPassLbl",
+      "value": "Access password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessPassSet",
+      "value": "Set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbAccessPublic",
+      "value": "Public",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbActCheckout",
+      "value": "Go to checkout",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbActCollapse",
+      "value": "Collapse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "panel collapse tooltip"
+    },
+    {
+      "key": "wbActSaveDraft",
+      "value": "Save draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbActionAuthed",
+      "value": "After sign in",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbActionClose",
+      "value": "Close",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media modal close tooltip"
+    },
+    {
+      "key": "wbActionLogin",
+      "value": "Go to sign in",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbActionPreview",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbActionPublish",
+      "value": "Publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbBlockPrefix",
+      "value": "Edit block: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench block canvas title prefix"
+    },
+    {
+      "key": "wbBottomRedo",
+      "value": "Redo",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "bottombar action"
+    },
+    {
+      "key": "wbBottomUndo",
+      "value": "Undo",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "bottombar action"
+    },
+    {
+      "key": "wbBpDesktop",
+      "value": "Desktop (fluid width)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint tooltip"
+    },
+    {
+      "key": "wbBpDesktopMini",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint chip label"
+    },
+    {
+      "key": "wbBpMobile",
+      "value": "Phone portrait 375px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint tooltip"
+    },
+    {
+      "key": "wbBpTablet",
+      "value": "Tablet 768px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas breakpoint tooltip"
+    },
+    {
+      "key": "wbBrCopy",
+      "value": "Duplicate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu / quick bar copy item"
+    },
+    {
+      "key": "wbBrCut",
+      "value": "Cut",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu cut item"
+    },
+    {
+      "key": "wbBrDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu / quick bar delete item"
+    },
+    {
+      "key": "wbBrEditText",
+      "value": "Edit text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu / quick bar edit item"
+    },
+    {
+      "key": "wbBrHoverLift",
+      "value": "Hover lift",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu hover item"
+    },
+    {
+      "key": "wbBrInsert",
+      "value": "Insert component",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: insert-here floating button"
+    },
+    {
+      "key": "wbBrMoveDown",
+      "value": "Move down",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu move-down item"
+    },
+    {
+      "key": "wbBrMoveUp",
+      "value": "Move up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu move-up item"
+    },
+    {
+      "key": "wbBrPasteInside",
+      "value": "Paste inside",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas bridge: context menu paste-inside item"
+    },
+    {
+      "key": "wbBrand",
+      "value": "Workbench",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench canvas window title suffix"
+    },
+    {
+      "key": "wbCanonicalHint",
+      "value": "Canonical link; leave empty to derive it from the page URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: canonical placeholder"
+    },
+    {
+      "key": "wbCanvasPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCanvasResp",
+      "value": "Responsive",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCanvasTitle",
+      "value": "Canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas iframe title attribute"
+    },
+    {
+      "key": "wbCfgAccessPass",
+      "value": "Password",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbCfgCanonical",
+      "value": "Canonical URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: canonical label"
+    },
+    {
+      "key": "wbCfgFocusKwPh",
+      "value": "e.g. disposable vape",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: focus keyword placeholder"
+    },
+    {
+      "key": "wbCfgFollowOff",
+      "value": "No follow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots follow option"
+    },
+    {
+      "key": "wbCfgFollowOn",
+      "value": "Follow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots follow option"
+    },
+    {
+      "key": "wbCfgIndexOff",
+      "value": "No index",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots index option"
+    },
+    {
+      "key": "wbCfgIndexOn",
+      "value": "Index",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots index option"
+    },
+    {
+      "key": "wbCfgIntent",
+      "value": "Search intent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent label"
+    },
+    {
+      "key": "wbCfgIntentInfo",
+      "value": "Informational",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbCfgIntentTxn",
+      "value": "Transactional",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbCfgLayBoxed",
+      "value": "Boxed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: layout mode option"
+    },
+    {
+      "key": "wbCfgLayoutFull",
+      "value": "Full width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: layout mode option"
+    },
+    {
+      "key": "wbCfgLayoutMode",
+      "value": "Content width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: layout mode label"
+    },
+    {
+      "key": "wbCfgNoThmHint",
+      "value": "Create and activate a theme under Themes in the admin, then you can adjust it right here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings panel: no-theme hint"
+    },
+    {
+      "key": "wbCfgOgImagePh",
+      "value": "OG/Twitter card image, 1200×630 recommended",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: OG image placeholder"
+    },
+    {
+      "key": "wbCfgSaveFailed",
+      "value": "The theme settings were not saved; please check the values you entered.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings panel: save failed"
+    },
+    {
+      "key": "wbCfgSaveHint",
+      "value": "Saving merges the theme settings into every page document; published pages need a rebuild before they pick up the new theme.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings panel: save hint"
+    },
+    {
+      "key": "wbCfgSchemaAuto",
+      "value": "Auto",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbCfgSchemaProd",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbCfgSchemaSite",
+      "value": "Website",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbCfgSchemaType",
+      "value": "Structured data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type label"
+    },
+    {
+      "key": "wbCfgSecKwsHint",
+      "value": "Space separated, e.g. puff count battery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: secondary keywords placeholder"
+    },
+    {
+      "key": "wbCfgSeoDesc",
+      "value": "SEO description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO description label"
+    },
+    {
+      "key": "wbCfgSeoDescPh",
+      "value": "Snippet shown in search results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO description placeholder"
+    },
+    {
+      "key": "wbCfgSeoTitle",
+      "value": "SEO title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO title label"
+    },
+    {
+      "key": "wbCfgSeoTitlePh",
+      "value": "Title for the browser tab and search results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: SEO title placeholder"
+    },
+    {
+      "key": "wbCollapsePrev",
+      "value": "Collapse panel and preview",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCommonLoading",
+      "value": "Loading…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "panel loading placeholder"
+    },
+    {
+      "key": "wbCornerBotL",
+      "value": "Bottom left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCornerBotR",
+      "value": "Bottom right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCornerTopL",
+      "value": "Top left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCornerTopR",
+      "value": "Top right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corner sub-input label"
+    },
+    {
+      "key": "wbCurrentFlow",
+      "value": "Current block flow",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbCurrentTarget",
+      "value": "Current destination",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbDefaultOption",
+      "value": "(Default)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector select: default option"
+    },
+    {
+      "key": "wbDiagCount",
+      "value": "{count} issues found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: issue count"
+    },
+    {
+      "key": "wbDiagEmpty",
+      "value": "No issues found.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: empty state"
+    },
+    {
+      "key": "wbDiagRun",
+      "value": "Re-check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: rerun"
+    },
+    {
+      "key": "wbDiagSevBad",
+      "value": "Invalid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: invalid severity"
+    },
+    {
+      "key": "wbDiagSevIncomp",
+      "value": "Incomplete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "diagnostics panel: incomplete severity"
+    },
+    {
+      "key": "wbDimHint",
+      "value": "e.g. 16px / 1.5rem",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector dimension placeholder"
+    },
+    {
+      "key": "wbDirectHint",
+      "value": "Double-click text to edit",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditAriaLabel",
+      "value": "Component editing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component edit panel aria-label"
+    },
+    {
+      "key": "wbEditEditing",
+      "value": "Editing",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditEmpty",
+      "value": "Select a node on the canvas or in the outline tree",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector empty state"
+    },
+    {
+      "key": "wbEditOpenLib",
+      "value": "Open component library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "back to library tooltip"
+    },
+    {
+      "key": "wbEditTabCnt",
+      "value": "Content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector tab label"
+    },
+    {
+      "key": "wbEditTabLayout",
+      "value": "Layout",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditTabMotion",
+      "value": "Motion",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditTabStyle",
+      "value": "Style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector tab label"
+    },
+    {
+      "key": "wbEditorActBack",
+      "value": "Back to cart",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorActList",
+      "value": "View all",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorDefFlow",
+      "value": "Default flow",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorDests",
+      "value": "Destination",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorPrefix",
+      "value": "Editor · ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench canvas title prefix before draft path"
+    },
+    {
+      "key": "wbEditorPres",
+      "value": "Presentation",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorPrevLbl",
+      "value": "Simulated preview",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorRetry",
+      "value": "Retry",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorStateOk",
+      "value": "Success",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbEditorTgtsNil",
+      "value": "Publish a destination page first",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFlowNoStock",
+      "value": "Out of stock",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFlowSubmit",
+      "value": "Submitting",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFlowSvcErr",
+      "value": "Service error",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbFocusKeyword",
+      "value": "Focus keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: focus keyword label"
+    },
+    {
+      "key": "wbHistoryEmpty",
+      "value": "No revision history yet. Every draft save creates a snapshot.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "history panel: empty state"
+    },
+    {
+      "key": "wbInsBpDesktop",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector breakpoint label"
+    },
+    {
+      "key": "wbInsBpMobile",
+      "value": "Mobile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector breakpoint label"
+    },
+    {
+      "key": "wbInsBpTablet",
+      "value": "Tablet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector breakpoint label"
+    },
+    {
+      "key": "wbInsCorners",
+      "value": "Corners",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector corners control default label"
+    },
+    {
+      "key": "wbInsDirBottom",
+      "value": "Bottom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsDirLeft",
+      "value": "Left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsDirRight",
+      "value": "Right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsDirTop",
+      "value": "Top",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsNavAny",
+      "value": "(Any)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector entityref empty option"
+    },
+    {
+      "key": "wbInsPhClasses",
+      "value": "Comma or space separated; sky- prefix not allowed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector classes placeholder"
+    },
+    {
+      "key": "wbInsPhCssDecls",
+      "value": "Style/layout/animation properties only, semicolon separated, e.g. font-size:16px; padding:12px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector css declarations placeholder"
+    },
+    {
+      "key": "wbInsPickMedia",
+      "value": "Choose",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector media pick button"
+    },
+    {
+      "key": "wbInsRangeHint",
+      "value": "One tier per line; an empty upper bound means \"and above\" (e.g. 799+)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector range list hint"
+    },
+    {
+      "key": "wbInsRangeMax",
+      "value": "To (empty = and above)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector range list: upper bound placeholder"
+    },
+    {
+      "key": "wbInsRangeMin",
+      "value": "From",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector range list: lower bound placeholder"
+    },
+    {
+      "key": "wbInsSectionCnt",
+      "value": "Content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbInsSectionLay",
+      "value": "Layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbInspectorNil",
+      "value": "Select a component on the canvas or in the outline tree",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector panel empty state"
+    },
+    {
+      "key": "wbIntentCommerc",
+      "value": "Commercial",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbIntentLocal",
+      "value": "Local",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: search intent option"
+    },
+    {
+      "key": "wbKindFooter",
+      "value": "Footer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbKindHeader",
+      "value": "Header",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbLandmarkNone",
+      "value": "None",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: no main landmark option"
+    },
+    {
+      "key": "wbLibCategories",
+      "value": "Element categories",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbLibSearchHint",
+      "value": "Search components…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library search placeholder"
+    },
+    {
+      "key": "wbLibTabBlocks",
+      "value": "Global blocks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library tab"
+    },
+    {
+      "key": "wbLibraryHead",
+      "value": "Component library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library panel heading"
+    },
+    {
+      "key": "wbMainLandmark",
+      "value": "Page landmark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: main landmark label"
+    },
+    {
+      "key": "wbMediaFindCat",
+      "value": "Search categories…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker category search"
+    },
+    {
+      "key": "wbMediaFindFile",
+      "value": "Search file names…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker file search"
+    },
+    {
+      "key": "wbMediaHeading",
+      "value": "Media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker heading"
+    },
+    {
+      "key": "wbMediaListHint",
+      "value": "One image URL per line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector media list placeholder"
+    },
+    {
+      "key": "wbMediaUpload",
+      "value": "Upload file",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "media picker upload button"
+    },
+    {
+      "key": "wbMobFooter",
+      "value": "Footer (mobile)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbMobHeader",
+      "value": "Header (mobile)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "navigation position label"
+    },
+    {
+      "key": "wbModeDocument",
+      "value": "Standalone document (affects this product only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench dual-track status: standalone document"
+    },
+    {
+      "key": "wbModeFollowTpl",
+      "value": "Following the template (template updates sync here)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench dual-track status: following template"
+    },
+    {
+      "key": "wbNavBack",
+      "value": "Back to admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench topbar: back to admin"
+    },
+    {
+      "key": "wbNavDiag",
+      "value": "Checks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail: read-only diagnostics"
+    },
+    {
+      "key": "wbNavGlobal",
+      "value": "Global settings (theme)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail: global settings (theme)"
+    },
+    {
+      "key": "wbNavHistory",
+      "value": "Revision history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail: revision history"
+    },
+    {
+      "key": "wbNavPageMenu",
+      "value": "Page menu",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbNavPgSettings",
+      "value": "Page settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench rail/bottom: page settings"
+    },
+    {
+      "key": "wbOutHiddenHint",
+      "value": "Hidden while editing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree hidden node tooltip"
+    },
+    {
+      "key": "wbOutHiddenTag",
+      "value": "H",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree hidden node badge"
+    },
+    {
+      "key": "wbOutLockBadge",
+      "value": "L",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree locked node badge"
+    },
+    {
+      "key": "wbOutLockedHint",
+      "value": "Locked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree locked node tooltip"
+    },
+    {
+      "key": "wbOutOpDel",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: delete"
+    },
+    {
+      "key": "wbOutOpDown",
+      "value": "Move down",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: move down"
+    },
+    {
+      "key": "wbOutOpDup",
+      "value": "Duplicate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: duplicate"
+    },
+    {
+      "key": "wbOutOpUp",
+      "value": "Move up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline node action: move up"
+    },
+    {
+      "key": "wbOutToggle",
+      "value": "Expand/collapse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree caret tooltip"
+    },
+    {
+      "key": "wbPageStructure",
+      "value": "Page structure",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbPrevIncomp",
+      "value": "Content to complete",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbPrevReadonly",
+      "value": "Preview only: no real data is submitted. Use the published page to perform actions.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbPreviewFirst",
+      "value": "Choose a destination once the canvas is ready",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbRepDown",
+      "value": "Move down (moves the panel too)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater row action: move down"
+    },
+    {
+      "key": "wbRepMatch",
+      "value": "{noun} count matches the panel count ({count}): use ↑ ↓ to reorder both together; edit panel content on the canvas.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater count matched hint"
+    },
+    {
+      "key": "wbRepMismatch",
+      "value": "Count mismatch ({noun} {rows} / panels {panels}). Saving will be rejected by validation: click \"+ Add\" to fill the gap, or delete the extra labels.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater count mismatch warning"
+    },
+    {
+      "key": "wbRepRemove",
+      "value": "Delete this {noun} (removes the matching panel too)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater row action: remove, {noun} placeholder"
+    },
+    {
+      "key": "wbRepUp",
+      "value": "Move up (moves the panel too)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "repeater row action: move up"
+    },
+    {
+      "key": "wbRestore",
+      "value": "Restore",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "history panel: restore button"
+    },
+    {
+      "key": "wbRestorePanel",
+      "value": "Restore editor panel",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbRobotsFollow",
+      "value": "Link following",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots follow label"
+    },
+    {
+      "key": "wbRobotsIndex",
+      "value": "Search engine indexing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: robots index label"
+    },
+    {
+      "key": "wbSchemaArticle",
+      "value": "Article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbSecBackground",
+      "value": "Background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecBorder",
+      "value": "Border",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecHover",
+      "value": "Hover",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecMotion",
+      "value": "Motion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecResponsive",
+      "value": "Responsive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecStyle",
+      "value": "Basics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecTransform",
+      "value": "Transform",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecondaryKws",
+      "value": "Secondary keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: secondary keywords label"
+    },
+    {
+      "key": "wbSettingsAcc",
+      "value": "Access",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbSettingsNoThm",
+      "value": "This page has no theme attached.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "global settings empty state"
+    },
+    {
+      "key": "wbSettingsOgImg",
+      "value": "Social share image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: OG image label"
+    },
+    {
+      "key": "wbStateDefault",
+      "value": "Normal",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateDenied",
+      "value": "Forbidden",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateEmpty",
+      "value": "Empty",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateGuest",
+      "value": "Signed out",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateLoading",
+      "value": "Loading",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateNotFound",
+      "value": "Not found",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateValidErr",
+      "value": "Invalid input",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStateVarNeed",
+      "value": "Choose variant",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbStatusReady",
+      "value": "Ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas status pill"
+    },
+    {
+      "key": "wbStructTplHint",
+      "value": "A structure template (header/footer) is not a content entity: the canvas renders the template document itself and does not resolve field bindings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas structure template tooltip"
+    },
+    {
+      "key": "wbStructureTpl",
+      "value": "Structure template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas structure template badge"
+    },
+    {
+      "key": "wbTabComponents",
+      "value": "Components",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "component library tab"
+    },
+    {
+      "key": "wbTargetUnavail",
+      "value": "Current destination unavailable, choose another",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "text",
+      "remark": ""
+    },
+    {
+      "key": "wbTargetsFailed",
+      "value": "Unable to load destinations. Try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTargetsLoad",
+      "value": "Loading published destinations…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTargetsPart",
+      "value": "Some destinations are unavailable. Listed pages can still be selected.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTgtReselect",
+      "value": "This destination is unavailable. Choose an available published destination or restore the default flow.",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "text",
+      "remark": ""
+    },
+    {
+      "key": "wbThemeOverride",
+      "value": "Theme overrides (empty = follow the site theme)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: theme override group heading"
+    },
+    {
+      "key": "wbThmOverridePh",
+      "value": "Leave empty to follow the site theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "settings panel: theme override field placeholder"
+    },
+    {
+      "key": "wbTitleEditor",
+      "value": "Visual editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench canvas title without a page"
+    },
+    {
+      "key": "wbTitleInstance",
+      "value": "Custom product page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench instance canvas title"
+    },
+    {
+      "key": "wbTplPrefix",
+      "value": "Edit template: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "workbench template canvas title prefix"
+    },
+    {
+      "key": "wbTreeFold",
+      "value": "Collapse navigator",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "wbTreeHeading",
+      "value": "Structure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline panel heading"
+    },
+    {
+      "key": "wbTreeSearchPh",
+      "value": "Search component or ID…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree search placeholder"
+    }
+  ]
+}

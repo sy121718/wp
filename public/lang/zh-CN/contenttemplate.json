@@ -1,0 +1,278 @@
+{
+  "module": "contenttemplate",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrFieldBindBad",
+      "value": "模板里的字段绑定超出白名单：字段不存在，或不属于该模板使用的数据源",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrFieldBindingInvalid 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrStructInUse",
+      "value": "该结构模板（页眉 / 页脚）仍被其它模板引用，不能删除；请先到那些模板里解绑",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrStructureTemplateInUse 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrTplInUse",
+      "value": "该模板仍被自动发布实例引用，不能删除；请先处理这些实例",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrTemplateInUse 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ctplDeleteDone",
+      "value": "已删除 {done} 项，跳过 {skipped} 项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_delete_result.html"
+    },
+    {
+      "key": "tplBulkDelAsk",
+      "value": "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html: 批量条删除确认"
+    },
+    {
+      "key": "tplCatAll",
+      "value": "全部模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatArt",
+      "value": "文章模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatCom",
+      "value": "电商与系统页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatProd",
+      "value": "商品模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCatStruct",
+      "value": "外壳与弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondBadge",
+      "value": "条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondBrand",
+      "value": "品牌 ID/Slug（逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondCat",
+      "value": "分类 ID/Slug（逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondEdit",
+      "value": "分发条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondPrio",
+      "value": "优先级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondTags",
+      "value": "标签（逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplEntAnn",
+      "value": "公告条（结构模板）",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplEntCom",
+      "value": "电商核心页",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplEntPopup",
+      "value": "全站弹窗",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplEntSys",
+      "value": "系统功能页",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplMailTab",
+      "value": "邮件模板 ↗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplNewBtn",
+      "value": "新建模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplNewTitle",
+      "value": "新建内容模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRole404",
+      "value": "404 页面",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleAcct",
+      "value": "会员中心",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleAuto",
+      "value": "自动（按模板类型默认）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRoleCart",
+      "value": "购物车页",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleChk",
+      "value": "结账页",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleField",
+      "value": "模板角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRoleOrders",
+      "value": "订单中心",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplRoleSearch",
+      "value": "搜索结果页",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplSlotAnn",
+      "value": "公告条",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplSlotPopup",
+      "value": "弹窗",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplTypeLabel",
+      "value": "模板类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    }
+  ]
+}

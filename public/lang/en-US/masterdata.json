@@ -1,0 +1,646 @@
+{
+  "module": "masterdata",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrMDActionBad",
+      "value": "Invalid change action",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDBadEntType",
+      "value": "Entity type is not in the master data change whitelist",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDBadParam",
+      "value": "Invalid parameter",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDBadTimeRng",
+      "value": "Invalid time range",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDNeedEntID",
+      "value": "Entity id is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "ErrMDNeedProj",
+      "value": "No project specified",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "MsgMDListOk",
+      "value": "Query successful",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "masterdata",
+      "remark": ""
+    },
+    {
+      "key": "md2LastAction",
+      "value": "Last action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "md2LastOperator",
+      "value": "Last operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionAll",
+      "value": "(action: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionCreate",
+      "value": "Create",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.action.create"
+    },
+    {
+      "key": "mdActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.action.delete"
+    },
+    {
+      "key": "mdActionHistory",
+      "value": "View history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdActionUpdate",
+      "value": "Update",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.action.update"
+    },
+    {
+      "key": "mdCol2Changes",
+      "value": "Changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCol2LastField",
+      "value": "Last field changed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCol2LastTime",
+      "value": "Last changed at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColAction",
+      "value": "Action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColEntity",
+      "value": "Entity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColField",
+      "value": "Field",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColNew",
+      "value": "New value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColOld",
+      "value": "Old value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColOperator",
+      "value": "Operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColOrigin",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurEntityID",
+      "value": "Entity id ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurParenClose",
+      "value": ")",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurParenOpen",
+      "value": " (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurSnapshot",
+      "value": "Name snapshot ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurTotalPost",
+      "value": " change records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdCurTotalPre",
+      "value": "Total ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdEntitiesAria",
+      "value": "Grouped by entity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 汇总表无障碍标签"
+    },
+    {
+      "key": "mdEntityAll",
+      "value": "(entity type: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdEntityInvSrc",
+      "value": "Inventory source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.entity.inventory_source"
+    },
+    {
+      "key": "mdEntityPrdVar",
+      "value": "Product variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.entity.product_variant"
+    },
+    {
+      "key": "mdEntityProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.entity.product"
+    },
+    {
+      "key": "mdInvCode",
+      "value": "Source code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.code"
+    },
+    {
+      "key": "mdInvConfig",
+      "value": "Integration config",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.config"
+    },
+    {
+      "key": "mdInvName",
+      "value": "Source name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.name"
+    },
+    {
+      "key": "mdInvRelParty",
+      "value": "Related party",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.related_party"
+    },
+    {
+      "key": "mdInvSettlePrc",
+      "value": "Internal settlement price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.settle_price"
+    },
+    {
+      "key": "mdInvSort",
+      "value": "Sort order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.sort"
+    },
+    {
+      "key": "mdInvStatus",
+      "value": "Source status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.status"
+    },
+    {
+      "key": "mdInvType",
+      "value": "Source type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.inventory_source.type"
+    },
+    {
+      "key": "mdLabelEntityId",
+      "value": "Entity id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 筛选字段标签"
+    },
+    {
+      "key": "mdLabelKeyword",
+      "value": "Entity name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 筛选字段标签"
+    },
+    {
+      "key": "mdLoadFailDesc",
+      "value": "This request could not fetch the change records (this is not \"no records\") — check the notice above and refresh to retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 装载失败时的空态说明"
+    },
+    {
+      "key": "mdLoadFailLead",
+      "value": "Page data could not be loaded: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 工程列表装载失败时的提示条前缀（区别于「部分数据未取到」）"
+    },
+    {
+      "key": "mdLoadFailTitle",
+      "value": "The list could not be loaded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 装载失败时的空态标题（不是「没有记录」）"
+    },
+    {
+      "key": "mdNoChanges",
+      "value": "No matching change records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 记录视图空态标题"
+    },
+    {
+      "key": "mdNoEntities",
+      "value": "No change records at all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 汇总视图空态标题"
+    },
+    {
+      "key": "mdPartialError",
+      "value": "Some data could not be loaded: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhEntityId",
+      "value": "Entity id (uuid)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhField",
+      "value": "Field (e.g. price / status)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhKeyword",
+      "value": "Entity name keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPhOperator",
+      "value": "Operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdPrdBrandId",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.brand_id"
+    },
+    {
+      "key": "mdPrdDefPrice",
+      "value": "Product default price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.default_price"
+    },
+    {
+      "key": "mdPrdName",
+      "value": "Product name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.name"
+    },
+    {
+      "key": "mdPrdSlug",
+      "value": "URL slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.slug"
+    },
+    {
+      "key": "mdPrdStatus",
+      "value": "Listing status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.status"
+    },
+    {
+      "key": "mdRowsAria",
+      "value": "Field-level change history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 记录表无障碍标签"
+    },
+    {
+      "key": "mdTitle",
+      "value": "Change log",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdTruncatedMid",
+      "value": " entities, showing the first ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdTruncatedPost",
+      "value": " on this page; narrow the range with the filters above.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdTruncatedPre",
+      "value": "Total ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdVarBarcode",
+      "value": "Barcode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.barcode"
+    },
+    {
+      "key": "mdVarCmpPrice",
+      "value": "Compare-at price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.compare_price"
+    },
+    {
+      "key": "mdVarCostPrice",
+      "value": "Cost price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.cost_price"
+    },
+    {
+      "key": "mdVarEnabled",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.enabled"
+    },
+    {
+      "key": "mdVarHomeWhCode",
+      "value": "Default warehouse code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.home_warehouse_code"
+    },
+    {
+      "key": "mdVarHomeWhId",
+      "value": "Default warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.home_warehouse_id"
+    },
+    {
+      "key": "mdVarPrice",
+      "value": "Price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.price"
+    },
+    {
+      "key": "mdVarSkuCode",
+      "value": "SKU code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.sku_code"
+    },
+    {
+      "key": "mdVarValues",
+      "value": "Option values",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product_variant.option_values"
+    },
+    {
+      "key": "mdViewEntities",
+      "value": "By entity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 页签二"
+    },
+    {
+      "key": "mdViewLabel",
+      "value": "View",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 页签组无障碍标签"
+    },
+    {
+      "key": "mdViewRecords",
+      "value": "Individual records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html: 页签一"
+    }
+  ]
+}

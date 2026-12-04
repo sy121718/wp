@@ -1,0 +1,2550 @@
+{
+  "module": "analytics",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAnaInternal",
+      "value": "Analytics service internal error, please try again later",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "analytics",
+      "remark": "analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）"
+    },
+    {
+      "key": "ErrInvalidParam",
+      "value": "Invalid request parameters.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/analytics/enums/analytics_enums.go: ErrInvalidParam had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrInvalidRange",
+      "value": "Invalid date range: the start date cannot be later than the end date, and the span cannot exceed 366 days",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "analytics",
+      "remark": "internal/module/analytics/enums/analytics_enums.go: whitelisted but had no i18n entry; the page used to show the bare key"
+    },
+    {
+      "key": "MsgCollectOk",
+      "value": "Analytics event accepted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted had no i18n entry in any language"
+    },
+    {
+      "key": "kwAction",
+      "value": "Action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionComp",
+      "value": "Competitor domains",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionIdeas",
+      "value": "Keyword ideas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionMetrics",
+      "value": "Keyword metrics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionRanked",
+      "value": "Ranked keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwActionSerp",
+      "value": "SERP results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwArtifacts",
+      "value": "Raw records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/research_result.html"
+    },
+    {
+      "key": "kwCatalog",
+      "value": "Research actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColAction",
+      "value": "Action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColComp",
+      "value": "Competition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColCpc",
+      "value": "CPC",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColDiff",
+      "value": "Difficulty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColDomain",
+      "value": "Domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColEtv",
+      "value": "Organic ETV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColIntent",
+      "value": "Intent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColOrganic",
+      "value": "Organic keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColSeed",
+      "value": "Seed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColShared",
+      "value": "Shared keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColStarted",
+      "value": "Started",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwColVolume",
+      "value": "Volume",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCompDesc",
+      "value": "Domains sharing keywords with the target.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCost",
+      "value": "Cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCostUnknown",
+      "value": "Unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwCountry",
+      "value": "Country",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwDevice",
+      "value": "Device",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwDuration",
+      "value": "Duration",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwEstimate",
+      "value": "DataForSEO values are third-party estimates and may differ from Search Console or actual rankings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwIdeasDesc",
+      "value": "Keyword suggestions around seeds.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwKeywords",
+      "value": "Keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwKeywordsPh",
+      "value": "One keyword per line; up to 5 for SERP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwLanguage",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwLimit",
+      "value": "Limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwMetricsDesc",
+      "value": "Search volume, CPC, competition, and difficulty.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwMissed",
+      "value": "Some keywords returned no results.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoResult",
+      "value": "No result yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoResults",
+      "value": "No results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoRuns",
+      "value": "No fetches yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwPull",
+      "value": "Fetch now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwRankedDesc",
+      "value": "Keywords currently ranking for the target.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwRecent",
+      "value": "Recent fetches",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwRun",
+      "value": "Fetch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwSerpDesc",
+      "value": "Google organic rankings for keywords.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwSumKeywords",
+      "value": "Keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwSumRows",
+      "value": "Rows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTarget",
+      "value": "Target domain/URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblComp",
+      "value": "Competitor domains",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblIdeas",
+      "value": "Keyword ideas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblMetrics",
+      "value": "Keyword metrics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblRanked",
+      "value": "Ranked keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTblSerp",
+      "value": "SERP results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwTitle",
+      "value": "Keywords & opportunities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "pBadParam",
+      "value": "Invalid request parameters.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/analytics/enums/analytics_enums.go: ErrInvalidParam had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "rptAuditBlocked",
+      "value": "No page fetched; target may be blocked or robots unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptAuditDesc",
+      "value": "Fetch one URL and check response, metadata, canonical, and rules.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptAuditNote",
+      "value": "A single page does not generalize; fetched version is not the indexed version.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptAuditPage",
+      "value": "Single-page SEO audit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptBoundary",
+      "value": "Position and CTR thresholds are heuristics, not ranking or traffic promises.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCannCaveat",
+      "value": "Multiple URLs are review candidates, not proof of cannibalisation; suggested owner is mechanical.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCannDesc",
+      "value": "Queries with multiple URLs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCannibal",
+      "value": "Query and URL overlap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCapped",
+      "value": "Source rows reached the collection cap; this is not a complete inventory.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCatalog",
+      "value": "Report catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCaveats",
+      "value": "Caveats",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColClicks",
+      "value": "Clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColCount",
+      "value": "Count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColCtr",
+      "value": "CTR",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColCurrent",
+      "value": "Current",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColEvidence",
+      "value": "Evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColFinished",
+      "value": "Finished",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColGap",
+      "value": "Click gap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColGroup",
+      "value": "Group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColImpr",
+      "value": "Impressions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColMetric",
+      "value": "Metric",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColOwner",
+      "value": "Suggested owner",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColPos",
+      "value": "Avg position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColPrevious",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColQueries",
+      "value": "Queries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColQuery",
+      "value": "Query",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColReport",
+      "value": "Report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColRule",
+      "value": "Rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColScore",
+      "value": "Priority score",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColSeverity",
+      "value": "Severity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColShare",
+      "value": "Impression share",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColTarget",
+      "value": "Target CTR",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColURL",
+      "value": "URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCoverage",
+      "value": "Sitemap presence does not mean indexed; missing search rows do not prove exclusion.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCtrDesc",
+      "value": "Positions below 4 with CTR far below benchmark.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptCtrUnder",
+      "value": "CTR underperformers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptGroupBoth",
+      "value": "In both",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptGrpSearch",
+      "value": "Search only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptGrpSitemap",
+      "value": "Sitemap only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptIndexCov",
+      "value": "Index coverage signals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptIndexDesc",
+      "value": "Compare index snapshot, sitemap, and GSC pages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptLimit",
+      "value": "Limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptMinImpr",
+      "value": "Min impressions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoCandidates",
+      "value": "No opportunities meet the thresholds in this window.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoGSC",
+      "value": "No query+page collection yet; sync traffic first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoMetrics",
+      "value": "Rows missing fields or metrics were skipped, not treated as zero.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoPrevious",
+      "value": "No previous-window daily data, so no comparison.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoReport",
+      "value": "No report selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoResult",
+      "value": "No report result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoRows",
+      "value": "No matching result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoRuns",
+      "value": "No report runs yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoSitemap",
+      "value": "No sitemap URLs yet; sync a sitemap.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoSnapshot",
+      "value": "No Page Indexing snapshot; indexed counts are not inferred.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptObserved",
+      "value": "Observed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptOverview",
+      "value": "Search performance overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptOverviewDesc",
+      "value": "Current window totals and next reports.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptPartial",
+      "value": "Source collection is partial; conclusions cover returned rows only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptProvenance",
+      "value": "Provenance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptQuickDesc",
+      "value": "Queries at positions 4–10 with CTR below the position benchmark.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptQuickWins",
+      "value": "Page-one CTR opportunities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRecent",
+      "value": "Recent runs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptReport",
+      "value": "Report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptReports",
+      "value": "Reports & opportunities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRows",
+      "value": "Rows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRun",
+      "value": "Run report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRunAction",
+      "value": "Run",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRunFailed",
+      "value": "Report run failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptRunning",
+      "value": "Report is running",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSecondDesc",
+      "value": "Page-level opportunities at positions 10–20.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSecondPage",
+      "value": "Second-page opportunities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSnapshot",
+      "value": "Snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptStrikeDesc",
+      "value": "Queries at positions 10–20.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptStriking",
+      "value": "Queries near page one",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumCanonical",
+      "value": "Canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumClicks",
+      "value": "Clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumCtr",
+      "value": "CTR",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumEligible",
+      "value": "Eligible",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumExcluded",
+      "value": "Not indexed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumFinalURL",
+      "value": "Final URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumGap",
+      "value": "Total click gap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumImpr",
+      "value": "Impressions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumIndexed",
+      "value": "Indexed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumMinImpr",
+      "value": "Min impressions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumMs",
+      "value": "Response time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumNoindex",
+      "value": "Noindex",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumPos",
+      "value": "Avg position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumQueries",
+      "value": "Overlapping queries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumReturned",
+      "value": "Returned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumSearch",
+      "value": "Pages with search exposure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumSitemap",
+      "value": "Sitemap URLs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumStatus",
+      "value": "HTTP status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptSumTotal",
+      "value": "Total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblAudit",
+      "value": "Page rule findings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblCannibal",
+      "value": "Query and URL overlap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblCoverage",
+      "value": "URL groups",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblCtrUnder",
+      "value": "CTR underperformers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblNext",
+      "value": "Next reports",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblOverview",
+      "value": "Window metrics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblQuickWins",
+      "value": "Page-one CTR opportunities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblSearch",
+      "value": "Search-only samples",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblSecond",
+      "value": "Second-page opportunities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblSitemap",
+      "value": "Sitemap-only samples",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptTblStriking",
+      "value": "Queries near page one",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptURL",
+      "value": "URL (single-page audit)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "seoCanonBad",
+      "value": "Canonical conflict",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoCanonOther",
+      "value": "Canonical points elsewhere",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoDescLong",
+      "value": "Description too long",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoFetchFail",
+      "value": "Crawl failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoHttp4xx",
+      "value": "Page returned 4xx",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoHttp5xx",
+      "value": "Page returned 5xx",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoJsContent",
+      "value": "JS-dependent content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoMultiH1",
+      "value": "Multiple H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoCanonical",
+      "value": "Missing canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoDesc",
+      "value": "Missing meta description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoFollow",
+      "value": "Links nofollow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoH1",
+      "value": "Missing H1",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoIndex",
+      "value": "Page noindex",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoLang",
+      "value": "Missing page language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoTitle",
+      "value": "Missing title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoNoViewport",
+      "value": "Missing viewport",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoRedirect",
+      "value": "Redirected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoRobotsNo",
+      "value": "Robots restricted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoSkipped",
+      "value": "Skipped non-HTML",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoSlowPage",
+      "value": "Slow response",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoTimeout",
+      "value": "Request timeout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoTitleLong",
+      "value": "Title too long",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoTitleShort",
+      "value": "Title too short",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trFieldAttrVals",
+      "value": "Attribute value display text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trFieldProdDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trFieldProdName",
+      "value": "Product name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trFieldProdSub",
+      "value": "Subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "translatable field label"
+    },
+    {
+      "key": "trfApply",
+      "value": "View",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfCanceled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCfgGoogle",
+      "value": "Configure Google sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfClicks",
+      "value": "Clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfCmpRatio",
+      "value": "Site views / GA4 views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfCmpShare",
+      "value": "GSC clicks / site visitors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfColPath",
+      "value": "Page path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/pages_compare.html"
+    },
+    {
+      "key": "trfColQuery",
+      "value": "Query",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfCrawl",
+      "value": "Crawl audit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlCancel",
+      "value": "Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlDepth",
+      "value": "Link depth",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlDetail",
+      "value": "Evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlFind",
+      "value": "Findings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlMax",
+      "value": "Max pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlNoFind",
+      "value": "No findings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlNoRun",
+      "value": "No crawl results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlNone",
+      "value": "No crawl runs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlPage",
+      "value": "Selected run",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlPages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlQueued",
+      "value": "Queued",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlRule",
+      "value": "Rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlRuns",
+      "value": "Crawl runs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlStart",
+      "value": "Start crawl",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlStarted",
+      "value": "Started",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlURL",
+      "value": "Start URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCrawlView",
+      "value": "View",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfCtr",
+      "value": "CTR",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfDay",
+      "value": "Date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/trend.html"
+    },
+    {
+      "key": "trfDays",
+      "value": "Days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDays28",
+      "value": "Last 28 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDays7",
+      "value": "Last 7 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDays90",
+      "value": "Last 90 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDimTitle",
+      "value": "Search queries & visit breakdowns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfEmpty",
+      "value": "No data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfEngaged",
+      "value": "Engaged sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfError",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfEvidence",
+      "value": "Crawl evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfFacClk",
+      "value": "GSC clicks dropped over 20% vs previous period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacCtr",
+      "value": "GSC CTR dropped over 20% vs previous period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacErr",
+      "value": "Last external sync reported an error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacGa4",
+      "value": "GA4 sessions dropped over 20% vs previous period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacImp",
+      "value": "GSC impressions dropped over 20% vs previous period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacOk",
+      "value": "No major traffic drops in this period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacPos",
+      "value": "GSC average position declined noticeably",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFacSite",
+      "value": "Site views dropped over 20% vs previous period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfGoOverview",
+      "value": "Go to traffic overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/analytics/seo.html"
+    },
+    {
+      "key": "trfGoPages",
+      "value": "Go to pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfHealth",
+      "value": "Health",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthGood",
+      "value": "Good",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthGreat",
+      "value": "Excellent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthLack",
+      "value": "Health pending data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthRisk",
+      "value": "At risk",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfHlthWatch",
+      "value": "Watch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfIdle",
+      "value": "Not synced",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfIdxCount",
+      "value": "Count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxExcluded",
+      "value": "Not indexed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxImport",
+      "value": "Import index snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxIndexed",
+      "value": "Indexed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxLastCrawl",
+      "value": "Last crawled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxNoReason",
+      "value": "No not-indexed reasons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxNoSnap",
+      "value": "No index snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxNoURLs",
+      "value": "No URL evidence imported",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxReason",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxReasons",
+      "value": "Not-indexed reasons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxRptDate",
+      "value": "Report date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxShare",
+      "value": "Share",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxSitemap",
+      "value": "Sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxState",
+      "value": "State",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxSummary",
+      "value": "Index summary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxTitle",
+      "value": "Index & coverage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxTotal",
+      "value": "Total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxURLs",
+      "value": "URL evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxUrlsJson",
+      "value": "URL evidence (JSON)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxView",
+      "value": "View URLs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfImpr",
+      "value": "Impressions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfKey",
+      "value": "Query / page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfKeyEvents",
+      "value": "Key events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfLangNone",
+      "value": "Not reported",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfLastSync",
+      "value": "Last sync",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfNoProject",
+      "value": "No site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfOk",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfPageCmp",
+      "value": "Page traffic comparison",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/pages_compare.html"
+    },
+    {
+      "key": "trfPartial",
+      "value": "Partial",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfPos",
+      "value": "Avg position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRefNone",
+      "value": "Direct / none",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRetainHint",
+      "value": "Visit detail for this window has passed retention and was purged; daily and path rollups remain valid.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRunning",
+      "value": "Syncing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSearch",
+      "value": "Search performance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/search.html"
+    },
+    {
+      "key": "trfSecGoogle",
+      "value": "Google Search & Analytics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSecSite",
+      "value": "First-party site traffic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSessions",
+      "value": "Sessions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSev",
+      "value": "Severity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSevHigh",
+      "value": "High",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSevLow",
+      "value": "Low",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSevMedium",
+      "value": "Medium",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitePV",
+      "value": "Page views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSitePaths",
+      "value": "Visited paths",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSiteRecent",
+      "value": "Recent live traffic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSiteUV",
+      "value": "Unique visitors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfSitemapDate",
+      "value": "Last modified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitemapEmpty",
+      "value": "Sitemap is empty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitemapNone",
+      "value": "Sitemap not synced",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSitemapURL",
+      "value": "Sitemap URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfSync",
+      "value": "Sync data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfSyncSitemap",
+      "value": "Sync sitemap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfTabLang",
+      "value": "Languages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTabPaths",
+      "value": "All paths",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTabRef",
+      "value": "Referrer hosts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTabUA",
+      "value": "Device classes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTitle",
+      "value": "Traffic overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTopC",
+      "value": "Top countries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTopD",
+      "value": "Top devices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTopL",
+      "value": "Top landing pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/landing.html"
+    },
+    {
+      "key": "trfTopP",
+      "value": "Top pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTopQ",
+      "value": "Top queries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTrend",
+      "value": "Daily trend",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/trend.html"
+    },
+    {
+      "key": "trfUsers",
+      "value": "Daily users",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfViews",
+      "value": "Views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfWaitSync",
+      "value": "Google properties bound. Click Sync data to fetch comparison metrics.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    },
+    {
+      "key": "trfWinAlign",
+      "value": "Comparison window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/kpis.html"
+    }
+  ]
+}

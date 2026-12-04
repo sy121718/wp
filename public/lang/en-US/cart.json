@@ -1,0 +1,222 @@
+{
+  "module": "cart",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrAddressNeed",
+      "value": "Shipping address is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartBadParam",
+      "value": "Invalid parameter",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCartFull",
+      "value": "Your cart cannot hold more items; please check out or clear it",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCartNil",
+      "value": "Your cart is empty",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCbAmount",
+      "value": "Callback amount does not match the order total",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCbNoOrd",
+      "value": "Order referenced by the callback was not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartCbSign",
+      "value": "Callback signature verification failed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartEmailBad",
+      "value": "Invalid email address",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartEmailReq",
+      "value": "Email is required so we can send your order and account details",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartInternal",
+      "value": "Something went wrong, please try again later",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartNameNeed",
+      "value": "Recipient name is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartNoItem",
+      "value": "This item is not in your cart",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartPhoneReq",
+      "value": "Contact phone is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartProjNeed",
+      "value": "Site project is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartQtyBad",
+      "value": "Quantity must be a positive integer",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartVarMiss",
+      "value": "Product variant not found or no longer available",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrCartVarNeed",
+      "value": "Product variant is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrOutOfStock",
+      "value": "Out of stock",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "ErrQtyTooMany",
+      "value": "Quantity exceeds the per-item limit",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "MsgCartCbDone",
+      "value": "Callback applied",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: applied"
+    },
+    {
+      "key": "MsgCartCbReview",
+      "value": "Payment succeeded but the order is already final; recorded for manual review",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: needs review"
+    },
+    {
+      "key": "MsgCartCbSeen",
+      "value": "Callback received",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: received"
+    },
+    {
+      "key": "MsgCartCbUnpaid",
+      "value": "The channel reported an unsuccessful payment; the order stays pending",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: unpaid"
+    },
+    {
+      "key": "MsgCbPaidBefore",
+      "value": "The order was already paid; nothing changed (idempotent hit)",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "payment callback response message: idempotent hit"
+    },
+    {
+      "key": "cartCleared",
+      "value": "Cart cleared",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "cartPayFailed",
+      "value": "Payment did not go through; your order was created, please pay later from your orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "cartUpdated",
+      "value": "Cart updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    }
+  ]
+}

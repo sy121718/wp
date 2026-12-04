@@ -1,0 +1,102 @@
+{
+  "module": "correction",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrCorrAttach",
+      "value": "The correction attachment does not exist",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "correction",
+      "remark": "internal/module/correction/enums"
+    },
+    {
+      "key": "ErrCorrDoc",
+      "value": "Document type is not registered or the document is missing",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "correction",
+      "remark": "internal/module/correction/enums"
+    },
+    {
+      "key": "ErrCorrField",
+      "value": "This field is not editable via correction, or nothing changed",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "correction",
+      "remark": "internal/module/correction/enums"
+    },
+    {
+      "key": "ErrCorrFrozen",
+      "value": "Only frozen documents are corrected this way",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "correction",
+      "remark": "internal/module/correction/enums"
+    },
+    {
+      "key": "ErrCorrNone",
+      "value": "The correction record does not exist",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "correction",
+      "remark": "internal/module/correction/enums"
+    },
+    {
+      "key": "ErrCorrReason",
+      "value": "A reason is required for a correction",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "correction",
+      "remark": "internal/module/correction/enums"
+    },
+    {
+      "key": "ErrCorrVersion",
+      "value": "Correction version conflict; refresh and retry",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "correction",
+      "remark": "internal/module/correction/enums"
+    },
+    {
+      "key": "corrHint",
+      "value": "A correction records full before/after snapshots and a reason and cannot be deleted; it does not unfreeze or undo the document.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "correction",
+      "remark": "internal/templates/admin/partials/correction_drawer.html"
+    },
+    {
+      "key": "corrHist",
+      "value": "Correction history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "correction",
+      "remark": "internal/templates/admin/partials/correction_history.html"
+    },
+    {
+      "key": "corrNoHist",
+      "value": "No corrections recorded for this document yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "correction",
+      "remark": "internal/templates/admin/partials/correction_history.html"
+    },
+    {
+      "key": "corrReason",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "correction",
+      "remark": "internal/templates/admin/partials/correction_drawer.html"
+    },
+    {
+      "key": "corrSubmit",
+      "value": "Submit correction",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "correction",
+      "remark": "internal/templates/admin/partials/correction_drawer.html"
+    }
+  ]
+}

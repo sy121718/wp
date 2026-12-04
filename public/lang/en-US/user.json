@@ -1,0 +1,1598 @@
+{
+  "module": "user",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrUsrAccLocked",
+      "value": "Account locked, please try again in %s",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrAccOff",
+      "value": "Account has been disabled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrAccPend",
+      "value": "Account is not verified yet; please check your verification email",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadActv",
+      "value": "Verification link is invalid or expired",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadCreds",
+      "value": "Incorrect account or password",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadOldPwd",
+      "value": "Current password is incorrect",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadParam",
+      "value": "Invalid parameter",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadPgSize",
+      "value": "Page size is out of the allowed range",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrBadVis",
+      "value": "Invalid profile visibility value",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrCustStBad",
+      "value": "Invalid account status value",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrEmailBad",
+      "value": "Invalid email address",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrEmailNeed",
+      "value": "Email is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrInternal",
+      "value": "Something went wrong, please try again later",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrLoginNeed",
+      "value": "Please enter your account and password",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrLogout",
+      "value": "Sign-out failed, please try again",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrLongName",
+      "value": "Username must be at most 32 characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrMailNA",
+      "value": "Verification email cannot be sent right now, please try again later",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrMailTaken",
+      "value": "Email is already registered",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrNoSession",
+      "value": "Please sign in first",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrPwdOff",
+      "value": "This account does not support password sign-in; please use a third-party account",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrSamePwd",
+      "value": "New password must differ from the current one",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrSessMiss",
+      "value": "Device not found or already removed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrSessStale",
+      "value": "Session expired, please sign in again",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrShortName",
+      "value": "Username must be at least 3 characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrShortPwd",
+      "value": "Password must be at least 8 characters",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrUserMiss",
+      "value": "User not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrUserNeed",
+      "value": "Username is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "ErrUsrUserTaken",
+      "value": "Username is already taken",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUserMissing",
+      "value": "User not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgUsrActivated",
+      "value": "Email verified",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrCustOff",
+      "value": "Account disabled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrEnabled",
+      "value": "Account enabled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrFailsClr",
+      "value": "Account was not locked; failed sign-in counter has been reset",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrLoginOk",
+      "value": "Signed in",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrLogoutOk",
+      "value": "Signed out",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrNotLocked",
+      "value": "This account is not locked; nothing to unlock",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrPrefSaved",
+      "value": "Preferences saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrProfileOk",
+      "value": "Profile saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrPwdChg",
+      "value": "Password changed; other devices have been signed out",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrRegOk",
+      "value": "Registered. Please check your inbox to verify your email",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrResetSent",
+      "value": "If that email is registered, a reset link has been sent",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "MsgUsrUnlocked",
+      "value": "Account unlocked",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "user",
+      "remark": ""
+    },
+    {
+      "key": "custAccNotLock",
+      "value": "This account is not locked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custActionAcc",
+      "value": " this account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custActionOff",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html + admin/customer_detail.html: 状态按钮动词"
+    },
+    {
+      "key": "custActionOn",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html + admin/customer_detail.html: 状态按钮动词"
+    },
+    {
+      "key": "custBadgeActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeLocked",
+      "value": "Locked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgePend",
+      "value": "Pending activation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeUnver",
+      "value": "Email unverified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBadgeVerif",
+      "value": "Email verified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custBulkDisable",
+      "value": "Disable selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量条「批量停用」按钮"
+    },
+    {
+      "key": "custBulkEnable",
+      "value": "Enable selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量条「批量启用」按钮"
+    },
+    {
+      "key": "custBulkNoneSel",
+      "value": "Bulk action: no account selected. Tick the checkboxes on the left first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "customer bulk action without selection"
+    },
+    {
+      "key": "custBulkOffAsk",
+      "value": "Disable the selected customers? They cannot sign in immediately after, and the state does not lift by itself.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量停用确认"
+    },
+    {
+      "key": "custBulkOnAsk",
+      "value": "Enable the selected customers? They can sign in again afterwards.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量启用确认"
+    },
+    {
+      "key": "custBulkStat",
+      "value": "Updated {done} customers; {skipped} were not processed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "admin/user/customer_bulk_status_result.html"
+    },
+    {
+      "key": "custBulkUnl",
+      "value": "Unlock selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量条「批量解除锁定」按钮"
+    },
+    {
+      "key": "custBulkUnlAsk",
+      "value": "Unlock the selected customers? Only the failure count and the lock time are cleared — the account status is untouched.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 批量解除锁定确认"
+    },
+    {
+      "key": "custBulkUnlock",
+      "value": "Unlocked {unlocked}, cleared failure counts for {cleared}, {noop} were not locked, {skipped} were not processed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "admin/user/customer_bulk_unlock_result.html"
+    },
+    {
+      "key": "custBuyersNote",
+      "value": "People with a paid order in this range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（区间下单客户）"
+    },
+    {
+      "key": "custCohColCoh",
+      "value": "First order month",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 表头（首单月份）"
+    },
+    {
+      "key": "custCohColFirst",
+      "value": "First month",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 列头（第 0 列）"
+    },
+    {
+      "key": "custCohColSize",
+      "value": "Size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 表头（本群人数）"
+    },
+    {
+      "key": "custCohCustNum",
+      "value": "new customers in total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页脚（人数标签）"
+    },
+    {
+      "key": "custCohEmpty",
+      "value": "No new customers in this range: either no site project exists yet, or no new customer ordered here. Try another range.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 无数据空态"
+    },
+    {
+      "key": "custCohMonthSfx",
+      "value": "mo",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 列头「+N月」的后缀"
+    },
+    {
+      "key": "custCohNoRows",
+      "value": "No new customers in this range: nobody first ordered in it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 有观测窗但没有群"
+    },
+    {
+      "key": "custCohScope",
+      "value": "Range: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页脚区间前缀"
+    },
+    {
+      "key": "custCohTitle",
+      "value": "Cohort retention",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页标题"
+    },
+    {
+      "key": "custCohTotals",
+      "value": "cohorts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 页脚（群数标签）"
+    },
+    {
+      "key": "custCohUnavail",
+      "value": "Cohort retention is temporarily unavailable (data not wired up).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_cohort.html: 端口缺席时的说明"
+    },
+    {
+      "key": "custColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColCustomer",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColRegAt",
+      "value": "Registered at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custColStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custDtlActsHead",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlBack",
+      "value": "Back to customer list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlBadLogin",
+      "value": "Failed logins",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlHeading",
+      "value": "Customer detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlLockSt",
+      "value": "Lock status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlLoginAt",
+      "value": "Last login",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlLoginIP",
+      "value": "Last login IP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlNoTitle",
+      "value": "Customer details unavailable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custDtlPeriod",
+      "value": ".",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlRegAt",
+      "value": "Registered at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlRegSrc",
+      "value": "Registered from",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlStLocked",
+      "value": "The status of this account cannot be changed here right now.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlUnlock",
+      "value": "Unlock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlUsername",
+      "value": "Login name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custEmptyDesc",
+      "value": "Customers sign themselves up on the site — the backend cannot create one for them. They appear here once registration is complete.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custEmptyHead",
+      "value": "No customers yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html: 客户列表空状态标题"
+    },
+    {
+      "key": "custFailLead",
+      "value": " (but there are still ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custFailTail",
+      "value": " failed attempts not yet cleared: a few more mistakes and the customer will be locked, click Unlock to clear the counter)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custFieldRegAt",
+      "value": "Registered from",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFieldRegTo",
+      "value": "Registered until",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFieldRfm",
+      "value": "RFM segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（RFM 分段）"
+    },
+    {
+      "key": "custFieldSeg",
+      "value": "Purchase segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（消费分段）"
+    },
+    {
+      "key": "custFieldTier",
+      "value": "Membership tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（会员等级）"
+    },
+    {
+      "key": "custFieldUser",
+      "value": "Login name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFiltRfmNA",
+      "value": "RFM segment filtering is unavailable right now (data not connected). Use other filters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer list: RFM segment dimension failed (user_page.go)"
+    },
+    {
+      "key": "custFiltSegNA",
+      "value": "Spending segment filtering is unavailable right now (data not connected). Use other filters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer list: spending segment dimension failed (user_page.go)"
+    },
+    {
+      "key": "custFiltTierCut",
+      "value": "This membership tier exceeds the filtering limit and cannot be used as a filter. Narrow it with other conditions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer list: tier dimension hit the paging cap, whole dimension fails (user_page.go)"
+    },
+    {
+      "key": "custFiltTierNA",
+      "value": "Membership tier filtering is unavailable right now. Use other filters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer list: membership tier dimension failed (user_page.go)"
+    },
+    {
+      "key": "custFilterNone",
+      "value": "Nothing here under the current filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选态空态标题（原先库中无此 key，英文界面回落中文兜底）"
+    },
+    {
+      "key": "custFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFormBadId",
+      "value": "Invalid customer id. Go back to the list and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "customer page parameter-level notice"
+    },
+    {
+      "key": "custHeading",
+      "value": "Customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custHelpLocked",
+      "value": "Locked: temporarily locked after repeated failed sign-ins; it lifts by itself when the time is up. If you are sure it is the account owner, click Unlock so they do not have to wait.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 状态列表头 .help —— 已锁定"
+    },
+    {
+      "key": "custLastLogin",
+      "value": "Last login",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custListAria",
+      "value": "Customer list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custListNoCap",
+      "value": "The customer-management capability is not wired in (an assembly problem), so only the page shell is shown. Ask a developer to confirm the user module's admin contract is injected — the page itself is fine.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custLockAuto",
+      "value": " (lifts automatically when the time is up)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockCleared",
+      "value": "Not locked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockLocked",
+      "value": "Locked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockUntil",
+      "value": " until ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custLockedUntil",
+      "value": " until ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custMbrBenefits",
+      "value": "Benefits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrDefTier",
+      "value": "Default tier (this customer has no membership assignment yet)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrDiscount",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrFailed",
+      "value": "The membership tier could not be loaded - the customer record itself is unaffected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrFreeShip",
+      "value": "Free shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrHeading",
+      "value": "Membership tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrNoPerks",
+      "value": "No benefits configured for this tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrNoProj",
+      "value": "No site project yet: membership tiers are counted per project, so select one to see it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrTier",
+      "value": "Current tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
+    },
+    {
+      "key": "custMbrUnavail",
+      "value": "The membership module is not wired up yet, so no tier is shown here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMinOrdAny",
+      "value": "Any",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（不限）"
+    },
+    {
+      "key": "custMinOrders",
+      "value": "Times ordered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 筛选标签（复购次数）"
+    },
+    {
+      "key": "custMinOrders10",
+      "value": "Ordered 10+ times",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥10）"
+    },
+    {
+      "key": "custMinOrders2",
+      "value": "Ordered 2+ times",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥2）"
+    },
+    {
+      "key": "custMinOrders3",
+      "value": "Ordered 3+ times",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥3）"
+    },
+    {
+      "key": "custMinOrders5",
+      "value": "Ordered 5+ times",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 次数选项（≥5）"
+    },
+    {
+      "key": "custNoneSel",
+      "value": "Select customers first.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "user",
+      "remark": "admin/user/customer_bulk_status_result.html"
+    },
+    {
+      "key": "custOrdHeading",
+      "value": "Order summary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdLastAt",
+      "value": "Latest order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdNoOrder",
+      "value": "This customer has not ordered anything in the current project yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdNoProj",
+      "value": "No site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custOrdNumLead",
+      "value": "Orders ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdPaidLead",
+      "value": "Counted ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdPaidTail",
+      "value": " orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdProjLink",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdSumFail",
+      "value": "The order summary cannot be read right now — the customer data itself is unaffected; open this page again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custOrdUnavail",
+      "value": "Order summary unavailable: the order module is not wired up. Customer data is unaffected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "customer detail order summary unavailable"
+    },
+    {
+      "key": "custOrderWindow",
+      "value": "Order window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customers.html"
+    },
+    {
+      "key": "custOvEmpty",
+      "value": "No customers to measure in this range: either no site project exists yet, or there are no paid orders. Try another range.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: 无数据空态"
+    },
+    {
+      "key": "custOvNew",
+      "value": "New customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（新客）"
+    },
+    {
+      "key": "custOvNewNote",
+      "value": "First order falls in this range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（新客）"
+    },
+    {
+      "key": "custOvOrdering",
+      "value": "Ordering customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（区间下单客户）"
+    },
+    {
+      "key": "custOvRebuyRate",
+      "value": "Repurchase rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（复购率）"
+    },
+    {
+      "key": "custOvRebuyers",
+      "value": "Repeat buyers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（复购客户）"
+    },
+    {
+      "key": "custOvReturning",
+      "value": "Returning customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 标签（回头客）"
+    },
+    {
+      "key": "custOvTitle",
+      "value": "Customer overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: 页标题"
+    },
+    {
+      "key": "custPhKeywShort",
+      "value": "Email / username / nickname / display name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custRebuyRtNote",
+      "value": "Repeat buyers / ordering customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（复购率）"
+    },
+    {
+      "key": "custRebuyersTip",
+      "value": "Of which new: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（复购中的新客）"
+    },
+    {
+      "key": "custRegWindow",
+      "value": "Registered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customers.html"
+    },
+    {
+      "key": "custReturnNote",
+      "value": "First order before this range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（回头客）"
+    },
+    {
+      "key": "custRfmAll",
+      "value": "Any segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（不限）"
+    },
+    {
+      "key": "custRfmColCust",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（客户）"
+    },
+    {
+      "key": "custRfmColFreq",
+      "value": "Orders in range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（区间单数）"
+    },
+    {
+      "key": "custRfmColSeg",
+      "value": "Segment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（分段）"
+    },
+    {
+      "key": "custRfmColTotal",
+      "value": "Total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（总分）"
+    },
+    {
+      "key": "custRfmDaysAgo",
+      "value": " days ago",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 距今天数后缀"
+    },
+    {
+      "key": "custRfmEmpty",
+      "value": "No customers to analyse in this range: either no site project exists yet, or there are no paid orders. Try another range.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 无数据空态"
+    },
+    {
+      "key": "custRfmLastOrd",
+      "value": "Last order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（最近下单）"
+    },
+    {
+      "key": "custRfmLow",
+      "value": "General",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（一般）"
+    },
+    {
+      "key": "custRfmLowValue",
+      "value": "General",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段名（一般）"
+    },
+    {
+      "key": "custRfmMonetary",
+      "value": "Spend in range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（区间消费）"
+    },
+    {
+      "key": "custRfmNoRows",
+      "value": "No customers in this segment for this range.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 该分段无数据"
+    },
+    {
+      "key": "custRfmPossible",
+      "value": "Potential",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段名（潜力）"
+    },
+    {
+      "key": "custRfmPromis",
+      "value": "Potential",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（潜力）"
+    },
+    {
+      "key": "custRfmRecency",
+      "value": "Since",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（距今）"
+    },
+    {
+      "key": "custRfmScope",
+      "value": "Range: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 区间回显前缀"
+    },
+    {
+      "key": "custRfmScores",
+      "value": "R / F / M",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 表头（三项分数）"
+    },
+    {
+      "key": "custRfmSegVip",
+      "value": "High value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段名（高价值）"
+    },
+    {
+      "key": "custRfmTabAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 分段徽章（全部）"
+    },
+    {
+      "key": "custRfmTitle",
+      "value": "RFM analysis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 页标题"
+    },
+    {
+      "key": "custRfmUnavail",
+      "value": "RFM analysis is unavailable right now (data not connected). Try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer RFM detail: data unavailable (user_page.go)"
+    },
+    {
+      "key": "custRfmUnnamed",
+      "value": "Customer #",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 无姓名时的兜底（后接 id）"
+    },
+    {
+      "key": "custRfmVip",
+      "value": "High value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: RFM 选项（高价值）"
+    },
+    {
+      "key": "custSegRebuy",
+      "value": "Repeat",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（复购）"
+    },
+    {
+      "key": "custSegReturn",
+      "value": "Returning",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（回头客）"
+    },
+    {
+      "key": "custSegmentAll",
+      "value": "All customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（全部）"
+    },
+    {
+      "key": "custSegmentNew",
+      "value": "New",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 分段选项（新客）"
+    },
+    {
+      "key": "custSpendLead",
+      "value": "Lifetime spend ¥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custStHelpFails",
+      "value": "Failed attempts not reset (the status is still Active): a few more failures will lock the account.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 状态列表头 .help —— 失败次数未清零"
+    },
+    {
+      "key": "custStHelpPend",
+      "value": "Pending activation: the customer has not verified their email yet — such accounts cannot sign in anyway; once the email is verified the status becomes Active, and you can decide then whether to disable it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 状态列表头 .help —— 待激活"
+    },
+    {
+      "key": "custStLocked",
+      "value": "Locked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custTierNone",
+      "value": "Any tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html: 等级选项（不限）"
+    },
+    {
+      "key": "custUnlock",
+      "value": "Unlock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customers.html"
+    },
+    {
+      "key": "custWriteNoJs",
+      "value": "Enable JavaScript to change customer status or unlock accounts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Customer JSON write"
+    },
+    {
+      "key": "regMailQueued",
+      "value": "Your account was created. Your verification email is queued for delivery. Please check your inbox.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "站点注册邮件入队回执"
+    },
+    {
+      "key": "regMailRetry",
+      "value": "Your account was created, but the verification email was not sent. Please request a new code later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "站点注册邮件未入队回执"
+    },
+    {
+      "key": "usrRegQueued",
+      "value": "The email is queued; please check your inbox shortly.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "register-done page: queued notice"
+    }
+  ]
+}

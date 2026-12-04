@@ -1,0 +1,334 @@
+{
+  "module": "knowledge",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "kbBuild",
+      "value": "Build vectors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbChunk",
+      "value": "Chunk",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbChunks",
+      "value": "Chunks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbContent",
+      "value": "Content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDeleteConfirm",
+      "value": "Deleted documents disappear from search immediately. Delete?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDependency",
+      "value": "Knowledge vector dependency is not enabled",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "internal/module/knowledge/enums/knowledge_enums.go"
+    },
+    {
+      "key": "kbDocKey",
+      "value": "Document key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocKeyPh",
+      "value": "Leave blank to generate; reuse a key to add a version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocuments",
+      "value": "Documents",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbEmbeddings",
+      "value": "Vectors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbImport",
+      "value": "Import document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbInvalid",
+      "value": "Invalid knowledge request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/knowledge/enums/knowledge_enums.go"
+    },
+    {
+      "key": "kbMissing",
+      "value": "Knowledge document not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/knowledge/enums/knowledge_enums.go"
+    },
+    {
+      "key": "kbModeFallback",
+      "value": "Keyword fallback",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbModeHybrid",
+      "value": "Hybrid search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbModeKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbModel",
+      "value": "Embedding model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoDocs",
+      "value": "No documents yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoHits",
+      "value": "No matches",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoSearch",
+      "value": "No search results yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoSpaces",
+      "value": "No vector spaces yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoVector",
+      "value": "pgvector is not enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbOffsets",
+      "value": "Offsets",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbProvider",
+      "value": "Provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSave",
+      "value": "Import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearch",
+      "value": "Search test",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearchAction",
+      "value": "Search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearchPh",
+      "value": "Enter a keyword or phrase",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearchResult",
+      "value": "Search results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSnippet",
+      "value": "Snippet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSource",
+      "value": "Source URI",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSpaceKey",
+      "value": "Space key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSpaceName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSpaceStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbTitle",
+      "value": "Knowledge base",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbUpdated",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbVector",
+      "value": "Vector spaces",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbVersion",
+      "value": "Version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    }
+  ]
+}

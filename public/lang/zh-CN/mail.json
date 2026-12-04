@@ -1,0 +1,4246 @@
+{
+  "module": "mail",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrMlAccMissing",
+      "value": "发信账号不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlAccPartial",
+      "value": "发信账号配置不完整（缺少主机 / 端口 / 发件人）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlAccountOff",
+      "value": "发信账号已停用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlAutoMiss",
+      "value": "自动化流程不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadCond",
+      "value": "节点 {node}: 条件不合法: {reason}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.badCondition"
+    },
+    {
+      "key": "ErrMlBadEntry",
+      "value": "入口节点不存在: {node}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.entryNotExist"
+    },
+    {
+      "key": "ErrMlBadGraph",
+      "value": "流程定义不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadParam",
+      "value": "参数不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadTrigger",
+      "value": "触发方式不合法",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlBadTrkLink",
+      "value": "链接无效或已过期",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "mail/inbound/http: 点击追踪端点 /_t/c/{token} 验签失败或链接过期（访客面短句）"
+    },
+    {
+      "key": "ErrMlBadUnsub",
+      "value": "退订链接无效或已过期",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "mail/inbound/http: 退订端点 /_t/u/{token} 失败（token 无效 / 联系人查不到 / 写库失败，原文只进日志）"
+    },
+    {
+      "key": "ErrMlCampLocked",
+      "value": "只有草稿状态的活动可以修改",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCampMiss",
+      "value": "活动不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCampNoRcpt",
+      "value": "投递目标为 0 人，无法发送",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCampSends",
+      "value": "活动正在发送中，无法删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCipherNA",
+      "value": "邮箱密码无法解密：加密密钥可能已变更，请重新填写密码",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCtMailUsed",
+      "value": "该邮箱已存在：同一个人不用建两条；若只是换了地址，请直接编辑已有联系人。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "service/mail_contact_save.go: 新建 / 改邮箱撞 lower(email) 唯一索引"
+    },
+    {
+      "key": "ErrMlCtMissing",
+      "value": "联系人不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlCtTagEmpty",
+      "value": "请至少填一个要加上或去掉的标签。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "service/mail_contact_tag.go: 批量打标签时加与减都为空"
+    },
+    {
+      "key": "ErrMlCycle",
+      "value": "流程里有环: {path}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.cycle"
+    },
+    {
+      "key": "ErrMlEdgeNoTgt",
+      "value": "节点 {from} 指向了不存在的节点 {to}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.edgeTargetMissing"
+    },
+    {
+      "key": "ErrMlEmailBad",
+      "value": "邮箱格式不正确",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlEmailNeed",
+      "value": "邮箱不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlEntryMiss",
+      "value": "没有指定入口节点",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.entryMissing"
+    },
+    {
+      "key": "ErrMlGraphEmpty",
+      "value": "流程定义不能为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.graphEmpty"
+    },
+    {
+      "key": "ErrMlGraphJSON",
+      "value": "流程定义的 JSON 解析失败: {reason}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.requestNotJSON"
+    },
+    {
+      "key": "ErrMlImpEmpty",
+      "value": "导入内容为空",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlImportSize",
+      "value": "导入内容过大",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlInternal",
+      "value": "操作失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/mail/enums/mail_enums.go"
+    },
+    {
+      "key": "ErrMlNeed2Arms",
+      "value": "节点 {node}: 条件分支需要 yes 与 no 两条出边",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needTwoArms"
+    },
+    {
+      "key": "ErrMlNeedCond",
+      "value": "节点 {node}: 条件分支需要至少一个条件",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needCondition"
+    },
+    {
+      "key": "ErrMlNeedCons",
+      "value": "置为「已订阅」必须填写同意来源：谁在什么时候声明过同意，是这条名单的合规依据。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "service/mail_contact_save.go: 新建 / 编辑置为已订阅但没写同意来源"
+    },
+    {
+      "key": "ErrMlNeedMins",
+      "value": "节点 {node}: 等待节点需要正数的 minutes",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needMinutes"
+    },
+    {
+      "key": "ErrMlNeedTagAct",
+      "value": "节点 {node}: 标签节点需要 add 或 remove",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needTagAction"
+    },
+    {
+      "key": "ErrMlNeedTpl",
+      "value": "节点 {node}: 发信节点需要 template_key",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needTemplate"
+    },
+    {
+      "key": "ErrMlNeedVars",
+      "value": "节点 {node}: 分流转需要 2–5 个变体",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needVariants"
+    },
+    {
+      "key": "ErrMlNeedWhURL",
+      "value": "节点 {node}: 回调节点需要 https 地址",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.needWebhookURL"
+    },
+    {
+      "key": "ErrMlNoCryptKey",
+      "value": "未配置敏感数据加密密钥（config.yaml 的 app.secret），无法保存邮箱密码",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlNoNode",
+      "value": "流程里至少要有一个节点",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.noNode"
+    },
+    {
+      "key": "ErrMlNoNodeKey",
+      "value": "存在没有 key 的节点",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.nodeKeyMissing"
+    },
+    {
+      "key": "ErrMlNoRoute",
+      "value": "有节点从入口走不到: {nodes}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.unreachable"
+    },
+    {
+      "key": "ErrMlNodeKeyDup",
+      "value": "节点 key 重复: {node}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.nodeKeyDuplicate"
+    },
+    {
+      "key": "ErrMlNodeTypUnk",
+      "value": "节点 {node}: 未知节点类型: {type}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.unknownNodeType"
+    },
+    {
+      "key": "ErrMlNotGraph",
+      "value": "流程定义不是合法的图结构: {reason}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.notGraph"
+    },
+    {
+      "key": "ErrMlOutletMiss",
+      "value": "节点 {node}: 缺少出口 {outlet}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.outletMissing"
+    },
+    {
+      "key": "ErrMlRunExists",
+      "value": "该联系人已在此流程中",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlRunMissing",
+      "value": "自动化实例不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlSuppressed",
+      "value": "该地址在抑制名单中，不允许发送",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlTplMissing",
+      "value": "邮件模板不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlTplSyntax",
+      "value": "模板语法错误",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "ErrMlUnkOutlet",
+      "value": "节点 {node}: 未知出口名: {outlet}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.unknownOutlet"
+    },
+    {
+      "key": "ErrMlVarWeight",
+      "value": "节点 {node}: 变体权重之和必须是 100（当前 {weight}）",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.variantWeightBad"
+    },
+    {
+      "key": "ErrMlVariantDup",
+      "value": "节点 {node}: 变体 id 重复: {variant}",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.variantDuplicate"
+    },
+    {
+      "key": "ErrMlWhDenied",
+      "value": "节点 {node}: 回调地址不允许指向内网",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.detail.webhookDenied"
+    },
+    {
+      "key": "MsgMailFailed",
+      "value": "操作失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgMlAllDone",
+      "value": "已%s %s 个%s。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "邮件批量写操作全部成功回执（mail_err.go mailBulkAllDoneMsg）"
+    },
+    {
+      "key": "MsgMlAllSkipped",
+      "value": "0 个%s被%s：%s 个被跳过（不存在或被服务端拒绝）。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "邮件批量写操作全部跳过回执（mailBulkAllSkippedMsg）"
+    },
+    {
+      "key": "MsgMlAutoStart",
+      "value": "已加入流程",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlAutoTick",
+      "value": "已补投 %s 个到点实例",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "手工补投一轮延时实例的回执（mailAutomationTickMsg）"
+    },
+    {
+      "key": "MsgMlCampIDNeed",
+      "value": "请先从活动列表选择一条活动，再查看它的报表。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "缺 campaignId 的引导（mailCampaignIDRequiredMsg）"
+    },
+    {
+      "key": "MsgMlCampStart",
+      "value": "活动已开始发送",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlCtStBad",
+      "value": "目标状态不合法，本次没有处理任何联系人。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "批量改联系人状态：目标状态不在受控取值里（mailContactStatusBadMsg）"
+    },
+    {
+      "key": "MsgMlDeleteOk",
+      "value": "删除成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlImpSuccess",
+      "value": "导入完成",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlPartial",
+      "value": "已%s %s 个%s，另有 %s 个被跳过（不存在或被服务端拒绝）。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "邮件批量写操作部分成功回执（mailBulkPartialMsg）"
+    },
+    {
+      "key": "MsgMlRunIDNeed",
+      "value": "请先从实例列表选择一条实例，再查看它的排障详情。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "缺 runId 的引导（mailRunIDRequiredMsg）"
+    },
+    {
+      "key": "MsgMlSaveOk",
+      "value": "保存成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlSendOk",
+      "value": "发送成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlTestSent",
+      "value": "测试邮件已发送",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "MsgMlTplFailed",
+      "value": "读取模板列表失败，本次没有删除任何模板。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "模板列表取数失败：本次批量删除没有执行（mailTemplateListFailedMsg）"
+    },
+    {
+      "key": "MsgMlUnsubBody",
+      "value": "%s 不会再收到我们的营销邮件。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功页正文，%s = 收件人邮箱（Go 侧 ReplaceAll 注入）"
+    },
+    {
+      "key": "MsgMlUnsubNote",
+      "value": "事务类邮件（如密码重置、订单通知）不受影响。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功页补充说明（退订只影响营销邮件）"
+    },
+    {
+      "key": "MsgMlUnsubTitle",
+      "value": "已退订",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功页标题（<title> 与 <h2> 共用）"
+    },
+    {
+      "key": "mail1ClickMiss",
+      "value": "缺少 One-Click 退订参数",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "mail/inbound/http: RFC 8058 One-Click 退订缺少 List-Unsubscribe 参数"
+    },
+    {
+      "key": "mailAccBounce",
+      "value": "退信率熔断阈值 %（0 = 不启用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 发送风控熔断"
+    },
+    {
+      "key": "mailAccDaily",
+      "value": "每日上限（0 = 不限制）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 发送风控日限"
+    },
+    {
+      "key": "mailAccDelDone",
+      "value": "已删除 {count} 个发信账号。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccDelNone",
+      "value": "没有账号被删除：{skipped} 个不存在或已被服务端拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccDelPart",
+      "value": "已删除 {done} 个发信账号，另有 {skipped} 个被跳过（不存在或已被服务端拒绝）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccGap",
+      "value": "同域最小间隔秒（0 = 不启用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 发送风控同域间隔"
+    },
+    {
+      "key": "mailAccNoneSel",
+      "value": "没有勾选任何发信账号，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_result.html"
+    },
+    {
+      "key": "mailAccPaused",
+      "value": "账号已暂停：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 风控暂停状态"
+    },
+    {
+      "key": "mailAccProvider",
+      "value": "投递方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: provider 切换"
+    },
+    {
+      "key": "mailAccResume",
+      "value": "恢复发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail.html: 熔断恢复"
+    },
+    {
+      "key": "mailAccResumeOk",
+      "value": "恢复该账号的发送？请确认退信率已回落。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail.html: 熔断恢复确认"
+    },
+    {
+      "key": "mailAccTestSent",
+      "value": "测试邮件已发送到 {email}。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_tested.html"
+    },
+    {
+      "key": "mailAutoDelDone",
+      "value": "已删除 {count} 个自动化流程。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoDelNone",
+      "value": "没有流程被删除：{skipped} 个不存在或已被服务端拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoDelPart",
+      "value": "已删除 {done} 个自动化流程，另有 {skipped} 个被跳过（不存在或已被服务端拒绝）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoNoneSel",
+      "value": "没有勾选任何流程，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_result.html"
+    },
+    {
+      "key": "mailAutoStSet",
+      "value": "流程状态已更新为 {status}。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_status.html"
+    },
+    {
+      "key": "mailAutoTick",
+      "value": "已补投 {count} 个到点实例。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_tick.html"
+    },
+    {
+      "key": "mailBatchReject",
+      "value": "整批未执行：有条目不能处理，请按明细修正后重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "mailBlockAcct",
+      "value": "账号不可用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailBlockBase",
+      "value": "缺少站点基址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailBlockNoAud",
+      "value": "没有受众",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailBlockNoTpl",
+      "value": "缺少模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 活动阻断原因"
+    },
+    {
+      "key": "mailCampAt",
+      "value": "定时发送（留空立即发送）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 定时时间输入"
+    },
+    {
+      "key": "mailCampCancel",
+      "value": "取消定时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 取消定时"
+    },
+    {
+      "key": "mailCampPlan",
+      "value": "启动 / 定时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 启动或定时入口"
+    },
+    {
+      "key": "mailCampSch",
+      "value": "已定时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 定时活动状态徽标"
+    },
+    {
+      "key": "mailCampSeg",
+      "value": "目标分群（留空 = 全部已订阅）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCampSegCnt",
+      "value": "（约 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCampSegCnt2",
+      "value": " 人）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCampSegCol",
+      "value": "目标分群",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailCancelOk",
+      "value": "取消该活动的定时？活动退回草稿，不会发送。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaigns.html: 取消定时确认"
+    },
+    {
+      "key": "mailCaptchaBad",
+      "value": "验证码错误或已过期",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "mail/service: 公共订阅验证码"
+    },
+    {
+      "key": "mailCmpDelDone",
+      "value": "已删除 {count} 个活动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpDelNone",
+      "value": "没有活动被删除：{skipped} 个不存在、正在发送或已被服务端拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpDelPart",
+      "value": "已删除 {done} 个活动，另有 {skipped} 个被跳过（不存在、正在发送或已被服务端拒绝）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpNoneSel",
+      "value": "没有勾选任何活动，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_result.html"
+    },
+    {
+      "key": "mailCmpStarted",
+      "value": "活动已开始发送，目标 {total} 人；进度可在下方列表刷新查看。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_campaign_started.html"
+    },
+    {
+      "key": "mailCsvBad",
+      "value": "CSV 内容无法解析，请检查格式后重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "mailCtcDelDone",
+      "value": "已删除 {count} 个联系人。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcDelNone",
+      "value": "没有联系人被删除：{skipped} 个不存在或已被服务端拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcDelPart",
+      "value": "已删除 {done} 个联系人，另有 {skipped} 个被跳过（不存在或已被服务端拒绝）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcNoneSel",
+      "value": "没有勾选任何联系人，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_result.html"
+    },
+    {
+      "key": "mailCtcStDone",
+      "value": "已把 {count} 个联系人的状态更新为目标状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_bulk_status.html"
+    },
+    {
+      "key": "mailCtcStNone",
+      "value": "没有联系人被更新：{skipped} 个不存在或已被服务端拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_bulk_status.html"
+    },
+    {
+      "key": "mailCtcStPart",
+      "value": "已更新 {done} 个联系人的状态，另有 {skipped} 个被跳过（不存在或已被服务端拒绝）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_bulk_status.html"
+    },
+    {
+      "key": "mailCtcStSaved",
+      "value": "联系人状态已更新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_status.html"
+    },
+    {
+      "key": "mailCtcTagDone",
+      "value": "已为 {count} 个联系人更新标签。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_tag_result.html"
+    },
+    {
+      "key": "mailCtcTagNone",
+      "value": "没有联系人被打上标签：{skipped} 个不存在或已被服务端拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_tag_result.html"
+    },
+    {
+      "key": "mailCtcTagPart",
+      "value": "已为 {done} 个联系人更新标签，另有 {skipped} 个被跳过（不存在或已被服务端拒绝）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_contact_tag_result.html"
+    },
+    {
+      "key": "mailImpDone",
+      "value": "导入完成：新增 {imported}，更新 {updated}，跳过 {skipped}，抑制名单命中 {suppressed}，非法 {bad}。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_import_result.html"
+    },
+    {
+      "key": "mailListGone",
+      "value": "列表不存在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailNoBaseURL",
+      "value": "未配置站点基址，无法生成追踪与退订链接",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "mail/service: 营销发送缺少 WP_SITE_BASE_URL"
+    },
+    {
+      "key": "mailOptInDone",
+      "value": "订阅已确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailOptInPend",
+      "value": "需要邮件确认订阅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefAll",
+      "value": "全部退订",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefLink",
+      "value": "管理订阅偏好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "fragments/mail_template_unsubscribe.jet: 偏好中心入口"
+    },
+    {
+      "key": "mailPrefList",
+      "value": "列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefOn",
+      "value": "接收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefSave",
+      "value": "保存偏好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefSaved",
+      "value": "偏好已保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefSub",
+      "value": "订阅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPrefTitle",
+      "value": "邮件订阅偏好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailPresetCart",
+      "value": "弃购提醒",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetHi",
+      "value": "欢迎邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetInv",
+      "value": "活动邀请",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetMon",
+      "value": "月度摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetNew",
+      "value": "新品上架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetNote",
+      "value": "简约通知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetOrder",
+      "value": "订单确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetSale",
+      "value": "促销活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailRiskBounce",
+      "value": "账号退信率过高，已熔断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailRiskDaily",
+      "value": "账号日发送量已达上限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailRiskDomain",
+      "value": "同一收件域发送间隔过短",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailRiskDup",
+      "value": "短时间内已向该地址发送过同一主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 发送风控原因"
+    },
+    {
+      "key": "mailSegCond",
+      "value": "条件（JSON）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegCondBad",
+      "value": "分群条件不合法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegCount",
+      "value": "人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegEmpty",
+      "value": "还没有分群",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegEst",
+      "value": "预计人数：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegHead",
+      "value": "联系人分群",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegNew",
+      "value": "新建分群",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegNotFound",
+      "value": "分群不存在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegPreview",
+      "value": "预览人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegSave",
+      "value": "保存分群",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSesAk",
+      "value": "SES Access Key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: SES Access Key"
+    },
+    {
+      "key": "mailSesRegion",
+      "value": "SES 区域（仅 SES 账号）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: SES 区域"
+    },
+    {
+      "key": "mailSesSk",
+      "value": "SES Secret Key（留空不改）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: SES Secret Key"
+    },
+    {
+      "key": "mailTplConflict",
+      "value": "模板已被他人修改，请刷新后再保存",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "mail/service: 模板乐观锁冲突"
+    },
+    {
+      "key": "mailTplDelDone",
+      "value": "已删除 {count} 个邮件模板。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTplDelNone",
+      "value": "没有模板被删除：{skipped} 个不存在或已被服务端拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTplDelPart",
+      "value": "已删除 {done} 个邮件模板，另有 {skipped} 个被跳过（不存在或已被服务端拒绝）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTplNoneSel",
+      "value": "没有勾选任何邮件模板，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "mail",
+      "remark": "admin/mail/mail_template_result.html"
+    },
+    {
+      "key": "mailTrgSegJoin",
+      "value": "加入分群",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/enums: 自动化触发器"
+    },
+    {
+      "key": "mailTrgUnsub",
+      "value": "全部退订",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/enums: 自动化触发器"
+    },
+    {
+      "key": "mailUnsubDone",
+      "value": "%s 不会再收到我们的营销邮件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/inbound/http: 退订成功提示"
+    },
+    {
+      "key": "mailUnsubLink",
+      "value": "退订此邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "fragments/mail_template_unsubscribe.jet: 营销邮件底部退订链接"
+    },
+    {
+      "key": "mailWhKey",
+      "value": "回调签名密钥（webhook）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: webhook 密钥"
+    },
+    {
+      "key": "mailWhUrl",
+      "value": "回调地址：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: webhook 地址展示"
+    },
+    {
+      "key": "mlABTestHint",
+      "value": "按权重把联系人分到不同变体（2–5 个，权重和 100）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.ab_test.hint"
+    },
+    {
+      "key": "mlABTestLabel",
+      "value": "A/B 分流",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.ab_test.label"
+    },
+    {
+      "key": "mlAccActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccActionTest",
+      "value": "测试发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccAskDelete",
+      "value": "删除该发信账号？正在用它发信的邮件会失败。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccBulkDelAsk",
+      "value": "删除选中的发信账号？此操作不可撤销。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail.html: 发信账号批量条删除确认"
+    },
+    {
+      "key": "mlAccColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColFrom",
+      "value": "发件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColHost",
+      "value": "服务器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColPurpose",
+      "value": "用途",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccColPwd",
+      "value": "密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccDefBadge",
+      "value": "默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccEditFull",
+      "value": "编辑发信账号：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccEmptyTitle",
+      "value": "还没有发信账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccFormCrypto",
+      "value": "加密",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormFromNm",
+      "value": "发件人名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormHost",
+      "value": "服务器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormNew",
+      "value": "新建发信账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAccFormPhPwd",
+      "value": "更新时留空表示不改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormPort",
+      "value": "端口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormPwd",
+      "value": "密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormRate",
+      "value": "每小时上限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormSave",
+      "value": "保存账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFormUser",
+      "value": "用户名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccFromEmail",
+      "value": "发件邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccHeading",
+      "value": "发信账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccLastCheck",
+      "value": "上次检测",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccNoCrypto",
+      "value": "不加密",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPhRcpt",
+      "value": "收件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPurpose",
+      "value": "用途",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPurposeMkt",
+      "value": "营销邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPurposeTx",
+      "value": "事务邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPwdSet",
+      "value": "已配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPwdUnset",
+      "value": "未配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccReplyTo",
+      "value": "回复地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccSetDefault",
+      "value": "设为默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAutoActionOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoAskDelete",
+      "value": "删除流程？进行中的实例会先停止。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoBulkDelQ",
+      "value": "删除选中的流程？进行中的实例会先停止。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_automation.html: 批量删除流程的确认文案"
+    },
+    {
+      "key": "mlAutoById",
+      "value": "按流程 id 筛：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoByStatus",
+      "value": "按状态筛：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColActs",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColDetail",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColNode",
+      "value": "当前 / 下一节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoColTrig",
+      "value": "触发方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoEditNone",
+      "value": "（不用这行）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_edit.row.none"
+    },
+    {
+      "key": "mlAutoEmptyHead",
+      "value": "还没有流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAutoFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoFilterAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoHeading",
+      "value": "自动化流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoListHead",
+      "value": "流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNewLink",
+      "value": "新建流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNextRun",
+      "value": "下次继续",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumRun",
+      "value": "运行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumStop",
+      "value": "已停止",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoNumWait",
+      "value": "等待中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoPause",
+      "value": "暂停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoRunLink",
+      "value": "排障",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoRunsEmpty",
+      "value": "还没有实例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAutoRunsHead",
+      "value": "运行实例（排障）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStActive",
+      "value": "启用中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStChanged",
+      "value": "状态已更新为 {status}。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail automation status changed notice ({status} = localized status label)"
+    },
+    {
+      "key": "mlAutoStDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStPaused",
+      "value": "已暂停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoStUnknown",
+      "value": "未知状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail automation status notice: unknown status"
+    },
+    {
+      "key": "mlAutoTick",
+      "value": "补投延时实例（扫一轮到点的）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTotalLead",
+      "value": "（共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTotalTail",
+      "value": " 条）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTrigEvent",
+      "value": "触发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoVersion",
+      "value": "版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlBulkTagAddPh",
+      "value": "加上标签：vip,华南",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 批量条「加上标签」占位符"
+    },
+    {
+      "key": "mlBulkTagApply",
+      "value": "批量打标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 批量打标签按钮"
+    },
+    {
+      "key": "mlBulkTagDelPh",
+      "value": "去掉标签：vip",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 批量条「去掉标签」占位符"
+    },
+    {
+      "key": "mlCampAllClicks",
+      "value": "点击次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampBack",
+      "value": "返回群发活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampBounced",
+      "value": "退信",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampClickEvts",
+      "value": "点击次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColClick",
+      "value": "点击",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColCts",
+      "value": "点击人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColError",
+      "value": "错误",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColLink",
+      "value": "链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColMetric",
+      "value": "指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColName",
+      "value": "姓名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColOpened",
+      "value": "打开",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColRate",
+      "value": "比率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampColSentAt",
+      "value": "发送时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampColValue",
+      "value": "数值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampComplaint",
+      "value": "投诉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampDlvHead",
+      "value": "投递与互动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampEmptyAct",
+      "value": "回群发活动页启动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html: 链接排行与收件人明细为空时的空态动作（回营销页看活动状态 / 启动）"
+    },
+    {
+      "key": "mlCampEstShort",
+      "value": "估算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampFormAcc",
+      "value": "发信账号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormSave",
+      "value": "保存活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormSubj",
+      "value": "邮件主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampFormTpl",
+      "value": "邮件模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampHeading",
+      "value": "活动报表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.campaign.heading"
+    },
+    {
+      "key": "mlCampLinksHead",
+      "value": "链接点击排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetClick",
+      "value": "点击人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetOpened",
+      "value": "打开人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetSent",
+      "value": "已送达",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetTarget",
+      "value": "目标人数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampMetUnsub",
+      "value": "退订",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampNewHead",
+      "value": "新建活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampNoLinks",
+      "value": "还没有点击数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampNoRcpts",
+      "value": "还没有投递记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampOpenEvts",
+      "value": "打开次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampRcptsHead",
+      "value": "收件人明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampStFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampStLabel",
+      "value": "状态：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampStSending",
+      "value": "发送中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampStSent",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampSubjLabel",
+      "value": "主题：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampsAllSub",
+      "value": "全部已订阅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsAskStart",
+      "value": "启动该活动？会按目标标签把已订阅的联系人分批入队发送。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampsBulkDelQ",
+      "value": "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 活动批量条删除确认"
+    },
+    {
+      "key": "mlCampsColActs",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsColProg",
+      "value": "进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsColSt",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsDelAsk",
+      "value": "删除该活动？投递记录与报表会一并消失。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampsEmpty",
+      "value": "还没有活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCampsHeading",
+      "value": "群发活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsReport",
+      "value": "报表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCanvasAria",
+      "value": "流程画布：Tab 选择节点，方向键移动位置，Enter 编辑参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasEmpty",
+      "value": "这个流程还没有节点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasFieldNm",
+      "value": "流程名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.name"
+    },
+    {
+      "key": "mlCanvasFit",
+      "value": "自动布局并回到左上角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.fit"
+    },
+    {
+      "key": "mlCanvasFitText",
+      "value": "自动布局",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.fit_label"
+    },
+    {
+      "key": "mlCanvasFreq",
+      "value": "频率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.frequency"
+    },
+    {
+      "key": "mlCanvasKey",
+      "value": "节点标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasMailOff",
+      "value": "先在「发信账号」里配置一个营销用途的 SMTP，再回来加发信节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.email_disabled"
+    },
+    {
+      "key": "mlCanvasNamePh",
+      "value": "例如：新订阅欢迎",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.name_ph"
+    },
+    {
+      "key": "mlCanvasNewTag",
+      "value": "新流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.badge.new"
+    },
+    {
+      "key": "mlCanvasNodeDel",
+      "value": "删除这个节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.delete_node"
+    },
+    {
+      "key": "mlCanvasParam",
+      "value": "参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasRedo",
+      "value": "重做（Ctrl+Shift+Z）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.redo"
+    },
+    {
+      "key": "mlCanvasSave",
+      "value": "保存结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasSavePos",
+      "value": "保存位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasTitle",
+      "value": "流程画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.title"
+    },
+    {
+      "key": "mlCanvasTrigger",
+      "value": "触发方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.field.trigger"
+    },
+    {
+      "key": "mlCanvasType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlCanvasUndo",
+      "value": "撤销（Ctrl+Z）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.undo"
+    },
+    {
+      "key": "mlCtConsSrcPh",
+      "value": "例如：本人在官网表单勾选同意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 同意来源占位符"
+    },
+    {
+      "key": "mlCtDelAsk",
+      "value": "删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 单条删除确认"
+    },
+    {
+      "key": "mlCtEditTitle",
+      "value": "编辑联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 编辑抽屉标题"
+    },
+    {
+      "key": "mlCtFormConsSrc",
+      "value": "同意来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 同意来源字段标签"
+    },
+    {
+      "key": "mlCtFormEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 行内编辑按钮"
+    },
+    {
+      "key": "mlCtFormEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 邮箱字段标签"
+    },
+    {
+      "key": "mlCtFormEmailPh",
+      "value": "name@example.com",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 邮箱占位符"
+    },
+    {
+      "key": "mlCtFormName",
+      "value": "姓名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 姓名字段标签"
+    },
+    {
+      "key": "mlCtFormNew",
+      "value": "新建联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 新建联系人抽屉按钮"
+    },
+    {
+      "key": "mlCtFormSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 抽屉保存按钮"
+    },
+    {
+      "key": "mlCtFormStHint",
+      "value": "待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 状态字段说明（与 service 的强制校验同口径）"
+    },
+    {
+      "key": "mlCtFormStatus",
+      "value": "同意状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 状态字段标签"
+    },
+    {
+      "key": "mlCtFormTags",
+      "value": "标签（逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 标签字段标签"
+    },
+    {
+      "key": "mlCtStPick",
+      "value": "（选择目标状态）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 目标状态下拉占位项"
+    },
+    {
+      "key": "mlCtStSubscribe",
+      "value": "订阅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCtStTarget",
+      "value": "目标状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 「目标状态」字段标签"
+    },
+    {
+      "key": "mlCtStUnsub",
+      "value": "退订",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCtsEmptyClear",
+      "value": "清空筛选看全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html: 联系人空态（有筛选档）的动作"
+    },
+    {
+      "key": "mlCtsNoMatch",
+      "value": "没有匹配的联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlCtsNoneYet",
+      "value": "还没有联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: unfiltered contact empty title"
+    },
+    {
+      "key": "mlCtsNumLead",
+      "value": "（共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCtsNumTail",
+      "value": " 人）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlDelayLabel",
+      "value": "等待",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.delay.label"
+    },
+    {
+      "key": "mlEmailLabel",
+      "value": "发邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.email.label"
+    },
+    {
+      "key": "mlErrPrefix",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlFreqEachTime",
+      "value": "每次触发都跑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.frequency.every_time"
+    },
+    {
+      "key": "mlFreqOnce",
+      "value": "每人只跑一次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.frequency.once"
+    },
+    {
+      "key": "mlHeading",
+      "value": "邮箱设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlImpConsLead",
+      "value": "这批人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpConsSrcPh",
+      "value": "例如：2026-09 线下展会收集，已获口头同意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpConsStrong",
+      "value": "已同意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpConsTail",
+      "value": "接收营销邮件（勾选后置为「已订阅」并记录来源）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpUpdLead",
+      "value": "已存在的联系人更新标签（",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpUpdStrong",
+      "value": "不会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImpUpdTail",
+      "value": "改动他们的同意状态）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportCntPh",
+      "value": "a@example.com&#10;b@example.com&#10;或 CSV：email,name,tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "mlImportConsSrc",
+      "value": "同意来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportContent",
+      "value": "内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportHeading",
+      "value": "导入联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportSubmit",
+      "value": "导入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportTags",
+      "value": "批量标签（逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlImportTagsPh",
+      "value": "vip,华南",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "mlListBrHint",
+      "value": "已订阅 / 待确认 / 不在名单，各走一条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.list_status_branch.hint"
+    },
+    {
+      "key": "mlListBrLabel",
+      "value": "按订阅状态分流",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.list_status_branch.label"
+    },
+    {
+      "key": "mlMiniMapTitle",
+      "value": "缩略图：点一下把视口移过去",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.mini.title"
+    },
+    {
+      "key": "mlMktBulkDelAsk",
+      "value": "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 批量删除确认"
+    },
+    {
+      "key": "mlMktBulkStAsk",
+      "value": "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 联系人批量改状态确认"
+    },
+    {
+      "key": "mlMktBulkStSend",
+      "value": "批量改状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_marketing.html: 联系人批量条「批量改状态」按钮"
+    },
+    {
+      "key": "mlMktBulkTagAdd",
+      "value": "加上标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 批量条「加上标签」输入"
+    },
+    {
+      "key": "mlMktBulkTagAsk",
+      "value": "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 批量打标签确认"
+    },
+    {
+      "key": "mlMktBulkTagRm",
+      "value": "去掉标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 批量条「去掉标签」输入"
+    },
+    {
+      "key": "mlMktComplained",
+      "value": "投诉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColActs",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColEmail",
+      "value": "邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColName",
+      "value": "姓名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColSrc",
+      "value": "来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColSt",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtColTags",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtConsSrc",
+      "value": "同意来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktCtHeading",
+      "value": "联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktErrPrefix",
+      "value": "上一次操作未完成：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktFilterKeyw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlMktFilterSt",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlMktFilterTags",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 标签筛选标签"
+    },
+    {
+      "key": "mlMktPhKeyword",
+      "value": "邮箱或姓名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktPhTags",
+      "value": "例如 vip（多个用逗号分隔）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail_contacts.html: 标签筛选占位符"
+    },
+    {
+      "key": "mlMktProgFailed",
+      "value": " / 失败 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktProgSent",
+      "value": "成功 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktProgTarget",
+      "value": " / 目标 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStBounced",
+      "value": "硬退信",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStUnsub",
+      "value": "已退订",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStatusAll",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStatusPend",
+      "value": "待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlMktStatusSub",
+      "value": "已订阅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlNodeDelayHint",
+      "value": "等待若干分钟再继续",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.delay.hint"
+    },
+    {
+      "key": "mlNodeEmailHint",
+      "value": "用某个邮件模板发一封信",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.email.hint"
+    },
+    {
+      "key": "mlNodeEndHint",
+      "value": "流程到此结束，不需要参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.end.hint"
+    },
+    {
+      "key": "mlNodeEndLabel",
+      "value": "结束",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.end.label"
+    },
+    {
+      "key": "mlNodeHint",
+      "value": "条件满足走 yes，不满足走 no",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.filter.hint"
+    },
+    {
+      "key": "mlNodeLabel",
+      "value": "条件分支",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.filter.label"
+    },
+    {
+      "key": "mlNodeTagHint",
+      "value": "给联系人加标签或减标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.tag.hint"
+    },
+    {
+      "key": "mlNodeTagLabel",
+      "value": "打标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.tag.label"
+    },
+    {
+      "key": "mlNodeTrigHint",
+      "value": "流程从这里开始，不需要参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.trigger.hint"
+    },
+    {
+      "key": "mlNodeTrigLabel",
+      "value": "入口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.trigger.label"
+    },
+    {
+      "key": "mlPaletteAria",
+      "value": "可添加的节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.palette.aria"
+    },
+    {
+      "key": "mlPaletteHead",
+      "value": "添加节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_canvas.palette.head"
+    },
+    {
+      "key": "mlRcptNumLead",
+      "value": "（共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlRcptNumTail",
+      "value": " 条）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlRelAutomation",
+      "value": "自动化流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlRunAbVariant",
+      "value": "命中变体 {variant}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.abVariant"
+    },
+    {
+      "key": "mlRunAutoGone",
+      "value": "流程已被删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.automationDeleted"
+    },
+    {
+      "key": "mlRunBasicHead",
+      "value": "基本信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunBranchNo",
+      "value": "条件不满足，走 no 分支",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.branchNo"
+    },
+    {
+      "key": "mlRunBranchOut",
+      "value": "按状态走 {outlet} 分支",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.branchOut"
+    },
+    {
+      "key": "mlRunBranchYes",
+      "value": "条件满足，走 yes 分支",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.branchYes"
+    },
+    {
+      "key": "mlRunCondMiss",
+      "value": "条件分支没有条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.condMissing"
+    },
+    {
+      "key": "mlRunCondNoTag",
+      "value": "has_tag 条件缺少标签名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.condTagMissing"
+    },
+    {
+      "key": "mlRunCondUnk",
+      "value": "未知条件: {condition}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.condUnknown"
+    },
+    {
+      "key": "mlRunCtMissing",
+      "value": "联系人不存在",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.contactMissing"
+    },
+    {
+      "key": "mlRunDefInvalid",
+      "value": "流程定义不合法: {reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.definitionInvalid"
+    },
+    {
+      "key": "mlRunDelayNext",
+      "value": "等待 {minutes} 分钟后继续",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.delayContinue"
+    },
+    {
+      "key": "mlRunDidTag",
+      "value": "加标签 {added}，去标签 {removed}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.tagsApplied"
+    },
+    {
+      "key": "mlRunEmailSent",
+      "value": "已发信",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSent"
+    },
+    {
+      "key": "mlRunEmailSupp",
+      "value": "地址在抑制名单中，未发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSuppressed"
+    },
+    {
+      "key": "mlRunEnded",
+      "value": "流程结束",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.ended"
+    },
+    {
+      "key": "mlRunEntryNode",
+      "value": "流程入口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.entryNode"
+    },
+    {
+      "key": "mlRunNextAt",
+      "value": "下次继续",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunNodeMiss",
+      "value": "节点不存在: {node}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.nodeMissing"
+    },
+    {
+      "key": "mlRunNodeTypUnk",
+      "value": "未知节点类型: {type}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.unknownNodeType"
+    },
+    {
+      "key": "mlRunNumLead",
+      "value": "共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlRunNumTail",
+      "value": " 个实例。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlRunOutletMiss",
+      "value": "节点 {node} 缺少出口 {outlet}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.outletMissing"
+    },
+    {
+      "key": "mlRunProgDone",
+      "value": "已执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunProgMid",
+      "value": " / 流程共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunProgTail",
+      "value": " 个节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunReplyStop",
+      "value": "联系人已回信，流程退出",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.stoppedByReply"
+    },
+    {
+      "key": "mlRunSendFailed",
+      "value": "发信失败: {reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.sendFailed"
+    },
+    {
+      "key": "mlRunSentSubj",
+      "value": "已发信（主题覆盖: {subject}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSentSubject"
+    },
+    {
+      "key": "mlRunStepsOver",
+      "value": "流程执行步数超过上限，可能存在环",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.stepsExceeded"
+    },
+    {
+      "key": "mlRunSuppSubj",
+      "value": "地址在抑制名单中，未发送（主题覆盖: {subject}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.emailSuppressedSubject"
+    },
+    {
+      "key": "mlRunTimeEmpty",
+      "value": "还没有执行记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlRunTimeHead",
+      "value": "节点时间线",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunTimeTry",
+      "value": "刷新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html: 执行记录为空时的空态动作（任务还没跑到，刷新看进度）"
+    },
+    {
+      "key": "mlRunTriggered",
+      "value": "触发进入流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.triggerEntered"
+    },
+    {
+      "key": "mlRunUIBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIColNode",
+      "value": "节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIColTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIColType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIHeading",
+      "value": "实例排障",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIResult",
+      "value": "结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowAuto",
+      "value": "流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowCt",
+      "value": "联系人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowError",
+      "value": "错误",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowNode",
+      "value": "当前 / 下一节点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowProg",
+      "value": "进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowSpan",
+      "value": "开始 / 结束",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowSt",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUIRowTrig",
+      "value": "由什么触发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation_run.html"
+    },
+    {
+      "key": "mlRunUnsetTime",
+      "value": "（未设定时间）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.whenUnset"
+    },
+    {
+      "key": "mlRunWebhookOk",
+      "value": "回调已发出（HTTP {status}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookOk"
+    },
+    {
+      "key": "mlRunWhDenied",
+      "value": "回调地址指向内网，已拒绝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookDenied"
+    },
+    {
+      "key": "mlRunWhFailed",
+      "value": "回调失败: {reason}（流程继续）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookFailed"
+    },
+    {
+      "key": "mlRunWhNoURL",
+      "value": "回调节点没有配置地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.webhookNoUrl"
+    },
+    {
+      "key": "mlRunWhyDone",
+      "value": "已完成（共执行 {count} 个节点）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.completed"
+    },
+    {
+      "key": "mlRunWhyFailed",
+      "value": "失败于节点 {node}：{reason}（修正后可重新触发）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.failed"
+    },
+    {
+      "key": "mlRunWhyRunning",
+      "value": "进行中，正在处理节点 {node}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.running"
+    },
+    {
+      "key": "mlRunWhyStopWhy",
+      "value": "已停止：{reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.stoppedReason"
+    },
+    {
+      "key": "mlRunWhyStopped",
+      "value": "已停止",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.stopped"
+    },
+    {
+      "key": "mlRunWhyUnkSt",
+      "value": "状态未知：{status}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.unknownStatus"
+    },
+    {
+      "key": "mlRunWhyWaiting",
+      "value": "等待中，将在 {when} 继续（下一个节点 {node}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.waiting"
+    },
+    {
+      "key": "mlRunWhyWhyUnk",
+      "value": "原因未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.run.explain.reasonUnknown"
+    },
+    {
+      "key": "mlTestCfg",
+      "value": "测试邮件发送失败（配置问题，需人工处理），详情见服务端日志。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: configuration problem"
+    },
+    {
+      "key": "mlTestMailHtml",
+      "value": "<div style=\"font-family:system-ui,sans-serif;line-height:1.6\"><h2>邮件配置连通性测试</h2><p>如果你看到这封邮件，说明发信账号的配置可用：</p><ul><li>SMTP 连接与认证通过</li><li>中文主题编码正常</li><li>HTML 与纯文本正文正常</li></ul><p style=\"color:#888;font-size:13px\">本邮件由后台「测试发送」触发。</p></div>",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail.test.mailHtml"
+    },
+    {
+      "key": "mlTestMailSubj",
+      "value": "go_wp 邮件配置测试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTestMailText",
+      "value": "邮件配置连通性测试\n\n如果你看到这封邮件，说明发信账号的配置可用：\n- SMTP 连接与认证通过\n- 中文主题编码正常\n- 纯文本正文正常\n\n本邮件由后台「测试发送」触发。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTestPermanent",
+      "value": "测试邮件发送失败（被对方永久拒绝），详情见服务端日志。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: permanently rejected"
+    },
+    {
+      "key": "mlTestTemporary",
+      "value": "测试邮件发送失败（可重试的临时故障），详情见服务端日志。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: temporary failure"
+    },
+    {
+      "key": "mlTestUnknown",
+      "value": "测试邮件发送失败（未分类），详情见服务端日志。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "mail test send failed: unclassified"
+    },
+    {
+      "key": "mlTplAskDelete",
+      "value": "删除该模板？用到它的邮件会发不出去。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplAttrsPane",
+      "value": "属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.attrs"
+    },
+    {
+      "key": "mlTplBulkDelAsk",
+      "value": "删除选中的邮件模板？用到它们的邮件会发不出去。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail/mail.html: 邮件模板批量条删除确认"
+    },
+    {
+      "key": "mlTplCanvasAria",
+      "value": "选中块的子块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.canvas.aria"
+    },
+    {
+      "key": "mlTplCanvasPane",
+      "value": "画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.canvas"
+    },
+    {
+      "key": "mlTplColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColKey",
+      "value": "标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColLocale",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplColSubject",
+      "value": "主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplEdBack",
+      "value": "返回模板列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.back"
+    },
+    {
+      "key": "mlTplEdFieldKey",
+      "value": "标识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.key"
+    },
+    {
+      "key": "mlTplEdFieldNm",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.name"
+    },
+    {
+      "key": "mlTplEdHeading",
+      "value": "模板编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.heading"
+    },
+    {
+      "key": "mlTplEdLocale",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.locale"
+    },
+    {
+      "key": "mlTplEdPaneTree",
+      "value": "结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.tree"
+    },
+    {
+      "key": "mlTplEdPhLocale",
+      "value": "留空 = 通用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.ph.locale"
+    },
+    {
+      "key": "mlTplEdRedo",
+      "value": "重做（Ctrl+Shift+Z）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.redo"
+    },
+    {
+      "key": "mlTplEdSave",
+      "value": "保存并更新预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.save"
+    },
+    {
+      "key": "mlTplEdSubject",
+      "value": "主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.subject"
+    },
+    {
+      "key": "mlTplEdTitle",
+      "value": "模板编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.title"
+    },
+    {
+      "key": "mlTplEdTreeAria",
+      "value": "模板块树",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.tree.aria"
+    },
+    {
+      "key": "mlTplEdUndo",
+      "value": "撤销（Ctrl+Z）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.undo"
+    },
+    {
+      "key": "mlTplEdVars",
+      "value": "变量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.field.vars"
+    },
+    {
+      "key": "mlTplEmptyTitle",
+      "value": "还没有邮件模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplFormNew",
+      "value": "新建 / 覆盖模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplHeading",
+      "value": "邮件模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplLocaleCom",
+      "value": "通用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplPrevHead",
+      "value": "邮件预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.preview.title"
+    },
+    {
+      "key": "mlTplPrevPane",
+      "value": "预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.pane.preview"
+    },
+    {
+      "key": "mlTplPrevText",
+      "value": "纯文本正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.template_editor.preview.text"
+    },
+    {
+      "key": "mlTplVariables",
+      "value": "变量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTrigCtCreated",
+      "value": "新联系人产生",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.contact_created"
+    },
+    {
+      "key": "mlTrigCtSub",
+      "value": "变为已订阅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.contact_subscribed"
+    },
+    {
+      "key": "mlTrigEmailOpen",
+      "value": "打开过营销邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.email_opened"
+    },
+    {
+      "key": "mlTrigMailClick",
+      "value": "点击过营销链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.email_clicked"
+    },
+    {
+      "key": "mlTrigManual",
+      "value": "手工添加（后台选人加入）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.manual"
+    },
+    {
+      "key": "mlTrigTagAdded",
+      "value": "被打上某个标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation.trigger.tag_added"
+    },
+    {
+      "key": "mlWebhookHint",
+      "value": "向一个 https 地址发 POST（内网地址会被拒绝）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.webhook.hint"
+    },
+    {
+      "key": "mlWebhookLabel",
+      "value": "回调",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.mail.automation_node.webhook.label"
+    }
+  ]
+}

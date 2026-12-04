@@ -1,0 +1,334 @@
+{
+  "module": "knowledge",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "kbBuild",
+      "value": "构建向量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbChunk",
+      "value": "分块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbChunks",
+      "value": "分块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbContent",
+      "value": "正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDeleteConfirm",
+      "value": "删除后检索立即不可见，确认删除？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDependency",
+      "value": "知识库向量依赖未启用",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "internal/module/knowledge/enums/knowledge_enums.go"
+    },
+    {
+      "key": "kbDocKey",
+      "value": "文档键",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocKeyPh",
+      "value": "留空自动生成；相同键追加版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocType",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbDocuments",
+      "value": "文档库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbEmbeddings",
+      "value": "向量数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbImport",
+      "value": "导入文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbInvalid",
+      "value": "知识库参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/knowledge/enums/knowledge_enums.go"
+    },
+    {
+      "key": "kbMissing",
+      "value": "知识文档不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/knowledge/enums/knowledge_enums.go"
+    },
+    {
+      "key": "kbModeFallback",
+      "value": "关键词回退",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbModeHybrid",
+      "value": "混合检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbModeKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbModel",
+      "value": "Embedding 模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoDocs",
+      "value": "还没有文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoHits",
+      "value": "没有命中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoSearch",
+      "value": "还没有检索结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoSpaces",
+      "value": "还没有向量空间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbNoVector",
+      "value": "pgvector 未启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbOffsets",
+      "value": "原文位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbProvider",
+      "value": "供应商",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSave",
+      "value": "导入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearch",
+      "value": "检索测试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearchAction",
+      "value": "检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearchPh",
+      "value": "输入关键词或短语",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSearchResult",
+      "value": "检索结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSnippet",
+      "value": "命中片段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSource",
+      "value": "来源 URI",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSpaceKey",
+      "value": "空间键",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSpaceName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSpaceStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbTitle",
+      "value": "知识库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbUpdated",
+      "value": "更新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbVector",
+      "value": "向量空间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbVersion",
+      "value": "版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/knowledge/index.html"
+    }
+  ]
+}

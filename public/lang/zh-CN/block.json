@@ -1,0 +1,654 @@
+{
+  "module": "block",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrBadBlkPreset",
+      "value": "区块预设无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
+      "key": "ErrBlkNeedParam",
+      "value": "块参数不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlkPresetNA",
+      "value": "区块预设暂不可用",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
+      "key": "ErrBlkReuseBad",
+      "value": "块复用方式不合法（仅支持 global/template）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlkVerClash",
+      "value": "该全局块已被其他人修改（当前第 %s 版），请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "block",
+      "remark": "block/service: 保存时 expectedVersion 与库中不一致（B2 迁移 676）"
+    },
+    {
+      "key": "ErrBlockBadCat",
+      "value": "块分类不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlockBadDoc",
+      "value": "块文档不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlockBadKind",
+      "value": "块类型不合法",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlockDup",
+      "value": "同名块已存在",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlockInUse",
+      "value": "全局块已被页面或主题引用，无法删除或切换为一次性复制；可强制删除（引用页面将退化为无该块）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlockMissing",
+      "value": "全局块不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlockNameReq",
+      "value": "块名称不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "ErrBlockPrjNeed",
+      "value": "缺少可作用域的站点工程，无法定位全局块的工程归属",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
+      "key": "ErrProjMissing",
+      "value": "工程不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgBlockCloned",
+      "value": "已复制块内容，副本与源块独立",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgBlockTitle",
+      "value": "全局块",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUseBlockDoc",
+      "value": "其它全局块的文档树引用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUseCntTpl",
+      "value": "内容模板引用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePageDoc",
+      "value": "页面文档树引用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePageRev",
+      "value": "页面历史修订引用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePageShell",
+      "value": "页面页眉/页脚/槽位绑定",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUsePresInst",
+      "value": "自动发布实例引用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUseThemeSlot",
+      "value": "主题页眉/页脚槽位绑定",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "blkActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkActionEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkBulkDelAsk",
+      "value": "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/blocks.html: 批量条删除确认"
+    },
+    {
+      "key": "blkColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkColImpact",
+      "value": "影响面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/blocks.html: 列表「影响面」列"
+    },
+    {
+      "key": "blkColKind",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "blkColName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkColReuse",
+      "value": "复用方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "blkColUpdatedAt",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkCreate",
+      "value": "新建并编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkCreated",
+      "value": "块「{name}」已创建，正在进入编辑。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_created.html"
+    },
+    {
+      "key": "blkDelBoundSfx",
+      "value": "」？绑定了它的主题下页面将重新构建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkDelDone",
+      "value": "已删除 {count} 个块。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkDelNone",
+      "value": "没有块被删除：{skipped} 个不存在或被页面引用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkDelPart",
+      "value": "已删除 {done} 个块，另有 {skipped} 个被跳过（不存在或被页面引用）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkDelPrefix",
+      "value": "确定删除块「",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkDelSuffix",
+      "value": "」？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkFilterEmpty",
+      "value": "没有匹配的块。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "blkFilterHint",
+      "value": "名称 / 类型 / 复用方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 客户端筛选输入框占位符"
+    },
+    {
+      "key": "blkFltKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "blkHeading",
+      "value": "全局块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkImpactHelp",
+      "value": "块、内容、主题或导航改动过，产物的字节还停在旧版本。系统会在改动后自动重建这些页面；若长时间停在这里，说明重建失败或构建队列积压（原因已记入服务日志）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 待重建徽章旁的悬浮解释"
+    },
+    {
+      "key": "blkImpactNoPg",
+      "value": "页面能力未装配（装配层未把 page 契约传给块管理页），本次无法统计待重建影响面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.impact.unavailable.noPageCapability"
+    },
+    {
+      "key": "blkImpactNone",
+      "value": "当前没有待重建的页面：所有页面的产物都与最新内容一致。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/blocks.html: 无待重建页面时空态"
+    },
+    {
+      "key": "blkImpactProjNA",
+      "value": "读取站点工程失败，本次无法统计待重建影响面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.impact.unavailable.projectReadFailed"
+    },
+    {
+      "key": "blkImpactTail",
+      "value": " 个页面有更新未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 页头待重建徽章的计数后缀"
+    },
+    {
+      "key": "blkKindAbout",
+      "value": "关于我们",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindAnn",
+      "value": "公告栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindBanner",
+      "value": "横幅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindBlock",
+      "value": "区块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindBrands",
+      "value": "品牌墙",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindContact",
+      "value": "联系方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindCrumb",
+      "value": "面包屑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindCta",
+      "value": "CTA 段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindDrawer",
+      "value": "抽屉导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindFooter",
+      "value": "页脚",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindGrid",
+      "value": "多栏布局",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindHeader",
+      "value": "页眉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindSearch",
+      "value": "搜索框",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindSidebar",
+      "value": "侧边栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindSnippet",
+      "value": "片段模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkKindTrust",
+      "value": "信任徽章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkListEmpty",
+      "value": "还没有全局块。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 合并成一张表后的唯一空态"
+    },
+    {
+      "key": "blkModeGlobal",
+      "value": "引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.reuseMode.global"
+    },
+    {
+      "key": "blkNameHint",
+      "value": "块名称，如：站点页眉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkNoProjectTtl",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "blkNoneSel",
+      "value": "没有选中任何块，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "block",
+      "remark": "admin/block/block_bulk_result.html"
+    },
+    {
+      "key": "blkOpenEdit",
+      "value": "立即打开编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_created.html"
+    },
+    {
+      "key": "blkRefCountNone",
+      "value": "未被页面引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.refCount.none"
+    },
+    {
+      "key": "blkRefCountPgs",
+      "value": "{count} 个页面引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.refCount.pages"
+    },
+    {
+      "key": "blkRefCountUnk",
+      "value": "未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.refCount.unknown"
+    },
+    {
+      "key": "blkReuseGlobal",
+      "value": "全局引用（改一处，引用页一起更新）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkReuseModeTpl",
+      "value": "复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.reuseMode.template"
+    },
+    {
+      "key": "blkReuseTpl",
+      "value": "一次性复制（插入即独立，互不影响）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html"
+    },
+    {
+      "key": "blkSaved",
+      "value": "块「{name}」已保存，相关页面已标记待重建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "admin/block/block_content_saved.html"
+    },
+    {
+      "key": "blkSavedRepub",
+      "value": "已保存，关联页面将标记为待重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "block content saved; related pages marked stale"
+    },
+    {
+      "key": "blkUsageMore",
+      "value": " 等 {count} 处",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.blocks.usage.more"
+    },
+    {
+      "key": "uiInternalErr",
+      "value": "系统内部错误，请稍后重试",
+      "scope": "enum",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/block/enums/block_enums.go"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "module": "artifact",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrArtfMismatch",
+      "value": "产物内容与数据库记录不一致",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
+      "key": "ErrArtifactMiss",
+      "value": "构建产物不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
+      "key": "ErrBadArtifact",
+      "value": "构建产物不完整",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
+      "key": "ErrCntRefQuery",
+      "value": "内容对象引用关系查询失败，为避免误删共享对象已中止本次回收",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "artifact",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: ErrContentRefQueryFailed 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "ErrInvalidParam",
+      "value": "请求参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
+      "key": "ErrObjDelNoop",
+      "value": "内容对象删除未生效（删除后复查仍存在），请稍后重试或联系管理员",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "artifact",
+      "remark": "internal/module/artifact/enums/artifact_enums.go: ErrContentObjectDeleteNotApplied 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "MsgArtfSaved",
+      "value": "构建产物已归档",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
+      "key": "MsgArtifactSeen",
+      "value": "构建产物查询成功",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    },
+    {
+      "key": "pBadParam",
+      "value": "请求参数无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/artifact/enums/artifact_enums.go"
+    }
+  ]
+}

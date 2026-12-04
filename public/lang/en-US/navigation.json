@@ -1,0 +1,766 @@
+{
+  "module": "navigation",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrBadParent",
+      "value": "Invalid parent item: it must exist, belong to the same project and the same type, and must not create a cycle",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go: whitelisted (NavigationFacingMessages) but had no i18n entry"
+    },
+    {
+      "key": "ErrInvalidTgt",
+      "value": "Invalid link target; only self or blank is supported.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go: ErrInvalidTarget had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrNavInternal",
+      "value": "Operation failed, please try again later",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go"
+    },
+    {
+      "key": "ErrNavSrcKind",
+      "value": "Could not load the navigation translation source",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrNavTrDup",
+      "value": "The navigation translation conflicts with an existing record",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrNavTrWrite",
+      "value": "Could not save the navigation translation",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrNavTrWriteNA",
+      "value": "Navigation translations are temporarily unavailable for editing",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrPathTaken",
+      "value": "A navigation item with the same path already exists in this project and type.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go: ErrPathTaken had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrSortTied",
+      "value": "This level has duplicate sort values, so nothing moved; tidy the order at this level first",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go: tied sort values (SwapMove writes nothing, failure-style prompt)"
+    },
+    {
+      "key": "ErrStaleVersion",
+      "value": "This menu item was changed in another window; refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go"
+    },
+    {
+      "key": "MsgNavBadParam",
+      "value": "Invalid request parameters.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgNavMissing",
+      "value": "Resource not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgNavTitle",
+      "value": "Navigations",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/navigation/inbound/http/navigation_page_handle.go:33: 导航菜单页面标题（本批补 en-US）"
+    },
+    {
+      "key": "navActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navActionDone",
+      "value": "Done.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航菜单页写动作成功回执（提示页）"
+    },
+    {
+      "key": "navAdd",
+      "value": "Add",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navAddHeading",
+      "value": "Add menu item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navAddToMenu",
+      "value": "Add to menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navAddToMenuOff",
+      "value": "Nothing in this group can be added yet: none of it has a public path. Publish first, then add.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「加入菜单」禁用态说明"
+    },
+    {
+      "key": "navBatchReject",
+      "value": "The batch was not executed. Correct the items that cannot be processed and try again.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "navigation",
+      "remark": "internal/module/navigation/service/navigation_bulk_reject.go"
+    },
+    {
+      "key": "navBlkMobFoot",
+      "value": "Footer mobile menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.footerMobile"
+    },
+    {
+      "key": "navBlkMobHead",
+      "value": "Header mobile menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.headerMobile"
+    },
+    {
+      "key": "navBlockFooter",
+      "value": "Footer menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.footer"
+    },
+    {
+      "key": "navBlockHeader",
+      "value": "Header menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.header"
+    },
+    {
+      "key": "navBlockMenu",
+      "value": "Menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.menu"
+    },
+    {
+      "key": "navBlockPanel",
+      "value": "Panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.panel"
+    },
+    {
+      "key": "navBulkDelAsk",
+      "value": "Delete the selected menu items? Their child items are deleted as well; the rest are processed normally.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navBulkDone",
+      "value": "Deleted {count} navigation items.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navBulkNone",
+      "value": "No navigation items selected; the list is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navBulkPart",
+      "value": "Deleted {done} navigation items; {skipped} were not deleted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navBulkSkip",
+      "value": "No navigation item was deleted: {skipped} failed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navColActions",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColItem",
+      "value": "Item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColLink",
+      "value": "Link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColPosition",
+      "value": "Position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navColSort",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColTarget",
+      "value": "Opens in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navDelPrefix",
+      "value": "Delete ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navDelSuffix",
+      "value": "? Its child items are deleted as well.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navEmpty",
+      "value": "No menu items in this position yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navFieldParent",
+      "value": "Level",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「层级」字段标签"
+    },
+    {
+      "key": "navFieldPath",
+      "value": "Link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「链接」字段标签"
+    },
+    {
+      "key": "navFieldTarget",
+      "value": "Open in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「打开方式」字段标签"
+    },
+    {
+      "key": "navFieldTitle",
+      "value": "Menu label",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「菜单文字」字段标签"
+    },
+    {
+      "key": "navFilterEmpty",
+      "value": "No matching menu items.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "navFilterHint",
+      "value": "Item / link / target",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html: 客户端筛选输入框占位符"
+    },
+    {
+      "key": "navFltKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "navHeading",
+      "value": "Navigation menus",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navKindFooter",
+      "value": "Footer navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navKindHeader",
+      "value": "Header navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navMobFooter",
+      "value": "Footer navigation (mobile)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navMobHeader",
+      "value": "Header navigation (mobile)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navNoProjectTtl",
+      "value": "No site project yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navNoPublicPath",
+      "value": "(no public path yet; publish it first, then add)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navPanelCreate",
+      "value": "Create a panel block and edit it",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelCreated",
+      "value": "The panel block was created. Opening the editor…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "internal/templates/admin/navigation/panel_created.html"
+    },
+    {
+      "key": "navPanelLabel",
+      "value": "Hover panel (mega menu)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelNone",
+      "value": "(no panel)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelOpen",
+      "value": "Open the editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "internal/templates/admin/navigation/panel_created.html"
+    },
+    {
+      "key": "navPanelPreview",
+      "value": "Preview panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelSave",
+      "value": "Save panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelWidth",
+      "value": "Panel width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navParentNone",
+      "value": "As a top-level item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navParentPrefix",
+      "value": "Put after ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navParentSuffix",
+      "value": " (as a child item)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navPathHint",
+      "value": "Link, e.g. /about",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navSourceHead",
+      "value": "Add from existing content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navSourcePage",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.page"
+    },
+    {
+      "key": "navSourceProd",
+      "value": "Products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.product"
+    },
+    {
+      "key": "navSrcArticle",
+      "value": "Articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.article"
+    },
+    {
+      "key": "navSrcCategory",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.category"
+    },
+    {
+      "key": "navSrcDone",
+      "value": "Added {count} entries to the menu.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navSrcNone",
+      "value": "No entries selected; the menu is unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navSrcPart",
+      "value": "Added {added} entries; {skipped} were skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navSrcSkip",
+      "value": "No entry was added: {skipped} were skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navStructHead",
+      "value": "Menu structure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTargetBlank",
+      "value": "New tab",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTargetSelf",
+      "value": "Same window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTitleDown",
+      "value": "Move down",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTitleHint",
+      "value": "Menu label, e.g. About us",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTitleUp",
+      "value": "Move up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTrEmptyGroup",
+      "value": "No menu items in this position yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrHasTarget",
+      "value": "translated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrHeading",
+      "value": "Navigation translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSave",
+      "value": "Save translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSaved",
+      "value": "Saved {count} translations.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_translations_saved.html"
+    },
+    {
+      "key": "navTrSumLead",
+      "value": "Total: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSumTail",
+      "value": ".",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSummaryMid",
+      "value": " menu labels, translated ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSwitchLang",
+      "value": "Switch language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrTargetHint",
+      "value": "Translation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navWidthAuto",
+      "value": "Width: fit content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navWidthFull",
+      "value": "Width: full bleed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navWriteNoJs",
+      "value": "Creating and deleting items on this page requires JavaScript: the write actions are issued by the browser against the API. Please enable JavaScript and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航菜单页禁用 JS 时的提示（navigations.html 的 noscript，只点名新建与删除）"
+    }
+  ]
+}

@@ -1,0 +1,766 @@
+{
+  "module": "navigation",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrBadParent",
+      "value": "父级菜单不合法：父项必须存在、与本项属于同一工程与同一类型，且不能形成循环",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go: 进白名单 NavigationFacingMessages 但无词条"
+    },
+    {
+      "key": "ErrInvalidSrc",
+      "value": "非法的菜单项来源，仅支持 custom/page/article/product/category/block，且非 custom 必须指定来源实体",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go"
+    },
+    {
+      "key": "ErrInvalidTgt",
+      "value": "非法的打开方式，仅支持 self 或 blank",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go"
+    },
+    {
+      "key": "ErrNavInternal",
+      "value": "操作失败，请稍后重试",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go"
+    },
+    {
+      "key": "ErrNavSrcKind",
+      "value": "无法获取导航翻译来源",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrNavTrDup",
+      "value": "导航翻译与已有记录冲突",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrNavTrWrite",
+      "value": "保存导航翻译失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrNavTrWriteNA",
+      "value": "导航翻译暂不可写入",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "navigation",
+      "remark": "internal/module/navigation/enums"
+    },
+    {
+      "key": "ErrPathTaken",
+      "value": "同工程同类型下已存在相同路径的导航项",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go"
+    },
+    {
+      "key": "ErrSortTied",
+      "value": "同一级里存在重复的排序值，本次没有产生位移；请先把这一级的顺序理顺",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go: 同级排序并列（SwapMove 零写，走失败样式）"
+    },
+    {
+      "key": "ErrStaleVersion",
+      "value": "该菜单项已被其他窗口修改，请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/navigation/enums/navigation_enums.go"
+    },
+    {
+      "key": "MsgNavBadParam",
+      "value": "请求参数无效",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "MsgNavMissing",
+      "value": "请求资源不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "T44 页面消息"
+    },
+    {
+      "key": "navActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navActionDone",
+      "value": "操作已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航菜单页写动作成功回执（提示页）"
+    },
+    {
+      "key": "navAdd",
+      "value": "添加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navAddHeading",
+      "value": "添加菜单项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navAddToMenu",
+      "value": "加入菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navAddToMenuOff",
+      "value": "本组没有可加入的内容：都还没有公开路径，先发布后再添加。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「加入菜单」禁用态说明"
+    },
+    {
+      "key": "navBatchReject",
+      "value": "整批未执行：有条目不能处理，请按明细修正后重试",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "navigation",
+      "remark": "internal/module/navigation/service/navigation_bulk_reject.go"
+    },
+    {
+      "key": "navBlkMobFoot",
+      "value": "页脚移动菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.footerMobile"
+    },
+    {
+      "key": "navBlkMobHead",
+      "value": "页眉移动菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.headerMobile"
+    },
+    {
+      "key": "navBlockFooter",
+      "value": "页脚菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.footer"
+    },
+    {
+      "key": "navBlockHeader",
+      "value": "页眉菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.header"
+    },
+    {
+      "key": "navBlockMenu",
+      "value": "菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.menu"
+    },
+    {
+      "key": "navBlockPanel",
+      "value": "面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.panel.blockName.panel"
+    },
+    {
+      "key": "navBulkDelAsk",
+      "value": "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navBulkDone",
+      "value": "已删除 {count} 个导航项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navBulkNone",
+      "value": "没有选中任何导航项，列表未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navBulkPart",
+      "value": "已删除 {done} 个导航项，另有 {skipped} 个未删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navBulkSkip",
+      "value": "没有导航项被删除：{skipped} 个失败。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_bulk_result.html"
+    },
+    {
+      "key": "navColActions",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColItem",
+      "value": "菜单项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColLink",
+      "value": "链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColPosition",
+      "value": "导航位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navColSort",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navColTarget",
+      "value": "打开方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navDelPrefix",
+      "value": "确定删除「",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navDelSuffix",
+      "value": "」？它的子菜单项会一并删除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navEmpty",
+      "value": "这个位置还没有菜单项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navFieldParent",
+      "value": "层级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「层级」字段标签"
+    },
+    {
+      "key": "navFieldPath",
+      "value": "链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「链接」字段标签"
+    },
+    {
+      "key": "navFieldTarget",
+      "value": "打开方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「打开方式」字段标签"
+    },
+    {
+      "key": "navFieldTitle",
+      "value": "菜单文字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigations.html: 「菜单文字」字段标签"
+    },
+    {
+      "key": "navFilterEmpty",
+      "value": "没有匹配的菜单项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html: 客户端筛选无结果提示（data-filter-empty）"
+    },
+    {
+      "key": "navFilterHint",
+      "value": "菜单项 / 链接 / 打开方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html: 客户端筛选输入框占位符"
+    },
+    {
+      "key": "navFltKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "navHeading",
+      "value": "导航菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navKindFooter",
+      "value": "页脚导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navKindHeader",
+      "value": "页眉导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navMobFooter",
+      "value": "页脚导航（移动端）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navMobHeader",
+      "value": "页眉导航（移动端）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navNoProjectTtl",
+      "value": "还没有站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navNoPublicPath",
+      "value": "（暂无公开路径，先发布后再添加）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navPanelCreate",
+      "value": "新建面板块并编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelCreated",
+      "value": "面板块已创建，正在打开编辑器…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "internal/templates/admin/navigation/panel_created.html"
+    },
+    {
+      "key": "navPanelLabel",
+      "value": "悬浮面板（超级菜单）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelNone",
+      "value": "（无面板）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelOpen",
+      "value": "打开编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "internal/templates/admin/navigation/panel_created.html"
+    },
+    {
+      "key": "navPanelPreview",
+      "value": "预览面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelSave",
+      "value": "保存面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navPanelWidth",
+      "value": "面板宽度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navParentNone",
+      "value": "作为顶级项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navParentPrefix",
+      "value": "放到「",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navParentSuffix",
+      "value": "」下",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navPathHint",
+      "value": "链接，如 /about",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navSourceHead",
+      "value": "从已有内容添加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navSourcePage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.page"
+    },
+    {
+      "key": "navSourceProd",
+      "value": "产品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.product"
+    },
+    {
+      "key": "navSrcArticle",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.article"
+    },
+    {
+      "key": "navSrcCategory",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.navigations.source.category"
+    },
+    {
+      "key": "navSrcDone",
+      "value": "已把 {count} 个条目加入菜单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navSrcNone",
+      "value": "没有选中任何条目，菜单未改动。",
+      "scope": "admin_ui",
+      "httpCode": 400,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navSrcPart",
+      "value": "已加入 {added} 个条目，另有 {skipped} 个被跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navSrcSkip",
+      "value": "没有条目被加入菜单：{skipped} 个被跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_add_source_result.html"
+    },
+    {
+      "key": "navStructHead",
+      "value": "菜单结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTargetBlank",
+      "value": "新标签页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTargetSelf",
+      "value": "当前窗口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTitleDown",
+      "value": "下移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTitleHint",
+      "value": "菜单文字，如：关于我们",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTitleUp",
+      "value": "上移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navTrEmptyGroup",
+      "value": "该位置还没有菜单项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrHasTarget",
+      "value": "已有译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrHeading",
+      "value": "导航译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSave",
+      "value": "保存译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSaved",
+      "value": "已保存 {count} 条译文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "navigation",
+      "remark": "admin/navigation/navigation_translations_saved.html"
+    },
+    {
+      "key": "navTrSumLead",
+      "value": "共 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSumTail",
+      "value": " 条。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSummaryMid",
+      "value": " 条菜单文字，已翻译 ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrSwitchLang",
+      "value": "切换语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navTrTargetHint",
+      "value": "译文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation_translations.html"
+    },
+    {
+      "key": "navWidthAuto",
+      "value": "宽度：跟随内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navWidthFull",
+      "value": "宽度：通栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/navigations.html"
+    },
+    {
+      "key": "navWriteNoJs",
+      "value": "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "导航菜单页禁用 JS 时的提示（navigations.html 的 noscript，只点名新建与删除）"
+    }
+  ]
+}

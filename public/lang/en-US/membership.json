@@ -1,0 +1,614 @@
+{
+  "module": "membership",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrDefTierMiss",
+      "value": "This project has no default tier yet; create one first (the project id in the message locates it).",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrDefTierNeed",
+      "value": "Every project must keep exactly one default tier; make another tier the default first.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrLimitTaken",
+      "value": "Another tier already uses that threshold (unit: cents).",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrBadParam",
+      "value": "Some required fields are missing or malformed.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrDefDup",
+      "value": "This project already has a default tier; edit that one instead.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrEntKind",
+      "value": "Unsupported entitlement type (only free shipping and discount are supported).",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrEntValue",
+      "value": "Entitlement value out of range: free shipping is on/off, and the discount must be 1-100.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrInternal",
+      "value": "The operation failed; please try again later (details are in the log only).",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrLimitBad",
+      "value": "The threshold cannot be negative.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrNotFound",
+      "value": "That tier does not exist in this project.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrNotLocked",
+      "value": "That assignment is not manually locked, so there is nothing to unlock.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrProjNeed",
+      "value": "A site project is required.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrRecalcNA",
+      "value": "Recalculation is unavailable: the order-side spend aggregate is not wired up yet.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrTierDup",
+      "value": "A tier with that name already exists in this project.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrTierInUse",
+      "value": "This tier still has members assigned to it, so it cannot be deleted.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "ErrMbrUserNeed",
+      "value": "A customer account id is required.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgMbrAssignSet",
+      "value": "Membership tier assigned; this account no longer takes part in automatic upgrades.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgMbrEntSaved",
+      "value": "Entitlements saved.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgMbrUnlocked",
+      "value": "Manual lock removed; the next daily run recomputes it from spend.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgTierCreated",
+      "value": "Tier created.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgTierDeleted",
+      "value": "Tier deleted.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "MsgTierUpdated",
+      "value": "Tier updated.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrAsnAutoHint",
+      "value": "Follows the daily run",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColAsnAt",
+      "value": "Effective since",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColTier",
+      "value": "Tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnColUser",
+      "value": "Customer account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnEmptyHead",
+      "value": "No memberships yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnFieldTier",
+      "value": "Tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnFieldUser",
+      "value": "Customer account id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnFltUser",
+      "value": "Filter by customer id",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnRecalcNA",
+      "value": "Automatic upgrades are not enabled yet: the order-side spend aggregate is not wired up, so the daily run does not execute and assignments can only be maintained by hand.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSet",
+      "value": "Assign tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSetTitle",
+      "value": "Assign a tier by hand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSrcAuto",
+      "value": "Automatic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnSrcManual",
+      "value": "Manual",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnTitle",
+      "value": "Memberships",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnTotalLead",
+      "value": "Memberships (",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnUnlock",
+      "value": "Unlock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAsnUserPh",
+      "value": "e.g. 1024",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAssignLink",
+      "value": "Memberships",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrAssignMenu",
+      "value": "Memberships",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrEntNone",
+      "value": "No benefits configured",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntPctOff",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntPercent",
+      "value": "Discount (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntSave",
+      "value": "Save benefits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntShipFree",
+      "value": "Free shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrEntTitle",
+      "value": "Benefits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrFreeShipOn",
+      "value": "Orders for this tier ship for free",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrLinkTiers",
+      "value": "Tiers and benefits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrLoadFailed",
+      "value": "The project list could not be loaded, so this page has no data; please try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrMenuTiers",
+      "value": "Membership tiers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrPctShortHint",
+      "value": "Empty = no discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrShipWaiver",
+      "value": "Free shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrTtl",
+      "value": "Membership tiers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrWriteNoJs",
+      "value": "Writing on this page requires JavaScript. Please enable JavaScript and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "membership JSON write controls"
+    },
+    {
+      "key": "memRecalcDone",
+      "value": "Scanned {scanned} assignments, changed {changed}, skipped {skipped}.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "membership",
+      "remark": "admin/membership/membership_recalc_result.html"
+    },
+    {
+      "key": "tierColDefault",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierColLimit",
+      "value": "Threshold (yuan)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierColName",
+      "value": "Tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierColSort",
+      "value": "Rank",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierCreate",
+      "value": "New tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDangerHint",
+      "value": "A tier with members assigned cannot be deleted. The default tier must always exist in a project; to hand the role over, make another tier the default first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDangerTitle",
+      "value": "Danger zone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDefBadge",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierDelConfirm",
+      "value": "Delete this tier? It cannot be deleted while members are still assigned to it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "membership",
+      "remark": "admin/membership/membership.html: 删除等级确认"
+    },
+    {
+      "key": "tierEditTitle",
+      "value": "Edit tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierEntitleCol",
+      "value": "Benefits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldIsDef",
+      "value": "Make it the default tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldLimit",
+      "value": "Upgrade threshold (yuan)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldName",
+      "value": "Tier name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldRemark",
+      "value": "Note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierFieldSort",
+      "value": "Rank",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierNilHeading",
+      "value": "This project has no tiers yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierPhName",
+      "value": "e.g. Silver member",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierSetDefault",
+      "value": "Make it the default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/membership/*.html"
+    }
+  ]
+}
