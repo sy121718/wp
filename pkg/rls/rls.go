@@ -56,8 +56,10 @@ func BypassedRole(ctx context.Context, db *gorm.DB) (bool, error) {
 //
 // 三种入口状态：
 //   - ctx 已在事务中且 projectID 与外层一致：直接复用外层事务（保持同一个 AfterCommit 作用域，
-//     不重复触发提交后回调）；
+//     不重复触发提交后回调，也不重复设置会话变量）；
 //   - ctx 已在事务中但 projectID 与外层不同：返回 ErrProjectScopeMismatch，绝不跨工程复用；
+//   - ctx 已在事务中但外层未绑定工程（projectID 为空，如 database.WithTx 开的普通事务）：
+//     在同一外层事务内补设 RLS 会话变量后复用，绝不静默跳过作用域设置；
 //   - ctx 不在事务中：新开事务，设 RLS 会话变量后执行 fn。
 //
 // 事务内把 tx 与 projectID 绑到传给 fn 的 tx.Statement.Context，因此 fn 内部用
@@ -92,10 +94,21 @@ func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string,
 		return zero, ErrTxFuncNil
 	}
 
-	// 外层已有活跃事务：同工程复用，异工程硬失败。
+	// 外层已有活跃事务：同工程复用，异工程硬失败，外层未绑定工程作用域时补设后复用。
 	if activeTx, activePID, inTx := txctx.Active(ctx); inTx {
 		if activePID != "" && activePID != projectID {
 			return zero, ErrProjectScopeMismatch
+		}
+		if activePID == "" {
+			// 外层是普通事务（database.WithTx 绑定 projectID=""）：事务里从来没有执行过
+			// set_config，RLS 谓词的 current_setting('app.project_id', true) 为 NULL 会
+			// fail-closed 把全部行判为不匹配。静默跳过作用域设置同样不可接受，必须在本事务内
+			// 先设作用域再交给 fn。set_config(..., true) 是事务本地，提交即失效，不污染连接。
+			if serr := ScopeTx(activeTx, projectID); serr != nil {
+				return zero, serr
+			}
+			scoped := txctx.With(ctx, activeTx, projectID)
+			return fn(activeTx.WithContext(scoped))
 		}
 		return fn(activeTx.WithContext(ctx))
 	}

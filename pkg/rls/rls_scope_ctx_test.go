@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -61,9 +63,9 @@ type scopeConn struct{}
 
 type scopeTx struct{ *scopeConn }
 
-func (scopeConn) Prepare(string) (driver.Stmt, error) { return scopeStmt{}, nil }
-func (scopeConn) Close() error                        { return nil }
-func (scopeConn) Begin() (driver.Tx, error)           { return scopeTx{&scopeConn{}}, nil }
+func (scopeConn) Prepare(query string) (driver.Stmt, error) { return scopeStmt{query: query}, nil }
+func (scopeConn) Close() error                              { return nil }
+func (scopeConn) Begin() (driver.Tx, error)                 { return scopeTx{&scopeConn{}}, nil }
 func (c scopeConn) BeginTx(context.Context, driver.TxOptions) (driver.Tx, error) {
 	return scopeTx{&c}, nil
 }
@@ -71,11 +73,50 @@ func (scopeConn) Ping(context.Context) error { return nil }
 func (scopeTx) Commit() error                { return nil }
 func (scopeTx) Rollback() error              { return nil }
 
-type scopeStmt struct{}
+// scopeCall 是假事务上真实执行过的一条语句，用来断言「作用域到底有没有被设置」。
+type scopeCall struct {
+	Query string
+	Args  []driver.Value
+}
+
+var (
+	scopeSQLMu   sync.Mutex
+	scopeSQLSeen []scopeCall
+	// scopeExecErr 非 nil 时 Exec 一律失败，用于构造作用域设置失败。
+	scopeExecErr error
+)
+
+func resetScopeSQL() {
+	scopeSQLMu.Lock()
+	scopeSQLSeen = nil
+	scopeExecErr = nil
+	scopeSQLMu.Unlock()
+}
+
+func scopeSQLCalls() []scopeCall {
+	scopeSQLMu.Lock()
+	defer scopeSQLMu.Unlock()
+	return append([]scopeCall(nil), scopeSQLSeen...)
+}
+
+func setScopeExecErr(err error) {
+	scopeSQLMu.Lock()
+	scopeExecErr = err
+	scopeSQLMu.Unlock()
+}
+
+type scopeStmt struct{ query string }
 
 func (scopeStmt) Close() error  { return nil }
 func (scopeStmt) NumInput() int { return -1 }
-func (scopeStmt) Exec([]driver.Value) (driver.Result, error) {
+func (s scopeStmt) Exec(args []driver.Value) (driver.Result, error) {
+	scopeSQLMu.Lock()
+	scopeSQLSeen = append(scopeSQLSeen, scopeCall{Query: s.query, Args: args})
+	failErr := scopeExecErr
+	scopeSQLMu.Unlock()
+	if failErr != nil {
+		return nil, failErr
+	}
 	return driver.RowsAffected(1), nil
 }
 func (scopeStmt) Query([]driver.Value) (driver.Rows, error) { return scopeRows{}, nil }
@@ -228,17 +269,120 @@ func TestInProjectScopeTxCrossProjectReturnsZero(t *testing.T) {
 	}
 }
 
-// 未绑定 projectID 的外层事务（普通 WithTxCtx）不拦截任何工程。
-func TestInProjectScopeAllowsAnyProjectWhenOuterPidEmpty(t *testing.T) {
+// 外层是未绑定工程的普通事务（database.WithTx 绑定 projectID=""）时，内层工程作用域
+// 必须被真正设置，而不是静默跳过：否则 current_setting('app.project_id', true) 为 NULL，
+// RLS 谓词 fail-closed 让全部行都不匹配 —— 表现为静默空集/写入被拒。
+func TestNestedScopeSetsProjectWhenOuterPidEmpty(t *testing.T) {
 	db := newScopeDB(t)
 
+	var (
+		outerTx   *gorm.DB
+		innerTx   *gorm.DB
+		innerCtx  context.Context
+		innerSeen = false
+	)
+
+	resetScopeSQL()
+	defer resetScopeSQL()
+
 	err := InProjectScope(context.Background(), db, pidA, func(tx *gorm.DB) error {
-		// 手工构造一个「有事务但未绑定工程」的 ctx。
+		outerTx = tx
+		// 外层是「有事务但未绑定工程」的普通事务，等价于 database.WithTx(projectID="")。
 		plain := txctx.With(context.Background(), tx, "")
-		return InProjectScope(plain, db, pidB, func(*gorm.DB) error { return nil })
+		return InProjectScope(plain, db, pidB, func(itx *gorm.DB) error {
+			innerTx, innerCtx, innerSeen = itx, itx.Statement.Context, true
+			return nil
+		})
 	})
 	if err != nil {
 		t.Fatalf("外层未绑定工程时不应判为冲突: %v", err)
+	}
+	if !innerSeen || innerTx == nil {
+		t.Fatal("内层回调应执行")
+	}
+	if innerTx.Statement.ConnPool != outerTx.Statement.ConnPool {
+		t.Fatal("内层必须复用外层同一事务连接，不得另开事务")
+	}
+
+	// 断言点 1：外层事务上真的执行过 set_config，且参数是内层传的工程 id。
+	calls := scopeSQLCalls()
+	var found bool
+	for _, c := range calls {
+		if !strings.Contains(c.Query, "set_config('app.project_id'") {
+			continue
+		}
+		if len(c.Args) != 1 || fmt.Sprint(c.Args[0]) != pidB {
+			continue
+		}
+		found = true
+	}
+	if !found {
+		t.Fatalf("外层普通事务内应补设内层工程作用域，实际执行过 %v", calls)
+	}
+
+	// 断言点 2：内层 fn 拿到的 ctx 已绑定「外层同一个事务 + 内层 projectID」，
+	// 因此后续 database.DB/Query 会加入同一事务并带正确 pid。
+	gotTx, gotPID, ok := txctx.Active(innerCtx)
+	if !ok {
+		t.Fatal("内层 ctx 应能读回活跃事务")
+	}
+	if gotTx != outerTx {
+		t.Fatal("读回的事务句柄应是外层那一个，不得换成新事务")
+	}
+	if gotTx.Statement.ConnPool != innerTx.Statement.ConnPool {
+		t.Fatal("读回的事务与外层 / 内层用的必须是同一条连接")
+	}
+	if gotPID != pidB {
+		t.Fatalf("读回的 projectID 应是内层传入的 %q，实际 %q", pidB, gotPID)
+	}
+}
+
+// 对照：外层 pid 为空、内层作用域设置失败时必须把该错误交回，不得吞掉后继续跑 fn。
+func TestNestedScopeSurfacesScopeTxFailure(t *testing.T) {
+	db := newScopeDB(t)
+	scopeErr := errors.New("set_config 失败")
+
+	resetScopeSQL()
+	setScopeExecErr(scopeErr)
+	defer setScopeExecErr(nil)
+
+	called := false
+	err := InProjectScope(context.Background(), db, pidA, func(tx *gorm.DB) error {
+		plain := txctx.With(context.Background(), tx, "")
+		return InProjectScope(plain, db, pidB, func(*gorm.DB) error {
+			called = true
+			return nil
+		})
+	})
+	if !errors.Is(err, scopeErr) {
+		t.Fatalf("内层作用域设置失败应原样返回，实际 %v", err)
+	}
+	if called {
+		t.Fatal("作用域设置失败时不得执行内层回调")
+	}
+}
+
+// 外层已绑定同一工程时不得重复 set_config（作用域在更外层已设好）。
+func TestSameProjectNestingDoesNotRepeatSetConfig(t *testing.T) {
+	db := newScopeDB(t)
+
+	resetScopeSQL()
+	defer resetScopeSQL()
+
+	err := InProjectScope(context.Background(), db, pidA, func(tx *gorm.DB) error {
+		return InProjectScope(tx.Statement.Context, db, pidA, func(*gorm.DB) error { return nil })
+	})
+	if err != nil {
+		t.Fatalf("同工程嵌套应成功: %v", err)
+	}
+	var setConfigCalls int
+	for _, c := range scopeSQLCalls() {
+		if strings.Contains(c.Query, "set_config('app.project_id'") {
+			setConfigCalls++
+		}
+	}
+	if setConfigCalls != 1 {
+		t.Fatalf("同工程嵌套只应设置一次作用域，实际 %d 次", setConfigCalls)
 	}
 }
 
