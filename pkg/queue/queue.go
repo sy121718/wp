@@ -221,6 +221,26 @@ func Register(taskType string, handler Handler) {
 	p.Register(taskType, handler)
 }
 
+// UseProvider 显式把默认队列切换为指定 provider，返回还原函数。
+//
+// 供组合根在 Init 之外注入自建 provider（例如用给定连接构造的 PostgresProvider），
+// 也供 pkg 层测试把持久入队接上真实库；注册表会重放到新 provider。
+func UseProvider(p queueprovider.Provider) func() {
+	stateMu.Lock()
+	prev := defaultProvider
+	for taskType, handler := range registrations {
+		p.Register(taskType, handler)
+	}
+	defaultProvider = p
+	stateMu.Unlock()
+
+	return func() {
+		stateMu.Lock()
+		defaultProvider = prev
+		stateMu.Unlock()
+	}
+}
+
 // UseMemory 在测试中把默认队列切换为内存假体（对标 laravel/go queuetest），测试结束自动还原。
 func UseMemory(tb cleanupHook) *MemoryQueue {
 	mem := queueprovider.NewMemoryProvider()

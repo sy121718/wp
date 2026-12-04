@@ -141,6 +141,8 @@ var allowedPkgDirs = map[string]struct{}{
 	"modulekit": {}, // T38 模块脚手架
 	"task":      {}, // T47 结构化并发与提交后异步排空
 	"schedule":  {}, // T48-B 声明式定时调度器（平台基础设施，无业务语义）
+	"event":     {}, // T49-A 强类型事务感知事件总线（平台基础设施，无业务语义）
+	"notify":    {}, // T49-B 多通道通知中心（平台基础设施，无业务语义）
 }
 
 var pendingPkgDirs = map[string]int{}
