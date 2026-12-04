@@ -143,6 +143,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"schedule":  {}, // T48-B 声明式定时调度器（平台基础设施，无业务语义）
 	"event":     {}, // T49-A 强类型事务感知事件总线（平台基础设施，无业务语义）
 	"notify":    {}, // T49-B 多通道通知中心（平台基础设施，无业务语义）
+	"realtime":  {}, // T50 多工程隔离频道广播与 SSE/WebSocket 传输层
 }
 
 var pendingPkgDirs = map[string]int{}
