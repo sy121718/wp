@@ -290,12 +290,11 @@ func TestQueryFallsBackWithoutTx(t *testing.T) {
 	}
 }
 
-// 无事务且 fallback 为 nil 时，Query 不得 panic（拿到的是可调用的查询对象，
-// 终端方法自行返回错误）。
-func TestQueryNilConnDoesNotPanic(t *testing.T) {
+// 无事务且 fallback 为 nil：Query 的构造本身不 panic（终端方法才会在空句柄上崩）。
+func TestQueryNilConnConstructsWithoutPanic(t *testing.T) {
 	defer func() {
 		if rec := recover(); rec != nil {
-			t.Fatalf("Query 在无连接时不得 panic: %v", rec)
+			t.Fatalf("Query 的构造不得 panic: %v", rec)
 		}
 	}()
 	q := Query[txCtxModel](context.Background(), nil)

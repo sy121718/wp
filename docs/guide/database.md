@@ -157,6 +157,7 @@ rows, err := database.Query[Post](ctx, m.db).Where("status = ?", "published").Fi
 - 严禁在此之上造 `BaseRepository[T]` / `BaseCRUDService[T]`；列型、业务规则、事务边界仍归各模块 model/service。
 - 事务由 `WithTx` / `rls.InProjectScopeTx[R]` 决定，`Query[T]` 不会自己开事务。
 - `Query[T]` 的链式方法里 `Limit` / `Offset` 只接一个 `int`（v1.31.2 原生签名）。
+- `fallback` 请传真实连接。传 `nil` 且 ctx 里没有活跃事务时，拿到的是构造在空 `gorm.DB` 上的查询对象：构造不 panic，但终端方法会在空句柄上解引用 nil。`nil` 只用于「调用方确定此刻必有活跃事务」。
 
 ### 提交后异步（`pkg/task`）
 

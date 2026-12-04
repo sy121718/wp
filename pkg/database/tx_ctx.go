@@ -57,7 +57,9 @@ func DB(ctx context.Context, fallback *gorm.DB) *gorm.DB {
 //	post, err := database.Query[Post](ctx, m.db).Where("id = ?", id).First(ctx)
 //
 // ctx 中存在活跃事务时走该事务，否则走 fallback。fallback 为 nil 且无活跃事务时
-// 得到空句柄上的查询对象（任何终端方法都会报 gorm 的错误，而不是 panic 在 nil 上）。
+// 得到的是构造在空 gorm.DB 上的查询对象：构造本身不 panic，但任何终端方法都会在
+// 空句柄上解引用 nil 而 panic —— 因此 fallback 请传真实连接，nil 只用于「调用方确定
+// 此刻必有活跃事务」的场景。
 func Query[T any](ctx context.Context, fallback *gorm.DB) gorm.Interface[T] {
 	if conn := DB(ctx, fallback); conn != nil {
 		return gorm.G[T](conn)
