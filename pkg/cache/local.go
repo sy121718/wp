@@ -247,6 +247,11 @@ func (c *LocalCache[K, V]) Get(key K) (V, bool) {
 }
 
 // lookup 在一次持锁内同时查主缓存与负缓存，负缓存与主缓存共用同一把分片锁。
+//
+// 命中路径必须走 get 而不是 peek：get 会置 visited，SIEVE 才拿得到真实热度。
+// 若命中只 peek，visited 永远是插入时的 false，淘汰退化成 FIFO，被反复访问的
+// 热点会在下一次写入时被最先踢掉。过期节点被标 visited 后再 delete，无副作用。
+// 只看不动的路径（Len / MissingLen / sweep / keepAlive）继续用 peek，不制造假热度。
 func (c *LocalCache[K, V]) lookup(key K, nowNano int64) (lookupKind, V, bool) {
 	var zero V
 	shard := c.shardOf(key)
@@ -254,7 +259,7 @@ func (c *LocalCache[K, V]) lookup(key K, nowNano int64) (lookupKind, V, bool) {
 	shard.mu.Lock()
 	defer shard.mu.Unlock()
 
-	if e, ok := shard.items.peek(key); ok {
+	if e, ok := shard.items.get(key); ok {
 		if e.freshUntil == 0 || nowNano < e.freshUntil {
 			return lookupFresh, e.val, true
 		}
@@ -266,7 +271,7 @@ func (c *LocalCache[K, V]) lookup(key K, nowNano int64) (lookupKind, V, bool) {
 	}
 
 	if shard.missing != nil {
-		if m, ok := shard.missing.peek(key); ok {
+		if m, ok := shard.missing.get(key); ok {
 			if nowNano < m.expiresAt {
 				return lookupNegative, zero, true
 			}
@@ -441,6 +446,24 @@ func (c *LocalCache[K, V]) Remember(ctx context.Context, key K, loader func(cont
 		// 同键已有回源在跑：等待它的结果，但不受首个调用方取消的连坐。
 		return c.await(ctx, call)
 	}
+
+	// 拿到回源权后再复查一次缓存：上面那次 lookup 与本行之间，前一个回源可能已经
+	// 完成并写入。不复查的话，冷启动并发下晚到的调用方会拿着「过期未命中」再打一次
+	// 后端，防击穿在最需要它的场景恰好失效（Promise 语义要求「查缓存」与「登记回源权」
+	// 之间不留窗口）。
+	switch kind, val, _ := c.lookup(key, c.now()); kind {
+	case lookupFresh:
+		c.hits.Add(1)
+		call.val = val
+		c.release(key, call)
+		return c.copyOnRead(val), nil
+	case lookupNegative:
+		c.negativeHits.Add(1)
+		call.err = ErrNotFound
+		c.release(key, call)
+		return zero, ErrNotFound
+	}
+
 	c.loadWG.Add(1)
 	go func() {
 		defer c.loadWG.Done()

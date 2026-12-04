@@ -50,6 +50,62 @@ func TestSIEVEStoreEvictsUnvisitedNotHotset(t *testing.T) {
 	}
 }
 
+// TestSIEVEStoreEvictWrapsWithoutDeadlock 构造「全表 visited」的场景：
+// 扫描必须绕回 tail 而不是停在 head 尽头，且必须有轮次上限不死循环。
+func TestSIEVEStoreEvictWrapsWithoutDeadlock(t *testing.T) {
+	s := newSieveStore[int, string](4)
+	for i := 1; i <= 4; i++ {
+		s.set(i, fmt.Sprintf("v%d", i))
+	}
+	// 手工把所有节点标成 visited：这是「刚被全表扫过一遍」的最坏状态。
+	for _, n := range s.items {
+		n.visited = true
+	}
+	// hand 停在 head（最新端）：不绕回的实现会直接跳出循环落进兜底分支。
+	s.hand = s.head
+
+	done := make(chan struct{})
+	var (
+		evicted bool
+		key     int
+	)
+	go func() {
+		defer close(done)
+		evicted, key, _ = s.evictOne()
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("evictOne 在「全表 visited」场景下死循环未返回")
+	}
+
+	if !evicted {
+		t.Fatal("全表 visited 时也必须选出淘汰对象，不能放弃")
+	}
+	if s.len() != 3 {
+		t.Fatalf("淘汰后长度应为 3，实际 %d", s.len())
+	}
+	if _, ok := s.peek(key); ok {
+		t.Fatalf("被淘汰的键 %d 不应还在表中", key)
+	}
+
+	// 绕回扫描必须把沿途标记全部清掉：留下的节点都该是 visited=false，
+	// 否则陈旧标记会让它们在后续淘汰里被无条件跳过。
+	for k, n := range s.items {
+		if n.visited {
+			t.Fatalf("淘汰后节点 %d 仍带 visited 标记，说明扫描没有走完整圈", k)
+		}
+	}
+	// hand 必须落在仍在表中的节点上，不能悬空。
+	if s.hand == nil {
+		t.Fatal("淘汰后 hand 不应为 nil")
+	}
+	if _, ok := s.items[s.hand.key]; !ok {
+		t.Fatalf("淘汰后 hand 指向了已被移除的键 %d", s.hand.key)
+	}
+}
+
 func TestSIEVEStoreSetExistingDoesNotGrow(t *testing.T) {
 	s := newSieveStore[int, int](2)
 	s.set(1, 10)
@@ -131,6 +187,66 @@ func TestLocalCacheNeverExpiresWithoutTTL(t *testing.T) {
 	fake.Advance(100 * 24 * time.Hour)
 	if got, ok := c.Get("forever"); !ok || got != 7 {
 		t.Fatalf("无 TTL 应永不过期: got=%v ok=%v", got, ok)
+	}
+}
+
+// TestLocalCacheHitMarksVisitedSoHotKeySurvives 从 LocalCache 这一层证明命中会置
+// visited：容量 2 时反复 Get(A) 后写入 C，必须淘汰从未被访问的 B 而不是热点 A。
+//
+// 这条用例专门守 lookup 走 get 而不是 peek —— 只测 sieveStore.get 的底层用例
+// 无法发现「LocalCache 根本不调 get」这个缺陷。
+func TestLocalCacheHitMarksVisitedSoHotKeySurvives(t *testing.T) {
+	c, _ := newTestCache(t, LocalOptions[string, string]{Capacity: 2, Shards: 1})
+
+	c.Set("A", "va")
+	c.Set("B", "vb")
+	for i := 0; i < 3; i++ {
+		if _, ok := c.Get("A"); !ok {
+			t.Fatalf("第 %d 次 Get(A) 应命中", i+1)
+		}
+	}
+	c.Set("C", "vc")
+
+	if _, ok := c.Get("A"); !ok {
+		t.Fatal("A 被反复访问，写入 C 后不应被淘汰（淘汰退化成 FIFO 时会误杀热点）")
+	}
+	if _, ok := c.Get("B"); ok {
+		t.Fatal("B 从未被访问，应被 SIEVE 淘汰")
+	}
+	if _, ok := c.Get("C"); !ok {
+		t.Fatal("C 是刚写入的键，应命中")
+	}
+	if got := c.Stats().Evictions; got != 1 {
+		t.Fatalf("容量 2 写入第 3 个键应只淘汰 1 个，实际 %d", got)
+	}
+}
+
+// TestLocalCacheOneShotScanKeepsHotset 是 SIEVE 相对 LRU 的核心价值：
+// 一次性扫描（每个键只写不改）不应把真正的热点冲出去。
+func TestLocalCacheOneShotScanKeepsHotset(t *testing.T) {
+	c, _ := newTestCache(t, LocalOptions[int, int]{Capacity: 8, Shards: 1})
+
+	hot := []int{1, 2, 3, 4}
+	for _, key := range hot {
+		c.Set(key, key*10)
+	}
+	for round := 0; round < 3; round++ {
+		for _, key := range hot {
+			if _, ok := c.Get(key); !ok {
+				t.Fatalf("热点 %d 应在第 %d 轮命中", key, round+1)
+			}
+		}
+	}
+
+	// 8 个一次性键：每个只写一次，谁都不再访问。
+	for key := 100; key < 108; key++ {
+		c.Set(key, key)
+	}
+
+	for _, key := range hot {
+		if v, ok := c.Get(key); !ok || v != key*10 {
+			t.Fatalf("一次性扫描不应挤掉热点 %d: v=%v ok=%v", key, v, ok)
+		}
 	}
 }
 

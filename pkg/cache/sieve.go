@@ -76,40 +76,65 @@ func (s *sieveStore[K, V]) set(key K, val V) (evicted bool, evictKey K, evictVal
 }
 
 // evictOne 按 SIEVE 规则淘汰一个未访问节点。
+//
+// 扫描方向：hand 沿 prev（tail → head，即从最旧往最新）推进，遇到 visited 就清零并
+// 继续，遇到未访问节点才淘汰。扫到 head 后必须绕回 tail 继续——否则一次全表
+// visited 的清扫会停在新旧方向的尽头，退化到「无条件淘汰 tail」，把刚被访问过的
+// 热点直接踢掉，而且后半段的 visited 标记留在原地不清理。
+//
+// 防死循环：绕回后第一圈已把所有标记清零，第二圈必定能选中一个节点，因此
+// 2*capacity+1 次比较是足够的安全上限；真越过上限说明 hand/visited 维护被改坏，
+// 此时退化为淘汰 tail 而不是空转。
 func (s *sieveStore[K, V]) evictOne() (bool, K, V) {
-	var zeroKey K
-	var zeroVal V
+	if len(s.items) == 0 {
+		return false, zeroKeyOf[K](), zeroValOf[V]()
+	}
 
 	s.ensureHand()
-	for s.hand != nil {
+
+	limit := 2*s.capacity + 1
+	for steps := 0; s.hand != nil && steps < limit; steps++ {
 		if s.hand.visited {
 			s.hand.visited = false
 			s.hand = s.hand.prev
+			if s.hand == nil {
+				// 绕回最旧端，开始下一圈。
+				s.hand = s.tail
+			}
 			continue
 		}
-		victim := s.hand
-		// 先挪 hand 再摘链：unlink 会清掉 victim 的前后指针。
-		s.hand = victim.prev
-		s.unlink(victim)
-		delete(s.items, victim.key)
-		if s.hand == nil {
-			s.hand = s.tail
-		}
-		return true, victim.key, victim.val
+		return s.unlinkVictim(s.hand)
 	}
 
-	// 理论上不可达（链表非空时 hand 必能落到某个节点），保守兜底淘汰 tail。
-	if s.tail != nil {
-		victim := s.tail
-		s.hand = victim.prev
-		s.unlink(victim)
-		delete(s.items, victim.key)
-		if s.hand == nil {
-			s.hand = s.tail
-		}
-		return true, victim.key, victim.val
+	// 仅在 hand/visited 维护被改坏（超出扫描上限仍选不出节点）时才会走到。
+	return s.evictTail()
+}
+
+// unlinkVictim 摘除并返回被淘汰节点，同时把 hand 交给它的 prev（更旧侧不变量由 ensureHand 复核）。
+func (s *sieveStore[K, V]) unlinkVictim(victim *sieveNode[K, V]) (bool, K, V) {
+	s.hand = victim.prev
+	s.unlink(victim)
+	delete(s.items, victim.key)
+	s.ensureHand()
+	return true, victim.key, victim.val
+}
+
+// evictTail 无条件淘汰最旧节点，仅作不可达防御。
+func (s *sieveStore[K, V]) evictTail() (bool, K, V) {
+	if s.tail == nil {
+		return false, zeroKeyOf[K](), zeroValOf[V]()
 	}
-	return false, zeroKey, zeroVal
+	return s.unlinkVictim(s.tail)
+}
+
+func zeroKeyOf[K comparable]() K {
+	var zero K
+	return zero
+}
+
+func zeroValOf[V any]() V {
+	var zero V
+	return zero
 }
 
 // ensureHand 在 hand 失效（为空或已不在表中）时把它复位到 tail。
