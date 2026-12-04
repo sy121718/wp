@@ -4,6 +4,8 @@
 - **前置依赖**：T02
 - **并行性**：否
 
+> **状态（2026-12-04）**：已被任务书 `i18n_l10n_architecture_plan.md` 的 1/2 层改造取代 —— 词条源迁到 `public/lang/{zh-CN,en-US}/<module>.json`（`go:embed`），`sys_i18n` 的 SQL `data` 段与分片整体删除，装载改由 `pkg/i18n.SyncDefaults` 承担。本任务不再单独执行。
+
 ## 背景与证据
 
 `public/schema/tables/sys_i18n.sql` 有 **3.0MB**，任何界面 key 的新增都改它，并行分支必然冲突，diff 也不可读。

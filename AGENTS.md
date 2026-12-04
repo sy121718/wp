@@ -118,7 +118,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | internal/templates/** | 模板资产：结构、样式、标题/菜单、徽标分档、空态、时间/金额显示格式、分页按钮窗口、取词、表单初值；同目录的 Go 只做渲染基础设施（引擎适配、模板函数、嵌入） | 业务规则的第二份实现、金额求和与库存合计、后端口径的聚合、**业务 Go 代码** |
 | public/static/** | JS/CSS（HTMX 基座、`write-base.js`） | 业务计算 |
 | cmd/** | 进程入口、装配、结构与系统数据装载命令 | 业务逻辑 |
-| public/schema | **结构唯一来源**：一表一文件（建表 / 约束 / 索引 / 外键 / 系统数据分段）+ base.sql 全局对象 + defaults.sql 启动期补齐 | Go 业务逻辑、逐版本迁移链 |
+| public/schema | **结构唯一来源**：一表一文件（建表 / 约束 / 索引 / 外键 / 系统数据分段）+ base.sql 全局对象 + defaults.sql 启动期补齐；**不承载 `sys_i18n` 词条数据** | Go 业务逻辑、逐版本迁移链 |
+| public/lang | 系统词条默认源的**唯一维护源**：`{zh-CN,en-US}/<module>.json`，由本目录的 `go:embed` 资源包交给 `pkg/i18n` 装载；分组名与 `modulekit.Manifest.I18nShards` 对齐 | 业务逻辑、运营词条（运营改动只进 DB） |
 | public/test/** | feature 链路测试与架构门禁（`architecture/` 纯扫描、`viewtest/` 真实渲染集成） | 被生产代码 import |
 
 - **后台 UI 部件库与短标签**：新后台页面一律复用 `pkg/view/ui/templates/admin/partials/` 公共骨架（`list_shell` / `form_shell` / `form_field` / `drawer_shell` / `bulk_bar`）与全局短标签（`badge` / `taskBadge` / `aiJobBadge` / `severityBadge` / `emptyState` / `pagerBar` / `csrfField` / `createdLink`），禁止手抄重复表单壳与裸成功 HTML；部件用法见 [docs/ui-components.md](docs/ui-components.md)。
@@ -131,6 +132,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - 一个 key 表达完整语义，译文允许具名占位参数，不拆成多个词条拼句。同 key 可有多语言记录，数据库按 `(item_key, lang)` 唯一。UI key 直接写在 Jet；业务错误、消息事实的完整 key 在 enums 声明，调用处引用常量；Go 常量标识符不受 15 字符限制。
 - 此约束不适用于权限码、按钮权限标识、业务状态、SEO 算法检查项、内容字段路径和内容翻译哈希。带参数的错误载荷不是 key 本体，不对整条载荷套用 15 字符限制。未整改模块如实列为待实施，不新增旧形状、兼容别名或放行白名单。
 - key 改名同步真实消费者、词库与门禁；检查完整字面量、唯一性及真实中英文命中。迁移保留自定义译文与额外语言，目标冲突整批回滚；重复运行完整 seed 后不得补回已退役 key。不能因为扫描器只认识点分 key 而把短 key 漏查当通过。
+- **词条默认源与恢复默认**：出厂值只在 `public/lang/{zh-CN,en-US}/<module>.json`；`sys_i18n.customized` 只保护运营改过的 `item_value`，`scope` / `http_code` 等代码元数据始终随种子同步。种子摘要不匹配时停止同步并阻止写服务就绪；升级、首次分类与恢复步骤见 [docs/i18n-l10n-upgrade.md](docs/i18n-l10n-upgrade.md)。
 
 - **取词只有两个出口**：模板的全局 `t` / `tf`（`pkg/view/jet` 的请求作用域，经 `pkg/view` 注入渲染数据），与 JSON 出口 `pkg/response.MessageOf`。
 - 按请求语言的**注入**只归共享渲染基础设施（`pkg/view/jet` 的 `AttachScope`/`Inject`、`pkg/view`）；模块不重复接线。
@@ -168,7 +170,9 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
     - 发布记录页（`internal/module/product/model/publish_record_page.go`）只读关联 `presentation_instances` / `presentation_publications` / `presentation_artifacts` 三表，用于在一条语句内完成「商品级筛选 + 精确 total + 越界夹页 + 本页多实例多语言明细」，让 total 与本页行出自同一份语句快照。
 - 时间列：新表用 `create_time`/`update_time`；业务时刻沿用 `*_at`；`timestamptz` + `time.Time`；对外 JSON 只给时刻（`utils.JSONTime` 输出 unix 毫秒；**显示格式由模板决定**）。软删除统一 `deleted_at`。
 - 结构：`public/schema` 一表一文件，文件内按 `-- @phase pre|ddl|constr|idx|fk|comment|data` 分段；段序由 `schema.Apply` 固定，改结构直接改表文件。空库在一次事务内建完并写 `sys_baseline` 水位；已有同摘要水位跳过，摘要不符**拒绝重放**。现有库接入用 `scripts/schema-adopt.sh`（默认只核验）。
-- 系统数据（词条 / 权限 / 菜单 / 字典 / 默认配置）写在各表的 `data` 段，是终态快照；装载期关闭用户触发器，避免插入再触发业务写入。工程级默认内容模板由 `defaults.sql` 在每次 `schema.Apply` 末尾按工程补齐（等价旧 seed 085/159），不是表数据段。业务数据不进 `public/schema`。
+- 系统数据分两处来源，都是终态快照：
+  - **系统词条**（`sys_i18n`）的唯一维护源是 `public/lang/{zh-CN,en-US}/<module>.json`（`go:embed`），装载归 `i18n.SyncDefaults`，不在 `schema.Apply` 里写词条 `INSERT`。启动顺序固定为「结构升级与首次分类完成 → `i18n.SyncDefaults` 提交 → 缓存装载 → 对外就绪」。同步、首次分类与运营写入共用 `pg_advisory_xact_lock(hashtextextended('sys_i18n:sync', 0))`；部署记录接受的种子 manifest 摘要，实例只同步匹配摘要的内嵌种子，摘要不匹配时停止同步并阻止写服务就绪，不允许新旧种子互相覆盖。`scope` / `http_code` / `category` / `remark` 是代码管理的元数据，始终随种子同步；`customized = true` 只保护运营改过的 `item_value`；`seeded` 标记该行由种子管理，退出种子且 `customized = false` 的 `seeded` 行自动清理，额外语言与运营自建 key 永不误删；恢复默认直接回读内嵌 JSON 出厂值。
+  - **权限 / 菜单 / 字典 / 默认配置**仍写在各表的 `data` 段。装载期关闭用户触发器，避免插入再触发业务写入。工程级默认内容模板由 `defaults.sql` 在每次 `schema.Apply` 末尾按工程补齐（等价旧 seed 085/159），不是表数据段。业务数据不进 `public/schema`。
 - 裸 SQL 只减不增（`raw_sql_boundary_test.go`）；唯一 JSON 入口 `pkg/jsonx`（`json_import_boundary_test.go`）。
 - 主键：对外实体 uuid（应用层生成）；纯内部流水与字典 bigint identity；只增分区流水用 UUIDv7。
 - 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_permission` 是权限码目录（后台授权界面读它）。**代码里不写权限码**——路由注册只声明 handler 与中间件，`middleware.RouteGroup` 不带权限参数，也没有 Declare* / 启动期核对链。
