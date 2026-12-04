@@ -21,6 +21,11 @@ type i18nSnapshot struct {
 	data      map[string]map[string]string
 	httpCodes map[string]int
 	version   int64
+
+	// byLang 是按语言倒排的词表（lang → key → value），由 data 在发布时构建；
+	// merged 是每个语言的回退链合并结果（lang → key → value），读路径单次哈希。
+	byLang map[string]map[string]string
+	merged map[string]map[string]string
 }
 
 type MemoryCache struct {
@@ -32,10 +37,7 @@ type MemoryCache struct {
 
 func newMemoryCache() *MemoryCache {
 	c := &MemoryCache{}
-	c.snap.Store(&i18nSnapshot{
-		data:      map[string]map[string]string{},
-		httpCodes: map[string]int{},
-	})
+	c.snap.Store(newSnapshot(map[string]map[string]string{}, map[string]int{}, 0))
 	return c
 }
 
@@ -46,7 +48,7 @@ func (c *MemoryCache) snapshot() *i18nSnapshot {
 	if s := c.snap.Load(); s != nil {
 		return s
 	}
-	return &i18nSnapshot{data: map[string]map[string]string{}, httpCodes: map[string]int{}}
+	return newSnapshot(map[string]map[string]string{}, map[string]int{}, 0)
 }
 
 // Get 无锁读取词条：命中当前语言走当前语言，否则回退默认语言，再回退任一可用语言。
@@ -71,17 +73,14 @@ func (c *MemoryCache) Get(key, lang string) I18nResult {
 			return result
 		}
 
-		defaultLang := GetDefaultLang()
-		if v, ok := m[defaultLang]; ok {
-			result.Value = v
-			result.Lang = defaultLang
-			return result
-		}
-
-		for availLang, value := range m {
-			result.Value = value
-			result.Lang = availLang
-			return result
+		// 确定性回退链：精确语言 → 地区别名 → 主语言 → 默认语言。
+		// 绝不再在 map 上取“第一个出现的语言”，那会让同一份数据输出不稳定。
+		for _, candidate := range fallbackChain(lang) {
+			if v, ok := m[candidate]; ok && v != "" {
+				result.Value = v
+				result.Lang = candidate
+				return result
+			}
 		}
 	}
 
@@ -95,18 +94,25 @@ func (c *MemoryCache) Update(newData map[string]map[string]string, newHttpCodes 
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 
-	next := &i18nSnapshot{
-		data:      newData,
-		httpCodes: newHttpCodes,
-		version:   c.snapshot().version + 1,
+	if newData == nil {
+		newData = map[string]map[string]string{}
 	}
-	if next.data == nil {
-		next.data = map[string]map[string]string{}
+	if newHttpCodes == nil {
+		newHttpCodes = map[string]int{}
 	}
-	if next.httpCodes == nil {
-		next.httpCodes = map[string]int{}
+	c.snap.Store(newSnapshot(newData, newHttpCodes, c.snapshot().version+1))
+}
+
+// newSnapshot 构建不可变快照：倒排表与合并词表都在这里一次算好。
+func newSnapshot(data map[string]map[string]string, httpCodes map[string]int, version int64) *i18nSnapshot {
+	byLang := buildByLang(data)
+	return &i18nSnapshot{
+		data:      data,
+		httpCodes: httpCodes,
+		version:   version,
+		byLang:    byLang,
+		merged:    buildMerged(byLang),
 	}
-	c.snap.Store(next)
 }
 
 func InjectForTest(data map[string]map[string]string, httpCodes map[string]int) {

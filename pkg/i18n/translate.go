@@ -1,28 +1,11 @@
 package i18n
 
-import "strings"
-
 func Translate(key, fallback, lang string) string {
-	key = strings.TrimSpace(key)
-	if key == "" {
-		if fallback != "" {
-			return fallback
-		}
-		return key
-	}
-
-	if text := GetText(key, strings.TrimSpace(lang)); text != "" && text != key {
-		return text
-	}
-	if fallback != "" {
-		return fallback
-	}
-	return key
+	return TranslatorFor(lang).T(key, fallback)
 }
 
+// TranslateFunc 返回绑定语言的取词函数：语言解析与词表查找只做一次。
 func TranslateFunc(lang string) func(key, fallback string) string {
-	lang = strings.TrimSpace(lang)
-	return func(key, fallback string) string {
-		return Translate(key, fallback, lang)
-	}
+	tr := TranslatorFor(lang)
+	return tr.T
 }

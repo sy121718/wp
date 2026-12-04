@@ -79,15 +79,54 @@ func HasNamedPlaceholders(text string) bool {
 	return namedPlaceholderPattern.MatchString(text)
 }
 
+// FillNamedPlaceholders 单趟线性扫描替换 `{name}` 占位符。
+//
+// 为什么必须是单趟：逐个参数 strings.ReplaceAll 会让参数值里出现的 `{other}`
+// 被后续轮次再次替换（注入面）。这里只扫描**模板原文**，写出去的值不再进入扫描。
+//
+// 返回 ok=false 表示模板里仍有未提供的具名占位符（调用方据此退归口文案）。
+// `{}`、`{a b}` 这类非法形态按普通文本原样保留，不算占位符。
 func FillNamedPlaceholders(tpl string, params map[string]string) (string, bool) {
-	out := tpl
-	for name, value := range params {
-		out = strings.ReplaceAll(out, "{"+name+"}", value)
+	if !strings.ContainsRune(tpl, '{') {
+		return tpl, true
 	}
-	if HasNamedPlaceholders(out) {
-		return out, false
+	var b strings.Builder
+	b.Grow(len(tpl))
+	complete := true
+	for i := 0; i < len(tpl); {
+		if tpl[i] == '{' {
+			if end := strings.IndexByte(tpl[i+1:], '}'); end >= 0 {
+				name := tpl[i+1 : i+1+end]
+				if isPlaceholderName(name) {
+					if v, ok := params[name]; ok {
+						b.WriteString(v)
+						i += end + 2
+						continue
+					}
+					complete = false
+				}
+			}
+		}
+		b.WriteByte(tpl[i])
+		i++
 	}
-	return out, true
+	return b.String(), complete
+}
+
+// isPlaceholderName 限定占位符名只能是 ASCII 字母、数字与下划线。
+func isPlaceholderName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '_':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func FillTranslate(tr func(key, fallback string) string, key, fallback string, params map[string]string) string {
