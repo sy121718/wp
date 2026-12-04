@@ -13,6 +13,8 @@
 {{csrf := .["csrf_token"]}}
 {{rows := .Rows}}
 {{keyword := ""}}{{if isset(.Keyword)}}{{keyword = .Keyword}}{{end}}
+{{projectID := ""}}{{if isset(.ProjectID)}}{{projectID = .ProjectID}}{{end}}
+{{projects := .Projects}}
 {{limit := 20}}{{if isset(.Limit)}}{{limit = .Limit}}{{end}}
 {{clearFilterURL := "/admin/articles"}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
 {{canCreate := isset(.Buttons["content.create"])}}
@@ -50,6 +52,14 @@
     <form class="filter-fields" method="get" action="/admin/articles">
         <input type="hidden" name="limit" value="{{limit}}">
         <div class="filter-field">
+            <label for="article-filter-project">{{ t("artsProject", "工程") }}</label>
+            <select class="form-select" id="article-filter-project" name="projectId">
+                {{range _, p := projects}}
+                <option value="{{p.ID}}" {{if p.ID == projectID}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="filter-field">
             <label for="article-filter-keyword">{{ t("artsFilterLabel", "关键词") }}</label>
             <input type="search" class="form-input filter-search" id="article-filter-keyword" name="keyword" value="{{keyword}}"
                    placeholder="{{ t("artsFilterHint", "文章标题 / 路径") }}" autocomplete="off">
@@ -82,6 +92,7 @@
            从这次请求的 query 读回，翻页与筛选不会丢。 *}
         <form method="post" action="/admin/articles/bulk-delete?{{ .["FilterQuery"] }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{projectID}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if !.Empty}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -172,6 +183,7 @@
     <form id="article-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/articles/delete?{{ .["FilterQuery"] }}"
           data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">
     </form>
     {{end}}

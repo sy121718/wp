@@ -177,22 +177,6 @@ const DRIVERS = {
               expect: { rows: 2 } },
         ],
     },
-    'navigation-translations': {
-        file: 'internal/templates/static/js/ui/navigation_translations.js',
-        cases: [
-            { name: '无译文行', endpoint: 'POST /api/navigation/translations', fields: { action: 'translations', lang: 'en-US', project: 'p1' } },
-            { name: '有译文行', endpoint: 'POST /api/navigation/translations',
-              fields: { action: 'translations', lang: 'en-US', project: 'p1' },
-              rowSets: { '.nav-tr-row': [rowStub({
-                  'input[name]': [
-                      { value: 'navigation.label', getAttribute: () => 'context' },
-                      { value: 'h-1', getAttribute: () => 'hash' },
-                      { value: '首页', getAttribute: () => 'target' },
-                  ] })] },
-              expect: { rows: 1 },
-              rowFields: { rows: { context: 'navigation.label', hash: 'h-1', target: '首页' } } },
-        ],
-    },
     'ai-provider-models': {
         file: 'pkg/view/ui/assets/js/ui/ai-models.js',
         cases: [
@@ -275,17 +259,13 @@ const DRIVERS = {
         file: 'internal/templates/static/js/ui/product_variant_write.js',
         cases: [
             { name: '空行清单（保留宿主字段）', endpoint: 'POST /api/product/variant/save',
-              fields: { projectId: 'p1', productId: 'prod-1' }, seedPayload: true,
-              expect: { projectId: 'p1', productId: 'prod-1' } },
-            // 真实非空行：一行变体带两个字段与一条仓库明细。
-            // 只跑空 rows 证明不了 variantRows/stocksOf 真的从 DOM 读到内容。
-            { name: '真实变体行与库存明细', endpoint: 'POST /api/product/variant/save',
-              fields: { projectId: 'p1', productId: 'prod-1' }, seedPayload: true,
-              variantRows: [{ id: 'v-1', sku: 'SKU-1', optionValues: '{"颜色":"红"}',
-                              stocks: [{ stockId: 'st-1', warehouseId: 'w1', skuCode: 'SKU-1', quantity: '7' }] }],
+              fields: { projectId: 'p1', productId: 'prod-1' },
+              expect: { projectId: 'p1', productId: 'prod-1', rows: 0 } },
+            { name: '含规格的变体行', endpoint: 'POST /api/product/variant/save',
+              fields: { projectId: 'p1', productId: 'prod-1' },
+              variantRows: [{ id: 'v-1', sku: 'SKU-1', optionValues: '{"颜色":"红"}' }],
               expect: { rows: 1 },
-              rowFields: { rows: { skuCode: 'SKU-1', variantId: 'v-1' } },
-              nestedRows: { rows: [{ stocks: [{ stockId: 'st-1', quantity: 7, warehouseId: 'w1', skuCode: 'SKU-1' }] }] } },
+              exactRows: { rows: [{ variantId: 'v-1', skuCode: 'SKU-1', optionValues: { 颜色: '红' } }] } },
         ],
     },
 };
@@ -324,51 +304,17 @@ function makeForm(scenario, DOM = {}) {
     // 其余仍返回空，避免 stub 凭空制造 DOM。
     const rowSets = scenario.rowSets || {};
     if (gallery.length) rowSets['[data-media-gallery] [data-gallery-url]'] = gallery;
-    // variantRows 把「变体行 + 后面那条库存明细行」按真实 DOM 结构桩出来：
-    // 变体行 → nextElementSibling（data-variant-stocks-row）→ 面板（data-stocks-known=1）
-    // → data-stock-row（data-stock-id / data-warehouse-id / data-sku-code + 数量框）。
-    // 不这样映射读取路径，空 rows 场景永远无法证明 variantRows/stocksOf 读过行内容。
-    const variantRows = scenario.variantRows || [];
-    const variantRowEls = variantRows.map(spec => {
-        const stocksRow = Object.assign(Object.create(HTMLElementStub.prototype), {
-            hasAttribute(name) { return name === 'data-variant-stocks-row'; },
-            querySelector(sel) {
-                if (sel !== '[data-stock-panel]') return null;
-                return {
-                    getAttribute(name) {
-                        return name === 'data-stocks-known' ? '1' : '';
-                    },
-                    querySelectorAll(sel) {
-                        if (sel !== '[data-stock-row]') return [];
-                        return (spec.stocks || []).map(stock => Object.assign(Object.create(HTMLElementStub.prototype), {
-                            getAttribute(name) {
-                                return ({
-                                    'data-stock-id': stock.stockId || '',
-                                    'data-warehouse-id': stock.warehouseId || '',
-                                    'data-sku-code': stock.skuCode || '',
-                                })[name] ?? '';
-                            },
-                            querySelector(sel) {
-                                return sel === '[data-stock-qty]' ? { value: String(stock.quantity ?? '') } : null;
-                            },
-                        }));
-                    },
-                };
-            },
-        });
-        return Object.assign(Object.create(HTMLElementStub.prototype), {
-            __variant: spec,
-            getAttribute(name) {
-                if (name === 'data-variant-id') return spec.id || '';
-                if (name === 'data-option-values') return spec.optionValues || '{}';
-                return '';
-            },
-            querySelector(sel) {
-                return sel === '[data-variant-sku]' ? { value: spec.sku || '' } : null;
-            },
-            nextElementSibling: stocksRow,
-        });
-    });
+    // 商品变体保存只读取清单行，库存明细由库存页维护。
+    const variantRowEls = (scenario.variantRows || []).map(spec => ({
+        getAttribute(name) {
+            if (name === 'data-variant-id') return spec.id || '';
+            if (name === 'data-option-values') return spec.optionValues || '{}';
+            return '';
+        },
+        querySelector(sel) {
+            return sel === '[data-variant-sku]' ? { value: spec.sku || '' } : null;
+        },
+    }));
     if (variantRowEls.length) rowSets['[data-variant-row]'] = variantRowEls;
     const rowsFor = selector => rowSets[selector] ?? rowSet;
     // rowsHost 是 [data-models-rows] 这类「行容器」桩：它自己带 querySelectorAll，
@@ -450,8 +396,7 @@ function runCase(name, spec, scenario) {
     if (typeof builder !== 'function') return { error: '未注册 provider：' + name };
     let out;
     try {
-        // seedPayload：provider 往写基座预置的 payload 上补字段，宿主字段就在这个对象里。
-        out = scenario.seedPayload ? builder(form, null, Object.assign({}, scenario.fields || {})) : builder(form);
+        out = builder(form, null);
     } catch (e) {
         return { error: '调用 provider 失败：' + e.message };
     }
@@ -589,41 +534,12 @@ function main() {
                     continue;
                 }
             }
-            // 嵌套行集合：变体行的 stocks 这类「行里的行」必须逐层断言。
-            // 只断言顶层 rows 长度，删掉 stocks 或把数量改成 0 都能通过。
-            for (const [field, wantRows] of Object.entries(scenario.nestedRows || {})) {
-                const rows = r.object[field];
-                if (!Array.isArray(rows) || rows.length === 0) {
-                    console.error(`provider ${name} 的场景「${scenario.name}」行集合 ${field} 为空，无法校验嵌套行`);
+            for (const [field, wantRows] of Object.entries(scenario.exactRows || {})) {
+                const actual = JSON.stringify(r.object[field]);
+                const want = JSON.stringify(wantRows);
+                if (actual !== want) {
+                    console.error(`provider ${name} 的场景「${scenario.name}」${field} 期望 ${want}，实际 ${actual}`);
                     caseFailed = true;
-                    continue;
-                }
-                for (let idx = 0; idx < wantRows.length && idx < rows.length; idx++) {
-                    const want = wantRows[idx];
-                    for (const [key, value] of Object.entries(want)) {
-                        if (Array.isArray(value)) {
-                            const nested = rows[idx][key];
-                            if (!Array.isArray(nested) || nested.length !== value.length) {
-                                console.error(`provider ${name} 的场景「${scenario.name}」${field}[${idx}].${key} ` +
-                                    `期望 ${value.length} 项，实际 ${Array.isArray(nested) ? nested.length : JSON.stringify(nested)}`);
-                                caseFailed = true;
-                                continue;
-                            }
-                            for (let n = 0; n < value.length; n++) {
-                                for (const [nk, nv] of Object.entries(value[n])) {
-                                    if (nested[n][nk] !== nv) {
-                                        console.error(`provider ${name} 的场景「${scenario.name}」` +
-                                            `${field}[${idx}].${key}[${n}].${nk} 期望 ${JSON.stringify(nv)}，实际 ${JSON.stringify(nested[n][nk])}`);
-                                        caseFailed = true;
-                                    }
-                                }
-                            }
-                        } else if (rows[idx][key] !== value) {
-                            console.error(`provider ${name} 的场景「${scenario.name}」` +
-                                `${field}[${idx}].${key} 期望 ${JSON.stringify(value)}，实际 ${JSON.stringify(rows[idx][key])}`);
-                            caseFailed = true;
-                        }
-                    }
                 }
             }
             // 行内容语义：声明 rowFields 的场景必须逐行断言关键值。

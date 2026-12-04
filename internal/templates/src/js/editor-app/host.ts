@@ -270,6 +270,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       body.set("tab", "");
       body.set("device", wb.device);
       if (meta.projectId) body.set("projectId", meta.projectId);
+      if (meta.lang) body.set("lang", meta.lang);
+      if (meta.entityType) body.set("entityType", meta.entityType);
+      if (meta.entityId) body.set("entityId", meta.entityId);
       return fetch("/workbench/inspector", {
         method: "POST",
         credentials: "same-origin",
@@ -572,6 +575,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           "instance",
           "entityType",
           "entityId",
+          "lang",
         ].forEach(function (name: string) {
           var el = document.createElement("input");
           el.name = name;
@@ -604,6 +608,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         field("expectedVersion").value = String(wb.draftVersion);
       }
       field("projectId").value = meta.projectId || "";
+      field("lang").value = meta.lang || "";
       field("draftDocument").value = JSON.stringify(wb.doc);
       field("csrf_token").value = deps.csrfToken ? deps.csrfToken() : "";
       f.submit();
@@ -629,6 +634,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         body.set("expectedVersion", String(wb.draftVersion));
         body.set("projectId", meta.projectId || "");
       }
+      if (meta.lang) body.set("lang", meta.lang);
       var documentFingerprint = JSON.stringify(wb.doc);
       body.set("draftDocument", documentFingerprint);
       body.set("csrf_token", deps.csrfToken ? deps.csrfToken() : "");

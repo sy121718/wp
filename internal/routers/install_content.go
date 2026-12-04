@@ -1,6 +1,8 @@
 package routers
 
 import (
+	"context"
+
 	"github.com/gin-gonic/gin"
 
 	blockhttp "go_wp/internal/module/block/inbound/http"
@@ -8,6 +10,9 @@ import (
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	l10nhttp "go_wp/internal/module/l10n/inbound/http"
+	l10nservice "go_wp/internal/module/l10n/service"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	pagehttp "go_wp/internal/module/page/inbound/http"
@@ -16,6 +21,9 @@ import (
 	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
+	"go_wp/internal/pipeline"
+	"go_wp/pkg/l10n"
+	"go_wp/pkg/publish"
 )
 
 func (a *assembly) installContentCore(w *moduleWiring) {
@@ -37,6 +45,34 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 func (a *assembly) installPublishing(w *moduleWiring) {
 	settings := w.sysconfig.Service
 	countries := checkoutcountries.New(settings)
+	registry := l10n.NewRegistry()
+	// slug 槽位的归一化与保留前缀校验依赖工程的语言清单与 URL 方案：
+	// 由组合根注入读口，l10n 服务不反向依赖 project 模块（不变量 9）。
+	directory := l10nservice.NewDirectory()
+	w.l10n = l10nservice.New(l10nservice.Deps{
+		DB: w.core.DB, Registry: registry, Invalidator: a.fanout, Directory: directory,
+		SlugPolicy: func(ctx context.Context, projectID string) (publish.SlugPolicy, error) {
+			langs, err := w.projects.Service.EnabledLangs(ctx, projectID)
+			if err != nil {
+				return publish.SlugPolicy{}, err
+			}
+			defaultLang, err := w.projects.Service.DefaultLocale(ctx, projectID)
+			if err != nil {
+				return publish.SlugPolicy{}, err
+			}
+			rule := pipeline.LangURLRuleForProjectWithDefault(ctx, w.projects.Service, projectID, defaultLang)
+			return publish.SlugPolicy{Rule: rule, Langs: langs}, nil
+		},
+		Locales: func(ctx context.Context, projectID string) ([]string, string) {
+			langs, _ := w.projects.Service.EnabledLangs(ctx, projectID)
+			defaultLang, _ := w.projects.Service.DefaultLocale(ctx, projectID)
+			return langs, defaultLang
+		},
+		// worker 重启后恢复 pending 作业：工程清单来自 project 模块读口。
+		ProjectIDs: func(ctx context.Context) ([]string, error) {
+			return w.projects.Service.ListProjectIDs(ctx)
+		},
+	})
 
 	w.page = pagehttp.NewPageModule(pagehttp.PageDeps{
 		Core:           w.core,
@@ -54,12 +90,84 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			Entities:          w.content.Entities,
 			StructureTemplate: ctports.NewStructureTemplate(w.templates.Service),
 			CheckoutCountries: countries.Countries,
+			L10n:              w.l10n,
 		},
 	})
 	w.pageSvc = w.page.Service
 	w.publications.Service.SetPagePathKinds(w.pageSvc)
 
+	// 实体槽位 Provider：由组合根显式注册，引擎与 pkg 不认识业务模块（不变量 9）。
+	if err := registry.RegisterProvider(w.pageSvc.L10nProvider()); err != nil {
+		panic(err)
+	}
+	if err := registry.RegisterProvider(w.blocks.Service.L10nProvider()); err != nil {
+		panic(err)
+	}
+	if err := registry.RegisterProvider(w.products.Service.L10nProvider()); err != nil {
+		panic(err)
+	}
+	if err := registry.RegisterProvider(w.products.Service.CategoryL10nProvider()); err != nil {
+		panic(err)
+	}
+	if err := registry.RegisterProvider(w.navigation.Service.L10nProvider()); err != nil {
+		panic(err)
+	}
+	if err := registry.RegisterProvider(w.content.Service.L10nProvider()); err != nil {
+		panic(err)
+	}
+
+	// 实体目录：翻译中心要能列出「从没翻译过」的实体，所以由拥有实体的模块给事实。
+	if err := directory.Register(l10n.EntityPage, w.pageSvc.L10nDirectory()); err != nil {
+		panic(err)
+	}
+	if err := directory.Register(l10n.EntityBlock, w.blocks.Service.L10nDirectory()); err != nil {
+		panic(err)
+	}
+	if err := directory.Register(l10n.EntityProduct, w.products.Service.L10nDirectory()); err != nil {
+		panic(err)
+	}
+	if err := directory.Register(l10n.EntityCategory, w.products.Service.L10nCategoryDirectory()); err != nil {
+		panic(err)
+	}
+	if err := directory.Register(l10n.EntityArticle, w.content.Service.L10nDirectory()); err != nil {
+		panic(err)
+	}
+	if err := directory.Register(l10n.EntityNavigation, w.navigation.Service.L10nDirectory()); err != nil {
+		panic(err)
+	}
+
+	// 构建期内容译文读口：数据源/页面/展示渲染都从这里取已审译文，
+	// 不再有 sys_translation 的旁路。晚接是因为这些模块先于本地化服务构造。
+	w.content.SetSourceTranslator(w.l10n)
+	w.products.SetSourceTranslator(w.l10n)
+	w.pageSvc.SetSourceTranslator(w.l10n)
+	w.pageSvc.SetL10nEnqueuer(w.l10n)
+	w.products.Service.SetL10nEnqueuer(w.l10n)
+	w.content.Service.SetL10nEnqueuer(w.l10n)
+	w.navigation.Service.SetL10nEnqueuer(w.l10n)
+	w.blocks.Service.SetL10nEnqueuer(w.l10n)
+	if w.presentations != nil && w.presentations.Service != nil {
+		w.presentations.Service.SetSourceTranslator(w.l10n)
+	}
+
 	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Core: w.core, Pages: w.pageSvc, Dict: settings})
+	w.l10nCenter = l10nhttp.NewModule(l10nhttp.Deps{
+		Core: w.core, Service: w.l10n,
+		ListProjects: func(ctx context.Context) ([]l10ncontract.ProjectOption, error) {
+			list, err := w.projects.Service.List(ctx)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]l10ncontract.ProjectOption, 0, len(list))
+			for _, item := range list {
+				out = append(out, l10ncontract.ProjectOption{ID: item.ID, Name: item.Name})
+			}
+			return out, nil
+		},
+		EnabledLangs: func(ctx context.Context, projectID string) ([]string, error) {
+			return w.projects.Service.EnabledLangs(ctx, projectID)
+		},
+	})
 
 	w.presentations = presentationhttp.NewPresentationModule(presentationhttp.PresentationDeps{
 		Core:         w.core,
@@ -76,6 +184,8 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			Collections:       w.content.Collections,
 			Products:          w.products.Service,
 			Navigation:        w.navigation.Service,
+			L10n:              w.l10n,
+			L10nRoutes:        w.l10n,
 		},
 		SiteMiddleware: []gin.HandlerFunc{
 			userhttp.VisitorIdentityMiddleware(w.users.Service),
@@ -83,4 +193,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 		},
 		SiteFormPepper: w.secret,
 	})
+	if err := registry.RegisterProvider(w.presentations.Service.L10nProvider()); err != nil {
+		panic(err)
+	}
 }

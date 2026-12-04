@@ -43,11 +43,12 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 		t.Fatalf("初始化 Casbin 失败：%v", err)
 	}
 
+	projectID := seedContentProject(t, db)
 	articleID := uuid.NewString()
 	if err := db.Exec(
-		`INSERT INTO contents (id, entity_type, slug, revision, data, create_time, update_time)
-		 VALUES (?, 'article', 'preview-authz', 1, ?::jsonb, now(), now())`,
-		articleID, `{"title":"标题","body":"<h2>小节</h2><p>正文</p>"}`).Error; err != nil {
+		`INSERT INTO contents (id, project_id, entity_type, slug, revision, data, create_time, update_time)
+		 VALUES (?, ?, 'article', 'preview-authz', 1, ?::jsonb, now(), now())`,
+		articleID, projectID, `{"title":"标题","body":"<h2>小节</h2><p>正文</p>"}`).Error; err != nil {
 		t.Fatalf("准备文章失败：%v", err)
 	}
 

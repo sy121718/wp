@@ -1,0 +1,110 @@
+{* admin/l10n/translations.html — 统一翻译中心：按实体列出槽位完成度。 *}
+{* 筛选卡 + 列表卡；完成度计数全部由后端算，模板只做显示与筛选表单。 *}
+{{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{ t("l10nTitle", "多语言内容") }}{{end}}
+{{block topbarTitle()}}{{ t("l10nTitle", "多语言内容") }}{{end}}
+{{block body()}}
+{{rows := .Rows}}
+{{projects := .Projects}}
+{{langs := .Langs}}
+{{types := .Types}}
+{{pid := .ProjectID}}
+{{etype := .EntityType}}
+{{lang := .Lang}}
+<div class="stack">
+    {{yield listFilterOpen()}}
+    <form method="get" action="/admin/translations" class="filter-fields">
+        <select name="projectId" class="form-select" aria-label="{{ t("l10nLblProject", "工程") }}">
+            {{range _, p := projects}}
+            <option value="{{p.ID}}"{{if p.ID == pid}} selected{{end}}>{{p.Name}}</option>
+            {{end}}
+        </select>
+        <select name="type" class="form-select" aria-label="{{ t("l10nLblType", "内容类型") }}">
+            {{range _, t2 := types}}
+            <option value="{{t2}}"{{if t2 == etype}} selected{{end}}>{{if t2 == "page"}}{{t("l10nTypePage", "页面")}}{{else if t2 == "block"}}{{t("l10nTypeBlock", "全局区块")}}{{else if t2 == "product"}}{{t("l10nTypeProduct", "商品")}}{{else if t2 == "category"}}{{t("l10nTypeCat", "商品分类")}}{{else if t2 == "article"}}{{t("l10nTypeArticle", "文章")}}{{else if t2 == "navigation"}}{{t("l10nTypeNav", "导航")}}{{else}}{{t2}}{{end}}</option>
+            {{end}}
+        </select>
+        <select name="lang" class="form-select" aria-label="{{ t("l10nLblLang", "目标语种") }}">
+            {{range _, l := langs}}
+            <option value="{{l}}"{{if l == lang}} selected{{end}}>{{l}}</option>
+            {{end}}
+        </select>
+        <input type="text" class="form-input filter-search" name="q" value="{{.Keyword}}" placeholder="{{ t("l10nPhSearch", "按名称或路径搜索") }}" autocomplete="off">
+        <select name="sync" class="form-select" aria-label="{{ t("l10nLblSync", "同步度") }}">
+            <option value="">{{ t("l10nOptAll", "全部") }}</option>
+            <option value="missing"{{if .Sync == "missing"}} selected{{end}}>{{ t("l10nOptMissing", "缺译") }}</option>
+            <option value="stale"{{if .Sync == "stale"}} selected{{end}}>{{ t("l10nOptStale", "原文已改") }}</option>
+            <option value="synced"{{if .Sync == "synced"}} selected{{end}}>{{ t("l10nOptSynced", "已同步") }}</option>
+        </select>
+        <select name="draft" class="form-select" aria-label="{{ t("l10nLblDraft", "草稿") }}">
+            <option value="">{{ t("l10nOptAll", "全部") }}</option>
+            <option value="draft_ready"{{if .Draft == "draft_ready"}} selected{{end}}>{{ t("l10nOptDraftRd", "待审草稿") }}</option>
+            <option value="draft_stale"{{if .Draft == "draft_stale"}} selected{{end}}>{{ t("l10nOptDraftSt", "草稿过期") }}</option>
+        </select>
+        <button type="submit" class="btn">{{ t("uiFilterSubmit", "筛选") }}</button>
+    </form>
+    {{yield listFilterClose()}}
+
+    {{if .AIAvailable}}
+    <section class="card">
+        <header class="card-header"><h2 class="card-title">{{ t("l10nAISettings", "AI 预译") }}</h2></header>
+        <div class="card-body">
+            {{include "components/ai_settings.html" .Setting}}
+            <form class="filter-fields" hx-post="/api/translations/ai" hx-target="#l10n-op-result" hx-swap="innerHTML" hx-sync="this:drop">
+                {{csrfField()}}
+                <input type="hidden" name="projectId" value="{{pid}}">
+                <input type="hidden" name="entityType" value="{{etype}}">
+                <input type="hidden" name="lang" value="{{lang}}">
+                <input type="hidden" name="sync" value="{{.Sync}}">
+                <input type="hidden" name="draft" value="{{.Draft}}">
+                <input type="hidden" name="mode" value="batch">
+                <button type="submit" class="btn" name="action" value="enqueue">{{ t("l10nAIBatch", "批量 AI 预译") }}</button>
+                <button type="submit" class="btn" name="action" value="approve">{{ t("l10nAIApprove", "批量审核通过") }}</button>
+            </form>
+            <div id="l10n-op-result"></div>
+        </div>
+    </section>
+    {{end}}
+
+    {{yield listCardOpen(title=t("l10nTitle", "多语言内容"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>{{ t("l10nColEntity", "实体") }}</th>
+                        <th>{{ t("l10nColPath", "路径") }}</th>
+                        <th>{{ t("l10nColSlots", "槽位") }}</th>
+                        <th>{{ t("l10nColState", "完成度") }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{if len(rows) == 0}}
+                    <tr><td class="cell-wrap" colspan="5">{{emptyState(t("l10nEmpty", "没有匹配的内容实体"))}}</td></tr>
+                    {{end}}
+                    {{range _, r := rows}}
+                    <tr>
+                        <td class="cell-wrap"><strong>{{r.Title}}</strong><div class="form-hint">{{r.ID}}</div></td>
+                        <td class="cell-wrap">{{r.Path}}</td>
+                        <td>{{r.Slots}}</td>
+                        <td>
+                            {{if r.Missing > 0}}{{badge("warning", t("l10nOptMissing", "缺译"))}} {{r.Missing}}{{end}}
+                            {{if r.Stale > 0}}{{badge("danger", t("l10nOptStale", "原文已改"))}} {{r.Stale}}{{end}}
+                            {{if r.Synced > 0}}{{badge("success", t("l10nOptSynced", "已同步"))}} {{r.Synced}}{{end}}
+                            {{if r.DraftReady > 0}}{{badge("info", t("l10nOptDraftRd", "待审草稿"))}} {{r.DraftReady}}{{end}}
+                            {{if r.DraftStale > 0}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}} {{r.DraftStale}}{{end}}
+                        </td>
+                        <td class="cell-actions">
+                            <a class="btn btn-sm" href="/admin/translations/edit?projectId={{pid}}&type={{etype}}&entityId={{r.ID}}&lang={{lang}}">{{ t("l10nActionEdit", "去翻译") }}</a>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    {{yield listCardClose()}}
+</div>
+{{end}}

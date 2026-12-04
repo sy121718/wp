@@ -1,0 +1,15 @@
+{* admin/l10n/components/ai_settings.html — 工程级 AI 预译开关与限额。 *}
+<form id="l10n-ai-settings" class="filter-fields" hx-post="/api/translations/settings" hx-target="#l10n-ai-settings" hx-swap="outerHTML" hx-sync="this:drop">
+    {{csrfField()}}
+    <input type="hidden" name="projectId" value="{{.ProjectID}}">
+    <input type="hidden" name="expectedVersion" value="{{.Version}}">
+    <label class="form-check">
+        <input type="checkbox" name="autoTranslate" value="1"{{if .AutoTranslate}} checked{{end}}>
+        {{ t("l10nAutoAI", "保存或发布时自动预译缺译/过期槽位") }}
+    </label>
+    <input type="text" class="form-input" name="providerKey" value="{{.ProviderKey}}" placeholder="{{ t("l10nPhProvider", "AI 供应商（留空自动选择）") }}" autocomplete="off">
+    <input type="text" class="form-input" name="model" value="{{.Model}}" placeholder="{{ t("l10nPhModel", "模型（留空自动选择）") }}" autocomplete="off">
+    <label class="form-check">{{ t("l10nConcurrency", "并发") }}<input type="number" class="form-input" name="maxConcurrency" min="1" max="8" value="{{.MaxConcurrency}}"></label>
+    <label class="form-check">{{ t("l10nBatchLimit", "单批上限") }}<input type="number" class="form-input" name="batchLimit" min="1" max="100" value="{{.BatchLimit}}"></label>
+    <button type="submit" class="btn">{{ t("l10nSaveAI", "保存设置") }}</button>
+</form>

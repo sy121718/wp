@@ -131,7 +131,7 @@ func TestWholePageTemplatesOwnTheirText(t *testing.T) {
 var allowedPkgDirs = map[string]struct{}{
 	"actor": {}, "auth": {}, "backpath": {}, "binding": {}, "bulkids": {}, "cache": {},
 	"captcha": {}, "casbin": {}, "crypto": {}, "database": {}, "datarule": {},
-	"enums": {}, "facing": {}, "i18n": {}, "jsonx": {}, "logger": {}, "sqlsplit": {},
+	"enums": {}, "facing": {}, "i18n": {}, "jsonx": {}, "l10n": {}, "logger": {}, "sqlsplit": {},
 	"mailer": {}, "money": {}, "pagination": {}, "pathkit": {}, "queue": {},
 	"reqparams": {}, "response": {}, "rls": {}, "safepath": {}, "sitehttps": {},
 	"sitetz": {}, "ssrf": {}, "tree": {}, "upload": {}, "utils": {}, "validate": {},

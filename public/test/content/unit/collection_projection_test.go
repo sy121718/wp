@@ -8,6 +8,8 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
+
+	"go_wp/pkg/builder/core"
 )
 
 func TestCollectionFieldWhitelistExcludesBody(t *testing.T) {
@@ -17,7 +19,7 @@ func TestCollectionFieldWhitelistExcludesBody(t *testing.T) {
 	if !contains(full, "body") {
 		t.Fatalf("单实体白名单必须保留 body（详情页要渲染正文）: %v", full)
 	}
-	for _, excluded := range []string{"body", "focusKeyword"} {
+	for _, excluded := range []string{"body", "focusKeyword", "toc"} {
 		if contains(coll, excluded) {
 			t.Fatalf("集合白名单不应包含 %s: %v", excluded, coll)
 		}
@@ -30,8 +32,8 @@ func TestCollectionFieldWhitelistExcludesBody(t *testing.T) {
 			t.Fatalf("集合白名单应保留 %s: %v", kept, coll)
 		}
 	}
-	if len(coll) != len(full)-2 {
-		t.Fatalf("集合白名单应恰为数据源白名单减去两个字段: full=%d coll=%d", len(full), len(coll))
+	if len(coll) != len(full)-3 {
+		t.Fatalf("集合白名单应恰为数据源白名单减去 body / focusKeyword / toc 三个字段: full=%d coll=%d", len(full), len(coll))
 	}
 
 	coll[0] = "__mutated__"
@@ -45,9 +47,9 @@ func TestResolveCollectionOmitsBody(t *testing.T) {
 	if svc == nil {
 		return
 	}
-	ctx := context.Background()
+	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 	created, err := svc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "collection-projection",
+		ProjectID: testProjectID,EntityType: "article", Slug: "collection-projection",
 		Data: map[string]any{
 			"title":         "投影测试",
 			"excerpt":       "摘要",
@@ -91,11 +93,11 @@ func TestResolveCollectionFilterPushdownMatchesMemorySemantics(t *testing.T) {
 	if svc == nil {
 		return
 	}
-	ctx := context.Background()
+	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 	seed := func(slug, title, excerpt string) {
 		t.Helper()
 		if _, err := svc.Create(ctx, &contentdto.CreateReq{
-			EntityType: "article", Slug: slug,
+			ProjectID: testProjectID,EntityType: "article", Slug: slug,
 			Data: map[string]any{"title": title, "excerpt": excerpt, "body": "正文"},
 		}); err != nil {
 			t.Fatalf("创建内容失败: %v", err)

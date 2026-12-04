@@ -101,7 +101,10 @@ func TestPageDependencyBlockAndI18nKeys(t *testing.T) {
 	buildAndPublish(t, svc, other)
 
 	assertDependencyRow(t, db, page, publish.DepKindBlock, "block:"+blockID)
-	assertDependencyRow(t, db, page, publish.DepKindI18N, publish.I18NDependencyKey)
+	// 词条依赖的形态（逐 key vs 整站粗粒度）见 TestPageI18nKeyDependencyIsPrecise。
+	if n := countDependencyRows(t, db, page, publish.DepKindI18N); n == 0 {
+		t.Fatalf("页面产物应至少登记一条词条依赖，实际 0 条")
+	}
 	if n := countDependencyRows(t, db, other, publish.DepKindBlock); n != 0 {
 		t.Fatalf("未绑定块的页面不应有 block 依赖，实际 %d 条", n)
 	}

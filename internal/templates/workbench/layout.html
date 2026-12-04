@@ -64,6 +64,18 @@
             <button type="button" class="wb-device" id="wb-device-mobile" aria-pressed="false" aria-label="{{t("wbBpMobile", "手机竖屏 375px")}}" title="375 px"><span data-wb-icon="smartphone" aria-hidden="true"></span></button>
         </div>
 
+        {* 语种切换器：列当前工程启用语种，切语种后整页按 lang 重新进入，
+           画布与检查器都以该语种为准（非主语言时画布走 Overlay）。 *}
+        {{if isset(.langs) && len(.langs) > 0}}
+        {{curLang := .lang}}
+        <div class="wb-topbar-lang" role="group" aria-label="{{t("wbLangLabel", "编辑语种")}}">
+            <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
+            <select id="wb-lang" class="wb-lang-select" data-wb-default-lang="{{.defaultLang}}">
+                {{range _, code := .langs}}<option value="{{code}}"{{if code == curLang}} selected{{end}}>{{code}}</option>{{end}}
+            </select>
+        </div>
+        {{end}}
+
         <div class="wb-topbar-right">
             <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("wbBottomUndo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true"></span></button>
             <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true"></span></button>
@@ -101,6 +113,19 @@
 
         </div>
     </header>
+
+    <script>
+        (function () {
+            var select = document.getElementById('wb-lang');
+            if (!select) { return; }
+            select.addEventListener('change', function () {
+                var url = new URL(window.location.href);
+                url.searchParams.set('lang', select.value);
+                window.location.assign(url.toString());
+            });
+        })();
+    </script>
+
 
     <div class="wb-main" id="wb-main">
 

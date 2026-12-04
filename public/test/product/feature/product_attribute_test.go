@@ -11,6 +11,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
+	l10nservice "go_wp/internal/module/l10n/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 
@@ -73,7 +74,7 @@ func newAttrFixture(t *testing.T) *attrFixture {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
+	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), l10nservice.New(l10nservice.Deps{DB: db}))
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	svc.SetInventoryService(inv)
 	if _, werr := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
@@ -92,7 +93,7 @@ func newAttrFixture(t *testing.T) *attrFixture {
 // rewireProductChanges 用另一份审计端口重建商品服务：审计是构造依赖，故障注入只能换装配。
 func (f *attrFixture) rewireProductChanges(t *testing.T, changes masterdatacontract.MasterDataService) {
 	t.Helper()
-	f.svc = productservice.NewService(f.db, f.projects, changes, nil)
+	f.svc = productservice.NewService(f.db, f.projects, changes, l10nservice.New(l10nservice.Deps{DB: f.db}))
 }
 
 func boolPtr(b bool) *bool { return &b }

@@ -19,7 +19,7 @@ import (
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
+	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -40,7 +40,7 @@ func seoDoc(seoFields string) string {
 func createSEOArticle(t *testing.T, f *presFixture, slug string, data map[string]any) string {
 	t.Helper()
 	e, err := f.content.Create(context.Background(), &contentdto.CreateReq{
-		EntityType: "article", Slug: slug, Data: data,
+		ProjectID: f.projectID,EntityType: "article", Slug: slug, Data: data,
 	})
 	if err != nil {
 		t.Fatalf("创建文章实体失败: %v", err)
@@ -52,7 +52,7 @@ func createSEOTemplate(t *testing.T, templates contenttemplatecontract.ContentTe
 	projectID, entityType, doc string) string {
 	t.Helper()
 	res, err := templates.Create(context.Background(), &contenttemplatedto.CreateReq{
-		EntityType: entityType, Name: "SEO 测试模板", ProjectID: projectID,
+		ProjectID: projectID, EntityType: entityType, Name: "SEO 测试模板",
 		DraftDocument: []byte(doc),
 	})
 	if err != nil {
@@ -264,7 +264,7 @@ func newSEOProductFixture(t *testing.T) *seoProductFixture {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	registry := core.NewEntitySourceRegistry()
-	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), l10nservice.New(l10nservice.Deps{DB: db}))
 	if err := products.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品实体类型失败: %v", err)
 	}

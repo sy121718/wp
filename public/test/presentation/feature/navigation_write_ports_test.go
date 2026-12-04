@@ -127,7 +127,7 @@ func TestNavigationWritePortsAreAllReal(t *testing.T) {
 		t.Fatalf("创建位置模板失败: %v", err)
 	}
 	positionEntity, err := f.contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "nav-wp-position",
+		ProjectID: f.projectID, EntityType: "article", Slug: "nav-wp-position",
 		Data: map[string]any{"title": "位置实体"},
 	})
 	if err != nil {
@@ -148,7 +148,7 @@ func TestNavigationWritePortsAreAllReal(t *testing.T) {
 		t.Fatalf("创建按项模板失败: %v", err)
 	}
 	itemEntity, err := f.contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "nav-wp-item",
+		ProjectID: f.projectID, EntityType: "article", Slug: "nav-wp-item",
 		Data: map[string]any{"title": "按项实体"},
 	})
 	if err != nil {
@@ -248,7 +248,7 @@ func TestNavigationItemStaleDoesNotTouchUnrelatedInstances(t *testing.T) {
 		t.Fatalf("创建无导航模板失败: %v", err)
 	}
 	entity, err := f.contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "nav-wp-plain",
+		ProjectID: f.projectID, EntityType: "article", Slug: "nav-wp-plain",
 		Data: map[string]any{"title": "无关实体"},
 	})
 	if err != nil {

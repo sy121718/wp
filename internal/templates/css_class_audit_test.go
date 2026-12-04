@@ -282,9 +282,8 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 			"原先 Go 侧的 mcpSwitchTone / providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
 			"admin/purchase/drawers/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
 			"admin/mail/mail_campaign.html:126 `badge-{{p.StatusTone}}`；" +
-			"admin/order/coupons.html:175 `badge-{{cp.StateTone}}`；" +
-			"admin/order/orders.html:70 `badge-{{tab.Tone}}`、:158 `badge-{{o.StatusTone}}`、:186 `badge-{{head.StatusTone}}`；" +
-			"admin/order/returns.html:61 `badge-{{r.StatusTone}}`、:111 `badge-{{o.StatusTone}}`、:207 `badge-{{tab.Tone}}`、:297 `badge-{{rt.StatusTone}}`；" +
+			"admin/order/orders.html:48/68 `badge-{{enumTone(\"orderStatus\"/\"fulfillment\", ...)}}`、admin/order/returns.html:44 `badge-{{enumTone(\"returnStatus\", ...)}}`" +
+			"（业务 enums 不再产出档位，规则只有一份：pkg/view/jet/enum_tone.go 的 enumTone，模板按枚举类与取值现算）；" +
 			"admin/page/page_redirects.html:86/87 `badge-{{tone}}`（按计数事实在模板里选档：MultiHopCount > 0 → warn、LoopCount > 0 → danger，否则中性；计数为负同样中性）；" +
 			"admin/page/page_translations.html:154 `badge-{{engineTone}}`（按 r.Engine 事实选档：== ai → info，其余走中性；空 engine 不渲染徽标而是中性破折号）；" +
 			"admin/page/site_slots.html:50/51 `badge-{{unpublishedTone}}`/`badge-{{deletedTone}}`（页头计数档）、" +
@@ -300,8 +299,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 		note: "取值域 = 各产出点返回值的并集（语义档，见 AGENTS.md §语义 vs 外观）：" +
 			"Go 侧 —— noticeTone{ok,warn}、" +
 			"recipientStatusTone{warn,mute}、i18n.ContentEngineTone{info,mute}（product 的译文来源档，internal/module/product/inbound/http/product_translations.go 产出）、pricingLineTone（internal/module/product/service/product_pricing_page.go）/tagKindTone/variationTone{info,mute}、" +
-			"orderenums.OrderStatusTone{warn,info,ok,danger,mute}、ReturnStatusTone{warn,ok,mute}、" +
-			"CouponStateTone{ok,danger,warn,mute}、" +
+			"enumTone{ok,warn,info,danger,mute}（pkg/view/jet/enum_tone.go：orderStatus/fulfillment/returnStatus/couponState 四类枚举的状态档，原 orderenums 的四个 Tone 函数已删）、" +
 			"outstandingTone{warn,ok}、" +
 			"sessionEventTone{info,ok,warn}；" +
 			"模板侧（按事实在模板里选档）—— admin/user/components/customer_badges.html 一份片段供三页共用：" +

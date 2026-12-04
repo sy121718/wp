@@ -27,7 +27,7 @@ func TestPresentationBilingualSiteOnline(t *testing.T) {
 
 	f.createTemplate(t)
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "bilingual-shirt",
+		ProjectID: f.projectID,EntityType: "article", Slug: "bilingual-shirt",
 		Data: map[string]any{"title": "双语衬衫", "excerpt": "摘要"},
 	})
 	if err != nil {

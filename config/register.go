@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/seo"
 	"go_wp/pkg/upload"
 	pkgvalidate "go_wp/pkg/validate"
+	"go_wp/public/lang"
 	"go_wp/public/schema"
 
 	"github.com/spf13/viper"
@@ -82,6 +83,9 @@ var runtimeComponents = []runtimeComponent{
 		Name:     "i18n",
 		Critical: true,
 		Init: func(cfg *viper.Viper) error {
+			// 出厂词条资源在 public/lang（go:embed），解析与同步归 pkg/i18n；
+			// 依赖方向 public -> pkg，因此由组合根把种子注入进来（AGENTS.md 不变量 8）。
+			i18n.SetSeed(lang.MustLoad())
 			return i18n.Init(cfg)
 		},
 		Ready: i18n.Ready,

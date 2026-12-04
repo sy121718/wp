@@ -169,6 +169,10 @@ func skipArchScanDir(name string) bool {
 	case ".git", "node_modules", "vendor", ".worktrees":
 		return true
 	}
+	// .claude/ 是本地 agent 工具目录（含已废弃 worktree 副本），不是仓库源码。
+	if name == ".claude" {
+		return true
+	}
 	return false
 }
 

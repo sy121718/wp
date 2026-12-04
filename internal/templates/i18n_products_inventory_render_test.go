@@ -321,9 +321,6 @@ func TestGroupDTagsPageRenders(t *testing.T) {
 	assertGroupDPage(t, "product_tags", data, "商品标签", "重算本工程全部自动标签", "重算", "删除")
 }
 
-func TestGroupDTranslationsPageRenders(t *testing.T) {
-	assertGroupDPage(t, "product_translations", translationPageData(), "商品多语言", "完成度", "查看整个工程", "字段", "保存全部")
-}
 func TestGroupDDetailTemplatePageRenders(t *testing.T) {
 	assertGroupDPage(t, "product_detail_template", detailTemplatePageData(true), "商品详情页模板", "已上线", "切换模板并重新发布", "改 URL", "管理模板", "新建命名模板")
 	assertGroupDPage(t, "product_detail_template", detailTemplatePageData(false), "未建实例", "使用模板", "发布详情页", "新建命名模板")

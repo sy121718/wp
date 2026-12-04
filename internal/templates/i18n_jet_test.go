@@ -363,10 +363,15 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 		"lang": "zh-CN", "langs": LanguageOptions("zh-CN"), "title": "文案词条",
 		"t": TranslateFunc("zh-CN"), "csrf_token": "tok",
 		"Buttons": map[string]bool{"i18n.manage": true},
-		"Keyword": "", "LangFilter": "", "CatFilter": "",
-		"Entries": []i18n.Entry{{
-			Key: "siteGalleryPrev", Lang: "en-US", Value: "Previous",
-			Category: "ui", UpdateTime: "2026-09-14 10:00",
+		"Keyword": "", "CatFilter": "", "ScopeFilter": "", "MissingLang": "", "OnlyCustomized": false,
+		"Langs": []string{"zh-CN", "en-US"},
+		"Rows": []i18n.KeyRow{{
+			Key: "siteGalleryPrev", Scope: "site_ui", Category: "ui", Customized: true,
+			UpdateTime: "2026-09-14 10:00",
+			Cells: []i18n.KeyCell{
+				{Lang: "zh-CN", Value: "上一张", Customized: true, HasDefault: true, DefaultValue: "上一张"},
+				{Lang: "en-US", Value: "Previous", Missing: false},
+			},
 		}},
 		"Categories": []string{"ui", "shell"},
 	}
@@ -380,10 +385,11 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 		"table-scroll", "data-table",
 		"siteGalleryPrev", "Previous",
 		`hx-post="/api/i18n/save"`, `data-write="bulk"`,
-		"data-write-reload", "data-write-status", "data-write-result", `name="action" value="bulkDelete"`,
-		`name="action" value="delete"`,
+		"data-write-reload", "data-write-status", `id="i18n-write-result"`, `name="action" value="bulkDelete"`,
+		// 行内保存单条译文 + 缺译 / 仅看已改筛选 + 恢复默认。
+		`name="action" value="update"`, `name="missing"`, `name="customized"`, `name="action" value="restoreDefault"`,
 		`href="/admin/i18n/new"`,
-		`href="/admin/i18n/edit?key=siteGalleryPrev&amp;lang=en-US"`,
+		`href="/admin/i18n/edit?key=siteGalleryPrev&amp;lang=zh-CN"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("词条页缺少 %q（模板可能中途中断）", want)
@@ -400,7 +406,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	for k, v := range base {
 		empty[k] = v
 	}
-	empty["Entries"] = []i18n.Entry{}
+	empty["Rows"] = []i18n.KeyRow{}
 	empty["Categories"] = []string{}
 	out, err = renderPage(empty)
 	if err != nil {
@@ -451,80 +457,4 @@ type navigationTranslationGroup struct {
 	Rows       []navigationTranslationRow
 	LoadFailed bool
 	LoadError  navigationTranslationFact
-}
-
-func TestArticleTranslationsPageRenders(t *testing.T) {
-	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
-	// T9 起分页片段由调用点显式传 paginationProps(...)，与生产一致地注册显示/构造全局。
-	injectGlobals(set)
-	data := map[string]any{
-		"lang": "en-US", "Langs": []translationLangOption{{Code: "en-US", Label: "en-US", Active: true}},
-		"title": "文章翻译", "menu": "article-translations", "t": TranslateFunc("en-US"),
-		"csrf_token": "tok", "Lang": "en-US", "Saved": true, "SavedNote": "已保存 1 条译文（下次构建生效）。",
-		"Errors": []string{}, "RowCount": 2, "Done": 1, "Total": 1,
-		"Groups": []articleTranslationGroup{{
-			Key: "a-1", EntityType: "article", EntityID: "a-1", Title: "标题", Subtitle: "slug",
-			Rows: []articleTranslationRow{
-				{Context: "article.title", Field: "title", FieldKey: "artTrTitle", FieldFallback: "标题", Source: "中文标题", SourceHash: "h1", Target: "English", Translated: true},
-				{Context: "article.body", Field: "body", FieldKey: "artTrBody", FieldFallback: "正文", Source: "<p>正文</p>", SourceHash: "h2", Rich: true},
-			},
-		}},
-	}
-	// T9：分页片段用执行期 t（请求级 VarMap），这个独立渲染用例按生产装配补取词作用域。
-	out, err := render(t, set, "admin/content/article_translations", data, groupDRenderScope())
-	if err != nil {
-		t.Fatalf("文章翻译页渲染失败: %v", err)
-	}
-	for _, want := range []string{"保存译文", "rowContext", "rowHash", "rowTarget", "<textarea"} {
-		if !strings.Contains(out, want) {
-			t.Fatalf("文章翻译页缺少 %q（模板可能中途中断或语法写错）", want)
-		}
-	}
-	if strings.Contains(out, "{{/") {
-		t.Fatal("输出里残留模板语法字面量（Jet 的 if 结束是 end 而不是 /if）")
-	}
-}
-
-func TestNavigationTranslationsPageRenders(t *testing.T) {
-	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
-	injectGlobals(set)
-	data := map[string]any{
-		"title": "导航译文", "menu": "navigation-translations", "t": TranslateFunc("en-US"),
-		"csrf_token": "tok", "Lang": "en-US", "ProjectID": "p-1",
-		"Langs": []translationLangOption{{Code: "en-US", Label: "en-US", Active: true}},
-		"Saved": true, "SavedNote": "已保存 1 条译文；已标记受影响页面待重建（下次构建生效）。",
-		"Errors": []string{}, "RowCount": 1, "Done": 0,
-
-		"SuccessURL": "/admin/navigations/translations?lang=en-US&project=p1",
-		"Groups": []navigationTranslationGroup{
-			{Kind: "header", Title: "页眉导航", Rows: []navigationTranslationRow{
-				{Context: "navigation.label", NodeID: "n-1", Kind: "header", Path: "/shop",
-					Source: "商品", SourceHash: "h1"},
-			}},
-			{Kind: "footer", Title: "页脚导航", Rows: []navigationTranslationRow{}},
-		},
-	}
-	out, err := render(t, set, "admin/navigation/navigation_translations", data)
-	if err != nil {
-		t.Fatalf("导航译文页渲染失败: %v", err)
-	}
-
-	for _, want := range []string{
-		"保存译文", "class=\"field nav-tr-row\"",
-		"name=\"context\"", "name=\"hash\"", "name=\"target\"",
-		"hx-post=\"/api/navigation/translations\"",
-		`data-write-builder="navigation-translations"`,
-		"name=\"action\" value=\"translations\"",
-		"/admin/navigations/translations?lang=",
-		"商品", "/shop", "该位置还没有菜单项",
-	} {
-		if !strings.Contains(out, want) {
-			t.Fatalf("导航译文页缺少 %q（模板可能中途中断）", want)
-		}
-	}
-	if strings.Contains(out, "{{/") {
-		t.Fatal("输出里残留模板语法字面量")
-	}
 }

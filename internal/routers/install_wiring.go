@@ -27,6 +27,9 @@ import (
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	batchsheet "go_wp/internal/module/inventory/outbound/batchsheet"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
+	l10nhttp "go_wp/internal/module/l10n/inbound/http"
+	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
+	l10nservice "go_wp/internal/module/l10n/service"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
@@ -91,6 +94,8 @@ type moduleWiring struct {
 	pageSvc       *pageservice.Service
 	i18n          *i18nhttp.Module
 	presentations *presentationhttp.PresentationModule
+	l10n          *l10nservice.Service
+	l10nCenter    *l10nhttp.Module
 
 	products    *producthttp.ProductModule
 	inventories *inventoryhttp.InventoryModule
@@ -197,8 +202,13 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		MembershipAdmin: w.membership.Service,
 		MembershipTiers: w.membership.Service,
 	})
+	// 商品/文章/导航编辑页的语种栏与槽位区读口（非主语言时锁定非本地化字段）。
+	w.products.SetEditReader(w.l10n)
+	w.content.SetEditReader(w.l10n)
+	w.navigation.SetEditReader(w.l10n)
 	w.workbench.Link(workbenchservice.WorkbenchLinkDeps{
 		Navigation: navigation,
+		L10n:       w.l10n,
 	})
 	if err := w.navigation.Link(navigationhttp.NavigationDeps{
 		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
@@ -251,6 +261,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 	w.page.Setup()
 	w.presentations.Setup()
 	w.i18n.Setup()
+	w.l10nCenter.Setup()
 
 	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。
 	// 鉴权语义是「能力本身」——响应只含 id 与图片、不含答案，压爆破成本的是 10 次/分钟限流。
@@ -285,4 +296,6 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, w.fx.Tasks()...)
 	// product.outbox 消费依赖失效事件，排在其它任务之后启动。
 	a.tasks = append(a.tasks, w.products.Tasks()...)
+	// AI 预译在业务任务之后启动：作业只写草稿，不阻塞发布与失效。
+	a.tasks = append(a.tasks, l10ntasks.Tasks(w.l10n)...)
 }

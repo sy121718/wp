@@ -10,7 +10,6 @@ import (
 	"github.com/CloudyKit/jet/v6"
 
 	"go_wp/pkg/i18n"
-	"go_wp/public/schema"
 )
 
 var groupFTemplates = []string{
@@ -63,22 +62,7 @@ func groupFTemplateKeys(t *testing.T) map[string]string {
 
 func groupFSeedLangs(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	src := schema.TableDataSQL("sys_i18n")
-	if src == "" {
-		t.Fatal("未从 schema.TableDataSQL(\"sys_i18n\") 读到任何词条")
-	}
-	langs := make(map[string]map[string]bool)
-	for _, m := range groupFSeedRe.FindAllStringSubmatch(src, -1) {
-		key, lang := m[1], m[2]
-		if langs[key] == nil {
-			langs[key] = map[string]bool{}
-		}
-		langs[key][lang] = true
-	}
-	if len(langs) == 0 {
-		t.Fatal("未提取到任何词条（格式过时）")
-	}
-	return langs
+	return seedLangPairs(t)
 }
 
 func TestGroupFI18nTemplateKeysMatchSeed(t *testing.T) {
@@ -88,7 +72,7 @@ func TestGroupFI18nTemplateKeysMatchSeed(t *testing.T) {
 	for key := range keys {
 		langs := seeded[key]
 		if langs == nil {
-			t.Errorf("模板取词 %q 在 public/schema 里没有 seed（英文界面会回落中文）", key)
+			t.Errorf("模板取词 %q 在出厂词库里没有 seed（英文界面会回落中文）", key)
 			continue
 		}
 		if !langs["zh-CN"] || !langs["en-US"] {
@@ -251,20 +235,26 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	i18nData["Keyword"] = ""
 	i18nData["LangFilter"] = ""
 	i18nData["CatFilter"] = ""
+	i18nData["ScopeFilter"] = ""
+	i18nData["MissingLang"] = ""
+	i18nData["OnlyCustomized"] = false
 	i18nData["Saved"] = ""
 	i18nData["Errored"] = ""
 	i18nData["Categories"] = []string{"ui", "shell"}
-	i18nData["Entries"] = []i18n.Entry{{
-		Key: "siteGalleryPrev", Lang: "en-US", Value: "Previous",
-		Category: "ui", UpdateTime: "2026-09-14 10:00",
+	i18nData["Langs"] = []string{"zh-CN", "en-US"}
+	i18nData["Rows"] = []i18n.KeyRow{{
+		Key: "siteGalleryPrev", Scope: "site_ui", Category: "ui", UpdateTime: "2026-09-14 10:00",
+		Cells: []i18n.KeyCell{
+			{Lang: "zh-CN", Value: "上一张"},
+			{Lang: "en-US", Value: "Previous"},
+		},
 	}}
-	i18nData["I18nEditURLs"] = []string{"/admin/i18n/edit?key=siteGalleryPrev&lang=en-US"}
 	out, err = render(t, set, "admin/system/i18n", i18nData, groupDRenderScope())
 	if err != nil {
 		t.Fatalf("词条页渲染失败: %v", err)
 	}
 	for _, want := range []string{
-		"文案词条", "siteGalleryPrev", "编辑", "删除",
+		"文案词条", "siteGalleryPrev", "Previous", "保存",
 		`href="/admin/i18n/edit?`, `href="/admin/i18n/new"`,
 	} {
 		if !strings.Contains(out, want) {

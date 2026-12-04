@@ -672,6 +672,26 @@ export const alignedRepeaters = {
                 "kind": "text"
             },
             {
+                "key": "color",
+                "label": "光环色",
+                "kind": "color"
+            },
+            {
+                "key": "badges",
+                "label": "特性标签",
+                "kind": "text"
+            },
+            {
+                "key": "linkText",
+                "label": "按钮文案",
+                "kind": "text"
+            },
+            {
+                "key": "linkUrl",
+                "label": "链接地址",
+                "kind": "url"
+            },
+            {
                 "key": "icon",
                 "label": "图标",
                 "kind": "icon"

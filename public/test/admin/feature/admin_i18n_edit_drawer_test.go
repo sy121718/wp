@@ -118,11 +118,13 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 		t.Fatalf("列表页：%d %s", list.Code, page)
 	}
 	for _, want := range []string{
-		`href="/admin/i18n/edit?key=drawer.exact.test&amp;lang=en-US"`,
+		// 按 key 聚合视图：一行一个 key，语言列并排；编辑页默认进入首个语言。
+		`href="/admin/i18n/edit?key=drawer.exact.test&amp;lang=zh-CN"`,
 		`href="/admin/i18n/new"`, `hx-post="/api/i18n/save"`, `data-write="bulk"`, `name="action" value="bulkDelete"`, `data-write-reload`,
 
-		"data-write-status", "data-write-result",
-		`name="action" value="delete"`,
+		"data-write-status", `id="i18n-write-result"`,
+		// 行内保存单条译文 + 缺译 / 仅看已改两个筛选维度。
+		`name="action" value="update"`, `name="missing"`, `name="customized"`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("列表页缺少 %q：%s", want, page)

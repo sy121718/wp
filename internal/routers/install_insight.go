@@ -5,6 +5,7 @@ import (
 
 	"go_wp/internal/module/admin/outbound/aipermdirectory"
 	aihttp "go_wp/internal/module/ai/inbound/http"
+	l10ntranslator "go_wp/internal/module/ai/outbound/l10ntranslator"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	commentcontract "go_wp/internal/module/comment/contract"
 	commenthttp "go_wp/internal/module/comment/inbound/http"
@@ -43,6 +44,8 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		Core: w.core, Secret: w.secret, Tools: a.toolReg, Settings: settings,
 		PermDirectory: aipermdirectory.New(w.admin.Service),
 	})
+	// l10n 是基础层，不能 import ai；由组合根把 AI 侧实现的槽位翻译端口接上。
+	w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service))
 	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
 		Core:  w.core,
 		Pages: w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,

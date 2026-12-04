@@ -31,6 +31,14 @@ func (f *fakeI18nPeer) MarkStaleForI18nTx(_ context.Context, _ *gorm.DB, _ strin
 	return nil
 }
 
+func (f *fakeI18nPeer) MarkStaleForI18nKeysTx(_ context.Context, _ *gorm.DB, _ string, _ []string) error {
+	f.called++
+	if f.fail {
+		return errors.New("fake peer：注入的失败")
+	}
+	return nil
+}
+
 func staleCountOfProject(t *testing.T, db *gorm.DB, projectID string) int64 {
 	t.Helper()
 	var n int64

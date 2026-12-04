@@ -43,7 +43,21 @@
     <p class="badge badge-warning" role="alert">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</p>
     {{end}}
 
-    <form class="article-edit-main" id="article-form"
+{{if isset(.L10n) && .L10n.Langs}}
+{{curLang := .L10n.Lang}}
+<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
+    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+    {{range _, code := .L10n.Langs}}
+    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="/admin/articles/edit?id={{form.ID}}&amp;projectId={{form.ProjectID}}&amp;lang={{code}}">{{code}}</a>
+    {{end}}
+</div>
+{{end}}
+{{if isset(.L10n) && .L10n.Localized}}
+<p class="form-hint" role="status">{{ t("l10nEditLocked", "当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。") }}</p>
+<div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
+{{end}}
+
+    <form class="article-edit-main" id="article-form"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
           hx-post="{{if .IsNew}}/admin/articles/create{{else}}/admin/articles/update{{end}}"
           data-write hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
           {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}
@@ -52,6 +66,7 @@
         <div data-write-result></div>
         {{if .EditUnavailable}}<fieldset disabled style="border:0;padding:0;margin:0;min-width:0">{{end}}
         <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{form.ProjectID}}">
         {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
 
         <section class="card card-body">
@@ -119,6 +134,7 @@
         </form>
         <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{form.ProjectID}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <label class="form-label" for="article-import-project">{{t("artImportPrjLbl", "目标工程")}}</label>
             <select class="form-select" id="article-import-project" name="projectId" required>

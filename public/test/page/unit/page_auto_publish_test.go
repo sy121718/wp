@@ -59,13 +59,13 @@ func TestContentChangeAutoPublishChain(t *testing.T) {
 	ctx := context.Background()
 
 	entityA, err := contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "auto-a", Data: map[string]any{"title": "自动发布 A"},
+		ProjectID: projectID, EntityType: "article", Slug: "auto-a", Data: map[string]any{"title": "自动发布 A"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体 A 失败: %v", err)
 	}
 	entityB, err := contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "auto-b", Data: map[string]any{"title": "自动发布 B"},
+		ProjectID: projectID, EntityType: "article", Slug: "auto-b", Data: map[string]any{"title": "自动发布 B"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体 B 失败: %v", err)
@@ -87,7 +87,7 @@ func TestContentChangeAutoPublishChain(t *testing.T) {
 	time.Sleep(5 * time.Millisecond)
 
 	if _, err = contentSvc.Update(ctx, &contentdto.UpdateReq{
-		ID: entityA.ID, Data: map[string]any{"title": "自动发布 A v2"},
+		ProjectID: projectID, ID: entityA.ID, Data: map[string]any{"title": "自动发布 A v2"},
 	}); err != nil {
 		t.Fatalf("更新实体 A 失败: %v", err)
 	}
@@ -120,7 +120,7 @@ func TestContentChangeFanoutAffectedSet(t *testing.T) {
 	ctx := context.Background()
 
 	entity, err := contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "fanout-set", Data: map[string]any{"title": "扇出集合"},
+		ProjectID: projectID, EntityType: "article", Slug: "fanout-set", Data: map[string]any{"title": "扇出集合"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体失败: %v", err)

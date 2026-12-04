@@ -816,3 +816,20 @@ func createProjectForAtomicity(t *testing.T, db *gorm.DB) string {
 	}
 	return p.ID
 }
+
+// statementBindsValue 判断本次 SQL 的绑定参数里是否出现目标字符串。
+func statementBindsValue(vars []any, want string) bool {
+	for _, v := range vars {
+		switch got := v.(type) {
+		case string:
+			if got == want {
+				return true
+			}
+		case []byte:
+			if string(got) == want {
+				return true
+			}
+		}
+	}
+	return false
+}

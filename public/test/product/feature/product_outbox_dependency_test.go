@@ -33,7 +33,7 @@ import (
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/builder/core"
 
-	"go_wp/pkg/i18n"
+	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -86,7 +86,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 	}
 
 	registry := core.NewEntitySourceRegistry()
-	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), l10nservice.New(l10nservice.Deps{DB: db}))
 	if err := products.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品实体类型失败: %v", err)
 	}
@@ -125,7 +125,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 // 审计是构造依赖，故障注入只能换装配。
 func (f *outboxFixture) rewireProductChanges(t *testing.T, changes masterdatacontract.MasterDataService) {
 	t.Helper()
-	svc := productservice.NewService(f.db, f.projects, changes, i18n.NewDBContentStore(f.db))
+	svc := productservice.NewService(f.db, f.projects, changes, l10nservice.New(l10nservice.Deps{DB: f.db}))
 	svc.Link(productservice.ProductLinkDeps{DependencyInvalidator: f.invalidator})
 	f.products = svc
 }

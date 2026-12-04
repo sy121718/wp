@@ -18,7 +18,7 @@ func mkArticle(t *testing.T, f *presFixture, slug, title, urlPath string) (entit
 	t.Helper()
 	ctx := context.Background()
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: slug, Data: map[string]any{"title": title},
+		ProjectID: f.projectID,EntityType: "article", Slug: slug, Data: map[string]any{"title": title},
 	})
 	if err != nil {
 		t.Fatalf("创建实体 %s 失败: %v", slug, err)

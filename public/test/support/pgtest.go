@@ -1,6 +1,7 @@
 package support
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -15,6 +16,8 @@ import (
 	"gorm.io/gorm"
 
 	tdbdriver "go_wp/pkg/database/driver"
+	"go_wp/pkg/i18n"
+	"go_wp/public/lang"
 	"go_wp/public/schema"
 )
 
@@ -184,6 +187,9 @@ var (
 )
 
 func ensureTemplateDB(ep PGEndpoint) (string, error) {
+	// 出厂词条资源在 public/lang，解析与同步归 pkg/i18n；测试夹具也是组合根，先注入。
+	// 放在 Once 之外：模板库命中缓存时不会再走循环体，注入仍然必须发生。
+	i18n.SetSeed(lang.MustLoad())
 	templateOnce.Do(func() {
 		admin, err := gorm.Open(postgres.Open(pgDSN(ep.Host, ep.Port, ep.User, ep.Password, ep.Database)), &gorm.Config{})
 		if err != nil {
@@ -200,7 +206,7 @@ func ensureTemplateDB(ep PGEndpoint) (string, error) {
 			return
 		}
 
-		name := templatePrefix + schema.Digest()[:16]
+		name := templatePrefix + schema.Digest()[:16] + "_" + lang.Digest()[:8]
 		templateErr = admin.Connection(func(conn *gorm.DB) error {
 
 			if err := conn.Exec("SELECT pg_advisory_lock(?)", templateLockKey).Error; err != nil {
@@ -223,6 +229,9 @@ func ensureTemplateDB(ep PGEndpoint) (string, error) {
 				}
 				if err := schema.Apply(tpl); err != nil {
 					return fmt.Errorf("模板库载入 schema 失败: %w", err)
+				}
+				if _, err := i18n.SyncDefaults(context.Background(), tpl); err != nil {
+					return fmt.Errorf("模板库装载词条种子失败: %w", err)
 				}
 
 				if sdb, err := tpl.DB(); err == nil {

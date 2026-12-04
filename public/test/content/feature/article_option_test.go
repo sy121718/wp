@@ -19,11 +19,12 @@ func TestArticleOptions(t *testing.T) {
 	}
 	svc := contentservice.NewService(db, nil, nil)
 	var port contentcontract.ArticleOptionPort = svc
-	seedArticles(t, db, 5)
+	projectID := seedContentProject(t, db)
+	seedArticles(t, db, projectID, 5)
 	ctx := context.Background()
 
 	// 1) 按标题关键词命中一条。
-	hits, err := port.ArticleOptions(ctx, "0002", nil, 0)
+	hits, err := port.ArticleOptions(ctx, projectID, "0002", nil, 0)
 	if err != nil {
 		t.Fatalf("按标题搜索失败：%v", err)
 	}
@@ -38,7 +39,7 @@ func TestArticleOptions(t *testing.T) {
 	}
 
 	// 2) 关键词为空取最近更新，条数按 limit 截断。
-	recent, err := port.ArticleOptions(ctx, "", nil, 3)
+	recent, err := port.ArticleOptions(ctx, projectID, "", nil, 3)
 	if err != nil {
 		t.Fatalf("取最近更新失败：%v", err)
 	}
@@ -54,7 +55,7 @@ func TestArticleOptions(t *testing.T) {
 	if err := db.Raw("SELECT id FROM contents WHERE slug = ?", "art-0004").Scan(&id).Error; err != nil || id == "" {
 		t.Fatalf("读取文章 id 失败：%v", err)
 	}
-	picked, err := port.ArticleOptions(ctx, "", []string{id}, 0)
+	picked, err := port.ArticleOptions(ctx, projectID, "", []string{id}, 0)
 	if err != nil {
 		t.Fatalf("按 id 回填失败：%v", err)
 	}
@@ -63,7 +64,7 @@ func TestArticleOptions(t *testing.T) {
 	}
 
 	// 4) 非 uuid 的 id 直接丢弃，不当成「没有文章」：回落到关键词路径。
-	fallback, err := port.ArticleOptions(ctx, "0003", []string{"not-a-uuid"}, 0)
+	fallback, err := port.ArticleOptions(ctx, projectID, "0003", []string{"not-a-uuid"}, 0)
 	if err != nil {
 		t.Fatalf("脏 id 应被丢弃而不是报错：%v", err)
 	}

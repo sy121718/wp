@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	contentdto "go_wp/internal/module/content/dto"
+	"go_wp/pkg/builder/core"
 )
 
 // 分类过滤在 model 层走 jsonb 谓词（等值 OR 数组包含），service 层再按同一语义校验一次。
@@ -13,12 +14,12 @@ func TestResolveCollectionCategoryFilterSupportsArrayValues(t *testing.T) {
 	if svc == nil {
 		return
 	}
-	ctx := context.Background()
+	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 
 	create := func(slug string, data map[string]any) {
 		t.Helper()
 		if _, err := svc.Create(ctx, &contentdto.CreateReq{
-			EntityType: "article", Slug: slug, Data: data,
+			ProjectID: testProjectID,EntityType: "article", Slug: slug, Data: data,
 		}); err != nil {
 			t.Fatalf("创建内容失败: %v", err)
 		}

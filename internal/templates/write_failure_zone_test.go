@@ -22,8 +22,11 @@ import (
 // 内必须恰好有一个不在 form 内的 status。测试用文件级覆盖核对这些宿主文件，
 // 真实点击/失败行为由 write-base 浏览器用例覆盖。
 func TestWriteFormsHaveResolvableFailureZone(t *testing.T) {
-	// 当前没有输入表单需要宿主兜底：写表单都自带 data-write-status。
-	hostCovered := map[string]string{}
+	// 多语言对照表格：每个语言单元格各有一个行内保存表单，失败统一进列表卡头部的
+	// 唯一 status 与 #i18n-write-result —— 每格再塞一份提示只会把表格撑乱。
+	hostCovered := map[string]string{
+		"admin/system/i18n.html": "行内译文保存共用列表卡头部的唯一失败区",
+	}
 	roots := []struct {
 		path   string
 		prefix string

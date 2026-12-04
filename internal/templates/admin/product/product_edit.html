@@ -55,7 +55,21 @@
 {{imagesInput := ""}}{{range i, image := p.Images}}{{if i > 0}}{{imagesInput = imagesInput + "\n"}}{{end}}{{imagesInput = imagesInput + image}}{{end}}
 {{imageAltsInput := ""}}{{range i, alt := p.ImageAlts}}{{if i > 0}}{{imageAltsInput = imageAltsInput + "\n"}}{{end}}{{imageAltsInput = imageAltsInput + alt}}{{end}}
 
-    <form data-write id="product-edit-main" class="card card-body form-stack"
+{{if isset(.L10n) && .L10n.Langs}}
+{{curLang := .L10n.Lang}}{{productID := .Product.ID}}
+<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
+    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+    {{range _, code := .L10n.Langs}}
+    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="/admin/products/edit?project={{selectedProject}}&amp;product={{productID}}&amp;lang={{code}}">{{code}}</a>
+    {{end}}
+</div>
+{{end}}
+{{if isset(.L10n) && .L10n.Localized}}
+<p class="form-hint" role="status">{{ t("l10nEditLocked", "当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。") }}</p>
+<div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
+{{end}}
+
+    <form data-write id="product-edit-main" class="card card-body form-stack"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
           hx-post="/api/product/update" hx-target="#product-edit-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="#product-edit-main button:not(:disabled), [form='product-edit-main']:not(:disabled)"
           data-write-builder="product-edit">

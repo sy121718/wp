@@ -13,7 +13,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
 )
 
 func (f *detailFixture) collectionRegistry(t *testing.T) core.CollectionRegistry {
@@ -346,13 +345,8 @@ func TestProductCollectionFollowsBuildLanguage(t *testing.T) {
 		return
 	}
 	reg := f.collectionRegistry(t)
-	if err := f.db.Exec(
-		"INSERT INTO sys_translation (source_hash, context, lang, source_text, target_text, engine) VALUES (?,?,?,?,?,'manual')",
-		i18n.ContentHash("夏季衬衫"), "product.name", "en-US", "夏季衬衫", "Summer Shirt",
-	).Error; err != nil {
-		t.Fatalf("写入译文失败: %v", err)
-	}
-	f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉透气", 99, 99)
+	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉透气", 99, 99)
+	seedProductFieldTranslation(t, f.db, f.projectID, productID, "name", "en-US", "夏季衬衫", "Summer Shirt")
 	page := collectionPage(t, collectionProps())
 
 	zh, err := compileCollection(t, page, reg, f.projectID)

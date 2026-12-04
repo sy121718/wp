@@ -25,8 +25,9 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 		return
 	}
 	svc := contentservice.NewService(db, nil, nil)
+	projectID := seedContentProject(t, db)
 	id := uuid.NewString()
-	if err := db.Exec(`INSERT INTO contents (id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, 'article', 'old-slug', 1, ?::jsonb, now(), now())`, id, `{"title":"旧标题","body":"<p>旧正文</p>","seoTitle":"旧 SEO"}`).Error; err != nil {
+	if err := db.Exec(`INSERT INTO contents (id, project_id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, ?, 'article', 'old-slug', 1, ?::jsonb, now(), now())`, id, projectID, `{"title":"旧标题","body":"<p>旧正文</p>","seoTitle":"旧 SEO"}`).Error; err != nil {
 		t.Fatalf("插入旧文章失败: %v", err)
 	}
 	gin.SetMode(gin.TestMode)
@@ -37,7 +38,7 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 
 	posted := url.Values{
-		"id": {id}, "title": {"草稿 & <特别> \"引号\""},
+		"id": {id}, "projectId": {projectID}, "title": {"草稿 & <特别> \"引号\""},
 		"body":    {"<h2>新正文 &amp; 内容</h2><p>第二段</p>"},
 		"excerpt": {"第一行\n第二行"}, "featuredImage": {"https://img.example/cover?a=1&b=2"},
 		"focusKeyword": {"新关键词"},
@@ -72,7 +73,7 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	if strings.Contains(body, "article_save_failure_test") || strings.Contains(body, "SQLSTATE") {
 		t.Error("数据库内部错误泄漏")
 	}
-	old, err := svc.Get(req.Context(), &contentdto.GetReq{ID: id})
+	old, err := svc.Get(req.Context(), &contentdto.GetReq{ProjectID: projectID,ID: id})
 	if err != nil || old.Data["title"] != "旧标题" {
 		t.Fatalf("失败后旧文章应保持不变: item=%+v err=%v", old, err)
 	}
@@ -84,8 +85,9 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 		return
 	}
 	svc := contentservice.NewService(db, nil, nil)
+	projectID := seedContentProject(t, db)
 	id := uuid.NewString()
-	if err := db.Exec(`INSERT INTO contents (id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, 'article', 'alt-post', 1, ?::jsonb, now(), now())`, id, `{"title":"原标题"}`).Error; err != nil {
+	if err := db.Exec(`INSERT INTO contents (id, project_id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, ?, 'article', 'alt-post', 1, ?::jsonb, now(), now())`, id, projectID, `{"title":"原标题"}`).Error; err != nil {
 		t.Fatalf("插入文章失败: %v", err)
 	}
 	gin.SetMode(gin.TestMode)
@@ -100,7 +102,7 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 
 	posted := url.Values{
-		"id": {id}, "title": {"原标题"}, "body": {"<p>正文</p>"},
+		"id": {id}, "projectId": {projectID}, "title": {"原标题"}, "body": {"<p>正文</p>"},
 		"featuredImage":    {"/storage/image/cover.webp"},
 		"featuredImageAlt": {"访客看到的图注"},
 	}
@@ -111,13 +113,13 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("保存失败: %d %s", rec.Code, rec.Body.String())
 	}
-	saved, err := svc.Get(req.Context(), &contentdto.GetReq{ID: id})
+	saved, err := svc.Get(req.Context(), &contentdto.GetReq{ProjectID: projectID,ID: id})
 	if err != nil || saved.Data["featuredImageAlt"] != "访客看到的图注" {
 		t.Fatalf("封面替代文字应随文章保存: item=%+v err=%v", saved, err)
 	}
 
 	edit := httptest.NewRecorder()
-	e.ServeHTTP(edit, httptest.NewRequest(http.MethodGet, "/admin/articles/edit?id="+id, nil))
+	e.ServeHTTP(edit, httptest.NewRequest(http.MethodGet, "/admin/articles/edit?id="+id+"&projectId="+projectID, nil))
 	if edit.Code != http.StatusOK {
 		t.Fatalf("重开编辑页失败: %d", edit.Code)
 	}

@@ -89,7 +89,7 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 		t.Fatalf("创建模板失败: %v", err)
 	}
 	entity, err := contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "menu-fence", Data: map[string]any{"title": "栅栏实体"},
+		ProjectID: project.ID, EntityType: "article", Slug: "menu-fence", Data: map[string]any{"title": "栅栏实体"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体失败: %v", err)
@@ -145,7 +145,7 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	}
 
 	entity, err := contentSvc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "other-fence",
+		ProjectID: project.ID, EntityType: "article", Slug: "other-fence",
 		Data: map[string]any{"title": "邻工程实体"},
 	})
 	if err != nil {

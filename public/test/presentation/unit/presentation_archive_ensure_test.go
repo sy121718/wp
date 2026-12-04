@@ -14,7 +14,7 @@ func TestEnsureArchiveInstance(t *testing.T) {
 	f := newPresFixture(t)
 	ctx := context.Background()
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "archive-entity",
+		ProjectID: f.projectID,EntityType: "article", Slug: "archive-entity",
 		Data: map[string]any{"title": "归档主体", "excerpt": "摘要"},
 	})
 	if err != nil {

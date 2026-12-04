@@ -16,8 +16,15 @@ import (
 type i18nStaleProbe struct {
 	pagecontract.PageService
 	calls int
+	keys  []string
 	check func(context.Context)
 	err   error
+}
+
+// MarkStaleForI18nKeys 记录本次写操作命中的词条 key（逐 key 失效路径）。
+func (p *i18nStaleProbe) MarkStaleForI18nKeys(ctx context.Context, keys []string) error {
+	p.keys = append(p.keys, keys...)
+	return p.MarkStaleForI18n(ctx)
 }
 
 func (p *i18nStaleProbe) MarkStaleForI18n(ctx context.Context) error {

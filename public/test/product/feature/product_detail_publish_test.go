@@ -30,7 +30,8 @@ import (
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/builder/core"
 
-	"go_wp/pkg/i18n"
+	l10nservice "go_wp/internal/module/l10n/service"
+	"go_wp/pkg/l10n"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -68,7 +69,7 @@ func newDetailFixture(t *testing.T) *detailFixture {
 
 	registry := core.NewEntitySourceRegistry()
 	collections := core.NewCollectionRegistry()
-	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), l10nservice.New(l10nservice.Deps{DB: db, Registry: l10n.NewRegistry()}))
 	producthttp.RegisterProductSources(registry, collections, products)
 	templates := contenttemplateservice.NewService(db, projects, registry)
 	blocks := blockservice.NewService(db, projects, nil)
@@ -396,13 +397,8 @@ func TestProductTranslatableFieldsFollowLanguage(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	if err := f.db.Exec(
-		"INSERT INTO sys_translation (source_hash, context, lang, source_text, target_text, engine) VALUES (?,?,?,?,?,'manual')",
-		i18n.ContentHash("夏季衬衫"), "product.name", "en-US", "夏季衬衫", "Summer Shirt",
-	).Error; err != nil {
-		t.Fatalf("写入译文失败: %v", err)
-	}
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
+	seedProductFieldTranslation(t, f.db, f.projectID, productID, "name", "en-US", "夏季衬衫", "Summer Shirt")
 	f.publish(t, productID, "/products/summer-shirt")
 	if html := activeHTML(t, "/products/summer-shirt"); !strings.Contains(html, "夏季衬衫") {
 		t.Fatalf("默认语言产物应为原文: %s", html)

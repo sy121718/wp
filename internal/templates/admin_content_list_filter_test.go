@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"go_wp/pkg/utils"
-	"go_wp/public/schema"
 )
 
 type contentFilterTemplate struct {
@@ -89,6 +88,7 @@ func TestContentListFilterBarIsWired(t *testing.T) {
 func TestArticlesListFilterBarServerSide(t *testing.T) {
 	data := map[string]any{
 		"Rows": []any{}, "Total": 0, "Empty": true, "BlogBase": "/blog",
+		"Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "ProjectID": "p1",
 		"Keyword": "摘要甲", "Limit": 20, "ClearFilterURL": "/admin/articles?limit=20",
 	}
 	out := renderAdminEmptyProbe(t, "admin/content/articles", data)
@@ -107,7 +107,8 @@ func TestContentListFilterBarSurvivesEmptyData(t *testing.T) {
 		name string
 		data map[string]any
 	}{
-		{"admin/content/articles", map[string]any{"Rows": []any{}, "Total": 0, "Empty": true, "BlogBase": "/blog"}},
+		{"admin/content/articles", map[string]any{"Rows": []any{}, "Total": 0, "Empty": true, "BlogBase": "/blog",
+			"Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "ProjectID": "p1"}},
 		{"admin/block/blocks", map[string]any{
 			"Headers": []any{}, "Footers": []any{}, "Blocks": []any{},
 			"Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "SelectedProject": "p1",
@@ -245,19 +246,7 @@ func TestContentListFilterI18nKeysSeeded(t *testing.T) {
 		"navFilterEmpty",
 	}
 
-	sqlText := schema.TableDataSQL("sys_i18n")
-	if sqlText == "" {
-		t.Fatal("系统词条数据为空")
-	}
-
-	seedRe := regexp.MustCompile(`\(\s*\d+,\s*'([^']+)',\s*'(zh-CN|en-US)'`)
-	langs := map[string]map[string]bool{}
-	for _, m := range seedRe.FindAllStringSubmatch(sqlText, -1) {
-		if langs[m[1]] == nil {
-			langs[m[1]] = map[string]bool{}
-		}
-		langs[m[1]][m[2]] = true
-	}
+	langs := seedLangPairs(t)
 
 	for _, key := range wantKeys {
 		got := langs[key]

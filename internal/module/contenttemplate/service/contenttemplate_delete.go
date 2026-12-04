@@ -15,9 +15,9 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/rls"
 	"go_wp/pkg/bulkids"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 )
 
@@ -143,7 +143,7 @@ func (s *Service) BulkDelete(ctx context.Context, req *contenttemplatedto.BulkDe
 			if serr := s.m.ScopeTx(tx, projectID); serr != nil {
 				return serr
 			}
-			if lerr := i18n.LockProjectContentWrite(ctx, tx, projectID); lerr != nil {
+			if lerr := rls.LockProjectContentWrite(ctx, tx, projectID); lerr != nil {
 				return lerr
 			}
 		}

@@ -113,7 +113,7 @@
     ],
     "caseShape": "c13fc51bada201c5",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "attributeIds",
       "brandId",
@@ -171,7 +171,7 @@
     ],
     "caseShape": "1a92ea9c6544ecdd",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "kind",
       "name",
@@ -216,7 +216,7 @@
     ],
     "caseShape": "3883cfb7db938b24",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "id",
       "kind",
@@ -262,7 +262,7 @@
     ],
     "caseShape": "073af9c3abd5ffbc",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "description",
       "image",
@@ -309,7 +309,7 @@
     ],
     "caseShape": "db91d1273a481c1e",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "description",
       "id",
@@ -369,7 +369,7 @@
     ],
     "caseShape": "31e2f97973c7e033",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "amount",
       "ids",
@@ -423,7 +423,7 @@
     ],
     "caseShape": "79a12b341fc3cb70",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "fromWarehouseId",
       "lines",
@@ -468,56 +468,12 @@
     ],
     "caseShape": "587b2988a89a74ff",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "projectId",
       "remark",
       "rows",
       "warehouseId"
-    ]
-  },
-  "POST /api/navigation/translations": {
-    "dto": "go_wp/internal/module/navigation/dto.UpdateEnvelope",
-    "provider": "navigation-translations",
-    "source": "internal/templates/static/js/ui/navigation_translations.js",
-    "sourceHash": "db3cace90f9d7c6b",
-    "fields": [
-      "action",
-      "project",
-      "lang",
-      "rows"
-    ],
-    "fieldsHash": "d33bc3825e93d252",
-    "cases": [
-      {
-        "name": "无译文行",
-        "keys": [
-          "action",
-          "lang",
-          "project",
-          "rows"
-        ],
-        "endpoint": "POST /api/navigation/translations"
-      },
-      {
-        "name": "有译文行",
-        "keys": [
-          "action",
-          "lang",
-          "project",
-          "rows"
-        ],
-        "endpoint": "POST /api/navigation/translations"
-      }
-    ],
-    "caseShape": "957fff0bfb5d36b6",
-    "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
-    "keys": [
-      "action",
-      "lang",
-      "project",
-      "rows"
     ]
   },
   "POST /api/ai/provider/models/save": {
@@ -553,7 +509,7 @@
     ],
     "caseShape": "67b6a423dda837cb",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "models",
       "providerId",
@@ -593,7 +549,7 @@
     ],
     "caseShape": "e1345fd2a3e00e61",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "id",
       "projectId",
@@ -630,7 +586,7 @@
     ],
     "caseShape": "af114bc533816705",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "id",
       "isVariation",
@@ -670,7 +626,7 @@
     ],
     "caseShape": "245437113a0b48c8",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "isVariation",
       "key",
@@ -716,7 +672,7 @@
     ],
     "caseShape": "ef18c1366db5612a",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "accessPassword",
       "document",
@@ -746,7 +702,7 @@
     ],
     "caseShape": "3d1c6f031787e9e3",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "document",
       "url"
@@ -772,7 +728,7 @@
     ],
     "caseShape": "0162cf14ecece881",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "document"
     ]
@@ -799,7 +755,7 @@
     ],
     "caseShape": "51c0ab8b3a3d575e",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "settings",
       "themeId"
@@ -809,7 +765,7 @@
     "dto": "go_wp/internal/module/product/dto.SaveVariantListReq",
     "provider": "product-variant-rows",
     "source": "internal/templates/static/js/ui/product_variant_write.js",
-    "sourceHash": "7838349cb5d236b0",
+    "sourceHash": "0e2d3d3fa35452cf",
     "fields": [
       "productId",
       "projectId",
@@ -828,7 +784,7 @@
         "endpoint": "POST /api/product/variant/save"
       },
       {
-        "name": "真实变体行与库存明细",
+        "name": "含规格的变体行",
         "keys": [
           "projectId",
           "productId",
@@ -837,9 +793,9 @@
         "endpoint": "POST /api/product/variant/save"
       }
     ],
-    "caseShape": "0dd85d6cdec608e7",
+    "caseShape": "4ee4f8a9cfe9c1c4",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "b9fac43347a9de19",
+    "driverHash": "d4d428fbdf23083f",
     "keys": [
       "productId",
       "projectId",

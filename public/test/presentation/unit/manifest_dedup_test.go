@@ -29,7 +29,7 @@ func TestPresentationArtifactsHasSingleManifestSource(t *testing.T) {
 
 	f.createTemplate(t)
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "dedup-shirt", Data: map[string]any{"title": "去重衬衫"},
+		ProjectID: f.projectID,EntityType: "article", Slug: "dedup-shirt", Data: map[string]any{"title": "去重衬衫"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体失败: %v", err)

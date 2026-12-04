@@ -1,0 +1,49 @@
+{* admin/l10n/translation_editor.html — 某实体某语种的槽位对照工作台。 *}
+{* 左原文右译文；保存/审核/清空/套用记忆都走同一份 l10n 写入服务。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
+{{block topbarTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
+{{block body()}}
+{{pid := .ProjectID}}
+{{etype := .EntityType}}
+{{eid := .EntityID}}
+{{lang := .Lang}}
+{{langs := .Langs}}
+<div class="stack">
+    <section class="card">
+        <header class="card-header">
+            <h1 class="card-title">{{etype}} · {{eid}}</h1>
+            <div class="list-card-actions">
+                <a class="btn btn-ghost btn-sm" href="/admin/translations?projectId={{pid}}&type={{etype}}&lang={{lang}}">{{ t("l10nBackList", "返回列表") }}</a>
+            </div>
+        </header>
+        <div class="filter-bar">
+            {{range _, l := langs}}
+            <a class="btn btn-sm{{if l == lang}} btn-primary{{end}}" href="/admin/translations/edit?projectId={{pid}}&type={{etype}}&entityId={{eid}}&lang={{l}}">{{l}}</a>
+            {{end}}
+        </div>
+    </section>
+    <div id="l10n-slots">
+        {{include "components/slot_list.html" .}}
+    </div>
+    <section class="card">
+        <header class="card-header"><h2 class="card-title">{{ t("l10nActImport", "导入") }}</h2></header>
+        <form hx-post="/api/translations/import" hx-target="#l10n-import-result" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write="form">
+            {{csrfField()}}
+            <input type="hidden" name="projectId" value="{{pid}}">
+            <input type="hidden" name="entityType" value="{{etype}}">
+            <input type="hidden" name="entityId" value="{{eid}}">
+            <input type="hidden" name="lang" value="{{lang}}">
+            <select name="format" class="form-select" aria-label="format">
+                <option value="json">JSON</option>
+                <option value="csv">CSV</option>
+            </select>
+            <textarea class="form-input" name="payload" rows="6" placeholder="{{ t("l10nImportHint", "粘贴 JSON 或两列 CSV") }}"></textarea>
+            <div class="form-hint" data-write-status role="status"></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t("l10nActImport", "导入") }}</button></div>
+        </form>
+        <div id="l10n-import-result"></div>
+    </section>
+</div>
+{{end}}

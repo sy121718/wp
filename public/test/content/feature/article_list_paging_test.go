@@ -21,12 +21,16 @@ import (
 	"go_wp/public/test/support"
 )
 
-func newArticlePagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, contentcontract.ContentService) {
+// newArticlePagingEnv 建库 + 一个工程：contents 是工程隔离表，
+// 列表与写入口都必须带 projectId，测试不做「不限工程」的假设。
+func newArticlePagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, contentcontract.ContentService, string) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if db == nil {
-		return nil, nil, nil
+		return nil, nil, nil, ""
 	}
+	projectID := uuid.NewString()
+	support.SeedProjectRow(t, db, projectID, "文章列表站点")
 	svc := contentservice.NewService(db, nil, nil)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -35,34 +39,35 @@ func newArticlePagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, contentcontract.C
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	page := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
 	engine.GET("/admin/articles", pageview.Slot(contenthttp.ArticlesPageTemplate, pageview.RenderPage), page.ArticlesPage)
-	return engine, db, svc
+	return engine, db, svc, projectID
 }
 
-func seedArticles(t *testing.T, db *gorm.DB, n int) {
+func seedArticles(t *testing.T, db *gorm.DB, projectID string, n int) {
 	t.Helper()
 	values := make([]string, 0, n)
-	args := make([]any, 0, n*4)
+	args := make([]any, 0, n*5)
 	for i := 0; i < n; i++ {
-		values = append(values, "(?, 'article', ?, 1, ?::jsonb, now() - (? * interval '1 minute'), now() - (? * interval '1 minute'))")
+		values = append(values, "(?, ?, 'article', ?, 1, ?::jsonb, now() - (? * interval '1 minute'), now() - (? * interval '1 minute'))")
 		args = append(args,
 			uuid.NewString(),
+			projectID,
 			fmt.Sprintf("art-%04d", i),
 			fmt.Sprintf(`{"title":"文章 %04d","excerpt":"摘要 %04d"}`, i, i),
 			i, i,
 		)
 	}
-	sql := "INSERT INTO contents (id, entity_type, slug, revision, data, create_time, update_time) VALUES " +
+	sql := "INSERT INTO contents (id, project_id, entity_type, slug, revision, data, create_time, update_time) VALUES " +
 		strings.Join(values, ", ")
 	if err := db.Exec(sql, args...).Error; err != nil {
 		t.Fatalf("批量造文章失败：%v", err)
 	}
 }
 
-func articlePageBody(t *testing.T, engine *gin.Engine, query string) string {
+func articlePageBody(t *testing.T, engine *gin.Engine, projectID, query string) string {
 	t.Helper()
-	target := "/admin/articles"
+	target := "/admin/articles?projectId=" + projectID
 	if query != "" {
-		target += "?" + query
+		target += "&" + query
 	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
@@ -89,13 +94,13 @@ func paginationText(body string) string {
 }
 
 func TestArticlesListPagingUsesSourceCountAndClampsPage(t *testing.T) {
-	engine, db, _ := newArticlePagingEnv(t)
+	engine, db, _, projectID := newArticlePagingEnv(t)
 	if engine == nil {
 		return
 	}
-	seedArticles(t, db, 45)
+	seedArticles(t, db, projectID, 45)
 
-	first := articlePageBody(t, engine, "")
+	first := articlePageBody(t, engine, projectID, "")
 	if got := articleRowCount(first); got != 20 {
 		t.Fatalf("第 1 页应渲染 20 行，实际 %d 行", got)
 	}
@@ -110,7 +115,7 @@ func TestArticlesListPagingUsesSourceCountAndClampsPage(t *testing.T) {
 		t.Fatalf("第 1 页应是最近更新的 20 篇（文章 0000-0019）")
 	}
 
-	third := articlePageBody(t, engine, "page=3")
+	third := articlePageBody(t, engine, projectID, "page=3")
 	if got := articleRowCount(third); got != 5 {
 		t.Fatalf("第 3 页应渲染 5 行（45 = 20 + 20 + 5），实际 %d 行", got)
 	}
@@ -121,7 +126,7 @@ func TestArticlesListPagingUsesSourceCountAndClampsPage(t *testing.T) {
 		t.Fatalf("第 3 页应包含最后一篇（文章 0044）")
 	}
 
-	overflow := articlePageBody(t, engine, "page=9")
+	overflow := articlePageBody(t, engine, projectID, "page=9")
 	if got := articleRowCount(overflow); got != 5 {
 		t.Fatalf("越界页码应收敛到最后一页（5 行），实际 %d 行", got)
 	}
@@ -129,7 +134,7 @@ func TestArticlesListPagingUsesSourceCountAndClampsPage(t *testing.T) {
 		t.Fatalf("越界页码收敛后分页信息应与最后一页一致：%s", paginationText(overflow))
 	}
 
-	small := articlePageBody(t, engine, "limit=10")
+	small := articlePageBody(t, engine, projectID, "limit=10")
 	if got := articleRowCount(small); got != 10 {
 		t.Fatalf("limit=10 时应渲染 10 行，实际 %d 行", got)
 	}
@@ -139,13 +144,13 @@ func TestArticlesListPagingUsesSourceCountAndClampsPage(t *testing.T) {
 }
 
 func TestArticlesListPagingSinglePageHasNoPager(t *testing.T) {
-	engine, db, _ := newArticlePagingEnv(t)
+	engine, db, _, projectID := newArticlePagingEnv(t)
 	if engine == nil {
 		return
 	}
-	seedArticles(t, db, 5)
+	seedArticles(t, db, projectID, 5)
 
-	body := articlePageBody(t, engine, "")
+	body := articlePageBody(t, engine, projectID, "")
 	if got := articleRowCount(body); got != 5 {
 		t.Fatalf("5 篇文章应渲染 5 行，实际 %d 行", got)
 	}

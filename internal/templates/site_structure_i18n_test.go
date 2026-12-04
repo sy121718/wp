@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"go_wp/pkg/utils"
-	"go_wp/public/schema"
 
 	"github.com/CloudyKit/jet/v6"
 )
@@ -17,10 +16,8 @@ var siteStructureTemplates = []string{
 	"admin/project/theme",
 	"admin/project/theme_settings",
 	"admin/page/pages",
-	"admin/page/page_translations",
 	"admin/block/blocks",
 	"admin/navigation/navigations",
-	"admin/navigation/navigation_translations",
 	"admin/system/menus",
 }
 
@@ -104,28 +101,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			wants: []string{"新建站点工程", "新建页面", "页面列表", "已发布", "有更新未发布", "编辑", "打开页面", "多语言", `href="/site/about/"`},
 		},
 		{
-			name: "admin/page/page_translations",
-			data: map[string]any{
-				"PagePath": "/about", "Errors": []any{},
-				"PageID": "pg1", "Lang": "en-US",
-				"Langs":    []map[string]any{{"Code": "en-US", "Label": "English", "Active": true}},
-				"PageDone": 1, "PageTotal": 2, "SiteNote": map[string]any{"Key": "", "Fallback": ""},
-				"SiteDone": 1, "SiteTotal": 2,
-				"LoadError": map[string]any{"Key": "", "Fallback": ""}, "ParamError": map[string]any{"Key": "", "Fallback": ""},
-				"IsDefaultLang": false, "RowCount": 1,
-				"Groups": []map[string]any{{
-					"Component": "hero",
-					"Rows": []map[string]any{{
-						"Field": "title", "Rich": true, "Origin": "全站共享", "Source": "关于我们",
-						"Target": "", "Context": "hero.title", "SourceHash": "h1", "Limit": 200,
-						"Translated": false, "Engine": "", "ReusePages": 2, "ReuseTotal": 3,
-						"ReusePaths": []string{"/header", "/footer"},
-					}},
-				}},
-			},
-			wants: []string{"多语言 · ", "切换语言", "本页完成度", "全站完成度", "筛选：", "全部", "只看缺失", "只看人工", "只看 AI 翻译", "组件", "字段", "富文本", "填写译文", "上限 ", "缺失", "保存全部", "还用在另外 "},
-		},
-		{
 			name: "admin/block/blocks",
 			data: map[string]any{
 				"SelectedProject": "p1",
@@ -182,22 +157,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			wants: []string{"导航菜单", "页眉导航", "添加菜单项", "当前窗口", "菜单结构", "菜单项", "打开方式", "编辑", `href="/admin/navigations/edit`, "确定删除「"},
 		},
 		{
-			name: "admin/navigation/navigation_translations",
-			data: map[string]any{
-				"ProjectID": "p1", "Lang": "en-US", "Errors": []any{}, "Saved": true,
-				"SavedNote": "已保存 1 条译文。", "RowCount": 1, "Done": 0,
-				"Langs": []map[string]any{{"Code": "en-US", "Label": "English", "Active": true}},
-				"Groups": []map[string]any{
-					{"Title": "页眉导航", "Rows": []map[string]any{{
-						"Context": "navigation.label", "Source": "商品", "Path": "/shop",
-						"Target": "", "SourceHash": "h1", "Translated": false,
-					}}},
-					{"Title": "页脚导航", "Rows": []map[string]any{}},
-				},
-			},
-			wants: []string{"导航译文", "切换语言", "共 ", "条菜单文字，已翻译", "译文", "该位置还没有菜单项", "保存译文"},
-		},
-		{
 			name: "admin/system/menus",
 			data: map[string]any{
 
@@ -248,125 +207,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				t.Errorf("%s 未渲染到布局尾部（渲染在中途中断）", tc.name)
 			}
 		})
-	}
-}
-
-func TestPageTranslationsSingleTableMergedGroups(t *testing.T) {
-	newRow := func(field, source, contextName, hash string) map[string]any {
-		return map[string]any{
-			"Field": field, "Rich": false, "Origin": "", "Source": source,
-			"Target": "", "Context": contextName, "SourceHash": hash, "Limit": 200,
-			"Translated": false, "Engine": "", "ReusePages": 0, "ReuseTotal": 0, "ReusePaths": []string{},
-		}
-	}
-	reused := newRow("text", "联系我们", "core.button.text", "h2")
-	reused["ReusePages"], reused["ReuseTotal"], reused["ReusePaths"] = 2, 3, []string{"/contact"}
-
-	data := siteStructureData()
-	data["PagePath"] = "/about"
-	data["Errors"] = []any{}
-	data["Saved"], data["SavedCount"] = false, 0
-	data["PageID"], data["Lang"] = "pg1", "en-US"
-	data["Langs"] = []map[string]any{{"Code": "en-US", "Label": "English", "Active": true}}
-	data["PageDone"], data["PageTotal"] = 0, 3
-	data["SiteNote"], data["SiteDone"], data["SiteTotal"] = map[string]any{"Key": "", "Fallback": ""}, 0, 3
-	data["IsDefaultLang"], data["RowCount"] = false, 3
-	data["Groups"] = []map[string]any{
-		{"Component": "core.heading", "Rows": []map[string]any{
-			newRow("text", "关于我们", "core.heading.text", "h1"),
-		}},
-		{"Component": "core.button", "Rows": []map[string]any{
-			newRow("text", "了解更多", "core.button.text", "h2"),
-			reused,
-		}},
-	}
-
-	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
-	injectGlobals(set)
-	out, err := render(t, set, "admin/page/page_translations", data)
-	if err != nil {
-		t.Fatalf("渲染失败: %v", err)
-	}
-
-	const tableMark = `class="data-table data-table-wide tr-table"`
-	if n := strings.Count(out, tableMark); n != 1 {
-		t.Fatalf("两个组件应共用一张编辑表，实际 %d 张", n)
-	}
-	table := out[strings.Index(out, tableMark):]
-	if i := strings.Index(table, "</table>"); i >= 0 {
-		table = table[:i]
-	}
-
-	if n := strings.Count(table, "<thead>"); n != 1 {
-		t.Fatalf("两个组件应共用一个表头，实际 %d 个", n)
-	}
-	if !strings.Contains(table, "<th>组件</th>") {
-		t.Fatal("表头缺少「组件」列（合并后组件名归这一列）")
-	}
-	if strings.Contains(table, "<h2>") {
-		t.Fatal("组件名应落在表内分组行，不应再有每组的 h2")
-	}
-
-	for _, comp := range []string{"core.heading", "core.button"} {
-		if !strings.Contains(table, `<td colspan="6">`+comp+" ") {
-			t.Fatalf("缺少组件 %s 的合并整行分组行", comp)
-		}
-	}
-
-	counts := map[string]int{}
-	for _, name := range []string{"rowTarget", "rowContext", "rowSource", "rowHash"} {
-		counts[name] = strings.Count(table, `name="`+name+`"`)
-	}
-	if counts["rowTarget"] != 3 {
-		t.Fatalf("三行数据应渲染 3 个 rowTarget，实际 %d", counts["rowTarget"])
-	}
-	for _, name := range []string{"rowContext", "rowSource", "rowHash"} {
-		if counts[name] != counts["rowTarget"] {
-			t.Fatalf("四类字段数量不等：rowTarget=%d %s=%d（保存端按下标配对，不等会整体拒绝）",
-				counts["rowTarget"], name, counts[name])
-		}
-	}
-
-	thead := table[strings.Index(table, "<thead>"):strings.Index(table, "</thead>")]
-	headCols := strings.Count(thead, "<th>")
-	if headCols != 6 {
-		t.Fatalf("表头应为 6 列（组件 / 字段 / 原文 / 译文 / 状态 / 来源），实际 %d 列", headCols)
-	}
-
-	rows := 0
-	for _, chunk := range strings.Split(table, "<tr>")[1:] {
-		tr := chunk
-		if i := strings.Index(tr, "</tr>"); i >= 0 {
-			tr = tr[:i]
-		}
-		if !strings.Contains(tr, `name="rowTarget"`) {
-			continue
-		}
-		rows++
-		if n := strings.Count(tr, "<td"); n != headCols {
-			t.Fatalf("第 %d 个数据行有 %d 个 td，表头 %d 列 —— 列会错位", rows, n, headCols)
-		}
-		prev := -1
-		for _, name := range []string{"rowTarget", "rowContext", "rowSource", "rowHash"} {
-			at := strings.Index(tr, `name="`+name+`"`)
-			if at < 0 {
-				t.Fatalf("第 %d 行缺少 %s", rows, name)
-			}
-			if at < prev {
-				t.Fatalf("第 %d 行的 %s 顺序错位（须 rowTarget → rowContext → rowSource → rowHash）", rows, name)
-			}
-			prev = at
-		}
-	}
-	if rows != 3 {
-		t.Fatalf("应渲染 3 个数据行（分组行 / 复用行不计），实际 %d", rows)
-	}
-
-	reuse := table[strings.Index(table, `<tr class="tr-reuse">`):]
-	reuse = reuse[:strings.Index(reuse, "</tr>")]
-	if n := strings.Count(reuse, "<td"); n != 2 || !strings.Contains(reuse, `colspan="5"`) {
-		t.Fatalf("复用行应为「1 个空 td + colspan=5」，实际 %s", reuse)
 	}
 }
 
@@ -439,17 +279,5 @@ func equalKeySets(a, b map[string]bool) bool {
 
 func seededI18nKeys(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	src := schema.TableDataSQL("sys_i18n")
-	if src == "" {
-		t.Fatal("系统词条数据为空")
-	}
-	seedRe := regexp.MustCompile(`\(\s*\d+,\s*'([^']+)',\s*'(zh-CN|en-US)'`)
-	seeded := map[string]map[string]bool{}
-	for _, m := range seedRe.FindAllStringSubmatch(src, -1) {
-		if seeded[m[1]] == nil {
-			seeded[m[1]] = map[string]bool{}
-		}
-		seeded[m[1]][m[2]] = true
-	}
-	return seeded
+	return seedLangPairs(t)
 }

@@ -40,7 +40,7 @@ func TestPresentationMenuDependencyAndStale(t *testing.T) {
 		t.Fatalf("创建模板失败: %v", err)
 	}
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "nav-instance", Data: map[string]any{"title": "导航实例"},
+		ProjectID: f.projectID,EntityType: "article", Slug: "nav-instance", Data: map[string]any{"title": "导航实例"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体失败: %v", err)

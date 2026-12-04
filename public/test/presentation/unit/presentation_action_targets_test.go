@@ -21,7 +21,7 @@ func TestPublishedInstanceActionTargetIsScopedExactAndReadable(t *testing.T) {
 	}
 	f.createTemplate(t)
 	ctx := context.Background()
-	entity, err := f.content.Create(ctx, &contentdto.CreateReq{EntityType: "article", Slug: "action-target", Data: map[string]any{"title": "精确详情目标"}})
+	entity, err := f.content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID,EntityType: "article", Slug: "action-target", Data: map[string]any{"title": "精确详情目标"}})
 	if err != nil {
 		t.Fatal(err)
 	}

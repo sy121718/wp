@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"go_wp/public/lang"
 )
 
 const (
@@ -25,6 +27,9 @@ var (
 	mailI18nGuardUsedRe = regexp.MustCompile(`"((?:ml|ErrMl|MsgMl)[A-Z][A-Za-z0-9]*)"`)
 
 	mailI18nGuardSeedRe = regexp.MustCompile(`'((?:ml|ErrMl|MsgMl)[A-Z][A-Za-z0-9]*)'`)
+
+	// 出厂词库里的邮件 key 形态（与取词侧同一前缀口径）。
+	mailI18nGuardSeededKeyShape = regexp.MustCompile(`^(?:ml|ErrMl|MsgMl)[A-Z][A-Za-z0-9]*$`)
 )
 
 func mailI18nGuardTrim(hit string) string {
@@ -102,11 +107,22 @@ func TestMailI18nUsedKeysAreSeeded(t *testing.T) {
 	used := mailI18nGuardCollect(t, mailI18nGuardTemplateDir, map[string]bool{".html": true}, mailI18nGuardUsedKeys)
 	used = append(used, mailI18nGuardCollect(t, mailI18nGuardModuleDir, map[string]bool{".go": true}, mailI18nGuardUsedKeys)...)
 
-	seeded := mailI18nGuardCollect(t, mailI18nGuardSeedDir, map[string]bool{".sql": true}, mailI18nGuardSeededKeys)
-	seededSet := map[string]bool{}
-	for _, key := range seeded {
-		seededSet[key] = true
+	// 词条出厂值在 public/lang（go:embed 进 pkg/i18n）；结构快照不再承载词条。
+	seed, err := lang.Load()
+	if err != nil {
+		t.Fatalf("加载内嵌词条种子失败：%v", err)
 	}
+	seededSet := map[string]bool{}
+	for _, e := range seed.Entries(lang.LangZhCN) {
+		if mailI18nGuardSeededKeyShape.MatchString(e.Key) {
+			seededSet[e.Key] = true
+		}
+	}
+	seeded := make([]string, 0, len(seededSet))
+	for key := range seededSet {
+		seeded = append(seeded, key)
+	}
+	sort.Strings(seeded)
 
 	if len(used) < mailI18nGuardMinUsedKeys {
 		t.Fatalf("取词侧只扫到 %d 个键（阈值 %d）：扫描范围或后缀过滤出错了，守卫会空转",

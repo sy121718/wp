@@ -1,12 +1,12 @@
 package unit
 
 import (
-	"context"
 	"strings"
 	"testing"
 
 	"go_wp/pkg/builder"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/l10n"
+	"go_wp/pkg/publish"
 )
 
 func dividerDoc(t *testing.T, props string) *builder.Page {
@@ -105,28 +105,25 @@ func TestDividerDeterministic(t *testing.T) {
 	}
 }
 
-// dividerContentStore 只回一条 divider 文案译文：用来确认 Translatable 声明的扁平
-// 字段名 text 能命中嵌套值路径 inset.text（渲染落点在 .dt-inset-text 里）。
-type dividerContentStore struct{}
-
-func (dividerContentStore) LoadTargets(_ context.Context, _ string, hashes []string) (map[string]string, error) {
-	out := map[string]string{}
-	for _, h := range hashes {
-		out[i18n.ContentIndexKey(h, "core.divider.text")] = "Or"
-	}
-	return out, nil
-}
-
+// divider 的嵌套文案走 l10n 槽位：inset.text 以节点 ID 定址，
+// 译文从已审快照取出后落到 .dt-inset-text 里。
 func TestDividerInsetTranslationLandsInInset(t *testing.T) {
 	page := dividerDoc(t, `{"inset":{"kind":"text","text":"或者"}}`)
-	cands := builder.CollectContentCandidates(page)
-	if len(cands) != 1 || cands[0].Context != "core.divider.text" || cands[0].Source != "或者" {
-		t.Fatalf("内容候选 = %+v，期望只有 core.divider.text ← 或者", cands)
+	hash, err := l10n.SourceHash("或者", l10n.KindText)
+	if err != nil {
+		t.Fatalf("源文哈希失败: %v", err)
 	}
-
-	translator := i18n.NewContentTranslatorWith(context.Background(), dividerContentStore{}, "en-US",
-		builder.ContentHashes(cands))
-	c, err := compile(t, page, builder.WithLanguage("en-US"), builder.WithContentTranslator(translator))
+	snap := publish.NewL10nSnapshot([]publish.L10nRow{{
+		EntityType: l10n.EntityPage, EntityID: "p1",
+		SlotPath:  l10n.JoinPath("node", "d1", "inset/text"),
+		Lang:      "en-US",
+		FieldKind: string(l10n.KindText),
+		Text:      "Or",
+		SourceHash: hash,
+	}})
+	c, err := compile(t, page, builder.WithLanguage("en-US"),
+		builder.WithL10nSnapshot(snap),
+		builder.WithL10nEntity(l10n.EntityRef{Type: l10n.EntityPage, ID: "p1"}))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}

@@ -66,6 +66,8 @@ var txBoundaryAllow = map[string]string{
 	"internal/module/page/service/page_publish_maintenance.go#GarbageCollectArtifacts": "可接受：产物文件删除（DeleteArtifact，第六批新识别；另有 defer 里的孤儿内容对象回收）+ MarkPayloadState 逐条记录失败原因，且能按 source_document 重建 —— 幂等可重跑",
 	"internal/module/presentation/service/presentation_stale.go#MarkStaleByDependency": "误报：两处写是互斥分支（模板换代只标 template 模式，其余依赖源两种模式都标），单次调用只执行一支；跨工程循环内每工程各一条带 RLS 作用域的 UPDATE，无需合并事务。",
 
+	"internal/module/presentation/service/presentation_service.go#MarkStaleForI18nKeys": "可接受：词条改动要落到全部工程，外层按工程循环、每个工程内是「整站 key + 逐 key」两条带 RLS 作用域的 UPDATE（MarkStaleByDependency 各自自成事务）。把跨工程循环包进一个事务会让行锁横跨 N 个工程且有工程数上限风险；两条 UPDATE 写的是同一工程的 stale 标记，幂等可重跑（重复标记结果一致），失败时下一个工程从同一入参重试收敛。",
+
 	"internal/module/mail/service/mail_campaign.go#DispatchCampaign": "可接受：逐收件人「写一条 mail_logs + 入队一封 + 推进快照行」是**独立单元**，按批（2000）推进并靠快照行 id 游标续跑；每个收件人的日志与队列消息跨系统（Redis/asynq）不可回滚，整批包事务会让行锁横跨 SMTP/队列往返。单条失败按设计继续下一条并留痕（渲染失败写 failed、入队失败 MarkLogEnqueueFailed 内部自成事务），幂等可重跑（已入队的快照行不再是 pending）",
 	"internal/module/mail/service/mail_send.go#SendTemplate":         "可接受：SendTemplate 是「落一条 pending 日志 → 准备（注入追踪/退订）→ 入队」的单封流程；入队失败由 MarkLogEnqueueFailed 在**自身事务**内把该日志置 failed（不留在 pending），准备失败写 failed 同理。日志与队列消息跨 Redis，无法与本次写同事务回滚；失败分支各自把状态收敛到 failed，不存在半截可发状态",
 	"internal/module/mail/service/mail_campaign.go#SaveCampaign":     "误报：CreateCampaign 与 UpdateCampaignFields 是**新建 / 更新二选一的互斥分支**（req.ID > 0 走更新、否则走新建），同一次调用只执行一支，不存在半截状态 —— 与 build_worker.go#execute 同形",
@@ -83,7 +85,6 @@ var txBoundaryAllow = map[string]string{
 
 	"internal/module/knowledge/service/knowledge_service.go#BuildSpace": "可接受：分批调用外部 embedding 接口（每批一次 HTTP 往返），状态与向量按批逐步落库；整段包进事务会让行锁横跨全部上游调用。MarkSpaceStatus 是进度/终态标记，ReplaceEmbeddings 先删后插且按整空间覆盖，失败时空间落到 inactive 并留 last_error，重跑即可收敛（幂等可重跑）",
 
-	"internal/module/product/service/product_translations_page.go#SaveProductTranslations": "可接受（跨模块的派生状态刷新，不是跨行不变量）：两处写在**不同存储边界**上 —— ① 译文落 sys_translation（pkg/i18n 的 ContentWriter，默认库连接），② 页面待重建标记走 page 契约的 MarkStaleForI18n。后者是**自足入口**（自己枚举工程、逐工程在各自的 rls.InProjectScope 事务里提交，见 page/service/page_lang.go），根本没法与外层共用一个事务；它标的是派生状态（pages.stale 一个布尔位），幂等、可重放，写顺序也已按「先落译文、后标重建」摆好 —— 失败只留结构化日志（含 project），不会让译文变成半截（译文要么整批写进去、要么整批被逐行校验挡在门外）。同形的先例就在隔壁：page 模块的翻译工作台（inbound/http/page_translations_handle.go）保存后同样是「译文写入 + MarkStaleForI18n」，只是它还在控制器里、扫描器看不见。真要收口该做的是把这类「保存后扇出重建」统一下沉成 outbox（同 product_invalidation.go 的形态），那是独立一批，不夹在取数下沉里做",
 }
 
 func TestServiceWritePathsHaveTransactionBoundary(t *testing.T) {

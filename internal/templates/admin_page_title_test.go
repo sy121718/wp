@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	admindto "go_wp/internal/module/admin/dto"
+	purchasecontract "go_wp/internal/module/purchase/contract"
 	"go_wp/pkg/pagination"
 
 	"github.com/CloudyKit/jet/v6"
@@ -108,15 +109,16 @@ func adminTitleData(translate func(key, fallback string) string, lang string) ma
 		"PermChoices":   []any{},
 
 		// 文案词条页的筛选与列表键：模板对这几个是**裸取值**
-		// （i18n.html:24-32 的 entries/cats/catFilter/langFilter 与 :36 的 .Keyword），
-		// 缺键会让整页在该行中断，不是走 isset 分支。
-		"Entries":      []any{},
-		"Categories":   []any{},
-		"CatFilter":    "",
-		"LangFilter":   "",
-		"Keyword":      "",
-		"I18nEditURLs": []string{},
-		"LangOptions":  []any{},
+		// （块顶的 rows/langs/catFilter 与 .Keyword），缺键会让整页在该行中断。
+		"Langs":          []string{"zh-CN", "en-US"},
+		"Categories":     []any{},
+		"Scopes":         []any{},
+		"CatFilter":      "",
+		"ScopeFilter":    "",
+		"MissingLang":    "",
+		"OnlyCustomized": false,
+		"Keyword":        "",
+		"LangOptions":    []any{},
 	}
 }
 
@@ -244,6 +246,50 @@ func TestAdminPageTitlesAreTranslatedInTemplate(t *testing.T) {
 				t.Fatalf("英文渲染下 <title> 不应还含中文 %q：%q", page.zh, titleEn)
 			}
 		})
+	}
+}
+
+func TestOverviewTitlesUseDistinctBilingualSeeds(t *testing.T) {
+	set := newAdminTitleSet(t)
+	for _, page := range []adminTitledPage{
+		{template: "admin/overview/purchase_overview.html", key: "poOvTitle", zh: "采购概览", en: "Purchase overview"},
+		{template: "admin/product/product_overview.html", key: "prdOvTitle", zh: "商品概览", en: "Product overview"},
+	} {
+		for lang, want := range map[string]string{titleLangZh: page.zh, titleLangEn: page.en} {
+			t.Run(page.key+"/"+lang, func(t *testing.T) {
+				seed, ok := seedValueOf(t, lang, page.key)
+				if !ok || seed != want {
+					t.Fatalf("%s %s 的出厂译文应为 %q，实际 %q（存在=%v）", page.key, lang, want, seed, ok)
+				}
+				translate := func(key, fallback string) string {
+					if key == page.key {
+						return seed
+					}
+					return fallback
+				}
+				data := adminTitleData(translate, lang)
+				data["SelectedProject"] = ""
+				data["LoadErr"], data["Currency"], data["From"], data["To"] = "", "USD", "", ""
+				for _, name := range []string{"Projects", "Stats", "ByUnits", "BySales", "ByProfit", "SlowSellers", "Unconfigured"} {
+					data[name] = []any{}
+				}
+				if page.key == "poOvTitle" {
+					data["Stats"] = &purchasecontract.PurchaseOverviewStats{PeriodPurchaseBase: 1234.56}
+				}
+				out, err := render(t, set, page.template, data, titleScope(translate, lang))
+				if err != nil {
+					t.Fatal(err)
+				}
+				title, _ := extractTitleTag(out)
+				topbar, _ := extractTopbarTitle(out)
+				if !strings.Contains(title, want) || topbar != want {
+					t.Fatalf("%s 的页面标题与顶栏应显示 %q，实际 %q / %q", page.template, want, title, topbar)
+				}
+				if page.key == "poOvTitle" && !strings.Contains(out, `<p class="stat-value">1234.56</p>`) {
+					t.Fatal("采购总额应按主币单位显示两位小数")
+				}
+			})
+		}
 	}
 }
 

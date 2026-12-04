@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	contentdto "go_wp/internal/module/content/dto"
+	"go_wp/pkg/builder/core"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
@@ -25,12 +26,13 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 		return
 	}
 	svc := contentservice.NewService(db, nil, nil)
-	ctx := context.Background()
+	projectID := seedContentProject(t, db)
+	ctx := core.WithBuildProjectID(context.Background(), projectID)
 
 	create := func(slug, title, category string) *contentdto.ContentResp {
 		t.Helper()
 		res, err := svc.Create(ctx, &contentdto.CreateReq{
-			EntityType: "article", Slug: slug,
+			ProjectID: projectID,EntityType: "article", Slug: slug,
 			Data: map[string]any{"title": title, "category": category, "body": "<p>正文</p>"},
 		})
 		if err != nil {
@@ -60,7 +62,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 
 	edit := httptest.NewRecorder()
-	e.ServeHTTP(edit, httptest.NewRequest(http.MethodGet, "/admin/articles/edit?id="+review.ID, nil))
+	e.ServeHTTP(edit, httptest.NewRequest(http.MethodGet, "/admin/articles/edit?id="+review.ID+"&projectId="+projectID, nil))
 	if edit.Code != http.StatusOK {
 		t.Fatalf("编辑页渲染失败: %d %s", edit.Code, edit.Body.String())
 	}
@@ -70,7 +72,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	}
 
 	posted := url.Values{
-		"id": {review.ID}, "title": {"评测文章"}, "body": {"<p>正文</p>"},
+		"id": {review.ID}, "projectId": {projectID}, "title": {"评测文章"}, "body": {"<p>正文</p>"},
 		"category": {"教程"},
 	}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/update", strings.NewReader(posted.Encode()))
@@ -80,7 +82,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("保存失败: %d %s", rec.Code, rec.Body.String())
 	}
-	saved, err := svc.Get(ctx, &contentdto.GetReq{ID: review.ID})
+	saved, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID,ID: review.ID})
 	if err != nil || saved.Data["category"] != "教程" {
 		t.Fatalf("分类应随表单保存: item=%+v err=%v", saved, err)
 	}

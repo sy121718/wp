@@ -227,7 +227,7 @@ func TestNoStaticSingleLinkSuccessFragments(t *testing.T) {
 }
 
 func TestMigratedAdminPagesDoNotUseLegacyClasses(t *testing.T) {
-	for _, name := range []string{"theme.html", "theme_settings.html", "pages.html", "blocks.html", "product_brands.html", "product_categories.html", "product_tags.html", "products.html", "product_attributes.html", "product_pricing.html", "product_detail_template.html", "product_translations.html", "inventory.html", "sources.html", "purchases.html"} {
+	for _, name := range []string{"theme.html", "theme_settings.html", "pages.html", "blocks.html", "product_brands.html", "product_categories.html", "product_tags.html", "products.html", "product_attributes.html", "product_pricing.html", "product_detail_template.html", "inventory.html", "sources.html", "purchases.html"} {
 
 		path := adminTemplatePath(t, name)
 		html := adminTemplateSource(t, name)

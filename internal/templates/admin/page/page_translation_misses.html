@@ -55,6 +55,7 @@
                     <td>{{r.Lang}}</td>
                     <td><strong>{{r.Misses}}</strong> {{t("pgMissUnit", "处取词未命中")}} <span class="text-mute">（{{t("pgMissPicks", "候选字段")}} {{r.Candidates}}）</span></td>
                     <td class="col-actions">
+                        <a class="btn btn-sm btn-primary" href="/admin/translations/edit?projectId={{projectID}}&amp;type=page&amp;entityId={{r.PageID}}&amp;lang={{r.Lang}}">{{t("l10nGoTranslate", "去翻译")}}</a>
                         <form method="post" action="/admin/page-translation-misses/cancel?project={{projectID}}">
                             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
                             <input type="hidden" name="pageId" value="{{r.PageID}}">

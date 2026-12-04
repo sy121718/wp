@@ -10,6 +10,7 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
+	"go_wp/pkg/builder/core"
 
 	"go_wp/public/test/support"
 )
@@ -38,10 +39,10 @@ func TestContentCRUD(t *testing.T) {
 	if svc == nil {
 		return
 	}
-	ctx := context.Background()
+	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 
 	res, err := svc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "summer-story",
+		ProjectID: testProjectID,EntityType: "article", Slug: "summer-story",
 		Data: map[string]any{"title": "夏季故事", "excerpt": "摘要"},
 	})
 	if err != nil {
@@ -53,7 +54,7 @@ func TestContentCRUD(t *testing.T) {
 	id := res.ID
 
 	res2, err := svc.Update(ctx, &contentdto.UpdateReq{
-		ID: id, Data: map[string]any{"title": "夏季故事改", "excerpt": "摘要 v2"},
+		ProjectID: testProjectID,ID: id, Data: map[string]any{"title": "夏季故事改", "excerpt": "摘要 v2"},
 	})
 	if err != nil {
 		t.Fatalf("更新失败: %v", err)
@@ -62,10 +63,10 @@ func TestContentCRUD(t *testing.T) {
 		t.Fatalf("revision 应递增为 2: %d", res2.Revision)
 	}
 
-	if err := svc.Delete(ctx, &contentdto.DeleteReq{ID: id}); err != nil {
+	if err := svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: testProjectID,ID: id}); err != nil {
 		t.Fatalf("删除失败: %v", err)
 	}
-	if _, err := svc.Get(ctx, &contentdto.GetReq{ID: id}); err == nil {
+	if _, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: testProjectID,ID: id}); err == nil {
 		t.Fatalf("删除后应查不到")
 	}
 }
@@ -75,9 +76,9 @@ func TestContentRejectsForeignField(t *testing.T) {
 	if svc == nil {
 		return
 	}
-	ctx := context.Background()
+	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 	_, err := svc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "x",
+		ProjectID: testProjectID,EntityType: "article", Slug: "x",
 		Data: map[string]any{"title": "ok", "evil": "injected"},
 	})
 	if err == nil || !strings.Contains(err.Error(), contentenums.ErrInvalidField) {
@@ -90,9 +91,9 @@ func TestContentResolverFieldWhitelist(t *testing.T) {
 	if svc == nil {
 		return
 	}
-	ctx := context.Background()
+	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 	res, err := svc.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "a1",
+		ProjectID: testProjectID,EntityType: "article", Slug: "a1",
 		Data: map[string]any{"title": "测试文章", "excerpt": "摘要"},
 	})
 	if err != nil {

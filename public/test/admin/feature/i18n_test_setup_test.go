@@ -14,6 +14,7 @@ import (
 
 type i18nTestPageMarker interface {
 	MarkStaleForI18n(ctx context.Context) error
+	MarkStaleForI18nKeys(ctx context.Context, keys []string) error
 }
 
 // setupI18nTestRoutes 只装配 i18n 模块的页面入口；页面与编辑抽屉由处理器自行渲染。

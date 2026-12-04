@@ -1,0 +1,7 @@
+{* admin/l10n/components/op_result.html — AI 动作结果条。 *}
+<div class="form-hint" role="status">
+    {{if .Message == "l10nOpApproved"}}{{ t("l10nOpApproved", "已审核生效") }}
+    {{else if .Message == "l10nOpCanceled"}}{{ t("l10nOpCanceled", "已取消排队作业") }}
+    {{else}}{{ t("l10nOpQueued", "已派发 AI 预译") }}{{end}}
+    ：{{.Count}}
+</div>

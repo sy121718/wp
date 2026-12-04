@@ -31,7 +31,7 @@ func seedArticle(t *testing.T, f *detailFixture, title, slug, excerpt string) st
 	now := time.Now().UTC()
 	id := uuid.NewString()
 	if err := contentmodel.NewModel(f.db).Create(context.Background(), &contentmodel.Entity{
-		ID: id, EntityType: "article", Slug: slug, Revision: 1,
+		ID: id, ProjectID: f.projectID, EntityType: "article", Slug: slug, Revision: 1,
 		Data: raw, CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		t.Fatalf("写文章失败: %v", err)

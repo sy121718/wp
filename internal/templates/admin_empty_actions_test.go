@@ -2,8 +2,6 @@ package templates
 
 import (
 	"go_wp/pkg/facing"
-	"go_wp/public/schema"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -22,18 +20,7 @@ func TestAdminEmptyActionI18nKeysSeeded(t *testing.T) {
 		"mlCtsEmptyClear": "mail_contacts.html",
 	}
 
-	src := schema.TableDataSQL("sys_i18n")
-	if src == "" {
-		t.Fatal("系统词条数据为空")
-	}
-	seedRe := regexp.MustCompile(`\(\s*\d+,\s*'([^']+)',\s*'(zh-CN|en-US)'`)
-	langs := map[string]map[string]bool{}
-	for _, m := range seedRe.FindAllStringSubmatch(src, -1) {
-		if langs[m[1]] == nil {
-			langs[m[1]] = map[string]bool{}
-		}
-		langs[m[1]][m[2]] = true
-	}
+	langs := seedLangPairs(t)
 
 	for key, tpl := range wantKeys {
 		got := langs[key]

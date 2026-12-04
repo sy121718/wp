@@ -82,6 +82,8 @@ var defaultDTOExposureAllow = map[string]string{
 
 	"SessionCallRow.Tokens":     "计量字段：这一次调用上游上报的总 token 数（整型），不是凭据",
 	"SessionCallRow.TokensText": "展示文本：把上面的 Tokens 缩成短串（悬浮卡用），与整数同源、不含凭据",
+
+	"AvailableChannel.ClientToken": "卡组件前端 SDK 初始化用的一次性客户端令牌（如 wintopay_card 经 /v3/merchants/token 实时换取的短效 iframe 挂载令牌），专供结账页浏览器初始化卡输入框，不含商户私钥或 API 凭据",
 }
 
 type DTOExposureOptions struct {

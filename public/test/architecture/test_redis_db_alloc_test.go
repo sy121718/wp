@@ -134,8 +134,8 @@ func scanRedisFixtureCallers(t *testing.T, root string) map[string]bool {
 			return nil
 		}
 		if d.IsDir() {
-
-			if d.Name() == ".git" || d.Name() == "node_modules" || d.Name() == "vendor" || d.Name() == ".worktrees" {
+			// 与 module_boundary_test.go 同一套扫描排除：.claude/ 等本地工具目录不是仓库源码。
+			if skipArchScanDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil

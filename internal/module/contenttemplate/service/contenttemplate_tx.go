@@ -12,7 +12,7 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/i18n"
+	"go_wp/pkg/rls"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -67,7 +67,7 @@ func (s *Service) LockAndCheckTemplateRefsTx(ctx context.Context, tx *gorm.DB, p
 	if len(ids) == 0 {
 		return nil
 	}
-	if err := i18n.LockProjectContentWrite(ctx, tx, projectID); err != nil {
+	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
 		return err
 	}
 	missing, err := s.m.MissingTemplateIDsTx(ctx, tx, projectID, ids)

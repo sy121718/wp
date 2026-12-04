@@ -30,9 +30,21 @@ ui.writeBase.registerResultHandler("probeAlsoReal", function () {});
 ui.writeBase.registerPayloadBuilder('admin.probe.builderOnly', function () { return {}; });
 `)
 	// seed 侧：只给一条无关词条，四条能力标识都**不该**被视为词条。
-	writeGateFixture(t, filepath.Join(root, "public", "schema", "tables", "sys_i18n.sql"), `INSERT INTO public.sys_i18n VALUES
-(1, 'probeUnrelated', 'zh-CN', '无关', 0, 1, now(), now(), '', ''),
-(2, 'probeUnrelated', 'en-US', 'Unrelated', 0, 1, now(), now(), '', '');
+	// 词条出厂源是 public/lang/{lang}/<module>.json（go:embed 进 pkg/i18n）。
+	writeGateFixture(t, filepath.Join(root, "public", "lang", "zh-CN", "probe.json"), `{
+  "module": "probe",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "probeUnrelated",
+      "value": "无关",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "门禁夹具"
+    }
+  ]
+}
 `)
 
 	listFile := filepath.Join(t.TempDir(), "missing.txt")

@@ -16,7 +16,7 @@ import (
 //
 //   - 模块在 inbound/http 暴露 package 级 `Manifest() modulekit.Manifest`；
 //   - Manifest.Name 与模块目录同名；
-//   - Tables / I18nShards 是文件名，对应 public/schema 下的真实文件；
+//   - Tables 对应 public/schema/tables/<name>.sql，I18nShards 对应 public/lang/{zh-CN,en-US}/<name>.json；
 //   - 同一张表 / 同一个词条分片只能有一个属主模块；
 //   - 声明了 Manifest 的模块同时提供 ModuleManifest() 方法（满足 modulekit.Provider）。
 //
@@ -213,16 +213,16 @@ func TestModuleManifestsAreValid(t *testing.T) {
 			}
 		}
 		for _, shard := range decl.shards {
-			if strings.ContainsAny(shard, `/\`) || strings.HasSuffix(shard, ".sql") {
-				t.Errorf("%s：词条分片 %q 必须是文件名（不含路径与 .sql）", decl.file, shard)
+			if strings.ContainsAny(shard, `/\`) || strings.HasSuffix(shard, ".json") {
+				t.Errorf("%s：词条分组 %q 必须是文件名（不含路径与 .json）", decl.file, shard)
 				continue
 			}
 			if prev, dup := shards[shard]; dup {
-				t.Errorf("词条分片 %q 同时归属 %s 与 %s", shard, prev, module)
+				t.Errorf("词条分组 %q 同时归属 %s 与 %s", shard, prev, module)
 			}
 			shards[shard] = module
-			if _, statErr := os.Stat(filepath.Join(root, "public", "schema", "tables", "sys_i18n", shard+".sql")); statErr != nil {
-				t.Errorf("%s：词条分片 public/schema/tables/sys_i18n/%s.sql 不存在", decl.file, shard)
+			if _, statErr := os.Stat(filepath.Join(root, "public", "lang", "zh-CN", shard+".json")); statErr != nil {
+				t.Errorf("%s：词条分组 public/lang/zh-CN/%s.json 不存在", decl.file, shard)
 			}
 		}
 	}

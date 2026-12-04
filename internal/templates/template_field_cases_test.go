@@ -4,7 +4,6 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	publicationservice "go_wp/internal/module/publication/service"
-	facing "go_wp/pkg/facing"
 	"testing"
 
 	admindto "go_wp/internal/module/admin/dto"
@@ -61,7 +60,6 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/content/components/article_imported.html", Data: &contentdto.ArticleImportedView{}},
 	{Name: "admin/content/article_new.html", Data: &contentdto.ArticleNewPageResp{}},
 	{Name: "admin/content/drawers/article_seo_drawer.html", Data: &contentdto.ArticleSeoDrawerResp{}, Bare: true},
-	{Name: "admin/content/article_translations.html", Data: &contentdto.ArticleTranslationsData{}},
 	{Name: "admin/content/articles.html", Data: &contentdto.ArticleListPageResp{}},
 	{Name: "admin/contenttemplate/drawers/content_template_assign_form.html", Data: &assignment.FormView{}},
 	{Name: "admin/contenttemplate/content_template_new.html", Data: &contenttemplatedto.ContentTemplateFormPageResp{}},
@@ -116,7 +114,6 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/my/password.html", Data: &admindto.MyPasswordPageResp{}},
 	{Name: "admin/navigation/navigation_edit", Data: &navigationdto.NavigationEditPageResp{}},
 	{Name: "admin/navigation/navigation_new", Data: &navigationdto.NavigationsNewPageResp{}},
-	{Name: "admin/navigation/navigation_translations.html", Data: &navigationdto.NavigationTranslationsPageResp{}},
 	{Name: "admin/navigation/navigations", Data: &navigationdto.NavigationsPageResp{}},
 	{Name: "admin/order/drawers/coupon_assign_form.html", Data: &assignment.FormView{}},
 	{Name: "admin/order/coupon_detail.html", Data: &orderdto.CouponDetailPageResp{}},
@@ -138,8 +135,6 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/page/page_redirect_form.html", Data: &pagedto.RedirectNewPageResp{}},
 	{Name: "admin/page/page_redirects.html", Data: &pagedto.RedirectPageResp{}},
 	{Name: "admin/page/page_translation_misses.html", Data: &pagedto.TranslationMissPageResp{}},
-	{Name: "admin/page/page_translations", Data: &pagedto.PageTranslationsPageResp{}},
-	{Name: "admin/page/components/page_translations_save_errors.html", Data: &pagedto.TranslationErrorsResp{}},
 	{Name: "admin/page/pages", Data: &pagedto.PagesPageResp{}},
 	{Name: "admin/page/pages_stale", Data: &pagedto.PagesStalePageResp{}},
 	{Name: "admin/page/components/project_created.html", Data: &pagedto.ProjectCreatedResp{}},
@@ -229,7 +224,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/product/product_detail.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Product": viewZero[*productdto.ProductResp](), "TplPanel": viewZero[productcontract.DetailTemplatePanelFacts](), "Templates": viewZero[[]productcontract.DetailTemplateCandidateView](), "DefaultTemplateID": "", "DetailPath": ""}},
 	{Name: "admin/product/product_detail_template.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Product": viewZero[*productdto.ProductResp](), "Templates": viewZero[[]productcontract.DetailTemplateCandidateView](), "DefaultTemplateID": "", "Bound": viewZero[productcontract.BoundTemplateView](), "DetailPath": "", "Available": false}},
 	{Name: "admin/product/product_detail_template_new.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Product": viewZero[*productdto.ProductResp](), "Templates": viewZero[[]productcontract.DetailTemplateCandidateView](), "DefaultTemplateID": ""}},
-	{Name: "admin/product/product_edit.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Product": viewZero[*productdto.ProductResp](), "Categories": viewZero[[]*productdto.CategoryResp](), "Brands": viewZero[[]*productdto.BrandResp](), "Tags": viewZero[[]*productdto.TagResp](), "Attributes": viewZero[[]*productdto.AttributeResp](), "WarehouseOptions": viewZero[[]productdto.WarehouseOptionResp](), "WarehouseSKUOptions": viewZero[[]productdto.WarehouseSKUGroupResp](), "SKUCatalog": viewZero[[]*productdto.SKUCatalogEntryResp](), "BundleItems": viewZero[[]*productdto.BundleItemResp](), "BundleCandidates": viewZero[[]*productdto.BundleCandidateResp](), "BundleRows": viewZero[[]*productdto.BundleRowResp](), "TplPanel": viewZero[productcontract.DetailTemplatePanelFacts]()}},
+	{Name: "admin/product/product_edit.html", Data: map[string]any{"L10n": map[string]any{}, "Scope": viewZero[*productcontract.CatalogScope](), "Product": viewZero[*productdto.ProductResp](), "Categories": viewZero[[]*productdto.CategoryResp](), "Brands": viewZero[[]*productdto.BrandResp](), "Tags": viewZero[[]*productdto.TagResp](), "Attributes": viewZero[[]*productdto.AttributeResp](), "WarehouseOptions": viewZero[[]productdto.WarehouseOptionResp](), "WarehouseSKUOptions": viewZero[[]productdto.WarehouseSKUGroupResp](), "SKUCatalog": viewZero[[]*productdto.SKUCatalogEntryResp](), "BundleItems": viewZero[[]*productdto.BundleItemResp](), "BundleCandidates": viewZero[[]*productdto.BundleCandidateResp](), "BundleRows": viewZero[[]*productdto.BundleRowResp](), "TplPanel": viewZero[productcontract.DetailTemplatePanelFacts]()}},
 	{Name: "admin/product/product_pricing.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Rules": viewZero[[]*productdto.PricingRuleTypeResp](), "Roundings": viewZero[[]*productdto.PricingRoundingOptionResp]()}},
 	{Name: "admin/product/product_pricing_history.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "History": viewZero[[]*productdto.PriceAdjustmentResp]()}},
 	{Name: "admin/product/product_publish_records.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Query": viewZero[*productdto.ProductPublishRecordPageReq](), "Records": viewZero[*productcontract.PublishRecordList]()}},
@@ -238,11 +233,9 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/product/product_tag_edit.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Tag": viewZero[*productdto.TagResp](), "RuleTypes": viewZero[[]*productdto.TagRuleTypeResp](), "CancelHref": ""}},
 	{Name: "admin/product/product_tag_new.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "RuleTypes": viewZero[[]*productdto.TagRuleTypeResp](), "CancelHref": ""}},
 	{Name: "admin/product/product_tags.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Query": viewZero[*productdto.CatalogTaxonomyReq](), "Result": viewZero[*productdto.TaxonomyListResp[*productdto.TagResp]](), "RuleTypes": viewZero[[]*productdto.TagRuleTypeResp]()}},
-	{Name: "admin/product/product_translations.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Translations": viewZero[*productcontract.ProductTranslations]()}},
 	{Name: "admin/product/products.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "Query": viewZero[*productdto.ProductListPageReq](), "Result": viewZero[*productdto.ProductListResp](), "Categories": viewZero[[]*productdto.CategoryResp](), "Brands": viewZero[[]*productdto.BrandResp](), "Tags": viewZero[[]*productdto.TagResp](), "WarehouseOptions": viewZero[[]productdto.WarehouseOptionResp](), "Rules": viewZero[[]*productdto.PricingRuleTypeResp](), "Roundings": viewZero[[]*productdto.PricingRoundingOptionResp](), "MineOnly": false, "BasePath": ""}},
 	{Name: "admin/product/products_new.html", Data: map[string]any{"Scope": viewZero[*productcontract.CatalogScope](), "WarehouseOptions": viewZero[[]productdto.WarehouseOptionResp](), "Attributes": viewZero[[]*productdto.AttributeResp](), "WarehouseSKUOptions": viewZero[[]productdto.WarehouseSKUGroupResp](), "TemplateCatalog": viewZero[*productdto.EntityTemplateCatalogResp]()}},
 	{Name: "admin/product/components/publish_attempt_rows.html", Data: map[string]any{"Attempts": viewZero[*productdto.PublishAttemptListResp](), "ProjectID": "", "ProductID": "", "NextPage": 0}},
-	{Name: "admin/product/components/translation_save_errors.html", Data: map[string]any{"Title": viewZero[facing.Msg](), "Rows": viewZero[[]facing.Labeled]()}},
 }
 
 func viewZero[T any]() T { var zero T; return zero }

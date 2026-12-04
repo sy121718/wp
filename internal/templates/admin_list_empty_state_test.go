@@ -59,12 +59,13 @@ func TestAdminEmptyStateKeepsTableHead(t *testing.T) {
 		assertEmptyKeepsTableHead(t, "menus+delete", out, "9", []string{"还没有菜单", "data-check-all"})
 	})
 
-	t.Run("i18n→colspan7", func(t *testing.T) {
+	t.Run("i18n→colspan8", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/i18n", map[string]any{
-			"Entries": []any{}, "Categories": []any{},
-			"Keyword": "", "LangFilter": "", "CatFilter": "", "Saved": "", "Errored": "",
+			"Rows": []any{}, "Langs": []string{"zh-CN", "en-US"}, "Categories": []any{}, "Scopes": []any{},
+			"Keyword": "", "CatFilter": "", "ScopeFilter": "", "MissingLang": "", "OnlyCustomized": false,
 		})
-		assertEmptyKeepsTableHead(t, "i18n", out, "7", []string{"没有匹配的词条"})
+		// 列数 = key / 作用域 / 分类 / 更新时间 + 每语言一列。
+		assertEmptyKeepsTableHead(t, "i18n", out, "6", []string{"没有匹配的词条"})
 	})
 
 	t.Run("navigations→colspan6", func(t *testing.T) {

@@ -15,9 +15,9 @@ import (
 
 // Manifest 是模块的自包含声明。
 //
-// Tables 与 I18nShards 都是**文件名**（不含 .sql）：
+// Tables 与 I18nShards 都是**文件名**（不含扩展名）：
 //   - Tables 对应 public/schema/tables/<name>.sql；
-//   - I18nShards 对应 public/schema/tables/sys_i18n/<name>.sql。
+//   - I18nShards 对应 public/lang/{zh-CN,en-US}/<name>.json 的词条分组。
 //
 // EntityTypes / BuilderSources 是模块向 builder 与评论/引用反查登记的扩展键；
 // 为空表示该模块没有这类扩展。它们用于裁剪时判断模块间的可选依赖。
@@ -55,7 +55,7 @@ type TaskModule interface {
 //
 // 判据：
 //   - Name 非空且唯一；
-//   - Tables / I18nShards 条目非空、不带路径分隔符或 .sql 后缀、且全局唯一
+//   - Tables / I18nShards 条目非空、不带路径分隔符或文件后缀、且全局唯一
 //     （一张表只能有一个属主模块；共享表不进 Manifest）；
 //   - EntityTypes / BuilderSources 全局唯一（一个扩展键只能登记一次）。
 func Validate(manifests []Manifest) error {
@@ -96,8 +96,8 @@ func checkKeys(problems *[]string, module, kind string, keys []string, seen map[
 			*problems = append(*problems, fmt.Sprintf("%s 的%s列表含空条目", module, kind))
 			continue
 		}
-		if strings.ContainsAny(key, `/\`) || strings.HasSuffix(key, ".sql") {
-			*problems = append(*problems, fmt.Sprintf("%s 的%s %q 必须是文件名（不含路径与 .sql）", module, kind, key))
+		if strings.ContainsAny(key, `/\`) || strings.HasSuffix(key, ".sql") || strings.HasSuffix(key, ".json") {
+			*problems = append(*problems, fmt.Sprintf("%s 的%s %q 必须是文件名（不含路径与后缀）", module, kind, key))
 			continue
 		}
 		if prev, dup := seen[key]; dup && prev != module {

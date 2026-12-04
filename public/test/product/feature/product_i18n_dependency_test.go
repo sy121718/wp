@@ -2,10 +2,14 @@ package feature
 
 import (
 	"context"
-	publish "go_wp/pkg/publish"
+	"strings"
 	"testing"
+
+	publish "go_wp/pkg/publish"
 )
 
+// TestProductArtifactRegistersI18nDependencies 验证商品页产物登记的是逐 key 词条依赖，
+// 并且改词条只失效真正引用它的实例（后台文案 key 不触发任何重建）。
 func TestProductArtifactRegistersI18nDependencies(t *testing.T) {
 	f := newDetailFixture(t)
 	if f == nil {
@@ -15,31 +19,70 @@ func TestProductArtifactRegistersI18nDependencies(t *testing.T) {
 	productID := f.createProduct(t, "译文依赖商品", "/i18n-dep", "译文依赖测试描述", 10, 20)
 	inst := f.publish(t, productID, "/i18n-dep")
 
-	for _, key := range []string{publish.I18NDependencyKey} {
-		var cnt int64
-		if err := f.db.Table("presentation_dependencies").
-			Where("presentation_id = ? AND dependency_kind = ? AND dependency_key = ?",
-				inst.ID, publish.DependencyKindI18N, key).
-			Count(&cnt).Error; err != nil {
-			t.Fatalf("查询依赖表失败: %v", err)
+	keys := i18nDependencyKeys(t, f, inst.ID)
+	if len(keys) == 0 {
+		t.Fatalf("产物未登记任何 i18n 依赖 —— 改了词条不会重建商品页（静默失效）")
+	}
+	keyed := make([]string, 0, len(keys))
+	for _, key := range keys {
+		if !strings.HasPrefix(key, publish.I18nKeyDependencyPrefix) {
+			continue
 		}
-		if cnt == 0 {
-			t.Fatalf("产物未登记 i18n 依赖 %q —— 改了词条/译文不会重建商品页（静默失效）", key)
-		}
+		keyed = append(keyed, strings.TrimPrefix(key, publish.I18nKeyDependencyPrefix))
+	}
+	if len(keyed) == 0 {
+		t.Fatalf("产物只登记了粗粒度依赖 %v —— 逐 key 依赖采集未生效（改一条后台文案会全站重建）", keys)
 	}
 
-	if err := f.db.Exec("UPDATE presentation_instances SET stale = false WHERE id = ?", inst.ID).Error; err != nil {
-		t.Fatalf("重置 stale 失败: %v", err)
+	if err := f.pres.MarkStaleForI18nKeys(ctx, keyed[:1]); err != nil {
+		t.Fatalf("按 key 失效失败: %v", err)
 	}
-	if err := f.pres.MarkStaleForI18n(ctx); err != nil {
-		t.Fatalf("MarkStaleForI18n 失败: %v", err)
+	if !instanceStale(t, f, inst.ID) {
+		t.Fatalf("命中依赖的词条 key %q 变更后实例未被标记待重建", keyed[0])
 	}
+
+	resetInstanceStale(t, f, inst.ID)
+	if err := f.pres.MarkStaleForI18nKeys(ctx, []string{"zzNotReferenced"}); err != nil {
+		t.Fatalf("未引用 key 的失效调用报错: %v", err)
+	}
+	if instanceStale(t, f, inst.ID) {
+		t.Fatalf("未被引用的词条 key 不应触发任何实例重建")
+	}
+
+	resetInstanceStale(t, f, inst.ID)
+	if err := f.pres.MarkStaleForI18nKeys(ctx, nil); err != nil {
+		t.Fatalf("空 key 集合不应报错: %v", err)
+	}
+	if instanceStale(t, f, inst.ID) {
+		t.Fatalf("空 key 集合不应失效任何实例")
+	}
+}
+
+func i18nDependencyKeys(t *testing.T, f *detailFixture, instID string) []string {
+	t.Helper()
+	var keys []string
+	if err := f.db.Table("presentation_dependencies").
+		Where("presentation_id = ? AND dependency_kind = ?", instID, publish.DependencyKindI18N).
+		Order("dependency_key ASC").
+		Pluck("dependency_key", &keys).Error; err != nil {
+		t.Fatalf("查询依赖表失败: %v", err)
+	}
+	return keys
+}
+
+func instanceStale(t *testing.T, f *detailFixture, instID string) bool {
+	t.Helper()
 	var stale bool
 	if err := f.db.Table("presentation_instances").Select("stale").
-		Where("id = ?", inst.ID).Scan(&stale).Error; err != nil {
+		Where("id = ?", instID).Scan(&stale).Error; err != nil {
 		t.Fatalf("读取 stale 失败: %v", err)
 	}
-	if !stale {
-		t.Fatalf("译文/词条变更后实例未被标记待重建（改译文不会重建商品页）")
+	return stale
+}
+
+func resetInstanceStale(t *testing.T, f *detailFixture, instID string) {
+	t.Helper()
+	if err := f.db.Exec("UPDATE presentation_instances SET stale = false WHERE id = ?", instID).Error; err != nil {
+		t.Fatalf("重置 stale 失败: %v", err)
 	}
 }

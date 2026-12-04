@@ -47,7 +47,7 @@ func TestMarkStaleByRegistryVersionOnInstance(t *testing.T) {
 	}
 	f.createTemplate(t)
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		EntityType: "article", Slug: "registry-stale", Data: map[string]any{"title": "组件升级"},
+		ProjectID: f.projectID,EntityType: "article", Slug: "registry-stale", Data: map[string]any{"title": "组件升级"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体失败: %v", err)
