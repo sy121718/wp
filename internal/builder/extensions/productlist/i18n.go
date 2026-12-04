@@ -6,22 +6,22 @@ import (
 )
 
 const (
-	TextKeyFilters      = "site.component.productList.filters"
-	TextKeyRating       = "site.component.productList.rating"
-	TextKeyPrice        = "site.component.productList.price"
-	TextKeyPriceMin     = "site.component.productList.priceMin"
-	TextKeyPriceMinAria = "site.component.productList.priceMinAria"
-	TextKeyPriceMax     = "site.component.productList.priceMax"
-	TextKeyPriceMaxAria = "site.component.productList.priceMaxAria"
-	TextKeyPriceApply   = "site.component.productList.priceApply"
-	TextKeySort         = "site.component.productList.sort"
-	TextKeyPageSize     = "site.component.productList.pageSize"
-	TextKeyView         = "site.component.productList.view"
-	TextKeyOnSale       = "site.component.productList.onSale"
-	TextKeyPager        = "site.component.productList.pager"
-	TextKeyPrev         = "site.component.productList.prev"
-	TextKeyNext         = "site.component.productList.next"
-	TextKeyPageCurrent  = "site.component.productList.pageCurrent"
+	TextKeyFilters      = "sitePrdsFilters"
+	TextKeyRating       = "sitePrdsRating"
+	TextKeyPrice        = "sitePrdsPrice"
+	TextKeyPriceMin     = "sitePrdsMin"
+	TextKeyPriceMinAria = "sitePrdsMinAria"
+	TextKeyPriceMax     = "sitePrdsMax"
+	TextKeyPriceMaxAria = "sitePrdsMaxAria"
+	TextKeyPriceApply   = "sitePrdsApply"
+	TextKeySort         = "sitePrdsSort"
+	TextKeyPageSize     = "sitePrdsPgSize"
+	TextKeyView         = "sitePrdsView"
+	TextKeyOnSale       = "sitePrdsOnSale"
+	TextKeyPager        = "sitePrdsPager"
+	TextKeyPrev         = "sitePrdsPrev"
+	TextKeyNext         = "sitePrdsNext"
+	TextKeyPageCurrent  = "sitePrdsCurPage"
 )
 
 const (

@@ -554,7 +554,7 @@ func TestSEOAuditMissingProjectIs400FromDeclaringSite(t *testing.T) {
 		t.Fatalf("缺工程应得到共享失败片段，实际 %q", firstN(res.Body, 200))
 	}
 	// 失败片段按状态码取共享兜底文案；具体 key 归 enums 声明，HTML 出口不拼句子。
-	if strings.Contains(res.Body, "ErrProjectRequired") {
+	if strings.Contains(res.Body, "ErrProjRequired") {
 		t.Fatalf("失败片段不得把裸 key 交给用户：%q", firstN(res.Body, 200))
 	}
 }

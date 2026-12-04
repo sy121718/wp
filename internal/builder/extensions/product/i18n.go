@@ -1,7 +1,7 @@
 package product
 
 const (
-	TextKeyStockNote  = "site.component.product.stockNote"
+	TextKeyStockNote  = "siteStockNote"
 	TextKeyCategories = "site.component.product.categories"
 	TextKeyReviews    = "site.component.product.reviews"
 	TextKeyBrand      = "site.component.product.brand"

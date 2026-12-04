@@ -16,9 +16,9 @@ func TestAdminEmptyActionI18nKeysSeeded(t *testing.T) {
 		"trfGoPages":                                      "traffic/overview.html",
 		"admin.mail.automation_run.timeline.empty.action": "mail_automation_run.html",
 		"admin.mail.campaign.empty.action":                "mail_campaign.html",
-		"admin.redirect.empty.action":                     "page_redirects.html",
-		"admin.redirect.pick_project.title":               "page_redirects.html",
-		"admin.redirect.pick_project.action":              "page_redirects.html",
+		"redirNilAction":                     "page_redirects.html",
+		"redirPickPrjTtl":               "page_redirects.html",
+		"redirPickPrjAct":              "page_redirects.html",
 		"admin.mail.marketing.contacts.empty.clear":       "mail_contacts.html",
 	}
 

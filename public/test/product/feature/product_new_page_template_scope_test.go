@@ -79,7 +79,7 @@ func TestProductNewPageTemplateCardsCarryProjectScope(t *testing.T) {
 
 	body := getNewPage(t, engine, f.projectID)
 	if !strings.Contains(body, "本工程命名详情模板") {
-		t.Fatalf("卡片区应列出本工程的模板（漏传工程时内容模板侧回 ErrProjectRequired，"+
+		t.Fatalf("卡片区应列出本工程的模板（漏传工程时内容模板侧回 ErrProjRequired，"+
 			"调用方降级成空清单，卡片区显示「暂无商品详情模板」）：[诊断] 本工程模板id=%v 空态提示=%v "+
 			"seed模板=%v 别站模板=%v 卡片区=%q",
 			mine, strings.Contains(body, "暂无商品详情模板"), strings.Contains(body, seedProductDetailTemplateName),

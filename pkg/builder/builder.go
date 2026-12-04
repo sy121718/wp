@@ -622,7 +622,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 
 	breadcrumbHome := "Home"
 	if cfg.translate != nil {
-		breadcrumbHome = cfg.translate("site.breadcrumb.home", "首页")
+		breadcrumbHome = cfg.translate("crumbHome", "首页")
 	}
 
 	seoTrans := contentTranslateFunc(cfg.contentTranslator)

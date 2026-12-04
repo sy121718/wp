@@ -168,14 +168,14 @@ func TestContentTemplateEntityTypeSelectGroupsDimensions(t *testing.T) {
 		t.Fatalf("optgroup 开闭不配平：%d 个闭合标签", got)
 	}
 
-	structure := templateBlock(t, sel, `<optgroup label="{{ t("admin.content.templates.entityGroupStructure"`,
+	structure := templateBlock(t, sel, `<optgroup label="{{ t("tplEntityStruct"`,
 		"</optgroup>", "结构模板分组")
 	for _, v := range []string{`value="header"`, `value="footer"`} {
 		if !strings.Contains(structure, v) {
 			t.Errorf("结构模板分组里缺少 %s", v)
 		}
 	}
-	content := templateBlock(t, sel, `<optgroup label="{{ t("admin.content.templates.entityGroupContent"`,
+	content := templateBlock(t, sel, `<optgroup label="{{ t("tplEntityCnt"`,
 		"</optgroup>", "内容实体分组")
 	for _, v := range []string{`value="product"`, `value="article"`} {
 		if !strings.Contains(content, v) {

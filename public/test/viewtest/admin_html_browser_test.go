@@ -139,8 +139,13 @@ func TestHTMLUIRealBrowser(t *testing.T) {
 		t.Skip("设置 GOWP_HTML_UI_BROWSER=1 运行真实 Gin/Jet/Chrome 组合验收")
 	}
 	i18n.InjectForTest(map[string]map[string]string{
-		"fixture.title":                {"zh-CN": "HTML 交互验收", "en-US": "HTML interaction check"},
-		"fixture.save":                 {"zh-CN": "保存", "en-US": "Save"},
+		"fxTtl":                {"zh-CN": "HTML 交互验收", "en-US": "HTML interaction check"},
+		"fxSave":                 {"zh-CN": "保存", "en-US": "Save"},
+		"fxClose": {"zh-CN": "关闭", "en-US": "Close"},
+		"fxDisabled": {"zh-CN": "不可用", "en-US": "Unavailable"},
+		"fxEdit": {"zh-CN": "编辑", "en-US": "Edit"},
+		"fxOpen": {"zh-CN": "打开抽屉", "en-US": "Open drawer"},
+		"fxRead": {"zh-CN": "查询", "en-US": "Search"},
 		"fixture.err.invalid":          {"zh-CN": "输入需要修正", "en-US": "Correct the input"},
 		enums.ErrRequestEntityTooLarge: {"zh-CN": "请求内容超过大小限制", "en-US": "Request body is too large"},
 	}, nil)

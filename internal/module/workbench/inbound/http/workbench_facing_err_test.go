@@ -142,11 +142,11 @@ func TestTemplatePreviewFacingKey(t *testing.T) {
 		wantKey string
 		wantOK  bool
 	}{
-		{"ErrBuildFailed: ErrFieldBindingInvalid: 字段绑定 product.name 不属于 article 数据源",
+		{"ErrBuildFailed: ErrFieldBindBad: 字段绑定 product.name 不属于 article 数据源",
 			workbenchenums.ErrTemplateFieldBindingInvalid, true},
 		{"ErrTplTypeDiff", workbenchenums.ErrTemplateEntityTypeMismatch, true},
-		{"ErrProjectRequired", workbenchenums.ErrTemplateProjectScope, true},
-		{"ErrProjectNotFound", workbenchenums.ErrTemplateProjectScope, true},
+		{"ErrProjRequired", workbenchenums.ErrTemplateProjectScope, true},
+		{"ErrProjMissing", workbenchenums.ErrTemplateProjectScope, true},
 
 		{"ErrRegistryMiss", "", false},
 		{"实例构建失败: 模板片段解析失败", "", false},
@@ -166,7 +166,7 @@ func TestInstanceSaveFacingKey(t *testing.T) {
 		wantOK  bool
 	}{
 		{"ErrBuildFailed: 编译上下文缺少内容解析器", workbenchenums.ErrInstanceSaveRejected, true},
-		{"ErrProjectRequired", workbenchenums.ErrTemplateProjectScope, true},
+		{"ErrProjRequired", workbenchenums.ErrTemplateProjectScope, true},
 		{"ErrNotFound", "", false},
 	}
 	for _, tc := range cases {

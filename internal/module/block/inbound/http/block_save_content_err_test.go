@@ -220,7 +220,7 @@ func TestSaveBlockContentVersionConflictIs409WithVersion(t *testing.T) {
 		t.Errorf("冲突文案应带当前版本号 7，实际 %s", firstBlockN(raw, 400))
 	}
 
-	for _, leak := range []string{"ErrBlockVersionConflict", "blockenums"} {
+	for _, leak := range []string{"ErrBlkVerClash", "blockenums"} {
 		if strings.Contains(raw, leak) {
 			t.Errorf("文案里出现了内部标识 %q：%s", leak, firstBlockN(raw, 400))
 		}

@@ -153,6 +153,6 @@ func TestRLS_BlockLocate_EmptyProjectTableFailsExplicitly(t *testing.T) {
 
 	_, err := svc.Update(context.Background(), &blockdto.UpdateReq{ID: uuid.NewString(), ExpectedVersion: 1, Name: "x"})
 	if !errors.Is(err, blockcontract.ErrProjectRequired) {
-		t.Fatalf("无工程时定位应显式失败 ErrProjectRequired（而不是静默 ErrNotFound），实际 %v", err)
+		t.Fatalf("无工程时定位应显式失败 ErrProjRequired（而不是静默 ErrNotFound），实际 %v", err)
 	}
 }

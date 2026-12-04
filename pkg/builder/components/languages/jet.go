@@ -36,7 +36,7 @@ type View struct {
 }
 
 const (
-	TextKeyLabel = "site.component.languages.label"
+	TextKeyLabel = "siteLangsLabel"
 )
 
 const textFallbackLabel = "语言"

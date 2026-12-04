@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	MsgCreateSuccess = "MsgCreateSuccess"
-	MsgUpdateSuccess = "MsgUpdateSuccess"
+	MsgCreateSuccess = "MsgCreateOk"
+	MsgUpdateSuccess = "MsgUpdateOk"
 	MsgListSuccess   = "MsgListSuccess"
-	MsgDetailSuccess = "MsgDetailSuccess"
-	MsgDeleteSuccess = "MsgDeleteSuccess"
+	MsgDetailSuccess = "MsgDetailOk"
+	MsgDeleteSuccess = "MsgDeleteOk"
 )
 
 const (
@@ -22,13 +22,13 @@ const (
 	ErrInvalidKind  = "ErrInvalidKind"
 	ErrPathTaken    = "ErrPathTaken"
 
-	ErrInvalidSource = "ErrInvalidSource"
+	ErrInvalidSource = "ErrInvalidSrc"
 
-	ErrInvalidTarget = "ErrInvalidTarget"
+	ErrInvalidTarget = "ErrInvalidTgt"
 
-	ErrInvalidParent = "ErrInvalidParent"
+	ErrInvalidParent = "ErrBadParent"
 
-	ErrProjectRequired = "ErrProjectRequired"
+	ErrProjectRequired = "ErrProjRequired"
 
 	ErrStaleVersion = "ErrStaleVersion"
 
@@ -69,7 +69,7 @@ func ErrDetail(key, detail string) error {
 }
 
 const (
-	TranslationHeading = "admin.navigation_translations.heading"
+	TranslationHeading = "navTrHeading"
 
 	ErrRowCountMismatch   = "ErrRowCountDiff"
 	ErrStorageUnavailable = "ErrStoreUnavail"
@@ -79,28 +79,28 @@ const (
 	ErrSaveFailed         = "ErrSaveFailed"
 	ErrProjectListFailed  = "ErrProjListFail"
 
-	Heading      = "admin.navigations.heading"
-	ActionDone   = "admin.navigations.actionDone"
-	NoPublicPath = "admin.navigations.no_public_path"
+	Heading      = "navHeading"
+	ActionDone   = "navActionDone"
+	NoPublicPath = "navNoPublicPath"
 
-	InternalKey = "navigation.err.internal"
+	InternalKey = "ErrNavInternal"
 
-	KindFooter       = "admin.navigations.kind.footer"
-	KindFooterMobile = "admin.navigations.kind.footerMobile"
-	KindHeader       = "admin.navigations.kind.header"
-	KindHeaderMobile = "admin.navigations.kind.headerMobile"
+	KindFooter       = "navKindFooter"
+	KindFooterMobile = "navMobFooter"
+	KindHeader       = "navKindHeader"
+	KindHeaderMobile = "navMobHeader"
 
-	PanelBlockNameMenu         = "admin.navigations.panel.blockName.menu"
-	PanelBlockNameHeader       = "admin.navigations.panel.blockName.header"
-	PanelBlockNameHeaderMobile = "admin.navigations.panel.blockName.headerMobile"
-	PanelBlockNameFooter       = "admin.navigations.panel.blockName.footer"
-	PanelBlockNameFooterMobile = "admin.navigations.panel.blockName.footerMobile"
-	PanelBlockNamePanel        = "admin.navigations.panel.blockName.panel"
+	PanelBlockNameMenu         = "navBlockMenu"
+	PanelBlockNameHeader       = "navBlockHeader"
+	PanelBlockNameHeaderMobile = "navBlkMobHead"
+	PanelBlockNameFooter       = "navBlockFooter"
+	PanelBlockNameFooterMobile = "navBlkMobFoot"
+	PanelBlockNamePanel        = "navBlockPanel"
 
-	SourcePage     = "admin.navigations.source.page"
-	SourceArticle  = "admin.navigations.source.article"
-	SourceProduct  = "admin.navigations.source.product"
-	SourceCategory = "admin.navigations.source.category"
+	SourcePage     = "navSourcePage"
+	SourceArticle  = "navSrcArticle"
+	SourceProduct  = "navSourceProd"
+	SourceCategory = "navSrcCategory"
 )
 
 // MsgNavMissing 是页面使用的消息词条。

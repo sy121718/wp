@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="/static/css/ui.css">
-    <title>{{t("fixture.title", "HTML 交互验收")}}</title>
+    <title>{{t("fxTtl", "HTML 交互验收")}}</title>
 </head>
 <body>
     <section data-write-host>
@@ -15,19 +15,19 @@
     </section>
     <input form="main" name="external" value="outside">
     <section data-write-host>
-        <button id="read" type="button" hx-get="/fragment" hx-target="#result" hx-swap="innerHTML">{{t("fixture.read", "查询")}}</button>
+        <button id="read" type="button" hx-get="/fragment" hx-target="#result" hx-swap="innerHTML">{{t("fxRead", "查询")}}</button>
         <div data-write-status hidden></div>
     </section>
-    <button id="open" type="button" data-drawer-open="#edit-template">{{t("fixture.open", "打开抽屉")}}</button>
+    <button id="open" type="button" data-drawer-open="#edit-template">{{t("fxOpen", "打开抽屉")}}</button>
     <template id="edit-template">
         <form data-write data-write-close="[data-drawer]" hx-post="/write/form" hx-target="#result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
             {{include "fields.html"}}
         </form>
     </template>
     <div class="drawer-mask" data-drawer-mask hidden></div>
-    <button id="remote" type="button" data-drawer-open hx-get="/drawer" hx-target="#remote-body" hx-swap="innerHTML">{{t("fixture.open", "打开抽屉")}}</button>
+    <button id="remote" type="button" data-drawer-open hx-get="/drawer" hx-target="#remote-body" hx-swap="innerHTML">{{t("fxOpen", "打开抽屉")}}</button>
     <aside class="drawer" data-drawer data-write-host hidden>
-        <header><span data-drawer-title>{{t("fixture.edit", "编辑")}}</span><button type="button" data-drawer-close>{{t("fixture.close", "关闭")}}</button></header>
+        <header><span data-drawer-title>{{t("fxEdit", "编辑")}}</span><button type="button" data-drawer-close>{{t("fxClose", "关闭")}}</button></header>
         <div id="drawer-error" data-write-status role="alert" hidden></div>
         <div id="remote-body" class="drawer-body" data-drawer-body></div>
     </aside>

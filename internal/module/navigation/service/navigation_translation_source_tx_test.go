@@ -36,11 +36,11 @@ func newSourceIndexTxService(rows sourceRowsTxPort, resolver navigationcontract.
 func TestNewServiceInjectsRowsTx(t *testing.T) {
 	svc := NewService(nil, nil)
 	if svc.rowsTx == nil {
-		t.Fatal("NewService 未注入 rowsTx：生产上 OpenSourceIndexTx 会恒返回 ErrProjectRequired")
+		t.Fatal("NewService 未注入 rowsTx：生产上 OpenSourceIndexTx 会恒返回 ErrProjRequired")
 	}
 
 	if _, err := svc.OpenSourceIndexTx(context.Background(), nil, "3f0f1e3a-6d9a-4c0f-9a7e-6f6b1c2d3e4f"); !errors.Is(err, navigationenums.Err(navigationenums.ErrProjectRequired)) {
-		t.Fatalf("缺事务句柄应返回 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("缺事务句柄应返回 ErrProjRequired，实际 %v", err)
 	}
 }
 
@@ -113,7 +113,7 @@ func TestSourceIndexTxRejectsMissingPort(t *testing.T) {
 	svc := &Service{}
 	_, err := svc.OpenSourceIndexTx(context.Background(), newScopeOnlyTx(t), "3f0f1e3a-6d9a-4c0f-9a7e-6f6b1c2d3e4f")
 	if !errors.Is(err, navigationenums.Err(navigationenums.ErrProjectRequired)) {
-		t.Fatalf("缺行端口应返回 ErrProjectRequired（装配缺陷），实际 %v", err)
+		t.Fatalf("缺行端口应返回 ErrProjRequired（装配缺陷），实际 %v", err)
 	}
 	if errors.Is(err, navigationenums.Err(navigationenums.ErrSourceKindFailed)) {
 		t.Fatalf("缺行端口不得被复述成「四个位置都读失败」: %v", err)

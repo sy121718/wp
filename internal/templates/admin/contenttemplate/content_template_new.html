@@ -1,7 +1,7 @@
 {* admin/contenttemplate/content_template_new.html — 新建模板（独立页）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
-{{block topbarTitle()}}{{t("admin.content.templates.heading", "内容模板")}}{{end}}
+{{block topbarTitle()}}{{t("tplHeading", "内容模板")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
@@ -26,19 +26,19 @@
                 <label class="form-label req" for="ct-template-type">{{t("tplTypeLabel", "模板类型")}}</label>
                 <select class="form-select" id="ct-template-type" name="entityType">
                     <optgroup label="{{t("tplCatStruct", "外壳与弹窗")}}">
-                        <option value="header">{{t("admin.content.templates.entityHeader", "页眉（结构模板）")}}</option>
-                        <option value="footer">{{t("admin.content.templates.entityFooter", "页脚（结构模板）")}}</option>
+                        <option value="header">{{t("tplEntityHeader", "页眉（结构模板）")}}</option>
+                        <option value="footer">{{t("tplEntityFooter", "页脚（结构模板）")}}</option>
                         <option value="announcement">{{t("tplEntAnn", "公告条（结构模板）")}}</option>
                         <option value="popup">{{t("tplEntPopup", "全站弹窗")}}</option>
                     </optgroup>
                     <optgroup label="{{t("tplCatProd", "商品模板")}}">
-                        <option value="product">{{t("admin.content.templates.entityProduct", "商品模板")}}</option>
-                        <option value="category">{{t("admin.content.templates.entityCategory", "分类归档")}}</option>
-                        <option value="brand">{{t("admin.content.templates.entityBrand", "品牌归档")}}</option>
+                        <option value="product">{{t("tplEntityProd", "商品模板")}}</option>
+                        <option value="category">{{t("tplEntityCat", "分类归档")}}</option>
+                        <option value="brand">{{t("tplEntityBrand", "品牌归档")}}</option>
                     </optgroup>
                     <optgroup label="{{t("tplCatArt", "文章模板")}}">
-                        <option value="article" selected>{{t("admin.content.templates.entityArticle", "文章模板")}}</option>
-                        <option value="tag">{{t("admin.content.templates.entityTag", "标签归档")}}</option>
+                        <option value="article" selected>{{t("tplEntityArt", "文章模板")}}</option>
+                        <option value="tag">{{t("tplEntityTag", "标签归档")}}</option>
                     </optgroup>
                     <optgroup label="{{t("tplCatCom", "电商与系统页")}}">
                         <option value="commerce">{{t("tplEntCom", "电商核心页")}}</option>
@@ -50,8 +50,8 @@
                 <label class="form-label" for="ct-template-role">{{t("tplRoleField", "模板角色")}}</label>
                 <select class="form-select" id="ct-template-role" name="templateRole">
                     <option value="" selected>{{t("tplRoleAuto", "自动（按模板类型默认）")}}</option>
-                    <option value="detail">{{t("admin.content.templates.roleDetail", "详情页")}}</option>
-                    <option value="archive">{{t("admin.content.templates.roleArchive", "归档页")}}</option>
+                    <option value="detail">{{t("tplRoleDetail", "详情页")}}</option>
+                    <option value="archive">{{t("tplRoleArchive", "归档页")}}</option>
                     <option value="cart">{{t("tplRoleCart", "购物车页")}}</option>
                     <option value="checkout">{{t("tplRoleChk", "结账页")}}</option>
                     <option value="orders">{{t("tplRoleOrders", "订单中心")}}</option>

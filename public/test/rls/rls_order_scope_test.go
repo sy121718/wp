@@ -81,7 +81,7 @@ func TestRLS_OrderScope_PendingScanAcrossProjects(t *testing.T) {
 func TestRLS_OrderScope_MissingProjectRejected(t *testing.T) {
 	_, m, _, _ := orderFixture(t)
 	if _, err := m.ListPendingCreatedBefore(context.Background(), "  ", time.Now(), 10); !errors.Is(err, ordermodel.ErrProjectRequired) {
-		t.Fatalf("缺工程应 ErrProjectRequired（而不是扫全部或静默空集），实际: %v", err)
+		t.Fatalf("缺工程应 ErrProjRequired（而不是扫全部或静默空集），实际: %v", err)
 	}
 }
 
@@ -128,7 +128,7 @@ func TestRLS_OrderScope_LocateByIdAcrossProjects(t *testing.T) {
 	idB := seedOrder(t, db, pB, "LOC-B", ordermodel.OrderStatusPending, time.Hour)
 
 	if e, err := m.GetByID(ctx, idB, ""); !errors.Is(err, ordermodel.ErrProjectRequired) || e != nil {
-		t.Fatalf("缺工程时应显式 ErrProjectRequired，实际 e=%v err=%v", e, err)
+		t.Fatalf("缺工程时应显式 ErrProjRequired，实际 e=%v err=%v", e, err)
 	}
 
 	e, err := m.GetByID(ctx, idB, pB)
@@ -147,13 +147,13 @@ func TestRLS_OrderScope_SubTableQueriesRequireProject(t *testing.T) {
 	coupons := ordermodel.NewCouponModel(db)
 
 	if _, err := returns.IDsByOrder(ctx, "", 1, ordermodel.ReturnActiveStatuses); !errors.Is(err, ordermodel.ErrProjectRequired) {
-		t.Fatalf("IDsByOrder 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("IDsByOrder 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := coupons.CountRedemptions(ctx, "", 1, nil); !errors.Is(err, ordermodel.ErrProjectRequired) {
-		t.Fatalf("CountRedemptions 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("CountRedemptions 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := coupons.CountRedemptionsTx(ctx, db, "", 1, nil); !errors.Is(err, ordermodel.ErrProjectRequired) {
-		t.Fatalf("CountRedemptionsTx 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("CountRedemptionsTx 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 }
 

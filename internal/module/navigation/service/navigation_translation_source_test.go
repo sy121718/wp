@@ -525,7 +525,7 @@ func TestOpenSourceIndexWithoutModelFailsClosed(t *testing.T) {
 		t.Fatalf("未装配时必须显式失败，得到 index=%v err=%v", index, err)
 	}
 	if !errors.Is(err, navigationenums.Err(navigationenums.ErrProjectRequired)) {
-		t.Errorf("应为 ErrProjectRequired，实际 %v", err)
+		t.Errorf("应为 ErrProjRequired，实际 %v", err)
 	}
 }
 

@@ -230,19 +230,19 @@ func TestClientFilterContractIsImplementedInAdminJS(t *testing.T) {
 
 func TestContentListFilterI18nKeysSeeded(t *testing.T) {
 	wantKeys := []string{
-		"admin.article.list.filterLabel",
-		"admin.article.list.filterPlaceholder",
-		"admin.article.list.filterEmpty",
-		"admin.pages.filter_project",
-		"admin.pages.filter_submit",
-		"admin.pages.filter_reset",
-		"admin.pages.empty_project_title",
-		"admin.blocks.filter_keyword",
-		"admin.blocks.filter_placeholder",
-		"admin.blocks.filter_empty",
-		"admin.navigations.filter_keyword",
-		"admin.navigations.filter_placeholder",
-		"admin.navigations.filter_empty",
+		"artsFilterLabel",
+		"artsFilterHint",
+		"artsFilterEmpty",
+		"pgListFilterPrj",
+		"pgListFltSubmit",
+		"pgListFltReset",
+		"pgListNilPrjTtl",
+		"blkFltKeyword",
+		"blkFilterHint",
+		"blkFilterEmpty",
+		"navFltKeyword",
+		"navFilterHint",
+		"navFilterEmpty",
 	}
 
 	sqlText := schema.TableDataSQL("sys_i18n")

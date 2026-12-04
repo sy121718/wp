@@ -1,7 +1,7 @@
 package projectenums
 
 const (
-	SiteSettingsHeadScriptsInvalid = "admin.settings.scripts.head_invalid"
+	SiteSettingsHeadScriptsInvalid = "cfgBadHeadCode"
 
-	SiteSettingsBodyScriptsInvalid = "admin.settings.scripts.body_invalid"
+	SiteSettingsBodyScriptsInvalid = "cfgBadBodyCode"
 )

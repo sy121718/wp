@@ -7,8 +7,8 @@
      · 语言切换与「保存译文」同一行置于 .page-head（保存按钮用 form="<id>" 关联整表表单）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{block pageTitle()}}{{t("admin.article.translations.heading", "文章翻译")}}{{end}}
-{{block topbarTitle()}}{{t("admin.article.translations.heading", "文章翻译")}}{{end}}
+{{block pageTitle()}}{{t("artTrHeading", "文章翻译")}}{{end}}
+{{block topbarTitle()}}{{t("artTrHeading", "文章翻译")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{groups := .Groups}}
@@ -23,24 +23,24 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.article.translations.heading", "文章翻译"))}}
+            {{include "../partials/page_title.html" map("title", t("artTrHeading", "文章翻译"))}}
         </div>
         <div class="page-actions">
-            {{badge("mute", sprintf("%v%v%v%v%v%v%v", t("admin.article.translations.summaryLead", "共 "), .Total, t("admin.article.translations.summaryArticles", " 篇文章 / "), .RowCount, t("admin.article.translations.summaryFields", " 个可翻译字段，已翻译 "), .Done, t("admin.article.translations.summaryTail", " 个。")))}}
+            {{badge("mute", sprintf("%v%v%v%v%v%v%v", t("artTrSumLead", "共 "), .Total, t("artTrSumArts", " 篇文章 / "), .RowCount, t("artTrSumFields", " 个可翻译字段，已翻译 "), .Done, t("artTrSumTail", " 个。")))}}
             <form class="page-context" method="get" action="/admin/articles/translations">
                 <input type="hidden" name="keyword" value="{{keyword}}">
                 <input type="hidden" name="project" value="{{ .["ProjectID"] }}">
                 <input type="hidden" name="limit" value="{{limit}}">
-                <label class="sr-only" for="article-tr-lang">{{ t("admin.article.translations.lang_label", "语言") }}</label>
+                <label class="sr-only" for="article-tr-lang">{{ t("artTrLangLabel", "语言") }}</label>
                 <select class="form-select" id="article-tr-lang" name="lang" onchange="this.form.submit()">
                     {{range _, l := langs}}
                     <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
                     {{end}}
                 </select>
-                <noscript><button type="submit" class="btn btn-sm">{{ t("admin.article.translations.switchLang", "切换语言") }}</button></noscript>
+                <noscript><button type="submit" class="btn btn-sm">{{ t("artTrSwitchLang", "切换语言") }}</button></noscript>
             </form>
             {{if len(groups) > 0}}
-            <button type="submit" form="article-translations-form" class="btn btn-primary">{{ t("admin.article.translations.saveSubmit", "保存译文") }}</button>
+            <button type="submit" form="article-translations-form" class="btn btn-primary">{{ t("artTrSaveSubmit", "保存译文") }}</button>
             {{end}}
         </div>
     </header>
@@ -51,8 +51,8 @@
         <input type="hidden" name="limit" value="{{limit}}">
         <div class="filter-fields">
             <div class="filter-field">
-                <label for="article-tr-keyword">{{t("admin.article.translations.filterKeyword", "关键词")}}</label>
-                <input id="article-tr-keyword" class="form-input filter-search" name="keyword" value="{{keyword}}" type="search" placeholder="{{t("admin.article.translations.filterPlaceholder", "文章标题 / 路径")}}">
+                <label for="article-tr-keyword">{{t("artTrFltKeyword", "关键词")}}</label>
+                <input id="article-tr-keyword" class="form-input filter-search" name="keyword" value="{{keyword}}" type="search" placeholder="{{t("artTrFilterHint", "文章标题 / 路径")}}">
             </div>
         </div>
         <div class="filter-actions">
@@ -73,11 +73,11 @@
     <section class="card list-card">
         {{yield emptyStateOpen()}}
             {{if keyword != "" && .["HasData"]}}
-            <p class="empty-title">{{t("admin.article.translations.noMatch.title", "没有匹配的文章")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles/translations?lang={{lang}}&amp;project={{ .["ProjectID"] }}">{{t("admin.article.translations.noMatch.action", "清除筛选")}}</a></div>
+            <p class="empty-title">{{t("artTrNoMatchTtl", "没有匹配的文章")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles/translations?lang={{lang}}&amp;project={{ .["ProjectID"] }}">{{t("artTrNoMatchAct", "清除筛选")}}</a></div>
             {{else}}
-            <p class="empty-title">{{t("admin.article.translations.empty.title", "没有可翻译的文章内容")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles">{{t("admin.article.translations.empty.action", "去文章管理")}}</a></div>
+            <p class="empty-title">{{t("artTrEmptyTitle", "没有可翻译的文章内容")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles">{{t("artTrNilAction", "去文章管理")}}</a></div>
             {{end}}
         {{yield emptyStateClose()}}
     </section>
@@ -95,8 +95,8 @@
             <p class="text-mute text-sm">{{g.Subtitle}}</p>
             {{range _, r := g.Rows}}
             <div class="field">
-                <label>{{t(r.FieldKey, r.FieldFallback)}}{{if r.Translated}} · {{t("admin.article.translations.hasTarget", "已有译文")}}{{end}}</label>
-                <span class="text-mute text-sm">{{t("admin.article.translations.sourceLabel", "原文：")}}{{r.Source}}</span>
+                <label>{{t(r.FieldKey, r.FieldFallback)}}{{if r.Translated}} · {{t("artTrHasTarget", "已有译文")}}{{end}}</label>
+                <span class="text-mute text-sm">{{t("artTrSourceLbl", "原文：")}}{{r.Source}}</span>
                 {{if r.Rich}}
                 <textarea class="form-textarea" name="rowTarget" rows="5">{{r.Target}}</textarea>
                 {{else}}

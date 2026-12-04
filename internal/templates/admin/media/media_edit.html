@@ -2,7 +2,7 @@
    上传与浏览各自独立，编辑页不再塞入列表或其它附件表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.FileName}}{{end}}
-{{block topbarTitle()}}{{t("admin.media.detail.title", "附件详情")}}{{end}}
+{{block topbarTitle()}}{{t("medDetailTitle", "附件详情")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedCategory := .CategoryID}}
@@ -13,8 +13,8 @@
             <p class="page-sub">{{.FileType}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/media">{{t("admin.media.heading", "媒体库")}}</a>
-            <a class="btn" href="{{.URL}}" target="_blank" rel="noopener">{{t("admin.pages.action.open", "打开页面")}}</a>
+            <a class="btn btn-ghost" href="/admin/media">{{t("medHeading", "媒体库")}}</a>
+            <a class="btn" href="{{.URL}}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
         </div>
     </header>
 
@@ -37,13 +37,13 @@
             <div class="form-hint" data-write-status role="status" hidden></div>
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label" for="media-edit-name">{{t("admin.media.col.file", "文件")}}</label>
+                    <label class="form-label" for="media-edit-name">{{t("medColFile", "文件")}}</label>
                     <input class="form-input" id="media-edit-name" name="fileName" value="{{.FileName}}" maxlength="255">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="media-edit-category">{{t("admin.media.col.category", "分类")}}</label>
+                    <label class="form-label" for="media-edit-category">{{t("medColCategory", "分类")}}</label>
                     <select class="form-select" id="media-edit-category" name="categoryId">
-                        <option value="0">{{t("admin.media.tree.all", "全部")}}</option>
+                        <option value="0">{{t("medTreeAll", "全部")}}</option>
                         {{range _, c := .Categories}}
                         <option value="{{c.ID}}"{{if c.ID == selectedCategory}} selected{{end}}>{{c.Name}}</option>
                         {{end}}
@@ -54,15 +54,15 @@
                     <input class="form-input" id="media-edit-alt" name="alt" value="{{.Alt}}" maxlength="500">
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="media-edit-title">{{t("admin.article.list.colTitle", "标题")}}</label>
+                    <label class="form-label" for="media-edit-title">{{t("artsColTitle", "标题")}}</label>
                     <input class="form-input" id="media-edit-title" name="title" value="{{.Caption}}" maxlength="500">
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="media-edit-desc">{{t("admin.page.langs.col.note", "说明")}}</label>
+                    <label class="form-label" for="media-edit-desc">{{t("pgLangsColNote", "说明")}}</label>
                     <textarea class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
                 </div>
             </div>
-            {{include "../partials/form_actions.html" map("form", "media-edit-form", "cancelHref", "/admin/media", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.media.action.save", "保存"), "allowed", true)}}
+            {{include "../partials/form_actions.html" map("form", "media-edit-form", "cancelHref", "/admin/media", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("medActionSave", "保存"), "allowed", true)}}
         </form>
     </section>
 </div>

@@ -44,15 +44,15 @@ func TestTranslateFallbackChain(t *testing.T) {
 
 func TestTranslateFuncBindsLang(t *testing.T) {
 	withCache(t, map[string]map[string]string{
-		"site.component.form.submit": {"zh-CN": "提交", "en-US": "Submit"},
+		"siteFormSubmit": {"zh-CN": "提交", "en-US": "Submit"},
 	})
 
 	en := TranslateFunc("en-US")
-	if got := en("site.component.form.submit", "提交"); got != "Submit" {
+	if got := en("siteFormSubmit", "提交"); got != "Submit" {
 		t.Fatalf("en-US 取词应返回 Submit，实际 %q", got)
 	}
 	zh := TranslateFunc("zh-CN")
-	if got := zh("site.component.form.submit", "提交"); got != "提交" {
+	if got := zh("siteFormSubmit", "提交"); got != "提交" {
 		t.Fatalf("zh-CN 取词应返回提交，实际 %q", got)
 	}
 

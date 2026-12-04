@@ -3,8 +3,8 @@
    缺失数只给条数、不给百分比：misses 是渲染期取词未命中次数，candidates 是去重后的字段数。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{t("admin.page.translation_misses.title", "内容缺译报告")}}{{end}}
-{{block topbarTitle()}}{{t("admin.page.translation_misses.title", "内容缺译报告")}}{{end}}
+{{block pageTitle()}}{{t("pgMissTitle", "内容缺译报告")}}{{end}}
+{{block topbarTitle()}}{{t("pgMissTitle", "内容缺译报告")}}{{end}}
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
 {{projectID := .SelectedProject}}
@@ -15,7 +15,7 @@
     {{yield listFilterOpen()}}
         <form class="filter-fields" method="get" action="/admin/page-translation-misses">
             <div class="filter-field">
-                <label for="miss-project">{{t("admin.page.translation_misses.filter_project", "站点工程")}}</label>
+                <label for="miss-project">{{t("pgMissFilterPrj", "站点工程")}}</label>
                 <select class="form-select" id="miss-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == projectID}} selected{{end}}>{{p.Name}}</option>
@@ -23,43 +23,43 @@
                 </select>
             </div>
             <div class="filter-actions">
-                <button type="submit" class="btn btn-sm btn-primary">{{t("admin.page.translation_misses.filter_submit", "查询")}}</button>
+                <button type="submit" class="btn btn-sm btn-primary">{{t("pgMissFltSubmit", "查询")}}</button>
             </div>
         </form>
     {{yield listFilterClose()}}
     {{end}}
 
-    {{yield listCardOpen(title=t("admin.page.translation_misses.title", "内容缺译报告"))}}
-        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{projectID}}">{{t("admin.page.translation_misses.back", "返回页面列表")}}</a>
+    {{yield listCardOpen(title=t("pgMissTitle", "内容缺译报告"))}}
+        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{projectID}}">{{t("pgMissBack", "返回页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll">
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>{{t("admin.page.translation_misses.col.page", "页面")}}</th>
-                    <th>{{t("admin.page.translation_misses.col.lang", "语言")}}</th>
-                    <th>{{t("admin.page.translation_misses.col.misses", "缺失情况")}}</th>
-                    <th class="col-actions">{{t("admin.page.translation_misses.col.actions", "操作")}}</th>
+                    <th>{{t("pgMissColPage", "页面")}}</th>
+                    <th>{{t("pgMissColLang", "语言")}}</th>
+                    <th>{{t("pgMissColMisses", "缺失情况")}}</th>
+                    <th class="col-actions">{{t("pgMissActions", "操作")}}</th>
                 </tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr>
-                    <td colspan="4" class="text-mute">{{t("admin.page.translation_misses.empty", "没有缺译的页面：所有已产出的语言都取到了译文。")}}</td>
+                    <td colspan="4" class="text-mute">{{t("pgMissEmpty", "没有缺译的页面：所有已产出的语言都取到了译文。")}}</td>
                 </tr>
                 {{else}}
                 {{range _, r := .Rows}}
                 <tr>
                     <td class="text-mono">{{r.DraftPath}}</td>
                     <td>{{r.Lang}}</td>
-                    <td><strong>{{r.Misses}}</strong> {{t("admin.page.translation_misses.unit.misses", "处取词未命中")}} <span class="text-mute">（{{t("admin.page.translation_misses.candidates", "候选字段")}} {{r.Candidates}}）</span></td>
+                    <td><strong>{{r.Misses}}</strong> {{t("pgMissUnit", "处取词未命中")}} <span class="text-mute">（{{t("pgMissPicks", "候选字段")}} {{r.Candidates}}）</span></td>
                     <td class="col-actions">
                         <form method="post" action="/admin/page-translation-misses/cancel?project={{projectID}}">
                             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
                             <input type="hidden" name="pageId" value="{{r.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">
-                            <button type="submit" class="btn btn-sm btn-danger">{{t("admin.page.translation_misses.action.cancel", "取消该语言")}}</button>
+                            <button type="submit" class="btn btn-sm btn-danger">{{t("pgMissActCancel", "取消该语言")}}</button>
                         </form>
                     </td>
                 </tr>

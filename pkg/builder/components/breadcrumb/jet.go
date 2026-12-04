@@ -44,7 +44,7 @@ type View struct {
 const (
 	TextKeyLabel = "site.component.breadcrumb.label"
 
-	TextKeyHome = "site.breadcrumb.home"
+	TextKeyHome = "crumbHome"
 )
 
 const (

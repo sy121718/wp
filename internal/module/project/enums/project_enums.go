@@ -3,72 +3,72 @@ package projectenums
 import "go_wp/pkg/facing"
 
 const (
-	ErrProjectNotFound = "ErrProjectNotFound"
-	ErrInvalidSettings = "ErrInvalidSettings"
+	ErrProjectNotFound = "ErrProjMissing"
+	ErrInvalidSettings = "ErrBadSettings"
 	ErrInvalidName     = "ErrInvalidName"
 
 	ErrInvalidParam = "ErrInvalidParam"
 
-	ErrProjectInternal = "ErrProjectInternal"
+	ErrProjectInternal = "ErrProjInternal"
 
-	ErrProjectRequired = "ErrProjectRequired"
+	ErrProjectRequired = "ErrProjRequired"
 )
 
 const (
-	ErrThemeNameRequired    = "ErrThemeNameRequired"
-	ErrThemeNotFound        = "ErrThemeNotFound"
-	ErrThemeIsActive        = "ErrThemeIsActive"
-	ErrThemeDuplicateName   = "ErrThemeDuplicateName"
-	ErrThemeProjectIDEmpty  = "ErrThemeProjectIDEmpty"
-	ErrInvalidThemeSettings = "ErrInvalidThemeSettings"
+	ErrThemeNameRequired    = "ErrThemeNameReq"
+	ErrThemeNotFound        = "ErrThemeMissing"
+	ErrThemeIsActive        = "ErrThemeIsLive"
+	ErrThemeDuplicateName   = "ErrThemeDupName"
+	ErrThemeProjectIDEmpty  = "ErrThmProjIDNil"
+	ErrInvalidThemeSettings = "ErrBadThemeCfg"
 
-	ErrThemeInternal = "ErrThemeInternal"
+	ErrThemeInternal = "ErrThmInternal"
 )
 
 const ()
 
 const (
 	MsgProjectCreated = "projCreated"
-	MsgProjectUpdated = "MsgProjectUpdated"
+	MsgProjectUpdated = "MsgProjUpdated"
 )
 
 const (
-	ErrThemeIDRequired = "ErrThemeIDRequired"
+	ErrThemeIDRequired = "ErrThemeIDNeed"
 
 	MsgThemeSettingsInvalid = "MsgThemeCfgBad"
 
-	MsgThemeSettingsRefreshFailed = "MsgThemeSettingsRefreshFailed"
+	MsgThemeSettingsRefreshFailed = "MsgThmRegenFail"
 
-	ErrSiteSettingsNameRequired = "ErrSiteSettingsNameRequired"
+	ErrSiteSettingsNameRequired = "ErrSiteNeedName"
 	ErrGA4IDInvalid             = "ErrGA4IDInvalid"
-	ErrGSCVerificationInvalid   = "ErrGSCVerificationInvalid"
-	ErrNotFoundHTMLTooLong      = "ErrNotFoundHTMLTooLong"
-	ErrLangURLModeInvalid       = "ErrLangURLModeInvalid"
+	ErrGSCVerificationInvalid   = "ErrGSCVerifyBad"
+	ErrNotFoundHTMLTooLong      = "ErrLong404HTML"
+	ErrLangURLModeInvalid       = "ErrBadLangURL"
 
-	ErrLocaleNoTranslations = "ErrLocaleNoTranslations"
+	ErrLocaleNoTranslations = "ErrLocaleNoTrs"
 
-	ErrShippingBaseFeeInvalid       = "ErrShippingBaseFeeInvalid"
-	ErrShippingFreeThresholdInvalid = "ErrShippingFreeThresholdInvalid"
+	ErrShippingBaseFeeInvalid       = "ErrBaseShipFee"
+	ErrShippingFreeThresholdInvalid = "ErrFreeShipMin"
 
 	MsgSiteSettingsSaved = "MsgSiteCfgSaved"
 )
 
 const (
-	ThemeOKCreated   = "admin.theme.ok.created"
-	ThemeOKActivated = "admin.theme.ok.activated"
-	ThemeOKDeleted   = "admin.theme.ok.deleted"
+	ThemeOKCreated   = "thmOkCreated"
+	ThemeOKActivated = "thmOkActivated"
+	ThemeOKDeleted   = "thmOkDeleted"
 )
 
 const (
-	ThemeSettingsStructureCurrent = "admin.theme_settings.structure.current"
-	ThemeSettingsBlockUnset       = "admin.theme_settings.block.unset"
+	ThemeSettingsStructureCurrent = "thmCurStruct"
+	ThemeSettingsBlockUnset       = "themeBlockUnset"
 
 	SEOScoreIssueFormat    = "admin.seo.score.issueFormat"
 	SEOScoreSerpTitleEmpty = "admin.seo.score.serpTitleEmpty"
 	SEOScoreSerpDescEmpty  = "admin.seo.score.serpDescEmpty"
 
-	ThemeSettingsOKSaved         = "admin.theme_settings.ok.saved"
-	ThemeSettingsErrFieldInvalid = "admin.theme_settings.err.fieldInvalid"
+	ThemeSettingsOKSaved         = "themeOkSaved"
+	ThemeSettingsErrFieldInvalid = "ErrFieldInvalid"
 
 	SiteLocalesSaved = "cfgLocalesSaved"
 )

@@ -3,20 +3,20 @@ package artifactenums
 import "go_wp/pkg/facing"
 
 const (
-	ErrArtifactNotFound = "ErrArtifactNotFound"
-	ErrArtifactMismatch = "ErrArtifactMismatch"
-	ErrInvalidArtifact  = "ErrInvalidArtifact"
+	ErrArtifactNotFound = "ErrArtifactMiss"
+	ErrArtifactMismatch = "ErrArtfMismatch"
+	ErrInvalidArtifact  = "ErrBadArtifact"
 
 	ErrInvalidParam = "ErrInvalidParam"
 
-	ErrContentRefQueryFailed = "ErrContentRefQueryFailed"
+	ErrContentRefQueryFailed = "ErrCntRefQuery"
 
-	ErrContentObjectDeleteNotApplied = "ErrContentObjectDeleteNotApplied"
+	ErrContentObjectDeleteNotApplied = "ErrObjDelNoop"
 )
 
 const (
-	MsgArtifactSaved = "MsgArtifactSaved"
-	MsgArtifactFound = "MsgArtifactFound"
+	MsgArtifactSaved = "MsgArtfSaved"
+	MsgArtifactFound = "MsgArtifactSeen"
 )
 
 func Err(key string) error { return facing.New(key) }

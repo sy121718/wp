@@ -178,7 +178,7 @@ func TestTranslationMissesPageWithoutProject(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("缺工程时应降级渲染，实际 %d", rec.Code)
 	}
-	if strings.Contains(body, "SQLSTATE") || strings.Contains(body, "ErrProjectRequired") {
+	if strings.Contains(body, "SQLSTATE") || strings.Contains(body, "ErrProjRequired") {
 		t.Fatalf("文案不该直出内部细节或裸 key：%s", body)
 	}
 	if !strings.Contains(body, "请先选择站点工程") {

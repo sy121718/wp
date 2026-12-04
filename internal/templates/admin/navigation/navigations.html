@@ -4,8 +4,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
-{{block topbarTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
+{{block pageTitle()}}{{t("navHeading", "导航菜单")}}{{end}}
+{{block topbarTitle()}}{{t("navHeading", "导航菜单")}}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
@@ -22,7 +22,7 @@
     {{else if len(.Projects) == 0}}
     <section class="card list-card">
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{t("admin.navigations.no_project.title", "还没有站点工程")}}</p>
+            <p class="empty-title">{{t("navNoProjectTtl", "还没有站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="/admin/pages">{{t("uiActionPages", "页面管理")}}</a>
             </div>
@@ -32,16 +32,16 @@
     {{yield listFilterOpen()}}
     <div class="filter-fields">
         <div class="filter-field">
-            <label for="nav-filter-keyword">{{t("admin.navigations.filter_keyword", "关键词")}}</label>
+            <label for="nav-filter-keyword">{{t("navFltKeyword", "关键词")}}</label>
             <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input
-                   placeholder="{{t("admin.navigations.filter_placeholder", "菜单项 / 链接 / 打开方式")}}" autocomplete="off">
+                   placeholder="{{t("navFilterHint", "菜单项 / 链接 / 打开方式")}}" autocomplete="off">
         </div>
     </div>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.navigations.structure_heading", "菜单结构"))}}
+    {{yield listCardOpen(title=t("navStructHead", "菜单结构"))}}
         {{if canUpdate}}
-        <a class="btn btn-sm btn-primary" href="/admin/navigations/new?project={{selectedProject}}&amp;kind={{kind}}">＋ {{t("admin.navigations.add_heading", "添加菜单项")}}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/navigations/new?project={{selectedProject}}&amp;kind={{kind}}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
         {{end}}
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
@@ -52,40 +52,40 @@
                 {{end}}
             </select>
             {{end}}
-            <label class="sr-only" for="nav-kind">{{t("admin.navigations.col.position", "导航位置")}}</label>
+            <label class="sr-only" for="nav-kind">{{t("navColPosition", "导航位置")}}</label>
             <select class="form-select" id="nav-kind" name="kind" onchange="this.form.submit()">
-                <option value="header" {{if kind == "header"}}selected{{end}}>{{t("admin.navigations.kind.header", "页眉导航（桌面）")}}</option>
-                <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("admin.navigations.kind.headerMobile", "页眉导航（移动端）")}}</option>
-                <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("admin.navigations.kind.footer", "页脚导航（桌面）")}}</option>
-                <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("admin.navigations.kind.footerMobile", "页脚导航（移动端）")}}</option>
+                <option value="header" {{if kind == "header"}}selected{{end}}>{{t("navKindHeader", "页眉导航（桌面）")}}</option>
+                <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("navMobHeader", "页眉导航（移动端）")}}</option>
+                <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("navKindFooter", "页脚导航（桌面）")}}</option>
+                <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("navMobFooter", "页脚导航（移动端）")}}</option>
             </select>
         </form>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
-        <noscript><p class="form-hint">{{t("admin.navigations.write.noJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
+        <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
         <form data-write hx-post="/api/navigation/delete-bulk" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canDelete}}{{if len(.Rows) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.navigations.bulk_delete_confirm", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。"), danger=true)}}
+                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("navBulkDelAsk", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}{{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.navigations.structure_heading", "菜单结构")}}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("navStructHead", "菜单结构")}}">
             <table class="data-table data-table-wide">
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.navigations.col.item", "菜单项")}}</th><th>{{t("admin.navigations.col.link", "链接")}}</th><th>{{t("admin.navigations.col.target", "打开方式")}}</th><th>{{t("admin.navigations.col.sort", "排序")}}</th><th class="col-actions">{{t("admin.navigations.col.actions", "操作")}}</th></tr>
+                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("navColItem", "菜单项")}}</th><th>{{t("navColLink", "链接")}}</th><th>{{t("navColTarget", "打开方式")}}</th><th>{{t("navColSort", "排序")}}</th><th class="col-actions">{{t("navColActions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="6" class="cell-wrap">
-                    {{emptyState(t("admin.navigations.empty", "这个位置还没有菜单项。"))}}
+                    {{emptyState(t("navEmpty", "这个位置还没有菜单项。"))}}
                 </td></tr>
                 {{else}}
                 {{range _, r := .Rows}}
-                {{targetLabel := t("admin.navigations.target.self", "当前窗口")}}
-                {{if r.Target == "blank"}}{{targetLabel = t("admin.navigations.target.blank", "新标签页")}}{{end}}
+                {{targetLabel := t("navTargetSelf", "当前窗口")}}
+                {{if r.Target == "blank"}}{{targetLabel = t("navTargetBlank", "新标签页")}}{{end}}
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
@@ -94,14 +94,14 @@
                     <td><code>{{r.Path}}</code></td>
                     <td>{{targetLabel}}</td>
                     <td>
-                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.First}}disabled{{end}} title="{{t("admin.navigations.title_up", "上移")}}" aria-label="{{t("admin.navigations.title_up", "上移")}}">↑</button></span>
-                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.Last}}disabled{{end}} title="{{t("admin.navigations.title_down", "下移")}}" aria-label="{{t("admin.navigations.title_down", "下移")}}">↓</button></span>
+                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.First}}disabled{{end}} title="{{t("navTitleUp", "上移")}}" aria-label="{{t("navTitleUp", "上移")}}">↑</button></span>
+                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.Last}}disabled{{end}} title="{{t("navTitleDown", "下移")}}" aria-label="{{t("navTitleDown", "下移")}}">↓</button></span>
                     </td>
                     <td class="col-actions">
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{t("uiActionEdit", "编辑")}}</a>
                         {{end}}
-                        <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("admin.navigations.action.delete", "删除")}}</button>
+                        <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("navActionDelete", "删除")}}</button>
                     </td>
                 </tr>
                 {{end}}
@@ -110,7 +110,7 @@
             </table>
         </div>
         </form>
-        <p class="form-hint" data-filter-empty hidden>{{ t("admin.navigations.filter_empty", "没有匹配的菜单项。") }}</p>
+        <p class="form-hint" data-filter-empty hidden>{{ t("navFilterEmpty", "没有匹配的菜单项。") }}</p>
     {{yield listCardClose()}}
 
     {{range _, r := .Rows}}
@@ -136,7 +136,7 @@
     <form id="nav-del-{{r.ID}}" class="hidden-form" data-write
           hx-post="/api/navigation/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("admin.navigations.confirm_delete_prefix", "确定删除「")}}{{r.Title}}{{t("admin.navigations.confirm_delete_suffix", "」？它的子菜单项会一并删除。")}}">
+          hx-confirm="{{t("navDelPrefix", "确定删除「")}}{{r.Title}}{{t("navDelSuffix", "」？它的子菜单项会一并删除。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{r.ID}}">
     </form>

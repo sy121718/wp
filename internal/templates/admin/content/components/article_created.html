@@ -1,4 +1,4 @@
 {* admin/content/components/article_created.html — 文章新建成功的结论片段。
    动态标记走公共 created_link 片段（短标签 createdLink）：结论由 Jet 取词，
    编辑入口由实体事实生成；发起表单用 data-write-nav="[data-article-created-link]" 声明下一步。 *}
-{{createdLink(t("admin.article.ok.created", "文章已创建。写完正文后记得保存。"), queryURL("/admin/articles/edit", "id", .ID), t("admin.article.list.edit", "编辑"), "data-article-created-link")}}
+{{createdLink(t("artOkCreated", "文章已创建。写完正文后记得保存。"), queryURL("/admin/articles/edit", "id", .ID), t("artsEdit", "编辑"), "data-article-created-link")}}

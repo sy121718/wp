@@ -1273,7 +1273,7 @@ func (s *Service) resolveReceiptAttachments(ctx context.Context, projectID strin
 		seen[id] = true
 		if s.attachments != nil {
 			if _, err := s.attachments.ResolveAttachment(ctx, projectID, id); err != nil {
-				if strings.Contains(err.Error(), "ErrAttachmentNotFound") {
+				if strings.Contains(err.Error(), "ErrAttMissing") {
 					return nil, purchaseenums.Err(purchaseenums.ErrAttachmentNotFound)
 				}
 				return nil, err

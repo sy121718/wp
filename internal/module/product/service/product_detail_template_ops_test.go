@@ -234,7 +234,7 @@ func TestDetailTemplateDocumentBlankIDResolvesDefaultTemplate(t *testing.T) {
 	}
 
 	if len(templates.resolveEntityTypes) != 0 {
-		t.Fatalf("无工程的 ResolveTemplate 被调用 %v：多工程部署下它解析不出工程（ErrProjectRequired），"+
+		t.Fatalf("无工程的 ResolveTemplate 被调用 %v：多工程部署下它解析不出工程（ErrProjRequired），"+
 			"缺省来源必须走 ResolveTemplateScoped", templates.resolveEntityTypes)
 	}
 

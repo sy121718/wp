@@ -60,7 +60,7 @@ func TestArtifactMapPersistenceError(t *testing.T) {
 		}
 	})
 
-	t.Run("生产唯一约束冲突映射为ErrArtifactMismatch", func(t *testing.T) {
+	t.Run("生产唯一约束冲突映射为ErrArtfMismatch", func(t *testing.T) {
 		svc := newService(t)
 		mustRecord(t, svc, validReq())
 		reqB := validReq()

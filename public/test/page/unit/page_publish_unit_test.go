@@ -199,7 +199,7 @@ func TestPagePublishRebuildRequired(t *testing.T) {
 
 	_, perr := svc.Publish(ctx, &pagedto.PublishReq{ID: created.ID})
 	if perr == nil || !strings.Contains(perr.Error(), pageenums.ErrRebuildRequired) {
-		t.Fatalf("草稿变更后发布应拒绝 ErrRebuildRequired，实际 %v", perr)
+		t.Fatalf("草稿变更后发布应拒绝 ErrRebuildNeed，实际 %v", perr)
 	}
 
 	var activeArtifact string

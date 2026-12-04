@@ -5,8 +5,8 @@ import "go_wp/pkg/facing"
 const (
 	ErrInvalidParam    = "ErrInvalidParam"
 	ErrJobNotFound     = "ErrJobNotFound"
-	ErrExecutorMissing = "ErrExecutorMissing"
-	ErrInvalidSource   = "ErrInvalidSource"
+	ErrExecutorMissing = "ErrExecutorMiss"
+	ErrInvalidSource   = "ErrInvalidSrc"
 	ErrInvalidMenuKind = "ErrInvalidMenuKind"
 )
 

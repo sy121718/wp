@@ -3,12 +3,12 @@ package blueprintenums
 import "go_wp/pkg/facing"
 
 const (
-	MsgCreateSuccess  = "MsgCreateSuccess"
-	MsgUpdateSuccess  = "MsgUpdateSuccess"
-	MsgPublishSuccess = "MsgPublishSuccess"
+	MsgCreateSuccess  = "MsgCreateOk"
+	MsgUpdateSuccess  = "MsgUpdateOk"
+	MsgPublishSuccess = "MsgPubSuccess"
 	MsgListSuccess    = "MsgListSuccess"
-	MsgDetailSuccess  = "MsgDetailSuccess"
-	MsgDeleteSuccess  = "MsgDeleteSuccess"
+	MsgDetailSuccess  = "MsgDetailOk"
+	MsgDeleteSuccess  = "MsgDeleteOk"
 
 	ErrInvalidParam = "ErrInvalidParam"
 	ErrNotFound     = "ErrNotFound"

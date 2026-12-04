@@ -280,8 +280,8 @@ func TestNavigationUpdateMoveTemplateContract(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(tpl, `admin.navigations.write.noJs`) {
-		t.Fatalf("页面级 noscript 应复用既有词条 admin.navigations.write.noJs（缺口已在模板注释登记）")
+	if !strings.Contains(tpl, `navWriteNoJs`) {
+		t.Fatalf("页面级 noscript 应复用既有词条 navWriteNoJs（缺口已在模板注释登记）")
 	}
 
 	forms := moveTemplateFormRe.FindAllString(tpl, -1)

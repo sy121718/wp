@@ -2,21 +2,21 @@
 {* Jet 方言：range 用 range 关键字；extends 相对本目录 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{t("admin.media.heading", "媒体库")}}{{end}}
-{{block topbarTitle()}}{{t("admin.media.heading", "媒体库")}}{{end}}
+{{block pageTitle()}}{{t("medHeading", "媒体库")}}{{end}}
+{{block topbarTitle()}}{{t("medHeading", "媒体库")}}{{end}}
 {{block body()}}
 <div class="stack">
 <div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0">
     {* ===== 左侧：分类树 ===== *}
     <aside class="media-tree-panel">
         <div class="media-tree-head">
-            <strong>{{ t("admin.media.tree.title", "分类") }}</strong>
-            <button type="button" class="btn btn-sm" id="ml-category-add" title="{{ t("admin.media.tree.new_category", "新建分类") }}">＋ {{ t("admin.media.tree.new", "新建") }}</button>
+            <strong>{{ t("medTreeTitle", "分类") }}</strong>
+            <button type="button" class="btn btn-sm" id="ml-category-add" title="{{ t("medTreeNewCat", "新建分类") }}">＋ {{ t("medTreeNew", "新建") }}</button>
         </div>
-        <input type="search" class="form-input" id="ml-tree-search" placeholder="{{ t("admin.media.tree.search_placeholder", "搜索分类…") }}">
+        <input type="search" class="form-input" id="ml-tree-search" placeholder="{{ t("medTreeSearchPh", "搜索分类…") }}">
         <div class="media-tree" id="ml-tree">
             <div class="media-tree-node is-root" data-id="0">
-                <span class="media-tree-label" data-id="0">{{ t("admin.media.tree.all", "全部") }}</span>
+                <span class="media-tree-label" data-id="0">{{ t("medTreeAll", "全部") }}</span>
                 <span class="media-tree-count" id="ml-count-all"></span>
             </div>
         </div>
@@ -26,45 +26,45 @@
     <div class="media-main">
     {{yield listFilterOpen()}}
         <div class="filter-fields"><div class="filter-field">
-            <label for="ml-search">{{ t("admin.media.filter.label", "文件名") }}</label>
-            <input type="search" class="form-input media-search" id="ml-search" placeholder="{{ t("admin.media.search_placeholder", "搜索文件名…") }}">
+            <label for="ml-search">{{ t("medFilterLabel", "文件名") }}</label>
+            <input type="search" class="form-input media-search" id="ml-search" placeholder="{{ t("medSearchHint", "搜索文件名…") }}">
         </div></div>
     {{yield listFilterClose()}}
-    {{yield listCardOpen(title=t("admin.media.heading", "媒体库"))}}
-        <a class="btn btn-sm btn-primary" href="/admin/media/upload">{{ t("admin.media.action.upload", "上传文件") }}</a>
+    {{yield listCardOpen(title=t("medHeading", "媒体库"))}}
+        <a class="btn btn-sm btn-primary" href="/admin/media/upload">{{ t("medActionUpload", "上传文件") }}</a>
         {* 媒体库的网格 / 列表切换就是本页唯一的视图开关：标记 data-list-custom-view，
            admin.js 不再补一份通用「卡片」切换，只补字段显示与刷新。 *}
         <div class="media-view-toggle" data-list-custom-view>
-            <button type="button" class="is-active" id="ml-view-grid" title="{{ t("admin.media.view.grid", "网格视图") }}" aria-label="{{ t("admin.media.view.grid", "网格视图") }}" aria-pressed="true">▦</button>
-            <button type="button" id="ml-view-list" title="{{ t("admin.media.view.list", "列表视图") }}" aria-label="{{ t("admin.media.view.list", "列表视图") }}" aria-pressed="false">☰</button>
+            <button type="button" class="is-active" id="ml-view-grid" title="{{ t("medViewGrid", "网格视图") }}" aria-label="{{ t("medViewGrid", "网格视图") }}" aria-pressed="true">▦</button>
+            <button type="button" id="ml-view-list" title="{{ t("medViewList", "列表视图") }}" aria-label="{{ t("medViewList", "列表视图") }}" aria-pressed="false">☰</button>
         </div>
     {{yield listCardHeadClose()}}
         <div class="bulk-bar" id="ml-bulk-bar" hidden>
-            <span class="bulk-count" id="ml-bulk-count" role="status">{{ t("admin.media.bulk.selected", "已选 0 项") }}</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="ml-batch-download" title="{{ t("admin.media.bulk.download_scope", "下载选中附件的资源包") }}">{{ t("admin.media.action.batch_download", "批量下载") }}</button>
-            <button type="button" class="btn btn-danger btn-sm" id="ml-batch-delete">{{ t("admin.media.bulk.delete", "批量删除") }}</button>
+            <span class="bulk-count" id="ml-bulk-count" role="status">{{ t("medBulkSelected", "已选 0 项") }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="ml-batch-download" title="{{ t("medDlScope", "下载选中附件的资源包") }}">{{ t("medBatchDl", "批量下载") }}</button>
+            <button type="button" class="btn btn-danger btn-sm" id="ml-batch-delete">{{ t("medBulkDelete", "批量删除") }}</button>
         </div>
 
         {* 网格 / 列表容器 *}
-        <div class="media-grid-select"><label><input type="checkbox" id="ml-check-all-grid" aria-label="{{ t("admin.media.bulk.select_all_aria", "全选当前页附件") }}"> {{ t("admin.media.bulk.select_all", "全选当前页") }}</label></div>
+        <div class="media-grid-select"><label><input type="checkbox" id="ml-check-all-grid" aria-label="{{ t("medBulkAllAria", "全选当前页附件") }}"> {{ t("medBulkAll", "全选当前页") }}</label></div>
         <div class="media-grid" id="ml-grid"></div>
-        <div class="media-table-wrap table-wrap table-scroll" id="ml-table" hidden tabindex="0" role="region" aria-label="{{ t("admin.media.list.aria", "媒体列表") }}">
+        <div class="media-table-wrap table-wrap table-scroll" id="ml-table" hidden tabindex="0" role="region" aria-label="{{ t("medListAria", "媒体列表") }}">
             <table class="data-table">
-                <thead><tr><th class="col-check"><input type="checkbox" id="ml-check-all-table" aria-label="{{ t("admin.media.bulk.select_all_aria", "全选当前页附件") }}"></th><th>{{ t("admin.media.col.file", "文件") }}</th><th>{{ t("admin.media.col.category", "分类") }}</th><th>{{ t("admin.media.col.type", "类型") }}</th><th>{{ t("admin.media.col.size", "大小") }}</th><th>{{ t("admin.media.col.uploaded_at", "上传时间") }}</th><th class="col-actions">{{ t("admin.media.col.actions", "操作") }}</th></tr></thead>
+                <thead><tr><th class="col-check"><input type="checkbox" id="ml-check-all-table" aria-label="{{ t("medBulkAllAria", "全选当前页附件") }}"></th><th>{{ t("medColFile", "文件") }}</th><th>{{ t("medColCategory", "分类") }}</th><th>{{ t("medColType", "类型") }}</th><th>{{ t("medColSize", "大小") }}</th><th>{{ t("medUploadedAt", "上传时间") }}</th><th class="col-actions">{{ t("medColActions", "操作") }}</th></tr></thead>
                 <tbody id="ml-table-body"></tbody>
             </table>
         </div>
 
         {* 空态与分页 *}
-        <p class="media-empty" id="ml-empty" hidden>{{ t("admin.media.empty", "还没有文件，点右上「上传文件」。") }}</p>
+        <p class="media-empty" id="ml-empty" hidden>{{ t("medEmpty", "还没有文件，点右上「上传文件」。") }}</p>
         {* 分页：结构与样式与后台其它列表页完全一致（ui.css 的 .pagination / .pagination-btn），
            区别只在载体 —— 后台是服务端渲染的翻页链接，媒体库是 AJAX，所以用 button。
            id 保持 ml-*，media-admin.js 的 renderPager 一行都不用改。 *}
-        <nav class="pagination" id="ml-pager" aria-label="{{ t("admin.media.pager.label", "分页") }}" hidden>
+        <nav class="pagination" id="ml-pager" aria-label="{{ t("medPagerLabel", "分页") }}" hidden>
             <div class="pagination-info" id="ml-page-info"></div>
             <div class="pagination-pages">
-                <button type="button" class="pagination-btn" id="ml-prev">{{ t("admin.media.pager.prev", "上一页") }}</button>
-                <button type="button" class="pagination-btn" id="ml-next">{{ t("admin.media.pager.next", "下一页") }}</button>
+                <button type="button" class="pagination-btn" id="ml-prev">{{ t("medPagerPrev", "上一页") }}</button>
+                <button type="button" class="pagination-btn" id="ml-next">{{ t("medPagerNext", "下一页") }}</button>
             </div>
         </nav>
     {{yield listCardClose()}}
@@ -77,18 +77,18 @@
 <dialog class="wb-modal media-cat-modal" id="ml-cat-modal" data-modal data-modal-autofocus="#ml-cat-name">
     <div class="wb-modal-inner">
         <header class="wb-modal-head">
-            <strong id="ml-cat-title">{{ t("admin.media.tree.new_category", "新建分类") }}</strong>
-            <button type="button" class="wb-modal-x" data-modal-close aria-label="{{ t("admin.media.action.close", "关闭") }}">×</button>
+            <strong id="ml-cat-title">{{ t("medTreeNewCat", "新建分类") }}</strong>
+            <button type="button" class="wb-modal-x" data-modal-close aria-label="{{ t("medActionClose", "关闭") }}">×</button>
         </header>
         <div class="wb-modal-body">
             <input type="hidden" id="ml-cat-id">
-            <label for="ml-cat-parent">{{ t("admin.media.category.parent", "上级分类") }}</label>
+            <label for="ml-cat-parent">{{ t("medCatParent", "上级分类") }}</label>
             <select id="ml-cat-parent" class="form-select media-select"></select>
-            <label for="ml-cat-name">{{ t("admin.media.category.name", "分类名称") }}</label>
-            <input type="text" id="ml-cat-name" class="form-input media-select" placeholder="{{ t("admin.media.category.name", "分类名称") }}">
+            <label for="ml-cat-name">{{ t("medCategoryName", "分类名称") }}</label>
+            <input type="text" id="ml-cat-name" class="form-input media-select" placeholder="{{ t("medCategoryName", "分类名称") }}">
         </div>
         <footer class="wb-modal-foot">
-            <button type="button" class="btn btn-primary" id="ml-cat-save">{{ t("admin.media.action.save", "保存") }}</button>
+            <button type="button" class="btn btn-primary" id="ml-cat-save">{{ t("medActionSave", "保存") }}</button>
         </footer>
     </div>
 </dialog>

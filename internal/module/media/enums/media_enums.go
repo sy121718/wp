@@ -9,21 +9,21 @@ import (
 )
 
 const (
-	ErrAttachmentNotFound = "ErrAttachmentNotFound"
+	ErrAttachmentNotFound = "ErrAttMissing"
 	ErrUploadFailed       = "ErrUploadFailed"
 	ErrUploadEmpty        = "ErrUploadEmpty"
 
-	ErrAttachmentNotImage      = "ErrAttachmentNotImage"
-	ErrVariantStorageNotLocal  = "ErrVariantStorageNotLocal"
-	ErrDownloadFailed          = "ErrDownloadFailed"
-	ErrDownloadEmpty           = "ErrDownloadEmpty"
-	ErrDownloadStorageNotLocal = "ErrDownloadStorageNotLocal"
+	ErrAttachmentNotImage      = "ErrAttNotImage"
+	ErrVariantStorageNotLocal  = "ErrVarNonLocal"
+	ErrDownloadFailed          = "ErrDownloadFail"
+	ErrDownloadEmpty           = "ErrDownloadNil"
+	ErrDownloadStorageNotLocal = "ErrDlNonLocal"
 
-	ErrReplaceFailed        = "ErrReplaceFailed"
-	ErrReplaceExtMismatch   = "ErrReplaceExtMismatch"
-	ErrAttachmentReferenced = "ErrAttachmentReferenced"
+	ErrReplaceFailed        = "ErrReplaceFail"
+	ErrReplaceExtMismatch   = "ErrSwapExtDiff"
+	ErrAttachmentReferenced = "ErrAttInUse"
 
-	ErrReplaceStaleNotifyFailed = "ErrReplaceStaleNotifyFailed"
+	ErrReplaceStaleNotifyFailed = "ErrSwapNoNotify"
 )
 
 // 文件分类（file category）相关的业务错误。
@@ -38,20 +38,20 @@ const (
 // 落到 pkg/response 的第③档当成内部错误。中文串本身是给开发看的内部提示语，不是
 // 给用户的成品句 —— 用户文案归词库。
 const (
-	ErrFileCategoryNameRequired   = "ErrFileCategoryNameRequired"
-	ErrFileCategoryNotFound       = "ErrFileCategoryNotFound"
-	ErrFileCategoryParentNotFound = "ErrFileCategoryParentNotFound"
-	ErrFileCategoryNameDuplicated = "ErrFileCategoryNameDuplicated"
-	ErrFileCategoryHasChildren    = "ErrFileCategoryHasChildren"
+	ErrFileCategoryNameRequired   = "ErrMedCatName"
+	ErrFileCategoryNotFound       = "ErrFileCatMiss"
+	ErrFileCategoryParentNotFound = "ErrMedCatParent"
+	ErrFileCategoryNameDuplicated = "ErrMedCatDup"
+	ErrFileCategoryHasChildren    = "ErrMedCatKids"
 
 	// ErrFileCategoryCycle 覆盖「父级不能是自己」与「不能移动到自己的子分类下」两种
 	// 情形：前者是环的特例、后者是一般形，同一个失败原因不该有两个 key。
-	ErrFileCategoryCycle = "ErrFileCategoryCycle"
+	ErrFileCategoryCycle = "ErrFileCatCycle"
 )
 
 // ErrMediaCursorInvalid 是列表翻页游标坏了：客户端传了个解析不出来的游标，
 // 换一页 / 重新进列表就能过，属于参数问题而不是我们这边出错。
-const ErrMediaCursorInvalid = "ErrMediaCursorInvalid"
+const ErrMediaCursorInvalid = "ErrMedBadCursor"
 
 const (
 	MsgSuccess    = "MsgSuccess"
@@ -59,21 +59,21 @@ const (
 )
 
 const (
-	PackageTitle              = "admin.media.package.title"
-	PackageDir                = "admin.media.package.dir"
-	PackageVariantType        = "admin.media.package.variantType"
-	PackageStatus             = "admin.media.package.status"
-	PackageVariantUnavailable = "admin.media.package.variantUnavailable"
-	PackageRegenHint          = "admin.media.package.regenHint"
+	PackageTitle              = "medZipTitle"
+	PackageDir                = "medZipDir"
+	PackageVariantType        = "medZipVarType"
+	PackageStatus             = "medZipStatus"
+	PackageVariantUnavailable = "medZipVariantNA"
+	PackageRegenHint          = "medZipRegenHint"
 
-	PackageOriginalPathInvalid = "admin.media.package.originalPathInvalid"
-	PackageOriginalMissing     = "admin.media.package.originalMissing"
+	PackageOriginalPathInvalid = "medZipBadPath"
+	PackageOriginalMissing     = "medZipOrigMiss"
 
-	PackageReadFailed = "admin.media.package.readFailed"
+	PackageReadFailed = "medZipReadFail"
 
-	VariantStatusMissing = "admin.media.variantStatus.missing"
+	VariantStatusMissing = "medVarMissing"
 
-	Heading = "admin.media.heading"
+	Heading = "medHeading"
 )
 
 // StatusOf 声明每个 media 业务错误对应的 HTTP 状态码。

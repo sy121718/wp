@@ -12,13 +12,13 @@
         <div class="filter-field"><label for="inbox-form">{{t("formInstance", "发布表单实例")}}</label>
             <select id="inbox-form" class="form-select" name="instance">{{range _, instance := box.Forms}}<option value="{{instance}}"{{if instance == box.Instance}} selected{{end}}>{{instance}}</option>{{end}}</select>
         </div>
-        <button class="btn btn-sm" type="submit">{{t("admin.pages.filter_submit", "筛选")}}</button>
+        <button class="btn btn-sm" type="submit">{{t("pgListFltSubmit", "筛选")}}</button>
     </form>
     {{yield listFilterClose()}}
     {{end}}
     {{yield listCardOpen(title=sprintf("%s（%s）", t("formInbox", "表单收件"), box.Pagination.Total))}}
         <span class="text-mute text-sm">{{box.ProjectName}} · <code>{{box.Path}}</code> · {{box.Locale}}</span>
-        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{box.ProjectID}}">{{t("admin.pages.list_heading", "页面列表")}}</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{box.ProjectID}}">{{t("pgListListHead", "页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("formInbox", "表单收件")}}">

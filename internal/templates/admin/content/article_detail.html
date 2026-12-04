@@ -11,16 +11,16 @@
     <header class="page-head">
         <div class="page-head-main">
             {{include "../partials/page_title.html" map("title", form.Title)}}
-            <p class="page-sub">{{t("admin.article.edit.versionPrefix", "版本 v")}}{{form.Revision}}{{t("admin.article.edit.versionMiddle", "，最近更新 ")}}{{form.UpdatedAt}} · <code>{{form.Slug}}</code></p>
+            <p class="page-sub">{{t("artVersionPre", "版本 v")}}{{form.Revision}}{{t("artVerMiddle", "，最近更新 ")}}{{form.UpdatedAt}} · <code>{{form.Slug}}</code></p>
         </div>
         <div class="page-actions">
-            <a class="btn" href="{{listURL}}">{{t("admin.article.edit.backToList", "← 返回列表")}}</a>
-            <a class="btn" href="{{queryURL("/admin/articles/edit", "id", form.ID)}}">{{t("admin.article.list.edit", "编辑")}}</a>
+            <a class="btn" href="{{listURL}}">{{t("artBackToList", "← 返回列表")}}</a>
+            <a class="btn" href="{{queryURL("/admin/articles/edit", "id", form.ID)}}">{{t("artsEdit", "编辑")}}</a>
             {{if .["Published"]}}
-            <a class="btn" href="#article-publication">{{t("admin.article.edit.viewOnline", "查看线上")}}</a>
+            <a class="btn" href="#article-publication">{{t("artViewOnline", "查看线上")}}</a>
             {{end}}
             {{if .TemplateEditURL != ""}}
-            <a class="btn" href="{{.TemplateEditURL}}">{{t("admin.article.edit.editTemplate", "编辑详情页模板")}}</a>
+            <a class="btn" href="{{.TemplateEditURL}}">{{t("artEditTemplate", "编辑详情页模板")}}</a>
             {{end}}
             {{if .InstanceExists}}
             <form method="post" action="/admin/articles/rebuild" data-write hx-post="/admin/articles/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
@@ -28,33 +28,33 @@
                 <div data-write-result></div><div data-write-status role="status" hidden></div>
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="id" value="{{form.ID}}">
-                <button type="submit" class="btn">{{t("admin.article.edit.republish", "重新发布")}}</button>
+                <button type="submit" class="btn">{{t("artRepublish", "重新发布")}}</button>
             </form>
             {{else if .["PublishConfigured"]}}
             {{if .["HasTemplates"]}}
-            <button type="submit" form="article-publish-form" class="btn btn-primary">{{t("admin.article.edit.publishSubmit", "发布")}}</button>
+            <button type="submit" form="article-publish-form" class="btn btn-primary">{{t("artPublishSend", "发布")}}</button>
             {{end}}
             {{end}}
         </div>
     </header>
 
     {{if isset(.Err) && .Err.Key != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.article.edit.lastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
+    <p class="badge badge-warning" role="alert">{{t("artLastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
     {{end}}
 
     <section class="card card-body">
         <h2>{{t("pRowDetail", "详情")}}</h2>
         <div class="form-grid">
             <div class="form-field">
-                <span class="form-label">{{t("admin.article.list.colTitle", "标题")}}</span>
+                <span class="form-label">{{t("artsColTitle", "标题")}}</span>
                 <p>{{form.Title}}</p>
             </div>
             <div class="form-field">
-                <span class="form-label">{{t("admin.article.list.colSlug", "路径")}}</span>
+                <span class="form-label">{{t("artsColSlug", "路径")}}</span>
                 <p class="text-mono">{{form.Slug}}</p>
             </div>
             <div class="form-field form-field--wide">
-                <span class="form-label">{{t("admin.article.list.colExcerpt", "摘要")}}</span>
+                <span class="form-label">{{t("artsColExcerpt", "摘要")}}</span>
                 <p>{{form.Excerpt}}</p>
             </div>
         </div>
@@ -65,13 +65,13 @@
 
     <section class="card card-body" id="article-publication">
         <h2>{{t("artSourceDetail", "原文章详情页")}}</h2>
-        {{if len(.Projects)>1}}<form method="get" action="/admin/articles/detail"><input type="hidden" name="id" value="{{form.ID}}"><label class="form-label" for="article-scope">{{t("admin.article.edit.projectLabel", "站点工程")}}</label><select id="article-scope" name="projectId" class="form-select" required><option value="">—</option>{{range _, p := .Projects}}<option value="{{p.ID}}"{{if p.ID==.ProjectID}} selected{{end}}>{{p.Name}}</option>{{end}}</select><button type="submit" class="btn">{{t("artShowSite", "查看该工程的发布状态")}}</button></form>{{end}}
+        {{if len(.Projects)>1}}<form method="get" action="/admin/articles/detail"><input type="hidden" name="id" value="{{form.ID}}"><label class="form-label" for="article-scope">{{t("artProjectLabel", "站点工程")}}</label><select id="article-scope" name="projectId" class="form-select" required><option value="">—</option>{{range _, p := .Projects}}<option value="{{p.ID}}"{{if p.ID==.ProjectID}} selected{{end}}>{{p.Name}}</option>{{end}}</select><button type="submit" class="btn">{{t("artShowSite", "查看该工程的发布状态")}}</button></form>{{end}}
         {{if .Published}}
-        {{range _, pub := .Publications}}<p class="page-sub">{{t("admin.article.edit.publicPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
+        {{range _, pub := .Publications}}<p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
         {{if .["Stale"]}}
-        <p class="badge badge-warning">{{t("admin.article.edit.stale", "内容有更新，产物待重建")}}</p>
+        <p class="badge badge-warning">{{t("artStale", "内容有更新，产物待重建")}}</p>
         {{else}}
-        <p class="badge badge-success">{{t("admin.article.edit.upToDate", "已是最新")}}</p>
+        <p class="badge badge-success">{{t("artUpToDate", "已是最新")}}</p>
         {{end}}
         <form method="post" action="/admin/articles/url" data-write hx-post="/admin/articles/url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
@@ -79,35 +79,35 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <div class="field-label-row">
-                <label class="form-label" for="article-url-path">{{t("admin.article.edit.changePathLabel", "修改访问路径")}}</label>
+                <label class="form-label" for="article-url-path">{{t("artPathLabel", "修改访问路径")}}</label>
             </div>
             <input class="form-input" id="article-url-path" type="text" name="newPath" value="{{.URLPath}}" required>
             <label class="checkbox">
                 <input type="checkbox" name="withRedirect" value="1" checked>
-                {{t("admin.article.edit.keepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
+                {{t("artKeepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
             </label>
-            <button type="submit" class="btn">{{t("admin.article.edit.changePathSubmit", "改 URL")}}</button>
+            <button type="submit" class="btn">{{t("artPathSubmit", "改 URL")}}</button>
         </form>
         {{else if .PublishConfigured}}
         <p class="page-sub" data-article-unpublished>{{t("artNotLive", "原文章详情页尚未发布。独立页面有自己的草稿和公开地址。")}}</p>
         {{if .InstanceExists}}<p>{{t("artRetryDetail", "已有详情实例，但还没有可访问的产物。请重新发布。")}}</p>
         {{else if .HasTemplates}}
-        <h3>{{t("admin.article.edit.publishHeading", "发布")}}</h3>
+        <h3>{{t("artPublishHead", "发布")}}</h3>
         <form method="post" action="/admin/articles/publish" id="article-publish-form" data-write hx-post="/admin/articles/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <input type="hidden" name="projectId" value="{{.ProjectID}}">
-            {{range _, p := .Projects}}{{if p.ID==.ProjectID}}<p class="form-hint">{{t("admin.article.edit.projectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}{{end}}
-            <label class="form-label" for="article-publish-url">{{t("admin.article.edit.urlPathLabel", "访问路径")}}</label>
+            {{range _, p := .Projects}}{{if p.ID==.ProjectID}}<p class="form-hint">{{t("artProjectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}{{end}}
+            <label class="form-label" for="article-publish-url">{{t("artUrlPathLabel", "访问路径")}}</label>
             <input class="form-input" id="article-publish-url" type="text" name="urlPath" value="{{.DefaultURLPath}}" required>
-            <label class="form-label" for="article-publish-template">{{t("admin.article.edit.templateLabel", "详情模板")}}</label>
+            <label class="form-label" for="article-publish-template">{{t("artTemplateLbl", "详情模板")}}</label>
             <select class="form-select" id="article-publish-template" name="templateId">
                 {{range _, tpl := .Templates}}
                 <option value="{{tpl.ID}}">{{tpl.Name}}（v{{tpl.Version}}）</option>
                 {{end}}
             </select>
-            <button type="submit" class="btn btn-primary">{{t("admin.article.edit.publishSubmit", "发布")}}</button>
+            <button type="submit" class="btn btn-primary">{{t("artPublishSend", "发布")}}</button>
         </form>
         {{else if .ProjectID}}
         <p class="empty-title">{{t("artNoDetail", "这个工程还没有可用的文章详情模板。")}}</p>
@@ -119,15 +119,15 @@
     </section>
 
     <section class="card card-body">
-        <h2 class="card-title">{{t("admin.article.edit.previewRealHeading", "详情页预览")}}</h2>
-        <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("admin.article.edit.previewRealHeading", "详情页预览")}}" role="button" tabindex="0">
+        <h2 class="card-title">{{t("artPrevRealHead", "详情页预览")}}</h2>
+        <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
             <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
                     src="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}"
-                    title="{{t("admin.article.edit.previewRealHeading", "详情页预览")}}"></iframe>
+                    title="{{t("artPrevRealHead", "详情页预览")}}"></iframe>
         </div>
         <div class="action-row">
-            <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="article-preview-frame">{{t("admin.article.edit.previewRefresh", "刷新预览")}}</a>
-            <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="_blank" rel="noopener">{{t("admin.article.edit.previewOpenFull", "新标签打开（1:1）")}}</a>
+            <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
+            <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
         </div>
     </section>
 

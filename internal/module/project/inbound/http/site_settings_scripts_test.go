@@ -113,14 +113,14 @@ func TestSiteSettingsTemplateRendersScriptsErrorSlot(t *testing.T) {
 	data := siteSettingsScriptsData()
 	data["HeadScripts"] = siteSettingsScriptsSample
 	data["BodyScripts"] = ""
-	data["HeadScriptsError"] = "admin.settings.scripts.head_invalid"
+	data["HeadScriptsError"] = "cfgBadHeadCode"
 	out := renderSiteSettings(t, data)
 
 	if !strings.Contains(out, "badge-warning") {
 		t.Errorf("校验失败没有渲染出提示条")
 	}
 
-	if strings.Contains(out, "admin.settings.scripts.head_invalid") {
+	if strings.Contains(out, "cfgBadHeadCode") {
 		t.Errorf("页面上出现了裸 i18n key（兜底链失效）")
 	}
 	if !strings.Contains(out, "结构性标签") {

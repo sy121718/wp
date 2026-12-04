@@ -124,7 +124,7 @@ func TestStageArtifactWithoutStaged(t *testing.T) {
 
 	_, err := p.StageArtifact("p1")
 	if !errors.Is(err, ErrNoStagedArtifact) {
-		t.Fatalf("期望 ErrNoStagedArtifact，实际 %v", err)
+		t.Fatalf("期望 ErrNoStagedArtf，实际 %v", err)
 	}
 }
 

@@ -74,7 +74,7 @@ func TestRedirectCreatePageFailureRendersError(t *testing.T) {
 	if rec.Code < http.StatusBadRequest || !strings.Contains(body, `data-ui-error`) {
 		t.Fatalf("业务失败应渲染错误片段：status=%d body=%s", rec.Code, body)
 	}
-	if strings.Contains(body, "ErrRedirectOccupied") || strings.Contains(body, "admin.redirect.err") {
+	if strings.Contains(body, "ErrRedirTaken") || strings.Contains(body, "admin.redirect.err") {
 		t.Fatalf("错误片段泄漏内部 key：%s", body)
 	}
 }

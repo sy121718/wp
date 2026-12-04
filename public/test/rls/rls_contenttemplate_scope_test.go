@@ -121,11 +121,11 @@ func TestRLS_ContentTemplate_ListAndResolveRequireExplicitProject(t *testing.T) 
 
 	if _, err := svc.List(ctx, &contenttemplatedto.ListReq{}); err == nil ||
 		!strings.Contains(err.Error(), contenttemplateenums.ErrProjectRequired) {
-		t.Fatalf("多工程下列表应显式要求工程（ErrProjectRequired），实际: %v", err)
+		t.Fatalf("多工程下列表应显式要求工程（ErrProjRequired），实际: %v", err)
 	}
 	if _, err := svc.ResolveTemplate(ctx, "article"); err == nil ||
 		!strings.Contains(err.Error(), contenttemplateenums.ErrProjectRequired) {
-		t.Fatalf("多工程下解析模板应显式要求工程（ErrProjectRequired），实际: %v", err)
+		t.Fatalf("多工程下解析模板应显式要求工程（ErrProjRequired），实际: %v", err)
 	}
 }
 

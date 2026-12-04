@@ -45,16 +45,16 @@ func TestIsBusinessErrorRecognizesEnumKeys(t *testing.T) {
 
 func TestIsBusinessErrorRecognizesLegacyEnumConstants(t *testing.T) {
 	for _, msg := range []string{
-		"ErrAttachmentNotFound",
+		"ErrAttMissing",
 		"ErrUploadEmpty",
-		"ErrDownloadEmpty",
+		"ErrDownloadNil",
 		"ErrSourceFilterInvalid",
 		"ErrSourceNotFound",
-		"ErrRouteOccupied",
+		"ErrRouteTaken",
 		"ErrInstanceNotFound",
 		"ErrInvalidParam",
 		"MsgListSuccess",
-		"MsgCreateSuccess",
+		"MsgCreateOk",
 	} {
 		if !IsBusinessError(errors.New(msg)) {
 			t.Errorf("%q 是未迁形态的 enums 常量（判据 2），应判为可展示", msg)
@@ -296,7 +296,7 @@ var legacyEnumKeyCases = []struct {
 	key   string
 }{
 	{"旧枚举常量", "inventory", "ErrSourceFilterInvalid"},
-	{"旧枚举常量-附件", "media", "ErrAttachmentNotFound"},
+	{"旧枚举常量-附件", "media", "ErrAttMissing"},
 	{"三段式 err key", "masterdata", "masterdata.err.invalidParam"},
 }
 
@@ -310,13 +310,13 @@ func TestErrorAutoShowsWordForEveryKeyShape(t *testing.T) {
 	const masterdataWord = "参数不合法"
 	i18n.InjectForTest(map[string]map[string]string{
 		"ErrSourceFilterInvalid":      {"zh-CN": inventoryWord},
-		"ErrAttachmentNotFound":       {"zh-CN": mediaWord},
+		"ErrAttMissing":       {"zh-CN": mediaWord},
 		"masterdata.err.invalidParam": {"zh-CN": masterdataWord},
 	}, nil)
 
 	want := map[string]string{
 		"ErrSourceFilterInvalid":      inventoryWord,
-		"ErrAttachmentNotFound":       mediaWord,
+		"ErrAttMissing":       mediaWord,
 		"masterdata.err.invalidParam": masterdataWord,
 	}
 

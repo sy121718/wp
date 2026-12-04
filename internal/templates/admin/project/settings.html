@@ -97,10 +97,10 @@
             {* 站点验证（SEO-009）：GSC 的 HTML 标记验证 token 留空即不注入 —— 产物里一个字节都不多。
                 token 大小写敏感（base64url），保存时按字符集校验，非法值直接被拒绝。 *}
             <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-sitemap-mode">{{ t("admin.settings.field.sitemap_mode", "Sitemap 方案") }}</label></div>
+                <div class="field-label-row"><label for="set-sitemap-mode">{{ t("cfgSitemapMode", "Sitemap 方案") }}</label></div>
                 <select class="form-input" id="set-sitemap-mode" name="sitemapMode">
-                    <option value="default"{{if isset(.SitemapMode)}}{{if .SitemapMode == "default"}} selected{{end}}{{else}} selected{{end}}>{{ t("admin.settings.sitemap.default", "默认：单个 sitemap.xml，超过 1 万条自动分片") }}</option>
-                    <option value="split"{{if isset(.SitemapMode)}}{{if .SitemapMode == "split"}} selected{{end}}{{end}}>{{ t("admin.settings.sitemap.split", "按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引") }}</option>
+                    <option value="default"{{if isset(.SitemapMode)}}{{if .SitemapMode == "default"}} selected{{end}}{{else}} selected{{end}}>{{ t("cfgSitemapDef", "默认：单个 sitemap.xml，超过 1 万条自动分片") }}</option>
+                    <option value="split"{{if isset(.SitemapMode)}}{{if .SitemapMode == "split"}} selected{{end}}{{end}}>{{ t("cfgSitemapSplit", "按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引") }}</option>
                 </select>
             </div>
             <div class="form-field form-field--wide">
@@ -116,17 +116,17 @@
                 公开面没有写入路径。保存时只卡「不超长（16 KiB）+ 不含结构性标签
                 （<!DOCTYPE>/<html>/<head>/<body>）」。留空 = 产物里一个字节都不多。 *}
             <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-head-scripts">{{ t("admin.settings.field.head_scripts", "自定义 Head 代码（高级）") }}</label>
+                <div class="field-label-row"><label for="set-head-scripts">{{ t("cfgHeadScripts", "自定义 Head 代码（高级）") }}</label>
                                     </div>
-                <textarea class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("admin.settings.ph.head_scripts", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;") }}">{{if isset(.HeadScripts)}}{{.HeadScripts}}{{end}}</textarea>
+                <textarea class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgHeadCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;") }}">{{if isset(.HeadScripts)}}{{.HeadScripts}}{{end}}</textarea>
                 {{if isset(.HeadScriptsError)}}{{if .HeadScriptsError}}
                 <p class="badge badge-warning" role="alert">{{ t(.HeadScriptsError, "自定义 Head 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
                 {{end}}{{end}}
             </div>
             <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-body-scripts">{{ t("admin.settings.field.body_scripts", "自定义 Body 代码（高级）") }}</label>
+                <div class="field-label-row"><label for="set-body-scripts">{{ t("cfgBodyScripts", "自定义 Body 代码（高级）") }}</label>
                                     </div>
-                <textarea class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("admin.settings.ph.body_scripts", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;") }}">{{if isset(.BodyScripts)}}{{.BodyScripts}}{{end}}</textarea>
+                <textarea class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgBodyCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;") }}">{{if isset(.BodyScripts)}}{{.BodyScripts}}{{end}}</textarea>
                 {{if isset(.BodyScriptsError)}}{{if .BodyScriptsError}}
                 <p class="badge badge-warning" role="alert">{{ t(.BodyScriptsError, "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
                 {{end}}{{end}}
@@ -137,17 +137,17 @@
             换算只在服务端做（整数拆分，不用浮点乘）：表单能被绕过，判据必须在服务端。
             留空 = 0 = 不收运费 / 不启用门槛。它只影响运费 —— 商品小计仍由订单域按商品域
             真源现算，这个值碰不到小计。 *}
-        <h2>{{ t("admin.settings.section.shipping", "运费") }}</h2>
+        <h2>{{ t("cfgSectionShip", "运费") }}</h2>
         <div class="form-grid">
             <div class="form-field">
-                <div class="field-label-row"><label for="set-shipping-base-fee">{{ t("admin.settings.field.shipping_base_fee", "基础运费（元）") }}</label>
+                <div class="field-label-row"><label for="set-shipping-base-fee">{{ t("cfgShipBaseFee", "基础运费（元）") }}</label>
                                     </div>
-                <input type="text" class="form-input" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" value="{{.ShippingBaseFeeYuan}}" maxlength="12" placeholder="{{ t("admin.settings.ph.shipping_base_fee", "留空或 0 = 不收运费") }}" autocomplete="off">
+                <input type="text" class="form-input" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" value="{{.ShippingBaseFeeYuan}}" maxlength="12" placeholder="{{ t("cfgBaseShipHint", "留空或 0 = 不收运费") }}" autocomplete="off">
             </div>
             <div class="form-field">
-                <div class="field-label-row"><label for="set-shipping-free-threshold">{{ t("admin.settings.field.shipping_free_threshold", "满额免运费门槛（元）") }}</label>
+                <div class="field-label-row"><label for="set-shipping-free-threshold">{{ t("cfgFreeShipMin", "满额免运费门槛（元）") }}</label>
                                     </div>
-                <input type="text" class="form-input" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" value="{{.ShippingFreeThresholdYuan}}" maxlength="12" placeholder="{{ t("admin.settings.ph.shipping_free_threshold", "留空或 0 = 不启用") }}" autocomplete="off">
+                <input type="text" class="form-input" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" value="{{.ShippingFreeThresholdYuan}}" maxlength="12" placeholder="{{ t("cfgFreeShipHint", "留空或 0 = 不启用") }}" autocomplete="off">
             </div>
         </div>
 
@@ -233,11 +233,11 @@
             </div>
             {{if isset(.LangURLMode)}}
             <div class="locale-add">
-                <label class="field-label-row" for="lang-url-mode">{{ t("admin.settings.locales.mode_label", "多语言访问路径方案") }}</label>
+                <label class="field-label-row" for="lang-url-mode">{{ t("cfgLangModeLbl", "多语言访问路径方案") }}</label>
                 <select id="lang-url-mode" name="langURLMode" class="form-input">
-                    <option value="default_plain"{{if .LangURLMode == "default_plain"}} selected{{end}}>{{ t("admin.settings.locales.mode.default_plain", "default_plain — 默认语言无前缀（/about），其余语言加短码（/en/about）") }}</option>
-                    <option value="all_prefix"{{if .LangURLMode == "all_prefix"}} selected{{end}}>{{ t("admin.settings.locales.mode.all_prefix", "all_prefix — 所有语言一律加短码前缀（/zh/about）") }}</option>
-                    <option value="off"{{if .LangURLMode == "off"}} selected{{end}}>{{ t("admin.settings.locales.mode.off", "off — 单语言：各语言共用同一路径") }}</option>
+                    <option value="default_plain"{{if .LangURLMode == "default_plain"}} selected{{end}}>{{ t("cfgLangDefPlain", "default_plain — 默认语言无前缀（/about），其余语言加短码（/en/about）") }}</option>
+                    <option value="all_prefix"{{if .LangURLMode == "all_prefix"}} selected{{end}}>{{ t("cfgLangAllPre", "all_prefix — 所有语言一律加短码前缀（/zh/about）") }}</option>
+                    <option value="off"{{if .LangURLMode == "off"}} selected{{end}}>{{ t("cfgLangModeOff", "off — 单语言：各语言共用同一路径") }}</option>
                 </select>
             </div>
             {{end}}

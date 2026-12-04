@@ -202,7 +202,7 @@ func TestContentTranslationUserValueWins(t *testing.T) {
 		[3]string{"en-US", "core.form.label", "Your question"},
 	)
 	html, _ := compileContentDoc(t, "en-US", store, WithTranslator(func(key, fallback string) string {
-		if key == "site.component.form.submit" {
+		if key == "siteFormSubmit" {
 			return "SUBMIT-KEY"
 		}
 		return fallback
@@ -226,7 +226,7 @@ func TestContentTranslationUserValueWins(t *testing.T) {
 	res, err := Compile(p,
 		WithComponentSet(i18nTestComponentSet(t)), WithLanguage("en-US"), WithContentTranslator(translator),
 		WithTranslator(func(key, fallback string) string {
-			if key == "site.component.form.submit" {
+			if key == "siteFormSubmit" {
 				return "SUBMIT-KEY"
 			}
 			return fallback

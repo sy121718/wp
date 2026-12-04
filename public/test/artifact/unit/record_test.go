@@ -113,21 +113,21 @@ func TestArtifactRecordInvalidInputs(t *testing.T) {
 	svc := newService(t)
 	ctx := context.Background()
 
-	t.Run("非法ManifestJSON返回ErrInvalidArtifact", func(t *testing.T) {
+	t.Run("非法ManifestJSON返回ErrBadArtifact", func(t *testing.T) {
 		req := validReq()
 		req.Manifest = json.RawMessage(`not-json`)
 		_, err := svc.Record(ctx, req)
 		requireErrMsg(t, err, artifactenums.ErrInvalidArtifact)
 	})
 
-	t.Run("嵌套对象Manifest返回ErrInvalidArtifact", func(t *testing.T) {
+	t.Run("嵌套对象Manifest返回ErrBadArtifact", func(t *testing.T) {
 		req := validReq()
 		req.Manifest = json.RawMessage(`{"files":{"a":{"b":"c"}}}`)
 		_, err := svc.Record(ctx, req)
 		requireErrMsg(t, err, artifactenums.ErrInvalidArtifact)
 	})
 
-	t.Run("files为null返回ErrInvalidArtifact", func(t *testing.T) {
+	t.Run("files为null返回ErrBadArtifact", func(t *testing.T) {
 		req := validReq()
 		req.Manifest = json.RawMessage(`{"files":null}`)
 		_, err := svc.Record(ctx, req)
@@ -164,7 +164,7 @@ func TestArtifactRecordInvalidInputs(t *testing.T) {
 		req.ArtifactID = ""
 		_, err := svc.Record(ctx, req)
 		if err == nil || err.Error() != artifactenums.ErrInvalidArtifact {
-			t.Fatalf("空 ArtifactID 应返回 ErrInvalidArtifact，实际: %v", err)
+			t.Fatalf("空 ArtifactID 应返回 ErrBadArtifact，实际: %v", err)
 		}
 	})
 
@@ -174,7 +174,7 @@ func TestArtifactRecordInvalidInputs(t *testing.T) {
 		req.PageID = ""
 		_, err := svc.Record(ctx, req)
 		if err == nil || err.Error() != artifactenums.ErrInvalidArtifact {
-			t.Fatalf("空 PageID 应返回 ErrInvalidArtifact，实际: %v", err)
+			t.Fatalf("空 PageID 应返回 ErrBadArtifact，实际: %v", err)
 		}
 	})
 
@@ -186,7 +186,7 @@ func TestArtifactRecordInvalidInputs(t *testing.T) {
 		req.Version = 0
 		_, err := svc.Record(ctx, req)
 		if err == nil || err.Error() != artifactenums.ErrInvalidArtifact {
-			t.Fatalf("零值 Version 应返回 ErrInvalidArtifact，实际: %v", err)
+			t.Fatalf("零值 Version 应返回 ErrBadArtifact，实际: %v", err)
 		}
 	})
 

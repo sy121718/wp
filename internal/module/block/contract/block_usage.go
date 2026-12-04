@@ -74,19 +74,19 @@ type BlockInUseError struct {
 func blockUsageKindKey(kind BlockUsageKind) string {
 	switch kind {
 	case UsageKindPageDocument:
-		return "MsgBlockUsagePageDocument"
+		return "MsgUsePageDoc"
 	case UsageKindPageStructure:
-		return "MsgBlockUsagePageStructure"
+		return "MsgUsePageShell"
 	case UsageKindPageRevision:
-		return "MsgBlockUsagePageRevision"
+		return "MsgUsePageRev"
 	case UsageKindThemeSlot:
-		return "MsgBlockUsageThemeSlot"
+		return "MsgUseThemeSlot"
 	case UsageKindBlockDocument:
-		return "MsgBlockUsageBlockDocument"
+		return "MsgUseBlockDoc"
 	case UsageKindContentTemplate:
-		return "MsgBlockUsageContentTemplate"
+		return "MsgUseCntTpl"
 	case UsageKindPresentationInstance:
-		return "MsgBlockUsagePresentationInstance"
+		return "MsgUsePresInst"
 	default:
 		return string(kind)
 	}

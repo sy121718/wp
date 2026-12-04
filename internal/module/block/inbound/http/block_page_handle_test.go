@@ -69,7 +69,7 @@ func TestBlockErrFactKeepsBusinessKeyWithoutInternalDetail(t *testing.T) {
 		t.Fatal("引用错误必须实现 BlockedError，失败片段才能列出具体引用")
 	}
 	items := blocked.BlockedItems()
-	if len(items) != 1 || items[0].Name != "/pricing" || items[0].ReasonKey != "MsgBlockUsagePageDocument" {
+	if len(items) != 1 || items[0].Name != "/pricing" || items[0].ReasonKey != "MsgUsePageDoc" {
 		t.Fatalf("引用条目应交界面事实（名称/位置/词条），实际 %+v", items)
 	}
 }

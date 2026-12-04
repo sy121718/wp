@@ -69,13 +69,13 @@ func BuildView(p *Props) View {
 }
 
 const (
-	TextKeyDays = "site.component.countdown.days"
+	TextKeyDays = "countDays"
 
-	TextKeyHours = "site.component.countdown.hours"
+	TextKeyHours = "countHours"
 
-	TextKeyMinutes = "site.component.countdown.minutes"
+	TextKeyMinutes = "countMinutes"
 
-	TextKeySeconds = "site.component.countdown.seconds"
+	TextKeySeconds = "countSeconds"
 )
 
 var unitText = map[string]struct{ Key, Fallback string }{

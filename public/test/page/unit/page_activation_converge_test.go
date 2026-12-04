@@ -235,6 +235,6 @@ func TestPageMenuStalePortIsExposed(t *testing.T) {
 	}
 
 	if _, perr := port.MarkMenuStaleTx(context.Background(), nil, "", "header", time.Time{}); !errors.Is(perr, pageservice.ErrProjectRequired) {
-		t.Fatalf("空工程 id 应返回 ErrProjectRequired，实际 %v", perr)
+		t.Fatalf("空工程 id 应返回 ErrProjRequired，实际 %v", perr)
 	}
 }

@@ -3,15 +3,15 @@ package cardstack
 import "fmt"
 
 const (
-	TextKeyDragAria      = "site.component.cardStack.dragAria"
-	TextKeyDeckAria      = "site.component.cardStack.deckAria"
-	TextKeyZoomAria      = "site.component.cardStack.zoomAria"
-	TextKeyPrev          = "site.component.cardStack.prev"
-	TextKeyNext          = "site.component.cardStack.next"
-	TextKeyCloseZoomAria = "site.component.cardStack.closeZoomAria"
-	TextKeyClose         = "site.component.cardStack.close"
+	TextKeyDragAria      = "stackDragAria"
+	TextKeyDeckAria      = "stackDeckAria"
+	TextKeyZoomAria      = "stackZoomAria"
+	TextKeyPrev          = "stackPrev"
+	TextKeyNext          = "stackNext"
+	TextKeyCloseZoomAria = "stackCloseZoom"
+	TextKeyClose         = "stackClose"
 
-	TextKeyZoomCardAria = "site.component.cardStack.zoomCardAria"
+	TextKeyZoomCardAria = "stackCardZoom"
 )
 
 const (

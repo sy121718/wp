@@ -949,7 +949,7 @@ func (s *Service) resolveAttachmentIDs(ctx context.Context, projectID string, id
 			continue
 		}
 		if _, err := s.attachments.ResolveAttachment(ctx, projectID, id); err != nil {
-			if strings.Contains(err.Error(), "ErrAttachmentNotFound") {
+			if strings.Contains(err.Error(), "ErrAttMissing") {
 				return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
 			}
 			return nil, err

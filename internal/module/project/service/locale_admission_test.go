@@ -70,7 +70,7 @@ func TestSaveLocalesRequiresTranslations(t *testing.T) {
 
 	err = save("zh-CN", "de-DE")
 	if !errors.Is(err, projectservice.ErrLocaleNoTranslations) {
-		t.Fatalf("无词条语言应被拒绝（ErrLocaleNoTranslations），实际：%v", err)
+		t.Fatalf("无词条语言应被拒绝（ErrLocaleNoTrs），实际：%v", err)
 	}
 	t.Logf("② 新增 de-DE（词条数 0）→ 被拒：%v", err)
 

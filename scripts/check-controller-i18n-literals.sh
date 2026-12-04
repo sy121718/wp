@@ -3,7 +3,7 @@
 #
 # 为什么需要它：后台是 Go 渲染、词条真源在 `sys_i18n` 表里，key 的**归属**是各模块的 `enums`
 # （`internal/module/CLAUDE.md` §enums：展示标签的形状是 `XxxLabel(value) (key, fallback)`）。
-# 控制器里直接写 `"admin.pages.impact.stage_plan"` 这类字面量的代价不是「不好看」，而是：
+# 控制器里直接写 `"pgImpactPlan"` 这类字面量的代价不是「不好看」，而是：
 #   · 词条改名/删词条时**没有编译期保护**，字面量在 Go 里静默失配（页面上只剩中文兜底）；
 #   · 同一个 key 在多个控制器里各抄一遍，seed 的对账面（`check-i18n-keys-seeded.sh`）与实际
 #     使用点之间多出一层手工同步；

@@ -70,8 +70,8 @@ func TestUpdateURLRefusesRenameWhenOldPathTakenByRedirect(t *testing.T) {
 		t.Fatal("旧路径被他人 redirect 占用：改 URL 必须被拒绝（不得把他人占用改名）")
 	}
 
-	if !strings.Contains(err.Error(), "ErrRouteActiveRename") {
-		t.Fatalf("期望在迁移一步被拒（ErrRouteActiveRename），实际 %v", err)
+	if !strings.Contains(err.Error(), "ErrLiveRouteRen") {
+		t.Fatalf("期望在迁移一步被拒（ErrLiveRouteRen），实际 %v", err)
 	}
 
 	if !activeLinkExists(t, "/owner/old") {

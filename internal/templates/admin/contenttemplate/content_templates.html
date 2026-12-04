@@ -6,19 +6,19 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("admin.content.templates.heading", "内容模板") }}{{end}}{{end}}
-{{block topbarTitle()}}{{ t("admin.content.templates.heading", "内容模板") }}{{end}}
+{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("tplHeading", "内容模板") }}{{end}}{{end}}
+{{block topbarTitle()}}{{ t("tplHeading", "内容模板") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/content-templates"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{csrf := .["csrf_token"]}}
-{{listTitle := sprintf("%s%s%s", t("admin.content.templates.listHeading", "模板列表（"), .TemplateCount, t("admin.content.templates.listHeadingClose", "）"))}}
+{{listTitle := sprintf("%s%s%s", t("tplListHeading", "模板列表（"), .TemplateCount, t("tplHeadingClose", "）"))}}
 <div class="stack">
     {{if isset(.Err)}}{{if !.Err.Empty()}}
-    <p class="badge badge-warning" role="alert">{{t("admin.content.templates.errorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</p>
+    <p class="badge badge-warning" role="alert">{{t("tplErrorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</p>
     {{end}}{{end}}
     {{if !.Ready}}
-    <p class="badge badge-warning" role="alert">{{t("admin.content.templates.notReady", "内容模板能力未装配，本页暂不可用。")}}</p>
+    <p class="badge badge-warning" role="alert">{{t("tplNotReady", "内容模板能力未装配，本页暂不可用。")}}</p>
     {{end}}
 
     {{if .Ready}}
@@ -26,10 +26,10 @@
     <p class="badge badge-warning" role="alert">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</p>
     {{end}}{{end}}
     {{if selectedProject}}
-    <p class="stat-note">{{t("admin.content.templates.footerLead", "商品详情模板的新建 / 发布仍在")}} <a href="/admin/products?project={{selectedProject}}">{{t("admin.content.templates.footerProductsLink", "商品列表 → 详情页模板")}}</a>{{t("admin.content.templates.footerMiddle", "；文章发布在")}} <a href="/admin/articles?project={{selectedProject}}">{{t("admin.content.templates.footerArticlesLink", "文章编辑页")}}</a>{{t("admin.content.templates.footerTail", "。")}}</p>
+    <p class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="/admin/products?project={{selectedProject}}">{{t("tplProductsLink", "商品列表 → 详情页模板")}}</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="/admin/articles?project={{selectedProject}}">{{t("tplArticlesLink", "文章编辑页")}}</a>{{t("tplFooterTail", "。")}}</p>
     {{end}}
     {{cat := ""}}{{if isset(.Category)}}{{cat = .Category}}{{end}}
-    <div class="tab-bar" role="navigation" aria-label="{{t("admin.content.templates.heading", "内容模板")}}">
+    <div class="tab-bar" role="navigation" aria-label="{{t("tplHeading", "内容模板")}}">
         <a class="btn btn-sm {{if cat == "" || cat == "all"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}">{{t("tplCatAll", "全部模板")}}</a>
         <a class="btn btn-sm {{if cat == "structure"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=structure">{{t("tplCatStruct", "外壳与弹窗")}}</a>
         <a class="btn btn-sm {{if cat == "product"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=product">{{t("tplCatProd", "商品模板")}}</a>
@@ -45,7 +45,7 @@
         {{if cat != ""}}<input type="hidden" name="category" value="{{cat}}">{{end}}
         {{if len(.Projects) > 1}}
         <div class="filter-field">
-            <label for="ct-project">{{t("admin.content.templates.projectLabel", "工程")}}</label>
+            <label for="ct-project">{{t("tplProjectLabel", "工程")}}</label>
             <select class="form-select" id="ct-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -54,21 +54,21 @@
         </div>
         {{end}}
         <div class="filter-field">
-            <label for="ct-entity-type">{{t("admin.content.templates.entityTypeLabel", "实体类型")}}</label>
+            <label for="ct-entity-type">{{t("tplEntityLabel", "实体类型")}}</label>
             <select class="form-select" id="ct-entity-type" name="entityType" onchange="this.form.submit()">
-                <option value="" {{if .EntityType == ""}}selected{{end}}>{{ t("admin.content.templates.entityAll", "全部") }}</option>
-                <optgroup label="{{ t("admin.content.templates.entityGroupStructure", "结构模板") }}">
-                    <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ t("admin.content.templates.entityHeader", "页眉（结构模板）") }}</option>
-                    <option value="footer" {{if .EntityType == "footer"}}selected{{end}}>{{ t("admin.content.templates.entityFooter", "页脚（结构模板）") }}</option>
+                <option value="" {{if .EntityType == ""}}selected{{end}}>{{ t("tplEntityAll", "全部") }}</option>
+                <optgroup label="{{ t("tplEntityStruct", "结构模板") }}">
+                    <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ t("tplEntityHeader", "页眉（结构模板）") }}</option>
+                    <option value="footer" {{if .EntityType == "footer"}}selected{{end}}>{{ t("tplEntityFooter", "页脚（结构模板）") }}</option>
                     <option value="announcement" {{if .EntityType == "announcement"}}selected{{end}}>{{ t("tplEntAnn", "公告条（结构模板）") }}</option>
                     <option value="popup" {{if .EntityType == "popup"}}selected{{end}}>{{ t("tplEntPopup", "全站弹窗") }}</option>
                 </optgroup>
-                <optgroup label="{{ t("admin.content.templates.entityGroupContent", "内容实体") }}">
-                    <option value="product" {{if .EntityType == "product"}}selected{{end}}>{{ t("admin.content.templates.entityProduct", "商品模板") }}</option>
-                    <option value="article" {{if .EntityType == "article"}}selected{{end}}>{{ t("admin.content.templates.entityArticle", "文章模板") }}</option>
-                    <option value="category" {{if .EntityType == "category"}}selected{{end}}>{{ t("admin.content.templates.entityCategory", "分类归档") }}</option>
-                    <option value="brand" {{if .EntityType == "brand"}}selected{{end}}>{{ t("admin.content.templates.entityBrand", "品牌归档") }}</option>
-                    <option value="tag" {{if .EntityType == "tag"}}selected{{end}}>{{ t("admin.content.templates.entityTag", "标签归档") }}</option>
+                <optgroup label="{{ t("tplEntityCnt", "内容实体") }}">
+                    <option value="product" {{if .EntityType == "product"}}selected{{end}}>{{ t("tplEntityProd", "商品模板") }}</option>
+                    <option value="article" {{if .EntityType == "article"}}selected{{end}}>{{ t("tplEntityArt", "文章模板") }}</option>
+                    <option value="category" {{if .EntityType == "category"}}selected{{end}}>{{ t("tplEntityCat", "分类归档") }}</option>
+                    <option value="brand" {{if .EntityType == "brand"}}selected{{end}}>{{ t("tplEntityBrand", "品牌归档") }}</option>
+                    <option value="tag" {{if .EntityType == "tag"}}selected{{end}}>{{ t("tplEntityTag", "标签归档") }}</option>
                     <option value="commerce" {{if .EntityType == "commerce"}}selected{{end}}>{{ t("tplEntCom", "电商核心页") }}</option>
                     <option value="system" {{if .EntityType == "system"}}selected{{end}}>{{ t("tplEntSys", "系统功能页") }}</option>
                 </optgroup>
@@ -88,28 +88,28 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>
-        <noscript><p>{{t("admin.content.templates.write.noJs", "启用和删除内容模板需要 JavaScript。")}}</p></noscript>
+        <noscript><p>{{t("tplWriteNoJs", "启用和删除内容模板需要 JavaScript。")}}</p></noscript>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {{if .TemplateCount > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden hx-confirm="{{t("admin.content.templates.bulkDeleteConfirm", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden hx-confirm="{{t("tplBulkDelAsk", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
         </form>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.content.templates.tableAria", "内容模板列表")}}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("tplTableAria", "内容模板列表")}}">
             <table class="data-table data-table-wide">
                 <thead>
                 <tr>
                     <th class="col-check">
                         <input type="checkbox" data-check-all form="ct-bulk-form" aria-label="{{t("uiSelectAllRows", "全选")}}">
                     </th>
-                    <th>{{t("admin.content.templates.colName", "名称")}}</th>
-                    <th>{{t("admin.content.templates.colType", "类型")}}</th>
-                    <th>{{t("admin.content.templates.colRevision", "版本")}}</th>
-                    <th>{{t("admin.content.templates.colStatus", "状态")}}</th>
-                    <th>{{t("admin.content.templates.colRefs", "引用")}}</th>
-                    <th>{{t("admin.content.templates.colUpdatedAt", "更新时间")}}</th>
-                    <th class="col-actions">{{t("admin.content.templates.colActions", "操作")}}</th>
+                    <th>{{t("tplColName", "名称")}}</th>
+                    <th>{{t("tplColType", "类型")}}</th>
+                    <th>{{t("tplColRevision", "版本")}}</th>
+                    <th>{{t("tplColStatus", "状态")}}</th>
+                    <th>{{t("tplColRefs", "引用")}}</th>
+                    <th>{{t("tplColUpdatedAt", "更新时间")}}</th>
+                    <th class="col-actions">{{t("tplColActions", "操作")}}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -117,9 +117,9 @@
                 <tr><td colspan="8" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if isset(.Err) && !.Err.Empty()}}
-                        <p class="empty-title">{{t("admin.content.templates.loadFailed.title", "列表没读出来")}}</p>
+                        <p class="empty-title">{{t("tplLoadFailTtl", "列表没读出来")}}</p>
                         {{else}}
-                        <p class="empty-title">{{t("admin.content.templates.empty.title", "还没有内容模板")}}</p>
+                        <p class="empty-title">{{t("tplEmptyTitle", "还没有内容模板")}}</p>
                         {{end}}
                     {{yield emptyStateClose()}}
                 </td></tr>
@@ -131,11 +131,11 @@
                     </td>
                     <td style="max-width:min(100%,280px);word-break:break-all">
                         {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{tpl.EditURL}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
-                        {{if tpl.IsDefault}}{{badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}{{end}}
+                        {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
                     </td>
                     <td>
                         {{if tpl.IsStructure}}{{badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
-                        <span class="text-mute text-sm">{{t("admin.content.templates.roleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
+                        <span class="text-mute text-sm">{{t("tplRoleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                         {{if isset(tpl.HasConditions) && tpl.HasConditions}}
                         <div class="text-sm">{{badge("mute", sprintf("%v %v · P%v", t("tplCondBadge", "条件"), tpl.ConditionsSummary, tpl.Priority))}}</div>
                         {{end}}
@@ -143,13 +143,13 @@
                     <td>v{{tpl.DraftVersion}}</td>
                     <td>
                         {{if tpl.IsDefault}}
-                        {{badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}
+                        {{badge("success", t("tplActiveBadge", "当前生效"))}}
                         {{else}}
                         <button type="button" data-requires-js hidden class="btn btn-sm"
                                 data-write hx-post="/api/contenttemplate/activate"
                                 hx-target="next .ct-activate-result" hx-swap="innerHTML"
                                 hx-sync="closest form:drop"
-                                hx-vals='{"id":"{{tpl.ID}}"}'>{{t("admin.content.templates.activate", "设为生效")}}</button>
+                                hx-vals='{"id":"{{tpl.ID}}"}'>{{t("tplActivate", "设为生效")}}</button>
                         <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
                         {{end}}
                     </td>
@@ -157,7 +157,7 @@
                         {{if .ImpactAvailable}}
                             {{if tpl.RefCount > 0}}
                             <details>
-                                <summary class="text-sm">{{t("admin.content.templates.refPages", "页面")}} {{tpl.RefPageCount}} · {{t("admin.content.templates.refInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
+                                <summary class="text-sm">{{t("tplRefPages", "页面")}} {{tpl.RefPageCount}} · {{t("tplRefInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     {{range _, p := tpl.RefPages}}
                                     <li><a href="{{p.URL}}">{{p.Label}}</a>{{if len(p.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
@@ -168,17 +168,17 @@
                                 </ul>
                             </details>
                             {{else}}
-                            <span class="text-mute text-sm">{{t("admin.content.templates.refNone", "无引用")}}</span>
+                            <span class="text-mute text-sm">{{t("tplRefNone", "无引用")}}</span>
                             {{end}}
                         {{else}}
-                        <span class="text-mute text-sm">{{t("admin.content.templates.refUnknown", "引用未知")}}</span>
+                        <span class="text-mute text-sm">{{t("tplRefUnknown", "引用未知")}}</span>
                         {{end}}
                     </td>
                     <td class="text-mute text-sm">{{tpl.UpdatedAt}}</td>
                     <td class="col-actions">
                         {{if tpl.EditURL != ""}}
-                        <a class="btn btn-sm" href="{{tpl.EditURL}}">{{t("admin.content.templates.visualEdit", "可视化编辑")}}</a>
-                        <a class="btn btn-sm btn-ghost" href="/admin/content-templates/edit?id={{tpl.ID}}&project={{selectedProject}}">{{t("admin.content.templates.editEntry", "编辑入口")}}</a>
+                        <a class="btn btn-sm" href="{{tpl.EditURL}}">{{t("tplVisualOpen", "可视化编辑")}}</a>
+                        <a class="btn btn-sm btn-ghost" href="/admin/content-templates/edit?id={{tpl.ID}}&project={{selectedProject}}">{{t("tplEditEntry", "编辑入口")}}</a>
                         {{if isset(.Buttons["contenttemplate.assign"])}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                 hx-get="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"
@@ -186,7 +186,7 @@
                                 data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
                         {{end}}
                         {{else}}
-                        <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("admin.content.templates.noVisualEdit", "无可视化编辑入口")}}</span>
+                        <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("tplNoVisualEdit", "无可视化编辑入口")}}</span>
                         {{end}}
                         {{if !tpl.IsStructure}}
                         <details>

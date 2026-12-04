@@ -3,8 +3,8 @@ package searchresults
 import "strings"
 
 const (
-	TextKeyLabel  = "site.component.searchResults.label"
-	TextKeySubmit = "site.component.searchResults.submit"
+	TextKeyLabel  = "siteSearchLabel"
+	TextKeySubmit = "siteSearchSend"
 )
 
 const (

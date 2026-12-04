@@ -41,7 +41,7 @@ type View struct {
 	Fields []FormField
 }
 
-const TextKeySubmit = "site.component.form.submit"
+const TextKeySubmit = "siteFormSubmit"
 
 const TextKeyScriptHint = "site.component.form.scriptHint"
 

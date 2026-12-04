@@ -14,7 +14,7 @@ import (
 
 func testEntityTypes() []commentcontract.EntityType {
 	return []commentcontract.EntityType{
-		{Type: "article", Label: commentcontract.LabelPair{Key: "admin.article.list.heading", Fallback: "文章"}},
+		{Type: "article", Label: commentcontract.LabelPair{Key: "artsHeading", Fallback: "文章"}},
 		{Type: "product", Label: commentcontract.LabelPair{Key: "trTypeProd", Fallback: "商品"}},
 	}
 }
@@ -236,7 +236,7 @@ func TestPolicyDeniedCarriesFacingFact(t *testing.T) {
 func TestEntityTypeLabelsUseOwnerDeclaredLabel(t *testing.T) {
 	svc := newTestService()
 	tr := func(key, fallback string) string {
-		if key == "admin.article.list.heading" {
+		if key == "artsHeading" {
 			return "译文·文章"
 		}
 		return fallback

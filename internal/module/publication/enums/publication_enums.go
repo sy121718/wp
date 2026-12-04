@@ -7,15 +7,15 @@ import (
 )
 
 const (
-	ErrRouteOccupied  = "ErrRouteOccupied"
-	ErrRouteNotFound  = "ErrRouteNotFound"
-	ErrReceiptPending = "ErrReceiptPending"
+	ErrRouteOccupied  = "ErrRouteTaken"
+	ErrRouteNotFound  = "ErrRouteMissing"
+	ErrReceiptPending = "ErrRcptPending"
 
 	ErrInvalidParam = "ErrInvalidParam"
 
-	ErrProjectRequired = "ErrProjectRequired"
+	ErrProjectRequired = "ErrProjRequired"
 
-	ErrRouteActiveRename = "ErrRouteActiveRename"
+	ErrRouteActiveRename = "ErrLiveRouteRen"
 
 	ErrInternal = "ErrInternal"
 )

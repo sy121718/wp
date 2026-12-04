@@ -1,16 +1,16 @@
 {* admin/page/project_new.html — 新建站点工程整页：单一表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{t("admin.pages.create_project_heading", "新建站点工程")}}{{end}}
-{{block topbarTitle()}}{{t("admin.pages.create_project_heading", "新建站点工程")}}{{end}}
+{{block pageTitle()}}{{t("pgProjNewTitle", "新建站点工程")}}{{end}}
+{{block topbarTitle()}}{{t("pgProjNewTitle", "新建站点工程")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.pages.create_project_heading", "新建站点工程"))}}
+            {{include "../partials/page_title.html" map("title", t("pgProjNewTitle", "新建站点工程"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/pages">{{t("admin.pages.list_heading", "页面列表")}}</a>
+            <a class="btn btn-ghost" href="/admin/pages">{{t("pgListListHead", "页面列表")}}</a>
         </div>
     </header>
 
@@ -23,11 +23,11 @@
             <div class="form-hint" data-write-status role="status" hidden></div>
             <div class="form-grid">
                 <div class="form-field form-field--wide">
-                    <label class="form-label req" for="project-new-name">{{t("admin.blocks.col.name", "名称")}}</label>
-                    <input type="text" class="form-input" id="project-new-name" name="name" placeholder="{{t("admin.pages.project_name_placeholder", "站点工程名称，如：官网")}}" required>
+                    <label class="form-label req" for="project-new-name">{{t("blkColName", "名称")}}</label>
+                    <input type="text" class="form-input" id="project-new-name" name="name" placeholder="{{t("pgListPrjNamePh", "站点工程名称，如：官网")}}" required>
                 </div>
             </div>
-            {{include "../partials/form_actions.html" map("form", "project-new-form", "cancelHref", "/admin/pages", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.pages.create_project_submit", "创建工程"), "allowed", true)}}
+            {{include "../partials/form_actions.html" map("form", "project-new-form", "cancelHref", "/admin/pages", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("pgProjNewSubmit", "创建工程"), "allowed", true)}}
         </form>
     </section>
 </div>

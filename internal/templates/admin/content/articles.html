@@ -26,7 +26,7 @@
        这条提示才能真正跟着语言走。判空用 .Err.Key：articleErrMsgOfFact 的契约是
        「Key 为空即空事实」（见 content_page.go）。 *}
     {{if isset(.Err) && .Err.Key != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("admin.article.list.lastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
+    <p class="badge badge-warning" role="alert">{{ t("artsLastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
     {{end}}
 
     {* 有 stale 时**什么都不渲染**：清单在抽屉里，列表卡头部徽章就是入口 ——
@@ -36,7 +36,7 @@
     {{if .StaleImpact.Available}}
     {{if .StaleImpact.Total}}
     {{else}}
-    <p class="stat-note">{{ t("admin.article.list.staleNone", "当前没有待重建的页面：所有页面的产物都与最新内容一致。") }}</p>
+    <p class="stat-note">{{ t("artsStaleNone", "当前没有待重建的页面：所有页面的产物都与最新内容一致。") }}</p>
     {{end}}
     {{else}}
     {* Hint 是**事实**（key + 中文兜底），取词在这里发生 —— 控制器不取词，英文后台下
@@ -50,9 +50,9 @@
     <form class="filter-fields" method="get" action="/admin/articles">
         <input type="hidden" name="limit" value="{{limit}}">
         <div class="filter-field">
-            <label for="article-filter-keyword">{{ t("admin.article.list.filterLabel", "关键词") }}</label>
+            <label for="article-filter-keyword">{{ t("artsFilterLabel", "关键词") }}</label>
             <input type="search" class="form-input filter-search" id="article-filter-keyword" name="keyword" value="{{keyword}}"
-                   placeholder="{{ t("admin.article.list.filterPlaceholder", "文章标题 / 路径") }}" autocomplete="off">
+                   placeholder="{{ t("artsFilterHint", "文章标题 / 路径") }}" autocomplete="off">
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn btn-primary">{{t("uiFilterSubmit", "筛选")}}</button>
@@ -61,15 +61,15 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s%s%s", t("admin.article.list.allHeading", "全部文章（"), .Total, t("admin.article.list.allHeadingClose", "）")))}}
+    {{yield listCardOpen(title=sprintf("%s%s%s", t("artsAllHeading", "全部文章（"), .Total, t("artsAllClose", "）")))}}
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <button type="button" class="badge badge-warning badge-btn"
                 data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/stale/drawer"
-                data-drawer-title="{{ t("admin.article.list.staleHeading", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("admin.blocks.impact.badgeTail", " 个页面有更新未发布") }}</button>
+                data-drawer-title="{{ t("artsStaleHead", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
         {{end}}{{end}}{{end}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="/admin/articles/new">＋ {{ t("admin.article.list.createSubmit", "创建并开始编辑") }}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/articles/new">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -85,23 +85,23 @@
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if !.Empty}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.article.list.bulkDeleteConfirm", "删除选中的文章？引用它们的页面会在下次构建时失去内容。"), danger=true)}}
+            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。"), danger=true)}}
         {{yield bulkBarClose()}}
         {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.article.list.tableAria", "文章列表") }}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("artsTableAria", "文章列表") }}">
             <table class="data-table">
                 <thead>
                 <tr>
                     <th class="col-check">
                         <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                     </th>
-                    <th>{{ t("admin.article.list.colTitle", "标题") }}</th>
-                    <th>{{ t("admin.article.list.colSlug", "路径") }}</th>
-                    <th>{{ t("admin.article.list.colExcerpt", "摘要") }}</th>
-                    <th>{{ t("admin.article.list.colState", "状态") }}</th>
-                    <th>{{ t("admin.article.list.colRevision", "版本") }}</th>
-                    <th>{{ t("admin.article.list.colUpdatedAt", "更新时间") }}</th>
-                    <th class="col-actions">{{ t("admin.article.list.colActions", "操作") }}</th>
+                    <th>{{ t("artsColTitle", "标题") }}</th>
+                    <th>{{ t("artsColSlug", "路径") }}</th>
+                    <th>{{ t("artsColExcerpt", "摘要") }}</th>
+                    <th>{{ t("artsColState", "状态") }}</th>
+                    <th>{{ t("artsColRevision", "版本") }}</th>
+                    <th>{{ t("artsUpdatedAt", "更新时间") }}</th>
+                    <th class="col-actions">{{ t("artsColActions", "操作") }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -110,13 +110,13 @@
                 <tr><td colspan="8" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if keyword != ""}}
-                        <p class="empty-title">{{ t("admin.article.list.filterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
+                        <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
                         <div class="empty-actions"><a class="btn" href="{{clearFilterURL}}">{{t("uiActionReset", "重置")}}</a></div>
                         {{else}}
-                        <p class="empty-title">{{ t("admin.article.list.emptyTitle", "还没有文章") }}</p>
+                        <p class="empty-title">{{ t("artsEmptyTitle", "还没有文章") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/articles/new">＋ {{ t("admin.article.list.createSubmit", "创建并开始编辑") }}</a>
+                            <a class="btn btn-primary" href="/admin/articles/new">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
                         </div>
                         {{end}}
                         {{end}}
@@ -142,11 +142,11 @@
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>
                     <td class="col-actions">
                         <a class="btn btn-sm" href="/admin/articles/detail?id={{r.ID}}">{{ t("pRowDetail", "详情") }}</a>
-                        <a class="btn btn-sm btn-ghost" href="{{r.EditURL}}">{{ t("admin.article.list.edit", "编辑") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{r.EditURL}}">{{ t("artsEdit", "编辑") }}</a>
                         {{if r.Published}}
-                        <a class="btn btn-sm btn-ghost" href="{{r.PublicURL}}" target="_blank" rel="noopener">{{ t("admin.article.list.online", "线上") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{r.PublicURL}}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
                         {{end}}
-                        <button type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("admin.article.list.delete", "删除") }}</button>
+                        <button type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
                     </td>
                 </tr>
                 {{end}}
@@ -170,7 +170,7 @@
     {{if !.Empty}}
     {{range _, r := rows}}
     <form id="article-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/articles/delete?{{ .["FilterQuery"] }}"
-          data-confirm="{{ t("admin.article.list.deleteConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}" data-confirm-danger>
+          data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{r.ID}}">
     </form>

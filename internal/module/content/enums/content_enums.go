@@ -8,13 +8,13 @@ import (
 )
 
 const (
-	MsgCreateSuccess = "MsgCreateSuccess"
-	MsgUpdateSuccess = "MsgUpdateSuccess"
+	MsgCreateSuccess = "MsgCreateOk"
+	MsgUpdateSuccess = "MsgUpdateOk"
 	MsgListSuccess   = "MsgListSuccess"
-	MsgDetailSuccess = "MsgDetailSuccess"
-	MsgDeleteSuccess = "MsgDeleteSuccess"
+	MsgDetailSuccess = "MsgDetailOk"
+	MsgDeleteSuccess = "MsgDeleteOk"
 
-	MsgCollectionsSuccess = "MsgCollectionsSuccess"
+	MsgCollectionsSuccess = "MsgCollListOk"
 
 	ErrInvalidParam = "ErrInvalidParam"
 	ErrNotFound     = "ErrNotFound"
@@ -23,7 +23,7 @@ const (
 	ErrSlugTaken    = "ErrSlugTaken"
 	ErrDataInvalid  = "ErrDataInvalid"
 
-	ErrCollectionUnsupported = "ErrCollectionUnsupported"
+	ErrCollectionUnsupported = "ErrCollUnsup"
 )
 
 func Err(key string) error { return facing.New(key) }
@@ -37,19 +37,19 @@ func ErrDetail(key, detail string) error {
 }
 
 const (
-	BulkArticleNoneSelected = "content.bulk.noneSelected"
-	BulkArticleAllDeleted   = "content.bulk.allDeleted"
-	BulkArticleAllSkipped   = "content.bulk.allSkipped"
-	BulkArticlePartial      = "content.bulk.partial"
+	BulkArticleNoneSelected = "cntBulkNoneSel"
+	BulkArticleAllDeleted   = "cntBulkDeleted"
+	BulkArticleAllSkipped   = "cntBulkSkipped"
+	BulkArticlePartial      = "cntBulkPartial"
 )
 
 const (
-	StatePublished   = "admin.article.state.published"
-	StateUnpublished = "admin.article.state.unpublished"
+	StatePublished   = "artStatePub"
+	StateUnpublished = "artStateUnpub"
 
-	ImportHintSaveFirst = "admin.article.import.hint.saveFirst"
-	ImportHintNoProject = "admin.article.import.hint.noProject"
+	ImportHintSaveFirst = "artImpSaveFirst"
+	ImportHintNoProject = "artImpHintNoPrj"
 
-	ScoreSerpTitleEmpty = "admin.article.score.serpTitleEmpty"
-	ScoreSerpDescEmpty  = "admin.article.score.serpDescEmpty"
+	ScoreSerpTitleEmpty = "artSerpNoTitle"
+	ScoreSerpDescEmpty  = "artSerpNoDesc"
 )

@@ -4,21 +4,21 @@ import "testing"
 
 func TestSnapshotFreezesCache(t *testing.T) {
 	withCache(t, map[string]map[string]string{
-		"site.component.form.submit": {"zh-CN": "提交", "en-US": "Submit"},
+		"siteFormSubmit": {"zh-CN": "提交", "en-US": "Submit"},
 	})
 	en := Snapshot("en-US")
-	if got := en("site.component.form.submit", "提交"); got != "Submit" {
+	if got := en("siteFormSubmit", "提交"); got != "Submit" {
 		t.Fatalf("快照首次取词错误: %q", got)
 	}
 
 	cache.Update(map[string]map[string]string{
-		"site.component.form.submit": {"zh-CN": "提交（新）", "en-US": "Send"},
+		"siteFormSubmit": {"zh-CN": "提交（新）", "en-US": "Send"},
 	}, map[string]int{})
-	if got := en("site.component.form.submit", "提交"); got != "Submit" {
+	if got := en("siteFormSubmit", "提交"); got != "Submit" {
 		t.Fatalf("快照被后续刷新污染: %q", got)
 	}
 
-	if got := Translate("site.component.form.submit", "提交", "en-US"); got != "Send" {
+	if got := Translate("siteFormSubmit", "提交", "en-US"); got != "Send" {
 		t.Fatalf("实时取词应看到新值: %q", got)
 	}
 }

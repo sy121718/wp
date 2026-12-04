@@ -18,9 +18,9 @@
     {{end}}
 </div>
 {{if .Preview.Lossless}}
-<p class="badge badge-success">{{t("admin.article.import.lossless", "无损转换：这些内容都能在画布里继续编辑")}}</p>
+<p class="badge badge-success">{{t("artImpLossless", "无损转换：这些内容都能在画布里继续编辑")}}</p>
 {{else}}
-<p class="badge badge-warning">{{t("admin.article.import.lossy", "有损转换：下面这些内容在导入时发生了降级")}}</p>
+<p class="badge badge-warning">{{t("artImpLossy", "有损转换：下面这些内容在导入时发生了降级")}}</p>
 <ul class="hint">
     {{range _, w := .Preview.Warnings}}
     <li><code>{{w.Tag}}</code> · {{t(w.ActionKey, w.ActionFallback)}} —— {{w.Detail}}</li>
@@ -28,5 +28,5 @@
 </ul>
 {{end}}
 {{else}}
-<p class="hint">{{t("admin.article.import.empty", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。")}}</p>
+<p class="hint">{{t("artImpEmpty", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。")}}</p>
 {{end}}

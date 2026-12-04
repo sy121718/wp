@@ -274,14 +274,14 @@ import (
 )
 
 const (
-	ErrProjectRequired = "Err__Name__Proj"
+	ErrProjRequired = "Err__Name__Proj"
 	ErrNameRequired    = "Err__Name__Req"
 	ErrNotFound        = "Err__Name__None"
 	ErrParam           = "Err__Name__Bad"
 )
 
 var statusByKey = map[string]int{
-	ErrProjectRequired: http.StatusBadRequest,
+	ErrProjRequired: http.StatusBadRequest,
 	ErrNameRequired:    http.StatusBadRequest,
 	ErrNotFound:        http.StatusNotFound,
 	ErrParam:           http.StatusBadRequest,

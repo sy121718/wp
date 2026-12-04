@@ -44,7 +44,7 @@ func TestThemeCreateEdge(t *testing.T) {
 	t.Run("Nil请求", func(t *testing.T) {
 		_, err := svc.CreateTheme(ctx, nil)
 		if !errors.Is(err, projectservice.ErrThemeNameRequired) {
-			t.Fatalf("应返回 ErrThemeNameRequired，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeNameReq，实际: %v", err)
 		}
 	})
 
@@ -52,7 +52,7 @@ func TestThemeCreateEdge(t *testing.T) {
 		for _, name := range []string{"", "   "} {
 			_, err := svc.CreateTheme(ctx, &projectdto.ThemeCreateReq{ProjectID: pid, Name: name})
 			if !errors.Is(err, projectservice.ErrThemeNameRequired) {
-				t.Fatalf("空名 %q 应返回 ErrThemeNameRequired，实际: %v", name, err)
+				t.Fatalf("空名 %q 应返回 ErrThemeNameReq，实际: %v", name, err)
 			}
 		}
 	})
@@ -123,21 +123,21 @@ func TestThemeUpdateEdge(t *testing.T) {
 	t.Run("Nil请求", func(t *testing.T) {
 		_, err := svc.UpdateTheme(ctx, nil)
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 
 	t.Run("空ID", func(t *testing.T) {
 		_, err := svc.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: "  ", Name: "新名"})
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 
 	t.Run("不存在", func(t *testing.T) {
 		_, err := svc.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: uuid.NewString(), Name: "新名"})
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 
@@ -196,14 +196,14 @@ func TestThemeActivateEdge(t *testing.T) {
 	t.Run("空ID", func(t *testing.T) {
 		err := svc.ActivateTheme(ctx, &projectdto.ThemeActivateReq{ID: "  "})
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 
 	t.Run("不存在", func(t *testing.T) {
 		err := svc.ActivateTheme(ctx, &projectdto.ThemeActivateReq{ID: uuid.NewString()})
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 
@@ -259,14 +259,14 @@ func TestThemeDeleteEdge(t *testing.T) {
 	t.Run("空ID", func(t *testing.T) {
 		err := svc.DeleteTheme(ctx, "  ")
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 
 	t.Run("不存在", func(t *testing.T) {
 		err := svc.DeleteTheme(ctx, uuid.NewString())
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 
@@ -317,7 +317,7 @@ func TestThemeGetEdge(t *testing.T) {
 	t.Run("不存在", func(t *testing.T) {
 		_, err := svc.GetTheme(ctx, uuid.NewString())
 		if !errors.Is(err, projectservice.ErrThemeNotFound) {
-			t.Fatalf("应返回 ErrThemeNotFound，实际: %v", err)
+			t.Fatalf("应返回 ErrThemeMissing，实际: %v", err)
 		}
 	})
 }

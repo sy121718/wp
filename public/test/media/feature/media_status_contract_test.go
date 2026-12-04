@@ -95,7 +95,7 @@ func TestMediaNotFoundReturns404(t *testing.T) {
 			if message == "" {
 				t.Errorf("%s 不应是空 message", c.name)
 			}
-			if strings.Contains(message, "ErrAttachmentNotFound") {
+			if strings.Contains(message, "ErrAttMissing") {
 				t.Errorf("%s 把裸 key 当 message 交给前端了：%q", c.name, message)
 			}
 			if strings.Contains(message, "SQLSTATE") || strings.Contains(message, "gorm") {
@@ -137,7 +137,7 @@ func TestMediaDeleteReferencedReturns409(t *testing.T) {
 	if code != http.StatusConflict {
 		t.Errorf("响应体 code 应为 409，实际 %d", code)
 	}
-	if strings.Contains(message, "ErrAttachmentReferenced") {
+	if strings.Contains(message, "ErrAttInUse") {
 		t.Errorf("把裸 key 当 message：%q", message)
 	}
 	// 附件仍在：409 是拒绝，不是半途删掉。

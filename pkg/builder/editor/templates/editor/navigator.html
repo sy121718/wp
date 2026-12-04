@@ -8,7 +8,7 @@
     {* 结构树搜索：平时收成一个放大镜按钮，点它或按 / 展开成输入框；
        Esc 收起，失焦且无内容时也收起。展开后自动聚焦，键盘用户无需再点一次。 *}
     <div class="wb-tree-search" data-wb-tree-search>
-        <button type="button" class="wb-tree-search-toggle" aria-label="{{ .["t"]("workbench.ui.tree.searchToggle", "搜索结构树") }}" aria-expanded="false" aria-controls="wb-tree-search-input">
+        <button type="button" class="wb-tree-search-toggle" aria-label="{{ .["t"]("wbSearchToggle", "搜索结构树") }}" aria-expanded="false" aria-controls="wb-tree-search-input">
             <span class="wb-tree-search-icon" aria-hidden="true"></span>
         </button>
         <input type="search" class="wb-search" id="wb-tree-search-input" placeholder="{{ .["t"]("wbTreeSearchPh", "搜索组件或 ID…") }}">

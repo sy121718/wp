@@ -40,9 +40,9 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 		{Value: "self", Label: "This tab"}, {Value: "blank", Label: "A new tab"},
 	}}
 	i18n.InjectForTest(map[string]map[string]string{
-		"admin.navigations.field.target": {"en-US": nav.Label},
-		"admin.navigations.target.self":  {"en-US": nav.Options[0].Label},
-		"admin.navigations.target.blank": {"en-US": nav.Options[1].Label},
+		"navFieldTarget": {"en-US": nav.Label},
+		"navTargetSelf":  {"en-US": nav.Options[0].Label},
+		"navTargetBlank": {"en-US": nav.Options[1].Label},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 

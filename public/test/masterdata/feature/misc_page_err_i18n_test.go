@@ -10,9 +10,9 @@ var miscPageErrI18nKeys = []string{
 	"admin.masterdata.loadFailed.lead",
 	"admin.masterdata.loadFailed.title",
 	"admin.masterdata.loadFailed.desc",
-	"admin.content.templates.loadFailed.title",
-	"admin.content.templates.loadFailed",
-	"admin.content.templates.impact.loadFailed",
+	"tplLoadFailTtl",
+	"tplLoadFailed",
+	"tplImpactFail",
 	"ErrAnalyticsInternal",
 }
 

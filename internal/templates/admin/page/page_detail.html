@@ -8,13 +8,13 @@
     <header class="page-head">
         <div class="page-head-main">
             {{include "../partials/page_title.html" map("title", .DraftPath)}}
-            <p class="page-sub">{{t("admin.pages.col_project", "所属工程")}}：{{.ProjectName}}</p>
+            <p class="page-sub">{{t("pgListColProj", "所属工程")}}：{{.ProjectName}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("admin.pages.list_heading", "页面列表")}}</a>
-            <a class="btn" href="/workbench?id={{.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a>
-            <a class="btn btn-ghost" href="{{if .ActivePath != ""}}{{.ActivePath}}{{else}}/workbench/preview?id={{.ID}}{{end}}" target="_blank" rel="noopener">{{t("admin.pages.action.open", "打开页面")}}</a>
-            <a class="btn btn-ghost" href="/admin/pages/translations?pageId={{.ID}}">{{t("admin.pages.action.translations", "多语言")}}</a>
+            <a class="btn btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("pgListListHead", "页面列表")}}</a>
+            <a class="btn" href="/workbench?id={{.ID}}">{{t("pgListActEdit", "编辑")}}</a>
+            <a class="btn btn-ghost" href="{{if .ActivePath != ""}}{{.ActivePath}}{{else}}/workbench/preview?id={{.ID}}{{end}}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
+            <a class="btn btn-ghost" href="/admin/pages/translations?pageId={{.ID}}">{{t("pgListActionTrs", "多语言")}}</a>
         </div>
     </header>
 
@@ -26,48 +26,48 @@
         <h2 class="card-title">{{t("pRowDetail", "详情")}}</h2>
         <div class="form-grid">
             <div class="form-field">
-                <span class="form-label">{{t("admin.pages.col.path", "路径")}}</span>
+                <span class="form-label">{{t("pgListColPath", "路径")}}</span>
                 <p class="text-mono">{{.DraftPath}}</p>
             </div>
             <div class="form-field">
-                <span class="form-label">{{t("admin.pages.col.kind", "类型")}}</span>
+                <span class="form-label">{{t("pgListColKind", "类型")}}</span>
                 <p>{{.Kind}}</p>
             </div>
             <div class="form-field">
-                <span class="form-label">{{t("admin.pages.col.version", "草稿版本")}}</span>
+                <span class="form-label">{{t("pgListColVer", "草稿版本")}}</span>
                 <p>v{{.Version}}</p>
             </div>
             <div class="form-field">
-                <span class="form-label">{{t("admin.pages.col.updated_at", "更新时间")}}</span>
+                <span class="form-label">{{t("pgListUpdatedAt", "更新时间")}}</span>
                 <p>{{dateTime(.UpdatedAt)}}</p>
             </div>
             <div class="form-field">
-                <span class="form-label">{{t("admin.pages.col.status", "状态")}}</span>
+                <span class="form-label">{{t("pgListColStatus", "状态")}}</span>
                 <p>
                     {{if .Active}}
-                    {{badge("success", t("admin.pages.status.published", "已发布"))}}
-                    {{if .Stale}}{{badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{end}}
-                    {{else if .Staged}}{{badge("info", t("admin.pages.status.staged", "已暂存待发布"))}}
-                    {{else}}{{badge("mute", t("admin.pages.status.draft", "草稿"))}}{{end}}
+                    {{badge("success", t("pgListStatusPub", "已发布"))}}
+                    {{if .Stale}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{end}}
+                    {{else if .Staged}}{{badge("info", t("pgListStaged", "已暂存待发布"))}}
+                    {{else}}{{badge("mute", t("pgListDraft", "草稿"))}}{{end}}
                 </p>
             </div>
             <div class="form-field">
-                <span class="form-label">{{t("admin.pages.action.live", "线上")}}</span>
-                <p>{{if .ActivePath != ""}}<a class="text-mono" href="{{.ActivePath}}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("admin.pages.impact.never_published", "未上线")}}{{end}}</p>
+                <span class="form-label">{{t("pgListActLive", "线上")}}</span>
+                <p>{{if .ActivePath != ""}}<a class="text-mono" href="{{.ActivePath}}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</p>
             </div>
         </div>
     </section>
 
     <section class="card list-card">
-        <div class="list-toolbar"><strong>{{t("admin.page.langs.title", "语言产出范围")}}</strong></div>
+        <div class="list-toolbar"><strong>{{t("pgLangsTitle", "语言产出范围")}}</strong></div>
         <div class="table-wrap table-scroll">
             <table class="data-table">
                 <thead>
-                <tr><th>{{t("admin.page.langs.col.lang", "语言")}}</th><th>{{t("admin.page.langs.col.status", "状态")}}</th><th>{{t("admin.page.langs.col.note", "说明")}}</th></tr>
+                <tr><th>{{t("pgLangsColLang", "语言")}}</th><th>{{t("pgLangsStatus", "状态")}}</th><th>{{t("pgLangsColNote", "说明")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.LangStates) == 0}}
-                <tr><td colspan="3" class="text-mute">{{t("admin.page.langs.empty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
+                <tr><td colspan="3" class="text-mute">{{t("pgLangsEmpty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
                 {{else}}
                 {{range _, r := .LangStates}}
                 <tr>
@@ -86,15 +86,15 @@
     </section>
 
     <section class="card list-card">
-        <div class="list-toolbar"><strong>{{t("admin.pages.action.live", "线上")}}</strong></div>
+        <div class="list-toolbar"><strong>{{t("pgListActLive", "线上")}}</strong></div>
         <div class="table-wrap table-scroll">
             <table class="data-table">
                 <thead>
-                <tr><th>{{t("admin.page.langs.col.lang", "语言")}}</th><th>{{t("admin.pages.col.path", "路径")}}</th></tr>
+                <tr><th>{{t("pgLangsColLang", "语言")}}</th><th>{{t("pgListColPath", "路径")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Publications) == 0}}
-                <tr><td colspan="2" class="text-mute">{{t("admin.pages.impact.never_published", "未上线")}}</td></tr>
+                <tr><td colspan="2" class="text-mute">{{t("pgImpactUnpub", "未上线")}}</td></tr>
                 {{else}}
                 {{range _, pub := .Publications}}
                 <tr>

@@ -10,11 +10,11 @@ import (
 
 const (
 	ErrActionTargetInUse = "ErrPresTgtInUse"
-	MsgCreateSuccess     = "MsgCreateSuccess"
+	MsgCreateSuccess     = "MsgCreateOk"
 	MsgRebuildSuccess    = "MsgRebuildOk"
 	MsgListSuccess       = "MsgListSuccess"
-	MsgDetailSuccess     = "MsgDetailSuccess"
-	MsgDeleteSuccess     = "MsgDeleteSuccess"
+	MsgDetailSuccess     = "MsgDetailOk"
+	MsgDeleteSuccess     = "MsgDeleteOk"
 
 	MsgPreviewSuccess = "MsgPrevSuccess"
 
@@ -32,9 +32,9 @@ const (
 	ErrSiteFormOptionInvalid = "presentation.err.siteFormOptionInvalid"
 	ErrSiteFormValueTooLong  = "presentation.err.siteFormValueTooLong"
 
-	ErrProjectRequired = "ErrProjectRequired"
+	ErrProjectRequired = "ErrProjRequired"
 
-	ErrProjectNotFound = "ErrProjectNotFound"
+	ErrProjectNotFound = "ErrProjMissing"
 
 	ErrRegistryMissing = "ErrRegistryMiss"
 

@@ -28,11 +28,11 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("admin.navigation_translations.heading", "导航译文") }}</h1>
+                <h1>{{ t("navTrHeading", "导航译文") }}</h1>
                             </div>
         </div>
         <div class="page-actions">
-            {{badge("mute", sprintf("%v%v%v%v%v", t("admin.navigation_translations.summary_lead", "共 "), .RowCount, t("admin.navigation_translations.summary_mid", " 条菜单文字，已翻译 "), .Done, t("admin.navigation_translations.summary_tail", " 条。")))}}
+            {{badge("mute", sprintf("%v%v%v%v%v", t("navTrSumLead", "共 "), .RowCount, t("navTrSummaryMid", " 条菜单文字，已翻译 "), .Done, t("navTrSumTail", " 条。")))}}
             <form class="page-context" method="get" action="/admin/navigations/translations">
                 <label class="sr-only" for="nav-tr-lang">{{ t("navTrLangLabel", "语言") }}</label>
                 <input type="hidden" name="project" value="{{projectID}}">
@@ -42,10 +42,10 @@
                     <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
                     {{end}}
                 </select>
-                <noscript><button type="submit" class="btn btn-sm">{{ t("admin.navigation_translations.switch_lang", "切换语言") }}</button></noscript>
+                <noscript><button type="submit" class="btn btn-sm">{{ t("navTrSwitchLang", "切换语言") }}</button></noscript>
             </form>
             {{if len(groups) > 0}}{{if !.["NoProject"]}}{{if !isset(.["VisibleCount"]) || .["VisibleCount"] > 0}}
-            <button type="submit" form="nav-translations-form" class="btn btn-primary" disabled data-requires-js>{{ t("admin.navigation_translations.save", "保存译文") }}</button>
+            <button type="submit" form="nav-translations-form" class="btn btn-primary" disabled data-requires-js>{{ t("navTrSave", "保存译文") }}</button>
             {{end}}{{end}}{{end}}
         </div>
     </header>
@@ -111,12 +111,12 @@
                其余位置照常展示（读侧逐位置降级，不是整页失败）。隐藏域仍然输出，
                所以「已有译文、暂时读不到来源」的行不会被一并提交成空译文。 *}
             <div class="tr-alert" role="alert">{{t(g.LoadError.Key, g.LoadError.Fallback)}}</div>
-            {{else if len(g.Rows) == 0}}{{if !isset(.["Keyword"]) || keyword == ""}}<p class="text-mute text-sm">{{t("admin.navigation_translations.empty_group", "该位置还没有菜单项。")}}</p>{{end}}{{end}}
+            {{else if len(g.Rows) == 0}}{{if !isset(.["Keyword"]) || keyword == ""}}<p class="text-mute text-sm">{{t("navTrEmptyGroup", "该位置还没有菜单项。")}}</p>{{end}}{{end}}
             {{range _, r := g.Rows}}
             <div class="field nav-tr-row">
-                <label>{{r.Source}}{{if r.Translated}} · {{t("admin.navigation_translations.has_target", "已有译文")}}{{end}}</label>
+                <label>{{r.Source}}{{if r.Translated}} · {{t("navTrHasTarget", "已有译文")}}{{end}}</label>
                 <span class="text-mute text-sm">{{r.Path}}</span>
-                <input type="text" class="form-input" name="target" value="{{r.Target}}" placeholder="{{t("admin.navigation_translations.target_placeholder", "译文")}}">
+                <input type="text" class="form-input" name="target" value="{{r.Target}}" placeholder="{{t("navTrTargetHint", "译文")}}">
                 <input type="hidden" name="context" value="{{r.Context}}">
                 <input type="hidden" name="hash" value="{{r.SourceHash}}">
             </div>

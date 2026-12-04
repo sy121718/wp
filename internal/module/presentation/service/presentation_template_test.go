@@ -105,7 +105,7 @@ func TestResolveTemplateRejectsForeignTypeBeforeParsing(t *testing.T) {
 
 	svc := &Service{templates: &stubTemplateService{
 		meta:     &contenttemplatedto.TemplateResp{ID: "tpl-article", EntityType: "article"},
-		byIDErr:  errors.New("ErrFieldBindingInvalid: 字段绑定 product.name 不属于 article 数据源"),
+		byIDErr:  errors.New("ErrFieldBindBad: 字段绑定 product.name 不属于 article 数据源"),
 		resolved: &contenttemplatecontract.ResolvedTemplate{TemplateID: "tpl-article", EntityType: "article"},
 	}}
 	_, err := svc.resolveTemplate(context.Background(), "proj-1", "product", "tpl-article")
@@ -121,7 +121,7 @@ func TestResolveTemplateRejectsForeignTypeBeforeParsing(t *testing.T) {
 }
 
 func TestResolveTemplateSurfacesDocumentErrorForSameType(t *testing.T) {
-	bindingErr := errors.New("ErrFieldBindingInvalid: 字段 product.secretField 不在数据源字段白名单内")
+	bindingErr := errors.New("ErrFieldBindBad: 字段 product.secretField 不在数据源字段白名单内")
 	svc := &Service{templates: &stubTemplateService{
 		meta:    &contenttemplatedto.TemplateResp{ID: "tpl-product", EntityType: "product"},
 		byIDErr: bindingErr,
@@ -136,7 +136,7 @@ func TestResolveTemplateSurfacesDocumentErrorForSameType(t *testing.T) {
 }
 
 func TestResolveTemplateSurfacesDefaultTemplateError(t *testing.T) {
-	inner := errors.New("ErrFieldBindingInvalid: 字段 product.x 不在数据源字段白名单内")
+	inner := errors.New("ErrFieldBindBad: 字段 product.x 不在数据源字段白名单内")
 	svc := &Service{templates: &stubTemplateService{resolveErr: inner}}
 	_, err := svc.resolveTemplate(context.Background(), "proj-1", "product", "")
 	if !errors.Is(err, inner) {

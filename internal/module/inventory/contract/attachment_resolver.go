@@ -16,4 +16,4 @@ type AttachmentBrief struct {
 	URL      string
 }
 
-const ErrAttachmentNotFound = "ErrAttachmentNotFound"
+const ErrAttachmentNotFound = "ErrAttMissing"

@@ -466,8 +466,8 @@ func TestArticleTranslationsPageRenders(t *testing.T) {
 		"Groups": []articleTranslationGroup{{
 			Key: "a-1", EntityType: "article", EntityID: "a-1", Title: "标题", Subtitle: "slug",
 			Rows: []articleTranslationRow{
-				{Context: "article.title", Field: "title", FieldKey: "admin.article.translations.field.title", FieldFallback: "标题", Source: "中文标题", SourceHash: "h1", Target: "English", Translated: true},
-				{Context: "article.body", Field: "body", FieldKey: "admin.article.translations.field.body", FieldFallback: "正文", Source: "<p>正文</p>", SourceHash: "h2", Rich: true},
+				{Context: "article.title", Field: "title", FieldKey: "artTrTitle", FieldFallback: "标题", Source: "中文标题", SourceHash: "h1", Target: "English", Translated: true},
+				{Context: "article.body", Field: "body", FieldKey: "artTrBody", FieldFallback: "正文", Source: "<p>正文</p>", SourceHash: "h2", Rich: true},
 			},
 		}},
 	}

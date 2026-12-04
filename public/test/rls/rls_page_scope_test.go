@@ -191,25 +191,25 @@ func TestRLS_PageFanout_ModelRejectsMissingScope(t *testing.T) {
 	ctx := context.Background()
 
 	if _, err := m.MarkStaleForI18n(ctx, ""); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("MarkStaleForI18n 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("MarkStaleForI18n 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.MarkStaleForTheme(ctx, "  ", "t-any"); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("MarkStaleForTheme 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("MarkStaleForTheme 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.MarkStaleForBlock(ctx, "", "blk"); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("MarkStaleForBlock 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("MarkStaleForBlock 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.CountBlockReference(ctx, "", "blk"); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("CountBlockReference 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("CountBlockReference 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.ListDraftDocuments(ctx, ""); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("ListDraftDocuments 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("ListDraftDocuments 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.MarkStaleByIDs(ctx, "", []string{uuid.NewString()}, timeNow()); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("MarkStaleByIDs 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("MarkStaleByIDs 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.MarkStaleByDependency(ctx, "", "direct_content", "k", timeNow()); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("MarkStaleByDependency 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("MarkStaleByDependency 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 }
 
@@ -221,30 +221,30 @@ func TestRLS_PageWritePathsRejectMissingScope(t *testing.T) {
 	at := timeNow()
 
 	if _, err := m.ListRevisions(ctx, "", id); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("ListRevisions 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("ListRevisions 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.PruneRevisions(ctx, "", id, 5); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("PruneRevisions 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("PruneRevisions 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if err := m.MoveDraftPath(ctx, "", id, "/x", at); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("MoveDraftPath 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("MoveDraftPath 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 
 	if err := m.SaveDraftWithRevision(ctx, "", id, 1, "/x", []byte(`{}`), 2, at,
 		&pagemodel.RevisionEntity{ID: uuid.NewString(), PageID: id, Version: 2}); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("SaveDraftWithRevision 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("SaveDraftWithRevision 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if err := m.ReplaceDependencies(ctx, "", id, uuid.NewString(), nil); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("ReplaceDependencies 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("ReplaceDependencies 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.CountDependenciesByKind(ctx, "", id, "direct_content"); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("CountDependenciesByKind 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("CountDependenciesByKind 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.DeleteStaleRevisions(ctx, "", 20, at, 10); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("DeleteStaleRevisions 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("DeleteStaleRevisions 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.FindPagesByIDs(ctx, "", []string{id}); !errors.Is(err, pagemodel.ErrProjectRequired) {
-		t.Fatalf("FindPagesByIDs 缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("FindPagesByIDs 缺工程应 ErrProjRequired，实际 %v", err)
 	}
 }
 
@@ -264,11 +264,11 @@ func TestRLS_PageFanout_EmptyProjectTableFailsExplicitly(t *testing.T) {
 	svc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 
 	if err := svc.MarkStaleForI18n(context.Background()); !errors.Is(err, pageservice.ErrProjectRequired) {
-		t.Fatalf("无工程时 MarkStaleForI18n 应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("无工程时 MarkStaleForI18n 应 ErrProjRequired，实际 %v", err)
 	}
 
 	if _, err := svc.CountBlockReference(context.Background(), "blk"); !errors.Is(err, pageservice.ErrProjectRequired) {
-		t.Fatalf("无工程时 CountBlockReference 应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("无工程时 CountBlockReference 应 ErrProjRequired，实际 %v", err)
 	}
 }
 

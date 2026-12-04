@@ -17,11 +17,11 @@ type mediaReadmeFacts struct {
 func variantStatusFact(status string) (key, fallback string) {
 	switch status {
 	case mediamodel.VariantStatusPending:
-		return "admin.media.variantStatus.pending", "排队中（pending）"
+		return "medVarPending", "排队中（pending）"
 	case mediamodel.VariantStatusProcessing:
-		return "admin.media.variantStatus.processing", "生成中（processing）"
+		return "medVarProc", "生成中（processing）"
 	case mediamodel.VariantStatusFailed:
-		return "admin.media.variantStatus.failed", "生成失败（failed）"
+		return "medVarFailed", "生成失败（failed）"
 	default:
 		return mediaenums.VariantStatusMissing, "无变体记录（missing）"
 	}

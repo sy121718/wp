@@ -51,10 +51,10 @@ func TestBlockDeleteReportsReferenceDetail(t *testing.T) {
 	if len(items) != 2 {
 		t.Fatalf("引用条目应为 2 条，实际 %d：%+v", len(items), items)
 	}
-	if items[0].Name != "外层块" || items[0].ReasonKey != "MsgBlockUsageBlockDocument" {
+	if items[0].Name != "外层块" || items[0].ReasonKey != "MsgUseBlockDoc" {
 		t.Fatalf("首条应带位置与类别词条，实际 %+v", items[0])
 	}
-	if items[1].Name != "商品详情模板" || items[1].ReasonKey != "MsgBlockUsageContentTemplate" {
+	if items[1].Name != "商品详情模板" || items[1].ReasonKey != "MsgUseCntTpl" {
 		t.Fatalf("次条应带位置与类别词条，实际 %+v", items[1])
 	}
 	current, readErr := e.svc.Detail(ctx, &blockdto.DetailReq{ProjectID: e.projectID, ID: b.ID})

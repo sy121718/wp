@@ -19,7 +19,7 @@ const testProjectID = "33333333-3333-4333-8333-333333333333"
 
 func commentTypes() []commentcontract.EntityType {
 	return []commentcontract.EntityType{
-		{Type: "article", Label: commentcontract.LabelPair{Key: "admin.article.list.heading", Fallback: "文章"}},
+		{Type: "article", Label: commentcontract.LabelPair{Key: "artsHeading", Fallback: "文章"}},
 		{Type: "product", Label: commentcontract.LabelPair{Key: "admin.product_translations.entityType.product", Fallback: "商品"}},
 	}
 }

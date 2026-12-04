@@ -86,7 +86,7 @@ func TestMenuStaleRebuildChunksBoundedByContract(t *testing.T) {
 	seen := map[string]int{}
 	for i, batch := range spy.batches {
 		if len(batch) > capacity {
-			t.Fatalf("第 %d 块 %d 条超过页面批容量 %d：会触发 page 的 overflow 入队与 ErrRebuildOverloaded",
+			t.Fatalf("第 %d 块 %d 条超过页面批容量 %d：会触发 page 的 overflow 入队与 ErrRebuildBusy",
 				i+1, len(batch), capacity)
 		}
 		if len(batch) == 0 {

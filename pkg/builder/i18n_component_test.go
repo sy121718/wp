@@ -63,12 +63,12 @@ func TestCompileComponentTextUsesI18nKey(t *testing.T) {
 		"siteSliderNext",
 		"siteSlideLabel",
 		"videoembed",
-		"site.component.countdown.days",
-		"site.component.countdown.hours",
-		"site.component.countdown.minutes",
-		"site.component.countdown.seconds",
-		"site.component.form.submit",
-		"site.component.rating.label",
+		"countDays",
+		"countHours",
+		"countMinutes",
+		"countSeconds",
+		"siteFormSubmit",
+		"siteRatingLabel",
 		"cookienotice",
 	}
 	joined := strings.Join(asked, "\n")

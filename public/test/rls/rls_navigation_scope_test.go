@@ -150,6 +150,6 @@ func TestRLS_NavigationLocate_EmptyProjectTableFailsExplicitly(t *testing.T) {
 
 	_, err := svc.Get(context.Background(), &navigationdto.GetReq{ID: uuid.NewString()})
 	if err == nil || err.Error() != navigationenums.ErrProjectRequired {
-		t.Fatalf("无工程时定位应显式失败 ErrProjectRequired（而不是静默 ErrNotFound），实际 %v", err)
+		t.Fatalf("无工程时定位应显式失败 ErrProjRequired（而不是静默 ErrNotFound），实际 %v", err)
 	}
 }

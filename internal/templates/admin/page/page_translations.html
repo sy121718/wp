@@ -2,8 +2,8 @@
    一张编辑表按组件分段；保存整表 POST，失败只写进表单声明的错误区。 *}
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
-{{block pageTitle()}}{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}{{end}}
-{{block topbarTitle()}}{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}{{end}}
+{{block pageTitle()}}{{t("pgTrHeading", "多语言 · ")}}{{.PagePath}}{{end}}
+{{block topbarTitle()}}{{t("pgTrHeading", "多语言 · ")}}{{.PagePath}}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -15,29 +15,29 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.page_translations.heading", "多语言 · ") + .PagePath)}}
+            {{include "../partials/page_title.html" map("title", t("pgTrHeading", "多语言 · ") + .PagePath)}}
         </div>
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/pages/translations">
-                <label class="sr-only" for="pt-lang">{{t("admin.page_translations.lang_label", "语言")}}</label>
+                <label class="sr-only" for="pt-lang">{{t("pgTrLangLabel", "语言")}}</label>
                 <input type="hidden" name="pageId" value="{{.PageID}}">
                 <select class="form-select" id="pt-lang" name="lang" onchange="this.form.submit()">
                     {{range _, l := .Langs}}
                     <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
                     {{end}}
                 </select>
-                <noscript><button type="submit" class="btn btn-sm">{{t("admin.page_translations.switch_lang", "切换语言")}}</button></noscript>
+                <noscript><button type="submit" class="btn btn-sm">{{t("pgTrSwitchLang", "切换语言")}}</button></noscript>
             </form>
-            {{badge("mute", sprintf("%v%v / %v", t("admin.page_translations.page_progress", "本页完成度 "), .PageDone, .PageTotal))}}
+            {{badge("mute", sprintf("%v%v / %v", t("pgTrPgProgress", "本页完成度 "), .PageDone, .PageTotal))}}
             {{if .SiteNote.Key != "" || .SiteNote.Fallback != ""}}
             {{badge("mute", t(.SiteNote.Key, .SiteNote.Fallback, .SiteNote.Args))}}
             {{else}}
-            {{badge("mute", sprintf("%v%v%v%v / %v%v", t("admin.page_translations.site_progress_lead", "全站完成度 "), .Lang, t("admin.page_translations.site_progress_mid", "："), .SiteDone, .SiteTotal, t("admin.page_translations.site_progress_tail", " 条")))}}
+            {{badge("mute", sprintf("%v%v%v%v / %v%v", t("pgTrProgLead", "全站完成度 "), .Lang, t("pgTrSiteProgMid", "："), .SiteDone, .SiteTotal, t("pgTrProgTail", " 条")))}}
             {{end}}
             {{if len(.Groups) > 0}}
-            <button type="submit" form="page-translations-form" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.page_translations.save_all", "保存全部")}}</button>
+            <button type="submit" form="page-translations-form" class="btn btn-primary" data-requires-js hidden disabled>{{t("pgTrSaveAll", "保存全部")}}</button>
             {{end}}
-            <a class="btn btn-ghost" href="/admin/pages">{{t("admin.pages.list_heading", "页面列表")}}</a>
+            <a class="btn btn-ghost" href="/admin/pages">{{t("pgListListHead", "页面列表")}}</a>
         </div>
     </header>
 
@@ -54,7 +54,7 @@
 
     <section class="card list-card" aria-labelledby="page-langs-heading">
         <div class="list-toolbar">
-            <strong id="page-langs-heading">{{t("admin.page.langs.title", "语言产出范围")}}</strong>
+            <strong id="page-langs-heading">{{t("pgLangsTitle", "语言产出范围")}}</strong>
                     </div>
         {{if isset(.LangStatesErr) && (.LangStatesErr.Key != "" || .LangStatesErr.Fallback != "")}}
         <p role="alert">{{badge("warn", t(.LangStatesErr.Key, .LangStatesErr.Fallback, .LangStatesErr.Args))}}</p>
@@ -62,11 +62,11 @@
         <div class="table-wrap table-scroll">
             <table class="data-table">
                 <thead>
-                <tr><th>{{t("admin.page.langs.col.lang", "语言")}}</th><th>{{t("admin.page.langs.col.status", "状态")}}</th><th>{{t("admin.page.langs.col.note", "说明")}}</th><th class="col-actions">{{t("admin.page.langs.col.actions", "操作")}}</th></tr>
+                <tr><th>{{t("pgLangsColLang", "语言")}}</th><th>{{t("pgLangsStatus", "状态")}}</th><th>{{t("pgLangsColNote", "说明")}}</th><th class="col-actions">{{t("pgLangsActions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if !isset(.LangStates) || len(.LangStates) == 0}}
-                <tr><td colspan="4" class="text-mute">{{t("admin.page.langs.empty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
+                <tr><td colspan="4" class="text-mute">{{t("pgLangsEmpty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
                 {{else}}
                 {{range _, r := .LangStates}}
                 <tr>
@@ -82,24 +82,24 @@
                             <input type="hidden" name="csrf_token" value="{{csrf}}">
                             <input type="hidden" name="pageId" value="{{.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">
-                            <button type="submit" class="btn btn-sm">{{t("admin.page.langs.action.republish", "重新发布")}}</button>
+                            <button type="submit" class="btn btn-sm">{{t("pgLangsActRepub", "重新发布")}}</button>
                         </form>
                         {{end}}
                         {{if r.IsDefault}}
-                        <span class="text-mute text-sm">{{t("admin.page.langs.action.keep", "始终产出")}}</span>
+                        <span class="text-mute text-sm">{{t("pgLangsActKeep", "始终产出")}}</span>
                         {{else if r.Excluded}}
                         <form method="post" action="/admin/page-langs/restore">
                             <input type="hidden" name="csrf_token" value="{{csrf}}">
                             <input type="hidden" name="pageId" value="{{.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">
-                            <button type="submit" class="btn btn-sm">{{t("admin.page.langs.action.restore", "恢复")}}</button>
+                            <button type="submit" class="btn btn-sm">{{t("pgLangsRestore", "恢复")}}</button>
                         </form>
                         {{else}}
                         <form method="post" action="/admin/page-langs/exclude">
                             <input type="hidden" name="csrf_token" value="{{csrf}}">
                             <input type="hidden" name="pageId" value="{{.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">
-                            <button type="submit" class="btn btn-sm btn-danger">{{t("admin.page.langs.action.exclude", "排除")}}</button>
+                            <button type="submit" class="btn btn-sm btn-danger">{{t("pgLangsActExcl", "排除")}}</button>
                         </form>
                         {{end}}
                     </td>
@@ -118,16 +118,16 @@
             <input type="hidden" name="pageId" value="{{.PageID}}">
             <input type="hidden" name="lang" value="{{.Lang}}">
             <div class="filter-field">
-                <label for="pt-filter">{{t("admin.page_translations.filter_label", "筛选：")}}</label>
+                <label for="pt-filter">{{t("pgTrFilterLabel", "筛选：")}}</label>
                 <select class="form-select" id="pt-filter" name="filter" onchange="this.form.submit()">
-                    <option value="all"{{if activeFilter == "all"}} selected{{end}}>{{t("admin.page_translations.filter.all", "全部")}}</option>
-                    <option value="missing"{{if activeFilter == "missing"}} selected{{end}}>{{t("admin.page_translations.filter.missing", "只看缺失")}}</option>
-                    <option value="manual"{{if activeFilter == "manual"}} selected{{end}}>{{t("admin.page_translations.filter.manual", "只看人工")}}</option>
-                    <option value="ai"{{if activeFilter == "ai"}} selected{{end}}>{{t("admin.page_translations.filter.ai", "只看 AI 翻译")}}</option>
+                    <option value="all"{{if activeFilter == "all"}} selected{{end}}>{{t("pgTrFilterAll", "全部")}}</option>
+                    <option value="missing"{{if activeFilter == "missing"}} selected{{end}}>{{t("pgTrFilterMiss", "只看缺失")}}</option>
+                    <option value="manual"{{if activeFilter == "manual"}} selected{{end}}>{{t("pgTrFltManual", "只看人工")}}</option>
+                    <option value="ai"{{if activeFilter == "ai"}} selected{{end}}>{{t("pgTrFilterAi", "只看 AI 翻译")}}</option>
                 </select>
             </div>
             <div class="filter-actions">
-                <span class="text-mute text-sm">{{t("admin.page_translations.filter.count_prefix", "（当前显示 ")}}{{.RowCount}}{{t("admin.page_translations.filter.count_suffix", " 行）")}}</span>
+                <span class="text-mute text-sm">{{t("pgTrFltCountPre", "（当前显示 ")}}{{.RowCount}}{{t("pgTrFltCountSfx", " 行）")}}</span>
             </div>
         </form>
     </div>
@@ -137,11 +137,11 @@
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table data-table-wide tr-table">
                 <thead>
-                <tr><th>{{t("admin.page_translations.col.component", "组件")}}</th><th>{{t("admin.page_translations.col.field", "字段")}}</th><th>{{t("admin.page_translations.col.source", "原文")}}</th><th>{{t("admin.page_translations.col.target", "译文")}}</th><th>{{t("admin.page_translations.col.status", "状态")}}</th><th>{{t("admin.page_translations.col.origin", "来源")}}</th></tr>
+                <tr><th>{{t("pgTrColComp", "组件")}}</th><th>{{t("pgTrColField", "字段")}}</th><th>{{t("pgTrColSource", "原文")}}</th><th>{{t("pgTrColTarget", "译文")}}</th><th>{{t("pgTrColStatus", "状态")}}</th><th>{{t("pgTrColOrigin", "来源")}}</th></tr>
                 </thead>
                 <tbody>
                 <tr><td colspan="6" class="cell-wrap">
-                    {{emptyState(t("admin.page_translations.empty.title", "没有可翻译的行"))}}
+                    {{emptyState(t("pgTrEmptyTitle", "没有可翻译的行"))}}
                 </td></tr>
                 </tbody>
             </table>
@@ -158,33 +158,33 @@
         <input type="hidden" name="lang" value="{{.Lang}}">
 
         <section class="card list-card">
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}">
+            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgTrHeading", "多语言 · ")}}{{.PagePath}}">
             <table class="data-table data-table-wide tr-table">
                 <thead>
-                <tr><th>{{t("admin.page_translations.col.component", "组件")}}</th><th>{{t("admin.page_translations.col.field", "字段")}}</th><th>{{t("admin.page_translations.col.source", "原文")}}</th><th>{{t("admin.page_translations.col.target", "译文")}}</th><th>{{t("admin.page_translations.col.status", "状态")}}</th><th>{{t("admin.page_translations.col.origin", "来源")}}</th></tr>
+                <tr><th>{{t("pgTrColComp", "组件")}}</th><th>{{t("pgTrColField", "字段")}}</th><th>{{t("pgTrColSource", "原文")}}</th><th>{{t("pgTrColTarget", "译文")}}</th><th>{{t("pgTrColStatus", "状态")}}</th><th>{{t("pgTrColOrigin", "来源")}}</th></tr>
                 </thead>
                 <tbody>
                 {{range _, g := .Groups}}
                 <tr class="tr-group">
-                    <td colspan="6">{{g.Component}} <span class="text-mute text-sm">{{t("admin.page_translations.group_count_prefix", "（")}}{{len(g.Rows)}}{{t("admin.page_translations.group_count_suffix", " 条）")}}</span></td>
+                    <td colspan="6">{{g.Component}} <span class="text-mute text-sm">{{t("pgTrCountPrefix", "（")}}{{len(g.Rows)}}{{t("pgTrCountSuffix", " 条）")}}</span></td>
                 </tr>
                 {{range _, r := g.Rows}}
                 <tr>
                     <td class="tr-component"></td>
-                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{badge("mute", t("admin.page_translations.rich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br>{{yield badgeOpen(tone="info", tooltip=t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效"))}}{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}{{yield badgeClose()}}{{end}}</td>
+                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{badge("mute", t("pgTrRich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br>{{yield badgeOpen(tone="info", tooltip=t("pgTrOriginTitle", "全站共享文本：改动后所有使用该块的页面同步生效"))}}{{if r.Origin == "header"}}{{t("pgTrSrcHeader", "页眉块")}}{{else if r.Origin == "footer"}}{{t("pgTrSrcFooter", "页脚块")}}{{else if r.Origin == "block"}}{{t("pgTrOriginBlock", "全局块")}}{{end}}{{yield badgeClose()}}{{end}}</td>
                     <td class="tr-source">{{r.Source}}</td>
                     <td class="tr-target">
-                        <textarea class="form-textarea" name="rowTarget" rows="{{if r.Rich}}4{{else}}2{{end}}" maxlength="{{r.Limit}}" placeholder="{{t("admin.page_translations.target_placeholder", "填写译文（留空则不写入）")}}">{{r.Target}}</textarea>
+                        <textarea class="form-textarea" name="rowTarget" rows="{{if r.Rich}}4{{else}}2{{end}}" maxlength="{{r.Limit}}" placeholder="{{t("pgTrTargetHint", "填写译文（留空则不写入）")}}">{{r.Target}}</textarea>
                         <input type="hidden" name="rowContext" value="{{r.Context}}">
                         <input type="hidden" name="rowSource" value="{{r.Source}}">
                         <input type="hidden" name="rowHash" value="{{r.SourceHash}}">
-                        <span class="text-mute text-sm">{{t("admin.page_translations.limit_lead", "上限 ")}}{{r.Limit}}{{t("admin.page_translations.limit_unit", " 字节")}}{{if r.Rich}}{{t("admin.page_translations.limit_rich", "；富文本译文需保留 HTML 标签（形态与原文一致）")}}{{end}}</span>
+                        <span class="text-mute text-sm">{{t("pgTrLimitLead", "上限 ")}}{{r.Limit}}{{t("pgTrLimitUnit", " 字节")}}{{if r.Rich}}{{t("pgTrLimitRich", "；富文本译文需保留 HTML 标签（形态与原文一致）")}}{{end}}</span>
                     </td>
                     <td>
                         {{if r.Translated}}
-                        {{badge("success", t("admin.page_translations.status.translated", "已翻译"))}}
+                        {{badge("success", t("pgTrTranslated", "已翻译"))}}
                         {{else}}
-                        {{badge("warning", t("admin.page_translations.status.missing", "缺失"))}}
+                        {{badge("warning", t("pgTrStatusMiss", "缺失"))}}
                         {{end}}
                     </td>
                     <td>
@@ -201,10 +201,10 @@
                     <td></td>
                     <td colspan="5">
                         <details>
-                            <summary>↳ {{t("admin.page_translations.reuse_lead", "还用在另外 ")}}{{r.ReusePages}}{{t("admin.page_translations.reuse_tail", " 个页面（修改后全站同步生效）")}}</summary>
+                            <summary>↳ {{t("pgTrReuseLead", "还用在另外 ")}}{{r.ReusePages}}{{t("pgTrReuseTail", " 个页面（修改后全站同步生效）")}}</summary>
                             <div class="text-mute text-sm">
-                                {{t("admin.page_translations.reuse_occurrences_lead", "该文本在 ")}}{{r.ReuseTotal}}{{t("admin.page_translations.reuse_occurrences_tail", " 个页面出现：")}}{{range i, path := r.ReusePaths}}{{if i < 6}}{{if i > 0}}{{t("admin.page_translations.reuse.pathSeparator", "、")}}{{end}}{{path}}{{end}}{{end}}{{if len(r.ReusePaths) > 6}}{{t("admin.page_translations.reuse.moreSuffix", " 等页面")}}{{end}}<br>
-                                {{t("admin.page_translations.reuse_shared_lead", "共 1 个译文（context = ")}}{{r.Context}}{{t("admin.page_translations.reuse_shared_mid", "，lang = ")}}{{.Lang}}{{t("admin.page_translations.reuse_shared_tail", "）")}}
+                                {{t("pgReuseHitsLead", "该文本在 ")}}{{r.ReuseTotal}}{{t("pgReuseHitsTail", " 个页面出现：")}}{{range i, path := r.ReusePaths}}{{if i < 6}}{{if i > 0}}{{t("pgReusePathSep", "、")}}{{end}}{{path}}{{end}}{{end}}{{if len(r.ReusePaths) > 6}}{{t("pgReuseMoreSfx", " 等页面")}}{{end}}<br>
+                                {{t("pgReuseLead", "共 1 个译文（context = ")}}{{r.Context}}{{t("pgReuseMid", "，lang = ")}}{{.Lang}}{{t("pgReuseTail", "）")}}
                             </div>
                         </details>
                     </td>

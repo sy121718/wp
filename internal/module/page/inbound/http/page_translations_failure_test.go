@@ -123,7 +123,7 @@ func TestPageTranslationsLoadFailureReturns500(t *testing.T) {
 		"系统内部错误，请稍后重试",
 	}, nil)
 
-	emptyTitle := i18n.Translate("admin.page_translations.empty.title", "没有可翻译的行", "zh-CN")
+	emptyTitle := i18n.Translate("pgTrEmptyTitle", "没有可翻译的行", "zh-CN")
 	if strings.Contains(body, emptyTitle) {
 		t.Fatalf("取数失败时仍出现空态文案 %q（失败被显示成「没有数据」）：%s", emptyTitle, body)
 	}

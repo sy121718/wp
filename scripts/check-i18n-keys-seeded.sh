@@ -122,7 +122,7 @@ for scan_root in scan_roots:
     for path in walk(scan_root, ('.go', '.html', '.jet', '.js')):
         if path.endswith('_test.go') or os.sep + 'test' + os.sep in path:
             continue
-        # testdata/ 下是浏览器/组件测试的夹具页面（fixture.title 之类），不是产品界面文案：
+        # testdata/ 下是浏览器/组件测试的夹具页面（fxTtl 之类），不是产品界面文案：
         # 它们不该有、也不该被迫有 sys_i18n 词条。
         if os.sep + 'testdata' + os.sep in path:
             continue

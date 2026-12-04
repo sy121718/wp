@@ -94,7 +94,7 @@ func TestStalePagesDrawerMultiProjectKeepsColumnsAligned(t *testing.T) {
 func TestStalePagesDrawerShowsRebuildFailure(t *testing.T) {
 	note := "最近一次自动重建失败：构建 / 发布阶段（2026-09-29 16:20）"
 
-	failed := map[string]any{"Has": true, "StageKey": "admin.pages.impact.stage_build",
+	failed := map[string]any{"Has": true, "StageKey": "pgImpactBuild",
 		"StageFallback": "构建 / 发布阶段", "At": "2026-09-29 16:20"}
 	out := renderAdminEmptyProbe(t, "admin/partials/stale_pages_drawer.html", map[string]any{
 		"Rows": []map[string]any{

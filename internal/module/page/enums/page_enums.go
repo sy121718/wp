@@ -11,47 +11,47 @@ import (
 const (
 	ErrActionTargetInUse = "ErrActTgtInUse"
 
-	ErrPageLangExcluded = "ErrPageLangExcluded"
+	ErrPageLangExcluded = "ErrPageLangExcl"
 
-	ErrCannotExcludeDefaultLang = "ErrCannotExcludeDefaultLang"
+	ErrCannotExcludeDefaultLang = "ErrKeepDefLang"
 
-	ErrLangAlreadyExcluded = "ErrLangAlreadyExcluded"
+	ErrLangAlreadyExcluded = "ErrLangExclDup"
 
-	ErrLangNotExcluded = "ErrLangNotExcluded"
+	ErrLangNotExcluded = "ErrLangNotExcl"
 	ErrInvalidParam    = "ErrInvalidParam"
 	ErrPageNotFound    = "ErrPageNotFound"
-	ErrProjectNotFound = "ErrProjectNotFound"
+	ErrProjectNotFound = "ErrProjMissing"
 
-	ErrProjectRequired      = "ErrProjectRequired"
+	ErrProjectRequired      = "ErrProjRequired"
 	ErrInvalidKind          = "ErrInvalidKind"
-	ErrInvalidDocument      = "ErrInvalidDocument"
+	ErrInvalidDocument      = "ErrBadDocument"
 	ErrInvalidPath          = "ErrInvalidPath"
-	ErrDraftVersionConflict = "ErrDraftVersionConflict"
+	ErrDraftVersionConflict = "ErrDraftClash"
 	ErrPathOccupied         = "ErrPathOccupied"
 
-	ErrRevisionNotFound = "ErrRevisionNotFound"
+	ErrRevisionNotFound = "ErrRevisionMiss"
 
-	ErrBlueprintUnavailable = "ErrBlueprintUnavailable"
+	ErrBlueprintUnavailable = "ErrBlueprintNA"
 
-	ErrBlueprintInvalid   = "ErrBlueprintInvalid"
-	ErrNoStagedArtifact   = "ErrNoStagedArtifact"
-	ErrRollbackTargetMiss = "ErrRollbackTargetMiss"
-	ErrRebuildRequired    = "ErrRebuildRequired"
+	ErrBlueprintInvalid   = "ErrBlueprintBad"
+	ErrNoStagedArtifact   = "ErrNoStagedArtf"
+	ErrRollbackTargetMiss = "ErrRevertNoTgt"
+	ErrRebuildRequired    = "ErrRebuildNeed"
 
 	ErrInputMoved = "ErrInputMoved"
 
-	ErrRebuildOverloaded = "ErrRebuildOverloaded"
+	ErrRebuildOverloaded = "ErrRebuildBusy"
 
 	ErrInvalidSlot  = "ErrInvalidSlot"
 	ErrSlotPageMiss = "ErrSlotPageMiss"
 
-	ErrRedirectUnavailable = "ErrRedirectUnavailable"
-	ErrRedirectNotFound    = "ErrRedirectNotFound"
-	ErrRedirectOccupied    = "ErrRedirectOccupied"
-	ErrRedirectTargetMiss  = "ErrRedirectTargetMiss"
+	ErrRedirectUnavailable = "ErrRedirectNA"
+	ErrRedirectNotFound    = "ErrRedirMissing"
+	ErrRedirectOccupied    = "ErrRedirTaken"
+	ErrRedirectTargetMiss  = "ErrRedirTgtMiss"
 	ErrRedirectLoop        = "ErrRedirectLoop"
 
-	ErrRedirectConflict = "ErrRedirectConflict"
+	ErrRedirectConflict = "ErrRedirClash"
 
 	// ErrBatchReject 是多项批量删除被整体拒绝时的公共主消息；
 	// 单条请求仍给该条的具体业务原因。
@@ -63,34 +63,34 @@ const (
 	MsgPageDeleted     = "MsgPageDeleted"
 	MsgDraftSaved      = "MsgDraftSaved"
 	MsgPageDetail      = "MsgPageDetail"
-	MsgRevisionsListed = "MsgRevisionsListed"
+	MsgRevisionsListed = "MsgRevListed"
 	MsgBuildReady      = "MsgBuildReady"
 	MsgPublished       = "MsgPublished"
 	MsgRollbackDone    = "MsgRollbackDone"
 	MsgURLUpdated      = "MsgURLUpdated"
-	MsgSiteSlotBound   = "MsgSiteSlotBound"
-	MsgSiteSlotUnbound = "MsgSiteSlotUnbound"
-	MsgRedirectCreated = "MsgRedirectCreated"
-	MsgRedirectDeleted = "MsgRedirectDeleted"
-	MsgRedirectMerged  = "MsgRedirectMerged"
+	MsgSiteSlotBound   = "MsgSlotBound"
+	MsgSiteSlotUnbound = "MsgSlotUnbound"
+	MsgRedirectCreated = "MsgRedirCreated"
+	MsgRedirectDeleted = "MsgRedirDeleted"
+	MsgRedirectMerged  = "MsgRedirMerged"
 )
 
 const (
-	BulkPageNoneSelected = "page.bulk.pageNoneSelected"
-	BulkPageAllDeleted   = "page.bulk.pageAllDeleted"
-	BulkPageAllSkipped   = "page.bulk.pageAllSkipped"
-	BulkPagePartial      = "page.bulk.pagePartial"
+	BulkPageNoneSelected = "pgBulkPgNoneSel"
+	BulkPageAllDeleted   = "pgBulkDeleted"
+	BulkPageAllSkipped   = "pgBulkSkipped"
+	BulkPagePartial      = "pgBulkPgPartial"
 
-	BulkPageMissingID = "page.bulk.pageMissingID"
+	BulkPageMissingID = "pgBulkPgMissID"
 
-	PageFormProjectNameRequired = "page.form.projectNameRequired"
+	PageFormProjectNameRequired = "pgProjNameReq"
 
-	PageFormPathRequired = "page.form.pathRequired"
+	PageFormPathRequired = "pgFormPathNeed"
 
-	BulkRedirectNoneSelected = "page.bulk.redirectNoneSelected"
-	BulkRedirectAllDeleted   = "page.bulk.redirectAllDeleted"
-	BulkRedirectAllSkipped   = "page.bulk.redirectAllSkipped"
-	BulkRedirectPartial      = "page.bulk.redirectPartial"
+	BulkRedirectNoneSelected = "redirNonePicked"
+	BulkRedirectAllDeleted   = "redirAllDeleted"
+	BulkRedirectAllSkipped   = "redirAllSkipped"
+	BulkRedirectPartial      = "pgBulkRedirPart"
 )
 
 const MsgInternalError = response.InternalKey

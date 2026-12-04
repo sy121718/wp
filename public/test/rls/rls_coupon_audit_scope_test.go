@@ -101,10 +101,10 @@ func TestRLS_CouponAuditRequiresProject(t *testing.T) {
 
 	m := ordermodel.NewCouponModel(db)
 	if _, err := m.CountCoupons(ctx, "  "); !errors.Is(err, ordermodel.ErrProjectRequired) {
-		t.Fatalf("缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("缺工程应 ErrProjRequired，实际 %v", err)
 	}
 	if _, err := m.ListCountMismatches(ctx, "", 10); !errors.Is(err, ordermodel.ErrProjectRequired) {
-		t.Fatalf("缺工程应 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("缺工程应 ErrProjRequired，实际 %v", err)
 	}
 }
 

@@ -3,8 +3,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/media_field.html"}}
-{{block pageTitle()}}{{t("admin.article.new.heading", "新建文章")}}{{end}}
-{{block topbarTitle()}}{{t("admin.article.new.heading", "新建文章")}}{{end}}
+{{block pageTitle()}}{{t("artNewHeading", "新建文章")}}{{end}}
+{{block topbarTitle()}}{{t("artNewHeading", "新建文章")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{form := .Form}}
@@ -13,10 +13,10 @@
 <div class="stack article-new-page">
     <header class="page-head">
         <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.article.new.heading", "新建文章"))}}
+            {{include "../partials/page_title.html" map("title", t("artNewHeading", "新建文章"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/articles">{{t("admin.article.edit.backToList", "← 返回列表")}}</a>
+            <a class="btn btn-ghost" href="/admin/articles">{{t("artBackToList", "← 返回列表")}}</a>
         </div>
     </header>
 
@@ -32,46 +32,46 @@
         <section class="card card-body">
             <div class="form-grid">
                 <div class="form-field">
-                    <label class="form-label req" for="article-title">{{t("admin.article.edit.titleLabel", "标题")}}</label>
+                    <label class="form-label req" for="article-title">{{t("artTitleLabel", "标题")}}</label>
                     <input class="form-input" id="article-title" type="text" name="title"
-                           value="{{form.Title}}" placeholder="{{t("admin.article.new.titlePlaceholder", "文章标题")}}" required>
+                           value="{{form.Title}}" placeholder="{{t("artNewTitleHint", "文章标题")}}" required>
                 </div>
                 <div class="form-field">
-                    <label class="form-label req" for="article-slug">{{t("admin.article.edit.slugLabel", "路径（slug）")}}</label>
+                    <label class="form-label req" for="article-slug">{{t("artSlugLabel", "路径（slug）")}}</label>
                     <input class="form-input" id="article-slug" type="text" name="slug"
                            value="{{form.Slug}}" placeholder="hello-world" required>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="article-category">{{t("admin.media.col.category", "分类")}}</label>
+                    <label class="form-label" for="article-category">{{t("medColCategory", "分类")}}</label>
                     <input class="form-input" id="article-category" type="text" name="category"
                            value="{{form.Category}}" maxlength="100">
                 </div>
                 <div class="form-field form-field--wide">
-                    <label class="form-label" for="article-excerpt">{{t("admin.article.edit.excerptLabel", "摘要")}}</label>
+                    <label class="form-label" for="article-excerpt">{{t("artExcerptLabel", "摘要")}}</label>
                     <textarea class="form-input" id="article-excerpt" name="excerpt" rows="2"
-                              placeholder="{{t("admin.article.edit.excerptPlaceholder", "列表卡片上显示的一句话")}}">{{form.Excerpt}}</textarea>
+                              placeholder="{{t("artExcerptHint", "列表卡片上显示的一句话")}}">{{form.Excerpt}}</textarea>
                 </div>
             </div>
         </section>
 
         <section class="card card-body">
-            <h2>{{t("admin.article.edit.coverLabel", "封面图")}}</h2>
+            <h2>{{t("artCoverLabel", "封面图")}}</h2>
             <div data-media-with-alt>
                 {{yield mediaField(field="featuredImage", key="article-new", value=form.FeaturedImage,
-                    pickLabel=t("admin.common.media.pick", "媒体库"),
-                    clearLabel=t("admin.common.media.clear", "清除"))}}
+                    pickLabel=t("uiPickMedia", "媒体库"),
+                    clearLabel=t("uiClearMedia", "清除"))}}
                 <label class="form-label" for="article-cover-alt">{{t("artCoverAlt", "封面替代文字")}}</label>
                 <input class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" value="{{form.FeaturedImageAlt}}" data-media-alt>
             </div>
         </section>
 
         <section class="card card-body">
-            <h2>{{t("admin.article.edit.contentLabel", "内容")}}</h2>
-            <label class="sr-only" for="rich-body-article-new">{{t("admin.article.edit.contentLabel", "内容")}}</label>
+            <h2>{{t("artContentLabel", "内容")}}</h2>
+            <label class="sr-only" for="rich-body-article-new">{{t("artContentLabel", "内容")}}</label>
             {{yield richEditor(field="body", key="article-new", value=form.Body)}}
         </section>
 
-        {{include "../partials/form_actions.html" map("form", "article-new-form", "cancelHref", "/admin/articles", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("admin.article.new.submit", "保存并继续编辑"), "allowed", true)}}
+        {{include "../partials/form_actions.html" map("form", "article-new-form", "cancelHref", "/admin/articles", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("artNewSubmit", "保存并继续编辑"), "allowed", true)}}
     </form>
 </div>
 <script src="/static/vendor/trix/trix.umd.min.js"></script>

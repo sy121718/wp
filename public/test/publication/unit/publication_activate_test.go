@@ -212,8 +212,8 @@ func TestPublicationActivateConcurrentSamePath(t *testing.T) {
 			rawErr++
 		}
 	}
-	t.Logf("并发失败者: %d 个业务错误 ErrRouteOccupied，%d 个非业务错误（原始 DB 错误）", bizErr, rawErr)
+	t.Logf("并发失败者: %d 个业务错误 ErrRouteTaken，%d 个非业务错误（原始 DB 错误）", bizErr, rawErr)
 	if rawErr > 0 {
-		t.Logf("并发唯一约束竞争已复现：部分失败者拿到原始 DB 错误而非 ErrRouteOccupied")
+		t.Logf("并发唯一约束竞争已复现：部分失败者拿到原始 DB 错误而非 ErrRouteTaken")
 	}
 }

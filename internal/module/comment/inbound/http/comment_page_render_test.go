@@ -102,7 +102,7 @@ func thCount(body string) int {
 func pageFixture() *stubCommentSvc {
 	return &stubCommentSvc{
 		types: []commentdto.EntityType{
-			{Type: "article", Key: "admin.article.list.heading", Label: "文章"},
+			{Type: "article", Key: "artsHeading", Label: "文章"},
 			{Type: "product", Key: "trTypeProd", Label: "商品"},
 		},
 		res: &commentdto.AdminListResp{

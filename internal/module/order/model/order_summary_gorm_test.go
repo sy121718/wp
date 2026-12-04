@@ -55,7 +55,7 @@ func TestSummaryByRangeCountsAllStatusesButSummsOnlyPaidOnes(t *testing.T) {
 	}
 
 	if _, err := m.SummaryByRange(context.Background(), "", from, to); err == nil {
-		t.Error("空 projectID 应当报 ErrProjectRequired")
+		t.Error("空 projectID 应当报 ErrProjRequired")
 	}
 
 	if _, err := m.SummaryByRange(context.Background(), projectID, time.Time{}, to); err == nil {

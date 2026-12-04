@@ -314,7 +314,7 @@ func TestTransferUnknownAttachmentRollsBack(t *testing.T) {
 	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
 		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1, 999},
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)) {
-		t.Fatalf("凭证不存在应报 ErrAttachmentNotFound，实际 %v", err)
+		t.Fatalf("凭证不存在应报 ErrAttMissing，实际 %v", err)
 	}
 	if got := f.attachmentsOf(t, created.ID, "ship"); got != 0 {
 		t.Fatalf("被拒的出货不该留下凭证行，实际 %d 条", got)

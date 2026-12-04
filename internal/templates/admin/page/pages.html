@@ -5,8 +5,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
-{{block pageTitle()}}{{t("admin.pages.list_heading", "页面列表")}}{{end}}
-{{block topbarTitle()}}{{t("admin.pages.list_heading", "页面列表")}}{{end}}
+{{block pageTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
+{{block topbarTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -21,22 +21,22 @@
 <div class="stack">
 
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{t("admin.pages.last_error", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    <p class="badge badge-warning" role="alert">{{t("pgListLastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
     {{end}}{{end}}
 
     {* 只在有待收敛回执时提示；正常状态不再占一行。 *}
     {{if isset(.ReceiptKnown) && .ReceiptKnown}}{{if .ReceiptAlert}}
     <p class="badge badge-warning" role="status">
-        {{t("admin.pages.receipts.pending", "待收敛发布回执")}}：{{if isset(.ReceiptPending)}}{{.ReceiptPending}}{{end}}
-        {{if isset(.ReceiptOldest)}}{{if .ReceiptOldest != ""}}· {{t("admin.pages.receipts.oldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}{{end}}
-        {{if isset(.ReceiptLastConverge)}}{{if .ReceiptLastConverge}}· {{t("admin.pages.receipts.last_converge", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}{{end}}
-        · {{t("admin.pages.receipts.action", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。")}}
+        {{t("pgRcptPending", "待收敛发布回执")}}：{{if isset(.ReceiptPending)}}{{.ReceiptPending}}{{end}}
+        {{if isset(.ReceiptOldest)}}{{if .ReceiptOldest != ""}}· {{t("pgRcptOldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}{{end}}
+        {{if isset(.ReceiptLastConverge)}}{{if .ReceiptLastConverge}}· {{t("pgRcptLastSync", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}{{end}}
+        · {{t("pgRcptAction", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。")}}
     </p>
     {{end}}{{end}}
 
     {{if isset(stale)}}{{if stale.Available}}{{if stale.Total}}
     <p class="page-sub">
-        <a class="badge badge-warning" href="/admin/pages/stale">{{t("admin.pages.impact.heading", "全站待重建")}}：{{stale.Total}}{{t("admin.pages.impact.count_tail", " 个页面有更新未发布")}}</a>
+        <a class="badge badge-warning" href="/admin/pages/stale">{{t("pgImpactHeading", "全站待重建")}}：{{stale.Total}}{{t("pgImpactNumTail", " 个页面有更新未发布")}}</a>
     </p>
     {{end}}{{end}}{{end}}
 
@@ -45,7 +45,7 @@
             <form class="filter-fields" method="get" action="/admin/pages">
                 {{if len(.Projects) > 1}}
                 <div class="filter-field">
-                    <label for="project-filter">{{t("admin.pages.filter_project", "站点工程")}}</label>
+                    <label for="project-filter">{{t("pgListFilterPrj", "站点工程")}}</label>
                     <select class="form-select" id="project-filter" name="project">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
@@ -57,16 +57,16 @@
                 {{end}}
                 {{if langFilter}}
                 <div class="filter-field">
-                    <label for="lang-filter">{{t("admin.pages.filter_lang", "语言")}}</label>
+                    <label for="lang-filter">{{t("pgListFltLang", "语言")}}</label>
                     <select class="form-select" id="lang-filter" name="lang">
-                        <option value="">{{t("admin.pages.filter_lang_all", "全部语言")}}</option>
+                        <option value="">{{t("pgListLangAll", "全部语言")}}</option>
                         {{range _, o := .LangOptions}}
                         <option value="{{o.Value}}"{{if o.Active}} selected{{end}}>{{o.Label}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="lang-state-filter">{{t("admin.pages.filter_lang_state", "产出状态")}}</label>
+                    <label for="lang-state-filter">{{t("pgListLangState", "产出状态")}}</label>
                     <select class="form-select" id="lang-state-filter" name="state">
                         {{range _, o := .LangStateOptions}}
                         <option value="{{o.Value}}"{{if o.Active}} selected{{end}}>{{t(o.Key, o.Fallback)}}</option>
@@ -75,22 +75,22 @@
                 </div>
                 {{end}}
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{t("admin.pages.filter_submit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("admin.pages.filter_reset", "重置")}}</a>
+                    <button type="submit" class="btn btn-sm">{{t("pgListFltSubmit", "筛选")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("pgListFltReset", "重置")}}</a>
                 </div>
             </form>
         {{yield listFilterClose()}}
         {{end}}
 
-        {{yield listCardOpen(title=t("admin.pages.list_heading", "页面列表"))}}
+        {{yield listCardOpen(title=t("pgListListHead", "页面列表"))}}
             {{if canCreateProject}}
-            <a class="btn btn-sm" href="/admin/projects/new">{{t("admin.pages.create_project_heading", "新建站点工程")}}</a>
+            <a class="btn btn-sm" href="/admin/projects/new">{{t("pgProjNewTitle", "新建站点工程")}}</a>
             {{end}}
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
-            <a class="btn btn-sm btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("admin.pages.create_page_heading", "新建页面")}}</a>
+            <a class="btn btn-sm btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
             {{end}}
-            <a class="btn btn-sm btn-ghost" href="/admin/page-translation-misses?project={{selectedProject}}">{{t("admin.pages.action.translation_misses", "缺译报告")}}</a>
+            <a class="btn btn-sm btn-ghost" href="/admin/page-translation-misses?project={{selectedProject}}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
             {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
@@ -98,32 +98,32 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             {{if canDelete}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admin.pages.bulk_delete_confirm", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
+                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.pages.table_aria", "页面列表")}}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgListTableAria", "页面列表")}}">
             <table class="data-table">
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("admin.pages.col.path", "路径")}}</th><th>{{t("admin.pages.col.kind", "类型")}}</th><th>{{t("admin.pages.col.status", "状态")}}</th><th>{{t("admin.pages.col.version", "草稿版本")}}</th><th>{{t("admin.pages.col.updated_at", "更新时间")}}</th><th class="col-actions">{{t("admin.pages.col.actions", "操作")}}</th></tr>
+                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("pgListColPath", "路径")}}</th><th>{{t("pgListColKind", "类型")}}</th><th>{{t("pgListColStatus", "状态")}}</th><th>{{t("pgListColVer", "草稿版本")}}</th><th>{{t("pgListUpdatedAt", "更新时间")}}</th><th class="col-actions">{{t("pgListActions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Pages) == 0}}
                 <tr><td colspan="7" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if isset(.FilteredLang) && .FilteredLang}}
-                        <p class="empty-title">{{t("admin.pages.empty_lang_title", "这个语言下没有符合状态的页面")}}</p>
+                        <p class="empty-title">{{t("pgNoLangTitle", "这个语言下没有符合状态的页面")}}</p>
                         {{else if isset(.FilteredProject) && .FilteredProject}}
-                        <p class="empty-title">{{t("admin.pages.empty_project_title", "这个站点工程还没有页面")}}</p>
+                        <p class="empty-title">{{t("pgListNilPrjTtl", "这个站点工程还没有页面")}}</p>
                         <div class="empty-actions">
-                            {{if canCreatePage}}<a class="btn btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("admin.pages.create_page_heading", "新建页面")}}</a>{{end}}
-                            <a class="btn" href="/admin/pages">{{t("admin.pages.filter_reset", "重置")}}</a>
+                            {{if canCreatePage}}<a class="btn btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("pgCreateHeading", "新建页面")}}</a>{{end}}
+                            <a class="btn" href="/admin/pages">{{t("pgListFltReset", "重置")}}</a>
                         </div>
                         {{else}}
-                        <p class="empty-title">{{t("admin.pages.empty.title", "还没有页面")}}</p>
+                        <p class="empty-title">{{t("pgListEmptyTtl", "还没有页面")}}</p>
                         {{if len(.Projects) == 0}}
                         {{if !isset(.Err) || (.Err.Key == "" && .Err.Fallback == "")}}
                         {{if canCreateProject}}
-                        <div class="empty-actions"><a class="btn btn-primary" href="/admin/projects/new">{{t("admin.pages.create_project_submit", "创建工程")}}</a></div>
+                        <div class="empty-actions"><a class="btn btn-primary" href="/admin/projects/new">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
                         {{end}}
                         {{end}}
                         {{else}}
@@ -141,10 +141,10 @@
                     <td>{{p.Kind}}</td>
                     <td>
                         {{if p.Active}}
-                        {{badge("success", t("admin.pages.status.published", "已发布"))}}
-                        {{if p.Stale}}{{badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{end}}
-                        {{else if p.Staged}}{{badge("info", t("admin.pages.status.staged", "已暂存待发布"))}}
-                        {{else}}{{badge("mute", t("admin.pages.status.draft", "草稿"))}}{{end}}
+                        {{badge("success", t("pgListStatusPub", "已发布"))}}
+                        {{if p.Stale}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{end}}
+                        {{else if p.Staged}}{{badge("info", t("pgListStaged", "已暂存待发布"))}}
+                        {{else}}{{badge("mute", t("pgListDraft", "草稿"))}}{{end}}
                         {{if isset(p.LangScope) && p.LangScope != ""}}
                         {{langBadge := "mute"}}{{if p.LangScope == "excluded"}}{{langBadge = "warn"}}{{else if p.LangScope == "published"}}{{langBadge = "ok"}}{{end}}
                         {{badge(langBadge, selectedLang + " · " + t(p.LangStatusKey, p.LangStatusFb))}}
@@ -153,14 +153,14 @@
                     <td>v{{p.Version}}</td>
                     <td class="text-mute text-sm">{{dateTime(p.UpdatedAt)}}</td>
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="/workbench?id={{p.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a>
+                        <a class="btn btn-sm" href="/workbench?id={{p.ID}}">{{t("pgListActEdit", "编辑")}}</a>
                         {{openPath := ""}}{{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
                         {{if selectedLang != ""}}{{openPath = ""}}{{if isset(p.Publications)}}{{range _, pub := p.Publications}}{{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}{{end}}{{end}}{{end}}
-                        <a class="btn btn-sm btn-ghost" href="{{if openPath != ""}}{{openPath}}{{else}}/workbench/preview?id={{p.ID}}{{end}}" target="_blank">{{t("admin.pages.action.open", "打开页面")}}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{if openPath != ""}}{{openPath}}{{else}}/workbench/preview?id={{p.ID}}{{end}}" target="_blank">{{t("pgListActOpen", "打开页面")}}</a>
                         {{if openPath != "" && canReadInbox}}
                         <a class="btn btn-sm btn-ghost" href="/admin/pages/form-inbox?pageId={{p.ID}}&amp;locale={{selectedLang}}">{{t("formInbox", "表单收件")}}</a>
                         {{end}}
-                        <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{p.ID}}">{{t("admin.pages.action.translations", "多语言")}}</a>
+                        <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{p.ID}}">{{t("pgListActionTrs", "多语言")}}</a>
                         {{if canDelete}}
                         <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                         {{end}}
@@ -177,7 +177,7 @@
     {{range _, p := .Pages}}
     {{if canDelete}}
     <form id="page-del-{{p.ID}}" class="hidden-form" method="post" action="/admin/pages/delete?project={{selectedProject}}"
-          data-confirm="{{t("admin.pages.list.delete_confirm_prefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("admin.pages.list.delete_confirm_suffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}" data-confirm-danger>
+          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{p.ID}}">
     </form>

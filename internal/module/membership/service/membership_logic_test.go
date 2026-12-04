@@ -150,7 +150,7 @@ func TestNormalizeEntitlements(t *testing.T) {
 
 func TestParameterValidation(t *testing.T) {
 	if err := requireProject("  "); err == nil || err.Error() != membershipenums.ErrProjectRequired {
-		t.Errorf("空工程应报 ErrProjectRequired，实际 %v", err)
+		t.Errorf("空工程应报 ErrProjRequired，实际 %v", err)
 	}
 	if err := requireUser(0); err == nil || err.Error() != membershipenums.ErrUserRequired {
 		t.Errorf("user_id=0 应报 ErrUserRequired，实际 %v", err)

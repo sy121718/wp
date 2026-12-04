@@ -61,7 +61,7 @@ func TestBlockSaveRejectsStaleVersion(t *testing.T) {
 		t.Fatal("过期版本保存必须被拒（否则就是覆盖式保存，别人的编辑静默丢失）")
 	}
 	if !errors.Is(err, blockcontract.ErrBlockVersionConflict) {
-		t.Fatalf("应是 ErrBlockVersionConflict，实际 %v", err)
+		t.Fatalf("应是 ErrBlkVerClash，实际 %v", err)
 	}
 	status, ok := facing.StatusOf(err)
 	if !ok || status != http.StatusConflict {

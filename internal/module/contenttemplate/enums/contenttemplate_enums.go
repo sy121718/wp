@@ -9,26 +9,26 @@ import (
 )
 
 const (
-	ErrDraftVersionConflict = "ErrDraftVersionConflict"
-	MsgCreateSuccess        = "MsgCreateSuccess"
-	MsgUpdateSuccess        = "MsgUpdateSuccess"
+	ErrDraftVersionConflict = "ErrDraftClash"
+	MsgCreateSuccess        = "MsgCreateOk"
+	MsgUpdateSuccess        = "MsgUpdateOk"
 	MsgListSuccess          = "MsgListSuccess"
-	MsgDetailSuccess        = "MsgDetailSuccess"
+	MsgDetailSuccess        = "MsgDetailOk"
 
 	ErrInvalidParam = "ErrInvalidParam"
 	ErrNotFound     = "ErrNotFound"
 
-	ErrTemplateInUse = "ErrTemplateInUse"
+	ErrTemplateInUse = "ErrTplInUse"
 
-	ErrStructureTemplateInUse = "ErrStructureTemplateInUse"
+	ErrStructureTemplateInUse = "ErrStructInUse"
 	ErrInvalidType            = "ErrInvalidType"
 	ErrDataInvalid            = "ErrDataInvalid"
 
-	ErrFieldBindingInvalid = "ErrFieldBindingInvalid"
+	ErrFieldBindingInvalid = "ErrFieldBindBad"
 
-	ErrProjectRequired = "ErrProjectRequired"
+	ErrProjectRequired = "ErrProjRequired"
 
-	ErrProjectNotFound = "ErrProjectNotFound"
+	ErrProjectNotFound = "ErrProjMissing"
 
 	// ErrBulkRejected 是多项删除被整体拒绝时的公共主消息；
 	// 单条删除取该条的具体业务原因，不进这句话。
@@ -59,7 +59,7 @@ func ErrDetail(key, detail string) error {
 }
 
 const (
-	ImpactLoadFailed = "admin.content.templates.impact.loadFailed"
+	ImpactLoadFailed = "tplImpactFail"
 
 	// 引用面提示的其余两类事实：能力未装配、部分文档无法解析。
 	// 它们与 ImpactLoadFailed 一样是**页面提示句**，key 归词库、兜底是消息事实；
@@ -75,7 +75,7 @@ const (
 	HintNoArticle      = "ctHintNoArt"
 	HintEntityTypeMiss = "ctHintEntMiss"
 
-	Heading = "admin.content.templates.heading"
+	Heading = "tplHeading"
 )
 
 func DraftVersionConflict() error { return facing.WithStatus(Err(ErrDraftVersionConflict), 409) }

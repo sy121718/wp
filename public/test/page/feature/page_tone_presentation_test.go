@@ -56,8 +56,8 @@ func TestRedirectStatsToneFromCounts(t *testing.T) {
 		{"有成环 → 成环危险色、多跳仍中性", 0, 2, "mute", "danger"},
 		{"计数为负（读不到）→ 仍中性", -1, -5, "mute", "mute"},
 	}
-	multiHopLabel := pageToneLabel("admin.redirect.stat.multihop", "多跳")
-	loopLabel := pageToneLabel("admin.redirect.stat.loop", "成环")
+	multiHopLabel := pageToneLabel("redirStatChain", "多跳")
+	loopLabel := pageToneLabel("redirStatLoop", "成环")
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			code, body := pageToneRender(t, "admin/page/page_redirects", pageToneRedirectData(tc.multiHop, tc.loop))

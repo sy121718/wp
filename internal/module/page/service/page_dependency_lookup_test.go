@@ -12,7 +12,7 @@ import (
 func TestNormalizeDependencyLookup(t *testing.T) {
 	for _, projectID := range []string{"", " ", "	"} {
 		if _, _, _, err := normalizeDependencyLookup(projectID, "content_template", "content_template:t1"); !errors.Is(err, ErrProjectRequired) {
-			t.Fatalf("工程 id=%q 应返回 ErrProjectRequired（空工程不得退化成「不限工程」），实际 %v", projectID, err)
+			t.Fatalf("工程 id=%q 应返回 ErrProjRequired（空工程不得退化成「不限工程」），实际 %v", projectID, err)
 		}
 	}
 
@@ -66,7 +66,7 @@ func TestFindPagesByDependencyScopeAndEmptyKey(t *testing.T) {
 	ctx := context.Background()
 
 	if _, err := svc.FindPagesByDependency(ctx, "", "content_template", "content_template:t1"); !errors.Is(err, ErrProjectRequired) {
-		t.Fatalf("空工程 id 应返回 ErrProjectRequired，实际 %v", err)
+		t.Fatalf("空工程 id 应返回 ErrProjRequired，实际 %v", err)
 	}
 	for _, c := range []struct{ kind, key string }{{"", ""}, {"content_template", ""}, {"", "content_template:t1"}} {
 		refs, err := svc.FindPagesByDependency(ctx, "p1", c.kind, c.key)

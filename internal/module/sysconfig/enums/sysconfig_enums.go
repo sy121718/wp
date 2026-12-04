@@ -7,7 +7,7 @@ const (
 
 	MsgListSuccess = "MsgListSuccess"
 
-	MsgDetailSuccess = "MsgDetailSuccess"
+	MsgDetailSuccess = "MsgDetailOk"
 )
 
 const (

@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	MsgCreateSuccess = "MsgCreateSuccess"
-	MsgUpdateSuccess = "MsgUpdateSuccess"
-	MsgDeleteSuccess = "MsgDeleteSuccess"
+	MsgCreateSuccess = "MsgCreateOk"
+	MsgUpdateSuccess = "MsgUpdateOk"
+	MsgDeleteSuccess = "MsgDeleteOk"
 	MsgListSuccess   = "MsgListSuccess"
-	MsgDetailSuccess = "MsgDetailSuccess"
+	MsgDetailSuccess = "MsgDetailOk"
 
 	MsgReceiptSuccess = "MsgReceiptSuccess"
 )

@@ -14,9 +14,9 @@ const (
 func RebuildStageLabel(stage string) (key, fallback string) {
 	switch stage {
 	case RebuildStagePlan:
-		return "admin.pages.impact.stage_plan", "计划阶段（站点语言清单或旧发布范围读不到）"
+		return "pgImpactPlan", "计划阶段（站点语言清单或旧发布范围读不到）"
 	case RebuildStageBuild:
-		return "admin.pages.impact.stage_build", "构建 / 发布阶段"
+		return "pgImpactBuild", "构建 / 发布阶段"
 	default:
 		return "", stage
 	}
@@ -51,11 +51,11 @@ func LangStatusParse(raw, fallback string) string {
 func LangStatusLabel(status string) (key, fallback string) {
 	switch status {
 	case LangStatusExcluded:
-		return "admin.page.langs.status.excluded", "已排除（不产出）"
+		return "pgLangsExcl", "已排除（不产出）"
 	case LangStatusPublished:
-		return "admin.page.langs.status.published", "已发布"
+		return "pgLangsPub", "已发布"
 	default:
-		return "admin.page.langs.status.draft", "未发布"
+		return "pgLangsDraft", "未发布"
 	}
 }
 
@@ -68,11 +68,11 @@ const (
 func RedirectResultLabel(code string) (key, fallback string) {
 	switch code {
 	case RedirectResultCreated:
-		return "admin.redirect.ok.created", "重定向已新增。"
+		return "redirOkCreated", "重定向已新增。"
 	case RedirectResultDeleted:
-		return "admin.redirect.ok.deleted", "重定向已删除。"
+		return "redirOkDeleted", "重定向已删除。"
 	case RedirectResultMerged:
-		return "admin.redirect.ok.merged", "重定向链已合并为直达。"
+		return "redirOkMerged", "重定向链已合并为直达。"
 	default:
 		return "", code
 	}

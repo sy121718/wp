@@ -36,7 +36,7 @@ type View struct {
 	max   int
 }
 
-const TextKeyLabel = "site.component.rating.label"
+const TextKeyLabel = "siteRatingLabel"
 
 const textFallbackLabel = "评分 %s / %s"
 

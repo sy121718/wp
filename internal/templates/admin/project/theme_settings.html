@@ -6,24 +6,24 @@
     + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
-{{block topbarTitle()}}{{ t("admin.theme_settings.heading", "主题设置：") }}{{.ThemeName}}{{end}}
+{{block topbarTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {{block body()}}
 
 <div class="stack theme-settings-page">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("admin.theme_settings.heading", "主题设置：") }}{{.ThemeName}}</h1>
+                <h1>{{ t("themeHead", "主题设置：") }}{{.ThemeName}}</h1>
                             </div>
         </div>
         <div class="page-actions">
-            <a class="btn" href="/admin/themes?project={{.ProjectID}}">{{ t("admin.theme_settings.back", "返回列表") }}</a>
+            <a class="btn" href="/admin/themes?project={{.ProjectID}}">{{ t("themeBack", "返回列表") }}</a>
             {* 页头主行动：本页 52 个字段、2.2 屏，保存按钮原先只落在表单底部
                （实测 saveBtnTop=2.12 屏、滚 1.21 屏才够得着）—— 改一个颜色要先把页面拉到底。
                用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
-            <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ t("admin.theme_settings.save", "保存并应用到该主题页面") }}</button>
+            <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
         </div>
     </header>
 
@@ -61,7 +61,7 @@
             <details class="section-fold" open>
                 <summary>
                     <span class="fold-title">{{t(g.TitleKey, g.TitleFallback)}}</span>
-                    <span class="fold-note">{{len(g.Fields)}} {{ t("admin.theme_settings.group_items", "项") }}</span>
+                    <span class="fold-note">{{len(g.Fields)}} {{ t("themeGroupItems", "项") }}</span>
                 </summary>
                 <div class="fold-body">
                 <div class="theme-color-grid">
@@ -86,7 +86,7 @@
                     <datalist id="theme-dl-{{f.Name}}">{{range _, o := f.Options}}<option value="{{o.Value}}">{{t(o.LabelKey, o.LabelFallback)}}</option>{{end}}</datalist>
                     {{else if f.Kind == "color"}}
                     <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
-                    <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" data-color-field value="{{f.Value}}" placeholder="{{ t("admin.theme_settings.color_placeholder", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
+                    <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" data-color-field value="{{f.Value}}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
                     {{else}}
                     <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
                     <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" value="{{f.Value}}"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
@@ -109,7 +109,7 @@
                 <div class="fold-body">
                 <div class="theme-color-grid">
                     <div class="form-field">
-                        <label class="form-label" for="tsf-headerTemplateId">{{ t("admin.theme_settings.header_template", "页眉模板") }}</label>
+                        <label class="form-label" for="tsf-headerTemplateId">{{ t("themeHeaderTpl", "页眉模板") }}</label>
                         <select id="tsf-headerTemplateId" name="headerTemplateId" class="form-select">
                             <option value="">{{ t("themeStructNone", "（未绑定）") }}</option>
                             {{if isset(.HeaderTemplateOptions)}}{{range _, o := .HeaderTemplateOptions}}
@@ -119,14 +119,14 @@
                         {{chosen := ""}}{{if isset(.HeaderTemplateOptions)}}{{range _, o := .HeaderTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="headerTemplateId" data-entity-type="header" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "header", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "header", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}
                         </div>
                     </div>
                     <div class="form-field">
-                        <label class="form-label" for="tsf-footerTemplateId">{{ t("admin.theme_settings.footer_template", "页脚模板") }}</label>
+                        <label class="form-label" for="tsf-footerTemplateId">{{ t("themeFooterTpl", "页脚模板") }}</label>
                         <select id="tsf-footerTemplateId" name="footerTemplateId" class="form-select">
                             <option value="">{{ t("themeStructNone", "（未绑定）") }}</option>
                             {{if isset(.FooterTemplateOptions)}}{{range _, o := .FooterTemplateOptions}}
@@ -136,9 +136,9 @@
                         {{chosen := ""}}{{if isset(.FooterTemplateOptions)}}{{range _, o := .FooterTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="footerTemplateId" data-entity-type="footer" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "footer", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "footer", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}
                         </div>
                     </div>
@@ -153,9 +153,9 @@
                         {{chosen := ""}}{{if isset(.AnnouncementTemplateOptions)}}{{range _, o := .AnnouncementTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="announcementTemplateId" data-entity-type="announcement" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "announcement", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "announcement", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}
                         </div>
                     </div>
@@ -170,9 +170,9 @@
                         {{chosen := ""}}{{if isset(.PopupTemplateOptions)}}{{range _, o := .PopupTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="popupTemplateId" data-entity-type="popup" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "popup", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "template", chosen, "entityType", "popup", "projectId", .ProjectID)}}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
+                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}
                         </div>
                     </div>
@@ -191,7 +191,7 @@
             {{end}}
 
             <div class="form-inline theme-actions">
-                <button type="submit" class="btn btn-primary">{{ t("admin.theme_settings.save", "保存并应用到该主题页面") }}</button>
+                <button type="submit" class="btn btn-primary">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
             </div>
         </form>
     </section>

@@ -2,66 +2,66 @@ package pageenums
 
 const MsgPagesTitle = "MsgPagesTitle"
 
-const MsgPageTranslationsTitle = "MsgPageTranslationsTitle"
+const MsgPageTranslationsTitle = "MsgPageTrsTitle"
 
 const MsgFieldRequired = "MsgFieldNeed"
 
-const MsgTranslationSaveFailed = "MsgTranslationSaveFailed"
+const MsgTranslationSaveFailed = "MsgTrSaveFailed"
 
-const MsgTranslationInvalid = "MsgTranslationInvalid"
+const MsgTranslationInvalid = "MsgTrInvalid"
 
-const MsgTranslationStale = "MsgTranslationStale"
+const MsgTranslationStale = "MsgTrStale"
 
-const MsgTranslationLangInvalid = "MsgTranslationLangInvalid"
+const MsgTranslationLangInvalid = "MsgTrLangBad"
 
-const MsgTranslationDocInvalid = "MsgTranslationDocInvalid"
+const MsgTranslationDocInvalid = "MsgTrDocInvalid"
 
-const MsgTranslationSiteScanSkipped = "MsgTranslationSiteScanSkipped"
+const MsgTranslationSiteScanSkipped = "MsgTrScanSkip"
 
-const MsgTranslationSiteScanTooMany = "MsgTranslationSiteScanTooMany"
+const MsgTranslationSiteScanTooMany = "MsgTrScanLimit"
 
 const (
-	ReuseMoreSuffix = "admin.page_translations.reuse.moreSuffix"
+	ReuseMoreSuffix = "pgReuseMoreSfx"
 
-	ReusePathSeparator = "admin.page_translations.reuse.pathSeparator"
+	ReusePathSeparator = "pgReusePathSep"
 )
 
 const (
-	RedirectErrOccupied = "admin.redirect.err.occupied"
+	RedirectErrOccupied = "ErrOccupied"
 
-	RedirectErrTargetMissing = "admin.redirect.err.target_missing"
+	RedirectErrTargetMissing = "ErrTargetMiss"
 
-	RedirectErrLoop = "admin.redirect.err.loop"
+	RedirectErrLoop = "ErrLoop"
 
-	RedirectErrNotFound = "admin.redirect.err.not_found"
+	RedirectErrNotFound = "ErrNotSeen"
 
-	RedirectErrUnavailable = "admin.redirect.err.unavailable"
+	RedirectErrUnavailable = "ErrUnavail"
 
-	RedirectErrInvalid = "admin.redirect.err.invalid"
+	RedirectErrInvalid = "ErrInvalid"
 
-	RedirectErrInternal = "admin.redirect.err.internal"
+	RedirectErrInternal = "ErrRedirFailed"
 )
 
 const (
-	HistoryLoadFailed = "admin.pages.history.loadFailed"
+	HistoryLoadFailed = "pgHistLoadFail"
 
-	LangRepublished = "admin.page.langs.republished"
+	LangRepublished = "pgRepubDone"
 
-	LangRestored = "admin.page.langs.restored"
+	LangRestored = "pgLangsRestored"
 
-	LangExcluded = "admin.page.langs.excluded"
+	LangExcluded = "pgLangsExcluded"
 
-	LangNoteDefault = "admin.page.langs.note.default"
+	LangNoteDefault = "pgLangsNoteDef"
 
-	RedirectTitle = "admin.redirect.title"
+	RedirectTitle = "redirTitle"
 
 	TranslationsSaved = "pageTrSaved"
 
 	TranslationsSavedRebuild = "pageTrRebuild"
 
-	TranslationMissTitle = "admin.page.translation_misses.title"
+	TranslationMissTitle = "pgMissTitle"
 
-	TranslationMissCanceled = "admin.page.translation_misses.canceled"
+	TranslationMissCanceled = "pgMissCanceled"
 )
 
 // MsgTrPageId 是页面使用的消息词条。

@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	MsgCreateSuccess = "MsgCreateSuccess"
-	MsgUpdateSuccess = "MsgUpdateSuccess"
-	MsgDeleteSuccess = "MsgDeleteSuccess"
+	MsgCreateSuccess = "MsgCreateOk"
+	MsgUpdateSuccess = "MsgUpdateOk"
+	MsgDeleteSuccess = "MsgDeleteOk"
 	MsgListSuccess   = "MsgListSuccess"
-	MsgDetailSuccess = "MsgDetailSuccess"
+	MsgDetailSuccess = "MsgDetailOk"
 
 	MsgChangeSuccess    = "MsgChangeSuccess"
 	MsgDeductSuccess    = "MsgDeductSuccess"
@@ -108,7 +108,7 @@ const (
 	ErrReturnInboundLinesReq   = "ErrRetInboundLines"
 	ErrOutboundVoucherRequired = "ErrOutboundVoucher"
 
-	ErrAttachmentNotFound = "ErrAttachmentNotFound"
+	ErrAttachmentNotFound = "ErrAttMissing"
 
 	ErrStockNotEnough = "ErrStkTooLow"
 

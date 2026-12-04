@@ -15,7 +15,7 @@ import (
 	"go_wp/pkg/i18n"
 )
 
-const navInternalKey = "navigation.err.internal"
+const navInternalKey = "ErrNavInternal"
 
 func injectNavErrorText(t *testing.T) {
 	t.Helper()

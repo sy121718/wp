@@ -10,48 +10,48 @@ import (
 const (
 	MsgBlockTitle = "MsgBlockTitle"
 
-	ErrBlockParamRequired = "ErrBlockParamRequired"
-	ErrBlockNotFound      = "ErrBlockNotFound"
-	ErrProjectNotFound    = "ErrProjectNotFound"
+	ErrBlockParamRequired = "ErrBlkNeedParam"
+	ErrBlockNotFound      = "ErrBlockMissing"
+	ErrProjectNotFound    = "ErrProjMissing"
 
-	ErrBlockProjectRequired   = "ErrBlockProjectRequired"
-	ErrBlockNameRequired      = "ErrBlockNameRequired"
-	ErrBlockInvalidDoc        = "ErrBlockInvalidDoc"
-	ErrBlockInvalidKind       = "ErrBlockInvalidKind"
-	ErrBlockInvalidCategory   = "ErrBlockInvalidCategory"
-	ErrBlockDuplicate         = "ErrBlockDuplicate"
+	ErrBlockProjectRequired   = "ErrBlockPrjNeed"
+	ErrBlockNameRequired      = "ErrBlockNameReq"
+	ErrBlockInvalidDoc        = "ErrBlockBadDoc"
+	ErrBlockInvalidKind       = "ErrBlockBadKind"
+	ErrBlockInvalidCategory   = "ErrBlockBadCat"
+	ErrBlockDuplicate         = "ErrBlockDup"
 	ErrBlockPresetInvalid     = "ErrBlockPresetInvalid"
 	ErrBlockPresetUnavailable = "ErrBlockPresetUnavailable"
 
-	ErrBlockVersionConflict = "ErrBlockVersionConflict"
+	ErrBlockVersionConflict = "ErrBlkVerClash"
 
-	ErrBlockInvalidReuseMode = "ErrBlockInvalidReuseMode"
+	ErrBlockInvalidReuseMode = "ErrBlkReuseBad"
 	ErrBlockInUse            = "ErrBlockInUse"
 
 	MsgBlockCloned = "MsgBlockCloned"
 
 	MsgBlockCreated = "MsgBlockCreated"
 
-	MsgBlockUsagePageDocument         = "MsgBlockUsagePageDocument"
-	MsgBlockUsagePageStructure        = "MsgBlockUsagePageStructure"
-	MsgBlockUsagePageRevision         = "MsgBlockUsagePageRevision"
-	MsgBlockUsageThemeSlot            = "MsgBlockUsageThemeSlot"
-	MsgBlockUsageBlockDocument        = "MsgBlockUsageBlockDocument"
-	MsgBlockUsageContentTemplate      = "MsgBlockUsageContentTemplate"
-	MsgBlockUsagePresentationInstance = "MsgBlockUsagePresentationInstance"
+	MsgBlockUsagePageDocument         = "MsgUsePageDoc"
+	MsgBlockUsagePageStructure        = "MsgUsePageShell"
+	MsgBlockUsagePageRevision         = "MsgUsePageRev"
+	MsgBlockUsageThemeSlot            = "MsgUseThemeSlot"
+	MsgBlockUsageBlockDocument        = "MsgUseBlockDoc"
+	MsgBlockUsageContentTemplate      = "MsgUseCntTpl"
+	MsgBlockUsagePresentationInstance = "MsgUsePresInst"
 
 	MsgInternalError = response.InternalKey
 
-	ImpactUnavailableNoPageCapability  = "admin.blocks.impact.unavailable.noPageCapability"
-	ImpactUnavailableProjectReadFailed = "admin.blocks.impact.unavailable.projectReadFailed"
-	RefCountUnknown                    = "admin.blocks.refCount.unknown"
-	RefCountNone                       = "admin.blocks.refCount.none"
-	RefCountPages                      = "admin.blocks.refCount.pages"
-	UsageMore                          = "admin.blocks.usage.more"
-	ContentSavedRebuildQueued          = "admin.blocks.content.savedRebuild"
+	ImpactUnavailableNoPageCapability  = "blkImpactNoPg"
+	ImpactUnavailableProjectReadFailed = "blkImpactProjNA"
+	RefCountUnknown                    = "blkRefCountUnk"
+	RefCountNone                       = "blkRefCountNone"
+	RefCountPages                      = "blkRefCountPgs"
+	UsageMore                          = "blkUsageMore"
+	ContentSavedRebuildQueued          = "blkSavedRepub"
 
-	ImpactStagePlan  = "admin.pages.impact.stage_plan"
-	ImpactStageBuild = "admin.pages.impact.stage_build"
+	ImpactStagePlan  = "pgImpactPlan"
+	ImpactStageBuild = "pgImpactBuild"
 )
 
 func Err(key string) error {

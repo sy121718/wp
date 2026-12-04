@@ -371,9 +371,8 @@ func TestPageTranslationsSingleTableMergedGroups(t *testing.T) {
 }
 
 func TestBlockRowLabelsComeFromSeededKeys(t *testing.T) {
-
-	anyKeyRe := regexp.MustCompile(`"(admin\.[a-zA-Z0-9_.]+)"`)
-	kindKeyRe := regexp.MustCompile(`"(admin\.blocks\.kind\.[a-z]+)"`)
+	anyKeyRe := regexp.MustCompile(`\bt\(\s*"([^"]+)"`)
+	kindKeyRe := regexp.MustCompile(`\bt\(\s*"(blkKind[A-Z][A-Za-z0-9]*)"`)
 
 	rowSrc := adminTemplateSource(t, "block_row.html")
 	rowKind := keySetOf(kindKeyRe, rowSrc)

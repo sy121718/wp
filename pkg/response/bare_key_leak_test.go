@@ -185,10 +185,10 @@ func TestArgsTextNonStringVerbGivesInternalText(t *testing.T) {
 func TestArgsTextNoArgsButPlaceholderGivesInternalText(t *testing.T) {
 	c := missingKeyCtx(t)
 	withWords(t, map[string]map[string]string{
-		"page.bulk.pageAllDeleted": {i18n.GetDefaultLang(): "已删除 %s 个页面。"},
+		"pgBulkDeleted": {i18n.GetDefaultLang(): "已删除 %s 个页面。"},
 	})
 
-	got := ArgsText(c, "page.bulk.pageAllDeleted", "", nil)
+	got := ArgsText(c, "pgBulkDeleted", "", nil)
 	if got != InternalText(c) {
 		t.Fatalf("有占位符却无参数应归口，实际 %q", got)
 	}

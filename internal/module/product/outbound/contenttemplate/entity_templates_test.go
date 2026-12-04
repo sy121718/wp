@@ -45,7 +45,7 @@ func TestEntityTemplatesCarriesProjectScope(t *testing.T) {
 		t.Fatal("List 一次都没被调用")
 	}
 	if stub.lastList.ProjectID != entityTemplatesTestProjectID {
-		t.Fatalf("ListReq.ProjectID = %q，want %q —— 留空时内容模板侧在多工程部署下回 ErrProjectRequired，"+
+		t.Fatalf("ListReq.ProjectID = %q，want %q —— 留空时内容模板侧在多工程部署下回 ErrProjRequired，"+
 			"调用方按降级处理，模板卡片区静默变空", stub.lastList.ProjectID, entityTemplatesTestProjectID)
 	}
 	if stub.lastList.EntityType != "product" {

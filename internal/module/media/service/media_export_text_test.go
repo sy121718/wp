@@ -84,11 +84,11 @@ func TestExportTextsSurviveEmptyGlossary(t *testing.T) {
 // 这条是上一条的反面：只验「没有裸 key」会放过「永远走兜底」这种半坏状态 ——
 // 词条在库里、代码却不查库，表现和正常一样，但英文界面会一直显示中文兜底。
 func TestExportTextsUseGlossaryWhenLoaded(t *testing.T) {
-	const key = "admin.media.variantStatus.pending"
+	const key = "medVarPending"
 	i18n.InjectForTest(
 		map[string]map[string]string{
 			key:                          {"zh-CN": "词库待处理", "en-US": "Queued from glossary"},
-			"admin.media.package.status": {"zh-CN": "状态：{name}", "en-US": "Status: {name}"},
+			"medZipStatus": {"zh-CN": "状态：{name}", "en-US": "Status: {name}"},
 		},
 		nil,
 	)

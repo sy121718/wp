@@ -1,15 +1,15 @@
 package pageenums
 
 const (
-	DetailDocEmpty = "admin.page.detail.documentEmpty"
+	DetailDocEmpty = "pgDocumentEmpty"
 
-	DetailDocSettingsInvalid = "admin.page.detail.settingsInvalid"
+	DetailDocSettingsInvalid = "pgDetailCfgBad"
 
-	DetailDocNodeDepthExceed = "admin.page.detail.nodeDepthExceed"
+	DetailDocNodeDepthExceed = "pgDepthExceeded"
 
-	DetailDocNodeInvalid = "admin.page.detail.nodeInvalid"
+	DetailDocNodeInvalid = "pgDetailNodeBad"
 
-	DetailDocStructureInvalid = "admin.page.detail.structureInvalid"
+	DetailDocStructureInvalid = "pgStructInvalid"
 )
 
 var DetailKeys = []string{

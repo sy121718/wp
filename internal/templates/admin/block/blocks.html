@@ -5,8 +5,8 @@
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "components/block_row.html"}}
-{{block pageTitle()}}{{t("admin.blocks.heading", "全局块")}}{{end}}
-{{block topbarTitle()}}{{t("admin.blocks.heading", "全局块")}}{{end}}
+{{block pageTitle()}}{{t("blkHeading", "全局块")}}{{end}}
+{{block topbarTitle()}}{{t("blkHeading", "全局块")}}{{end}}
 {{block body()}}
 
 {{selectedProject := .["SelectedProject"]}}
@@ -16,7 +16,7 @@
     {{if len(.Projects) == 0}}
     <section class="card list-card">
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{t("admin.blocks.no_project.title", "还没有站点工程")}}</p>
+            <p class="empty-title">{{t("blkNoProjectTtl", "还没有站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="/admin/pages">{{t("uiActionPages", "页面管理")}}</a>
             </div>
@@ -27,7 +27,7 @@
     {{if .StaleImpact.Available}}
     {{if .StaleImpact.Total}}
     {{else}}
-    <p class="stat-note">{{t("admin.blocks.impact.none", "当前没有待重建的页面：所有页面的产物都与最新内容一致。")}}</p>
+    <p class="stat-note">{{t("blkImpactNone", "当前没有待重建的页面：所有页面的产物都与最新内容一致。")}}</p>
     {{end}}
     {{else}}
     <p class="stat-note">{{.StaleImpact.Hint}}</p>
@@ -37,16 +37,16 @@
     {{yield listFilterOpen()}}
     <div class="filter-fields">
         <div class="filter-field">
-            <label for="block-filter-keyword">{{t("admin.blocks.filter_keyword", "关键词")}}</label>
+            <label for="block-filter-keyword">{{t("blkFltKeyword", "关键词")}}</label>
             <input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input
-                   placeholder="{{t("admin.blocks.filter_placeholder", "名称 / 类型 / 复用方式")}}" autocomplete="off">
+                   placeholder="{{t("blkFilterHint", "名称 / 类型 / 复用方式")}}" autocomplete="off">
         </div>
     </div>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("admin.blocks.heading", "全局块"))}}
+    {{yield listCardOpen(title=t("blkHeading", "全局块"))}}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
-        <a class="badge badge-warning" href="/admin/pages/stale">{{.StaleImpact.Total}}{{t("admin.blocks.impact.badgeTail", " 个页面有更新未发布")}}</a>
+        <a class="badge badge-warning" href="/admin/pages/stale">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}{{end}}{{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/blocks">
@@ -59,7 +59,7 @@
         </form>
         {{end}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="/admin/blocks/new?project={{selectedProject}}">＋ {{t("admin.blocks.create", "新建并编辑")}}</a>
+        <a class="btn btn-sm btn-primary" href="/admin/blocks/new?project={{selectedProject}}">＋ {{t("blkCreate", "新建并编辑")}}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -69,29 +69,29 @@
         {{if canDelete}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
-                    hx-confirm="{{t("admin.blocks.bulk_delete_confirm", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                    hx-confirm="{{t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.blocks.heading", "全局块")}}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("blkHeading", "全局块")}}">
             <table class="data-table">
                 <thead><tr>
                     <th class="col-check">{{if len(.Headers) > 0 || len(.Footers) > 0 || len(.Blocks) > 0}}<input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}">{{end}}</th>
-                    <th>{{t("admin.blocks.col.name", "名称")}}</th>
-                    <th>{{t("admin.blocks.col_kind", "类型")}}</th>
-                    <th>{{t("admin.blocks.col_reuse", "复用方式")}}</th>
-                    <th>{{t("admin.blocks.col.updated_at", "更新时间")}}</th>
-                    <th>{{t("admin.blocks.col.impact", "影响面")}}</th>
-                    <th class="col-actions">{{t("admin.blocks.col.actions", "操作")}}</th>
+                    <th>{{t("blkColName", "名称")}}</th>
+                    <th>{{t("blkColKind", "类型")}}</th>
+                    <th>{{t("blkColReuse", "复用方式")}}</th>
+                    <th>{{t("blkColUpdatedAt", "更新时间")}}</th>
+                    <th>{{t("blkColImpact", "影响面")}}</th>
+                    <th class="col-actions">{{t("blkColActions", "操作")}}</th>
                 </tr></thead>
                 <tbody>
                 {{if len(.Headers) == 0 && len(.Footers) == 0 && len(.Blocks) == 0}}
                 <tr><td colspan="7" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        <p class="empty-title">{{ t("admin.blocks.list_empty", "还没有全局块。") }}</p>
+                        <p class="empty-title">{{ t("blkListEmpty", "还没有全局块。") }}</p>
                         {{if canCreate}}
-                        <div class="empty-actions"><a class="btn btn-primary" href="/admin/blocks/new?project={{selectedProject}}">＋ {{t("admin.blocks.create", "新建并编辑")}}</a></div>
+                        <div class="empty-actions"><a class="btn btn-primary" href="/admin/blocks/new?project={{selectedProject}}">＋ {{t("blkCreate", "新建并编辑")}}</a></div>
                         {{end}}
                     {{yield emptyStateClose()}}
                 </td></tr>
@@ -103,7 +103,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="form-hint" data-filter-empty hidden>{{ t("admin.blocks.filter_empty", "没有匹配的块。") }}</p>
+        <p class="form-hint" data-filter-empty hidden>{{ t("blkFilterEmpty", "没有匹配的块。") }}</p>
     </form>
     {{yield listCardClose()}}
 
@@ -112,7 +112,7 @@
     {{range _, b := .Headers}}
     <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("admin.blocks.confirm_delete_prefix", "确定删除块「")}}{{b.Name}}{{t("admin.blocks.confirm_delete_suffix_bound", "」？绑定了它的主题下页面将重新构建。")}}">
+          hx-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>
@@ -120,7 +120,7 @@
     {{range _, b := .Footers}}
     <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("admin.blocks.confirm_delete_prefix", "确定删除块「")}}{{b.Name}}{{t("admin.blocks.confirm_delete_suffix_bound", "」？绑定了它的主题下页面将重新构建。")}}">
+          hx-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>
@@ -128,7 +128,7 @@
     {{range _, b := .Blocks}}
     <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("admin.blocks.confirm_delete_prefix", "确定删除块「")}}{{b.Name}}{{t("admin.blocks.confirm_delete_suffix", "」？")}}">
+          hx-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelSuffix", "」？")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>

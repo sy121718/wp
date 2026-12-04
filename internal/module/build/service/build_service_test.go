@@ -62,6 +62,6 @@ func TestEnqueueRejectsMenuStaleFromGenericEntry(t *testing.T) {
 		SourceID:   "3f0f1e3a-6d9a-4c0f-9a7e-6f6b1c2d3e4f:header",
 	})
 	if !errors.Is(err, buildenums.Err(buildenums.ErrInvalidSource)) {
-		t.Fatalf("menu_stale 从通用入口入队应报 ErrInvalidSource，实际 %v", err)
+		t.Fatalf("menu_stale 从通用入口入队应报 ErrInvalidSrc，实际 %v", err)
 	}
 }

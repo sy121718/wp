@@ -43,8 +43,8 @@ func TestPageErrorFactClassifiesBusinessErrors(t *testing.T) {
 	})
 
 	t.Run("key：明细 拆成两段", func(t *testing.T) {
-		fact := PageErrorFact(c, "page", fmt.Errorf("%w: 顶级节点 0 超过上限", errors.New("ErrInvalidDocument")))
-		if !fact.Business || fact.Key != "ErrInvalidDocument" {
+		fact := PageErrorFact(c, "page", fmt.Errorf("%w: 顶级节点 0 超过上限", errors.New("ErrBadDocument")))
+		if !fact.Business || fact.Key != "ErrBadDocument" {
 			t.Fatalf("应带出冒号前的 key，实际 %+v", fact)
 		}
 		if strings.TrimSpace(fact.Tail) == "" {
@@ -83,20 +83,20 @@ func TestTranslateArgsFillsOnlyStringPlaceholders(t *testing.T) {
 	c := errFactCtx(t)
 
 	t.Run("无参数时原样取词", func(t *testing.T) {
-		if got := response.ArgsText(c, "admin.page.langs.excluded", "已排除该语言", nil); got != "已排除该语言" {
+		if got := response.ArgsText(c, "pgLangsExcluded", "已排除该语言", nil); got != "已排除该语言" {
 			t.Fatalf("无参数应回落兜底原文，实际 %q", got)
 		}
 	})
 
 	t.Run("有参数时按 %s 位置填充", func(t *testing.T) {
-		got := response.ArgsText(c, "page.bulk.pageAllDeleted", "已删除 %s 个页面。", []string{"3"})
+		got := response.ArgsText(c, "pgBulkDeleted", "已删除 %s 个页面。", []string{"3"})
 		if got != "已删除 3 个页面。" {
 			t.Fatalf("参数应填进 %%s，实际 %q", got)
 		}
 	})
 
 	t.Run("无参数但句中有 %s 时归口，不把占位符上屏", func(t *testing.T) {
-		got := response.ArgsText(c, "page.bulk.pageAllDeleted", "已删除 %s 个页面。", nil)
+		got := response.ArgsText(c, "pgBulkDeleted", "已删除 %s 个页面。", nil)
 		if got != response.InternalText(c) {
 			t.Fatalf("未填齐应归口，实际 %q", got)
 		}
@@ -106,7 +106,7 @@ func TestTranslateArgsFillsOnlyStringPlaceholders(t *testing.T) {
 	})
 
 	t.Run("占位符与参数个数不符时归口，不吐 Sprintf 的错误标记", func(t *testing.T) {
-		got := response.ArgsText(c, "page.bulk.pagePartial", "已删除 %s 个，%s 个未能删除。", []string{"2"})
+		got := response.ArgsText(c, "pgBulkPgPartial", "已删除 %s 个，%s 个未能删除。", []string{"2"})
 		if got != response.InternalText(c) {
 			t.Fatalf("少参应归口，实际 %q", got)
 		}
@@ -118,7 +118,7 @@ func TestTranslateArgsFillsOnlyStringPlaceholders(t *testing.T) {
 	})
 
 	t.Run("参数多于 %s 个数时同样归口", func(t *testing.T) {
-		got := response.ArgsText(c, "page.bulk.pageAllDeleted", "已删除 %s 个页面。", []string{"3", "多余"})
+		got := response.ArgsText(c, "pgBulkDeleted", "已删除 %s 个页面。", []string{"3", "多余"})
 		if got != response.InternalText(c) {
 			t.Fatalf("多参应归口，实际 %q", got)
 		}

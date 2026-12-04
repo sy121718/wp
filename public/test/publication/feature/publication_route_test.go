@@ -115,7 +115,7 @@ func TestPublicationRenameReservedConflict(t *testing.T) {
 		ProjectID: projectID, PageID: pageID, OldPath: "/old", NewPath: "/new",
 	})
 	if err == nil || !strings.Contains(err.Error(), pubenums.ErrRouteOccupied) {
-		t.Fatalf("新路径被他人占用时应返回 ErrRouteOccupied: %v", err)
+		t.Fatalf("新路径被他人占用时应返回 ErrRouteTaken: %v", err)
 	}
 	route, gerr := svc.Model().GetRoute(ctx, projectID, "/old")
 	if gerr != nil || route.RouteKind != pubmodel.RouteReserved || route.PageID == nil || *route.PageID != pageID {
