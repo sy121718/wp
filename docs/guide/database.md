@@ -120,3 +120,67 @@ go test ./public/test/architecture -run 'TestModelGormTags|TestRawSQL|TestTxBoun
 bash scripts/check-service-db-boundary.sh
 bash scripts/check-i18n-keys-seeded.sh
 ```
+
+## 事务上下文传播与泛型查询（T47）
+
+事务句柄不再靠参数逐个下传到底：`pkg/database` 把它挂进 `context.Context`，下游用统一取库入口。
+
+```go
+// service 决定事务边界（签名以 Tx 结尾，对齐 public/test/architecture/tx_boundary_scan_test.go）
+_, err := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
+    // 1) fn 拿到的 tx.Statement.Context 已绑定本事务
+    //    → 后续 database.DB(ctx, m.db) / database.Query[T](ctx, m.db) 自动加入本事务
+    // 2) 同时已处于「提交后回调」作用域，可以投递提交后才执行的工作
+    if err := m.AppendTx(tx.Statement.Context, row); err != nil {
+        return struct{}{}, err
+    }
+    return struct{}{}, nil
+})
+```
+
+| 入口 | 语义 |
+|---|---|
+| `database.WithTxCtx(ctx, tx, projectID)` | 把活跃事务与（可选）RLS 工程 id 挂进 ctx |
+| `database.ActiveTx(ctx)` | 取回 `(tx, projectID, ok)`；不在事务中时 `ok == false` |
+| `database.InTx(ctx)` | 当前 ctx 是否处于活跃数据库事务中 |
+| `database.DB(ctx, fallback)` | ctx 有事务 → 返回绑好 ctx 的 tx；否则 `fallback.WithContext(ctx)` |
+| `database.Query[T](ctx, fallback)` | `gorm.G[T](DB(ctx, fallback))`，即官方 v1.31.2 泛型查询 + 连接选择 |
+
+```go
+// model 里只写一份强类型查询，事务内外同一份代码
+post, err := database.Query[Post](ctx, m.db).Where("id = ?", id).First(ctx)
+rows, err := database.Query[Post](ctx, m.db).Where("status = ?", "published").Find(ctx)
+```
+
+`Query[T]` **只做连接选择 + `gorm.G[T]` 透出**，不是仓储基类：
+
+- 严禁在此之上造 `BaseRepository[T]` / `BaseCRUDService[T]`；列型、业务规则、事务边界仍归各模块 model/service。
+- 事务由 `WithTx` / `rls.InProjectScopeTx[R]` 决定，`Query[T]` 不会自己开事务。
+- `Query[T]` 的链式方法里 `Limit` / `Offset` 只接一个 `int`（v1.31.2 原生签名）。
+
+### 提交后异步（`pkg/task`）
+
+```go
+// 事务内投递，最外层 COMMIT 之后才启动；回滚则彻底丢弃
+runner.Go(tx.Statement.Context, func(ctx context.Context) error { ... })
+```
+
+`pkg/task` 的 `AfterCommit` / `EnterTxScope` 由 `database.WithTx` 与 `rls.InProjectScopeTx` 各自在「唯一入口」接入一次：嵌套事务只在最外层提交后触发一次，内层回滚不会提前丢弃外层登记的回调。是否需要持久化与重试决定用谁：
+
+| 需求 | 用 |
+|---|---|
+| 请求收尾、可丢（通知、审计、触发重建） | `task.Runner`（`Go` 提交后启动，`Wait` 停机排空） |
+| 必须成功、可重试、跨进程 | `pkg/queue` |
+
+### 三条硬纪律
+
+1. **事务内禁止并发查库**：PostgreSQL 单条 `*sql.Tx` 不支持多 goroutine 并发发 SQL。`database.InTx(ctx) == true` 时不要用 `task.Run` / `task.Both` / `task.Map` 并发查询，并发聚合一律放在事务外。
+2. **禁止 `Updates(struct)` 零值陷阱**：结构体更新会跳过零值字段；需要把字段写成零值时用 `map[string]any` 或 `Select` 明确列名。
+3. **禁止新增 `AutoMigrate` 与隐式 Model Hook**：表结构唯一来源是 `public/schema`；`BeforeCreate` / `BeforeUpdate` 等 9 个隐式回调方法的存量已登记为只减不增台账。门禁：`public/test/architecture/gorm_guard_test.go`（`TestNoAutoMigrateInInternal` / `TestNoNewGORMModelHooks`）。
+
+### 验收
+
+```bash
+go test -race -count=1 ./pkg/database/... ./pkg/rls/... ./pkg/task/... ./cmd/...
+go test -count=1 ./public/test/architecture -run 'TestNoAutoMigrateInInternal|TestNoNewGORMModelHooks'
+```

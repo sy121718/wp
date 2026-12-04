@@ -106,10 +106,11 @@
 | [T44](T44-后台存量空态徽标与低量架构债务台账清零.md) | 后台存量空态/徽标（61+77）与低量架构债务台账清零 | P2 | M | T41、T42 | 已定 |
 | [T45](T45-吸收laravel-go四大设计与pkg底层加固收官.md) | ✅ 已完成：`pkg/` 缓存/限流/CSRF/会话 MGet 底层加固 + `clock`/`reqscope`/`validate.Check`/内存替身 | P1 | M | 无 | 已定 |
 | [T46](T46-吸收samber-hot缓存精华与进程内热缓存原语.md) | ✅ 已完成：零新增依赖吸收 `samber/hot` 六项能力 —— `cache.LocalCache`（SIEVE+分片+负缓存+SWR）、`RememberJSONWithMissing`/`RememberStaleJSON`、`pkg/i18n` 无锁快照、后台菜单防击穿缓存 | P1 | M | T45 | 已完成 |
+| [T47](T47-结构化并发原语与事务提交后异步排空机制.md) | ✅ 已完成：零新增依赖落地 `pkg/task`（`Run`/`Both`/`Triple`/`Map`/`Each`/`Timeout` + panic 恢复）、事务提交后异步（`AfterCommit` + `Runner` 停机排空）、ctx 事务传播与 `database.Query[T]`、`gorm_guard_test.go` 两条 GORM 门禁 | P1 | M | 无 | 已完成 |
 
 ## 当前进度（2026-12-03）
 
-- **已完成并提交**：T01–T29、T31–T36、T37（`2c907606e`–`e48c40d72`：标准表单/字段/抽屉/新建链接壳 + 全局短标签 + `masterdata`/`inventory` 黄金样板 + 部件手册）、T38（`7cf3939d0`–`a8f7b91a5`：`cmd/make-module`、`pkg/modulekit` 自包含协议、套件 `Plan` 与 `cmd/module-info` 裁剪，单仓方案）、T39（`c051190b1`–`cbc3059c7`：`pkg/pagination.Result[T]`、`utils.AnySlice[T]`、`rls.InProjectScopeTx[R]`/`database.WithTx[R]`、`pkg/view.OnScene` Go 1.27 泛型写骨架与扫描器识别）、T40（`69f2c6b1e` 起：`docs/guide/` 6 份主题手册 + 目录导读、`.agents/skills` 7 个情景化技能包）、T45（吸收 `laravel/go` 四大设计落地 `pkg/clock`、`pkg/reqscope`、`pkg/validate.Check`、缓存/队列/邮件内存替身，并完成缓存取消隔离、上传限流显式标记、CSRF 防提前解析及会话单次 `MGet` 提速）。
+- **已完成并提交**：T01–T29、T31–T36、T37（`2c907606e`–`e48c40d72`：标准表单/字段/抽屉/新建链接壳 + 全局短标签 + `masterdata`/`inventory` 黄金样板 + 部件手册）、T38（`7cf3939d0`–`a8f7b91a5`：`cmd/make-module`、`pkg/modulekit` 自包含协议、套件 `Plan` 与 `cmd/module-info` 裁剪，单仓方案）、T39（`c051190b1`–`cbc3059c7`：`pkg/pagination.Result[T]`、`utils.AnySlice[T]`、`rls.InProjectScopeTx[R]`/`database.WithTx[R]`、`pkg/view.OnScene` Go 1.27 泛型写骨架与扫描器识别）、T40（`69f2c6b1e` 起：`docs/guide/` 6 份主题手册 + 目录导读、`.agents/skills` 7 个情景化技能包）、T45（吸收 `laravel/go` 四大设计落地 `pkg/clock`、`pkg/reqscope`、`pkg/validate.Check`、缓存/队列/邮件内存替身，并完成缓存取消隔离、上传限流显式标记、CSRF 防提前解析及会话单次 `MGet` 提速）、T46（吸收 `samber/hot`：`cache.LocalCache`、`RememberJSONWithMissing`/`RememberStaleJSON`、`pkg/i18n` 无锁快照）、T47（`pkg/task` 结构化并发与提交后异步排空、ctx 事务传播与 `database.Query[T]`、GORM 防呆门禁）。
 - **待做（按优先级推进）**：[T41](T41-修复红灯门禁-T36至T39扫描器与构建编译收尾.md)（P0 可立即执行）→ [T42](T42-清理控制器ginH回潮与超限回归及前端组件红灯.md)（待并发前端提交后）→ [T43](T43-全仓i18n旧点分与超长Key分批扁平化收官.md)（B0–B5 分批收官）→ [T44](T44-后台存量空态徽标与低量架构债务台账清零.md)（清零存量台账）。
 - **已取消**：T30（不做）。
 - **规则更新**：T37/T39 新底座约定、模块 5k–20k 行黄金粒度与 `type Xxx = dto.Xxx` 单向契约已写入根目录 [AGENTS.md](../../AGENTS.md)。

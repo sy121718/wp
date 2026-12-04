@@ -7,6 +7,9 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+
+	"go_wp/pkg/database/txctx"
+	"go_wp/pkg/task"
 )
 
 const SettingKey = "app.project_id"
@@ -19,6 +22,12 @@ const GlobalPredicate = "(project_id IS NULL OR project_id = " +
 var ErrInvalidProjectID = errors.New("rls: 工程 id 不是合法 uuid")
 
 var ErrNotInTransaction = errors.New("rls: 会话变量必须在事务内设置（事务外会立即失效）")
+
+// ErrProjectScopeMismatch 表示嵌套事务内请求了与外层不一致的工程作用域。
+//
+// 直接复用外层事务会把 A 工程的数据写进 B 工程的作用域，因此这里必须硬失败，
+// 不允许「静默复用」或「另开一条连接悄悄换 scope」。
+var ErrProjectScopeMismatch = errors.New("rls: 嵌套事务工程作用域与外层不一致")
 
 func ScopeTx(tx *gorm.DB, projectID string) error {
 	if tx == nil || tx.Statement == nil {
@@ -43,16 +52,21 @@ func BypassedRole(ctx context.Context, db *gorm.DB) (bool, error) {
 	return identity.BypassesRLS(), nil
 }
 
+// InProjectScope 在绑定了工程作用域的事务里执行回调。
+//
+// 三种入口状态：
+//   - ctx 已在事务中且 projectID 与外层一致：直接复用外层事务（保持同一个 AfterCommit 作用域，
+//     不重复触发提交后回调）；
+//   - ctx 已在事务中但 projectID 与外层不同：返回 ErrProjectScopeMismatch，绝不跨工程复用；
+//   - ctx 不在事务中：新开事务，设 RLS 会话变量后执行 fn。
+//
+// 事务内把 tx 与 projectID 绑到传给 fn 的 tx.Statement.Context，因此 fn 内部用
+// database.DB(ctx, ...) / database.Query[T](ctx, ...) 会自动加入本事务。
 func InProjectScope(ctx context.Context, db *gorm.DB, projectID string, fn func(tx *gorm.DB) error) error {
-	if _, err := uuid.Parse(projectID); err != nil {
-		return ErrInvalidProjectID
-	}
-	return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := ScopeTx(tx, projectID); err != nil {
-			return err
-		}
-		return fn(tx)
+	_, err := InProjectScopeTx(ctx, db, projectID, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, fn(tx)
 	})
+	return err
 }
 
 var (
@@ -64,6 +78,8 @@ var (
 //
 // 事务边界识别按函数名后缀 Tx 匹配（public/test/architecture/tx_boundary_scan_test.go），
 // 因此该入口必须以 Tx 结尾命名。失败时返回结果类型的零值，不交回半截数据。
+//
+// 提交后回调与嵌套复用的接入点全部在这里（InProjectScope 也走这里），单点接入、零重复触发。
 func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string, fn func(tx *gorm.DB) (R, error)) (R, error) {
 	var zero R
 	if _, err := uuid.Parse(projectID); err != nil {
@@ -75,9 +91,24 @@ func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string,
 	if fn == nil {
 		return zero, ErrTxFuncNil
 	}
+
+	// 外层已有活跃事务：同工程复用，异工程硬失败。
+	if activeTx, activePID, inTx := txctx.Active(ctx); inTx {
+		if activePID != "" && activePID != projectID {
+			return zero, ErrProjectScopeMismatch
+		}
+		return fn(activeTx.WithContext(ctx))
+	}
+
+	txCtx, hook, isOuter := task.EnterTxScope(ctx)
+
 	var out R
-	err := InProjectScope(ctx, db, projectID, func(tx *gorm.DB) error {
-		value, ferr := fn(tx)
+	err := db.WithContext(txCtx).Transaction(func(tx *gorm.DB) error {
+		if serr := ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+		scopedCtx := txctx.With(txCtx, tx, projectID)
+		value, ferr := fn(tx.WithContext(scopedCtx))
 		if ferr != nil {
 			return ferr
 		}
@@ -85,7 +116,13 @@ func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string,
 		return nil
 	})
 	if err != nil {
+		if isOuter {
+			hook.Discard()
+		}
 		return zero, err
+	}
+	if isOuter {
+		hook.RunCommitted(nil)
 	}
 	return out, nil
 }

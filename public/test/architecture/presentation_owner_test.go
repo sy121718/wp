@@ -139,6 +139,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"wiring": {}, "readyz": {}, "platform": {}, "clock": {}, "reqscope": {},
 	"assignment": {}, "staticasset": {},
 	"modulekit": {}, // T38 模块脚手架
+	"task":      {}, // T47 结构化并发与提交后异步排空
 }
 
 var pendingPkgDirs = map[string]int{}

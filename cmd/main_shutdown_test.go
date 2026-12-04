@@ -5,9 +5,12 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"go_wp/pkg/task"
 
 	"github.com/gin-gonic/gin"
 )
@@ -392,5 +395,177 @@ func TestShutdownCancelsBaseContextToDrainBlockedRequest(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > 1500*time.Millisecond {
 		t.Fatalf("应由 BaseContext 取消提前唤醒退出，而非干等到 drainTimeout: elapsed=%v", elapsed)
+	}
+}
+
+// ===== T47：HTTP 排空之后、关组件之前排空轻异步任务 =====
+
+// 收尾顺序严格为「HTTP 排空 → waitAfterHTTP → closeComponents」。
+func TestShutdownDrainsBackgroundAfterHTTPBeforeClosing(t *testing.T) {
+	var order []string
+	var mu sync.Mutex
+	record := func(s string) {
+		mu.Lock()
+		order = append(order, s)
+		mu.Unlock()
+	}
+
+	chain := &shutdownChain{
+		stopBackground: func() { record("stopBackground") },
+		waitTasks:      func() { record("waitTasks") },
+		shutdownHTTP: func(context.Context) error {
+			record("shutdownHTTP")
+			return nil
+		},
+		waitAfterHTTP: func(context.Context) error {
+			record("waitAfterHTTP")
+			return nil
+		},
+		closeComponents: func() { record("closeComponents") },
+	}
+	chain.run()
+
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"stopBackground", "waitTasks", "shutdownHTTP", "waitAfterHTTP", "closeComponents"}
+	if len(order) != len(want) {
+		t.Fatalf("收尾步骤数不符，期望 %v，实际 %v", want, order)
+	}
+	for i := range want {
+		if order[i] != want[i] {
+			t.Fatalf("收尾顺序不符，期望 %v，实际 %v", want, order)
+		}
+	}
+}
+
+// 在途请求尚未退出时，waitAfterHTTP 不得抢先执行（它排的是请求收尾投递的任务）。
+func TestShutdownBackgroundDrainWaitsForInflightRequests(t *testing.T) {
+	inflight := newInflightTracker()
+	inflight.begin()
+
+	var backgroundDrained atomic.Bool
+	chain := &shutdownChain{
+		shutdownHTTP: func(context.Context) error { return context.DeadlineExceeded },
+		inflight:     inflight.Count,
+		waitInflight: inflight.Wait,
+		waitAfterHTTP: func(context.Context) error {
+			backgroundDrained.Store(true)
+			return nil
+		},
+		closeComponents: func() {
+			if !backgroundDrained.Load() {
+				t.Error("轻异步任务应在关组件之前排空")
+			}
+		},
+		drainTimeout: 3 * time.Second,
+	}
+
+	done := make(chan struct{})
+	go func() { chain.run(); close(done) }()
+
+	select {
+	case <-done:
+		t.Fatal("在途请求未退出时收尾就返回了")
+	case <-time.After(150 * time.Millisecond):
+	}
+	if backgroundDrained.Load() {
+		t.Fatal("在途请求仍在跑时不应提前排空轻异步任务")
+	}
+
+	inflight.end()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("请求退出后收尾仍未返回")
+	}
+	if !backgroundDrained.Load() {
+		t.Fatal("轻异步任务没有排空")
+	}
+}
+
+// 零值 waitAfterHTTP 跳过：既有停机链行为不变。
+func TestShutdownNilBackgroundDrainIsSkipped(t *testing.T) {
+	var closed atomic.Bool
+	chain := &shutdownChain{
+		shutdownHTTP:    func(context.Context) error { return nil },
+		closeComponents: func() { closed.Store(true) },
+	}
+	chain.run()
+	if !closed.Load() {
+		t.Fatal("组件关闭没有执行")
+	}
+}
+
+// 排空超时只记日志，不阻断关组件。
+func TestShutdownBackgroundDrainTimeoutDoesNotBlockClose(t *testing.T) {
+	var closed atomic.Bool
+	chain := &shutdownChain{
+		shutdownHTTP: func(context.Context) error { return nil },
+		waitAfterHTTP: func(ctx context.Context) error {
+			<-ctx.Done()
+			return ctx.Err()
+		},
+		closeComponents: func() { closed.Store(true) },
+		drainTimeout:    50 * time.Millisecond,
+	}
+	done := make(chan struct{})
+	go func() { chain.run(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("轻异步排空超时后收尾仍未返回")
+	}
+	if !closed.Load() {
+		t.Fatal("排空超时后仍应关闭组件")
+	}
+}
+
+// 真实 task.Runner 接入：请求收尾投递的任务必须在关组件之前跑完。
+func TestShutdownDrainsRealTaskRunnerBeforeClosing(t *testing.T) {
+	var (
+		taskDone    atomic.Bool
+		closedAfter atomic.Bool
+	)
+	runner := task.NewRunner(task.RunnerOptions{
+		DefaultTimeout: 5 * time.Second,
+		OnError:        func(err error) { t.Errorf("轻异步任务不应报错: %v", err) },
+	})
+	// 模拟请求收尾投递：障碍在关组件那一刻才放行。
+	gate := make(chan struct{})
+	runner.Go(context.Background(), func(context.Context) error {
+		<-gate
+		taskDone.Store(true)
+		return nil
+	})
+
+	chain := &shutdownChain{
+		shutdownHTTP:  func(context.Context) error { return nil },
+		waitAfterHTTP: runner.Wait,
+		closeComponents: func() {
+			closedAfter.Store(taskDone.Load())
+		},
+		drainTimeout: 3 * time.Second,
+	}
+
+	done := make(chan struct{})
+	go func() { chain.run(); close(done) }()
+
+	select {
+	case <-done:
+		t.Fatal("在途轻异步任务未完成时收尾就返回了")
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	close(gate)
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("任务完成后收尾仍未返回")
+	}
+	if !closedAfter.Load() {
+		t.Fatal("轻异步任务应在关组件之前完成")
+	}
+	if runner.InFlight() != 0 {
+		t.Fatalf("收尾结束时不应有在途任务，实际 %d", runner.InFlight())
 	}
 }

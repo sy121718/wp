@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/database"
 	pkgpartition "go_wp/pkg/database/partition"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/task"
 	"go_wp/pkg/utils"
 	"go_wp/public/schema"
 	"log"
@@ -73,6 +74,16 @@ func run(configPath string, migrateOnly bool) error {
 	defer cancelRequests(nil)
 
 	inflight := newInflightTracker()
+
+	// 轻异步排空器：请求收尾的非关键异步工作（通知、审计、触发重建）在事务提交后
+	// 才启动，并在停机时于关组件之前排空。不设包级全局实例，只在本进程构造一次。
+	bgRunner := task.NewRunner(task.RunnerOptions{
+		DefaultTimeout: 30 * time.Second,
+		OnError: func(err error) {
+			logger.Scene("task").With("err", err.Error()).Error(nil, "后台轻异步任务失败")
+		},
+	})
+
 	router, assembly, err := buildHTTPRouter(bgCtx, inflight, config.ValidateReady)
 	if err != nil {
 		stopBackground()
@@ -86,6 +97,7 @@ func run(configPath string, migrateOnly bool) error {
 		cancelRequests: func() { cancelRequests(errServerShutdown) },
 		inflight:       inflight.Count,
 		waitInflight:   inflight.Wait,
+		waitAfterHTTP:  bgRunner.Wait,
 	}
 	defer shutdown.run()
 
@@ -145,6 +157,11 @@ type shutdownChain struct {
 	inflight     func() int
 	waitInflight func(context.Context)
 
+	// waitAfterHTTP 排空在途 HTTP 请求刚投递的收尾轻异步任务（task.Runner.Wait）。
+	// 必须排在 HTTP 排空之后、closeComponents 之前：这些任务会碰数据库/缓存，
+	// 库先关掉就会在半空中拿到「连接已关闭」。零值（nil）时跳过，保持既有停机链不变。
+	waitAfterHTTP func(context.Context) error
+
 	closeComponents func()
 
 	httpTimeout  time.Duration
@@ -201,6 +218,19 @@ func (s *shutdownChain) run() {
 						Error(nil, "HTTP 关闭后仍有在途请求未退出，超时放弃等待并关闭组件（这些请求会拿到连接已关闭的错误）")
 				}
 			}
+		}
+		// 在途请求收尾时投递的轻异步任务（通知、审计、触发重建）必须在关组件之前排空，
+		// 否则它们会在数据库/缓存已关闭之后执行。排空超时只记日志，不阻断关组件。
+		if s.waitAfterHTTP != nil {
+			drain := s.drainTimeout
+			if drain <= 0 {
+				drain = shutdownDrainTimeout
+			}
+			afterCtx, afterCancel := context.WithTimeout(context.Background(), drain)
+			if err := s.waitAfterHTTP(afterCtx); err != nil {
+				logger.Scene("task").Error(err, "后台轻异步任务未在超时内排空，放弃等待并继续关闭组件")
+			}
+			afterCancel()
 		}
 		closeComponents := s.closeComponents
 		if closeComponents == nil {

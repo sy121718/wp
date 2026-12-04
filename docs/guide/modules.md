@@ -222,3 +222,51 @@ go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule'
 bash scripts/check-permission-gaps.sh
 bash scripts/check-contract-deps.sh
 ```
+
+## `pkg/task` 速查（结构化并发与提交后异步）
+
+`pkg/task` 只依赖标准库，不 import `internal/**`、`pkg/database`、`pkg/rls`、gin、gorm；也没有包级全局实例（`Runner` 由启动层构造后注入）。
+
+### 结构化并发原语
+
+```go
+// 多路并行，任一失败取消兄弟并按 sync.Once 返回首个错误
+err := task.Run(ctx, fa, fb, fc)
+
+// 带返回值的两路 / 三路聚合
+a, b, err := task.Both(ctx, fa, fb)
+a, b, c, err := task.Triple(ctx, fa, fb, fc)
+
+// 切片并发处理：严格按原下标保序；limit 限制并发（<=0 不限）
+outs, err := task.Map(ctx, 8, ids, func(ctx context.Context, id string) (*Row, error) { ... })
+
+// 无返回值版本
+err = task.Each(ctx, 8, ids, func(ctx context.Context, id string) error { ... })
+
+// 单函数超时上限（d <= 0 直接执行）
+v, err := task.Timeout(ctx, 2*time.Second, fn)
+```
+
+- 所有入口自带 panic 恢复：子任务 panic 变成 `*task.PanicError`（带 `debug.Stack()`），绝不拖死进程。
+- `Run` / `Both` / `Triple` / `Map` / `Each` 返回前**等所有子 goroutine 退出**，不留孤儿协程。
+- `Run` 单函数走当前 goroutine（零额外开销）；`Map` 取信号量时同时监听取消，兄弟失败不会死等额度。
+- **事务内不要用它并发查库**：PostgreSQL 单条 `*sql.Tx` 不支持多 goroutine 并发发 SQL。
+
+### 提交后异步（`AfterCommit` + `Runner`）
+
+```go
+// 事务外：立即异步执行
+runner.Go(ctx, func(ctx context.Context) error { return notify(ctx) })
+
+// 事务内：挂起到最外层 COMMIT 之后才启动；事务回滚则彻底丢弃
+_, err := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
+    runner.Go(tx.Statement.Context, func(ctx context.Context) error { return audit(ctx) })
+    return struct{}{}, nil
+})
+```
+
+- `task.EnterTxScope(ctx)` / `task.AfterCommit(ctx, fn)` 是纯 ctx 原语，不依赖 ORM；接入点在 `database.WithTx` 与 `rls.InProjectScopeTx` 各一处（嵌套只在最外层提交时触发一次）。
+- `Runner.Go` 启动的 goroutine 用 `context.WithoutCancel` **继承 ctx 的值（用户/trace）但剥离请求取消信号**，并施加 `DefaultTimeout`。
+- 任务错误与 `*PanicError` 统一交 `RunnerOptions.OnError`；停机后新投递得到 `ErrRunnerClosing`。
+- `Runner.Wait(ctx)` 标记关闭并排空在途任务，超时返回 `ctx.Err()`。`cmd/main.go` 把它挂在停机链的 `waitAfterHTTP`：**HTTP 排空之后、关组件之前**，避免任务在库已关闭后执行。
+- `pkg/task` **不持久化、不重试**：需要「必须成功、可重试、跨进程」的作业走 `pkg/queue`。
