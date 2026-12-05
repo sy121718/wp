@@ -253,8 +253,9 @@ func (state *Runtime) MustResolve(name string) reflect.Value {
 }
 
 func (st *Runtime) recover(err *error) {
-	// 先收集出错时可见的变量名，再重置状态（重置后 scope 链就没了）。
-	scopeKeys := collectScopeKeys(st.scope)
+	// 保留 scope 链指针：出错时要从它收集可见变量名，重置之后链就断了。
+	// 只在错误路径遍历，正常路径不付 map+slice+sort 的代价。
+	scopeChain := st.scope
 	// reset state scope and context just to be safe (they might not be cleared properly if there was a panic while using the state)
 	st.scope = &scope{}
 	st.context = reflect.Value{}
@@ -273,7 +274,7 @@ func (st *Runtime) recover(err *error) {
 		}
 		var te *TemplateError
 		if errors.As(*err, &te) && te.ScopeKeys == nil {
-			te.ScopeKeys = scopeKeys
+			te.ScopeKeys = collectScopeKeys(scopeChain)
 		}
 	}
 }
