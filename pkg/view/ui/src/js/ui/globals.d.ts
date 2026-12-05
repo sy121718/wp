@@ -338,6 +338,11 @@ interface WBUIRuntime {
     confirm(message: string, onOk: (() => void) | null, opts?: WBConfirmOptions): void;
     /** 单按钮提示框。 */
     alert(message: string, opts?: WBAlertOptions): void;
+    /** SSE 实时区（首次加载 sse_zone 后可用）。 */
+    sse?: {
+        open(el: HTMLElement): void;
+        close(el: HTMLElement): void;
+    };
     /** 未保存改动守卫（首次加载 dirty_guard 后可用）。 */
     dirty?: {
         any(): boolean;
