@@ -38,6 +38,7 @@ func main() {
 	allow := flag.String("allow", "", "忽略的模板函数名（逗号分隔；用于已知待修缺陷，慎用）")
 	langDir := flag.String("lang-dir", "public/lang", "词条默认源目录（空串关闭缺词对账）")
 	verbose := flag.Bool("v", false, "打印检查通过的文件数")
+	pageFields := flag.Bool("page-fields", true, "校验页面模板字段与控制器 DTO 的对应关系（需要 go/types，较慢）")
 	flag.Parse()
 
 	if *root == "" {
@@ -61,6 +62,10 @@ func main() {
 	}
 	for _, issue := range issues {
 		fmt.Println(issue)
+	}
+	// 页面字段校验是独立检查器：结果只打印，不进入 issues，也不改变退出码语义。
+	if *pageFields {
+		reportPageFields(defaultPageCheckOptions(roots, *verbose))
 	}
 	if len(issues) > 0 {
 		fmt.Fprintf(os.Stderr, "jetcheck: %d 个问题（检查 %d 个模板）\n", len(issues), checked)
