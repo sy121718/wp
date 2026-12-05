@@ -367,6 +367,11 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	var (
 		pathMatched bool
 		allowed     []string
+		// HEAD 复用 GET 是兜底语义，不是覆盖语义：显式注册的 HEAD 必须优先，
+		// 否则「先注册 GET、后注册 HEAD」的路由表里 HEAD 永远拿不到自己的处理器
+		// （gzip 协商那条 HEAD 断言就是撞在这上面）。
+		headRoute  *route
+		headParams map[string]string
 	)
 	for _, rt := range *r.routes {
 		params := map[string]string{}
@@ -374,12 +379,18 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			continue
 		}
 		pathMatched = true
-		// HEAD 复用 GET 处理器：这是 HTTP 语义，不是兼容开关。
-		if rt.method != req.Method && !(req.Method == http.MethodHead && rt.method == http.MethodGet) {
-			allowed = append(allowed, rt.method)
+		if rt.method == req.Method {
+			r.dispatch(w, req, rt, params)
+			return
+		}
+		if req.Method == http.MethodHead && rt.method == http.MethodGet && headRoute == nil {
+			headRoute, headParams = rt, params
 			continue
 		}
-		r.dispatch(w, req, rt, params)
+		allowed = append(allowed, rt.method)
+	}
+	if headRoute != nil {
+		r.dispatch(w, req, headRoute, headParams)
 		return
 	}
 
@@ -395,18 +406,30 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		// 路径存在但方法不匹配：405 + Allow 头，响应体按 Accept/协议回落 JSON。
 		sort.Strings(allowed)
 		w.Header().Set("Allow", strings.Join(allowed, ", "))
-		if h := r.fallback.noMethod; h != nil {
-			r.dispatchFallback(w, req, h)
-			return
+		h := r.fallback.noMethod
+		if h == nil {
+			h = r.defaultFallback(http.StatusMethodNotAllowed, "method not allowed")
 		}
-		writeFallback(w, http.StatusMethodNotAllowed, "method not allowed")
-		return
-	}
-	if h := r.fallback.noRoute; h != nil {
 		r.dispatchFallback(w, req, h)
 		return
 	}
-	writeFallback(w, http.StatusNotFound, "not found")
+	h := r.fallback.noRoute
+	if h == nil {
+		h = r.defaultFallback(http.StatusNotFound, "not found")
+	}
+	r.dispatchFallback(w, req, h)
+}
+
+// defaultFallback 是「没声明兜底」时的出口，同样要先走全局中间件链。
+//
+// 访问守卫、CORS 预检、限流都接在 Use 上：只让声明了 NoRoute 的部署才享受守卫，
+// 等于把「未命中路径」留成盲区——`OPTIONS` 预检与任意未知路径都能整条绕过它们
+// （AGENTS.md 不变量 1 的 fail closed 口径）。
+func (r *Router) defaultFallback(status int, text string) Handler {
+	return chainHandler(r.middleware, func(c *Ctx) Result {
+		writeFallback(c.Writer(), status, text)
+		return nil
+	})
 }
 
 // tryRawPath 用未规整的路径段再匹配一次，命中即派发并返回 true。
@@ -429,13 +452,25 @@ func (r *Router) tryRawPath(w http.ResponseWriter, req *http.Request, rawSegment
 // 参数形状与路由注册一致：中间件在前、处理器在最后。
 func (r *Router) NoRoute(args ...any) {
 	mws, h, _ := splitHandlers("(no route)", args)
-	r.fallback.noRoute = chainHandler(mws, h)
+	r.fallback.noRoute = chainHandler(r.fallbackChain(mws), h)
 }
 
 // NoMethod 声明路径存在但方法不匹配的处理函数。
 func (r *Router) NoMethod(args ...any) {
 	mws, h, _ := splitHandlers("(no method)", args)
-	r.fallback.noMethod = chainHandler(mws, h)
+	r.fallback.noMethod = chainHandler(r.fallbackChain(mws), h)
+}
+
+// fallbackChain 按 register 的同一顺序拼兜底处理链：先全局中间件，后声明处中间件。
+//
+// 404/405 与正常路由共用一条全局链：访问守卫、限流、缓存都在 Use 里接线，
+// 只拼声明处的中间件会让这些守卫对**未命中路径**完全失效——受限条目的
+// /about/guard.json 会绕过 AccessGuard 直接落到兜底处理器上（AGENTS.md 不变量 1）。
+func (r *Router) fallbackChain(mws []Middleware) []Middleware {
+	chain := make([]Middleware, 0, len(r.middleware)+len(mws))
+	chain = append(chain, r.middleware...)
+	chain = append(chain, mws...)
+	return chain
 }
 
 // Any 为同一路径注册全部常用方法。
@@ -462,13 +497,19 @@ func (r *Router) SetRenderer(renderer Renderer) { r.renderer = renderer }
 // 走文件服务而不是逐文件注册：静态资源数量随构建产物变化，逐条注册既慢又会
 // 让路由审计表被噪声填满。协议声明为 Stream —— 文件是字节流，不参与 HTML 交换。
 func (r *Router) Static(prefix, root string) *Router {
+	return r.StaticFS(prefix, http.Dir(root))
+}
+
+// staticMount 返回挂载段模式与「剥掉组前缀后」的文件服务。
+//
+// 剥掉的必须是「组前缀 + 挂载前缀」：只看挂载前缀时，组根挂载
+// （`Group("/storage").StaticFS("/")`，internal/routers 对 /site、/static、/storage
+// 都是这个形状）会算出空串，StripPrefix 空转，FileServer 收到带组前缀的路径，
+// 于是每个真实文件都落到 `<root>/storage/...` 上 404——文件明明在 `<root>/...`。
+func (r *Router) staticMount(prefix string, fs http.FileSystem) (string, http.Handler) {
 	mount := normalizePrefix(prefix) + "/"
-	fs := http.StripPrefix(strings.TrimSuffix(mount, "/"), http.FileServer(http.Dir(root)))
-	r.HandleWithProtocol(http.MethodGet, mount+"{path...}", ProtocolStream, func(c *Ctx) Result {
-		fs.ServeHTTP(c.Writer(), c.Request())
-		return nil
-	})
-	return r
+	strip := r.prefix + strings.TrimSuffix(mount, "/")
+	return mount, http.StripPrefix(strip, http.FileServer(fs))
 }
 
 // StaticFile 挂单个文件到路径上（favicon、robots.txt 这类）。
@@ -485,8 +526,7 @@ func (r *Router) StaticFS(prefix string, fs http.FileSystem) *Router {
 	if fs == nil {
 		return r
 	}
-	mount := normalizePrefix(prefix) + "/"
-	handler := http.StripPrefix(strings.TrimSuffix(mount, "/"), http.FileServer(fs))
+	mount, handler := r.staticMount(prefix, fs)
 	r.HandleWithProtocol(http.MethodGet, mount+"{path...}", ProtocolStream, func(c *Ctx) Result {
 		handler.ServeHTTP(c.Writer(), c.Request())
 		return nil

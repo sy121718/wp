@@ -13,13 +13,14 @@ import (
 	"strings"
 
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/validate"
 )
 
 // 本文件的绑定是 S0 的自足实现：pkg/binding 目前以 *gin.Context 为入参，
 // 切换阶段（S1）会把 pkg/binding 改到底座上、由它委托这里或反过来。
 // 在此之前，底座自己保证三条入口的语义与现有实现一致：
 //   - Form：只读 body，urlencoded 与 multipart 都接受，其余编码直接报错；
-//   - JSON：空体报错，不静默得零值；
+//   - JSON：空体报错，不静默得零值，绑定成功后执行 binding tag 校验；
 //   - Query：只读查询串，不把 body 混进来。
 
 // ErrFormContentType 表示请求声明的编码不是表单。
@@ -78,7 +79,29 @@ func bindJSON(req *http.Request, dst any) error {
 	if len(strings.TrimSpace(string(payload))) == 0 {
 		return ErrEmptyJSONBody
 	}
-	return json.Unmarshal(payload, dst)
+	if err := json.Unmarshal(payload, dst); err != nil {
+		return err
+	}
+	return validateJSONTarget(dst)
+}
+
+// validateJSONTarget 在 JSON 绑定成功后执行 DTO 的 binding tag 校验。
+//
+// 表单与查询串在 pkg/binding 的 ParseForm/ParseQuery 里绑定后都会调
+// validate.Validate；JSON 少这一步，所有 binding:"required" 类判据在 JSON
+// 写入口整体失效 —— 缺必填、枚举越界、超长都会被绑成零值直接进 service。
+// 收敛在 bindJSON 一处即可覆盖全部 JSON 入口：Ctx.BindJSON / BindJSONInto、
+// binding.ParseJSON、pkg/view.OnScene(scene) 的 BindJSON / RunJSON。
+//
+// validate.Validate 只做一次只读的 validator.Struct，重复调用无副作用，
+// 所以上层（如 OnScene 的 DTO Validate()）需要再校验时不必去重。
+// 非结构体目标（map、切片等）没有 tag 可校验，保持原有绑定语义不变。
+func validateJSONTarget(dst any) error {
+	rv := reflect.ValueOf(dst)
+	if rv.Kind() != reflect.Pointer || rv.IsNil() || rv.Elem().Kind() != reflect.Struct {
+		return nil
+	}
+	return validate.Validate(dst)
 }
 
 // formMediaType 解析 Content-Type 并判断是否为两种表单编码之一。

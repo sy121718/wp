@@ -3,6 +3,7 @@ package web
 import (
 	"bufio"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 )
@@ -61,6 +62,42 @@ func (w *statusWriter) Write(p []byte) (int, error) {
 	w.written += int64(n)
 	return n, err
 }
+
+// ReadFrom 让零拷贝（sendfile）穿过底座：静态文件服务用 io.Copy 写正文，
+// 只有写出器链上还能问到 io.ReaderFrom 时 net/http 才会走 sendfile；
+// 少了这一层，静态资产一律退化成 32KB 缓冲拷贝。
+func (w *statusWriter) ReadFrom(r io.Reader) (int64, error) {
+	if !w.committed {
+		w.WriteHeader(http.StatusOK)
+	}
+	if rf := readerFromBelow(w.ResponseWriter); rf != nil {
+		n, err := rf.ReadFrom(r)
+		w.written += n
+		return n, err
+	}
+	// 兜底：mask 掉自身的 ReadFrom，避免 io.Copy 回头再调本方法。
+	n, err := io.Copy(plainWriter{w.ResponseWriter}, r)
+	w.written += n
+	return n, err
+}
+
+// readerFromBelow 沿 Unwrap 链找到真正吃 io.ReaderFrom 的那一层（传输层）。
+func readerFromBelow(w http.ResponseWriter) io.ReaderFrom {
+	for depth := 0; w != nil && depth < 8; depth++ {
+		if rf, ok := w.(io.ReaderFrom); ok {
+			return rf
+		}
+		u, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			return nil
+		}
+		w = u.Unwrap()
+	}
+	return nil
+}
+
+// plainWriter 只保留 Write：给 io.Copy 用，剥掉 ReaderFrom 防自递归。
+type plainWriter struct{ http.ResponseWriter }
 
 // Status 返回已写出的状态码；未写出时为 0。
 func (w *statusWriter) Status() int { return w.status }

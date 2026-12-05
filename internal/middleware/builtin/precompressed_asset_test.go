@@ -72,13 +72,16 @@ func setupPrecompressedFixture(t *testing.T, docURL string) *precompressedFixtur
 	}
 }
 
+// precompressedAssetRouter 与生产装配同形：站点面 = 组中间件链 + 组根挂载的
+// 尾路由（`setupStaticFace` 也是 `Group(siteFacePath, chain...).StaticFS("/")`）。
+// 这条尾路由不能省：它是组链唯一的入口，缺了它整条链只能靠 404 兜底触达。
 func precompressedAssetRouter() *web.Router {
 	r := web.New(nil)
 	r.Group("/site",
 		SiteCacheMiddleware(),
 		PrecompressedAssetMiddleware("/site"),
 		StaticGzipMiddleware(),
-	)
+	).StaticFS("/", NoDirListFS(publish.ActiveRoot()))
 	return r
 }
 

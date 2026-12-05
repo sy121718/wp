@@ -95,6 +95,8 @@ func TestCORSReleaseRefusesWithoutAllowlist(t *testing.T) {
 }
 
 func TestCORDebugReflectsWithoutAllowlist(t *testing.T) {
+	// 反射任意 Origin 只在开发/测试模式成立（mw.DevMode 读 GOWP_ENV）。
+	t.Setenv("GOWP_ENV", "test")
 
 	middleware := CORS()
 

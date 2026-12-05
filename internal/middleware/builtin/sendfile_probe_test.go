@@ -234,9 +234,17 @@ func TestNoDirListFSMatchesGinDirOnDirectories(t *testing.T) {
 		t.Logf("%s: %v（顺序 %v）", impl.name, codes, paths)
 	}
 
+	// 组根挂载必须取到真实文件：`/s/big.jpg` 的 200 才是「前缀被正确剥掉」的判据；
+	// 三个目录路径必须 404 —— 没有 index.html 的目录不能被渲染成列表或空页。
+	want := map[string]int{
+		"/s/page/":   http.StatusOK, // 有 index.html：按 index 出页（gin.Dir 同形）
+		"/s/bare/":   http.StatusNotFound,
+		"/s/":        http.StatusNotFound,
+		"/s/big.jpg": http.StatusOK,
+	}
 	for i, p := range paths {
-		if got := results["NoDirListFS"][i]; got != http.StatusNotFound {
-			t.Errorf("%s: 无目录浏览时应为 404，得到 %d", p, got)
+		if got := results["NoDirListFS"][i]; got != want[p] {
+			t.Errorf("%s: 得到 %d，期望 %d", p, got, want[p])
 		}
 	}
 

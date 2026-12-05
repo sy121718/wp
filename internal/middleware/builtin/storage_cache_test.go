@@ -25,7 +25,7 @@ func newCacheProbeRouter(t *testing.T, root string) *web.Router {
 		},
 		StorageCacheMiddleware(),
 	)
-	g.StaticFS("/", http.Dir(root))
+	g.StaticFS("/", NoDirListFS(root))
 	return router
 }
 

@@ -46,6 +46,11 @@ type QueryBinder interface {
 	BindQuery(url.Values) error
 }
 
+// ParseJSON 绑定 JSON 请求体。
+//
+// 与 ParseQuery/ParseForm 保持同一套基础校验：binding tag 的校验由底座
+// Ctx.BindJSON 在反序列化成功后执行（web.bindJSON），本包不再重复调
+// validate.Validate —— 三条入口的校验时机一致，JSON 入口也不会漏判。
 func ParseJSON[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
 		var req T
