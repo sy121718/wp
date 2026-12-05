@@ -747,10 +747,18 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 	case NodeIndexExpr:
 		node := node.(*IndexExprNode)
 		base := st.evalPrimaryExpressionGroup(node.Base)
+		// 安全下标（base 链上出现过 `?.`）：空链整体短路成空值，连索引表达式都不再求值。
+		// 静默容错只属于显式写了 `?.` 的链路，普通下标仍按原样报错。
+		if node.Safe && !notNil(base) {
+			return reflect.Value{}
+		}
 		index := st.evalPrimaryExpressionGroup(node.Index)
 
 		resolved, err := resolveIndex(base, index, "")
 		if err != nil {
+			if node.Safe {
+				return reflect.Value{}
+			}
 			node.error(err)
 		}
 		return resolved
@@ -1311,6 +1319,12 @@ func (st *Runtime) evalCommandExpression(node *CommandNode) (reflect.Value, bool
 
 func (st *Runtime) evalChainNodeExpression(node *ChainNode) (reflect.Value, error) {
 	resolved := st.evalPrimaryExpressionGroup(node.Node)
+
+	// 起点是安全链（`a?.b[0].c` 里 `[0]` 之后那段）：nil 起点整链短路，
+	// 否则下游会把它当成「访问了不存在的字段」报错，`?.` 的短路就白做了。
+	if node.SafeRoot && !notNil(resolved) {
+		return reflect.Value{}, nil
+	}
 
 	for i := 0; i < len(node.Field); i++ {
 		// 安全跳（`a?.b`）：左侧为空时整链短路成 nil，不把「缺字段」升级成渲染失败。

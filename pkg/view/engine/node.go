@@ -267,6 +267,10 @@ type ChainNode struct {
 	// Safe 与 Field 对齐：该跳为 true 时，若左侧求值为 nil 就整链返回 nil 而不是报错
 	// （模板里的 `a?.b`，对应 JS 可选链语义）。
 	Safe []bool
+	// SafeRoot 表示这条链的起点本身已是一条安全链（`a?.b[0].c` 中 `[0]` 之后新起的那段）。
+	// 安全语义必须粘住整条表达式，否则 `?.` 短路出的 nil 会在后续普通字段访问上又被
+	// 升级成「没有该字段」的渲染错误。与 Safe 分开是因为起点不是字段跳，String 里不该出现 `?`。
+	SafeRoot bool
 }
 
 // Add adds the named field (which should start with a period) to the end of the chain.
@@ -694,6 +698,11 @@ type IndexExprNode struct {
 	NodeBase
 	Base  Expression
 	Index Expression
+	// Safe 表示 Base 链上出现过 `?.`（`a?.b[0]`），解析期由 isSafeChainRoot 置位。
+	// 为什么 Safe 要覆盖下标：`?.` 的语义是「这条链空了就整体短路成空值」，而空链最常见
+	// 的形态就是 nil 切片/空切片；只有让下标也短路，`a?.b[0]` 才和非下标的 `a?.b` 一样
+	// 把空链表达成空输出，而不是变成 index out of range 的渲染失败。
+	Safe bool
 }
 
 func (s *IndexExprNode) String() string {

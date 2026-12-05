@@ -780,6 +780,38 @@ func (t *Template) command(baseExpr Expression) *CommandNode {
 //
 // An operand is a space-separated component of a command,
 // a term possibly followed by field accesses.
+// isSafeChainRoot 判断表达式是否已经是「安全链」：链上出现过 `?.`，左侧为空时会短路成 nil。
+//
+// 安全语义必须能跨节点粘住，否则 `a?.b[0].c` 里 `?.` 短路出的 nil 会被后面的普通下标或
+// 普通字段访问重新升级成渲染错误，`?.` 就只在最后一跳生效、等于半个语法糖。
+func isSafeChainRoot(expr Expression) bool {
+	switch node := expr.(type) {
+	case *ChainNode:
+		if node.SafeRoot {
+			return true
+		}
+		for _, safe := range node.Safe {
+			if safe {
+				return true
+			}
+		}
+	case *IndexExprNode:
+		return node.Safe
+	case *PipeNode:
+		// 括号包裹的一条安全链：`(.a?.b)[0]`、`(.a?.b[0]).c`。
+		if len(node.Cmds) == 1 {
+			cmd := node.Cmds[0]
+			if len(cmd.Exprs) == 0 {
+				return isSafeChainRoot(cmd.BaseExpr)
+			}
+			if len(cmd.Exprs) == 1 {
+				return isSafeChainRoot(cmd.Exprs[0])
+			}
+		}
+	}
+	return false
+}
+
 // A nil return means the next item is not an operand.
 func (t *Template) operand(context string) Expression {
 	node := t.term()
@@ -807,6 +839,8 @@ RESET:
 	}
 	if t.peek().typ == itemField {
 		chain := t.newChain(t.peek().pos, t.lex.lineNumber(), node)
+		// 起点本身已是安全链（`a?.b[0].c`）：nil 起点要能穿透这段普通字段访问。
+		chain.SafeRoot = isSafeChainRoot(node)
 		for t.peekNonSpace().typ == itemField {
 			chain.Add(t.next().val)
 		}
@@ -857,7 +891,10 @@ RESET:
 				}
 				node = t.newSliceExpr(node.Position(), node.line(), base, index, endIndex)
 			case itemRightBrackets:
-				node = t.newIndexExpr(node.Position(), node.line(), base, index)
+				indexExpr := t.newIndexExpr(node.Position(), node.line(), base, index)
+				// base 链上出现过 `?.`：下标跟着短路，空链不升级成 index out of range。
+				indexExpr.Safe = isSafeChainRoot(base)
+				node = indexExpr
 				fallthrough
 			default:
 				t.backup()
