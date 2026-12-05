@@ -61,13 +61,13 @@ func TestBuildViewTriggerFallback(t *testing.T) {
 func TestOverlayRendersBackdropStyles(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("x", parseProps(t, `{"overlay":true}`), &b)
-	if !strings.Contains(b.String(), ".sky-bs-backdrop") {
-		t.Fatal("开启遮罩时样式应包含 .sky-bs-backdrop")
+	if !strings.Contains(b.String(), ".sky-bs::backdrop") {
+		t.Fatal("开启遮罩时样式应包含 .sky-bs::backdrop")
 	}
 	var off core.CSSBuckets
 	compileCSS("x", parseProps(t, `{}`), &off)
-	if strings.Contains(off.String(), ".sky-bs-backdrop") {
-		t.Fatal("未开启遮罩时不应输出遮罩样式")
+	if strings.Contains(off.String(), "rgba(0,0,0,.45)") {
+		t.Fatal("未开启遮罩时不应输出遮罩配色")
 	}
 	if v := BuildView(parseProps(t, `{"overlay":true}`)); !v.Overlay {
 		t.Fatal("BuildView 应透出 Overlay")
@@ -85,7 +85,26 @@ func TestOverlayRendersBackdropStyles(t *testing.T) {
 }
 
 func TestBottomSheetEnhanceClosesOnCloseButton(t *testing.T) {
-	if !strings.Contains(enhanceJS, ".sky-bs-backdrop, .sky-bs-close") {
-		t.Fatalf("底部抽屉增强脚本未监听 .sky-bs-close 点击关闭:\n%s", enhanceJS)
+	if !strings.Contains(enhanceJS, "[data-sheet-close]") {
+		t.Fatalf("底部抽屉增强脚本未监听关闭按钮点击:\n%s", enhanceJS)
+	}
+	if !strings.Contains(enhanceJS, "showModal") {
+		t.Fatal("底部抽屉应通过 showModal 以模态方式打开")
+	}
+}
+
+// TestBottomSheetUsesNativeDialog 校验瘦身判据：原生 <dialog>，不再有 details/summary 与手写遮罩。
+func TestBottomSheetUsesNativeDialog(t *testing.T) {
+	tpl, ok := core.OwnedTemplate("bottomsheet")
+	if !ok {
+		t.Fatal("底部抽屉模板未注册")
+	}
+	for _, banned := range []string{"<details", "<summary", "sky-bs-backdrop"} {
+		if strings.Contains(tpl, banned) {
+			t.Fatalf("底部抽屉模板不应再出现 %q", banned)
+		}
+	}
+	if !strings.Contains(tpl, "<dialog") || !strings.Contains(tpl, "data-sheet-open=") {
+		t.Fatal("底部抽屉模板缺少原生 <dialog> 或自带触发按钮的打开声明")
 	}
 }

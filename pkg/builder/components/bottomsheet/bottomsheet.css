@@ -1,5 +1,10 @@
-/* bottomsheet.css — 底部弹出自由容器面板。面板从底部滑入。 */
+/* bottomsheet.css — 底部弹出自由容器面板。原生 <dialog> 从底部滑入，
+   ::backdrop 提供遮罩，Esc 与 top-layer 由浏览器负责。 */
 & { display: inline-block; }
+& .sky-bs::backdrop { background: transparent; }
+@if overlay
+& .sky-bs::backdrop { background: rgba(0,0,0,.45); }
+@endif
 & .sky-bs-trigger {
   display: inline-flex;
   align-items: center;
@@ -11,23 +16,20 @@
   font-size: var(--sky-fs-sm, 12px);
   font-weight: 600;
   cursor: pointer;
-  list-style: none;
 }
-& .sky-bs-trigger::-webkit-details-marker { display: none; }
-@if overlay
-& .sky-bs-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 49;
-  background: rgba(0,0,0,.45);
+& .sky-bs {
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  max-width: 100vw;
+  max-height: 85vh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
 }
-@endif
+& .sky-bs[open] { animation: sky-bs-slide 300ms cubic-bezier(.16,1,.3,1); }
 & .sky-bs-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 50;
   max-height: 85vh;
   overflow-y: auto;
   box-sizing: border-box;
@@ -35,7 +37,6 @@
   border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
   background: {{sheet}};
   box-shadow: 0 -8px 32px rgba(0,0,0,.18);
-  animation: sky-bs-slide 300ms cubic-bezier(.16,1,.3,1);
 }
 & .sky-bs-title { margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: {{title_color}}; }
 & .sky-bs-content { margin: 0 0 16px; font-size: var(--sky-fs-sm, 12px); color: {{text_color}}; line-height: 1.6; }
