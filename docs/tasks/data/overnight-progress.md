@@ -182,3 +182,20 @@ T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check
 | T55-C 画布节点级热更新 | DONE | 见上文 `e467372e8` `1fd565d62`（NodeStyles 按根节点切分、客户端 revision 单调丢弃迟到响应、生命周期 dispose/ready）。 |
 
 复核实跑的验收：`go test ./pkg/builder/ -run 'TestNodeCache|TestCompileBatch'` 绿；`check-component-colors.sh` 通过（83 个 CSS 文件 / 584 处令牌兜底）；`check-multidevice-css.sh` 在 warn 模式下仅 1 条 `video` 提示（有按压反馈等价形态，不计违规）。
+
+## 第七轮（T60-1 / T60-2，2026-12-05）
+
+全量回归清点出 24 红包后，用户批准 T60 三批顺序：T60-1（P0 安全 + 底座统一止血）→ T60-2（消除靠未跟踪文件才能编译）→ T60-3（零散包逐条定性清零）。任务书见 `docs/tasks/T60-全量回归遗留清零.md`。
+
+| 项 | 状态 | 提交 | 说明 |
+|---|---|---|---|
+| T60-1 兜底链与静态服务 | DONE | `237584b2c` | `NoRoute`/`NoMethod` 与默认 404/405 全部经 `chainHandler` 走全局中间件链（`/about/guard.json` 曾 200 泄漏守卫元数据，现 403，AccessGuard 8 例转绿）；`StaticFS` 剥「组前缀 + 挂载前缀」（`Group("/storage").StaticFS("/")` 此前算出空前缀，真实文件全落到 `<root>/storage/...` 上 404）；显式注册的 HEAD 优先于 GET 复用；`statusWriter` 补 `io.ReaderFrom` 并沿 `Unwrap` 链找传输层（缺它时 `http.FileServer` 一律退化成 32KB 拷贝）；storage 中间件改无条件包装并在 `WriteHeader` 前补写 `Cache-Control`（Go ≥1.23 的 `serveError` 会先 `Del` 再 `WriteHeader`）；`bindJSON` 统一走 `validateJSONTarget`，五个 JSON 入口首次真正执行 `Validate`。 |
+| T60-1 RLS 覆盖 | DONE | `8648edd6c` | `AuditRLSCoverage` 报出的 11 张表全部补策略、无一进白名单：严格 `project_isolation` 6 张、NULL 逃生 4 张、`''` 哨兵 1 张。采购单夹具同时补齐 `AllocMethodSnapshot`/`PaymentStatus`/`Currency` 三条 DEFAULT 漂移（GORM 零值覆盖 DEFAULT）。 |
+| T60-1 模块清单 | DONE | `5cb21860d` | l10n 已在 `install_wiring.go` 接线且有 `inbound/http/manifest.go`，只是漏登记 `ModuleManifests()`。 |
+| T60-2 未跟踪代码入库 | DONE | `30624aeae` | `template_list.go` / `theme_form.go` / `workbench_settings.go`（522 行，导出 7 个函数）入库；内容未改，只去掉「HEAD 调用方依赖未跟踪文件」这个状态。 |
+
+T60-1/T60-2 后的转绿实测：`block` / `page` / `product` / `contenttemplate` 四个 `inbound/http` 包 ok、`public/test/partition/unit` ok、`public/test/admin/unit` ok、`internal/routers` ok、`internal/middleware/builtin`（25 例）ok、`pkg/web` ok、`pkg/binding` ok。
+
+worktree 硬验证：从 `30624aeae` 新建 worktree，不复制任何未跟踪代码文件，只补 assets 生成物（`assetbuild` 产物，非代码依赖），`go build ./...` 零 `undefined` 符号错误 —— HEAD 已自洽。
+
+仍红（归 T60-3）：`content` / `order` / `user` / `workbench` 四个 `inbound/http`（模板资产）、`public/test/rls` 11 例（model 把 Go nil 写成 NULL 撞 `conditions`/`attachment_ids` 的 `NOT NULL DEFAULT`）、`pkg/builder` 与 3 个组件包、`contenttemplate` 2 包、`page/unit`、`media/feature`、`pipeline/unit`。
