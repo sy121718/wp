@@ -10,6 +10,18 @@
 - 空库自建表 / 故意构造旧 schema：`support.NewPGTestDB(t)`。
 - 禁止手抄 `CREATE TABLE` 伪造生产表；`AutoMigrate` 不等于简化版建表（列型会分叉）。
 
+## 测试套件选型
+两套并存，按「被测代码依赖什么」选，不按习惯选：
+
+| 场景 | 用 | 理由 |
+|---|---|---|
+| 需要真实 `public/schema` 表、真实模块 service/model 接线 | `support.NewMigratedPGTestDB(t)` | 夹具就是生产 schema 的克隆，判据不受替身影响 |
+| 需要假时钟推进、内存队列出队、内存缓存命中/失效、内存存储读写、HTTP 断言客户端 | `testkit.New(t)` | 这些替身已在 `pkg/testkit` 封好，自建一份必然与生产接口漂移 |
+| 两者都要 | 先 `support.NewMigratedPGTestDB(t)` 拿库，再把 `*gorm.DB` 交给业务构造；不要为了拿假时钟去起整套 harness | harness 自带的库是内存库，不含 `public/schema` |
+
+- `pkg/testkit` 只供测试使用，生产代码禁止 import（`public/test/architecture/testkit_boundary_test.go` 守死）。
+- **存量不批量迁移**：现有 139 个文件用 `support.NewMigratedPGTestDB`，它们要的正是真 schema，改成 harness 只会降低覆盖。只在「本来就要改某个测试、且它确实需要假时钟或内存队列」时顺手换，不单独开迁移批次。
+
 ## 断言判据
 - 断言**等式**而不是各自的值（两侧之和 == 总量；两种粒度展开后相等）。
 - 错误响应：断言状态码 + 对外文案；断言**不含**内部原文（SQLSTATE / 表名 / 列名）。
